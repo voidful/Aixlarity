@@ -34,7 +34,7 @@
                         <div class="loop-num">4</div>
                         <div class="loop-content">
                             <h4>權限檢查</h4>
-                            <p>根據 PermissionLevel 決定是否需要使用者確認（suggest / auto-edit / full-auto）</p>
+                            <p>先用 <code>assess_tool_call()</code> 評估這次呼叫的影響範圍（低／中／高），再依 PermissionLevel 決定要不要停下來問人：suggest 攔所有會留下痕跡的動作、auto-edit 攔 shell 和高風險、full-auto 只攔高風險（刪檔、提權、推遠端、裝套件）。「Always」只對這個工具、以當下風險等級為上限、只在這次對話有效，不是全域開關。</p>
                         </div>
                     </div>
                     <div class="loop-arrow">↓</div>

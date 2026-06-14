@@ -31,29 +31,34 @@ agent_chat JSON-RPC request → Rust daemon → agent loop</code></pre>
         </div>
     </div>
 
-    <h2>第二站：批准卡片把安全變成互動</h2>
-    <p>提示詞不能當安全邊界。當 agent 想跑 shell、寫檔、套 patch，IDE 會用批准卡片把風險攤開給人看。這裡要學的是：權限是引擎層級的門檻，不是「請模型乖一點」的文字。</p>
+    <h2>第二站：同意卡片把安全變成互動</h2>
+    <p>提示詞不能當安全邊界。當 agent 想跑 shell、寫檔、套 patch，IDE 會用一張同意卡片，把風險攤開給人看。這裡要學的是：權限是引擎層級的門檻，不是「請模型乖一點」的咒語。這張卡片其實就是人類側 harness 的縮影——背景、後果、退路全都在同一張卡上（完整理念見「雙面 Harness」一章）。</p>
 
     <div class="comparison-table">
         <table>
             <thead>
-                <tr><th>UI 行為</th><th>Harness 概念</th><th>你該觀察什麼</th></tr>
+                <tr><th>UI 行為</th><th>Harness 概念</th><th>你可以自己試</th></tr>
             </thead>
             <tbody>
                 <tr>
-                    <td>允許 / 拒絕 / 本輪都允許</td>
-                    <td>一次性與本輪工作階段的權限</td>
-                    <td>同一個工具在不同權限等級下是否需要人批准。</td>
+                    <td>卡片邊框跟著風險變色（黃＝中、紅＝高），加上 runtime verdict 標籤</td>
+                    <td>Consequence：問不問人看影響多大；風險判定來自真正攔下這次呼叫的 Rust 程式</td>
+                    <td>開 full-auto 請它跑 <code>rm -rf</code>，看是不是照樣被攔；看卡片標的是 runtime verdict 還是前端估計。</td>
                 </tr>
                 <tr>
-                    <td>Shell 指令卡片</td>
-                    <td>危險命令證據化</td>
-                    <td>命令、cwd、風險理由、輸出是否都可追蹤。</td>
+                    <td>允許 / 拒絕（可以寫原因）/ Always（只對這個工具）</td>
+                    <td>「Always」只對這個工具、以當下風險等級為上限、只在這次對話有效；拒絕的原因會傳回給模型</td>
+                    <td>對中風險指令按 Always，看高風險指令是不是照樣會問；拒絕時寫一句話，看下一輪 agent 有沒有照你的話改方向。</td>
                 </tr>
                 <tr>
-                    <td>批准紀錄</td>
-                    <td>可回放的決策紀錄</td>
-                    <td>後續能否知道「誰批准了什麼」。</td>
+                    <td>卡片上的 Open Local History</td>
+                    <td>Reversibility：撤銷的入口就在做決定的地方，一鍵可達</td>
+                    <td>按同意之前，先點開看 agent 已經改了什麼，每一筆都能還原。</td>
+                </tr>
+                <tr>
+                    <td>同意紀錄</td>
+                    <td>每個決定都查得到</td>
+                    <td>事後翻紀錄，看得到誰同意了什麼、當時是哪個風險等級、附了什麼理由。</td>
                 </tr>
             </tbody>
         </table>
@@ -188,5 +193,5 @@ agent_chat JSON-RPC request → Rust daemon → agent loop</code></pre>
 
 <div class="chapter-nav">
     <button class="btn btn-outline" onclick="navigateTo('intro')">← Harness 是什麼</button>
-    <button class="btn btn-primary" onclick="navigateTo('ide-demo-workshop')">下一章：IDE Demo 工作坊 →</button>
+    <button class="btn btn-primary" onclick="navigateTo('dual-harness')">下一章：雙面 Harness →</button>
 </div>

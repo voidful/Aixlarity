@@ -44,8 +44,8 @@
                     </div>
                     <div class="tool-card">
                         <div class="tool-name">shell</div>
-                        <div class="tool-desc">執行 shell 命令。輸出截斷至 10KB。在 container 模式下命令在 Docker 容器內執行。</div>
-                        <div class="tool-sandbox">沙箱：受隔離策略限制 | 權限：suggest/auto-edit 需確認</div>
+                        <div class="tool-desc">執行 shell 命令。輸出截斷至 10KB。在 container 模式下命令在 Docker 容器內執行。指令內容會先被掃描分級：刪檔、提權、推遠端、裝套件都算高風險。</div>
+                        <div class="tool-sandbox">沙箱：受隔離策略限制 | 權限：suggest/auto-edit 需確認；高風險指令連 full-auto 也會問</div>
                     </div>
                     <div class="tool-card">
                         <div class="tool-name">search_files</div>
@@ -55,7 +55,7 @@
                     <div class="tool-card">
                         <div class="tool-name">fetch_url</div>
                         <div class="tool-desc">HTTP GET 抓取網頁內容。內建簡易 HTML → Markdown 轉換。</div>
-                        <div class="tool-sandbox">沙箱：不受檔案系統限制</div>
+                        <div class="tool-sandbox">沙箱：不受檔案系統限制 | 權限：會連外網（中風險），suggest 模式需確認</div>
                     </div>
                     <div class="tool-card">
                         <div class="tool-name">apply_patch</div>

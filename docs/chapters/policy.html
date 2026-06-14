@@ -358,6 +358,11 @@ AgentEvent::ToolCallDenied { tool_name: "shell", ... }
                     <td>主要流程會把父層 permission 放進 context；如果 context 沒填，才回退到 <code>auto-edit</code>。</td>
                 </tr>
                 <tr>
+                    <td>tool 權限規則（<code>permissions.json</code>）</td>
+                    <td>會</td>
+                    <td>父層的宣告式 <code>tool_rules</code>（deny／ask／allow by glob）經由 <code>ToolContext</code> 傳給 sub-agent，所以 deny／ask 規則不能靠把工作委派出去繞過。</td>
+                </tr>
+                <tr>
                     <td>sandbox</td>
                     <td>會</td>
                     <td>子代理仍跑在同一套 sandbox policy 下。</td>

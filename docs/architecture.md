@@ -109,7 +109,7 @@ Owns the graphical harness workbench:
 5. Prompt assembly combines task text, instructions, command expansion, skill context, attachments, memory, and session lineage.
 6. Tool list is filtered by persona, sandbox, trust, and permission policy.
 7. Agent loop calls the selected provider and executes tool calls through the registry.
-8. High-risk actions request approval when policy requires it.
+8. Every tool call is classified by blast radius (`assess_tool_call()`: Low/Medium/High); approval is requested per the consequence-tiered gate — High impact (destructive, privileged, remote-state, network-install) pauses in every permission mode, the `approval_request` RPC carries the gate's `impact_level`/`impact_reasons`, denials may carry a human `reason` back to the model, and "always" grants are per-tool, impact-capped, and session-scoped.
 9. Tool results return to the model and are also recorded as events.
 10. Code diffs, browser evidence, terminal transcripts, screenshots, and reports are mirrored into artifacts.
 11. Session turns, Mission Control state, audit events, and local history are persisted.

@@ -172,8 +172,10 @@ ToolContext 會做：
 
     <p>這裡最值得注意的 實況檢查 有兩個。第一，<strong>container 模式目前只完整包住 <code>shell</code></strong>，其他讀寫工具還是在主機工作區上操作。第二，<strong><code>fetch_url</code> 目前沒有依 sandbox policy 額外收斂網路存取</strong>。這些都不是要否定設計，而是提醒文件必須忠實反映實作邊界。</p>
 
-    <h2>權限不是工具能不能用，而是要不要人工批准</h2>
-    <p><code>PermissionLevel</code> 和 sandbox 常被混在一起，但它們處理的問題不同。sandbox 比較像環境邊界；permission 則在回答「這次動作要不要經過人類點頭」。在 Aixlarity 裡，<code>suggest</code>、<code>auto-edit</code>、<code>full-auto</code> 會對不同工具產生不同要求。</p>
+    <h2>權限不是工具能不能用，而是要不要先問過人</h2>
+    <p><code>PermissionLevel</code> 和 sandbox 很容易被混在一起，但它們回答的是不同的問題。sandbox 像是環境的圍籬，管「工具碰得到哪些東西」；permission 管的是「這個動作要不要先問過人」。Codex 把 sandbox 和 approvals 拆成兩層，就是這個道理：一層畫技術邊界，一層決定什麼時候停下來問。</p>
+
+    <p>Aixlarity 的確認機制不是只看工具名稱。每次工具呼叫都會先經過 <code>assess_tool_call()</code>（在 agent/permissions.rs），評估這次動作的影響範圍，分成三級：<strong>低</strong>（純讀取、還原操作）、<strong>中</strong>（改工作區的檔案、跑本機指令、抓網頁、來路不明的外部工具）、<strong>高</strong>（會刪東西、要提權、會動到遠端、要裝套件）。三種權限模式用的是同一套分級，越往 full-auto 問得越少——但<strong>高風險這條線在每個模式都在</strong>。這就是雙面 Harness 的 Consequence 原則：問不問人，看的是這件事的影響有多大，而不是看你現在開哪個模式。</p>
 
     <div class="comparison-table">
         <table>
@@ -181,24 +183,24 @@ ToolContext 會做：
                 <tr>
                     <th>Permission</th>
                     <th>代表什麼</th>
-                    <th>哪些工具通常需要確認</th>
+                    <th>什麼會停下來問人</th>
                 </tr>
             </thead>
             <tbody>
                 <tr>
                     <td><code>suggest</code></td>
-                    <td>偏建議模式，任何真正寫檔或執行命令都更應該問人。</td>
-                    <td><code>write_file</code>、<code>apply_patch</code>、<code>shell</code></td>
+                    <td>只要會留下痕跡的動作都先問。讀檔、列目錄完全不打擾。</td>
+                    <td>所有中風險以上：寫檔、patch、shell、寫入記憶、改技能檔、抓網頁、來路不明的 plugin/MCP 工具</td>
                 </tr>
                 <tr>
                     <td><code>auto-edit</code></td>
-                    <td>允許較多自動修改，但仍把高風險工具保留給人工確認。</td>
-                    <td><code>shell</code>、<code>apply_patch</code></td>
+                    <td>改檔案直接放行；跑指令和高風險的事還是會問。</td>
+                    <td><code>shell</code>、<code>apply_patch</code>，加上所有高風險</td>
                 </tr>
                 <tr>
                     <td><code>full-auto</code></td>
-                    <td>在既有 sandbox 內盡量自動執行。</td>
-                    <td>原則上不需額外確認，但仍受 sandbox 與 hooks 影響。</td>
+                    <td>放手讓它做，但有底線：在 sandbox 裡自動前進。</td>
+                    <td>只剩高風險：<code>rm -rf</code>、<code>sudo</code>、<code>git push</code>、<code>npm install</code> 這類還是會停下來問你</td>
                 </tr>
             </tbody>
         </table>
@@ -206,25 +208,27 @@ ToolContext 會做：
 
     <div class="code-window slim revealable">
         <div class="window-header">
-            <span class="window-title">範例：同一個 patch 在不同 permission 下的命運</span>
+            <span class="window-title">範例：同樣開著 full-auto，三個 shell 指令的不同下場</span>
         </div>
         <div class="window-body">
-<pre><code>Tool call: apply_patch(path="src/app.rs", patch="...")
+<pre><code>shell("cargo test")          → 中風險：直接執行
+shell("git push origin main") → 高風險（動到遠端）：停下來問你
+shell("rm -rf build")         → 高風險（會刪東西）：停下來問你
 
-suggest
-=> 會要求人工確認，否則不執行
+「Always」授權 = 只對這個工具
+              + 以你當下看到的風險等級為上限
+              + 只在這次對話有效
+對中風險的 shell 按 Always，之後高風險的 shell 還是會問。
+你答應的是一件事，系統不能當成你什麼都答應了。
 
-auto-edit
-=> 仍可能要求確認，因為 patch 屬於高影響工具
-
-full-auto
-=> 如果 sandbox 允許，runtime 可直接執行
-
-重點：
-permission 解的是「誰拍板」，
-不是「底層環境允不允許」</code></pre>
+整理一下：
+permission 管「要不要先問人」，
+風險分級管「什麼事值得打擾人」，
+sandbox 管「環境本身允不允許」</code></pre>
         </div>
     </div>
+
+    <p>確認請求送到 IDE 時，daemon 會一起帶上 <code>impact_level</code> 和 <code>impact_reasons</code>——卡片上顯示的風險判定，來自真正攔下這次呼叫的那段程式（卡片會標 runtime verdict），不是前端自己再猜一份。按拒絕時可以順手寫一句原因，這句話會用 <code>user_reason</code> 傳回給模型，讓它照你的意思改方向，而不是換個寫法再試一次。完整的設計理念，請看「雙面 Harness」那一章。</p>
 
     <h2>Hooks 是工具層外掛式政策，不是單純日誌</h2>
     <p>Aixlarity 的 hooks 系統允許在工具前後執行 shell command。<code>PreToolUse</code> 可以阻擋，<code>PostToolUse</code> 則偏向通知與整合。這個設計的好處，是團隊可以不改每個工具的實作，就插入自定政策，例如禁止某些 shell pattern、把工具結果送到外部監控、或在修改後自動跑額外檢查。</p>

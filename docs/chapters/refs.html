@@ -292,6 +292,72 @@
         </table>
     </div>
 
+    <h2>雙面 Harness 的人因與治理參考</h2>
+    <p>「雙面 Harness」一章的人類側主張（HITL 不等於安全、審批摩擦要對齊 blast radius、先形成自己的判斷再看 AI 建議）來自下列研究與指南。它們不是 Aixlarity 的功能文件，而是設計依據。</p>
+
+    <div class="comparison-table">
+        <table>
+            <thead>
+                <tr>
+                    <th>來源</th>
+                    <th>類型</th>
+                    <th>它支持的主張</th>
+                    <th>在 Aixlarity 的對應</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Parasuraman &amp; Riley (1997), Humans and Automation: Use, Misuse, Disuse, Abuse</td>
+                    <td>人因研究（經典框架）</td>
+                    <td>自動化風險不是單一面向：過度使用與棄用都是失效模式。</td>
+                    <td>permission 三級設計避免「全擋」與「全放」兩個極端。</td>
+                </tr>
+                <tr>
+                    <td>Agudo et al. (2024), The impact of AI errors in a human-in-the-loop process</td>
+                    <td>實驗研究</td>
+                    <td>人先看到錯的 AI 建議再自己判斷，準確率反而下降（先入為主）。</td>
+                    <td>歡迎卡和計畫快速鍵都只「填進輸入框、不直接送出」，讓人先看清楚要送什麼。</td>
+                </tr>
+                <tr>
+                    <td>Gaube et al. (2021), Do as AI say</td>
+                    <td>臨床決策研究</td>
+                    <td>等使用者主動要，再給 AI 建議，比一直推送更不容易養成過度依賴。</td>
+                    <td>Plan 模式先研究再提案；同意卡片把「為什麼要問你」講清楚，而不是只給一顆按鈕。</td>
+                </tr>
+                <tr>
+                    <td>Microsoft Aether (2022), Overreliance on AI Literature Review</td>
+                    <td>文獻回顧</td>
+                    <td>什麼都跳確認視窗，只會把人訓練成看都不看就按；解法是讓人先有自己的判斷。</td>
+                    <td>風險分級把確認集中在高風險動作；讀取類完全不打擾。</td>
+                </tr>
+                <tr>
+                    <td>Amershi et al., Guidelines for Human-AI Interaction（Microsoft Research）</td>
+                    <td>UX 指南（18 條）</td>
+                    <td>系統出錯時要幫使用者糾正和恢復；長期使用要能慢慢校準信任。</td>
+                    <td>拒絕可以寫原因傳回模型；Local History 和 checkpoint 讓改錯的成本很低。</td>
+                </tr>
+                <tr>
+                    <td>NIST AI RMF 1.0（GOVERN / MAP / MEASURE / MANAGE）</td>
+                    <td>治理框架</td>
+                    <td>人和 AI 誰負責什麼、誰監督誰，要設計好、記錄好，不能用猜的。</td>
+                    <td>同意紀錄包含風險等級和理由；驗證護照把人類側四個維度納入完成度檢查。</td>
+                </tr>
+                <tr>
+                    <td>EU AI Act（European Commission overview）</td>
+                    <td>法規框架</td>
+                    <td>「有人在 loop 裡」不夠，還要能證明這個人的監督真的有效。</td>
+                    <td>audit log 記下誰同意了、依據什麼證據、能不能還原。</td>
+                </tr>
+                <tr>
+                    <td>OWASP Securing Agentic Applications Guide</td>
+                    <td>安全工程指南</td>
+                    <td>MCP、工具呼叫、對外連網、破壞性動作，應該放進同一張威脅地圖一起想。</td>
+                    <td>來路不明的 plugin / MCP 工具預設中風險；連網和裝套件的指令升級成高風險。</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
     <h2>如何把附錄當成研究註腳，而不是無用連結清單</h2>
     <div class="checklist revealable">
         <div class="check-item">

@@ -6,7 +6,8 @@
         { "id": "home", "icon": "00", "label": "Aixlarity IDE 首頁" },
         { "id": "intro", "icon": "01", "label": "AI 助手的外殼是什麼？" },
         { "id": "harness-lab", "icon": "01a", "label": "用 IDE 看懂 Harness" },
-        { "id": "context-eng", "icon": "01b", "label": "Context Engineering 入門" },
+        { "id": "dual-harness", "icon": "01b", "label": "雙面 Harness：人也需要框架" },
+        { "id": "context-eng", "icon": "01c", "label": "Context Engineering 入門" },
         { "id": "starter", "icon": "02", "label": "第一個小範例" },
         { "id": "faq", "icon": "03", "label": "8 個常見名詞速查" }
       ]

@@ -154,7 +154,7 @@
     </div>
 
     <h2>但 plugin 的安全意義，目前不能講得太滿</h2>
-    <p>這裡有兩個很重要的 實況檢查。第一，plugin 執行時目前沒有像 built-in <code>shell</code> 那樣依 <code>ctx.sandbox</code> 去改走 container，也沒有明確阻擋 <code>read-only</code>。第二，permission prompt 的 <code>needs_confirmation()</code> 目前只認得 <code>write_file</code>、<code>apply_patch</code>、<code>shell</code> 這幾個名字，因此一般 plugin tool 預設不會自動落入那套批准含義。</p>
+    <p>這裡有兩個很重要的 實況檢查。第一，plugin 執行時目前沒有像 built-in <code>shell</code> 那樣依 <code>ctx.sandbox</code> 改走 container，也沒有明確擋下 <code>read-only</code>。第二，<code>assess_tool_call()</code> 會把不認得的 plugin / MCP 工具一律當成中風險（理由：外部工具、副作用未知），所以 <code>suggest</code> 模式會攔下來問人；但在 <code>auto-edit</code> 和 <code>full-auto</code> 下，除非指令內容剛好命中高風險樣式，plugin 工具還是會自動放行——因為這道關卡只看得到工具名稱和參數，看不進 plugin 實際會執行什麼。</p>
 
     <div class="comparison-table">
         <table>
@@ -177,9 +177,9 @@
                     <td>目前仍直接在 host 上執行</td>
                 </tr>
                 <tr>
-                    <td>Permission prompt</td>
-                    <td>依名稱命中 <code>shell</code> 邏輯</td>
-                    <td>除非名稱剛好撞到既有高風險工具，否則不會自動套入</td>
+                    <td>Permission gate</td>
+                    <td>掃描命令內容，可升級到 High impact</td>
+                    <td>一律視為 Medium impact；<code>suggest</code> 會問，auto 模式放行</td>
                 </tr>
             </tbody>
         </table>

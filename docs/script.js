@@ -382,11 +382,11 @@
                 }
 
                 if (state.permission === 'suggest') {
-                    items.push('write_file、apply_patch、shell 都會要求確認，適合第一次進陌生專案時使用。');
+                    items.push('只要會留下痕跡的動作（寫檔、patch、shell、寫記憶、改技能、抓網頁、來路不明的外部工具）都會先問；純讀取完全不打擾。');
                 } else if (state.permission === 'auto-edit') {
-                    items.push('write_file 可直接執行；apply_patch 與 shell 仍會要求確認。');
+                    items.push('write_file 直接放行；apply_patch、shell 和所有高風險動作還是會問。');
                 } else {
-                    items.push('內建 permission gate 不再詢問，僅適合你已明確信任的工作區。');
+                    items.push('放手但有底線：中風險以下自動執行；高風險（rm -rf、sudo、git push、裝套件這類）就算開 full-auto 也會停下來問人。');
                 }
 
                 if (!trustAllowsProjectConfig && state.permission === 'full-auto') {

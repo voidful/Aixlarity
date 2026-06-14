@@ -206,7 +206,7 @@ Case B: untrusted workspace
                 <tr>
                     <td>Permission prompt</td>
                     <td><code>agent/permissions.rs</code></td>
-                    <td><code>suggest</code>、<code>auto-edit</code>、<code>full-auto</code> 已連接到工具執行前的確認流程。</td>
+                    <td><code>suggest</code>、<code>auto-edit</code>、<code>full-auto</code> 已連接到工具執行前的確認流程；每次呼叫都先用 <code>assess_tool_call()</code> 分風險等級，高風險在任何模式都會先問人；「Always」只對單一工具、以當下等級為上限、只在這次對話有效。</td>
                 </tr>
                 <tr>
                     <td>Provider adapters</td>
