@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -35,6 +36,74 @@ function resolveAixlarityBinary(repoRootPath) {
 
 function tempDir(prefix) {
 	return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+}
+
+function step(label) {
+	console.error(`[ui-smoke] ${label}`);
+}
+
+function readLogText(dir) {
+	const chunks = [];
+	const visit = file => {
+		if (!fs.existsSync(file)) {
+			return;
+		}
+		const stat = fs.statSync(file);
+		if (stat.isDirectory()) {
+			for (const entry of fs.readdirSync(file)) {
+				visit(path.join(file, entry));
+			}
+		} else if (stat.isFile() && stat.size <= 2_000_000) {
+			chunks.push(fs.readFileSync(file, 'utf8'));
+		}
+	};
+	visit(dir);
+	return chunks.join('\n');
+}
+
+async function withTimeout(task, ms, label, onTimeout) {
+	let timer;
+	const timeout = new Promise((_, reject) => {
+		timer = setTimeout(() => {
+			const detail = onTimeout?.();
+			reject(new Error(`${label} timed out after ${ms}ms.${detail ? `\n${detail}` : ''}`));
+		}, ms);
+	});
+	try {
+		const promise = typeof task === 'function' ? task() : task;
+		return await Promise.race([promise, timeout]);
+	} finally {
+		clearTimeout(timer);
+	}
+}
+
+function cleanupSmokeProcesses(markers) {
+	if (process.platform === 'win32') {
+		return;
+	}
+	for (const marker of markers.filter(Boolean)) {
+		spawnSync('pkill', ['-f', marker], { stdio: 'ignore' });
+	}
+}
+
+function removeSmokeDirs(dirs) {
+	for (const dir of dirs.filter(Boolean)) {
+		fs.rmSync(dir, { recursive: true, force: true });
+	}
+}
+
+async function assertDaemonBinaryResolved(logsPath, expectedBinary) {
+	const expected = fs.realpathSync(expectedBinary);
+	let text = '';
+	for (let attempt = 0; attempt < 60; attempt++) {
+		text = readLogText(logsPath);
+		if (text.includes(`[Aixlarity] Resolved binary path: ${expected}`) || text.includes(`[Aixlarity] Resolved binary path: ${expectedBinary}`)) {
+			assert(!text.includes('PycharmProjects/ClaudeCode'), 'Daemon resolver must not fall back to a different local project path.');
+			return;
+		}
+		await new Promise(resolve => setTimeout(resolve, 250));
+	}
+	throw new Error(`Aixlarity daemon did not resolve to ${expectedBinary}. Recent logs:\n${text.slice(-4000)}`);
 }
 
 function writeSeedWorkspace(workspace) {
@@ -75,9 +144,10 @@ function writeSeedWorkspace(workspace) {
 		tasks: [{
 			id: 'task-ui-smoke',
 			title: 'UI Smoke Task',
+			workspace,
 			status: 'waiting_review',
 			progressLabel: 'Waiting for UI review.',
-			artifactIds: ['diff-ui-smoke', 'diff-ui-smoke-round2', 'browser-ui-smoke', 'terminal-ui-smoke'],
+			artifactIds: ['diff-ui-smoke', 'diff-ui-smoke-round2', 'approval-ui-smoke', 'browser-ui-smoke', 'terminal-ui-smoke'],
 			createdAt: now,
 			updatedAt: now,
 			timeline: [],
@@ -120,6 +190,36 @@ function writeSeedWorkspace(workspace) {
 			reviewThreads: [],
 			createdAt: now + 1,
 			updatedAt: now + 1,
+		}, {
+			id: 'approval-ui-smoke',
+			taskId: 'task-ui-smoke',
+			name: 'Approval Request: shell',
+			kind: 'approval_decision',
+			status: 'needs_review',
+			summary: 'Waiting for approval: shell: echo aixlarity-ui-smoke.',
+			body: [
+				'# Approval Decision Evidence',
+				'',
+				'Tool: shell',
+				'Decision: pending',
+				'',
+				'## Consequence',
+				'Command impact: This approval lets the agent run a local command in the current execution boundary.',
+				'',
+				'## Recovery',
+				'Review the resulting transcript or diff, then use Local History or the artifact snapshots if the result is wrong.',
+			].join('\n'),
+			evidence: [
+				{ label: 'Tool', value: 'shell' },
+				{ label: 'Decision', value: 'pending' },
+				{ label: 'Impact', value: 'Command impact' },
+				{ label: 'Recovery', value: 'Review the resulting transcript or diff, then use Local History or the artifact snapshots if the result is wrong.' },
+			],
+			attachments: [],
+			comments: [],
+			reviewThreads: [],
+			createdAt: now + 2,
+			updatedAt: now + 2,
 		}, {
 			id: 'browser-ui-smoke',
 			taskId: 'task-ui-smoke',
@@ -180,69 +280,192 @@ function writeSeedWorkspace(workspace) {
 	);
 }
 
+function seedLocalHistoryWithDaemon(workspace, homeDir) {
+	const request = {
+		jsonrpc: '2.0',
+		id: 'seed-history',
+		method: 'history/track',
+		params: {
+			path: path.join(workspace, 'src', 'demo.ts'),
+			source: 'agent',
+			cwd: workspace,
+		},
+	};
+	const result = spawnSync(aixlarityBin, ['serve'], {
+		cwd: workspace,
+		env: { ...process.env, HOME: homeDir, USERPROFILE: homeDir },
+		input: `${JSON.stringify(request)}\n`,
+		encoding: 'utf8',
+		timeout: 10_000,
+	});
+	if (result.status !== 0 || !result.stdout.includes('"status":"success"')) {
+		throw new Error(`Failed to seed Local History through daemon.\nstdout:\n${result.stdout}\nstderr:\n${result.stderr}`);
+	}
+}
+
 async function openAixlarityView(page) {
+	step('open view: clicking registered view container');
+	const clickedContainer = await withTimeout(() => page.evaluate(() => {
+		const candidates = Array.from(document.querySelectorAll('[aria-label], [title]'));
+		const target = candidates.find(item => {
+			const label = `${item.getAttribute('aria-label') || ''} ${item.getAttribute('title') || ''}`;
+			return label.includes('Aixlarity Agent');
+		});
+		if (!target) {
+			return false;
+		}
+		setTimeout(() => target.click(), 0);
+		return true;
+	}), 10_000, 'Click Aixlarity view container');
+	if (clickedContainer) {
+		step('open view: waiting for agent container');
+		await page.waitForSelector('.aixlarity-agent-container', { timeout: 60_000 });
+		return;
+	}
+
 	const commandShortcut = process.platform === 'darwin' ? 'Meta+Shift+P' : 'Control+Shift+P';
+	step('open view: pressing command palette shortcut');
 	await page.keyboard.press(commandShortcut);
+	step('open view: waiting for command input');
 	const input = page.locator('.quick-input-widget input');
 	await input.waitFor({ timeout: 30_000 });
-	await input.fill('Aixlarity Agent Chat');
-	await page.keyboard.press('Enter');
+	step('open view: entering command');
+	await input.fill('Aixlarity: Open Agent Chat');
+	step('open view: confirming command');
+	await withTimeout(() => page.evaluate(() => {
+		const rows = Array.from(document.querySelectorAll('.quick-input-list .monaco-list-row'));
+		const row = rows.find(item => item.textContent?.includes('Aixlarity: Open Agent Chat'));
+		if (!row) {
+			throw new Error('Aixlarity: Open Agent Chat quick-pick row not found.');
+		}
+		setTimeout(() => row.click(), 0);
+	}), 10_000, 'Confirm Aixlarity open command');
+	step('open view: waiting for agent container');
 	await page.waitForSelector('.aixlarity-agent-container', { timeout: 60_000 });
 }
 
-async function emitApprovalRequest(app) {
-	const payload = {
-		jsonrpc: '2.0',
-		method: 'approval_request',
-		id: 'ui-smoke-rpc',
-		params: {
-			call_id: 'ui-smoke-call',
-			tool_name: 'shell',
-			arguments: {
-				command: 'echo aixlarity-ui-smoke',
-				cwd: '/tmp',
-			},
-		},
-	};
-	await app.evaluate(({ BrowserWindow }, message) => {
-		const win = BrowserWindow.getAllWindows()[0];
-		win.webContents.send('vscode:aixlarity:daemonOut', `${JSON.stringify(message)}\n`);
-	}, payload);
-}
-
 async function primeSeededMissionState(page) {
-	await page.locator('.aixlarity-conv-pill').filter({ hasText: 'Fleet' }).click();
+	step('prime mission: opening Work tab');
+	await clickFleetPill(page);
+	step('prime mission: waiting for manager title');
 	await page.waitForSelector('.aixlarity-manager-title', { timeout: 60_000 });
+	try {
+		await waitForSeededDiff(page, 15_000);
+		step('prime mission: seeded diff visible without manual refresh');
+		return;
+	} catch {
+		// Continue to a manual refresh when the daemon restore path has not completed yet.
+	}
 	const refresh = page.locator('.aixlarity-manager-actions button').filter({ hasText: /Refresh|Refreshing/ }).first();
 	for (let attempt = 0; attempt < 3; attempt++) {
-		await refresh.click();
+		step(`prime mission: refresh attempt ${attempt + 1}`);
+		await refresh.click({ force: true, timeout: 10_000 });
+		step(`prime mission: refresh click ${attempt + 1} accepted`);
 		try {
-			await page.waitForFunction(
-				() => document.querySelector('.aixlarity-fleet-manager')?.textContent?.toLowerCase().includes('ui smoke diff'),
-				null,
-				{ timeout: 10_000 }
-			);
-			await page.locator('.aixlarity-conv-pill').filter({ hasText: 'Fleet' }).click();
+			await waitForSeededDiff(page, 10_000);
+			step('prime mission: seeded diff visible');
 			return;
 		} catch {
 			// The manager restore path is async; retrying here keeps the smoke test focused on UI behavior.
 		}
 	}
+	step('prime mission: checking seeded diff after retries');
 	await assertVisibleText(page, '.aixlarity-fleet-manager', 'UI Smoke Diff');
-	await page.locator('.aixlarity-conv-pill').filter({ hasText: 'Fleet' }).click();
 }
 
-async function assertVisibleText(page, selector, text) {
-	try {
-		await page.waitForFunction(
-			({ selector: cssSelector, text: expected }) => document.querySelector(cssSelector)?.textContent?.toLowerCase().includes(expected.toLowerCase()),
-			{ selector, text },
-			{ timeout: 30_000 }
-		);
-	} catch (error) {
-		const currentText = await page.locator(selector).innerText().catch(() => '');
-		throw new Error(`Missing UI text "${text}" in "${selector}". Current text:\n${currentText.slice(0, 4000)}`, { cause: error });
+async function waitForSeededDiff(page, timeout) {
+	await assertVisibleText(page, '.aixlarity-fleet-manager', 'UI Smoke Diff', timeout);
+}
+
+async function clickFleetPill(page) {
+	await withTimeout(() => page.evaluate(() => {
+		const pills = Array.from(document.querySelectorAll('.aixlarity-conv-pill'));
+		const pill = pills.find(item => item.getAttribute('data-aixlarity-nav') === 'fleet' || item.textContent?.includes('Work'));
+		if (!pill) {
+			throw new Error('Work pill not found.');
+		}
+		setTimeout(() => pill.click(), 0);
+	}), 10_000, 'Click Work pill');
+}
+
+async function clickSelector(page, selector, label) {
+	await withTimeout(() => page.evaluate(cssSelector => {
+		const element = document.querySelector(cssSelector);
+		if (!(element instanceof HTMLElement)) {
+			throw new Error(`${cssSelector} not found.`);
+		}
+		setTimeout(() => element.click(), 0);
+	}, selector), 10_000, label);
+}
+
+async function clickSelectorNow(page, selector, label) {
+	await withTimeout(() => page.evaluate(cssSelector => {
+		const element = document.querySelector(cssSelector);
+		if (!(element instanceof HTMLElement)) {
+			throw new Error(`${cssSelector} not found.`);
+		}
+		element.click();
+	}, selector), 10_000, label);
+}
+
+async function clickButtonText(page, rootSelector, text, label) {
+	await withTimeout(() => page.evaluate(({ rootSelector: cssSelector, text: buttonText }) => {
+		const root = document.querySelector(cssSelector);
+		if (!root) {
+			throw new Error(`${cssSelector} not found.`);
+		}
+		const buttons = Array.from(root.querySelectorAll('button'));
+		const button = buttons.find(item => item.textContent?.includes(buttonText));
+		if (!(button instanceof HTMLElement)) {
+			throw new Error(`Button "${buttonText}" not found in ${cssSelector}.`);
+		}
+		setTimeout(() => button.click(), 0);
+	}, { rootSelector, text }), 10_000, label);
+}
+
+async function clickCardButton(page, cardSelector, cardTexts, buttonText, label) {
+	await withTimeout(() => page.evaluate(({ cardSelector: cssSelector, cardTexts: requiredTexts, buttonText: actionText }) => {
+		const cards = Array.from(document.querySelectorAll(cssSelector));
+		const card = cards.find(item => requiredTexts.every(text => item.textContent?.includes(text)));
+		if (!card) {
+			throw new Error(`Card containing "${requiredTexts.join('", "')}" not found.`);
+		}
+		const buttons = Array.from(card.querySelectorAll('button'));
+		const button = buttons.find(item => item.textContent?.includes(actionText));
+		if (!(button instanceof HTMLElement)) {
+			throw new Error(`Button "${actionText}" not found in matched card.`);
+		}
+		setTimeout(() => button.click(), 0);
+	}, { cardSelector, cardTexts, buttonText }), 10_000, label);
+}
+
+async function fillSelector(page, selector, value, label) {
+	await withTimeout(() => page.evaluate(({ selector: cssSelector, value: inputValue }) => {
+		const element = document.querySelector(cssSelector);
+		if (!(element instanceof HTMLInputElement) && !(element instanceof HTMLTextAreaElement)) {
+			throw new Error(`${cssSelector} input not found.`);
+		}
+		element.value = inputValue;
+		element.dispatchEvent(new Event('input', { bubbles: true }));
+		element.dispatchEvent(new Event('change', { bubbles: true }));
+	}, { selector, value }), 10_000, label);
+}
+
+async function assertVisibleText(page, selector, text, timeout = 30_000) {
+	const deadline = Date.now() + timeout;
+	let currentText = '';
+	while (Date.now() < deadline) {
+		currentText = await readSelectorText(page, selector).catch(() => '');
+		if (currentText.toLowerCase().includes(text.toLowerCase())) {
+			return;
+		}
+		await new Promise(resolve => setTimeout(resolve, 250));
 	}
+	throw new Error(`Missing UI text "${text}" in "${selector}". Current text:\n${currentText.slice(0, 4000)}`);
+}
+
+async function readSelectorText(page, selector) {
+	return await withTimeout(() => page.evaluate(cssSelector => document.querySelector(cssSelector)?.textContent || '', selector), 5_000, `Read text from ${selector}`);
 }
 
 async function run() {
@@ -261,103 +484,191 @@ async function run() {
 	const extensionsDir = tempDir('aixlarity-ui-ext-');
 	const logsPath = tempDir('aixlarity-ui-logs-');
 	const crashesPath = tempDir('aixlarity-ui-crash-');
+	const cleanupMarkers = [userDataDir, workspace, logsPath];
+	const cleanupDirs = [workspace, userDataDir, extensionsDir, logsPath, crashesPath];
+	step(`workspace=${workspace}`);
+	step(`logs=${logsPath}`);
 	writeSeedWorkspace(workspace);
+	seedLocalHistoryWithDaemon(workspace, userDataDir);
 
-	const app = await _electron.launch({
-		executablePath: electronPath,
-		args: [
-			root,
-			workspace,
-			'--skip-release-notes',
-			'--skip-welcome',
-			'--disable-telemetry',
-			'--disable-experiments',
-			'--disable-updates',
-			'--disable-workspace-trust',
-			'--disable-extension=vscode.vscode-api-tests',
-			'--enable-smoke-test-driver',
-			'--no-cached-data',
-			`--user-data-dir=${userDataDir}`,
-			`--extensions-dir=${extensionsDir}`,
-			`--logsPath=${logsPath}`,
-			`--crash-reporter-directory=${crashesPath}`,
-		],
-		env: {
-			...process.env,
-			NODE_ENV: 'development',
-			VSCODE_DEV: '1',
-			VSCODE_CLI: '1',
-			ELECTRON_ENABLE_LOGGING: '1',
-		},
-	});
+	let app;
+	let handledSignal = false;
+	const handleSignal = signal => {
+		if (handledSignal) {
+			return;
+		}
+		handledSignal = true;
+		step(`received ${signal}; cleaning up`);
+		cleanupSmokeProcesses(cleanupMarkers);
+		removeSmokeDirs(cleanupDirs);
+		process.exit(signal === 'SIGINT' ? 130 : 143);
+	};
+	process.once('SIGINT', handleSignal);
+	process.once('SIGTERM', handleSignal);
 
 	try {
-		const page = await app.firstWindow();
+		step('launching Electron');
+		app = await withTimeout(() => _electron.launch({
+			executablePath: electronPath,
+			timeout: 90_000,
+			args: [
+				root,
+				workspace,
+				'--skip-release-notes',
+				'--skip-welcome',
+				'--disable-telemetry',
+				'--disable-experiments',
+				'--disable-updates',
+				'--disable-workspace-trust',
+				'--disable-extension=vscode.vscode-api-tests',
+				'--enable-smoke-test-driver',
+				'--no-cached-data',
+				// The test overrides HOME to a temp dir, which breaks macOS
+				// login-keychain resolution and pops a blocking "Keychain Not
+				// Found" dialog on the host desktop. Keep secrets in memory
+				// (VS Code layer) and mock the keychain (Chromium os_crypt
+				// layer) so the run never touches the user's keychain.
+				'--use-inmemory-secretstorage',
+				'--use-mock-keychain',
+				'--password-store=basic',
+				`--user-data-dir=${userDataDir}`,
+				`--extensions-dir=${extensionsDir}`,
+				`--logsPath=${logsPath}`,
+				`--crash-reporter-directory=${crashesPath}`,
+			],
+			env: {
+				...process.env,
+				NODE_ENV: 'development',
+				VSCODE_DEV: '1',
+				VSCODE_CLI: '1',
+				ELECTRON_ENABLE_LOGGING: '1',
+				HOME: userDataDir,
+				USERPROFILE: userDataDir,
+				AIXLARITY_DAEMON_PATH: aixlarityBin,
+			},
+		}), 90_000, 'Electron launch', () => {
+			cleanupSmokeProcesses([userDataDir, workspace, logsPath]);
+			return `Recent logs:\n${readLogText(logsPath).slice(-4000)}`;
+		});
+
+		step('waiting for first window');
+		const page = await withTimeout(() => app.firstWindow(), 60_000, 'First Electron window', () => `Recent logs:\n${readLogText(logsPath).slice(-4000)}`);
+		page.setDefaultTimeout(30_000);
 		const pageErrors = [];
 		page.on('pageerror', error => pageErrors.push(error.message));
+		page.on('console', message => {
+			const text = message.text();
+			if (text.includes('Aixlarity')) {
+				step(`console:${message.type()}: ${text.slice(0, 500)}`);
+			}
+		});
 
+		step('waiting for workbench');
 		await page.waitForSelector('.monaco-workbench', { timeout: 60_000 });
 		await page.waitForFunction(() => Boolean(globalThis.driver), null, { timeout: 60_000 });
+		step('checking daemon binary');
+		await assertDaemonBinaryResolved(logsPath, aixlarityBin);
+		step('opening Aixlarity view');
 		await openAixlarityView(page);
 
-		await primeSeededMissionState(page);
-		await emitApprovalRequest(app);
-		await page.waitForSelector('.aixlarity-approval-card', { timeout: 30_000 });
-		await page.screenshot({ path: path.join(screenshotsDir, 'approval-request.png'), fullPage: true });
+		step('beginner check: welcome card with starter prompts');
+		await assertVisibleText(page, '.aixlarity-welcome', 'What would you like to do?');
+		await assertVisibleText(page, '.aixlarity-welcome', 'Explain this project');
+		step('beginner check: simple Safety control shows default preset');
+		await assertVisibleText(page, '[data-aixlarity-safety-select]', 'Review Everything');
 
-		await page.locator('.aixlarity-conv-pill').filter({ hasText: 'Fleet' }).click();
-		await page.waitForSelector('.aixlarity-manager-title', { timeout: 60_000 });
-		await page.locator('.aixlarity-manager-actions button').filter({ hasText: /Refresh|Refreshing/ }).first().click();
+		step('beginner check: starter chip fills the input without sending');
+		await page.evaluate(() => {
+			const chip = Array.from(document.querySelectorAll('.aixlarity-starter-chip')).find(el => el.textContent.includes('Explain this project'));
+			chip?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+		});
+		const starterValue = await page.evaluate(() => document.querySelector('textarea.aixlarity-input')?.value || '');
+		assert.ok(starterValue.includes('Explain what this project does'), `starter chip should fill the input, got: ${starterValue.slice(0, 80)}`);
+		await page.evaluate(() => {
+			const input = document.querySelector('textarea.aixlarity-input');
+			if (input) {
+				input.value = '';
+				input.dispatchEvent(new Event('input', { bubbles: true }));
+			}
+		});
+
+		step('beginner check: safety preset writes through and advanced controls stay in sync');
+		await clickSelector(page, '[data-aixlarity-safety-select]', 'Open safety dropdown');
+		await page.evaluate(() => {
+			const item = Array.from(document.querySelectorAll('.aixlarity-provider-item')).find(el => el.textContent.includes('Edit Freely, Ask to Run'));
+			item?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+		});
+		await assertVisibleText(page, '[data-aixlarity-safety-select]', 'Edit Freely');
+		const advancedTitles = await page.evaluate(() => {
+			const safety = document.querySelector('[data-aixlarity-safety-select]');
+			const toolbar = safety ? safety.closest('.toolbar-left') : null;
+			return Array.from(toolbar ? toolbar.querySelectorAll('.toolbar-btn') : []).map(el => el.getAttribute('title') || '').join(' | ');
+		});
+		assert.ok(advancedTitles.includes('Permission: auto-edit'), `advanced permission should sync to auto-edit, got: ${advancedTitles}`);
+		await clickSelector(page, '[data-aixlarity-safety-select]', 'Reopen safety dropdown');
+		await page.evaluate(() => {
+			const item = Array.from(document.querySelectorAll('.aixlarity-provider-item')).find(el => el.textContent.includes('Review Everything'));
+			item?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+		});
+		await assertVisibleText(page, '[data-aixlarity-safety-select]', 'Review Everything');
+
+		step('priming seeded mission state');
+		await primeSeededMissionState(page);
+
+		step('opening Work for verification checks');
 		await assertVisibleText(page, '.aixlarity-fleet-manager', 'UI Smoke Diff');
+		step('fleet check: diff title visible');
 		await assertVisibleText(page, '.aixlarity-fleet-manager', 'shell: echo aixlarity-ui-smoke');
-		await assertVisibleText(page, '.aixlarity-fleet-manager', 'Verification Passport');
+		step('fleet check: command evidence visible');
+		await assertVisibleText(page, '.aixlarity-fleet-manager', 'Ready Check');
+		step('fleet check: passport visible');
 		await assertVisibleText(page, '.aixlarity-fleet-manager', 'Missing: plan, tests, review');
+		step('fleet check: missing requirements visible');
+		step('fleet check: opening passport details');
+		await clickSelector(page, '.aixlarity-verification-passport .aixlarity-verification-score', 'Open passport details');
+		await assertVisibleText(page, '.aixlarity-fleet-manager', 'Safety Audit');
+		step('fleet check: audit artifact visible');
+		await clickSelector(page, 'button[data-aixlarity-manager-tab="artifacts"]', 'Open artifacts tab');
+		step('fleet check: artifacts tab open');
+		await clickCardButton(page, '.aixlarity-task-card', ['Safety Audit'], 'Inspect', 'Inspect Safety Audit');
+		await assertVisibleText(page, '.aixlarity-artifact-modal-body', 'Recovery');
+		await assertVisibleText(page, '.aixlarity-artifact-modal-body', 'Open Local History');
+		await clickSelectorNow(page, '[data-aixlarity-action="open-local-history"]', 'Open Local History from audit');
+		await assertVisibleText(page, '.aixlarity-history-manager', 'Local History Transactions');
+		await assertVisibleText(page, '.aixlarity-history-manager', 'System Tracking');
+		await assertVisibleText(page, '.aixlarity-history-manager', 'demo.ts');
+		await clickFleetPill(page);
 		await page.screenshot({ path: path.join(screenshotsDir, 'manager-pending.png'), fullPage: true });
 
-		await page.locator('[data-aixlarity-nav="settings"]').click();
-		await assertVisibleText(page, '.aixlarity-settings-dashboard', 'Knowledge Ledger');
-		await assertVisibleText(page, '.aixlarity-settings-dashboard', 'Rules Activation');
+		await clickSelector(page, '[data-aixlarity-nav="settings"]', 'Open settings view');
+		await assertVisibleText(page, '.aixlarity-settings-dashboard', 'Project Memory');
+		await assertVisibleText(page, '.aixlarity-settings-dashboard', 'When to use rules');
 		await assertVisibleText(page, '.aixlarity-settings-dashboard', 'AGENTS.md');
-		await assertVisibleText(page, '.aixlarity-settings-dashboard', 'Export Ledger');
-		await page.locator('.aixlarity-settings-dashboard button').filter({ hasText: 'Export Ledger' }).click();
+		await assertVisibleText(page, '.aixlarity-settings-dashboard', 'Export Memory');
+		await clickButtonText(page, '.aixlarity-settings-dashboard', 'Export Memory', 'Export Project Memory');
 		await page.screenshot({ path: path.join(screenshotsDir, 'knowledge-ledger-settings.png'), fullPage: true });
-		await page.locator('.aixlarity-conv-pill').filter({ hasText: 'Fleet' }).click();
+		await clickFleetPill(page);
 
-		await page.locator('button[data-aixlarity-manager-tab="artifacts"]').click();
-		await assertVisibleText(page, '.aixlarity-fleet-manager', 'Evidence');
-		await assertVisibleText(page, '.aixlarity-fleet-manager', 'AI Edit Timeline');
-		await assertVisibleText(page, '.aixlarity-fleet-manager', 'Compare Rounds');
+		await clickSelector(page, 'button[data-aixlarity-manager-tab="artifacts"]', 'Open artifacts tab');
+		await assertVisibleText(page, '.aixlarity-fleet-manager', 'Review');
+		await assertVisibleText(page, '.aixlarity-fleet-manager', 'Edit History');
+		await assertVisibleText(page, '.aixlarity-fleet-manager', 'Compare Edits');
 		await assertVisibleText(page, '.aixlarity-fleet-manager', 'open threads');
-		const artifactReviewCard = page.locator('.aixlarity-task-card')
-			.filter({ hasText: 'UI Smoke Diff' })
-			.filter({ hasText: 'Review the UI smoke rename diff.' })
-			.filter({ hasText: 'Code Diff' })
-			.first();
-		await artifactReviewCard.locator('button').filter({ hasText: 'Inspect' }).click();
-		await page.waitForSelector('.aixlarity-artifact-modal-body', { timeout: 30_000 });
+		const codeDiffCardTexts = ['UI Smoke Diff', 'Review the UI smoke rename diff.', 'Code Diff'];
+		await clickCardButton(page, '.aixlarity-task-card', codeDiffCardTexts, 'Inspect', 'Inspect code diff review card');
 		await assertVisibleText(page, '.aixlarity-artifact-modal-body', 'Anchored Review Threads');
 		await assertVisibleText(page, '.aixlarity-artifact-modal-body', 'seeded anchored thread');
-		await page.locator('.aixlarity-modal-overlay input[placeholder^="Anchor"]').fill('src/demo.ts:1');
-		await page.locator('.aixlarity-modal-overlay textarea[placeholder^="Add an anchored"]').fill('new anchored smoke comment');
-		await page.locator('.aixlarity-modal-overlay button').filter({ hasText: 'Add Anchored Thread' }).click();
+		await fillSelector(page, '.aixlarity-modal-overlay input[placeholder^="Anchor"]', 'src/demo.ts:1', 'Fill anchored thread target');
+		await fillSelector(page, '.aixlarity-modal-overlay textarea[placeholder^="Add an anchored"]', 'new anchored smoke comment', 'Fill anchored thread comment');
+		await clickButtonText(page, '.aixlarity-modal-overlay', 'Add Anchored Thread', 'Add anchored thread');
 		await assertVisibleText(page, '.aixlarity-artifact-modal-body', 'new anchored smoke comment');
 		await page.screenshot({ path: path.join(screenshotsDir, 'artifact-anchored-thread.png'), fullPage: true });
-		await page.locator('.aixlarity-modal-overlay button').filter({ hasText: 'Close' }).click();
+		await clickButtonText(page, '.aixlarity-modal-overlay', 'Close', 'Close anchored thread modal');
+		await assertVisibleText(page, '.aixlarity-fleet-manager', 'Approval Request: shell');
+		await assertVisibleText(page, '.aixlarity-fleet-manager', 'Command impact');
+		await assertVisibleText(page, '.aixlarity-fleet-manager', 'Review the resulting transcript or diff');
 
-		await page.locator('button[data-aixlarity-manager-tab="mission"]').click();
-		await assertVisibleText(page, '.aixlarity-fleet-manager', 'Pending Approvals');
-
-		const pendingApproval = page.locator('.aixlarity-task-card').filter({ hasText: 'shell: echo aixlarity-ui-smoke' });
-		await pendingApproval.locator('button').filter({ hasText: 'Allow' }).click();
-		await assertVisibleText(page, '.aixlarity-fleet-manager', 'Approval allowed');
-
-		const artifactCard = page.locator('.aixlarity-task-card')
-			.filter({ hasText: 'UI Smoke Diff' })
-			.filter({ hasText: 'Review the UI smoke rename diff.' })
-			.filter({ hasText: 'Code Diff' })
-			.first();
-		await artifactCard.locator('button').filter({ hasText: 'Inspect' }).click();
-		await page.waitForSelector('.aixlarity-artifact-modal-body', { timeout: 30_000 });
+		await clickCardButton(page, '.aixlarity-task-card', codeDiffCardTexts, 'Inspect', 'Inspect code diff artifact');
 		await assertVisibleText(page, '.aixlarity-artifact-modal-body', 'Diff Preview');
 		await assertVisibleText(page, '.aixlarity-artifact-modal-body', 'Visual Diff Review');
 		await assertVisibleText(page, '.aixlarity-artifact-modal-body', 'Review Brief');
@@ -378,19 +689,21 @@ async function run() {
 		await assertVisibleText(page, '.aixlarity-artifact-modal-body', 'src/demo.ts');
 		await assertVisibleText(page, '.aixlarity-artifact-modal-body', 'export const name = "gcd";');
 		await assertVisibleText(page, '.aixlarity-artifact-modal-body', 'export const name = "aixlarity";');
-		await page.locator('.aixlarity-modal-overlay .aixlarity-diff-controls button').filter({ hasText: 'Unified' }).click();
+		await clickButtonText(page, '.aixlarity-modal-overlay .aixlarity-diff-controls', 'Unified', 'Switch diff to unified');
 		await assertVisibleText(page, '.aixlarity-artifact-modal-body', '-export const name = "gcd";');
 		await assertVisibleText(page, '.aixlarity-artifact-modal-body', '+export const name = "aixlarity";');
-		await page.locator('.aixlarity-modal-overlay .aixlarity-diff-hunk-actions button').filter({ hasText: 'Copy Hunk' }).first().click();
-		await page.locator('.aixlarity-modal-overlay .aixlarity-diff-hunk-actions button').filter({ hasText: 'Approve' }).first().click();
+		await clickButtonText(page, '.aixlarity-modal-overlay .aixlarity-diff-hunk-actions', 'Copy Hunk', 'Copy diff hunk');
+		await clickButtonText(page, '.aixlarity-modal-overlay .aixlarity-diff-hunk-actions', 'Approve', 'Approve diff hunk');
 		await assertVisibleText(page, '.aixlarity-artifact-modal-body', 'approved');
 		await assertVisibleText(page, '.aixlarity-artifact-modal-body', 'Review Gate: ready');
-		await page.locator('.aixlarity-modal-overlay .aixlarity-diff-controls button').filter({ hasText: 'Export Review' }).click();
+		await clickButtonText(page, '.aixlarity-modal-overlay .aixlarity-diff-controls', 'Export Review', 'Export diff review');
 		await page.screenshot({ path: path.join(screenshotsDir, 'artifact-diff-inspector.png'), fullPage: true });
-		await page.locator('.aixlarity-modal-overlay button').filter({ hasText: 'Close' }).click();
+		await clickButtonText(page, '.aixlarity-modal-overlay', 'Close', 'Close diff modal');
 
-		await page.locator('button[data-aixlarity-manager-tab="artifacts"]').click();
-		await artifactCard.locator('button').filter({ hasText: 'Approve' }).click();
+		await clickSelector(page, 'button[data-aixlarity-manager-tab="artifacts"]', 'Open artifacts tab');
+		await assertVisibleText(page, '.aixlarity-fleet-manager', 'Contrast Review: UI Smoke Diff');
+		await assertVisibleText(page, '.aixlarity-fleet-manager', 'Contrast Review');
+		await clickCardButton(page, '.aixlarity-task-card', codeDiffCardTexts, 'Approve', 'Approve code diff artifact');
 		await assertVisibleText(page, '.aixlarity-fleet-manager', 'APPROVED');
 		await page.screenshot({ path: path.join(screenshotsDir, 'artifact-approved-evidence.png'), fullPage: true });
 
@@ -399,24 +712,27 @@ async function run() {
 			ok: true,
 			checks: [
 				'opened Aixlarity Agent Chat in Electron',
-				'displayed live approval request card',
-				'opened simplified Fleet UI',
-				'exported reviewable Knowledge Ledger from Settings',
+				'showed beginner welcome card with starter prompts and simple Safety control',
+				'starter chip filled the input without sending',
+				'safety preset wrote through to sandbox/permission and synced advanced controls',
+				'launched the repo-local Aixlarity daemon binary',
+				'displayed durable approval consequence and recovery evidence',
+				'opened simplified Work UI',
+				'created beginner-facing Safety Audit from Ready Check',
+				'opened Local History from the Safety Audit recovery action',
+				'exported reviewable Project Memory from Settings',
 				'added anchored artifact review thread',
-				'approved pending command from Manager',
 				'inspected code_diff artifact with Diff Preview',
 				'reviewed AI edit hunk and verified snapshot controls',
-				'approved artifact in Evidence view',
+				'persisted exported diff review as a Contrast Review artifact',
+				'approved artifact in Review view',
 			],
 			screenshotsDir,
 		}, null, 2));
 	} finally {
-		await app.close().catch(() => {});
-		fs.rmSync(workspace, { recursive: true, force: true });
-		fs.rmSync(userDataDir, { recursive: true, force: true });
-		fs.rmSync(extensionsDir, { recursive: true, force: true });
-		fs.rmSync(logsPath, { recursive: true, force: true });
-		fs.rmSync(crashesPath, { recursive: true, force: true });
+		await app?.close().catch(() => {});
+		cleanupSmokeProcesses(cleanupMarkers);
+		removeSmokeDirs(cleanupDirs);
 	}
 }
 

@@ -17,7 +17,7 @@ function assertExists(file, message = `${file} must exist`) {
 }
 
 function assertExecutable(file, message = `${file} must be executable`) {
-	assertExists(file);
+	assertExists(file, message);
 	if (process.platform !== 'win32') {
 		fs.accessSync(file, fs.constants.X_OK);
 	}
@@ -38,13 +38,19 @@ function assertLargeEnough(file, minBytes, field) {
 	return stat.size;
 }
 
-function findAgentBinary() {
+function assertRuntimeDependency(relativePath, minBytes, field) {
+	const file = path.join(root, relativePath);
+	assertLargeEnough(
+		file,
+		minBytes,
+		`${field}. Run npm install without --ignore-scripts, or rebuild native modules with npm_config_disturl=https://artifacts.electronjs.org/headers/dist npm rebuild --build-from-source.`
+	);
+	return file;
+}
+
+function releaseAgentBinaryPath() {
 	const suffix = process.platform === 'win32' ? '.exe' : '';
-	const candidates = [
-		{ mode: 'release', file: path.join(repoRoot, 'target/release', `aixlarity${suffix}`) },
-		{ mode: 'debug', file: path.join(repoRoot, 'target/debug', `aixlarity${suffix}`) },
-	];
-	return candidates.find(candidate => fs.existsSync(candidate.file));
+	return path.join(repoRoot, 'target', 'release', `aixlarity${suffix}`);
 }
 
 const compiledEntrypoints = [
@@ -56,10 +62,26 @@ for (const relativePath of compiledEntrypoints) {
 	assertLargeEnough(path.join(root, relativePath), 1024, relativePath);
 }
 
+const runtimeNativeDependencies = [
+	['node_modules/@vscode/policy-watcher/build/Release/vscode-policy-watcher.node', 10_000, 'policy watcher native module'],
+	['node_modules/@vscode/spdlog/build/Release/spdlog.node', 10_000, 'spdlog native module'],
+	['node_modules/@vscode/sqlite3/build/Release/vscode-sqlite3.node', 10_000, 'sqlite storage native module'],
+	['node_modules/native-keymap/build/Release/keymapping.node', 10_000, 'keyboard layout native module'],
+	['node_modules/native-is-elevated/build/Release/iselevated.node', 10_000, 'elevation check native module'],
+	['node_modules/@vscode/native-watchdog/build/Release/watchdog.node', 10_000, 'native watchdog module'],
+	['node_modules/node-pty/build/Release/pty.node', 10_000, 'terminal pty native module'],
+];
+for (const [relativePath, minBytes, field] of runtimeNativeDependencies) {
+	assertRuntimeDependency(relativePath, minBytes, field);
+}
+const ripgrepBinary = path.join(root, 'node_modules', '@vscode', 'ripgrep', 'bin', process.platform === 'win32' ? 'rg.exe' : 'rg');
+assertExecutable(ripgrepBinary, 'ripgrep binary is missing. Run npm install without --ignore-scripts so @vscode/ripgrep can install its runtime binary.');
+
 assertExists(artifactRoot, 'Electron artifact directory is missing. Run `npm run electron` first.');
 
 const checks = [
 	'compiled desktop entrypoints exist',
+	'startup-critical native modules and ripgrep binary exist',
 	'Electron artifact directory exists',
 ];
 const warnings = [];
@@ -121,13 +143,10 @@ if (process.platform === 'darwin') {
 	checks.push('Linux Electron executable exists');
 }
 
-const agentBinary = findAgentBinary();
-assert(agentBinary, 'Aixlarity agent binary is missing. Run `cargo build -p aixlarity` or `cargo build --release -p aixlarity`.');
-assertExecutable(agentBinary.file, `Aixlarity agent binary is not executable: ${agentBinary.file}`);
-if (agentBinary.mode !== 'release') {
-	warnings.push('Release agent binary is not present; artifact validation used target/debug/aixlarity.');
-}
-checks.push('Aixlarity agent binary is available for IDE launch validation');
+const agentBinary = { mode: 'release', file: releaseAgentBinaryPath() };
+assertExecutable(agentBinary.file, `Release Aixlarity agent binary is missing or not executable: ${agentBinary.file}. Run \`cargo build --release -p aixlarity\` before npm run test-aixlarity-submission.`);
+assertLargeEnough(agentBinary.file, 1_000_000, 'release Aixlarity agent binary');
+checks.push('release Aixlarity agent binary is available for IDE launch validation');
 
 console.log(JSON.stringify({
 	ok: true,

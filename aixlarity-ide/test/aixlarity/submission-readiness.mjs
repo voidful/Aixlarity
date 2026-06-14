@@ -92,12 +92,13 @@ assert(pkg.scripts?.['test-aixlarity-readiness'], 'package script test-aixlarity
 assert(pkg.scripts?.['test-aixlarity-artifact'], 'package script test-aixlarity-artifact is required');
 assert(pkg.scripts?.['test-aixlarity-contracts'], 'package script test-aixlarity-contracts is required');
 assert(pkg.scripts?.['test-aixlarity-submission'], 'package script test-aixlarity-submission is required');
+assert(pkg.scripts?.['test-aixlarity-ui']?.includes('run-with-timeout.mjs'), 'UI smoke must be bounded by the timeout harness');
 
 const requiredViewPatterns = [
 	'providerSwitchScope',
 	'openProviderSetup',
-	'Provider Setup',
-	'Choose Provider / Add API Key / Select Model',
+	'Settings',
+	'Connect a model, choose safety, and manage project memory.',
 	'data-aixlarity-provider-select',
 	'data-aixlarity-model-input',
 	'Provider Preset',
@@ -156,8 +157,12 @@ assert(gulpVscode.includes('skipping extension shims'), 'Slim release must skip 
 assert(gulpExtensions.includes('Slim release: skipping bundled Copilot Chat extension'), 'Slim release must skip the bundled Copilot Chat extension');
 assert(gulpVscode.includes("file.dirname = 'bin'"), 'Desktop packaging must embed the Aixlarity daemon binary under resources/app/bin');
 assert(gulpVscode.includes('target\', \'release\', aixlarityCliName'), 'Desktop packaging must source the release Aixlarity daemon binary');
-assert(electronMain.includes("this.environmentMainService.appRoot, 'bin', executableName"), 'Daemon resolver must prefer the embedded app binary');
+assert(electronMain.includes("process.env['AIXLARITY_DAEMON_PATH']"), 'Daemon resolver must support an explicit AIXLARITY_DAEMON_PATH override for smoke tests and local harnesses');
+assert(electronMain.includes("path.join(appRoot, 'bin', executableName)"), 'Daemon resolver must prefer the embedded app binary');
+assert(electronMain.includes("path.join(appRootParent, 'target', 'debug', executableName)"), 'Daemon resolver must support repo-root debug binaries for local IDE smoke tests');
+assert(electronMain.includes('binaryPath: aixBin'), 'Daemon status must report the resolved binary path for launch evidence');
 assert(electronMain.includes('No Aixlarity daemon binary found'), 'Daemon resolver must report missing embedded/PATH binary clearly');
+assert(!electronMain.includes('PycharmProjects\', \'ClaudeCode'), 'Daemon resolver must not fall back to a developer-specific project path');
 assert(releaseWorkflow.includes('APP_DAEMON="$APP_PATH/Contents/Resources/app/bin/aixlarity"'), 'macOS release validation must check the embedded daemon binary');
 assert(releaseWorkflow.includes('VSCode-win32-$env:VSCODE_ARCH/resources/app/bin/aixlarity.exe'), 'Windows release validation must check the embedded daemon binary');
 assert(releaseWorkflow.includes('VSCode-linux-${VSCODE_ARCH}/resources/app/bin/aixlarity'), 'Linux release validation must check the embedded daemon binary');

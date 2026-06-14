@@ -56,6 +56,8 @@ const checks = [
 			'artifact_review_gate_blocked',
 			'artifact_review_gate_passed',
 			'diff_review_exported',
+			'createContrastReviewArtifact',
+			'contrast_artifact_id',
 			'native_diff_opened',
 		],
 	},
