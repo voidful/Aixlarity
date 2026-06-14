@@ -155,8 +155,8 @@ impl ToolContext {
         // `strip_prefix` fail and fall back to matching an ABSOLUTE path against
         // repo-relative globs — which would silently fail OPEN for an anchored
         // deny rule (and over-block an anchored allow rule).
-        let root = fs::canonicalize(&self.workspace_root)
-            .unwrap_or_else(|_| self.workspace_root.clone());
+        let root =
+            fs::canonicalize(&self.workspace_root).unwrap_or_else(|_| self.workspace_root.clone());
         let resolved = self
             .resolve_existing_ancestor(path)
             .unwrap_or_else(|_| path.to_path_buf());

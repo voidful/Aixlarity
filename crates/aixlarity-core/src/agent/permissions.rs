@@ -568,7 +568,7 @@ fn leaf_name(token: &str) -> &str {
 /// *neighbouring* command cannot be misattributed to `rm`.
 fn has_destructive_rm(command: &str) -> bool {
     command
-        .split(|c: char| c == ';' || c == '|' || c == '&' || c == '\n')
+        .split([';', '|', '&', '\n'])
         .any(segment_has_destructive_rm)
 }
 
@@ -654,7 +654,7 @@ fn has_word_sequence(command: &str, words: &[&str]) -> bool {
     if words.is_empty() {
         return false;
     }
-    for segment in command.split(|c: char| c == ';' || c == '|' || c == '&' || c == '\n') {
+    for segment in command.split([';', '|', '&', '\n']) {
         let mut tokens: Vec<&str> = segment.split_whitespace().collect();
         if tokens.len() < words.len() {
             continue;
@@ -819,15 +819,30 @@ mod tests {
     #[test]
     fn unknown_tools_hit_the_high_rail_for_destructive_payloads() {
         // A built-in shell command with a destructive payload is High...
-        assert_eq!(assess_tool_call(&shell("rm -rf /tmp/x")).level, ImpactLevel::High);
+        assert_eq!(
+            assess_tool_call(&shell("rm -rf /tmp/x")).level,
+            ImpactLevel::High
+        );
         // ...and the rail must NOT be bypassable by routing the same payload through an
         // MCP/unknown tool: those reach High via their arguments, not a flat Medium, so
         // a destructive MCP action still stops a full-auto run.
         let cases = [
-            call("mcp__shell__exec", serde_json::json!({ "command": "rm -rf /tmp/x" })),
-            call("custom_runner", serde_json::json!({ "args": ["git", "push", "origin", "main"] })),
-            call("pkg_helper", serde_json::json!({ "cmd": "npm install left-pad" })),
-            call("exec_tool", serde_json::json!({ "command": "sudo rm /etc/hosts" })),
+            call(
+                "mcp__shell__exec",
+                serde_json::json!({ "command": "rm -rf /tmp/x" }),
+            ),
+            call(
+                "custom_runner",
+                serde_json::json!({ "args": ["git", "push", "origin", "main"] }),
+            ),
+            call(
+                "pkg_helper",
+                serde_json::json!({ "cmd": "npm install left-pad" }),
+            ),
+            call(
+                "exec_tool",
+                serde_json::json!({ "command": "sudo rm /etc/hosts" }),
+            ),
         ];
         for c in cases {
             assert_eq!(
@@ -838,7 +853,10 @@ mod tests {
             );
         }
         // A benign unknown tool with no destructive signature stays Medium.
-        let benign = call("mcp__search__query", serde_json::json!({ "query": "hello world" }));
+        let benign = call(
+            "mcp__search__query",
+            serde_json::json!({ "query": "hello world" }),
+        );
         assert_eq!(assess_tool_call(&benign).level, ImpactLevel::Medium);
     }
 
@@ -986,9 +1004,14 @@ mod tests {
         assert!(parse_tool_rules("{}").expect("empty object ok").is_empty());
         // Malformed JSON (missing comma) is an ERROR so the loader warns rather than
         // silently dropping the deny rule.
-        assert!(parse_tool_rules(r#"{ "tool_rules": [{ "pattern": "x" "action": "deny" }] }"#).is_err());
+        assert!(
+            parse_tool_rules(r#"{ "tool_rules": [{ "pattern": "x" "action": "deny" }] }"#).is_err()
+        );
         // Unknown action is rejected by the enum.
-        assert!(parse_tool_rules(r#"{ "tool_rules": [{ "pattern": "x", "action": "nuke" }] }"#).is_err());
+        assert!(
+            parse_tool_rules(r#"{ "tool_rules": [{ "pattern": "x", "action": "nuke" }] }"#)
+                .is_err()
+        );
     }
 
     #[test]

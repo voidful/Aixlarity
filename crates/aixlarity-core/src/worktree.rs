@@ -141,10 +141,11 @@ impl IsolatedWorktree {
     /// directory where git collapses them, e.g. `dist/`, `node_modules/`).
     ///
     /// A fresh worktree checks out only tracked files, so anything ignored here
-    /// was produced by the sub-agent (build output, generated files). `git add -A`
-    /// + diff (used by `collect_diff`/`changed_files`) does NOT capture ignored
-    /// files, so the merge gate silently drops them when the worktree is pruned.
-    /// Surfacing them lets the caller warn instead of losing output without a trace.
+    /// was produced by the sub-agent (build output, generated files). The
+    /// `git add -A` plus diff used by `collect_diff`/`changed_files` does NOT
+    /// capture ignored files, so the merge gate silently drops them when the
+    /// worktree is pruned. Surfacing them lets the caller warn instead of losing
+    /// output without a trace.
     pub fn ignored_changes(&self) -> io::Result<Vec<String>> {
         let output = Command::new("git")
             .args(["status", "--porcelain", "--ignored"])
