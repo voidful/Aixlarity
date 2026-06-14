@@ -841,14 +841,14 @@ async fn run_delegated_task(
     let plugin_tools = plugin_tools_from_definitions(&runtime.plugin_definitions);
     match run_agent(sub_options, plugin_tools).await {
         Ok(result) => {
-            let response = if result.final_response.trim().is_empty() {
+            let mut response = if result.final_response.trim().is_empty() {
                 "Sub-agent completed without a final narrative response.".to_string()
             } else {
                 result.final_response.clone()
             };
 
             // Collect structured patch data from the worktree
-            let (changed_files, unified_diff) = if let Some(ref wt) = worktree {
+            let (changed_files, unified_diff, ignored_outputs) = if let Some(ref wt) = worktree {
                 let files = wt
                     .changed_files()
                     .unwrap_or_default()
@@ -856,6 +856,7 @@ async fn run_delegated_task(
                     .map(|p| p.to_string_lossy().to_string())
                     .collect::<Vec<_>>();
                 let diff = wt.collect_diff().unwrap_or_default();
+                let ignored = wt.ignored_changes().unwrap_or_default();
                 (
                     files,
                     if diff.trim().is_empty() {
@@ -863,10 +864,36 @@ async fn run_delegated_task(
                     } else {
                         Some(diff)
                     },
+                    ignored,
                 )
             } else {
-                (Vec::new(), None)
+                (Vec::new(), None, Vec::new())
             };
+
+            // The merge gate captures only tracked changes (git add -A + diff),
+            // and the worktree is pruned below — so any git-ignored output the
+            // sub-agent produced (build artifacts, generated files) is otherwise
+            // lost with no trace. Surface it on the result so the parent agent and
+            // the user know it was NOT applied.
+            if !ignored_outputs.is_empty() {
+                let sample = ignored_outputs
+                    .iter()
+                    .take(5)
+                    .cloned()
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                eprintln!(
+                    "\x1b[33m⚠️  [{}] produced {} git-ignored path(s) not captured by the merge gate: {}\x1b[0m",
+                    task.name,
+                    ignored_outputs.len(),
+                    sample
+                );
+                response.push_str(&format!(
+                    "\n\n⚠️ Note: this sub-agent produced {} git-ignored path(s) ({}) that the merge gate does not capture — the isolated worktree is discarded, so they were NOT applied to the workspace. If any are deliverables, add them to version control or write them through the file tools.",
+                    ignored_outputs.len(),
+                    sample
+                ));
+            }
 
             // Clean up worktree
             if let Some(mut wt) = worktree {

@@ -137,6 +137,27 @@ impl IsolatedWorktree {
             .collect())
     }
 
+    /// List git-ignored paths present in this worktree (collapsed to the
+    /// directory where git collapses them, e.g. `dist/`, `node_modules/`).
+    ///
+    /// A fresh worktree checks out only tracked files, so anything ignored here
+    /// was produced by the sub-agent (build output, generated files). `git add -A`
+    /// + diff (used by `collect_diff`/`changed_files`) does NOT capture ignored
+    /// files, so the merge gate silently drops them when the worktree is pruned.
+    /// Surfacing them lets the caller warn instead of losing output without a trace.
+    pub fn ignored_changes(&self) -> io::Result<Vec<String>> {
+        let output = Command::new("git")
+            .args(["status", "--porcelain", "--ignored"])
+            .current_dir(&self.path)
+            .output()
+            .map_err(|err| {
+                io::Error::other(format!("Failed to list ignored worktree files: {}", err))
+            })?;
+        Ok(parse_ignored_status(&String::from_utf8_lossy(
+            &output.stdout,
+        )))
+    }
+
     /// Get the base commit hash this worktree was created from.
     pub fn base_commit(&self) -> io::Result<String> {
         let output = Command::new("git")
@@ -205,6 +226,18 @@ pub fn cleanup_all_worktrees(workspace_root: &Path) -> io::Result<usize> {
     Ok(removed)
 }
 
+/// Parse the `!! ` (ignored) entries out of `git status --porcelain --ignored`.
+/// Git collapses ignored directories to a single entry (`!! node_modules/`), so
+/// this stays compact even when an ignored tree is large.
+fn parse_ignored_status(stdout: &str) -> Vec<String> {
+    stdout
+        .lines()
+        .filter_map(|line| line.strip_prefix("!! "))
+        .map(|path| path.trim().to_string())
+        .filter(|path| !path.is_empty())
+        .collect()
+}
+
 /// Get the current branch name.
 fn current_branch(workspace_root: &Path) -> Option<String> {
     let output = Command::new("git")
@@ -237,5 +270,18 @@ mod tests {
     fn list_worktrees_does_not_panic() {
         // Should not panic even outside a git repo
         let _ = list_worktrees(Path::new("/nonexistent"));
+    }
+
+    #[test]
+    fn parse_ignored_status_extracts_only_ignored_entries() {
+        let stdout = "\
+ M src/main.rs
+?? new_source.rs
+!! dist/
+!! node_modules/
+!! .env
+";
+        let ignored = parse_ignored_status(stdout);
+        assert_eq!(ignored, vec!["dist/", "node_modules/", ".env"]);
     }
 }
