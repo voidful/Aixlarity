@@ -16,6 +16,7 @@ use std::process::Command;
 
 use serde::Serialize;
 
+use crate::session::history::HistoryStore;
 use crate::tools::path_matches_any_glob;
 
 // ---------------------------------------------------------------------------
@@ -203,6 +204,11 @@ pub fn merge_all(
     // Track which files have already been modified in this merge session
     let mut touched_files: HashSet<String> = HashSet::new();
 
+    // Local History store for the canonical workspace. The merge mutates files
+    // via `git apply`, bypassing the write_file/apply_patch snapshot path, so we
+    // snapshot here to keep multi-agent changes revertible.
+    let history = HistoryStore::new(workspace_root);
+
     for proposal in proposals {
         // Skip empty patches
         if proposal.changed_files.is_empty() && proposal.unified_diff.trim().is_empty() {
@@ -238,6 +244,13 @@ pub fn merge_all(
             continue;
         }
 
+        // Snapshot each target file's pre-merge state into Local History BEFORE
+        // applying, so this multi-agent change can be reverted. Best-effort: a
+        // history write failure must not block a validated, conflict-free patch.
+        for file in &proposal.changed_files {
+            let _ = history.snapshot_before("merge_gate", &workspace_root.join(file));
+        }
+
         // Apply the patch
         match apply_patch_to_workspace(workspace_root, &proposal.unified_diff) {
             Ok(()) => {
@@ -256,4 +269,62 @@ pub fn merge_all(
     }
 
     report
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn unique_dir(label: &str) -> std::path::PathBuf {
+        let stamp = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        std::env::temp_dir().join(format!("aixlarity-merge-gate-{}-{}", label, stamp))
+    }
+
+    fn proposal(name: &str, files: &[&str], diff: &str) -> PatchProposal {
+        PatchProposal {
+            task_name: name.to_string(),
+            agent_id: format!("{}-agent", name),
+            base_commit: String::new(),
+            unified_diff: diff.to_string(),
+            changed_files: files.iter().map(|f| f.to_string()).collect(),
+            summary: String::new(),
+            risk_notes: String::new(),
+        }
+    }
+
+    #[test]
+    fn merge_snapshots_changed_files_for_revert_before_applying() {
+        // The merge applies via `git apply`, bypassing the write-tool snapshot
+        // path; without an explicit snapshot a multi-agent change is not
+        // revertible. The snapshot happens BEFORE apply, so it is recorded even
+        // when apply fails (here there is no git repo) — the point is that a
+        // revert blob for the pre-merge state exists.
+        let root = unique_dir("snapshot");
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(root.join("a.txt"), "original\n").unwrap();
+
+        let report = merge_all(
+            &root,
+            &[proposal("t", &["a.txt"], "not-a-real-diff\n")],
+            &HashMap::new(),
+        );
+        // Apply fails (not a git repo), but the snapshot must still be recorded.
+        assert!(report.applied.is_empty());
+
+        let txs = HistoryStore::new(&root)
+            .get_recent_transactions(10)
+            .unwrap();
+        assert!(
+            txs.iter()
+                .any(|tx| tx.tool_name == "merge_gate" && tx.file_path.ends_with("a.txt")),
+            "merge gate must snapshot changed files into Local History; got {:?}",
+            txs
+        );
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
 }
