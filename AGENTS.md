@@ -94,6 +94,7 @@ aixlarity-cli/main.rs  (CLI entry point)
 - **Why separate MEMORY.md and USER.md?** MEMORY.md is environment knowledge (project facts). USER.md is personal preferences. Different update frequencies, different security concerns.
 - **Why engine-level tool restrictions for personas?** Prompt-only restrictions ("you are a reviewer, don't write files") can be ignored by the model. Engine-level filtering removes tools from the list before the model sees them — physical isolation, not semantic suggestion. Inspired by [agent-skills](https://github.com/addyosmani/agent-skills).
 - **Why `.aixlarity/personas/` as Markdown files?** Same format as skills (YAML frontmatter + Markdown body). Adding a new persona requires zero Rust code changes — just drop a file.
+- **Why a consequence-tiered permission gate?** A tool-name-only gate makes `full-auto` approve `rm -rf` while `suggest` interrupts for reads. `assess_tool_call()` (agent/permissions.rs) classifies each call by blast radius (Low/Medium/High); every mode keeps the High rail (destructive, privileged, remote-state, network-install always ask), and "always" grants are per-tool, impact-capped, and session-scoped — a single consent must not become a global escalation. The daemon forwards the gate's verdict (`impact_level`/`impact_reasons`) in `approval_request`, and denials carry an optional human `reason` back to the model. Mirrors Codex's sandbox-vs-approvals split and Claude Code's deny → ask → allow precedence.
 
 ## What NOT to Do
 

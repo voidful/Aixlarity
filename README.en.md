@@ -43,6 +43,21 @@ If AI agents are going to participate in real engineering workflows, they cannot
 | **Provider Freedom** | OpenAI, Anthropic, Gemini, OpenRouter, and local models can be scoped to user or workspace settings |
 | **Knowledge Ledger** | Continuous learning is reviewable, exportable, and disableable instead of hidden memory |
 
+## Our Core Idea: the Dual-Sided Harness
+
+Most tools build half a harness: the execution framework wrapped around the model. Aixlarity's thesis is that **the human needs a harness too**. Routing every action through an "Approve" button does not make a system safe — human-factors research shows undifferentiated confirmation dialogs train mechanical clicking. What actually helps is delivering, at each decision point, exactly what the human needs:
+
+| Principle | Meaning | In Aixlarity |
+|-----------|---------|--------------|
+| **Context** | See the goal, scope, and boundary before approving | Plan mode researches before executing; context evidence is captured on submit; finished plans get a one-click approve |
+| **Contrast** | Never just one path; denials carry a why | Visual Diff Review per hunk; denying a tool call can attach a reason that is forwarded to the model so it changes course |
+| **Consequence** | Approval friction scales with blast radius | The runtime classifies every tool call (Low/Medium/High); destructive, privileged, remote-state, and network-install actions pause for a human in **every** mode, including full-auto |
+| **Reversibility** | The rollback path is one click from the decision | Approval cards and the changed-files bar open Local History directly; every file transaction can be reverted individually |
+
+Two easy-to-get-wrong details are part of the runtime contract: "Always allow" is **per-tool, impact-capped, and session-scoped** — a single consent never escalates globally; and the risk verdict shown on an approval card comes from **the same Rust classifier that actually paused the call** (`impact_level` travels with `approval_request`), not a separate front-end guess. Beginner-mode simplification follows the same line: it collapses presentation, never the contract — the three plain-language safety presets write back the exact same runtime values.
+
+Read the full philosophy mapped to verifiable behavior: **[the Dual-Sided Harness chapter](https://aixlarity.com/#dual-harness)**.
+
 ## Why It Matters
 
 Aixlarity is both a product and an open engineering book. The IDE is the product surface; the Rust runtime, provider layer, tool system, trust model, and artifact system are readable implementations. You can use it directly, or use it to learn how to build your own AI agent harness.
