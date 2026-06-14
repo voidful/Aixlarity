@@ -15,22 +15,26 @@ mod types;
 use crate::mcp;
 use crate::tools::{all_tools, ToolContext};
 use adapters::{call_provider_api, execute_tool_call};
-use permissions::{check_always_upgrade, needs_confirmation};
+use permissions::{
+    check_always_upgrade, confirm_required, match_tool_rule, record_always_grant, AlwaysAllowLedger,
+};
+
+pub use permissions::{assess_tool_call, load_tool_rules, ConsequenceAssessment, ImpactLevel};
 use runtime_support::{
     compact_messages, estimate_total_tokens, git_auto_commit_safe, CONTEXT_WINDOW_BUDGET,
 };
 
 pub use types::{
-    AgentAttachment, AgentEvent, AgentMessage, AgentRunOptions, AgentRunResult, ApprovalHandler,
-    EventCallback, IdeContext, PermissionLevel, StreamCallback, TokenUsage, ToolCall,
-    ToolInvocationRecord,
+    AgentAttachment, AgentEvent, AgentMessage, AgentRunOptions, AgentRunResult, ApprovalDecision,
+    ApprovalHandler, EventCallback, IdeContext, PermissionLevel, StreamCallback, TokenUsage,
+    ToolCall, ToolInvocationRecord, ToolPermissionRule, ToolRuleAction,
 };
 
 /// Run the agent loop to completion.
 ///
 /// `plugin_tools` are dynamically loaded from `.aixlarity/plugins/` and passed by the caller.
 pub async fn run_agent(
-    mut options: AgentRunOptions,
+    options: AgentRunOptions,
     plugin_tools: Vec<Box<dyn crate::tools::Tool>>,
 ) -> anyhow::Result<AgentRunResult> {
     macro_rules! track_event {
@@ -76,6 +80,7 @@ pub async fn run_agent(
         coordinator_permission: Some(options.permission.clone()),
         coordinator_fallback_providers: options.fallback_providers.clone(),
         coordinator_plugin_definitions: options.plugin_definitions.clone(),
+        coordinator_tool_rules: options.tool_rules.clone(),
         coordinator_depth: options.coordinator_depth,
         coordinator_prompt_context: inherited_prompt_context(&options.initial_prompt),
         hooks: hooks_config,
@@ -246,6 +251,11 @@ pub async fn run_agent(
     }
     let mut events = vec![start_event];
 
+    // Session-scoped per-tool approval grants. "Always" used to flip the whole
+    // run to FullAuto; now consent stays scoped to the tool and the impact
+    // level the user actually reviewed.
+    let mut always_allowed = AlwaysAllowLedger::new();
+
     let mut turns_executed = 0usize;
     for turn in 0..options.max_turns {
         let turn_number = turn + 1;
@@ -335,16 +345,53 @@ pub async fn run_agent(
                         arguments: call.arguments.clone(),
                     }
                 );
-                if needs_confirmation(&call.name, &options.permission) {
-                    let (allowed, upgrade) = if let Some(handler) = &options.approval_handler {
+                let assessment = assess_tool_call(call);
+                // opencode-style declarative tool rules (from .aixlarity/permissions.json):
+                // a glob match can hard-deny a tool, force a prompt, or pre-approve a whole
+                // family — but an `allow` rule never bypasses the High rail. No match falls
+                // back to the impact-based gate below.
+                let tool_rule = match_tool_rule(&options.tool_rules, &call.name);
+                if tool_rule == Some(ToolRuleAction::Deny) {
+                    if !options.quiet {
+                        eprintln!("\x1b[31m⛔ Denied by permission rule: {}\x1b[0m", call.name);
+                    }
+                    track_event!(
+                        events,
+                        options,
+                        AgentEvent::ToolCallDenied {
+                            turn: turn_number,
+                            call_id: call.id.clone(),
+                            tool_name: call.name.clone(),
+                        }
+                    );
+                    messages.push(AgentMessage {
+                        role: "tool".to_string(),
+                        content: serde_json::json!({
+                            "error": "Tool call blocked by a permission rule (.aixlarity/permissions.json)",
+                        })
+                        .to_string(),
+                        tool_calls: None,
+                        tool_call_id: Some(call.id.clone()),
+                        attachments: None,
+                    });
+                    continue;
+                }
+                if confirm_required(
+                    tool_rule,
+                    call,
+                    &assessment,
+                    &options.permission,
+                    &always_allowed,
+                ) {
+                    let decision = if let Some(handler) = &options.approval_handler {
                         handler.request_approval(call).await
                     } else {
-                        check_always_upgrade(call)
+                        check_always_upgrade(call, &assessment)
                     };
-                    if upgrade {
-                        options.permission = PermissionLevel::FullAuto;
+                    if decision.always {
+                        record_always_grant(&mut always_allowed, call, &assessment);
                     }
-                    if !allowed {
+                    if !decision.allowed {
                         if !options.quiet {
                             eprintln!("\x1b[31m✗ Denied: {}\x1b[0m", call.name);
                         }
@@ -357,10 +404,20 @@ pub async fn run_agent(
                                 tool_name: call.name.clone(),
                             }
                         );
+                        // Forward the human's note so the model can change
+                        // course instead of re-proposing the same call.
+                        let denial = match decision.reason.as_deref() {
+                            Some(reason) => serde_json::json!({
+                                "error": "User denied this tool call",
+                                "user_reason": reason,
+                            }),
+                            None => {
+                                serde_json::json!({"error": "User denied this tool call"})
+                            }
+                        };
                         messages.push(AgentMessage {
                             role: "tool".to_string(),
-                            content: serde_json::json!({"error": "User denied this tool call"})
-                                .to_string(),
+                            content: denial.to_string(),
                             tool_calls: None,
                             tool_call_id: Some(call.id.clone()),
                             attachments: None,

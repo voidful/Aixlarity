@@ -1,0 +1,8 @@
+{
+  "description": "opencode-style declarative tool-permission rules. Copy this file to .aixlarity/permissions.json to activate. Rules are evaluated in order and the FIRST matching pattern wins, so place specific rules before broad ones. The `pattern` is a simple glob over the tool name using `*` (e.g. `mcp__*` matches every MCP tool, `mcp__github__*` matches one server). `action` is one of: `allow` = skip the approval prompt for this tool/family (but High-impact calls — destructive, privileged, remote-state, install/egress — ALWAYS still stop), `ask` = always prompt regardless of mode or prior grant, `deny` = hard-block the call (it never runs and never prompts). With no matching rule the call falls back to Aixlarity's impact-based gate.",
+  "tool_rules": [
+    { "pattern": "mcp__github__*", "action": "allow" },
+    { "pattern": "mcp__*", "action": "ask" },
+    { "pattern": "webfetch", "action": "deny" }
+  ]
+}

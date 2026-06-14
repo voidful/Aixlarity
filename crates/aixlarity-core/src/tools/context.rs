@@ -97,6 +97,9 @@ pub struct ToolContext {
     pub coordinator_fallback_providers: Vec<(crate::providers::ProviderProfile, String)>,
     /// Plugin definitions inherited by coordinator sub-agents.
     pub coordinator_plugin_definitions: Vec<PluginDefinition>,
+    /// Declarative tool-permission rules inherited by coordinator sub-agents, so
+    /// a `deny`/`ask` rule cannot be bypassed by delegating to a sub-agent.
+    pub coordinator_tool_rules: Vec<crate::agent::ToolPermissionRule>,
     /// Current nested coordinator depth for this runtime.
     pub coordinator_depth: usize,
     /// Parent prompt context propagated to delegated sub-agents.
@@ -298,6 +301,7 @@ mod tests {
             coordinator_permission: None,
             coordinator_fallback_providers: Vec::new(),
             coordinator_plugin_definitions: Vec::new(),
+            coordinator_tool_rules: Vec::new(),
             coordinator_depth: 0,
             coordinator_prompt_context: None,
             hooks: crate::hooks::HooksConfig::default(),
@@ -324,6 +328,7 @@ mod tests {
             coordinator_permission: None,
             coordinator_fallback_providers: Vec::new(),
             coordinator_plugin_definitions: Vec::new(),
+            coordinator_tool_rules: Vec::new(),
             coordinator_depth: 0,
             coordinator_prompt_context: None,
             hooks: crate::hooks::HooksConfig::default(),

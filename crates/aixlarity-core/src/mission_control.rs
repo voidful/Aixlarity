@@ -872,6 +872,7 @@ fn workspace_studio_inventory(workspace_root: &Path) -> Value {
             ],
         ),
         "mcpServers": collect_named_files(workspace_root, &[".aixlarity/mcp.json"]),
+        "permissions": collect_named_files(workspace_root, &[".aixlarity/permissions.json"]),
     })
 }
 

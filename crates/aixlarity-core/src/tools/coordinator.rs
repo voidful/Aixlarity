@@ -100,6 +100,7 @@ struct DelegationRuntime {
     permission: PermissionLevel,
     fallback_providers: Vec<(crate::providers::ProviderProfile, String)>,
     plugin_definitions: Vec<crate::plugins::PluginDefinition>,
+    tool_rules: Vec<crate::agent::ToolPermissionRule>,
     workspace_root: std::path::PathBuf,
     sandbox: crate::config::SandboxPolicy,
     parent_context: Option<String>,
@@ -133,6 +134,7 @@ impl DelegationRuntime {
                 .unwrap_or(PermissionLevel::AutoEdit),
             fallback_providers: ctx.coordinator_fallback_providers.clone(),
             plugin_definitions: ctx.coordinator_plugin_definitions.clone(),
+            tool_rules: ctx.coordinator_tool_rules.clone(),
             workspace_root: ctx.workspace_root.clone(),
             sandbox: ctx.sandbox.clone(),
             parent_context: ctx.coordinator_prompt_context.clone(),
@@ -817,6 +819,7 @@ async fn run_delegated_task(
     sub_options.auto_git = false;
     sub_options.fallback_providers = runtime.fallback_providers.clone();
     sub_options.plugin_definitions = runtime.plugin_definitions.clone();
+    sub_options.tool_rules = runtime.tool_rules.clone();
     sub_options.coordinator_depth = runtime.next_depth;
     sub_options.quiet = true;
     sub_options.persona = task.persona.clone();

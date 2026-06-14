@@ -367,6 +367,7 @@ mod tests {
             coordinator_permission: None,
             coordinator_fallback_providers: Vec::new(),
             coordinator_plugin_definitions: Vec::new(),
+            coordinator_tool_rules: Vec::new(),
             coordinator_depth: 0,
             coordinator_prompt_context: None,
             hooks: crate::hooks::HooksConfig::default(),

@@ -7,9 +7,39 @@ use crate::config::SandboxPolicy;
 use crate::plugins::PluginDefinition;
 use crate::providers::ProviderProfile;
 
+/// Outcome of a human approval prompt.
+///
+/// `reason` closes the contrast/correction loop: a denial without a reason
+/// leaves the model guessing and re-proposing variants of the same call,
+/// while a one-line note ("use the staging cluster", "wrong file") lets it
+/// change course. Mirrors Claude Code's deny-with-feedback flow.
+#[derive(Clone, Debug, Default)]
+pub struct ApprovalDecision {
+    pub allowed: bool,
+    /// Grant this tool for the rest of the session, capped at the impact
+    /// level the user reviewed (see agent/permissions.rs ledger semantics).
+    pub always: bool,
+    /// Optional human note; forwarded to the model on denial.
+    pub reason: Option<String>,
+}
+
+impl ApprovalDecision {
+    pub fn denied() -> Self {
+        Self::default()
+    }
+
+    pub fn allowed(always: bool) -> Self {
+        Self {
+            allowed: true,
+            always,
+            reason: None,
+        }
+    }
+}
+
 #[async_trait::async_trait]
 pub trait ApprovalHandler: Send + Sync + std::fmt::Debug {
-    async fn request_approval(&self, call: &ToolCall) -> (bool, bool);
+    async fn request_approval(&self, call: &ToolCall) -> ApprovalDecision;
 }
 
 const DEFAULT_MAX_TURNS: usize = 10;
@@ -90,6 +120,28 @@ impl std::fmt::Debug for EventCallback {
     }
 }
 
+/// Action a declarative tool-permission rule applies at the gate.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ToolRuleAction {
+    /// Pre-approve this tool (or family) — but an `allow` rule never bypasses the
+    /// High-impact rail; destructive/privileged/remote/install calls still stop.
+    Allow,
+    /// Always pause for human approval, regardless of mode or a prior "always" grant.
+    Ask,
+    /// Hard-block: the call never runs and never prompts.
+    Deny,
+}
+
+/// opencode-style declarative tool-permission rule. The `pattern` is a simple
+/// glob (using `*`) over the tool name, so a whole family like `mcp__*` can be
+/// gated in one line. Rules are evaluated in order; the first match wins.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ToolPermissionRule {
+    pub pattern: String,
+    pub action: ToolRuleAction,
+}
+
 #[derive(Clone, Debug)]
 pub struct AgentRunOptions {
     pub provider: ProviderProfile,
@@ -104,6 +156,9 @@ pub struct AgentRunOptions {
     pub streaming: bool,
     pub auto_git: bool,
     pub planning: bool,
+    /// opencode-style declarative tool-permission rules, loaded from
+    /// `<workspace>/.aixlarity/permissions.json`. Empty = impact-based gate only.
+    pub tool_rules: Vec<ToolPermissionRule>,
     /// Fallback providers tried in order if primary fails (429/500/503/timeout)
     pub fallback_providers: Vec<(ProviderProfile, String)>,
     /// Loaded plugin definitions inherited by delegated sub-agents.
@@ -144,6 +199,7 @@ impl AgentRunOptions {
             streaming: true,
             auto_git: false,
             planning: false,
+            tool_rules: Vec::new(),
             fallback_providers: Vec::new(),
             plugin_definitions: Vec::new(),
             coordinator_depth: 0,

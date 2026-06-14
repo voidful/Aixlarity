@@ -1149,6 +1149,7 @@ impl App {
         agent_options.streaming = options.stream;
         agent_options.auto_git = options.auto_git;
         agent_options.planning = false;
+        agent_options.tool_rules = crate::agent::load_tool_rules(&workspace.root);
         agent_options.stream_handler = options.stream_handler;
         agent_options.event_handler = options.event_handler;
         agent_options.ide_context = options.ide_context.clone();

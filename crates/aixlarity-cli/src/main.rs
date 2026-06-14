@@ -218,7 +218,7 @@ async fn main() -> anyhow::Result<()> {
 #[derive(Debug)]
 struct PendingIdeApproval {
     request_id: String,
-    sender: tokio::sync::oneshot::Sender<(bool, bool)>,
+    sender: tokio::sync::oneshot::Sender<aixlarity_core::agent::ApprovalDecision>,
 }
 
 /// IDE-based approval handler that sends approval requests to the frontend
@@ -340,7 +340,10 @@ fn write_api_key_env_file(
 
 #[async_trait::async_trait]
 impl aixlarity_core::agent::ApprovalHandler for IdeApprovalHandler {
-    async fn request_approval(&self, call: &aixlarity_core::agent::ToolCall) -> (bool, bool) {
+    async fn request_approval(
+        &self,
+        call: &aixlarity_core::agent::ToolCall,
+    ) -> aixlarity_core::agent::ApprovalDecision {
         let (tx, rx) = tokio::sync::oneshot::channel();
         {
             let mut pending = self.pending.lock().unwrap();
@@ -352,7 +355,11 @@ impl aixlarity_core::agent::ApprovalHandler for IdeApprovalHandler {
                 },
             );
         }
-        // Send approval request to IDE via stdout
+        // Send approval request to IDE via stdout. The impact assessment is
+        // computed by the same classifier that drives the runtime gate, so the
+        // IDE shows the verdict that actually gated this call instead of
+        // re-deriving its own (one classifier, one truth).
+        let assessment = aixlarity_core::agent::assess_tool_call(call);
         let msg = serde_json::json!({
             "id": self.request_id.clone(),
             "method": "approval_request",
@@ -360,6 +367,8 @@ impl aixlarity_core::agent::ApprovalHandler for IdeApprovalHandler {
                 "call_id": call.id,
                 "tool_name": call.name,
                 "arguments": call.arguments,
+                "impact_level": assessment.level.as_str(),
+                "impact_reasons": assessment.reasons,
             }
         });
         let mut line = serde_json::to_string(&msg).unwrap();
@@ -371,11 +380,11 @@ impl aixlarity_core::agent::ApprovalHandler for IdeApprovalHandler {
             Ok(Ok(result)) => result,
             Ok(Err(_)) => {
                 eprintln!("[Aixlarity DEBUG] Approval channel closed for {}", call.id);
-                (false, false)
+                aixlarity_core::agent::ApprovalDecision::denied()
             }
             Err(_) => {
                 eprintln!("[Aixlarity DEBUG] Approval timed out for {}", call.id);
-                (false, false)
+                aixlarity_core::agent::ApprovalDecision::denied()
             }
         }
     }
@@ -505,20 +514,38 @@ async fn run_server_daemon(mut app: aixlarity_core::App) -> anyhow::Result<()> {
                     .and_then(|p| p.as_str())
                     .unwrap_or("deny")
                     .to_string();
-                let (allowed, upgrade) = match decision.as_str() {
+                // "always" is a per-tool, impact-capped, session-scoped grant
+                // (recorded by the agent loop) — not a global permission
+                // upgrade. See agent/permissions.rs for the ledger semantics.
+                let (allowed, always) = match decision.as_str() {
                     "allow" => (true, false),
                     "always" => (true, true),
                     _ => (false, false),
                 };
+                // Optional human note explaining a denial, forwarded to the
+                // model so it can change course instead of retrying blind.
+                let reason = json
+                    .get("params")
+                    .and_then(|p| p.get("reason"))
+                    .and_then(|p| p.as_str())
+                    .map(str::trim)
+                    .filter(|reason| !reason.is_empty())
+                    .map(|reason| reason.chars().take(2000).collect::<String>());
                 let sender = {
                     let mut pending = pending_approvals.lock().unwrap();
                     pending.remove(&call_id)
                 };
                 if let Some(approval) = sender {
-                    let _ = approval.sender.send((allowed, upgrade));
+                    let _ = approval
+                        .sender
+                        .send(aixlarity_core::agent::ApprovalDecision {
+                            allowed,
+                            always,
+                            reason,
+                        });
                     eprintln!(
-                        "[Aixlarity DEBUG] Approval response for {}: allowed={} upgrade={}",
-                        call_id, allowed, upgrade
+                        "[Aixlarity DEBUG] Approval response for {}: allowed={} always={}",
+                        call_id, allowed, always
                     );
                 }
                 let ack =
