@@ -1515,8 +1515,7 @@ body[data-current-chapter="home"] .ide-home-content {
 .download-card {
     display: grid;
     gap: 1rem;
-    align-content: space-between;
-    min-height: 13rem;
+    align-content: start;
     padding: 1rem;
     border: 1px solid rgba(28, 42, 51, 0.09);
     border-radius: 8px;
@@ -1602,13 +1601,18 @@ body[data-current-chapter="home"] .ide-home-content {
 }
 
 .download-actions .btn {
+    flex: 1 1 0;
     min-height: 2.35rem;
     padding: 0.55rem 0.84rem;
     font-size: 0.86rem;
+    white-space: nowrap;
 }
 
-.download-actions.compact .btn {
-    flex: 1 1 6rem;
+/* Linux has 4 builds — lay them out as a tidy 2×2 grid instead of a ragged
+   wrapping flex row where two-word labels broke onto a second line. */
+.download-actions.compact {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .download-footer {
@@ -2889,7 +2893,6 @@ body[data-current-chapter="home"] .ide-home-content {
     }
 
     body[data-current-chapter="home"] .download-card {
-        min-height: 12rem;
         padding: 0.9rem;
     }
 
