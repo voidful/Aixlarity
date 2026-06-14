@@ -85,9 +85,12 @@ pub async fn run_agent(
         coordinator_depth: options.coordinator_depth,
         coordinator_prompt_context: inherited_prompt_context(&options.initial_prompt),
         hooks: hooks_config,
-        // No path ACL for the main agent — only sub-agents get scoped.
-        allowed_write_paths: None,
-        forbidden_write_paths: None,
+        // Write ACL: `None` for the top-level agent (unrestricted); a delegated
+        // sub-agent inherits its task's allowed/forbidden paths via `options`, so
+        // write_file/apply_patch enforce its scope at runtime, not only post-hoc
+        // at the merge gate.
+        allowed_write_paths: options.allowed_write_paths.clone(),
+        forbidden_write_paths: options.forbidden_write_paths.clone(),
     };
 
     let initial_prompt = if options.planning {

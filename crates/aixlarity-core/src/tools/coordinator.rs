@@ -826,6 +826,14 @@ async fn run_delegated_task(
     // surfaces to the same IDE channel as the parent run, instead of falling to
     // a blocking daemon stdin read that no human can answer.
     sub_options.approval_handler = runtime.approval_handler.clone();
+    // Enforce the task's write scope at RUNTIME (write_file / apply_patch via
+    // check_write_acl), so an out-of-scope write fails in-loop and the sub-agent
+    // can course-correct — instead of being silently dropped at the merge gate.
+    // Empty = unrestricted (backward compatible).
+    sub_options.allowed_write_paths =
+        (!task.allowed_paths.is_empty()).then(|| task.allowed_paths.clone());
+    sub_options.forbidden_write_paths =
+        (!task.forbidden_paths.is_empty()).then(|| task.forbidden_paths.clone());
     sub_options.coordinator_depth = runtime.next_depth;
     sub_options.quiet = true;
     sub_options.persona = task.persona.clone();

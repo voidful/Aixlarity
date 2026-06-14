@@ -142,10 +142,27 @@ impl ToolContext {
     /// message if blocked. When neither list is set, all writes are allowed
     /// (backward compatible with single-agent mode).
     pub fn check_write_acl(&self, path: &Path) -> anyhow::Result<()> {
-        // Compute workspace-relative path for glob matching
-        let relative = path
-            .strip_prefix(&self.workspace_root)
-            .unwrap_or(path)
+        // Fast path: no ACL configured (the top-level agent, or an unscoped
+        // sub-agent). Avoids the canonicalization cost on the common path and
+        // keeps behavior byte-identical to before for unrestricted runs.
+        if self.allowed_write_paths.is_none() && self.forbidden_write_paths.is_none() {
+            return Ok(());
+        }
+
+        // Compute the workspace-relative path for glob matching. Canonicalize
+        // BOTH the root and the target's existing ancestor so a symlinked
+        // workspace prefix (macOS /tmp→/private/tmp, a symlinked home) can't make
+        // `strip_prefix` fail and fall back to matching an ABSOLUTE path against
+        // repo-relative globs — which would silently fail OPEN for an anchored
+        // deny rule (and over-block an anchored allow rule).
+        let root = fs::canonicalize(&self.workspace_root)
+            .unwrap_or_else(|_| self.workspace_root.clone());
+        let resolved = self
+            .resolve_existing_ancestor(path)
+            .unwrap_or_else(|_| path.to_path_buf());
+        let relative = resolved
+            .strip_prefix(&root)
+            .unwrap_or(&resolved)
             .to_string_lossy();
 
         // Denylist check first (deny always wins)
@@ -344,6 +361,62 @@ mod tests {
 
         let error = ctx.workspace_path(&outside).unwrap_err().to_string();
         assert!(error.contains("outside the workspace"));
+    }
+
+    #[test]
+    fn check_write_acl_enforces_allow_and_deny_lists() {
+        // This ACL is now LIVE for delegated sub-agents (the task's allowed/
+        // forbidden paths flow into these fields), so write_file/apply_patch
+        // reject out-of-scope writes in-loop instead of dropping them at merge.
+        let root = unique_dir("write-acl");
+        fs::create_dir_all(&root).unwrap();
+        let ctx_with = |allowed: Option<Vec<String>>, forbidden: Option<Vec<String>>| ToolContext {
+            workspace_root: root.clone(),
+            sandbox: SandboxPolicy::WorkspaceWrite,
+            coordinator_provider: None,
+            coordinator_api_key: None,
+            coordinator_permission: None,
+            coordinator_fallback_providers: Vec::new(),
+            coordinator_plugin_definitions: Vec::new(),
+            coordinator_tool_rules: Vec::new(),
+            coordinator_approval_handler: None,
+            coordinator_depth: 0,
+            coordinator_prompt_context: None,
+            hooks: crate::hooks::HooksConfig::default(),
+            allowed_write_paths: allowed,
+            forbidden_write_paths: forbidden,
+        };
+
+        // No ACL → unrestricted (the top-level agent; backward compatible).
+        assert!(ctx_with(None, None)
+            .check_write_acl(&root.join("anywhere.rs"))
+            .is_ok());
+
+        // Allowlist: in-scope writes pass, out-of-scope writes are blocked.
+        let scoped = ctx_with(Some(vec!["src/**".to_string()]), None);
+        assert!(scoped.check_write_acl(&root.join("src/lib.rs")).is_ok());
+        assert!(scoped.check_write_acl(&root.join("tests/x.rs")).is_err());
+
+        // Denylist wins even inside an allowed scope.
+        let scoped = ctx_with(
+            Some(vec!["src/**".to_string()]),
+            Some(vec!["src/secret.rs".to_string()]),
+        );
+        assert!(scoped.check_write_acl(&root.join("src/app.rs")).is_ok());
+        assert!(scoped.check_write_acl(&root.join("src/secret.rs")).is_err());
+
+        // Symlinked-workspace robustness: callers (write_file/apply_patch) pass a
+        // CANONICALIZED path, while workspace_root may be symlinked (macOS temp
+        // dirs are /var→/private/var). The relative path must still resolve so an
+        // anchored DENY rule cannot silently fail open against an absolute path.
+        let canonical_root = fs::canonicalize(&root).unwrap();
+        let deny_only = ctx_with(None, Some(vec!["src/secret.rs".to_string()]));
+        assert!(deny_only
+            .check_write_acl(&canonical_root.join("src/secret.rs"))
+            .is_err());
+        assert!(deny_only
+            .check_write_acl(&canonical_root.join("src/ok.rs"))
+            .is_ok());
     }
 
     #[test]

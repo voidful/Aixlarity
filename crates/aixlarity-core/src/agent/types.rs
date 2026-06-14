@@ -159,6 +159,14 @@ pub struct AgentRunOptions {
     /// opencode-style declarative tool-permission rules, loaded from
     /// `<workspace>/.aixlarity/permissions.json`. Empty = impact-based gate only.
     pub tool_rules: Vec<ToolPermissionRule>,
+    /// Per-task write allowlist inherited by a delegated sub-agent: write_file /
+    /// apply_patch are restricted to these workspace-relative glob patterns at
+    /// RUNTIME (not just filtered post-hoc at the merge gate). `None` = the
+    /// top-level agent, unrestricted. Set from the coordinator task's `allowed_paths`.
+    pub allowed_write_paths: Option<Vec<String>>,
+    /// Per-task write denylist for a delegated sub-agent, checked before the
+    /// allowlist (deny wins). Set from the coordinator task's `forbidden_paths`.
+    pub forbidden_write_paths: Option<Vec<String>>,
     /// Fallback providers tried in order if primary fails (429/500/503/timeout)
     pub fallback_providers: Vec<(ProviderProfile, String)>,
     /// Loaded plugin definitions inherited by delegated sub-agents.
@@ -200,6 +208,8 @@ impl AgentRunOptions {
             auto_git: false,
             planning: false,
             tool_rules: Vec::new(),
+            allowed_write_paths: None,
+            forbidden_write_paths: None,
             fallback_providers: Vec::new(),
             plugin_definitions: Vec::new(),
             coordinator_depth: 0,
