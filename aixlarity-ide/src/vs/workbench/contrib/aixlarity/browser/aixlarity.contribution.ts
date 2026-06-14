@@ -86,6 +86,9 @@ import { IViewsService } from '../../../services/views/common/viewsService.js';
 import { ServicesAccessor } from '../../../../platform/instantiation/common/instantiation.js';
 import { ISCMService } from '../../scm/common/scm.js';
 import { IMarkerService } from '../../../../platform/markers/common/markers.js';
+import { KeyCode, KeyMod } from '../../../../base/common/keyCodes.js';
+import { KeybindingWeight } from '../../../../platform/keybinding/common/keybindingsRegistry.js';
+import { ContextKeyExpr } from '../../../../platform/contextkey/common/contextkey.js';
 
 async function openAixlarityAgentView(accessor: ServicesAccessor): Promise<AixlarityAgentViewPane | undefined> {
     const viewsService = accessor.get(IViewsService);
@@ -98,6 +101,32 @@ async function openAixlarityProviderSetup(accessor: ServicesAccessor, intent: Ai
     const view = await openAixlarityAgentView(accessor);
     view?.openProviderSetup(intent);
 }
+
+registerAction2(class extends Action2 {
+    constructor() {
+        super({
+            id: 'aixlarity.openAgentChat',
+            title: localize2('aixlarityOpenAgentChat', 'Aixlarity: Open Agent Chat'),
+            category: localize2('aixlarityCategory', 'Aixlarity'),
+            f1: true,
+            icon: aixlarityViewIcon,
+            // Cmd/Ctrl+L follows the Cursor convention so newcomers land in
+            // chat with the shortcut they already know. It intentionally
+            // shadows "Expand Line Selection" (rebindable) but stays out of
+            // the terminal, where Ctrl+L means clear.
+            keybinding: {
+                weight: KeybindingWeight.WorkbenchContrib,
+                primary: KeyMod.CtrlCmd | KeyCode.KeyL,
+                when: ContextKeyExpr.not('terminalFocus'),
+            },
+        });
+    }
+
+    async run(accessor: ServicesAccessor): Promise<void> {
+        const view = await openAixlarityAgentView(accessor);
+        view?.focusChatInput();
+    }
+});
 
 registerAction2(class extends Action2 {
     constructor() {

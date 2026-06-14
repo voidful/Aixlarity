@@ -37,7 +37,7 @@ export interface DiffReviewViewOptions {
 	openNativeDiffForFile: (artifact: AgentArtifactState | undefined, file: AiDiffFile) => void;
 	createReviewReport: () => string;
 	copyText: (text: string) => Promise<void>;
-	recordReviewExport: (gateLabel: string, riskLevel: string) => void;
+	recordReviewExport: (report: string, gateLabel: string, riskLevel: string) => void;
 }
 
 export class DiffReviewView {
@@ -352,7 +352,7 @@ export function renderDiffReviewView(options: DiffReviewViewOptions): void {
 		const report = createReviewReport();
 		const exportGate = readReviewGate();
 		await copyText(report);
-		recordReviewExport(exportGate.label, riskProfile.level);
+		recordReviewExport(report, exportGate.label, riskProfile.level);
 	});
 	copyBtn.addEventListener('click', async () => {
 		await copyText(diffText);

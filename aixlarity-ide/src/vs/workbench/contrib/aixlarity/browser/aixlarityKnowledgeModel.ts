@@ -1,4 +1,4 @@
-export type KnowledgeLedgerKind = 'rule' | 'workflow' | 'memory' | 'mcp';
+export type KnowledgeLedgerKind = 'rule' | 'workflow' | 'memory' | 'mcp' | 'permission';
 export type KnowledgeActivationMode = 'always_on' | 'manual' | 'model_decision' | 'glob';
 
 export interface KnowledgePolicy {
@@ -37,6 +37,7 @@ export interface KnowledgeLedger {
 		workflows: number;
 		memories: number;
 		mcpServers: number;
+		permissions: number;
 	};
 	entries: KnowledgeLedgerEntry[];
 }
@@ -60,8 +61,20 @@ export function createKnowledgeLedger(inventory: Record<string, any[]> | undefin
 	const workflows = asArray(inventory?.workflows).map(item => entryFromInventory('workflow', item, policy.ledgerEnabled, 'manual', policy));
 	const memories = asArray(inventory?.memories).map(item => entryFromInventory('memory', item, policy.memoryEnabled, 'always_on', policy));
 	const mcpServers = asArray(inventory?.mcpServers).map(item => entryFromInventory('mcp', item, policy.ledgerEnabled, 'manual', policy));
-	const entries = [...rules, ...workflows, ...memories, ...mcpServers]
-		.map(entry => policy.ledgerEnabled ? entry : { ...entry, enabled: false, activationMode: 'disabled' as const });
+	// Permission rules (.aixlarity/permissions.json) are enforced by the Rust gate
+	// regardless of the knowledge-ledger toggle, so they surface as always-on audit
+	// entries and are exempt from the ledger-disable map below — you cannot silence a
+	// `deny` rule with a UI switch.
+	const permissions = asArray(inventory?.permissions).map(item => entryFromInventory('permission', item, true, 'always_on', policy));
+	const entries = [...rules, ...workflows, ...memories, ...mcpServers, ...permissions]
+		.map(entry => {
+			if (entry.kind === 'permission') {
+				// Enforced by the Rust gate regardless of the ledger toggle, so this is
+				// audit-only and always reads as enforced — never silenced from the UI.
+				return { ...entry, enabled: true, activationMode: 'always_on' as const };
+			}
+			return policy.ledgerEnabled ? entry : { ...entry, enabled: false, activationMode: 'disabled' as const };
+		});
 	return {
 		schema: 'aixlarity.knowledge_ledger.v1',
 		version: 1,
@@ -74,6 +87,7 @@ export function createKnowledgeLedger(inventory: Record<string, any[]> | undefin
 			workflows: workflows.length,
 			memories: memories.length,
 			mcpServers: mcpServers.length,
+			permissions: permissions.length,
 		},
 		entries,
 	};

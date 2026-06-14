@@ -13,8 +13,8 @@ export function renderKnowledgeLedgerCard(container: HTMLElement, options: Knowl
 	const card = append(container, $('div.aixlarity-settings-card.aixlarity-knowledge-ledger'));
 	const top = append(card, $('div.aixlarity-knowledge-top'));
 	const title = append(top, $('div', { style: 'min-width: 0;' }));
-	append(title, $('div.aixlarity-knowledge-title')).textContent = 'Knowledge Ledger';
-	append(title, $('div.aixlarity-knowledge-subtitle')).textContent = ledger.enabled ? 'Reviewable learning and rules.' : 'Learning is off.';
+	append(title, $('div.aixlarity-knowledge-title')).textContent = 'Project Memory';
+	append(title, $('div.aixlarity-knowledge-subtitle')).textContent = ledger.enabled ? 'Rules and notes Aixlarity can use for this folder.' : 'Project memory is off.';
 	const status = append(top, $('span.aixlarity-settings-badge'));
 	status.textContent = ledger.enabled ? 'ON' : 'OFF';
 	status.classList.toggle('active', ledger.enabled);
@@ -25,13 +25,14 @@ export function renderKnowledgeLedgerCard(container: HTMLElement, options: Knowl
 		['Workflows', ledger.summary.workflows],
 		['Memory', ledger.summary.memories],
 		['MCP', ledger.summary.mcpServers],
+		['Permissions', ledger.summary.permissions],
 	] as Array<[string, number]>) {
 		const item = append(metrics, $('span.aixlarity-task-badge'));
 		item.textContent = `${label} ${value}`;
 	}
 
 	const controls = append(card, $('div.aixlarity-knowledge-controls'));
-	renderSwitch(controls, 'Ledger', policy.ledgerEnabled, value => {
+	renderSwitch(controls, 'Memory', policy.ledgerEnabled, value => {
 		policy.ledgerEnabled = value;
 		options.onPolicyChange({ ...policy });
 	});
@@ -39,7 +40,7 @@ export function renderKnowledgeLedgerCard(container: HTMLElement, options: Knowl
 		policy.rulesEnabled = value;
 		options.onPolicyChange({ ...policy });
 	});
-	renderSwitch(controls, 'Memory', policy.memoryEnabled, value => {
+	renderSwitch(controls, 'Notes', policy.memoryEnabled, value => {
 		policy.memoryEnabled = value;
 		options.onPolicyChange({ ...policy });
 	});
@@ -53,13 +54,13 @@ export function renderKnowledgeLedgerCard(container: HTMLElement, options: Knowl
 	});
 
 	const activation = append(card, $('div.aixlarity-knowledge-activation'));
-	append(activation, $('span')).textContent = 'Rules Activation';
+	append(activation, $('span')).textContent = 'When to use rules';
 	const select = append(activation, $<HTMLSelectElement>('select.aixlarity-compact-select'));
 	for (const [value, label] of [
 		['manual', 'Manual'],
 		['always_on', 'Always On'],
-		['model_decision', 'Model Decision'],
-		['glob', 'Glob'],
+		['model_decision', 'Let Aixlarity Decide'],
+		['glob', 'File Pattern'],
 	] as Array<[KnowledgeActivationMode, string]>) {
 		const option = append(select, $<HTMLOptionElement>('option'));
 		option.value = value;
@@ -83,19 +84,19 @@ export function renderKnowledgeLedgerCard(container: HTMLElement, options: Knowl
 	const entries = append(card, $('div.aixlarity-knowledge-entries'));
 	for (const entry of ledger.entries.slice(0, 5)) {
 		const row = append(entries, $('div.aixlarity-knowledge-entry'));
-		append(row, $(`span.codicon.codicon-${entry.kind === 'memory' ? 'book' : entry.kind === 'workflow' ? 'run' : entry.kind === 'mcp' ? 'plug' : 'symbol-key'}`));
+		append(row, $(`span.codicon.codicon-${entry.kind === 'memory' ? 'book' : entry.kind === 'workflow' ? 'run' : entry.kind === 'mcp' ? 'plug' : entry.kind === 'permission' ? 'shield' : 'symbol-key'}`));
 		const text = append(row, $('div', { style: 'min-width: 0;' }));
 		append(text, $('div.aixlarity-knowledge-entry-title')).textContent = entry.name;
 		append(text, $('div.aixlarity-knowledge-entry-meta')).textContent = `${entry.activationMode} · ${entry.path}`;
 	}
 	if (ledger.entries.length === 0) {
-		append(entries, $('div.aixlarity-knowledge-entry-meta')).textContent = 'No rules, workflows, memories, or MCP files found.';
+		append(entries, $('div.aixlarity-knowledge-entry-meta')).textContent = 'No project rules, workflows, notes, or MCP files found.';
 	}
 
 	const actions = append(card, $('div.aixlarity-knowledge-actions'));
 	const exportBtn = append(actions, $('button.aixlarity-action-button'));
 	append(exportBtn, $('span.codicon.codicon-export'));
-	append(exportBtn, $('span')).textContent = 'Export Ledger';
+	append(exportBtn, $('span')).textContent = 'Export Memory';
 	exportBtn.addEventListener('click', () => options.onExport());
 	return card;
 }

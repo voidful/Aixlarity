@@ -23,7 +23,7 @@
     "test-aixlarity-readiness": "node test/aixlarity/submission-readiness.mjs",
     "test-aixlarity-quality": "node test/aixlarity/product-quality-suite.mjs",
     "test-aixlarity-submission": "node test/aixlarity/submission-suite.mjs",
-    "test-aixlarity-ui": "node test/aixlarity/ui-interaction-smoke.mjs",
+    "test-aixlarity-ui": "node test/aixlarity/run-with-timeout.mjs 300000 node test/aixlarity/ui-interaction-smoke.mjs",
     "test-aixlarity-docs": "node ../docs/validate.mjs",
     "check-cyclic-dependencies": "node build/lib/checkCyclicDependencies.ts out",
     "preinstall": "node build/npm/preinstall.ts",

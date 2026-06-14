@@ -53,12 +53,35 @@ export function artifactIconClass(kind: AgentArtifactKind): string {
         case 'test_report': return 'codicon-beaker';
         case 'file_change': return 'codicon-file-code';
         case 'checkpoint': return 'codicon-save';
+        case 'approval_decision': return 'codicon-shield';
+        case 'context_bundle': return 'codicon-target';
+        case 'contrast_review': return 'codicon-compare-changes';
+        case 'human_harness_audit': return 'codicon-law';
         default: return 'codicon-file';
     }
 }
 
 export function artifactKindLabel(kind: AgentArtifactKind): string {
+    if (kind === 'human_harness_audit') {
+        return 'Safety Audit';
+    }
+    if (kind === 'approval_decision') {
+        return 'Permission';
+    }
+    if (kind === 'context_bundle') {
+        return 'Context';
+    }
+    if (kind === 'contrast_review') {
+        return 'Review Comparison';
+    }
     return kind.split('_').map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');
+}
+
+export function artifactDisplayName(artifact: AgentArtifactState): string {
+    if (artifact.kind === 'human_harness_audit' && artifact.name === 'Human Harness Audit') {
+        return 'Safety Audit';
+    }
+    return artifact.name;
 }
 
 export function renderArtifactChip(container: HTMLElement, artifact: AgentArtifactState, onOpen: (artifactId: string) => void): HTMLElement {
@@ -67,7 +90,7 @@ export function renderArtifactChip(container: HTMLElement, artifact: AgentArtifa
     }));
     append(chip, $(`span.codicon.${artifactIconClass(artifact.kind)}`, { style: 'font-size: 11px;' }));
     const name = append(chip, $('span.artifact-name'));
-    name.textContent = artifact.name;
+    name.textContent = artifactDisplayName(artifact);
     const badge = append(chip, $('span', {
         style: `font-size: 9px; padding: 1px 4px; border-radius: 2px; ${artifactStatusStyle(artifact.status)}`
     }));

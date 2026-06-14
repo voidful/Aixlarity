@@ -6,9 +6,9 @@ export function renderTaskVerificationPassport(container: HTMLElement, passport:
 	const top = append(card, $('div.aixlarity-verification-top'));
 	const title = append(top, $('div.aixlarity-verification-title'));
 	append(title, $('span.codicon.codicon-verified'));
-	append(title, $('span')).textContent = 'Verification Passport';
+	append(title, $('span')).textContent = 'Ready Check';
 	const score = append(top, $('button.aixlarity-verification-score'));
-	score.title = 'Copy task verification passport';
+	score.title = 'Copy the detailed verification report';
 	append(score, $('span')).textContent = `${passport.score}%`;
 	append(score, $('span.codicon.codicon-copy'));
 	score.addEventListener('click', event => {
@@ -23,6 +23,15 @@ export function renderTaskVerificationPassport(container: HTMLElement, passport:
 		}));
 		append(item, $(`span.codicon.codicon-${step.blocked ? 'error' : step.satisfied ? 'pass' : 'circle-large-outline'}`));
 		append(item, $('span')).textContent = step.label;
+	}
+	const harness = append(card, $('div.aixlarity-verification-harness'));
+	append(harness, $('span.aixlarity-verification-harness-label')).textContent = 'Safety Check';
+	for (const item of passport.humanHarness.dimensions) {
+		const chip = append(harness, $(`span.aixlarity-verification-step.${item.blocked ? 'blocked' : item.satisfied ? 'ok' : 'missing'}`, {
+			title: item.detail,
+		}));
+		append(chip, $(`span.codicon.codicon-${item.blocked ? 'error' : item.satisfied ? 'pass' : 'circle-large-outline'}`));
+		append(chip, $('span')).textContent = item.label;
 	}
 	append(card, $('div.aixlarity-verification-summary')).textContent = passport.summary;
 	return card;

@@ -1,4 +1,5 @@
 import { append, $, addDisposableListener } from '../../../../base/browser/dom.js';
+import { VSBuffer } from '../../../../base/common/buffer.js';
 import { ViewPane, IViewPaneOptions } from '../../../../workbench/browser/parts/views/viewPane.js';
 import { IInstantiationService } from '../../../../platform/instantiation/common/instantiation.js';
 import { IViewDescriptorService } from '../../../../workbench/common/views.js';
@@ -32,6 +33,7 @@ import type {
     AgentArtifactKind,
     AgentArtifactState,
     AgentArtifactStatus,
+    ApprovalConsequenceSummary,
     AgentReviewAnchor,
     AgentReviewThreadState,
     AgentTaskState,
@@ -41,7 +43,21 @@ import type {
 } from './aixlarityArtifactModel.js';
 import {
     createAgentEvidenceBundle as createAgentEvidenceBundleModel,
+    createApprovalDecisionArtifact as createApprovalDecisionArtifactModel,
+    createApprovalConsequenceSummary as createApprovalConsequenceSummaryModel,
+    createRuntimeApprovalConsequenceSummary as createRuntimeApprovalConsequenceSummaryModel,
+    createCheckpointEvidenceArtifact as createCheckpointEvidenceArtifactModel,
+    composeHunkRejectionInstruction,
+    composeHunkRewriteInstruction,
+    composeReviewFeedbackInstruction,
+    defaultPermissionsTemplate,
+    isWorkspaceMutationTrackable,
+    createContrastReviewArtifact as createContrastReviewArtifactModel,
+    createContextEvidenceArtifact as createContextEvidenceArtifactModel,
+    createDiagnosticsContextArtifact as createDiagnosticsContextArtifactModel,
+    createHumanHarnessAuditArtifact as createHumanHarnessAuditArtifactModel,
     createPersistedAgentWorkspaceState as createPersistedAgentWorkspaceStateModel,
+    isProcessEvidenceKind,
     normalizeArtifactKind as normalizeArtifactKindModel,
     normalizeArtifactStatus as normalizeArtifactStatusModel,
     normalizeReviewThread as normalizeReviewThreadModel,
@@ -88,6 +104,13 @@ import {
     providerPresets as providerPresetsModel,
 } from './aixlarityProviderModel.js';
 import {
+    matchSafetyPreset as matchSafetyPresetModel,
+    safetyPresets as safetyPresetsModel,
+    safetyPresetSummaryLabel as safetyPresetSummaryLabelModel,
+    starterPrompts as starterPromptsModel,
+} from './aixlarityOnboardingModel.js';
+import {
+    artifactDisplayName,
     artifactKindLabel,
     artifactStatusStyle,
     providerActiveLabel as providerActiveLabelComponent,
@@ -206,6 +229,7 @@ export class AixlarityAgentViewPane extends ViewPane {
     private missionControlLoadedWorkspaceKey: string = '';
     private missionControlSaveInFlight: boolean = false;
     private missionControlSavePending: boolean = false;
+    private pendingDiagnosticsContext: { diagnostics: string; diagnosticCount: number } | null = null;
 
     // --- Stream rendering performance ---
     private _streamRenderTimer: ReturnType<typeof setTimeout> | null = null;
@@ -322,6 +346,12 @@ export class AixlarityAgentViewPane extends ViewPane {
                     if (resource && resource.scheme === 'file') {
                         const fsPath = resource.fsPath;
                         this.queueHistoryTrack(fsPath, 'external');
+                        // Reversibility: surface shell/MCP/CLI mutations (which bypass the
+                        // write_file tool path) in the changed-files row while a run is active,
+                        // so every change is visible — not just direct write-tool edits.
+                        if (this.activeRpcId && isWorkspaceMutationTrackable(fsPath, this.resolveRpcCwd({}))) {
+                            this.recordChangedFile(fsPath);
+                        }
                     }
                 }
             };
@@ -457,9 +487,9 @@ export class AixlarityAgentViewPane extends ViewPane {
         reader.readAsDataURL(file);
     }
 
-    public submitMessage(text: string, hidden: boolean = false): void {
-        if (!this.daemonConnected) return;
-        if (this.isGenerating) return;
+    public submitMessage(text: string, hidden: boolean = false): boolean {
+        if (!this.daemonConnected) return false;
+        if (this.isGenerating) return false;
 
         if (!hidden) {
             this.appendMessage('user', text);
@@ -467,7 +497,9 @@ export class AixlarityAgentViewPane extends ViewPane {
         (this as any)._streamFinalized = false;
         if (this.sendToDaemon(text)) {
             this.updateSendButtonState(true);
+            return true;
         }
+        return false;
     }
 
     public pendingScmInput: any = null;
@@ -562,11 +594,18 @@ export class AixlarityAgentViewPane extends ViewPane {
             this.appendMessage('system', 'No Problems diagnostics found for the active file or workspace.');
             return;
         }
-        this.submitMessage([
+        this.pendingDiagnosticsContext = {
+            diagnostics,
+            diagnosticCount: this.countProblemDiagnostics(diagnostics),
+        };
+        const submitted = this.submitMessage([
             'Analyze these IDE Problems diagnostics and propose the safest fix plan.',
             'Group issues by root cause. If you edit files, use the normal Aixlarity approval flow and verify afterwards.',
             diagnostics
         ].join('\n\n'), false);
+        if (!submitted) {
+            this.pendingDiagnosticsContext = null;
+        }
     }
 
     private registerLocalHistoryFeatures(instantiationService: IInstantiationService) {
@@ -724,8 +763,23 @@ export class AixlarityAgentViewPane extends ViewPane {
             .aixlarity-tool-action-detail.open { display: block; }
             .aixlarity-tool-action pre { margin: 0; font-size: 11px; background: transparent; padding: 0; }
             .aixlarity-approval-card { flex-shrink: 0; background: var(--vscode-editorWidget-background); border: 1px solid var(--vscode-editorWarning-foreground, #cca700); border-radius: 2px; margin-bottom: 8px; overflow: hidden; }
+            .aixlarity-approval-card[data-impact="high"] { border-color: var(--vscode-errorForeground, #f87171); box-shadow: 0 0 0 1px color-mix(in srgb, var(--vscode-errorForeground, #f87171) 35%, transparent); }
+            .aixlarity-approval-card[data-impact="low"] { border-color: var(--vscode-panel-border); }
             .aixlarity-approval-header { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 12px; color: var(--vscode-foreground); }
             .aixlarity-approval-header .approval-icon { font-size: 14px; }
+            .aixlarity-approval-consequence { margin: 0 12px 6px 32px; padding: 7px 8px; border: 1px solid color-mix(in srgb, var(--vscode-panel-border) 70%, transparent); border-radius: 3px; background: color-mix(in srgb, var(--vscode-editorWidget-background) 88%, var(--vscode-list-hoverBackground)); font-size: 11px; color: var(--vscode-descriptionForeground); display: flex; flex-direction: column; gap: 3px; }
+            .aixlarity-approval-consequence-title { display: flex; gap: 6px; align-items: center; font-weight: 650; color: var(--vscode-foreground); }
+            .aixlarity-approval-consequence[data-impact="high"] .aixlarity-approval-consequence-title { color: var(--vscode-errorForeground, #f87171); }
+            .aixlarity-approval-consequence[data-impact="medium"] .aixlarity-approval-consequence-title { color: var(--vscode-editorWarning-foreground, #cca700); }
+            .aixlarity-approval-consequence-source { font-size: 9px; font-weight: 550; text-transform: uppercase; letter-spacing: 0.04em; padding: 1px 5px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--vscode-panel-border) 80%, transparent); color: var(--vscode-descriptionForeground); background: color-mix(in srgb, var(--vscode-editorWidget-background) 70%, transparent); }
+            .aixlarity-approval-consequence[data-impact-source="runtime"] .aixlarity-approval-consequence-source { color: var(--vscode-textLink-foreground, #3794ff); border-color: color-mix(in srgb, var(--vscode-textLink-foreground, #3794ff) 45%, transparent); }
+            .aixlarity-approval-consequence[data-impact-source="estimate"] { border-style: dashed; border-color: color-mix(in srgb, var(--vscode-editorWarning-foreground, #cca700) 50%, var(--vscode-panel-border)); }
+            .aixlarity-approval-consequence-estimate-note { color: var(--vscode-editorWarning-foreground, #cca700); font-style: italic; }
+            .aixlarity-approval-context { margin: 0 12px 6px 32px; padding: 7px 8px; border: 1px solid color-mix(in srgb, var(--vscode-panel-border) 60%, transparent); border-radius: 3px; background: color-mix(in srgb, var(--vscode-editorWidget-background) 80%, transparent); font-size: 11px; color: var(--vscode-descriptionForeground); display: flex; flex-direction: column; gap: 3px; }
+            .aixlarity-approval-context-row { display: flex; gap: 6px; min-width: 0; }
+            .aixlarity-approval-context-key { flex: 0 0 auto; min-width: 64px; color: var(--vscode-foreground); font-weight: 600; }
+            .aixlarity-approval-note { margin: 0 12px 6px 32px; width: calc(100% - 44px); box-sizing: border-box; padding: 4px 8px; font-size: 11px; font-family: var(--vscode-font-family); color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--vscode-panel-border)); border-radius: 3px; outline: none; }
+            .aixlarity-approval-note:focus { border-color: var(--vscode-focusBorder); }
             .aixlarity-approval-detail { padding: 4px 12px 8px 32px; font-size: 11px; color: var(--vscode-descriptionForeground); }
             .aixlarity-approval-detail pre { margin: 0; font-size: 11px; font-family: var(--vscode-editor-font-family); white-space: pre-wrap; max-height: 150px; overflow-y: auto; }
             .aixlarity-approval-actions { display: flex; gap: 6px; padding: 6px 12px 10px; }
@@ -759,6 +813,10 @@ export class AixlarityAgentViewPane extends ViewPane {
             .aixlarity-artifact-pill:hover { background: var(--vscode-list-hoverBackground); }
             .aixlarity-planning-active { color: var(--vscode-foreground) !important; }
             .aixlarity-welcome { align-self: stretch; background: var(--vscode-editorWidget-background); border: 1px solid var(--vscode-panel-border); border-radius: 2px; margin-bottom: 16px; padding: 10px 12px; font-size: 12px; color: var(--vscode-foreground); line-height: 1.5; flex-shrink: 0; }
+            .aixlarity-starter-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; font-size: 11px; font-family: var(--vscode-font-family); color: var(--vscode-foreground); background: color-mix(in srgb, var(--vscode-editorWidget-background) 60%, var(--vscode-list-hoverBackground)); border: 1px solid var(--vscode-panel-border); border-radius: 999px; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+            .aixlarity-starter-chip:hover { border-color: var(--vscode-focusBorder); background: var(--vscode-list-hoverBackground); }
+            .aixlarity-plan-actions { display: flex; flex-wrap: wrap; gap: 6px; align-self: stretch; margin: 2px 0 12px; flex-shrink: 0; }
+            .aixlarity-plan-actions .aixlarity-starter-chip:first-child { border-color: color-mix(in srgb, var(--vscode-testing-iconPassed, #4ade80) 55%, var(--vscode-panel-border)); color: var(--vscode-testing-iconPassed, #4ade80); }
             .aixlarity-provider-dropdown {
                 position: fixed;
                 min-width: 230px; max-height: 320px; overflow-y: auto;
@@ -1215,6 +1273,42 @@ export class AixlarityAgentViewPane extends ViewPane {
                 flex-wrap: wrap;
                 gap: 4px;
             }
+            .aixlarity-task-context {
+                font-size: 11px;
+                border: 1px solid color-mix(in srgb, var(--vscode-panel-border) 60%, transparent);
+                border-radius: 6px;
+                background: color-mix(in srgb, var(--vscode-editor-background) 80%, transparent);
+                padding: 1px 7px;
+            }
+            .aixlarity-task-context > summary {
+                cursor: pointer;
+                list-style: none;
+                display: inline-flex;
+                align-items: center;
+                gap: 5px;
+                padding: 3px 0;
+                color: var(--vscode-descriptionForeground);
+                font-weight: 650;
+            }
+            .aixlarity-task-context > summary::-webkit-details-marker { display: none; }
+            .aixlarity-task-context-body {
+                display: flex;
+                flex-direction: column;
+                gap: 4px;
+                padding: 2px 0 6px;
+            }
+            .aixlarity-task-context-row {
+                display: flex;
+                gap: 6px;
+                line-height: 1.4;
+                color: var(--vscode-descriptionForeground);
+            }
+            .aixlarity-task-context-key {
+                flex: 0 0 auto;
+                min-width: 76px;
+                color: var(--vscode-foreground);
+                font-weight: 600;
+            }
             .aixlarity-verification-passport {
                 display: flex;
                 flex-direction: column;
@@ -1272,6 +1366,21 @@ export class AixlarityAgentViewPane extends ViewPane {
             }
             .aixlarity-verification-step.ok { color: var(--vscode-testing-iconPassed, #4ade80); }
             .aixlarity-verification-step.blocked { color: var(--vscode-errorForeground, #f87171); }
+            .aixlarity-verification-harness {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 4px;
+                padding-top: 2px;
+                border-top: 1px solid color-mix(in srgb, var(--vscode-panel-border) 55%, transparent);
+            }
+            .aixlarity-verification-harness-label {
+                font-size: 10px;
+                font-weight: 650;
+                color: var(--vscode-descriptionForeground);
+                margin-right: 2px;
+                white-space: nowrap;
+            }
             .aixlarity-verification-summary {
                 font-size: 10px;
                 line-height: 1.3;
@@ -1922,19 +2031,20 @@ export class AixlarityAgentViewPane extends ViewPane {
         }));
 
         // Event delegation for image click-to-zoom
-        this.chatContainer.addEventListener('click', (e) => {
+        this._register(addDisposableListener(this.chatContainer, 'click', (e) => {
             const target = e.target as HTMLElement;
             if (target && target.tagName === 'IMG') {
                 target.classList.toggle('expanded');
                 e.stopPropagation();
             }
-        });
+        }));
 
-        // Fleet Manager Area (New)
+        // Work review area. Internally this still uses the Fleet/Mission Control
+        // model, but the visible shell stays beginner-friendly.
         this.fleetContainer = append(this.aixlarityWrapper, $('.aixlarity-fleet-manager', {
             style: 'flex: 1; min-height: 0; overflow-y: auto; padding: 10px 12px; display: none; flex-direction: column; color: var(--vscode-foreground);'
         }));
-        append(this.fleetContainer, $('div', { style: 'opacity: 0.7; font-size: 13px; text-align: center; margin-top: 20px;' })).textContent = 'Agent Fleet is active. Monitoring background autonomous sessions...';
+        append(this.fleetContainer, $('div', { style: 'opacity: 0.7; font-size: 13px; text-align: center; margin-top: 20px;' })).textContent = 'Your work items, approvals, and saved reviews will appear here.';
 
         // Settings Dashboard Area (New)
         this.settingsContainer = append(this.aixlarityWrapper, $('.aixlarity-settings-dashboard', {
@@ -1946,9 +2056,8 @@ export class AixlarityAgentViewPane extends ViewPane {
             style: 'flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: none; flex-direction: column; color: var(--vscode-foreground);'
         }));
 
-        // Welcome message (styled as info, not error)
-        const welcomeEl = append(this.chatContainer, $('div.aixlarity-welcome'));
-        welcomeEl.textContent = 'New conversation started.';
+        // Welcome card with starter prompts (styled as info, not error)
+        this.renderConversationWelcome(this.chatContainer);
 
 		// Bottom status bar (changed files + artifacts)
         this.bottomStatusBar = append(this.aixlarityWrapper, $('div.aixlarity-bottom-status'));
@@ -2007,7 +2116,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             input.click();
         });
 
-        this.inputElement.addEventListener('paste', (e: ClipboardEvent) => {
+        this._register(addDisposableListener(this.inputElement, 'paste', (e: ClipboardEvent) => {
             if (e.clipboardData && e.clipboardData.files && e.clipboardData.files.length > 0) {
                 // Let the browser still paste text if it's text, but catch files
                 for (let i = 0; i < e.clipboardData.files.length; i++) {
@@ -2017,7 +2126,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                     }
                 }
             }
-        });
+        }));
 
         // Note: we create planningMode but append it to toolbarRight LATER, via order or just by rearranging.
         // Let's use `order` to ensure the correct layout without heavily moving code around.
@@ -2043,7 +2152,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             const row2 = append(item, $('div', { style: 'font-size: 11px; color: var(--vscode-descriptionForeground); white-space: normal; line-height: 1.4;' }));
             row2.textContent = desc;
 
-            item.addEventListener('click', () => {
+            this._register(addDisposableListener(item, 'click', () => {
                 this.planningMode = isPlanning;
                 Array.from(planningDropdown.children).forEach(c => c.classList.remove('selected'));
                 item.classList.add('selected');
@@ -2058,7 +2167,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                     pmText.textContent = ' Fast';
                     pmChevron.className = 'codicon codicon-zap';
                 }
-            });
+            }));
             return item;
         };
 
@@ -2067,7 +2176,7 @@ export class AixlarityAgentViewPane extends ViewPane {
 
         fastItem.classList.add('selected'); // default to false
 
-        planningMode.addEventListener('click', (e: Event) => {
+        this._register(addDisposableListener(planningMode, 'click', (e: Event) => {
             if (planningDropdown.contains(e.target as Node)) return;
             const rect = planningMode.getBoundingClientRect();
             planningDropdown.style.right = `${window.innerWidth - rect.right}px`;
@@ -2077,7 +2186,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             planningDropdown.classList.toggle('open');
             providerDropdown.classList.remove('open');
             personaDropdown.classList.remove('open');
-        });
+        }));
 
         const modelSelect = append(toolbarRight, $('span.toolbar-btn', { style: 'cursor: pointer; display: flex; align-items: center; gap: 4px; position: relative; order: 1; max-width: 140px;' }));
         append(modelSelect, $('span.codicon.codicon-sparkle'));
@@ -2109,7 +2218,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             const label = append(item, $('span'));
             label.textContent = `${pe.icon}  ${pe.label}`;
             item.dataset.personaId = pe.id;
-            item.addEventListener('click', () => {
+            this._register(addDisposableListener(item, 'click', () => {
                 const activeConv = this.conversations.find(c => c.id === this.activeConversationId);
                 if (activeConv) {
                     activeConv.selectedPersona = pe.id;
@@ -2119,7 +2228,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                     this.rebuildPersonaDropdownRef();
                 }
                 personaDropdown.classList.remove('open');
-            });
+            }));
             if (pe.id === this.currentPersona) item.classList.add('selected');
         }
 
@@ -2139,7 +2248,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             });
         };
 
-        personaSelect.addEventListener('click', (e: Event) => {
+        this._register(addDisposableListener(personaSelect, 'click', (e: Event) => {
             if (personaDropdown.contains(e.target as Node)) return;
             const rect = personaSelect.getBoundingClientRect();
             personaDropdown.style.left = `${rect.left}px`;
@@ -2148,7 +2257,12 @@ export class AixlarityAgentViewPane extends ViewPane {
             providerDropdown.classList.remove('open');
             sandboxDropdown.classList.remove('open');
             permissionDropdown.classList.remove('open');
-        });
+        }));
+
+        // Reassigned once the simple Safety control exists; manual sandbox /
+        // permission picks call this so the simple control's label never lies
+        // about the current posture.
+        let syncSafetyControls: () => void = () => { };
 
         // --- Sandbox Dropdown (mirrors CLI --sandbox flag) ---
         const sandboxSelect = append(toolbarLeft, $('span.toolbar-btn', { style: 'cursor: pointer; display: flex; align-items: center; gap: 4px; position: relative;', title: 'Sandbox: write' }));
@@ -2158,32 +2272,34 @@ export class AixlarityAgentViewPane extends ViewPane {
 	        this.appendFloatingElement(sandboxDropdown);
         sandboxDropdown.style.padding = '8px';
         const sbHeader = append(sandboxDropdown, $('div', { style: 'font-weight: 600; font-size: 11px; margin-bottom: 8px; color: var(--vscode-descriptionForeground); padding: 0 8px;' }));
-        sbHeader.textContent = 'Sandbox policy';
+        sbHeader.textContent = 'Where can the agent work?';
 
         const sandboxOptions = [
-            { value: 'off', label: 'Off', desc: 'No sandboxing — fastest', icon: 'unlock' },
-            { value: 'read-only', label: 'Read Only', desc: 'Workspace inspection only', icon: 'eye' },
-            { value: 'workspace-write', label: 'Workspace Write', desc: 'Write within workspace', icon: 'edit' },
-            { value: 'container', label: 'Container', desc: 'Docker/Podman isolation', icon: 'package' },
+            { value: 'workspace-write', label: 'This Folder Only', desc: 'Can edit files inside this workspace (recommended)', icon: 'edit' },
+            { value: 'read-only', label: 'Read Only', desc: 'Can look around, cannot change anything', icon: 'eye' },
+            { value: 'container', label: 'Container', desc: 'Isolated inside Docker / Podman', icon: 'package' },
+            { value: 'off', label: 'Full Access', desc: 'No sandbox — fastest, least protection', icon: 'unlock' },
         ];
         for (const opt of sandboxOptions) {
             const item = append(sandboxDropdown, $('div.aixlarity-provider-item', { style: 'display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 6px 8px; border-radius: 6px;' }));
+            item.dataset.value = opt.value;
             const row1 = append(item, $('div', { style: 'display: flex; align-items: center; gap: 6px; font-weight: 500;' }));
             append(row1, $(`span.codicon.codicon-${opt.icon}`));
             append(row1, $('span')).textContent = opt.label;
             append(item, $('div', { style: 'font-size: 10px; color: var(--vscode-descriptionForeground);' })).textContent = opt.desc;
             if (opt.value === this.currentSandbox) item.classList.add('selected');
-            item.addEventListener('click', () => {
+            this._register(addDisposableListener(item, 'click', () => {
                 this.currentSandbox = opt.value;
-                const shortLabels: Record<string, string> = { 'off': 'off', 'read-only': 'ro', 'workspace-write': 'write', 'container': 'docker' };
+                const shortLabels: Record<string, string> = { 'off': 'full access', 'read-only': 'read only', 'workspace-write': 'this folder', 'container': 'container' };
                 sandboxSelect.title = `Sandbox: ${shortLabels[opt.value] || opt.value}`;
                 Array.from(sandboxDropdown.querySelectorAll('.aixlarity-provider-item')).forEach(c => c.classList.remove('selected'));
                 item.classList.add('selected');
                 sandboxDropdown.classList.remove('open');
-            });
+                syncSafetyControls();
+            }));
         }
 
-        sandboxSelect.addEventListener('click', (e: Event) => {
+        this._register(addDisposableListener(sandboxSelect, 'click', (e: Event) => {
             if (sandboxDropdown.contains(e.target as Node)) return;
             const rect = sandboxSelect.getBoundingClientRect();
             sandboxDropdown.style.right = `${window.innerWidth - rect.right}px`;
@@ -2195,7 +2311,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             personaDropdown.classList.remove('open');
             planningDropdown.classList.remove('open');
             permissionDropdown.classList.remove('open');
-        });
+        }));
 
         // --- Permission Dropdown (mirrors CLI --permission flag) ---
         const permissionSelect = append(toolbarLeft, $('span.toolbar-btn', { style: 'cursor: pointer; display: flex; align-items: center; gap: 4px; position: relative;', title: 'Permission: suggest' }));
@@ -2205,30 +2321,32 @@ export class AixlarityAgentViewPane extends ViewPane {
 	        this.appendFloatingElement(permissionDropdown);
         permissionDropdown.style.padding = '8px';
         const pmHeader2 = append(permissionDropdown, $('div', { style: 'font-weight: 600; font-size: 11px; margin-bottom: 8px; color: var(--vscode-descriptionForeground); padding: 0 8px;' }));
-        pmHeader2.textContent = 'Permission level';
+        pmHeader2.textContent = 'When should it ask you?';
 
         const permissionOptions = [
-            { value: 'suggest', label: 'Suggest', desc: 'All writes require approval', icon: 'question' },
-            { value: 'auto-edit', label: 'Auto Edit', desc: 'File edits auto-approved, shell needs approval', icon: 'edit' },
-            { value: 'full-auto', label: 'Full Auto', desc: '⚠️ All operations auto-approved', icon: 'rocket' },
+            { value: 'suggest', label: 'Suggest', desc: 'Anything with side effects asks first', icon: 'question' },
+            { value: 'auto-edit', label: 'Auto Edit', desc: 'File edits auto-approved; shell and high-impact ask', icon: 'edit' },
+            { value: 'full-auto', label: 'Full Auto', desc: 'Guarded: auto-approves all except high-impact actions', icon: 'rocket' },
         ];
         for (const opt of permissionOptions) {
             const item = append(permissionDropdown, $('div.aixlarity-provider-item', { style: 'display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 6px 8px; border-radius: 6px;' }));
+            item.dataset.value = opt.value;
             const row1 = append(item, $('div', { style: 'display: flex; align-items: center; gap: 6px; font-weight: 500;' }));
             append(row1, $(`span.codicon.codicon-${opt.icon}`));
             append(row1, $('span')).textContent = opt.label;
             append(item, $('div', { style: 'font-size: 10px; color: var(--vscode-descriptionForeground);' })).textContent = opt.desc;
             if (opt.value === this.currentPermission) item.classList.add('selected');
-            item.addEventListener('click', () => {
+            this._register(addDisposableListener(item, 'click', () => {
                 this.currentPermission = opt.value;
                 permissionSelect.title = `Permission: ${opt.value}`;
                 Array.from(permissionDropdown.querySelectorAll('.aixlarity-provider-item')).forEach(c => c.classList.remove('selected'));
                 item.classList.add('selected');
                 permissionDropdown.classList.remove('open');
-            });
+                syncSafetyControls();
+            }));
         }
 
-        permissionSelect.addEventListener('click', (e: Event) => {
+        this._register(addDisposableListener(permissionSelect, 'click', (e: Event) => {
             if (permissionDropdown.contains(e.target as Node)) return;
             const rect = permissionSelect.getBoundingClientRect();
             permissionDropdown.style.right = `${window.innerWidth - rect.right}px`;
@@ -2240,7 +2358,123 @@ export class AixlarityAgentViewPane extends ViewPane {
             personaDropdown.classList.remove('open');
             planningDropdown.classList.remove('open');
             sandboxDropdown.classList.remove('open');
-        });
+        }));
+
+        // --- Simple Safety control (beginner default) ---
+        // One control instead of sandbox x permission x persona. Presets write
+        // through to the same runtime values, so the harness contract is
+        // unchanged — only the presentation collapses. Rationale and preset
+        // definitions live in aixlarityOnboardingModel.ts.
+        const safetySelect = append(toolbarLeft, $('span.toolbar-btn', {
+            style: 'cursor: pointer; display: flex; align-items: center; gap: 4px; position: relative;',
+            title: 'Safety: how independently the agent may work'
+        }));
+        safetySelect.setAttribute('data-aixlarity-safety-select', 'true');
+        append(safetySelect, $('span.codicon.codicon-shield'));
+        const safetyLabel = append(safetySelect, $('span', { style: 'font-size: 11px; opacity: 0.85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 130px;' }));
+
+	        const safetyDropdown = $('div.aixlarity-provider-dropdown');
+	        this.appendFloatingElement(safetyDropdown);
+        safetyDropdown.style.padding = '8px';
+        const safetyHeader = append(safetyDropdown, $('div', { style: 'font-weight: 600; font-size: 11px; margin-bottom: 8px; color: var(--vscode-descriptionForeground); padding: 0 8px;' }));
+        safetyHeader.textContent = 'How independently may the agent work?';
+        for (const preset of safetyPresetsModel()) {
+            const item = append(safetyDropdown, $('div.aixlarity-provider-item', { style: 'display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 6px 8px; border-radius: 6px;' }));
+            item.dataset.presetId = preset.id;
+            const row1 = append(item, $('div', { style: 'display: flex; align-items: center; gap: 6px; font-weight: 500;' }));
+            append(row1, $(`span.codicon.codicon-${preset.icon}`));
+            append(row1, $('span')).textContent = preset.label;
+            append(item, $('div', { style: 'font-size: 10px; color: var(--vscode-descriptionForeground); white-space: normal; line-height: 1.4;' })).textContent = preset.description;
+            this._register(addDisposableListener(item, 'click', () => {
+                this.currentSandbox = preset.sandbox;
+                this.currentPermission = preset.permission;
+                safetyDropdown.classList.remove('open');
+                syncSafetyControls();
+            }));
+        }
+        const advancedLink = append(safetyDropdown, $('div.aixlarity-provider-item', {
+            style: 'display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 6px; border-top: 1px solid var(--vscode-panel-border); margin-top: 6px; color: var(--vscode-descriptionForeground); font-size: 11px;'
+        }));
+        append(advancedLink, $('span.codicon.codicon-settings-gear', { style: 'font-size: 12px;' }));
+        append(advancedLink, $('span')).textContent = 'Advanced controls (sandbox, permission, persona)';
+        this._register(addDisposableListener(advancedLink, 'click', () => {
+            safetyDropdown.classList.remove('open');
+            applyControlsMode(false);
+        }));
+
+        this._register(addDisposableListener(safetySelect, 'click', (e: Event) => {
+            if (safetyDropdown.contains(e.target as Node)) return;
+            const rect = safetySelect.getBoundingClientRect();
+            safetyDropdown.style.left = `${rect.left}px`;
+            safetyDropdown.style.right = 'auto';
+            safetyDropdown.style.bottom = `${window.innerHeight - rect.top + 4}px`;
+            safetyDropdown.style.width = '270px';
+            safetyDropdown.classList.toggle('open');
+            providerDropdown.classList.remove('open');
+            personaDropdown.classList.remove('open');
+            planningDropdown.classList.remove('open');
+            sandboxDropdown.classList.remove('open');
+            permissionDropdown.classList.remove('open');
+        }));
+
+        // Footer escape hatches: the advanced dropdowns can always collapse
+        // back to the single safety control.
+        for (const dropdown of [sandboxDropdown, permissionDropdown]) {
+            const back = append(dropdown, $('div.aixlarity-provider-item', {
+                style: 'display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 6px; border-top: 1px solid var(--vscode-panel-border); margin-top: 6px; color: var(--vscode-descriptionForeground); font-size: 11px;'
+            }));
+            append(back, $('span.codicon.codicon-arrow-left', { style: 'font-size: 12px;' }));
+            append(back, $('span')).textContent = 'Back to simple safety control';
+            back.addEventListener('click', () => {
+                dropdown.classList.remove('open');
+                applyControlsMode(true);
+            });
+        }
+
+        const advancedControls = [personaSelect, sandboxSelect, permissionSelect];
+        const applyControlsMode = (simple: boolean) => {
+            try {
+                localStorage.setItem('aixlarity.ui.controls.mode.v1', simple ? 'simple' : 'advanced');
+            } catch {
+                // Preference persistence is non-essential.
+            }
+            safetySelect.style.display = simple ? 'flex' : 'none';
+            for (const control of advancedControls) {
+                control.style.display = simple ? 'none' : 'flex';
+            }
+        };
+        syncSafetyControls = () => {
+            const preset = matchSafetyPresetModel(this.currentSandbox, this.currentPermission);
+            safetyLabel.textContent = ` ${safetyPresetSummaryLabelModel(this.currentSandbox, this.currentPermission)}`;
+            safetySelect.title = preset
+                ? `Safety: ${preset.description}`
+                : `Safety: custom — sandbox ${this.currentSandbox}, permission ${this.currentPermission}`;
+            Array.from(safetyDropdown.querySelectorAll('.aixlarity-provider-item')).forEach(node => {
+                const el = node as HTMLElement;
+                el.classList.toggle('selected', !!preset && el.dataset.presetId === preset.id);
+            });
+            // Keep the advanced dropdowns truthful when a preset wrote through.
+            const sandboxShortLabels: Record<string, string> = { 'off': 'full access', 'read-only': 'read only', 'workspace-write': 'this folder', 'container': 'container' };
+            sandboxSelect.title = `Sandbox: ${sandboxShortLabels[this.currentSandbox] || this.currentSandbox}`;
+            permissionSelect.title = `Permission: ${this.currentPermission}`;
+            for (const [dropdown, value] of [[sandboxDropdown, this.currentSandbox], [permissionDropdown, this.currentPermission]] as Array<[HTMLElement, string]>) {
+                Array.from(dropdown.querySelectorAll('.aixlarity-provider-item')).forEach(node => {
+                    const el = node as HTMLElement;
+                    if (el.dataset.value) {
+                        el.classList.toggle('selected', el.dataset.value === value);
+                    }
+                });
+            }
+        };
+
+        let initialSimpleControls = true;
+        try {
+            initialSimpleControls = localStorage.getItem('aixlarity.ui.controls.mode.v1') !== 'advanced';
+        } catch {
+            // Default to the beginner-friendly surface when storage is unavailable.
+        }
+        applyControlsMode(initialSimpleControls);
+        syncSafetyControls();
 
         // Custom dropdown menu — must be appended to document.body
         // to avoid being clipped by the overflow:hidden on aixlarityWrapper.
@@ -2359,7 +2593,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         this.rebuildDropdownRef = rebuildDropdown;
 
         // Toggle dropdown on click — position it above the button using fixed coords
-        modelSelect.addEventListener('click', (e: Event) => {
+        this._register(addDisposableListener(modelSelect, 'click', (e: Event) => {
             if (providerDropdown.contains(e.target as Node)) return;
             const rect = modelSelect.getBoundingClientRect();
             providerDropdown.style.right = `${window.innerWidth - rect.right}px`;
@@ -2370,7 +2604,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             permissionDropdown.classList.remove('open');
             planningDropdown.classList.remove('open');
             personaDropdown.classList.remove('open');
-        });
+        }));
 
         // Close all dropdowns when clicking elsewhere
 	        this._register(addDisposableListener(document, 'click', (e: Event) => {
@@ -2419,7 +2653,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         });
 
         // Trigger send on enter (if not shift+enter)
-        this.inputElement.addEventListener('keydown', (e: KeyboardEvent) => {
+        this._register(addDisposableListener(this.inputElement, 'keydown', (e: KeyboardEvent) => {
             if (!this.daemonConnected) return;
             if (e.isComposing) return; // Prevent IME confirm from accidentally sending the message
             if (e.key === 'Enter' && !e.shiftKey) {
@@ -2428,14 +2662,14 @@ export class AixlarityAgentViewPane extends ViewPane {
                     sendBtn.click();
                 }
             }
-        });
+        }));
 
         // Auto-resize textarea
-        this.inputElement.addEventListener('input', () => {
+        this._register(addDisposableListener(this.inputElement, 'input', () => {
             this.inputElement.style.height = 'auto';
             this.inputElement.style.height = Math.min(this.inputElement.scrollHeight, 250) + 'px';
             this.maybeShowInputAssist();
-        });
+        }));
 
         // (Old duplicate keydown listener removed)
 
@@ -2522,7 +2756,9 @@ export class AixlarityAgentViewPane extends ViewPane {
                                             this.removeLoadingIndicator();
                                         }
                                         if (!this.showRpcError(errorMethod, errMsg) && isAgentError) {
-                                            this.appendMessage('system', `❌ Agent Execution Error:\n${errMsg}`);
+                                            if (!this.appendMissingKeyCard(errMsg)) {
+                                                this.appendMessage('system', `❌ Agent Execution Error:\n${errMsg}`);
+                                            }
                                         }
                                     });
                                     if (errorRpcId) {
@@ -2554,12 +2790,12 @@ export class AixlarityAgentViewPane extends ViewPane {
                                             }
                                             // Track changed files for bottom status bar
                                             const tn = payload.params.event.tool_name;
-                                            if (tn === 'write_file' || tn === 'edit_file' || tn === 'create_file') {
+                                            if (tn === 'write_file' || tn === 'edit_file' || tn === 'create_file' || tn === 'apply_patch') {
                                                 const args = payload.params.event.arguments || payload.params.event.result;
                                                 const filePath = args?.path || args?.file_path || '';
 	                                                if (filePath) {
-	                                                    const basename = filePath.split('/').pop() || filePath;
-	                                                    this.changedFiles.add(basename);
+	                                                    // Full path so the status-bar pill can open the file.
+	                                                    this.changedFiles.add(filePath);
 	                                                    while (this.changedFiles.size > 100) {
 	                                                        const oldest = this.changedFiles.values().next().value;
 	                                                        if (!oldest) {
@@ -2579,18 +2815,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                                     });
                                     // turn_started is intentionally not displayed to keep the UI clean
                                 } else if (payload.method === 'approval_request') {
-                                    // Deep-bind: route approval to the correct conversation
-                                    const approvalTask = this.getOrCreateTaskForRpc(String(payload.id || 'unknown'), { event: 'approval_request' });
-                                    approvalTask.progressLabel = `Waiting for approval: ${payload.params.tool_name || 'tool'}.`;
-                                    this.addTaskTimeline(approvalTask, 'approval_request', 'Approval required', payload.params.tool_name || '', 'waiting_review');
-                                    this.refreshAgentManagerIfVisible();
-                                    this.ensureConversationActive(payload.id);
-                                    this.appendApprovalCard(
-                                        payload.params.call_id,
-                                        payload.params.tool_name,
-                                        payload.params.arguments,
-                                        String(payload.id || '')
-                                    );
+                                    this.handleApprovalRequestPayload(payload);
                                 } else if (payload.result) {
                                     if (this.devMode) {
                                         console.warn('[Aixlarity DIAG] Got payload.result, keys:', Object.keys(payload.result).join(','), 'id:', payload.id);
@@ -2611,7 +2836,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                                             this.historyListCwdByRpcId.delete(resultRpcId);
                                         }
                                         this.markRpcFailed(resultRpcId, errMsg);
-                                        if (!this.showRpcError(resultMethod, errMsg)) {
+                                        if (!this.showRpcError(resultMethod, errMsg) && !this.appendMissingKeyCard(errMsg)) {
                                             this.appendMessage('system', `Request failed: ${errMsg}`);
                                         }
                                         continue;
@@ -2664,6 +2889,27 @@ export class AixlarityAgentViewPane extends ViewPane {
                                             this.updateSendButtonState(false);
                                         }
                                         this.removeLoadingIndicator();
+
+                                        // Planning mode pauses for explicit human approval
+                                        // before execution — surface that decision as one
+                                        // click instead of typed prose. Separately, a run
+                                        // that exhausted its turn budget stopped mid-task;
+                                        // offer Continue instead of leaving the user to
+                                        // guess why the agent went quiet.
+                                        if (!this._pendingFinalSavedContainer) {
+                                            if (this.planningMode) {
+                                                this.appendPlanQuickActions();
+                                            } else {
+                                                const resultEvents = Array.isArray(payload.result.events) ? payload.result.events : [];
+                                                const startEvent = resultEvents.find((item: any) => item?.event === 'run_started');
+                                                const doneEvent = resultEvents.find((item: any) => item?.event === 'run_completed');
+                                                const maxTurns = Number(startEvent?.max_turns || 0);
+                                                const turnsUsed = Number(doneEvent?.turns_used || 0);
+                                                if (maxTurns > 0 && turnsUsed >= maxTurns) {
+                                                    this.appendContinueQuickAction(turnsUsed);
+                                                }
+                                            }
+                                        }
 
                                         // Fill SCM input if pending
                                         if (this.pendingScmInput) {
@@ -2750,6 +2996,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                                         this.currentProviderId = currentProviderId;
                                         this.activeGlobalProviderId = payload.result.active_global || '';
                                         this.activeWorkspaceProviderId = payload.result.active_workspace || '';
+                                        this.refreshWelcomeSetupHints();
 
                                         // Only update msText if the active conversation has no per-conversation override
                                         const activeConv = this.conversations.find(c => c.id === this.activeConversationId);
@@ -3127,6 +3374,120 @@ export class AixlarityAgentViewPane extends ViewPane {
         }, 1000);
 	}
 
+    /**
+     * Welcome card for a fresh conversation. Starter chips fill the input
+     * instead of auto-sending — beginners should always see what is about to
+     * be sent (human-harness Context: form the request before the agent acts).
+     */
+    private renderConversationWelcome(container: HTMLElement): void {
+        const welcome = append(container, $('div.aixlarity-welcome'));
+        append(welcome, $('div', { style: 'font-weight: 600; margin-bottom: 2px;' })).textContent = 'What would you like to do?';
+        append(welcome, $('div', { style: 'color: var(--vscode-descriptionForeground); margin-bottom: 8px;' })).textContent = 'The agent asks before anything risky, and every change can be reviewed and undone.';
+        const chips = append(welcome, $('div', { style: 'display: flex; flex-wrap: wrap; gap: 6px;' }));
+        for (const starter of starterPromptsModel()) {
+            const chip = append(chips, $('button.aixlarity-starter-chip', { title: starter.prompt }));
+            append(chip, $(`span.codicon.codicon-${starter.icon}`, { style: 'font-size: 12px;' }));
+            append(chip, $('span')).textContent = starter.label;
+            chip.addEventListener('click', () => {
+                if (!this.inputElement) {
+                    return;
+                }
+                this.inputElement.value = starter.prompt;
+                this.inputElement.dispatchEvent(new Event('input', { bubbles: true }));
+                this.inputElement.focus();
+            });
+        }
+        // First-run path: typing into a chat with no model configured is the
+        // most common dead end for new users. Hidden again as soon as the
+        // daemon reports an active provider (see refreshWelcomeSetupHints).
+        const setupHint = append(welcome, $('div.aixlarity-welcome-setup', {
+            style: 'display: flex; align-items: center; gap: 6px; margin-top: 10px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--vscode-panel-border) 60%, transparent); font-size: 11px; color: var(--vscode-descriptionForeground);'
+        }));
+        append(setupHint, $('span.codicon.codicon-plug', { style: 'font-size: 12px;' }));
+        append(setupHint, $('span')).textContent = 'No model connected yet.';
+        const setupLink = append(setupHint, $('a', { style: 'cursor: pointer; color: var(--vscode-textLink-foreground);' }));
+        setupLink.textContent = 'Connect one in Settings';
+        setupLink.addEventListener('click', () => this.openProviderSetup('choose-provider'));
+        setupHint.style.display = this.currentProviderId ? 'none' : 'flex';
+    }
+
+    /**
+     * Show or hide the "No model connected yet" hint on rendered welcome
+     * cards. Called when the daemon's provider list arrives, since the first
+     * welcome card renders before the daemon has connected.
+     */
+    private refreshWelcomeSetupHints(): void {
+        if (!this.chatContainer) {
+            return;
+        }
+        const configured = !!this.currentProviderId;
+        this.chatContainer.querySelectorAll('.aixlarity-welcome-setup').forEach(node => {
+            (node as HTMLElement).style.display = configured ? 'none' : 'flex';
+        });
+    }
+
+    /**
+     * Quick-reply row shown when a Planning-mode turn finishes. The plan
+     * protocol asks the human for explicit approval before execution; these
+     * buttons make the correct next step one click instead of typed prose.
+     * Removed automatically when the user sends the next message.
+     */
+    private appendPlanQuickActions(): void {
+        if (!this.chatContainer) {
+            return;
+        }
+        this.chatContainer.querySelectorAll('.aixlarity-plan-actions').forEach(node => node.remove());
+        const row = append(this.chatContainer, $('div.aixlarity-plan-actions'));
+        const approveBtn = append(row, $('button.aixlarity-starter-chip', {
+            title: 'Tell the agent the plan is approved and execution may start. Risky steps still go through the approval flow.'
+        }));
+        append(approveBtn, $('span.codicon.codicon-play', { style: 'font-size: 12px;' }));
+        append(approveBtn, $('span')).textContent = 'Approve Plan & Execute';
+        approveBtn.addEventListener('click', () => {
+            row.remove();
+            this.submitMessage('Plan approved — proceed with the implementation. Keep using the normal approval flow for risky steps.', false);
+        });
+        const reviseBtn = append(row, $('button.aixlarity-starter-chip', {
+            title: 'Ask for changes before anything is executed.'
+        }));
+        append(reviseBtn, $('span.codicon.codicon-edit', { style: 'font-size: 12px;' }));
+        append(reviseBtn, $('span')).textContent = 'Ask for Changes';
+        reviseBtn.addEventListener('click', () => {
+            row.remove();
+            if (this.inputElement) {
+                this.inputElement.value = 'Before you execute, please change the plan: ';
+                this.inputElement.dispatchEvent(new Event('input', { bubbles: true }));
+                this.inputElement.focus();
+            }
+        });
+        this._smartScroll();
+    }
+
+    /**
+     * Shown when a run stopped because it hit the turn budget rather than
+     * finishing. Without this, the agent just goes quiet and the user has to
+     * know to type "continue".
+     */
+    private appendContinueQuickAction(turnsUsed: number): void {
+        if (!this.chatContainer) {
+            return;
+        }
+        this.chatContainer.querySelectorAll('.aixlarity-plan-actions').forEach(node => node.remove());
+        const row = append(this.chatContainer, $('div.aixlarity-plan-actions'));
+        const note = append(row, $('span', { style: 'font-size: 11px; color: var(--vscode-descriptionForeground); align-self: center;' }));
+        note.textContent = `Stopped after ${turnsUsed} turns (budget reached).`;
+        const continueBtn = append(row, $('button.aixlarity-starter-chip', {
+            title: 'The run used its full turn budget and may be unfinished. Continue from where it stopped.'
+        }));
+        append(continueBtn, $('span.codicon.codicon-debug-continue', { style: 'font-size: 12px;' }));
+        append(continueBtn, $('span')).textContent = 'Continue';
+        continueBtn.addEventListener('click', () => {
+            row.remove();
+            this.submitMessage('Continue from where you stopped. Re-check what is already done before redoing any step.', false);
+        });
+        this._smartScroll();
+    }
+
     private renderGuidanceCard(container: HTMLElement, storageKey: string, title: string, steps: string[]): void {
         try {
             if (localStorage.getItem(storageKey) === 'hidden') {
@@ -3303,8 +3664,8 @@ export class AixlarityAgentViewPane extends ViewPane {
 
         const header = append(this.settingsContainer, $('div.aixlarity-manager-header'));
         const titleBlock = append(header, $('div'));
-        append(titleBlock, $('div.aixlarity-manager-title')).textContent = 'Provider Setup';
-        append(titleBlock, $('div.aixlarity-manager-subtitle')).textContent = 'Choose Provider / Add API Key / Select Model.';
+        append(titleBlock, $('div.aixlarity-manager-title')).textContent = 'Settings';
+        append(titleBlock, $('div.aixlarity-manager-subtitle')).textContent = 'Connect a model, choose safety, and manage project memory.';
 
         const activeConv = this.conversations.find(c => c.id === this.activeConversationId);
         const selectedProviderId = activeConv?.selectedProviderId || currentProviderId || overview?.current_provider?.id || '';
@@ -3321,8 +3682,8 @@ export class AixlarityAgentViewPane extends ViewPane {
         this.renderGuidanceCard(
             this.settingsContainer,
             'aixlarity.settings.guidance.hidden.v1',
-            'Keep the workspace ready',
-            ['Choose provider', 'Trust workspace', 'Set execution']
+            'Setup checklist',
+            ['Choose a model', 'Trust this folder', 'Keep approvals on']
         );
 
         const sectionTitle = (label: string) => {
@@ -3358,7 +3719,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             sync();
         };
 
-        sectionTitle('Provider');
+        sectionTitle('Model');
         const providerCard = append(this.settingsContainer, $('div.aixlarity-settings-card'));
         providerCard.setAttribute('data-aixlarity-provider-setup', 'true');
         const providerTop = append(providerCard, $('div', { style: 'display: flex; align-items: center; gap: 8px; min-width: 0;' }));
@@ -3381,7 +3742,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             append(step, $('div.aixlarity-provider-step-status')).textContent = ready ? 'Ready' : detail;
         };
         const providerChosen = !!activeProvider;
-        renderProviderStep('Choose Provider', 'codicon-server', providerChosen, 'Required');
+        renderProviderStep('Choose Model Provider', 'codicon-server', providerChosen, 'Required');
         renderProviderStep('Add API Key', 'codicon-key', providerChosen && (!apiProviderSelected || !!activeProvider?.api_key_env), providerChosen ? 'Required' : 'After provider');
         renderProviderStep('Select Model', 'codicon-vm', providerChosen && (!apiProviderSelected || !!activeProviderModel), providerChosen ? 'Required' : 'After provider');
 
@@ -3616,7 +3977,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         append(grantTrustBtn, $('span')).textContent = 'Grant';
         grantTrustBtn.addEventListener('click', () => void this.grantWorkspaceTrust(grantTrustBtn));
 
-        sectionTitle('Knowledge');
+        sectionTitle('Project Memory');
         const studioState = this.ensureStudioState();
         const knowledgeLedger = createKnowledgeLedger(studioState.inventory, studioState.knowledgePolicy);
         renderKnowledgeLedgerCard(this.settingsContainer, {
@@ -3628,12 +3989,13 @@ export class AixlarityAgentViewPane extends ViewPane {
             onExport: () => void this.copyKnowledgeLedgerBundle(),
         });
 
-        sectionTitle('Execution');
+        sectionTitle('Safety');
         const execCard = append(this.settingsContainer, $('div.aixlarity-settings-card'));
-        renderInfoRow(execCard, 'Sandbox', this.currentSandbox || String(overview?.default_sandbox || 'workspace-write'));
-        renderInfoRow(execCard, 'Approval', this.currentPermission || 'suggest');
-        renderToggleRow(execCard, 'Auto Git Commit', 'Commit changes after agent execution', () => this.autoGitEnabled, value => { this.autoGitEnabled = value; });
-        renderToggleRow(execCard, 'Checkpoint Before Exec', 'Save a prompt checkpoint before execution', () => this.checkpointEnabled, value => { this.checkpointEnabled = value; });
+        renderInfoRow(execCard, 'Safety Preset', safetyPresetSummaryLabelModel(this.currentSandbox || String(overview?.default_sandbox || 'workspace-write'), this.currentPermission || 'suggest'));
+        renderInfoRow(execCard, 'File Access', this.currentSandbox || String(overview?.default_sandbox || 'workspace-write'));
+        renderInfoRow(execCard, 'Permission Mode', this.currentPermission || 'suggest');
+        renderToggleRow(execCard, 'Auto Commit', 'Commit finished changes automatically', () => this.autoGitEnabled, value => { this.autoGitEnabled = value; });
+        renderToggleRow(execCard, 'Safety Checkpoint', 'Save a recovery point before running tools', () => this.checkpointEnabled, value => { this.checkpointEnabled = value; });
     }
 
     private showAddCustomProviderDialog(_unused: any, msText: HTMLElement) {
@@ -4529,7 +4891,25 @@ export class AixlarityAgentViewPane extends ViewPane {
         this._smartScroll();
     }
 
-    private appendApprovalCard(callId: string, toolName: string, args: any, rpcId?: string): void {
+    private handleApprovalRequestPayload(payload: any): void {
+        const params = payload?.params || {};
+        const rpcId = String(payload?.id || 'unknown');
+        // Deep-bind: route approval to the correct conversation.
+        const approvalTask = this.getOrCreateTaskForRpc(rpcId, { event: 'approval_request' });
+        approvalTask.progressLabel = `Waiting for approval: ${params.tool_name || 'tool'}.`;
+        this.addTaskTimeline(approvalTask, 'approval_request', 'Approval required', params.tool_name || '', 'waiting_review');
+        this.refreshAgentManagerIfVisible();
+        this.ensureConversationActive(rpcId);
+        this.appendApprovalCard(
+            params.call_id,
+            params.tool_name,
+            params.arguments,
+            rpcId,
+            createRuntimeApprovalConsequenceSummaryModel(params.impact_level, params.impact_reasons)
+        );
+    }
+
+    private appendApprovalCard(callId: string, toolName: string, args: any, rpcId?: string, runtimeConsequence?: ApprovalConsequenceSummary): void {
         const insertPoint = (this.activeStreamNode && this.activeStreamNode.parentElement)
             ? this.activeStreamNode.parentElement : null;
         const card = $('div.aixlarity-approval-card') as HTMLElement;
@@ -4553,32 +4933,86 @@ export class AixlarityAgentViewPane extends ViewPane {
                 desc = `${toolName}: ${cmd}`;
             }
         }
-        this.recordPendingApproval(callId, toolName, desc, args, rpcId);
+        // Prefer the runtime gate's own verdict (sent with approval_request);
+        // fall back to the display-side estimate for older daemons.
+        const consequence = runtimeConsequence
+            || createApprovalConsequenceSummaryModel(toolName, args, this.currentSandbox, this.currentPermission);
+        const impactSource: 'runtime' | 'estimate' = runtimeConsequence ? 'runtime' : 'estimate';
+        this.recordPendingApproval(callId, toolName, desc, args, rpcId, consequence, impactSource);
         titleSpan.textContent = desc;
+        // Tier the card frame by blast radius so high-impact asks read as
+        // different before the text is read (yellow=medium, red=high).
+        card.setAttribute('data-impact', consequence.level);
 
-	        if (args) {
-	            const detail = append(card, $('div.aixlarity-approval-detail'));
-	            const pre = append(detail, $('pre'));
-	            pre.textContent = this.stringifyForDisplay(args, 20000);
-	        }
+        const consequenceBox = append(card, $('div.aixlarity-approval-consequence'));
+        consequenceBox.setAttribute('data-impact', consequence.level);
+        consequenceBox.setAttribute('data-impact-source', impactSource);
+        const consequenceTitle = append(consequenceBox, $('div.aixlarity-approval-consequence-title'));
+        append(consequenceTitle, $('span.codicon.codicon-shield'));
+        append(consequenceTitle, $('span')).textContent = consequence.label;
+        append(consequenceTitle, $('span.aixlarity-approval-consequence-source', {
+            title: impactSource === 'runtime'
+                ? 'Impact verdict from the runtime permission gate that paused this call.'
+                : 'Impact estimated by the IDE; the connected daemon did not report a verdict.'
+        })).textContent = impactSource === 'runtime' ? 'runtime verdict' : 'estimated';
+        if (consequence.reasons.length > 0) {
+            append(consequenceTitle, $('span', { style: 'font-weight: 400; color: var(--vscode-descriptionForeground);' })).textContent = consequence.reasons.slice(0, 2).join(', ');
+        }
+        // When the verdict is the IDE's own estimate (the daemon sent none), say so
+        // loudly so the human knows this is not the gate that actually paused the call.
+        if (impactSource === 'estimate') {
+            append(consequenceBox, $('div.aixlarity-approval-consequence-estimate-note')).textContent =
+                'IDE estimate — the daemon did not report a verdict. Review the command carefully.';
+        }
+        append(consequenceBox, $('div')).textContent = consequence.detail;
+        append(consequenceBox, $('div')).textContent = consequence.recovery;
+        // Reversibility at the moment of decision: the rollback path the
+        // recovery text references is one click away, not a separate hunt.
+        const recoveryLink = append(consequenceBox, $('a', {
+            style: 'cursor: pointer; color: var(--vscode-textLink-foreground); font-size: 11px; align-self: flex-start;',
+            title: 'See what the agent changed so far and revert any transaction.'
+        }));
+        recoveryLink.textContent = 'Open Local History';
+        recoveryLink.addEventListener('click', () => this.showLocalHistoryManager());
+
+        // Context pillar at the decision point: the goal, the file in scope, and the
+        // execution boundary, so the human can verify goal/scope/boundary before allowing
+        // instead of hunting for the Context Passport in the task header.
+        this.appendApprovalContextBox(card, rpcId);
+
+        if (args) {
+            const detail = append(card, $('div.aixlarity-approval-detail'));
+            const pre = append(detail, $('pre'));
+            pre.textContent = this.stringifyForDisplay(args, 20000);
+        }
+
+        const noteInput = append(card, $('input.aixlarity-approval-note', {
+            type: 'text',
+            placeholder: 'Optional note to the agent — sent with Deny so it can change course',
+            title: 'If you deny, this note is forwarded to the agent as the denial reason.'
+        })) as HTMLInputElement;
 
         const actions = append(card, $('div.aixlarity-approval-actions'));
         const allowBtn = append(actions, $('button.aixlarity-approval-btn.allow'));
         allowBtn.textContent = '✓ Allow';
         const denyBtn = append(actions, $('button.aixlarity-approval-btn.deny'));
         denyBtn.textContent = '✗ Deny';
-        const alwaysBtn = append(actions, $('button.aixlarity-approval-btn.always'));
-        alwaysBtn.textContent = '⚡ Always Allow';
+        const alwaysBtn = append(actions, $('button.aixlarity-approval-btn.always', {
+            title: 'Allow this tool for the rest of the session, capped at this impact level. Higher-impact calls will still ask.'
+        }));
+        alwaysBtn.textContent = '⚡ Always Allow This Tool';
 
         const resolveCard = (decision: string, label: string, color: string) => {
-            this.resolveApprovalRequest(callId, decision, label);
+            const note = decision === 'deny' ? noteInput.value : undefined;
+            this.resolveApprovalRequest(callId, decision, label, note);
             card.textContent = '';
             card.style.borderColor = color;
             card.style.background = `${color}11`;
             const resolved = append(card, $('div.aixlarity-approval-resolved'));
             (resolved as HTMLElement).style.color = color;
             const icon = decision === 'deny' ? '✗' : '✓';
-            resolved.textContent = `${icon} ${toolName} — ${label}`;
+            const noteSuffix = note && note.trim() ? ` — ${note.trim().slice(0, 120)}` : '';
+            resolved.textContent = `${icon} ${toolName} — ${label}${noteSuffix}`;
         };
 
         allowBtn.addEventListener('click', () => resolveCard('allow', 'Allowed', 'rgba(34,197,94,0.5)'));
@@ -4588,9 +5022,53 @@ export class AixlarityAgentViewPane extends ViewPane {
         this.chatContainer.scrollTop = this.chatContainer.scrollHeight;
     }
 
-    private recordPendingApproval(callId: string, toolName: string, description: string, args: any, rpcId?: string): void {
+    /**
+     * Surface the Context pillar at the decision point. The approval card already shows
+     * Consequence (risk) and a Reversibility link; this adds the goal, the file the agent
+     * is acting on, and the execution boundary (sandbox · permission) so a human can verify
+     * goal/scope/boundary before allowing — instead of hunting for the Context Passport.
+     * Boundary always renders; goal/file/selection appear only when the task captured them.
+     */
+    private appendApprovalContextBox(card: HTMLElement, rpcId?: string): void {
+        const taskId = rpcId ? this.rpcToAgentTask.get(String(rpcId)) : undefined;
+        const task = taskId ? this.agentTasks.get(taskId) : undefined;
+        const contextArtifact = task
+            ? task.artifactIds.map(id => this.agentArtifacts.get(id)).find(artifact => artifact?.kind === 'context_bundle')
+            : undefined;
+        const evidenceValue = (label: string): string =>
+            contextArtifact?.evidence.find(item => item.label === label)?.value || '';
+
+        const goal = task?.prompt ? this.truncateForDisplay(task.prompt, 160, 'task prompt') : '';
+        const activeFile = evidenceValue('Active file');
+        const cursorLine = evidenceValue('Cursor line');
+        const selection = evidenceValue('Selection');
+        const file = activeFile ? (cursorLine ? `${activeFile}:${cursorLine}` : activeFile) : '';
+        const boundary = `${this.currentSandbox} · ${this.currentPermission}`;
+
+        const box = append(card, $('div.aixlarity-approval-context'));
+        const title = append(box, $('div.aixlarity-approval-consequence-title'));
+        append(title, $('span.codicon.codicon-info'));
+        append(title, $('span')).textContent = 'Context';
+        const addRow = (key: string, value: string): void => {
+            if (!value) {
+                return;
+            }
+            const row = append(box, $('div.aixlarity-approval-context-row'));
+            append(row, $('span.aixlarity-approval-context-key')).textContent = key;
+            append(row, $('span', { style: 'min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;' })).textContent = value;
+        };
+        addRow('Goal', goal);
+        addRow('File', file);
+        if (selection) {
+            addRow('Selection', selection === 'captured preview' ? 'selection captured' : selection);
+        }
+        addRow('Boundary', boundary);
+    }
+
+    private recordPendingApproval(callId: string, toolName: string, description: string, args: any, rpcId?: string, consequence?: ApprovalConsequenceSummary, impactSource?: 'runtime' | 'estimate'): void {
         const taskId = rpcId ? this.rpcToAgentTask.get(String(rpcId)) : undefined;
         const createdAt = Date.now();
+        const argumentPreview = this.stringifyForDisplay(args, 4000);
         this.pendingApprovals.set(callId, {
             callId,
             rpcId,
@@ -4598,24 +5076,68 @@ export class AixlarityAgentViewPane extends ViewPane {
             toolName,
             description,
             arguments: args,
+            consequence,
+            impactSource,
             createdAt,
         });
+        this.upsertAgentArtifact(createApprovalDecisionArtifactModel({
+            callId,
+            rpcId,
+            taskId,
+            toolName,
+            description,
+            argumentPreview,
+            consequence,
+            impactSource,
+            sandbox: this.currentSandbox,
+            permission: this.currentPermission,
+            createdAt,
+        }));
         this.recordAuditEventToDaemon('approval_request', {
             call_id: callId,
             rpc_id: rpcId || '',
             task_id: taskId || '',
             tool_name: toolName,
             description,
+            artifact_id: `approval-${callId}`.replace(/[^a-zA-Z0-9_.:-]+/g, '-').slice(0, 180),
+            impact_level: consequence?.level || '',
+            impact_source: impactSource || '',
+            impact_label: consequence?.label || '',
+            impact_detail: consequence?.detail || '',
+            recovery: consequence?.recovery || '',
             argument_preview: this.stringifyForDisplay(args, 2000),
             created_at_ms: createdAt,
         });
         this.refreshAgentManagerIfVisible();
     }
 
-    private resolveApprovalRequest(callId: string, decision: string, label: string): void {
+    private resolveApprovalRequest(callId: string, decision: string, label: string, reason?: string): void {
         const pending = this.pendingApprovals.get(callId);
-        this.sendRpcToDaemon('approval_response', { call_id: callId, decision });
+        const resolvedAt = Date.now();
+        const note = (reason || '').trim().slice(0, 2000) || undefined;
+        // The daemon forwards `reason` to the model on denial so it can change
+        // course instead of re-proposing the same call.
+        this.sendRpcToDaemon('approval_response', note ? { call_id: callId, decision, reason: note } : { call_id: callId, decision });
         this.pendingApprovals.delete(callId);
+        if (pending) {
+            this.upsertAgentArtifact(createApprovalDecisionArtifactModel({
+                callId,
+                rpcId: pending.rpcId,
+                taskId: pending.taskId,
+                toolName: pending.toolName,
+                description: pending.description,
+                argumentPreview: this.stringifyForDisplay(pending.arguments, 4000),
+                consequence: pending.consequence,
+                impactSource: pending.impactSource,
+                decision,
+                label,
+                reason: note,
+                sandbox: this.currentSandbox,
+                permission: this.currentPermission,
+                createdAt: pending.createdAt,
+                updatedAt: resolvedAt,
+            }));
+        }
         this.recordAuditEventToDaemon('approval_response', {
             call_id: callId,
             rpc_id: pending?.rpcId || '',
@@ -4624,7 +5146,14 @@ export class AixlarityAgentViewPane extends ViewPane {
             description: pending?.description || '',
             decision,
             label,
+            reason: note || '',
+            artifact_id: `approval-${callId}`.replace(/[^a-zA-Z0-9_.:-]+/g, '-').slice(0, 180),
+            impact_level: pending?.consequence?.level || '',
+            impact_source: pending?.impactSource || '',
+            impact_label: pending?.consequence?.label || '',
+            recovery: pending?.consequence?.recovery || '',
             argument_preview: pending ? this.stringifyForDisplay(pending.arguments, 2000) : '',
+            resolved_at_ms: resolvedAt,
         });
         this.showManagerNotice(`Approval ${label.toLowerCase()}`);
         if (pending?.taskId) {
@@ -4697,6 +5226,9 @@ export class AixlarityAgentViewPane extends ViewPane {
     }
 
     private sendToDaemon(text: string): boolean {
+        // Quick-reply rows are contextual to the previous turn; clear them as
+        // soon as the conversation moves on.
+        this.chatContainer?.querySelectorAll('.aixlarity-plan-actions').forEach(node => node.remove());
         const editorContext = this.getActiveEditorContext();
         const conv = this.conversations.find(c => c.id === this.activeConversationId);
 
@@ -4727,6 +5259,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             return false;
         }
 
+        const attachmentCount = attachments ? attachments.length : 0;
         if (attachments) {
             this.pendingAttachments = [];
             this.attachmentsContainer.textContent = '';
@@ -4737,7 +5270,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             this.activeRpcId = rpcId;
             this.rpcToConversation.set(rpcId, this.activeConversationId);
         }
-        this.createAgentTaskForRequest(rpcId, text, conv, editorContext);
+        this.createAgentTaskForRequest(rpcId, text, conv, editorContext, attachmentCount);
         this.showLoadingIndicator();
 
         // Auto-title the active conversation from the first user message
@@ -4848,6 +5381,12 @@ export class AixlarityAgentViewPane extends ViewPane {
         container.appendChild(errEl);
     }
 
+    public focusChatInput(): void {
+        if (this.inputElement) {
+            this.inputElement.focus();
+        }
+    }
+
     public openProviderSetup(intent: ProviderSetupIntent = 'choose-provider'): void {
         this.pendingProviderSetupIntent = intent;
         this.providerSetupIntentConsumed = false;
@@ -4885,6 +5424,51 @@ export class AixlarityAgentViewPane extends ViewPane {
         this.renderEssentialSettingsPanel(this.lastOverview, this.providerListCache, this.currentProviderId, this.msTextRef || settingsPill || this.settingsContainer);
         this.sendRpcToDaemon('overview', {});
         this.sendRpcToDaemon('studio/load', {});
+    }
+
+    private showLocalHistoryManager(cwd?: string): void {
+        if (!this.settingsContainer || !this.chatContainer || !this.inputWrapper || !this.bottomStatusBar || !this.fleetContainer || !this.historyContainer) {
+            return;
+        }
+
+        this.chatContainer.style.display = 'none';
+        this.inputWrapper.style.display = 'none';
+        this.bottomStatusBar.style.display = 'none';
+        this.settingsContainer.style.display = 'none';
+        this.fleetContainer.style.display = 'none';
+        this.historyContainer.style.display = 'flex';
+
+        const historyPill = this.conversationBar?.querySelector('[data-aixlarity-nav="history"]') as HTMLElement | null;
+        const managerPill = this.conversationBar?.querySelector('[data-aixlarity-nav="fleet"]');
+        const settingsPill = this.conversationBar?.querySelector('[data-aixlarity-nav="settings"]');
+        historyPill?.classList.add('active');
+        managerPill?.classList.remove('active');
+        settingsPill?.classList.remove('active');
+
+        this.conversationBar?.querySelectorAll('.aixlarity-conv-pill').forEach(pill => {
+            const nav = pill.getAttribute('data-aixlarity-nav');
+            if (nav !== 'history' && nav !== 'fleet' && nav !== 'settings') {
+                pill.classList.remove('active');
+            }
+        });
+
+        this.historyContainer.textContent = '';
+        const historyLoading = append(this.historyContainer, $('div', { style: 'opacity: 0.6; font-size: 12px; text-align: center; padding: 20px;' }));
+        historyLoading.textContent = 'Loading local history...';
+        if (ipcRenderer) {
+            const historyCwd = cwd || this.resolveRpcCwd({});
+            const rpcId = this.sendRpcToDaemon('history/list', { limit: 50, cwd: historyCwd });
+            if (rpcId && historyCwd) {
+                this.historyListCwdByRpcId.set(rpcId, historyCwd);
+            }
+            if (!rpcId) {
+                historyLoading.style.color = '#f87171';
+                historyLoading.textContent = 'Unable to load local history. The daemon is unavailable.';
+            }
+        } else {
+            historyLoading.style.color = '#f87171';
+            historyLoading.textContent = 'Unable to load local history. IPC is unavailable.';
+        }
     }
 
     private applyPendingProviderSetupIntent(): void {
@@ -5229,6 +5813,31 @@ export class AixlarityAgentViewPane extends ViewPane {
         this.inputElement.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
+    /**
+     * First-run papercut: the daemon's missing-key error ("provider X
+     * requires Y to be set before live execution") reads like CLI-speak.
+     * Render it as a plain-language card with a one-click path to Settings.
+     * Returns false when the error is not about a missing API key so callers
+     * fall through to the generic error message.
+     */
+    private appendMissingKeyCard(errMsg: string): boolean {
+        const missingKey = /requires\s+([A-Z][A-Z0-9_]*)\s+to be set/.exec(errMsg);
+        if (!missingKey || !this.chatContainer) {
+            return false;
+        }
+        const card = append(this.chatContainer, $('div.aixlarity-welcome'));
+        append(card, $('div', { style: 'font-weight: 600; margin-bottom: 2px;' })).textContent = 'The model is not connected yet';
+        append(card, $('div', { style: 'color: var(--vscode-descriptionForeground); margin-bottom: 8px;' })).textContent
+            = `This provider needs an API key (${missingKey[1]}) before it can run. Add the key in Settings, then send your message again.`;
+        const actions = append(card, $('div', { style: 'display: flex; gap: 6px;' }));
+        const openBtn = append(actions, $('button.aixlarity-starter-chip'));
+        append(openBtn, $('span.codicon.codicon-key', { style: 'font-size: 12px;' }));
+        append(openBtn, $('span')).textContent = 'Open Model Settings';
+        openBtn.addEventListener('click', () => this.openProviderSetup('add-api-key'));
+        this._smartScroll();
+        return true;
+    }
+
     private showRpcError(method: string | undefined, message: string): boolean {
         if (!method) {
             return false;
@@ -5247,7 +5856,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         }
 
         if (method === 'sessions/list' || method === 'checkpoints/list' || method.startsWith('sessions/')) {
-            this.appendPanelError(this.fleetContainer, `Fleet Error: ${message}`);
+            this.appendPanelError(this.fleetContainer, `Work Error: ${message}`);
             return true;
         }
 
@@ -5615,6 +6224,13 @@ export class AixlarityAgentViewPane extends ViewPane {
         return this.truncateForDisplay(lines.join('\n'), 30000, 'diagnostics');
     }
 
+    private countProblemDiagnostics(diagnostics: string): number {
+        return diagnostics
+            .split('\n')
+            .filter(line => line.startsWith('- ') && !line.includes('[Aixlarity]'))
+            .length;
+    }
+
     private markerSeverityLabel(severity: number): string {
         if (severity === 8) return 'Error';
         if (severity === 4) return 'Warning';
@@ -5884,9 +6500,9 @@ export class AixlarityAgentViewPane extends ViewPane {
             const pill = append(this.conversationBar, $('span.aixlarity-conv-pill', { style: 'display: flex; align-items: center; gap: 4px;' }));
             append(pill, $('span')).textContent = conv.title;
 
-            const closeBtn = append(pill, $('span.codicon.codicon-close', { style: 'font-size: 10px; opacity: 0.6; padding: 2px; border-radius: 4px;' }));
+            const closeBtn = append(pill, $('span.codicon.codicon-close', { style: 'font-size: 10px; opacity: 0.6; padding: 2px; border-radius: 4px;', title: 'Close conversation' }));
             closeBtn.onmouseover = () => { closeBtn.style.background = 'rgba(255,255,255,0.2)'; closeBtn.style.opacity = '1'; };
-            closeBtn.onmouseout = () => { closeBtn.style.background = 'transparent'; closeBtn.style.opacity = '0.6'; };
+            closeBtn.onmouseout = () => { closeBtn.style.background = 'transparent'; closeBtn.style.opacity = closeBtn.dataset.armed === 'true' ? '1' : '0.6'; };
 
             if (conv.id === this.activeConversationId) {
                 pill.classList.add('active');
@@ -5894,6 +6510,25 @@ export class AixlarityAgentViewPane extends ViewPane {
             pill.addEventListener('click', (e) => {
                 if (e.target === closeBtn) {
                    e.stopPropagation();
+                   // Two-step delete: closing also removes the backend session,
+                   // which the UI cannot undo — arm first, confirm within 3s.
+                   if (closeBtn.dataset.armed !== 'true') {
+                       closeBtn.dataset.armed = 'true';
+                       closeBtn.classList.remove('codicon-close');
+                       closeBtn.classList.add('codicon-trash');
+                       closeBtn.style.color = 'var(--vscode-errorForeground, #f87171)';
+                       closeBtn.style.opacity = '1';
+                       closeBtn.title = 'Click again to delete this conversation and its history';
+                       setTimeout(() => {
+                           closeBtn.dataset.armed = 'false';
+                           closeBtn.classList.remove('codicon-trash');
+                           closeBtn.classList.add('codicon-close');
+                           closeBtn.style.color = '';
+                           closeBtn.style.opacity = '0.6';
+                           closeBtn.title = 'Close conversation';
+                       }, 3000);
+                       return;
+                   }
                    if (conv.backendSessionId) {
                        this.sendRpcToDaemon('sessions/remove', { id: conv.backendSessionId });
                    }
@@ -5902,8 +6537,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                        this.createConversation();
                        if (this.chatContainer) {
                            this.chatContainer.textContent = '';
-                           const welcomeEl = append(this.chatContainer, $('div.aixlarity-welcome'));
-                           welcomeEl.textContent = 'New conversation started.';
+                           this.renderConversationWelcome(this.chatContainer);
                        }
                    } else if (this.activeConversationId === conv.id) {
                        this.switchConversation(this.conversations[this.conversations.length-1].id);
@@ -5924,8 +6558,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             // Clear chat for new conversation
             if (this.chatContainer) {
                 this.chatContainer.textContent = '';
-                const welcomeEl = append(this.chatContainer, $('div.aixlarity-welcome'));
-                welcomeEl.textContent = 'New conversation started.';
+                this.renderConversationWelcome(this.chatContainer);
             }
             // Reset tracking
             this.changedFiles.clear();
@@ -5934,12 +6567,13 @@ export class AixlarityAgentViewPane extends ViewPane {
             this.rebuildConversationBar();
         });
 
-        // Manager pill (Fleet)
+        // Work pill
         const mgrPill = append(this.conversationBar, $('span.aixlarity-conv-pill', { style: 'margin-left: auto;' }));
         mgrPill.setAttribute('data-aixlarity-nav', 'fleet');
-        append(mgrPill, $('span.codicon.codicon-organization', { style: 'font-size: 11px; margin-right: 2px;' }));
+        mgrPill.title = 'Work';
+        append(mgrPill, $('span.codicon.codicon-list-unordered', { style: 'font-size: 11px; margin-right: 2px;' }));
         const mgrLabel = document.createElement('span');
-        mgrLabel.textContent = 'Fleet';
+        mgrLabel.textContent = 'Work';
         mgrPill.appendChild(mgrLabel);
 
         // Settings pill
@@ -5947,6 +6581,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         setPill.setAttribute('data-aixlarity-nav', 'settings');
         setPill.title = 'Settings';
         append(setPill, $('span.codicon.codicon-settings-gear', { style: 'font-size: 11px; margin-right: 2px;' }));
+        append(setPill, $('span')).textContent = 'Settings';
 
         mgrPill.addEventListener('click', () => {
             const isManager = this.fleetContainer.style.display === 'flex';
@@ -5978,44 +6613,16 @@ export class AixlarityAgentViewPane extends ViewPane {
 
         const histPill = append(this.conversationBar, $('span.aixlarity-conv-pill.aixlarity-hist-pill', { style: 'margin-left: 2px;' }));
         histPill.setAttribute('data-aixlarity-nav', 'history');
+        histPill.title = 'History';
         append(histPill, $('span.codicon.codicon-history', { style: 'font-size: 11px; margin-right: 2px;' }));
+        append(histPill, $('span')).textContent = 'History';
 
         histPill.addEventListener('click', () => {
             const isHistory = this.historyContainer.style.display === 'flex';
             if (isHistory) {
                 this.switchConversation(this.activeConversationId);
             } else {
-                this.chatContainer.style.display = 'none';
-                this.inputWrapper.style.display = 'none';
-                this.bottomStatusBar.style.display = 'none';
-                this.settingsContainer.style.display = 'none';
-                this.fleetContainer.style.display = 'none';
-                this.historyContainer.style.display = 'flex';
-                histPill.classList.add('active');
-                mgrPill.classList.remove('active');
-                setPill.classList.remove('active');
-
-                this.conversationBar.querySelectorAll('.aixlarity-conv-pill').forEach(pill => {
-                    if (pill !== mgrPill && pill !== setPill && pill !== histPill) pill.classList.remove('active');
-                });
-
-                this.historyContainer.textContent = '';
-                const historyLoading = append(this.historyContainer, $('div', { style: 'opacity: 0.6; font-size: 12px; text-align: center; padding: 20px;' }));
-                historyLoading.textContent = 'Loading local history...';
-                if (ipcRenderer) {
-                    const cwd = this.resolveRpcCwd({});
-                    const rpcId = this.sendRpcToDaemon('history/list', { limit: 50, cwd });
-                    if (rpcId && cwd) {
-                        this.historyListCwdByRpcId.set(rpcId, cwd);
-                    }
-                    if (!rpcId) {
-                        historyLoading.style.color = '#f87171';
-                        historyLoading.textContent = 'Unable to load local history. The daemon is unavailable.';
-                    }
-                } else {
-                    historyLoading.style.color = '#f87171';
-                    historyLoading.textContent = 'Unable to load local history. IPC is unavailable.';
-                }
+                this.showLocalHistoryManager();
             }
         });
 
@@ -6317,8 +6924,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                     }
                     this.restoreStreamState(targetConv._streamState);
                 } else {
-                    const welcomeEl = append(this.chatContainer, $('div.aixlarity-welcome'));
-                    welcomeEl.textContent = 'New conversation started.';
+                    this.renderConversationWelcome(this.chatContainer);
                     this.restoreStreamState(null);
                 }
             }
@@ -6533,7 +7139,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                 }
             } catch (error) {
                 this.managerLoading = false;
-                this.managerError = `Unable to refresh Fleet: ${this.rpcErrorMessage(error)}`;
+                this.managerError = `Unable to refresh Work: ${this.rpcErrorMessage(error)}`;
                 this.renderAgentManager();
             }
         })();
@@ -6557,20 +7163,27 @@ export class AixlarityAgentViewPane extends ViewPane {
         }
         const activeTasks = rawLiveTasks.filter(task => task.status === 'running' || task.status === 'queued' || task.status === 'waiting_review' || task.status === 'paused');
         const pendingApprovals = rawPendingApprovals;
-        const reviewArtifacts = rawReviewArtifacts.filter(artifact => artifact.status === 'needs_review' || artifact.status === 'draft' || artifact.status === 'rejected');
+        // The review queue (badge + "Ready To Review" grid) carries deliverables
+        // awaiting a human decision. Process-evidence artifacts are auto-captured with
+        // 'draft' status but are never review items, so exclude them here too — this
+        // keeps the count honest and consistent with the chip rows. They stay visible
+        // in the Artifacts workspace / "Saved Reviews" and the inspector.
+        const reviewArtifacts = rawReviewArtifacts.filter(artifact =>
+            (artifact.status === 'needs_review' || artifact.status === 'draft' || artifact.status === 'rejected')
+            && !isProcessEvidenceKind(artifact.kind));
         const runningCount = activeTasks.filter(t => t.status === 'running' || t.status === 'waiting_review' || t.status === 'queued').length;
         const reviewCount = activeTasks.filter(t => t.status === 'waiting_review').length + pendingApprovals.length + reviewArtifacts.length;
         const artifactCount = this.agentArtifacts.size;
 
         const header = append(this.fleetContainer, $('div.aixlarity-manager-header'));
         const titleBlock = append(header, $('div'));
-        append(titleBlock, $('div.aixlarity-manager-title')).textContent = 'Fleet';
-        append(titleBlock, $('div.aixlarity-manager-subtitle')).textContent = 'Tasks and evidence.';
+        append(titleBlock, $('div.aixlarity-manager-title')).textContent = 'Work';
+        append(titleBlock, $('div.aixlarity-manager-subtitle')).textContent = 'Tasks, approvals, and saved reviews.';
 
         const actions = append(header, $('div.aixlarity-manager-actions'));
         const newTaskBtn = append(actions, $('button.aixlarity-action-button'));
         append(newTaskBtn, $('span.codicon.codicon-add'));
-        append(newTaskBtn, $('span')).textContent = 'New';
+        append(newTaskBtn, $('span')).textContent = 'Ask';
         newTaskBtn.addEventListener('click', () => {
             this.switchConversation(this.activeConversationId);
             this.inputElement.focus();
@@ -6582,15 +7195,15 @@ export class AixlarityAgentViewPane extends ViewPane {
         refreshBtn.addEventListener('click', () => this.requestAgentManagerRefresh());
 
         const exportBtn = append(actions, $('button.aixlarity-action-button'));
-        exportBtn.title = 'Copy Evidence';
+        exportBtn.title = 'Copy review bundle';
         append(exportBtn, $('span.codicon.codicon-json'));
-        append(exportBtn, $('span')).textContent = 'Copy';
+        append(exportBtn, $('span')).textContent = 'Export';
         exportBtn.addEventListener('click', () => {
             void this.copyAgentEvidenceBundle();
         });
 
         const stats = append(this.fleetContainer, $('div.aixlarity-metric-strip'));
-        for (const [label, value] of [['Active', runningCount], ['Review', reviewCount], ['Evidence', artifactCount]] as Array<[string, number]>) {
+        for (const [label, value] of [['Running', runningCount], ['Needs review', reviewCount], ['Saved', artifactCount]] as Array<[string, number]>) {
             const item = append(stats, $('div.aixlarity-metric-item'));
             append(item, $('div.aixlarity-metric-value')).textContent = String(value);
             append(item, $('div.aixlarity-metric-label')).textContent = label;
@@ -6601,8 +7214,8 @@ export class AixlarityAgentViewPane extends ViewPane {
         this.renderGuidanceCard(
             this.fleetContainer,
             'aixlarity.fleet.guidance.hidden.v1',
-            'Mission flow',
-            ['Start task', 'Review queue', 'Inspect evidence']
+            'Simple workflow',
+            ['Ask Aixlarity', 'Review changes', 'Approve or recover']
         );
 
         if (this.managerNotice) {
@@ -6621,7 +7234,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             loading.style.justifyContent = 'center';
             loading.style.gap = '8px';
             append(loading, $('span.aixlarity-refresh-spinner'));
-            append(loading, $('span')).textContent = 'Refreshing Fleet...';
+            append(loading, $('span')).textContent = 'Refreshing work...';
         }
 
         if (this.managerTab === 'artifacts') {
@@ -6631,7 +7244,7 @@ export class AixlarityAgentViewPane extends ViewPane {
 
         if (pendingApprovals.length > 0) {
             const approvalsHeader = append(this.fleetContainer, $('div.aixlarity-manager-section-title'));
-            append(approvalsHeader, $('span')).textContent = 'Pending Approvals';
+            append(approvalsHeader, $('span')).textContent = 'Needs Permission';
             append(approvalsHeader, $('span')).textContent = `${pendingApprovals.length}`;
             const approvalsGrid = append(this.fleetContainer, $('div.aixlarity-manager-grid'));
             for (const approval of pendingApprovals) {
@@ -6640,13 +7253,13 @@ export class AixlarityAgentViewPane extends ViewPane {
         }
 
         const liveHeader = append(this.fleetContainer, $('div.aixlarity-manager-section-title'));
-        append(liveHeader, $('span')).textContent = 'Active Tasks';
+        append(liveHeader, $('span')).textContent = 'In Progress';
         append(liveHeader, $('span')).textContent = `${activeTasks.length}`;
 
         const liveGrid = append(this.fleetContainer, $('div.aixlarity-manager-grid'));
         if (activeTasks.length === 0) {
             const empty = append(liveGrid, $('div.aixlarity-empty-state'));
-            empty.textContent = 'No active tasks.';
+            empty.textContent = 'No work running. Ask Aixlarity to explain, edit, test, or review something.';
         } else {
             for (const task of activeTasks) {
                 this.renderAgentTaskCard(liveGrid, task);
@@ -6654,11 +7267,11 @@ export class AixlarityAgentViewPane extends ViewPane {
         }
 
         const artifactsHeader = append(this.fleetContainer, $('div.aixlarity-manager-section-title'));
-        append(artifactsHeader, $('span')).textContent = 'Review Queue';
+        append(artifactsHeader, $('span')).textContent = 'Ready To Review';
         append(artifactsHeader, $('span')).textContent = `${reviewArtifacts.length}`;
         const artifactsGrid = append(this.fleetContainer, $('div.aixlarity-manager-grid'));
         if (reviewArtifacts.length === 0) {
-            append(artifactsGrid, $('div.aixlarity-empty-state')).textContent = 'No artifacts waiting for review.';
+            append(artifactsGrid, $('div.aixlarity-empty-state')).textContent = 'Nothing needs review yet. Plans, diffs, tests, and screenshots will appear here.';
         } else {
             for (const artifact of reviewArtifacts) {
                 this.renderArtifactReviewCard(artifactsGrid, artifact);
@@ -6670,7 +7283,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         const tabs = append(this.fleetContainer, $('div.aixlarity-segmented'));
         const items: Array<[AgentManagerTab, string, string]> = [
             ['mission', 'Tasks', 'list-unordered'],
-            ['artifacts', 'Evidence', 'references'],
+            ['artifacts', 'Review', 'references'],
         ];
         for (const [tab, label, icon] of items) {
             const btn = append(tabs, $('button.aixlarity-segment-button'));
@@ -6691,7 +7304,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         }));
         const search = append(controls, $<HTMLInputElement>('input', {
             value: this.managerSearchQuery,
-            placeholder: 'Search tasks, artifacts, approvals, audit...',
+            placeholder: 'Search tasks, reviews, approvals...',
             style: 'width: 100%; min-width: 0; box-sizing: border-box; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-panel-border); border-radius: 4px; padding: 6px 8px; font-size: 12px; outline: none;'
         }));
         search.addEventListener('keydown', (event: KeyboardEvent) => {
@@ -6837,7 +7450,7 @@ export class AixlarityAgentViewPane extends ViewPane {
 
     private renderArtifactWorkspace(): void {
         this.renderAiEditTimeline(Array.from(this.agentArtifacts.values()));
-        this.renderArtifactReviewSection('Evidence', Array.from(this.agentArtifacts.values()));
+        this.renderArtifactReviewSection('Saved Reviews', Array.from(this.agentArtifacts.values()));
     }
 
     private renderAiEditTimeline(artifacts: AgentArtifactState[]): void {
@@ -6850,7 +7463,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         }
 
         const header = append(this.fleetContainer, $('div.aixlarity-manager-section-title'));
-        append(header, $('span')).textContent = 'AI Edit Timeline';
+        append(header, $('span')).textContent = 'Edit History';
         append(header, $('span')).textContent = `${diffArtifacts.length}`;
         if (diffArtifacts.length > 1) {
             const compare = append(this.fleetContainer, $('div.aixlarity-edit-compare'));
@@ -6869,7 +7482,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             toSelect.value = diffArtifacts[0].id;
             const compareBtn = append(compare, $('button.aixlarity-action-button'));
             append(compareBtn, $('span.codicon.codicon-compare-changes'));
-            append(compareBtn, $('span')).textContent = 'Compare Rounds';
+            append(compareBtn, $('span')).textContent = 'Compare Edits';
             compareBtn.addEventListener('click', () => this.openDiffRoundCompare(fromSelect.value, toSelect.value));
         }
         const timeline = append(this.fleetContainer, $('div.aixlarity-edit-timeline'));
@@ -6901,7 +7514,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         append(header, $('span')).textContent = `${artifacts.length}`;
         const grid = append(this.fleetContainer, $('div.aixlarity-manager-grid'));
         if (artifacts.length === 0) {
-            append(grid, $('div.aixlarity-empty-state')).textContent = 'No matching artifacts. Plans, diffs, test reports, screenshots, browser recordings, and terminal transcripts will appear here with anchored review threads.';
+            append(grid, $('div.aixlarity-empty-state')).textContent = 'No saved review items yet. Plans, diffs, test reports, screenshots, and terminal output will appear here.';
             return;
         }
         for (const artifact of artifacts.sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 100)) {
@@ -7034,6 +7647,10 @@ export class AixlarityAgentViewPane extends ViewPane {
         this.renderInventorySection('Workflows', state.inventory?.workflows || [], '.aixlarity/commands workflow files');
         this.renderInventorySection('Memory', state.inventory?.memories || [], 'MEMORY.md and USER.md stores visible to the agent');
         this.renderInventorySection('MCP Servers', state.inventory?.mcpServers || [], '.aixlarity/mcp.json configuration');
+        this.renderInventorySection('Permissions', state.inventory?.permissions || [], '.aixlarity/permissions.json tool-permission rules (deny/ask/allow), enforced by the runtime gate', {
+            label: 'Edit',
+            run: () => void this.openOrCreatePermissionsConfig(),
+        });
     }
 
     private renderMissionPolicyEditor(policy: Record<string, any>): void {
@@ -7054,10 +7671,16 @@ export class AixlarityAgentViewPane extends ViewPane {
         saveBtn.addEventListener('click', () => void this.saveStudioState('Mission policy saved.'));
     }
 
-    private renderInventorySection(title: string, items: any[], description: string): void {
+    private renderInventorySection(title: string, items: any[], description: string, edit?: { label: string; run: () => void }): void {
         const header = append(this.fleetContainer, $('div.aixlarity-manager-section-title'));
         append(header, $('span')).textContent = title;
         append(header, $('span')).textContent = `${items.length}`;
+        if (edit) {
+            const editBtn = append(header, $('button.aixlarity-action-button', { style: 'margin-left: auto;' }));
+            append(editBtn, $('span.codicon.codicon-edit'));
+            append(editBtn, $('span')).textContent = edit.label;
+            editBtn.addEventListener('click', edit.run);
+        }
         const grid = append(this.fleetContainer, $('div.aixlarity-manager-grid'));
         if (items.length === 0) {
             append(grid, $('div.aixlarity-empty-state')).textContent = `No ${title.toLowerCase()} found. ${description}.`;
@@ -7084,6 +7707,28 @@ export class AixlarityAgentViewPane extends ViewPane {
             append(copyBtn, $('span.codicon.codicon-copy'));
             append(copyBtn, $('span')).textContent = 'Copy';
             copyBtn.addEventListener('click', async () => this.clipboardService.writeText(String(item.preview || '')));
+        }
+    }
+
+    /**
+     * Open `.aixlarity/permissions.json` for editing, creating it from a safe-default
+     * template if it does not exist yet — so tool-permission rules are discoverable and
+     * editable from the IDE rather than only by hand.
+     */
+    private async openOrCreatePermissionsConfig(): Promise<void> {
+        const root = this.resolveRpcCwd({});
+        if (!root) {
+            this.showManagerNotice('Open a workspace folder to configure tool-permission rules.');
+            return;
+        }
+        const uri = URI.joinPath(URI.file(root), '.aixlarity', 'permissions.json');
+        try {
+            if (!(await this.fileService.exists(uri))) {
+                await this.fileService.createFile(uri, VSBuffer.fromString(defaultPermissionsTemplate()));
+            }
+            await this.editorService.openEditor({ resource: uri });
+        } catch (err) {
+            this.showManagerNotice(`Could not open permissions.json: ${this.rpcErrorMessage(err)}`);
         }
     }
 
@@ -7170,6 +7815,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                 workflows: Array.isArray(raw?.inventory?.workflows) ? raw.inventory.workflows : [],
                 memories: Array.isArray(raw?.inventory?.memories) ? raw.inventory.memories : [],
                 mcpServers: Array.isArray(raw?.inventory?.mcpServers) ? raw.inventory.mcpServers : [],
+                permissions: Array.isArray(raw?.inventory?.permissions) ? raw.inventory.permissions : [],
             },
         };
     }
@@ -7234,6 +7880,10 @@ export class AixlarityAgentViewPane extends ViewPane {
         return this.managerTextMatches([
             approval.description,
             approval.toolName,
+            approval.consequence?.label || '',
+            approval.consequence?.detail || '',
+            approval.consequence?.recovery || '',
+            ...(approval.consequence?.reasons || []),
             this.stringifyForDisplay(approval.arguments, 2000),
         ]);
     }
@@ -7288,6 +7938,9 @@ export class AixlarityAgentViewPane extends ViewPane {
             String(event?.task_id || ''),
             String(event?.call_id || ''),
             String(event?.label || ''),
+            String(event?.impact_label || ''),
+            String(event?.impact_detail || ''),
+            String(event?.recovery || ''),
             String(event?.comment || ''),
             this.stringifyForDisplay(event?.anchor || {}, 1000),
             String(event?.argument_preview || ''),
@@ -7358,6 +8011,34 @@ export class AixlarityAgentViewPane extends ViewPane {
             style: 'margin: 0; padding: 8px; max-height: 150px; overflow: auto; white-space: pre-wrap; font-size: 11px; font-family: var(--vscode-editor-font-family); background: var(--vscode-textCodeBlock-background); border: 1px solid var(--vscode-panel-border); border-radius: 4px;'
         }));
         pre.textContent = this.stringifyForDisplay(approval.arguments, 12000);
+        if (approval.consequence) {
+            const consequence = append(card, $('div', {
+                style: 'border: 1px solid var(--vscode-panel-border); border-radius: 4px; padding: 8px; display: flex; flex-direction: column; gap: 3px; background: color-mix(in srgb, var(--vscode-editorWidget-background) 88%, var(--vscode-list-hoverBackground)); font-size: 11px; color: var(--vscode-descriptionForeground);'
+            }));
+            const title = append(consequence, $('div', {
+                style: `display: flex; align-items: center; gap: 6px; font-weight: 650; color: ${approval.consequence.level === 'high' ? 'var(--vscode-errorForeground, #f87171)' : approval.consequence.level === 'medium' ? 'var(--vscode-editorWarning-foreground, #cca700)' : 'var(--vscode-foreground)'};`
+            }));
+            append(title, $('span.codicon.codicon-shield'));
+            append(title, $('span')).textContent = approval.consequence.label;
+            if (approval.consequence.reasons.length > 0) {
+                append(title, $('span', { style: 'font-weight: 400; color: var(--vscode-descriptionForeground);' })).textContent = approval.consequence.reasons.slice(0, 2).join(', ');
+            }
+            append(consequence, $('div')).textContent = approval.consequence.detail;
+            append(consequence, $('div')).textContent = approval.consequence.recovery;
+            const recoveryLink = append(consequence, $('a', {
+                style: 'cursor: pointer; color: var(--vscode-textLink-foreground); font-size: 11px; align-self: flex-start;',
+                title: 'See what the agent changed so far and revert any transaction.'
+            }));
+            recoveryLink.textContent = 'Open Local History';
+            recoveryLink.addEventListener('click', () => this.showLocalHistoryManager());
+        }
+
+        const noteInput = append(card, $('input.aixlarity-approval-note', {
+            type: 'text',
+            placeholder: 'Optional note to the agent — sent with Deny so it can change course',
+            title: 'If you deny, this note is forwarded to the agent as the denial reason.',
+            style: 'margin: 0; width: 100%;'
+        })) as HTMLInputElement;
 
         const actions = append(card, $('div', { style: 'display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;' }));
         const allowBtn = append(actions, $('button.aixlarity-action-button'));
@@ -7368,11 +8049,13 @@ export class AixlarityAgentViewPane extends ViewPane {
         const denyBtn = append(actions, $('button.aixlarity-action-button.danger'));
         append(denyBtn, $('span.codicon.codicon-close'));
         append(denyBtn, $('span')).textContent = 'Deny';
-        denyBtn.addEventListener('click', () => this.resolveApprovalRequest(approval.callId, 'deny', 'Denied'));
+        denyBtn.addEventListener('click', () => this.resolveApprovalRequest(approval.callId, 'deny', 'Denied', noteInput.value));
 
-        const alwaysBtn = append(actions, $('button.aixlarity-action-button.warning'));
+        const alwaysBtn = append(actions, $('button.aixlarity-action-button.warning', {
+            title: 'Allow this tool for the rest of the session, capped at this impact level. Higher-impact calls will still ask.'
+        }));
         append(alwaysBtn, $('span.codicon.codicon-shield'));
-        append(alwaysBtn, $('span')).textContent = 'Always';
+        append(alwaysBtn, $('span')).textContent = 'Always (This Tool)';
         alwaysBtn.addEventListener('click', () => this.resolveApprovalRequest(approval.callId, 'always', 'Always Allowed'));
     }
 
@@ -7382,7 +8065,7 @@ export class AixlarityAgentViewPane extends ViewPane {
 
         const top = append(card, $('div.aixlarity-task-top'));
         const left = append(top, $('div', { style: 'min-width: 0; flex: 1;' }));
-        append(left, $('div.aixlarity-task-title')).textContent = artifact.name;
+        append(left, $('div.aixlarity-task-title')).textContent = artifactDisplayName(artifact);
         const meta = append(left, $('div.aixlarity-task-meta'));
         append(meta, $('span.aixlarity-task-badge')).textContent = artifactKindLabel(artifact.kind);
         append(meta, $('span.aixlarity-task-badge')).textContent = `${artifact.evidence.length} evidence`;
@@ -7511,6 +8194,9 @@ export class AixlarityAgentViewPane extends ViewPane {
         append(meta, $('span.aixlarity-task-badge')).textContent = task.provider || 'provider pending';
         if (task.model) append(meta, $('span.aixlarity-task-badge')).textContent = task.model;
         if (task.mode) append(meta, $('span.aixlarity-task-badge')).textContent = task.mode;
+        if (task.sandbox) append(meta, $('span.aixlarity-task-badge')).textContent = task.sandbox;
+        if (task.permission) append(meta, $('span.aixlarity-task-badge')).textContent = task.permission;
+        if (task.checkpoint) append(meta, $('span.aixlarity-task-badge')).textContent = 'checkpoint';
         append(meta, $('span.aixlarity-task-badge')).textContent = `${task.turnCount} turns`;
         append(meta, $('span.aixlarity-task-badge')).textContent = `${task.toolCallCount} tools`;
 
@@ -7525,37 +8211,78 @@ export class AixlarityAgentViewPane extends ViewPane {
         const taskArtifacts = task.artifactIds
             .map(id => this.agentArtifacts.get(id))
             .filter((artifact): artifact is AgentArtifactState => !!artifact);
-        const artifacts = taskArtifacts.slice(-10);
+
+        // Context Passport (task start) lives in a collapsible header section, not the
+        // chip strip — the context belongs next to the task it scoped, available at the
+        // moment a plan or diff is reviewed rather than as a separate thing to open.
+        const contextArtifact = taskArtifacts.find(artifact => artifact.kind === 'context_bundle');
+        if (contextArtifact) {
+            this.renderTaskContextDisclosure(card, contextArtifact, task);
+        }
+
+        // The strip carries review deliverables only. Process-evidence artifacts stay
+        // in taskArtifacts (so the verification passport below still sees them) but are
+        // surfaced in the header/timeline or the audit workspace, not as review chips.
+        const reviewArtifacts = taskArtifacts.filter(artifact => !isProcessEvidenceKind(artifact.kind)).slice(-10);
         const strip = append(card, $('div.aixlarity-artifact-strip'));
-        if (artifacts.length === 0) {
+        if (reviewArtifacts.length === 0) {
             const empty = append(strip, $('span', { style: 'font-size: 11px; color: var(--vscode-descriptionForeground);' }));
             empty.textContent = 'No artifacts yet';
         } else {
-            for (const artifact of artifacts) {
+            for (const artifact of reviewArtifacts) {
                 renderArtifactChipComponent(strip, artifact, id => this.openArtifactInspector(id));
             }
         }
         const passport = createTaskVerificationPassport(task, taskArtifacts);
         renderTaskVerificationPassport(card, passport, () => {
-            void this.clipboardService.writeText(createTaskVerificationMarkdown(passport, task, taskArtifacts));
+            const markdown = createTaskVerificationMarkdown(passport, task, taskArtifacts);
+            const auditArtifact = this.upsertAgentArtifact(createHumanHarnessAuditArtifactModel({
+                id: `human-harness-audit-${task.id}`,
+                taskId: task.id,
+                taskTitle: task.title,
+                status: passport.status,
+                score: passport.score,
+                humanHarnessScore: passport.humanHarness.score,
+                summary: passport.summary,
+                body: markdown,
+                artifactCount: passport.artifactCount,
+                missing: [...passport.missing, ...passport.humanHarness.missing.map(item => `harness ${item}`)],
+                blockers: passport.blockers,
+                createdAt: Date.now(),
+            }));
+            void this.clipboardService.writeText(markdown);
             this.recordAuditEventToDaemon('task_verification_passport_copied', {
                 task_id: task.id,
                 task_title: task.title,
+                artifact_id: auditArtifact.id,
+                artifact_kind: 'human_harness_audit',
                 verification_status: passport.status,
                 verification_score: passport.score,
+                human_harness_score: passport.humanHarness.score,
                 missing: passport.missing.join(', '),
                 blockers: passport.blockers.join(', '),
             });
         });
 
         const recent = task.timeline.slice(-2);
-        if (recent.length > 0) {
+        const walkthrough = taskArtifacts.find(artifact => artifact.kind === 'walkthrough');
+        if (recent.length > 0 || walkthrough) {
             const timeline = append(card, $('div.aixlarity-timeline'));
             for (const item of recent) {
                 const row = append(timeline, $('div.aixlarity-timeline-row'));
                 append(row, $('span.aixlarity-timeline-time')).textContent = this.formatShortTime(item.timestamp);
                 const text = append(row, $('span', { style: 'min-width: 0; white-space: pre-wrap;' }));
                 text.textContent = item.detail ? `${item.label}: ${item.detail}` : item.label;
+            }
+            // Walkthrough (task end) is the closing timeline entry — a summary you can
+            // open in full, rather than a separate artifact chip to chase down.
+            if (walkthrough) {
+                const row = append(timeline, $('div.aixlarity-timeline-row', { style: 'cursor: pointer;' }));
+                row.title = 'Open the full walkthrough';
+                append(row, $('span.aixlarity-timeline-time', { style: 'color: var(--vscode-testing-iconPassed, #4ade80);' })).textContent = '✓';
+                const text = append(row, $('span', { style: 'min-width: 0; white-space: pre-wrap; color: var(--vscode-foreground);' }));
+                text.textContent = `Walkthrough: ${walkthrough.summary || 'Final summary ready.'}`;
+                row.addEventListener('click', () => this.openArtifactInspector(walkthrough.id));
             }
         }
 
@@ -7604,6 +8331,57 @@ export class AixlarityAgentViewPane extends ViewPane {
                 this.inputElement.focus();
             });
         }
+    }
+
+    /**
+     * Render the task-start Context Passport as a collapsed disclosure in the task
+     * header. The artifact stays in the durable store — this only changes where the
+     * human reads it. Context now sits next to the task it scoped, satisfying the
+     * Context pillar without adding one more chip to review. Runtime-boundary fields
+     * already shown as header badges (provider/model/mode/sandbox/permission) are
+     * omitted here to avoid duplicating them.
+     */
+    private renderTaskContextDisclosure(card: HTMLElement, artifact: AgentArtifactState, task: AgentTaskState): void {
+        const details = document.createElement('details');
+        details.className = 'aixlarity-task-context';
+
+        const summary = document.createElement('summary');
+        const chevron = document.createElement('span');
+        chevron.className = 'codicon codicon-chevron-right';
+        chevron.style.cssText = 'transition: transform 0.2s; font-size: 10px;';
+        summary.appendChild(chevron);
+        const summaryLabel = document.createElement('span');
+        summaryLabel.textContent = 'Context';
+        summary.appendChild(summaryLabel);
+        details.appendChild(summary);
+        details.addEventListener('toggle', () => {
+            chevron.style.transform = details.open ? 'rotate(90deg)' : '';
+        });
+
+        const body = append(details, $('div.aixlarity-task-context-body'));
+        if (task.prompt) {
+            const goal = append(body, $('div.aixlarity-task-context-row'));
+            append(goal, $('span.aixlarity-task-context-key')).textContent = 'Goal';
+            append(goal, $('span', { style: 'min-width: 0; white-space: pre-wrap; word-break: break-word;' })).textContent =
+                this.truncateForDisplay(task.prompt, 600, 'task prompt');
+        }
+        const shownAsBadge = new Set(['Provider', 'Model', 'Mode', 'Sandbox', 'Permission']);
+        for (const item of artifact.evidence) {
+            if (!item.value || shownAsBadge.has(item.label)) {
+                continue;
+            }
+            const row = append(body, $('div.aixlarity-task-context-row'));
+            append(row, $('span.aixlarity-task-context-key')).textContent = item.label;
+            append(row, $('span', { style: 'min-width: 0; white-space: pre-wrap; word-break: break-word;' })).textContent = item.value;
+        }
+        const viewFull = append(body, $('span', {
+            style: 'cursor: pointer; color: var(--vscode-textLink-foreground); font-size: 10px; align-self: flex-start;',
+        }));
+        viewFull.title = 'Open the full context passport';
+        viewFull.textContent = 'View full passport';
+        viewFull.addEventListener('click', () => this.openArtifactInspector(artifact.id));
+
+        card.appendChild(details);
     }
 
     renderSavedSessionCard(container: HTMLElement, session: any): void {
@@ -7657,7 +8435,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             checkpoint.summary || 'Context checkpoint';
     }
 
-    private createAgentTaskForRequest(rpcId: string, prompt: string, conv: any, editorContext: any): void {
+    private createAgentTaskForRequest(rpcId: string, prompt: string, conv: any, editorContext: any, attachmentCount: number = 0): void {
         const now = Date.now();
         const taskId = `task-${rpcId}`;
         const task: AgentTaskState = {
@@ -7670,6 +8448,9 @@ export class AixlarityAgentViewPane extends ViewPane {
             workspace: this.resolveRpcCwd({}) || editorContext?.active_file || 'workspace',
             provider: conv?.selectedProviderLabel || conv?.selectedProviderId || undefined,
             mode: this.planningMode ? 'Planning' : 'Fast',
+            sandbox: this.currentSandbox,
+            permission: this.currentPermission,
+            checkpoint: this.checkpointEnabled,
             status: 'running',
             progressLabel: 'Request accepted by daemon.',
             createdAt: now,
@@ -7683,6 +8464,56 @@ export class AixlarityAgentViewPane extends ViewPane {
         };
         this.agentTasks.set(taskId, task);
         this.rpcToAgentTask.set(rpcId, taskId);
+        const contextArtifact = this.upsertAgentArtifact(createContextEvidenceArtifactModel({
+            id: this.stableId(task.id, 'context', 'request'),
+            taskId: task.id,
+            prompt,
+            workspace: task.workspace,
+            activeFile: editorContext?.active_file || null,
+            cursorLine: editorContext?.cursor_line || null,
+            selectedTextPreview: editorContext?.selected_text
+                ? this.truncateForDisplay(String(editorContext.selected_text), 4000, 'selected text')
+                : null,
+            attachmentCount,
+            provider: task.provider,
+            mode: task.mode,
+            persona: conv?.selectedPersona || this.currentPersona,
+            skill: this.currentSkill || undefined,
+            sandbox: task.sandbox,
+            permission: task.permission,
+            createdAt: now,
+        }));
+        this.recordAuditEventToDaemon('context_passport_captured', {
+            task_id: task.id,
+            artifact_id: contextArtifact.id,
+            artifact_name: 'Context Passport',
+            active_file: editorContext?.active_file || '',
+            workspace: task.workspace || '',
+            sandbox: task.sandbox || '',
+            permission: task.permission || '',
+        });
+        const diagnosticsContext = this.pendingDiagnosticsContext;
+        this.pendingDiagnosticsContext = null;
+        if (diagnosticsContext) {
+            const diagnosticsArtifact = this.upsertAgentArtifact(createDiagnosticsContextArtifactModel({
+                id: this.stableId(task.id, 'diagnostics', 'problems'),
+                taskId: task.id,
+                workspace: task.workspace,
+                activeFile: editorContext?.active_file || null,
+                diagnostics: diagnosticsContext.diagnostics,
+                diagnosticCount: diagnosticsContext.diagnosticCount,
+                createdAt: now,
+            }));
+            this.recordAuditEventToDaemon('diagnostics_context_captured', {
+                task_id: task.id,
+                artifact_id: diagnosticsArtifact.id,
+                artifact_name: diagnosticsArtifact.name,
+                diagnostic_count: diagnosticsContext.diagnosticCount,
+                active_file: editorContext?.active_file || '',
+                workspace: task.workspace || '',
+            });
+            this.addTaskTimeline(task, 'diagnostics_context', 'Diagnostics captured', `${diagnosticsContext.diagnosticCount} IDE Problems`, 'running');
+        }
         this.addTaskTimeline(task, 'request', 'Request accepted', prompt.substring(0, 180), 'running');
         this.trimAgentManagerState();
         this.refreshAgentManagerIfVisible();
@@ -7708,6 +8539,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                 task.workspace = event.workspace || task.workspace;
                 task.provider = event.provider_label || event.provider_id || task.provider;
                 task.mode = event.mode || task.mode;
+                task.sandbox = event.sandbox || task.sandbox;
                 task.progressLabel = `Prepared ${event.mode || 'execution'} in ${event.trust || 'unknown'} trust.`;
                 this.addTaskTimeline(task, event.event, 'Execution prepared', `${task.provider || ''} ${event.sandbox || ''}`.trim(), 'running');
                 break;
@@ -7715,6 +8547,8 @@ export class AixlarityAgentViewPane extends ViewPane {
                 task.provider = event.provider_id || task.provider;
                 task.model = event.model || task.model;
                 task.mode = event.planning ? 'Planning' : (task.mode || 'Fast');
+                task.sandbox = event.sandbox || task.sandbox;
+                task.permission = event.permission || task.permission;
                 task.progressLabel = `Running with ${task.model || task.provider || 'selected model'}.`;
                 this.updateTaskStatus(task, 'running');
                 this.addTaskTimeline(task, event.event, 'Run started', task.progressLabel, 'running');
@@ -7759,16 +8593,17 @@ export class AixlarityAgentViewPane extends ViewPane {
                 this.addTaskTimeline(task, event.event, 'Artifact updated', event.summary || event.path || '', 'waiting_review');
                 break;
             case 'checkpoint_saved':
-                this.upsertAgentArtifact({
+                task.checkpoint = true;
+                task.progressLabel = `Checkpoint saved: ${event.path || 'prompt snapshot'}.`;
+                this.upsertAgentArtifact(createCheckpointEvidenceArtifactModel({
                     id: this.stableId(task.id, 'checkpoint', event.path || 'checkpoint'),
                     taskId: task.id,
-                    name: this.basename(event.path) || 'Checkpoint',
-                    kind: 'checkpoint',
-                    status: 'draft',
-                    summary: event.path || 'Prompt checkpoint saved.',
-                    path: event.path,
-                    evidence: event.path ? [{ label: 'Path', value: event.path }] : [],
-                });
+                    taskTitle: task.title,
+                    checkpointPath: event.path,
+                    sandbox: task.sandbox || this.currentSandbox,
+                    permission: task.permission || this.currentPermission,
+                    createdAt: Date.now(),
+                }));
                 this.addTaskTimeline(task, event.event, 'Checkpoint saved', event.path || '', 'running');
                 break;
             case 'assistant_message':
@@ -7931,8 +8766,33 @@ export class AixlarityAgentViewPane extends ViewPane {
         return artifact;
     }
 
+    /**
+     * Add a file to the changed-files row (deduped, capped at 100). Shared by the
+     * agent's own write tools and the external file watcher so shell/MCP/CLI mutations
+     * land in the same Reversibility surface as direct edits.
+     */
+    private recordChangedFile(filePath: string): void {
+        if (!filePath || this.changedFiles.has(filePath)) {
+            return;
+        }
+        this.changedFiles.add(filePath);
+        while (this.changedFiles.size > 100) {
+            const oldest = this.changedFiles.values().next().value;
+            if (!oldest) {
+                break;
+            }
+            this.changedFiles.delete(oldest);
+        }
+        this.updateBottomStatus();
+    }
+
     private syncSessionArtifactsFromManager(): void {
+        // The bottom status bar lists review deliverables only. Process-evidence
+        // artifacts (context, walkthrough, approval decisions, checkpoints, audits)
+        // stay in the durable store (this.agentArtifacts) and on the task card, but
+        // are kept out of the status pills.
         this.sessionArtifacts = Array.from(this.agentArtifacts.values())
+            .filter(a => !isProcessEvidenceKind(a.kind))
             .sort((a, b) => a.updatedAt - b.updatedAt)
             .slice(-100)
             .map(a => ({ id: a.id, name: a.name, type: a.kind, status: a.status, taskId: a.taskId }));
@@ -8029,7 +8889,7 @@ export class AixlarityAgentViewPane extends ViewPane {
 
         const header = append(modal, $('div', { style: 'display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;' }));
         const titleBlock = append(header, $('div', { style: 'min-width: 0;' }));
-        append(titleBlock, $('div', { style: 'font-size: 15px; font-weight: 700; color: var(--vscode-foreground); word-break: break-word;' })).textContent = artifact.name;
+        append(titleBlock, $('div', { style: 'font-size: 15px; font-weight: 700; color: var(--vscode-foreground); word-break: break-word;' })).textContent = artifactDisplayName(artifact);
         append(titleBlock, $('div', { style: 'font-size: 11px; color: var(--vscode-descriptionForeground); margin-top: 3px;' })).textContent =
             `${artifactKindLabel(artifact.kind)} - ${artifact.status.replace('_', ' ')}`;
         const closeBtn = append(header, $('button.aixlarity-action-button'));
@@ -8063,6 +8923,10 @@ export class AixlarityAgentViewPane extends ViewPane {
                 append(row, $('span', { style: 'color: var(--vscode-descriptionForeground);' })).textContent = ev.label;
                 append(row, $('span', { style: 'color: var(--vscode-foreground); text-align: right; word-break: break-word;' })).textContent = ev.value;
             }
+        }
+
+        if (artifact.kind === 'human_harness_audit') {
+            this.renderHumanHarnessAuditRecovery(body, artifact, task, () => overlay.remove());
         }
 
         if (artifact.attachments.length > 0) {
@@ -8249,11 +9113,18 @@ export class AixlarityAgentViewPane extends ViewPane {
         append(feedbackBtn, $('span')).textContent = 'Send Feedback';
         feedbackBtn.addEventListener('click', () => {
             const feedback = feedbackInput.value.trim();
-            if (!feedback) return;
-            this.markArtifactStatus(artifact.id, 'rejected', feedback);
+            const openThreads = artifact.reviewThreads.filter(thread => thread.status !== 'resolved');
+            // Open hunk verdicts are feedback in their own right — let the reviewer submit
+            // on their strength alone, even without a free-text note.
+            if (!feedback && openThreads.length === 0) {
+                return;
+            }
+            this.markArtifactStatus(artifact.id, 'rejected', feedback || `${openThreads.length} open review thread(s)`);
             renderComments();
             if (task) {
-                this.continueTaskWithInstruction(task, `Please revise artifact "${artifact.name}" using this review feedback:\n${feedback}`);
+                // Bundle the note + every open review thread so the agent sees the full
+                // set of hunk-level verdicts in one turn (closes the Contrast loop).
+                this.continueTaskWithInstruction(task, composeReviewFeedbackInstruction(artifact.name, feedback, artifact.reviewThreads));
             }
             overlay.remove();
         });
@@ -8261,6 +9132,58 @@ export class AixlarityAgentViewPane extends ViewPane {
         overlay.addEventListener('click', (event: Event) => {
             if (event.target === overlay) overlay.remove();
         });
+    }
+
+    private renderHumanHarnessAuditRecovery(container: HTMLElement, artifact: AgentArtifactState, task: AgentTaskState | undefined, closeOverlay: () => void): void {
+        const recoveryBox = append(container, $('div', {
+            style: 'border: 1px solid var(--vscode-panel-border); border-radius: 4px; padding: 10px; display: flex; flex-direction: column; gap: 8px; background: rgba(59,130,246,0.06);'
+        }));
+        const title = append(recoveryBox, $('div', { style: 'display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700; color: var(--vscode-foreground);' }));
+        append(title, $('span.codicon.codicon-law'));
+        append(title, $('span')).textContent = 'Recovery';
+        append(recoveryBox, $('div', { style: 'font-size: 11px; color: var(--vscode-descriptionForeground); line-height: 1.45;' })).textContent =
+            'Use the workspace Local History tied to this audit before accepting or recovering risky changes.';
+
+        const actionBar = append(recoveryBox, $('div', { style: 'display: flex; gap: 6px; flex-wrap: wrap;' }));
+        const historyBtn = append(actionBar, $('button.aixlarity-action-button', { 'data-aixlarity-action': 'open-local-history' }));
+        append(historyBtn, $('span.codicon.codicon-history'));
+        append(historyBtn, $('span')).textContent = 'Open Local History';
+        historyBtn.addEventListener('click', () => {
+            closeOverlay();
+            const cwd = this.resolveAuditHistoryCwd(task, artifact);
+            this.showLocalHistoryManager(cwd);
+            this.recordAuditEventToDaemon('human_harness_reversibility_opened', {
+                artifact_id: artifact.id,
+                artifact_name: artifact.name,
+                artifact_kind: artifact.kind,
+                task_id: task?.id || artifact.taskId || '',
+                action: 'open_local_history',
+                cwd: cwd || '',
+            });
+        });
+    }
+
+    private resolveAuditHistoryCwd(task: AgentTaskState | undefined, auditArtifact: AgentArtifactState): string | undefined {
+        const candidateArtifacts = task
+            ? task.artifactIds
+                .map(id => this.agentArtifacts.get(id))
+                .filter((item): item is AgentArtifactState => !!item && item.kind !== 'human_harness_audit')
+            : Array.from(this.agentArtifacts.values()).filter(item => item.taskId === auditArtifact.taskId && item.kind !== 'human_harness_audit');
+        for (const artifact of candidateArtifacts) {
+            if (artifact.path && this.isAbsoluteFsPath(artifact.path)) {
+                const folder = this.workspaceFolderForFsPath(artifact.path);
+                if (folder) {
+                    return folder;
+                }
+            }
+        }
+        if (task?.workspace && this.isAbsoluteFsPath(task.workspace)) {
+            return task.workspace;
+        }
+        if (auditArtifact.path && this.isAbsoluteFsPath(auditArtifact.path)) {
+            return this.workspaceFolderForFsPath(auditArtifact.path) || auditArtifact.path;
+        }
+        return this.resolveRpcCwd({});
     }
 
     private createReviewAnchor(kind: string, target: string, artifact: AgentArtifactState): AgentReviewAnchor {
@@ -8398,13 +9321,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             openNativeDiffForFile: (targetArtifact, file) => this.openNativeDiffForFile(targetArtifact, file),
             createReviewReport: () => this.createDiffReviewReport(artifact, parsed, snapshot, riskProfile, impactMap),
             copyText: text => this.clipboardService.writeText(text),
-            recordReviewExport: (gateLabel, riskLevel) => this.recordAuditEventToDaemon('diff_review_exported', {
-                artifact_id: artifact?.id || '',
-                artifact_name: artifact?.name || 'transient diff',
-                artifact_kind: artifact?.kind || 'code_diff',
-                review_gate: gateLabel,
-                risk_level: riskLevel,
-            }),
+            recordReviewExport: (report, gateLabel, riskLevel) => this.recordDiffReviewExport(artifact, parsed, snapshot, report, gateLabel, riskLevel),
         });
     }
 
@@ -8440,6 +9357,40 @@ export class AixlarityAgentViewPane extends ViewPane {
 
     private diffReviewGate(artifact: AgentArtifactState, parsed: AiDiffSummary): AiDiffReviewGate {
         return diffReviewGateModel(artifact, parsed);
+    }
+
+    private recordDiffReviewExport(
+        artifact: AgentArtifactState | undefined,
+        parsed: AiDiffSummary,
+        snapshot: AiDiffSnapshot,
+        report: string,
+        gateLabel: string,
+        riskLevel: string
+    ): void {
+        const sourceId = artifact?.id || this.stableId('transient-diff', snapshot.name, snapshot.afterHash);
+        const contrastArtifact = this.upsertAgentArtifact(createContrastReviewArtifactModel({
+            id: this.stableId(sourceId, 'contrast-review'),
+            taskId: artifact?.taskId,
+            sourceArtifactId: artifact?.id,
+            sourceArtifactName: artifact?.name || snapshot.name,
+            reviewGate: gateLabel,
+            riskLevel,
+            report,
+            fileCount: parsed.files.length,
+            hunkCount: parsed.files.reduce((count, file) => count + file.hunks.length, 0),
+            beforeHash: snapshot.beforeHash,
+            afterHash: snapshot.afterHash,
+            createdAt: Date.now(),
+        }));
+        this.recordAuditEventToDaemon('diff_review_exported', {
+            artifact_id: artifact?.id || '',
+            artifact_name: artifact?.name || 'transient diff',
+            artifact_kind: artifact?.kind || 'code_diff',
+            contrast_artifact_id: contrastArtifact.id,
+            contrast_artifact_kind: contrastArtifact.kind,
+            review_gate: gateLabel,
+            risk_level: riskLevel,
+        });
     }
 
     private openNativeDiffForFile(artifact: AgentArtifactState | undefined, file: AiDiffFile): void {
@@ -8493,14 +9444,16 @@ export class AixlarityAgentViewPane extends ViewPane {
             comment,
         }, after);
 
+        // Contrast pillar: rewrite and reject both flow back to the agent so the
+        // reviewer's verdict can redirect it. (approve/comment only annotate the thread.)
+        let instruction: string | undefined;
         if (action === 'rewrite') {
+            instruction = composeHunkRewriteInstruction(hunk.filePath, hunk.header, note);
+        } else if (action === 'reject') {
+            instruction = composeHunkRejectionInstruction(hunk.filePath, hunk.header, note);
+        }
+        if (instruction) {
             const task = artifact.taskId ? this.agentTasks.get(artifact.taskId) : undefined;
-            const instruction = [
-                `Rewrite only this hunk in ${hunk.filePath}.`,
-                `Hunk: ${hunk.header}`,
-                note ? `Reviewer note: ${note}` : '',
-                'Return an updated diff and explain the risk delta.'
-            ].filter(Boolean).join('\n');
             if (task) {
                 this.continueTaskWithInstruction(task, instruction);
             } else if (this.sendToDaemon(instruction)) {
@@ -8594,7 +9547,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         }));
         const header = append(modal, $('div', { style: 'display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;' }));
         const titleBlock = append(header, $('div', { style: 'min-width: 0;' }));
-        append(titleBlock, $('div', { style: 'font-size: 15px; font-weight: 700; color: var(--vscode-foreground); word-break: break-word;' })).textContent = 'Compare Rounds';
+        append(titleBlock, $('div', { style: 'font-size: 15px; font-weight: 700; color: var(--vscode-foreground); word-break: break-word;' })).textContent = 'Compare Edits';
         append(titleBlock, $('div', { style: 'font-size: 11px; color: var(--vscode-descriptionForeground); margin-top: 3px;' })).textContent =
             `${fromSnapshot.name} -> ${toSnapshot.name}`;
         const closeBtn = append(header, $('button.aixlarity-action-button'));
@@ -9141,6 +10094,9 @@ export class AixlarityAgentViewPane extends ViewPane {
                     provider: task.provider ? String(task.provider) : undefined,
                     model: task.model ? String(task.model) : undefined,
                     mode: task.mode ? String(task.mode) : undefined,
+                    sandbox: task.sandbox ? String(task.sandbox) : undefined,
+                    permission: task.permission ? String(task.permission) : undefined,
+                    checkpoint: !!task.checkpoint,
                     status: restoredStatus,
                     progressLabel: this.restoredTaskProgressLabel(task, restoredStatus),
                     createdAt: Number(task.createdAt || Date.now()),
@@ -9238,7 +10194,10 @@ export class AixlarityAgentViewPane extends ViewPane {
                 }
             }
         }
-        this.appendMessage('system', `Copied ${bundle.summary.artifactCount} artifact(s) and ${bundle.summary.taskCount} task(s) as Aixlarity evidence JSON.${savedSuffix}`);
+        const readiness = bundle.summary.readiness;
+        const missing = readiness?.missing?.length ? `, missing: ${readiness.missing.join(', ')}` : '';
+        const readinessSuffix = readiness ? ` Harness ${readiness.status} ${readiness.score}%${missing}.` : '';
+        this.appendMessage('system', `Copied ${bundle.summary.artifactCount} artifact(s) and ${bundle.summary.taskCount} task(s) as Aixlarity evidence JSON.${readinessSuffix}${savedSuffix}`);
         this.showManagerNotice('Evidence copied');
     }
 
@@ -9538,7 +10497,9 @@ export class AixlarityAgentViewPane extends ViewPane {
         if (!this.bottomStatusBar) return;
         this.bottomStatusBar.textContent = '';
 
-	        // Changed files section
+	        // Changed files section. Pills open the file; the Review pill jumps
+	        // straight to Local History, so Contrast and Reversibility are one
+	        // click from where the change count is noticed.
 	        if (this.changedFiles.size > 0) {
 	            const section = append(this.bottomStatusBar, $('div.aixlarity-status-section'));
 	            append(section, $('span.aixlarity-status-section-label')).textContent = 'Changed';
@@ -9546,14 +10507,30 @@ export class AixlarityAgentViewPane extends ViewPane {
 	            const visibleFiles = files.slice(-8);
 	            for (const file of visibleFiles) {
 	                const pill = append(section, $('span.aixlarity-file-pill'));
-	                pill.textContent = file;
-	                pill.title = `Modified: ${file}`;
+	                const basename = file.split('/').pop() || file;
+	                pill.textContent = basename;
+	                if (file.startsWith('/')) {
+	                    pill.title = `Open ${file}`;
+	                    pill.style.cursor = 'pointer';
+	                    pill.addEventListener('click', () => {
+	                        void this.editorService.openEditor({ resource: URI.file(file) });
+	                    });
+	                } else {
+	                    pill.title = `Modified: ${file}`;
+	                }
 	            }
 	            if (files.length > visibleFiles.length) {
 	                const more = append(section, $('span.aixlarity-file-pill'));
 	                more.textContent = `+${files.length - visibleFiles.length} more`;
 	                more.title = `${files.length - visibleFiles.length} additional changed files`;
 	            }
+	            const review = append(section, $('span.aixlarity-file-pill', {
+	                style: 'cursor: pointer; color: var(--vscode-textLink-foreground, #4daafc);',
+	                title: 'Review every change the agent made and revert any transaction.'
+	            }));
+	            append(review, $('span.codicon.codicon-history', { style: 'font-size: 10px; margin-right: 3px;' }));
+	            append(review, $('span')).textContent = 'Review';
+	            review.addEventListener('click', () => this.showLocalHistoryManager());
 	        }
 
 	        // Artifacts section

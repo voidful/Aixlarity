@@ -605,17 +605,23 @@ export class CodeApplication extends Disposable {
 				sendDaemonStatus({ status: 'starting', message: 'Starting Aixlarity daemon...' });
 				const { existsSync } = await import('fs');
 				const path = await import('path');
-				const os = await import('os');
-				const home = os.homedir();
 				const executableName = process.platform === 'win32' ? 'aixlarity.exe' : 'aixlarity';
 				const resourcesPath = typeof process.resourcesPath === 'string' ? process.resourcesPath : undefined;
+				const appRoot = this.environmentMainService.appRoot;
+				const appRootParent = path.resolve(appRoot, '..');
+				const cwd = process.cwd();
+				const cwdParent = path.resolve(cwd, '..');
+				const envBinary = process.env['AIXLARITY_DAEMON_PATH'];
 				const aixlarityCandidates = [
-					path.join(this.environmentMainService.appRoot, 'bin', executableName),
+					envBinary,
+					path.join(appRoot, 'bin', executableName),
 					resourcesPath ? path.join(resourcesPath, 'app', 'bin', executableName) : undefined,
-					path.join(process.cwd(), 'target', 'release', executableName),
-					path.join(process.cwd(), 'target', 'debug', executableName),
-					path.join(home, 'PycharmProjects', 'ClaudeCode', 'target', 'release', executableName),
-					path.join(home, 'PycharmProjects', 'ClaudeCode', 'target', 'debug', executableName),
+					path.join(appRootParent, 'target', 'release', executableName),
+					path.join(appRootParent, 'target', 'debug', executableName),
+					path.join(cwd, 'target', 'release', executableName),
+					path.join(cwd, 'target', 'debug', executableName),
+					path.join(cwdParent, 'target', 'release', executableName),
+					path.join(cwdParent, 'target', 'debug', executableName),
 					process.platform === 'win32' ? undefined : '/opt/homebrew/bin/aixlarity',
 					process.platform === 'win32' ? undefined : '/usr/local/bin/aixlarity',
 				].filter((candidate): candidate is string => typeof candidate === 'string');
@@ -637,7 +643,7 @@ export class CodeApplication extends Disposable {
 					detached: false
 				});
 				this.logService.info(`[Aixlarity] Spawning Aixlarity Daemon JSON-RPC... PID: ${aixProcess.pid}`);
-				sendDaemonStatus({ status: 'ready', message: 'Aixlarity daemon started.', pid: aixProcess.pid });
+				sendDaemonStatus({ status: 'ready', message: 'Aixlarity daemon started.', pid: aixProcess.pid, binaryPath: aixBin });
 
 				const stdoutDecoder = new StringDecoder('utf8');
 				aixProcess.stdout!.on('data', (data: Buffer) => {
