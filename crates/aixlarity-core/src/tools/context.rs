@@ -100,6 +100,10 @@ pub struct ToolContext {
     /// Declarative tool-permission rules inherited by coordinator sub-agents, so
     /// a `deny`/`ask` rule cannot be bypassed by delegating to a sub-agent.
     pub coordinator_tool_rules: Vec<crate::agent::ToolPermissionRule>,
+    /// Approval handler inherited by coordinator sub-agents, so a delegated
+    /// High-rail / Ask-rule tool call surfaces to the same human approver as the
+    /// parent run instead of failing closed on a blocking daemon stdin read.
+    pub coordinator_approval_handler: Option<std::sync::Arc<dyn crate::agent::ApprovalHandler>>,
     /// Current nested coordinator depth for this runtime.
     pub coordinator_depth: usize,
     /// Parent prompt context propagated to delegated sub-agents.
@@ -302,6 +306,7 @@ mod tests {
             coordinator_fallback_providers: Vec::new(),
             coordinator_plugin_definitions: Vec::new(),
             coordinator_tool_rules: Vec::new(),
+            coordinator_approval_handler: None,
             coordinator_depth: 0,
             coordinator_prompt_context: None,
             hooks: crate::hooks::HooksConfig::default(),
@@ -329,6 +334,7 @@ mod tests {
             coordinator_fallback_providers: Vec::new(),
             coordinator_plugin_definitions: Vec::new(),
             coordinator_tool_rules: Vec::new(),
+            coordinator_approval_handler: None,
             coordinator_depth: 0,
             coordinator_prompt_context: None,
             hooks: crate::hooks::HooksConfig::default(),

@@ -101,6 +101,7 @@ struct DelegationRuntime {
     fallback_providers: Vec<(crate::providers::ProviderProfile, String)>,
     plugin_definitions: Vec<crate::plugins::PluginDefinition>,
     tool_rules: Vec<crate::agent::ToolPermissionRule>,
+    approval_handler: Option<std::sync::Arc<dyn crate::agent::ApprovalHandler>>,
     workspace_root: std::path::PathBuf,
     sandbox: crate::config::SandboxPolicy,
     parent_context: Option<String>,
@@ -135,6 +136,7 @@ impl DelegationRuntime {
             fallback_providers: ctx.coordinator_fallback_providers.clone(),
             plugin_definitions: ctx.coordinator_plugin_definitions.clone(),
             tool_rules: ctx.coordinator_tool_rules.clone(),
+            approval_handler: ctx.coordinator_approval_handler.clone(),
             workspace_root: ctx.workspace_root.clone(),
             sandbox: ctx.sandbox.clone(),
             parent_context: ctx.coordinator_prompt_context.clone(),
@@ -820,6 +822,10 @@ async fn run_delegated_task(
     sub_options.fallback_providers = runtime.fallback_providers.clone();
     sub_options.plugin_definitions = runtime.plugin_definitions.clone();
     sub_options.tool_rules = runtime.tool_rules.clone();
+    // Inherit the human approver so a delegated High-rail / Ask-rule call
+    // surfaces to the same IDE channel as the parent run, instead of falling to
+    // a blocking daemon stdin read that no human can answer.
+    sub_options.approval_handler = runtime.approval_handler.clone();
     sub_options.coordinator_depth = runtime.next_depth;
     sub_options.quiet = true;
     sub_options.persona = task.persona.clone();
@@ -1090,6 +1096,49 @@ mod tests {
     fn coordinator_tool_has_correct_name() {
         let tool = CoordinatorTool;
         assert_eq!(tool.name(), "spawn_agent");
+    }
+
+    #[test]
+    fn sub_agents_inherit_the_approval_handler() {
+        // A delegated sub-agent's High-rail / Ask-rule tool calls must surface to
+        // the SAME human approver as the parent run; otherwise they fall to the
+        // daemon-stdin fail-closed path and become unreviewable. Verify the
+        // handler is carried from ToolContext into the delegation runtime (it is
+        // then set on sub_options in run_delegated_task).
+        use crate::agent::{ApprovalDecision, ApprovalHandler, ToolCall};
+
+        #[derive(Debug)]
+        struct DummyHandler;
+        #[async_trait::async_trait]
+        impl ApprovalHandler for DummyHandler {
+            async fn request_approval(&self, _call: &ToolCall) -> ApprovalDecision {
+                ApprovalDecision::denied()
+            }
+        }
+
+        let provider = crate::providers::builtin_provider("openai-codex").unwrap();
+        let ctx = ToolContext {
+            workspace_root: std::env::temp_dir(),
+            sandbox: crate::config::SandboxPolicy::WorkspaceWrite,
+            coordinator_provider: Some(provider),
+            coordinator_api_key: Some("test-key".to_string()),
+            coordinator_permission: Some(PermissionLevel::FullAuto),
+            coordinator_fallback_providers: Vec::new(),
+            coordinator_plugin_definitions: Vec::new(),
+            coordinator_tool_rules: Vec::new(),
+            coordinator_approval_handler: Some(std::sync::Arc::new(DummyHandler)),
+            coordinator_depth: 0,
+            coordinator_prompt_context: None,
+            hooks: crate::hooks::HooksConfig::default(),
+            allowed_write_paths: None,
+            forbidden_write_paths: None,
+        };
+
+        let runtime = DelegationRuntime::from_context(&ctx).expect("runtime builds");
+        assert!(
+            runtime.approval_handler.is_some(),
+            "delegated sub-agents must inherit the parent's approval handler"
+        );
     }
 
     #[test]

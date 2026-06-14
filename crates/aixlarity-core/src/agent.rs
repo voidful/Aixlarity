@@ -81,6 +81,7 @@ pub async fn run_agent(
         coordinator_fallback_providers: options.fallback_providers.clone(),
         coordinator_plugin_definitions: options.plugin_definitions.clone(),
         coordinator_tool_rules: options.tool_rules.clone(),
+        coordinator_approval_handler: options.approval_handler.clone(),
         coordinator_depth: options.coordinator_depth,
         coordinator_prompt_context: inherited_prompt_context(&options.initial_prompt),
         hooks: hooks_config,

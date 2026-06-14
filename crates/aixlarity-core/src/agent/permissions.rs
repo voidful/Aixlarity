@@ -343,13 +343,41 @@ pub fn load_tool_rules(workspace_root: &std::path::Path) -> Vec<ToolPermissionRu
     }
 }
 
-/// Terminal fallback prompt (no IDE attached). Shows the runtime's own
-/// consequence verdict before asking — the human side of the harness needs
-/// Context and Consequence *before* the decision, not after.
+/// Fail-closed decision when a confirmation is required but no human can answer
+/// it (non-TTY stdin and no inherited approval handler). Carries a model-readable
+/// reason so the agent can change course instead of silently stalling.
+fn no_interactive_approver_denial(
+    call: &ToolCall,
+    assessment: &ConsequenceAssessment,
+) -> ApprovalDecision {
+    ApprovalDecision {
+        allowed: false,
+        always: false,
+        reason: Some(format!(
+            "Denied: {} needs approval ({}) but no interactive approver is attached to this run.",
+            call.name,
+            assessment.reasons.join(", ")
+        )),
+    }
+}
+
+/// Terminal fallback prompt (no IDE approval handler attached). Shows the
+/// runtime's own consequence verdict before asking — the human side of the
+/// harness needs Context and Consequence *before* the decision, not after.
+///
+/// When stdin is not a TTY — daemon mode, or a delegated sub-agent run that
+/// inherited no approval handler — it fails CLOSED rather than performing a
+/// blocking `read_line` that would contend with the async JSON-RPC stdin reader
+/// (stealing an RPC line or hanging the executor). The High rail must never turn
+/// into a silent auto-run OR a deadlock.
 pub(super) fn check_always_upgrade(
     call: &ToolCall,
     assessment: &ConsequenceAssessment,
 ) -> ApprovalDecision {
+    use std::io::IsTerminal;
+    if !std::io::stdin().is_terminal() {
+        return no_interactive_approver_denial(call, assessment);
+    }
     eprintln!();
     eprintln!("⚠️  Agent wants to call: \x1b[1;33m{}\x1b[0m", call.name);
     let impact_color = match assessment.level {
@@ -921,6 +949,27 @@ mod tests {
             serde_json::json!({ "query": "how does rm work" }),
         );
         assert_eq!(assess_tool_call(&benign).level, ImpactLevel::Medium);
+    }
+
+    #[test]
+    fn no_interactive_approver_fails_closed() {
+        // When a High-rail call needs approval but no interactive approver is
+        // attached (daemon stdin, or a delegated sub-agent with no inherited
+        // handler), the gate must DENY with a model-readable reason — never
+        // auto-run, and never block on a stdin read no human can answer.
+        let danger = shell("rm -rf /");
+        let assessment = assess_tool_call(&danger);
+        let decision = no_interactive_approver_denial(&danger, &assessment);
+        assert!(!decision.allowed);
+        assert!(!decision.always);
+        assert!(
+            decision
+                .reason
+                .as_deref()
+                .is_some_and(|reason| reason.contains("no interactive approver")),
+            "denial should explain why, got {:?}",
+            decision.reason
+        );
     }
 
     #[test]
