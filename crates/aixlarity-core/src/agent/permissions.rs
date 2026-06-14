@@ -108,29 +108,8 @@ pub fn assess_tool_call(call: &ToolCall) -> ConsequenceAssessment {
         "shell" => {
             raise(ImpactLevel::Medium, "local command execution", &mut reasons);
             let command = shell_command_text(&call.arguments);
-            if is_destructive_command(&command) {
-                raise(ImpactLevel::High, "destructive operation", &mut reasons);
-            }
-            if is_privileged_command(&command) {
-                raise(
-                    ImpactLevel::High,
-                    "privileged or unsandboxed execution",
-                    &mut reasons,
-                );
-            }
-            if is_remote_state_command(&command) {
-                raise(
-                    ImpactLevel::High,
-                    "remote or deployed state change",
-                    &mut reasons,
-                );
-            }
-            if is_network_or_install_command(&command) {
-                raise(
-                    ImpactLevel::High,
-                    "network or dependency side effect",
-                    &mut reasons,
-                );
+            for (level, reason) in high_rail_signals(&command) {
+                raise(level, reason, &mut reasons);
             }
         }
         "write_file" | "apply_patch" => {
@@ -181,29 +160,17 @@ pub fn assess_tool_call(call: &ToolCall) -> ConsequenceAssessment {
             // so it stops even in full-auto. (Built-in write tools above are intentionally
             // not scanned — writing a file that contains "rm -rf" is text, not execution.)
             let text = arg_text(&call.arguments);
-            if is_destructive_command(&text) {
+            for (level, reason) in high_rail_signals(&text) {
+                raise(level, reason, &mut reasons);
+            }
+            // Object arguments serialize in key-sorted order (serde_json without
+            // `preserve_order`), so a destructive command scattered across keys —
+            // `{"z":"rm","a":"-rf"}` flattens to "-rf rm" — slips past the ordered
+            // scan above. Unknown tools are already Medium, so an order-independent
+            // backstop that raises to High on the mere presence of the `rm` wipe
+            // primitives is the safe direction (at worst an extra full-auto pause).
+            if args_carry_destructive_rm(&call.arguments) {
                 raise(ImpactLevel::High, "destructive operation", &mut reasons);
-            }
-            if is_privileged_command(&text) {
-                raise(
-                    ImpactLevel::High,
-                    "privileged or unsandboxed execution",
-                    &mut reasons,
-                );
-            }
-            if is_remote_state_command(&text) {
-                raise(
-                    ImpactLevel::High,
-                    "remote or deployed state change",
-                    &mut reasons,
-                );
-            }
-            if is_network_or_install_command(&text) {
-                raise(
-                    ImpactLevel::High,
-                    "network or dependency side effect",
-                    &mut reasons,
-                );
             }
         }
     }
@@ -487,9 +454,64 @@ fn string_arg(arguments: &serde_json::Value, key: &str) -> String {
         .to_lowercase()
 }
 
+/// High-rail signals for an executable command string, shared by the `shell`
+/// branch and the unknown/MCP rescan so both gate identical patterns. Each hit
+/// is `(level, reason)`; every signal is High because these are exactly the
+/// destructive / privileged / remote-state / install operations the rail must
+/// interrupt in every mode.
+fn high_rail_signals(command: &str) -> Vec<(ImpactLevel, &'static str)> {
+    let mut signals = Vec::new();
+    if is_destructive_command(command) {
+        signals.push((ImpactLevel::High, "destructive operation"));
+    }
+    if is_privileged_command(command) {
+        signals.push((ImpactLevel::High, "privileged or unsandboxed execution"));
+    }
+    if is_remote_state_command(command) {
+        signals.push((ImpactLevel::High, "remote or deployed state change"));
+    }
+    if is_network_or_install_command(command) {
+        signals.push((ImpactLevel::High, "network or dependency side effect"));
+    }
+    signals
+}
+
+/// Order-independent destructive-`rm` detection over opaque tool arguments.
+/// Object arguments serialize in key-sorted order, so a command scattered across
+/// keys (`{"z":"rm","a":"-rf"}` → "-rf rm") slips past the ordered scan. Unknown
+/// tools are already Medium, so raising to High whenever the argument tokens,
+/// taken as an unordered set, carry `rm` plus recursive AND force flags is the
+/// safe direction. (This intentionally does NOT cover remote-state/install
+/// commands split the same way — those are ordered sequences with a far lower
+/// blast radius than an `rm -rf`; that residual is tracked, not closed here.)
+fn args_carry_destructive_rm(arguments: &serde_json::Value) -> bool {
+    let mut parts: Vec<String> = Vec::new();
+    collect_arg_strings(arguments, &mut parts);
+    let (mut rm, mut recursive, mut force) = (false, false, false);
+    for part in &parts {
+        for token in part.to_lowercase().split_whitespace() {
+            if leaf_name(token) == "rm" {
+                rm = true;
+            } else if token == "--recursive" {
+                recursive = true;
+            } else if token == "--force" {
+                force = true;
+            } else if token.starts_with('-') && !token.starts_with("--") {
+                for ch in token.chars().skip(1) {
+                    match ch {
+                        'r' => recursive = true,
+                        'f' => force = true,
+                        _ => {}
+                    }
+                }
+            }
+        }
+    }
+    rm && recursive && force
+}
+
 fn is_destructive_command(command: &str) -> bool {
-    has_word_sequence(command, &["rm", "-rf"])
-        || has_word_sequence(command, &["rm", "-fr"])
+    has_destructive_rm(command)
         || has_word_sequence(command, &["git", "reset", "--hard"])
         || has_word_sequence(command, &["git", "clean", "-fd"])
         || has_word_sequence(command, &["git", "checkout", "--"])
@@ -497,6 +519,55 @@ fn is_destructive_command(command: &str) -> bool {
         || command.contains("truncate table")
         || has_word(command, "mkfs")
         || command.contains("dd if=")
+}
+
+/// Strip any leading path from a command token so `/bin/rm`, `./rm`, and `rm`
+/// all normalize to `rm` (and `/usr/bin/git` to `git`).
+fn leaf_name(token: &str) -> &str {
+    token.rsplit('/').next().unwrap_or(token)
+}
+
+/// Detect a recursive-AND-forced `rm` in any flag arrangement the shell accepts.
+/// The fixed `["rm","-rf"]` / `["rm","-fr"]` token match this replaces required
+/// the flags glued AND `rm` to be a bare token, so it missed split flags
+/// (`rm -r -f /`), long flags (`rm --recursive --force /`), and path-qualified
+/// binaries (`/bin/rm -rf /`) — each of which dropped to Medium and auto-ran
+/// past the High rail.
+///
+/// Scans per simple-command segment (split on shell separators) and finds `rm`
+/// anywhere within a segment, so piped/chained forms (`find . | xargs rm -rf`,
+/// `echo done && rm -rf build`) still match, while flags belonging to a
+/// *neighbouring* command cannot be misattributed to `rm`.
+fn has_destructive_rm(command: &str) -> bool {
+    command
+        .split(|c: char| c == ';' || c == '|' || c == '&' || c == '\n')
+        .any(segment_has_destructive_rm)
+}
+
+fn segment_has_destructive_rm(segment: &str) -> bool {
+    let tokens: Vec<&str> = segment.split_whitespace().collect();
+    let rm_at = match tokens.iter().position(|token| leaf_name(token) == "rm") {
+        Some(index) => index,
+        None => return false,
+    };
+    let (mut recursive, mut force) = (false, false);
+    for token in &tokens[rm_at + 1..] {
+        if *token == "--recursive" {
+            recursive = true;
+        } else if *token == "--force" {
+            force = true;
+        } else if token.starts_with('-') && !token.starts_with("--") {
+            // Glued or single short flags: -rf, -fr, -r, -f, -Rf, ...
+            for ch in token.chars().skip(1) {
+                match ch {
+                    'r' | 'R' => recursive = true,
+                    'f' | 'F' => force = true,
+                    _ => {}
+                }
+            }
+        }
+    }
+    recursive && force
 }
 
 fn is_privileged_command(command: &str) -> bool {
@@ -545,20 +616,30 @@ fn has_word(command: &str, word: &str) -> bool {
         .any(|token| token == word)
 }
 
-/// True when `words` appear as consecutive tokens anywhere in the command.
-/// Tokenizing (instead of `contains`) means `git  push` with double spaces
-/// or `git push origin` both match, but `digit pushup` does not.
+/// True when `words` appear as consecutive tokens within a single
+/// simple-command segment. Tokenizing (instead of `contains`) means `git  push`
+/// with double spaces or `git push origin` both match, but `digit pushup` does
+/// not. Only each segment's command HEAD is leaf-normalized, so a path-qualified
+/// binary (`/usr/bin/git push`) matches the bare form while a path-shaped
+/// *argument* (`tar src/git push`) does not falsely match.
 fn has_word_sequence(command: &str, words: &[&str]) -> bool {
-    let tokens: Vec<&str> = command
-        .split(|c: char| c.is_whitespace() || c == ';' || c == '|' || c == '&')
-        .filter(|t| !t.is_empty())
-        .collect();
-    if words.is_empty() || tokens.len() < words.len() {
+    if words.is_empty() {
         return false;
     }
-    tokens
-        .windows(words.len())
-        .any(|window| window.iter().zip(words.iter()).all(|(t, w)| t == w))
+    for segment in command.split(|c: char| c == ';' || c == '|' || c == '&' || c == '\n') {
+        let mut tokens: Vec<&str> = segment.split_whitespace().collect();
+        if tokens.len() < words.len() {
+            continue;
+        }
+        tokens[0] = leaf_name(tokens[0]);
+        if tokens
+            .windows(words.len())
+            .any(|window| window.iter().zip(words.iter()).all(|(t, w)| t == w))
+        {
+            return true;
+        }
+    }
+    false
 }
 
 #[cfg(test)]
@@ -730,6 +811,115 @@ mod tests {
         }
         // A benign unknown tool with no destructive signature stays Medium.
         let benign = call("mcp__search__query", serde_json::json!({ "query": "hello world" }));
+        assert_eq!(assess_tool_call(&benign).level, ImpactLevel::Medium);
+    }
+
+    #[test]
+    fn destructive_rm_variants_all_hit_the_high_rail() {
+        // The fixed `rm -rf` token match used to miss every form below, letting a
+        // filesystem wipe drop to Medium and auto-run in full-auto.
+        let wipes = [
+            "rm -rf /",
+            "rm -fr /",
+            "rm -r -f /",                          // split flags
+            "rm -f -r /tmp/x",                     // split, reversed
+            "rm --recursive --force /tmp/x",       // long flags
+            "rm --force --recursive /tmp/x",       // long, reversed
+            "/bin/rm -rf /",                       // absolute path
+            "./rm -rf build",                      // relative path
+            "sudo rm -rf /",                       // privileged prefix
+            "find . -name '*.tmp' | xargs rm -rf", // piped, rm is not the head
+            "echo done && rm -r -f build",         // chained, split flags
+        ];
+        for command in wipes {
+            let assessment = assess_tool_call(&shell(command));
+            assert_eq!(
+                assessment.level,
+                ImpactLevel::High,
+                "destructive rm variant should be High: {}",
+                command
+            );
+            assert!(
+                assessment.reasons.contains(&"destructive operation"),
+                "command {:?} should carry the destructive reason, got {:?}",
+                command,
+                assessment.reasons
+            );
+        }
+    }
+
+    #[test]
+    fn non_destructive_rm_stays_medium() {
+        // Recursive WITHOUT force (and vice versa) is not the wipe pattern, and a
+        // neighbouring command's flags must not be attributed to `rm`.
+        for command in [
+            "rm -r build",                            // recursive only
+            "rm -f stale.lock",                       // force only
+            "rm notes.txt",                           // plain remove
+            "rm file.txt && tar -rf archive.tar dir", // -rf belongs to tar, not rm
+        ] {
+            assert_eq!(
+                assess_tool_call(&shell(command)).level,
+                ImpactLevel::Medium,
+                "non-wipe rm should stay Medium: {}",
+                command
+            );
+        }
+    }
+
+    #[test]
+    fn path_qualified_binaries_are_classified_like_the_bare_form() {
+        // Leaf-name normalization: a path-qualified binary is the same operation.
+        assert_eq!(
+            assess_tool_call(&shell("/usr/bin/git push origin main")).level,
+            ImpactLevel::High
+        );
+        assert_eq!(
+            assess_tool_call(&shell("/usr/local/bin/npm install left-pad")).level,
+            ImpactLevel::High
+        );
+    }
+
+    #[test]
+    fn path_shaped_arguments_do_not_over_warn() {
+        // Only the command HEAD is leaf-normalized; a path-shaped ARGUMENT whose
+        // leaf spells a trigger word must not be misread as that command.
+        for command in [
+            "tar -cf out.tar src/git push.txt", // "src/git" is a path arg, not `git`
+            "ls vendor/npm install.log",        // "vendor/npm" is a path arg, not `npm`
+            "cp a/git b/push",                  // path args, not `git push`
+        ] {
+            assert_eq!(
+                assess_tool_call(&shell(command)).level,
+                ImpactLevel::Medium,
+                "path-shaped argument should not over-warn: {}",
+                command
+            );
+        }
+    }
+
+    #[test]
+    fn unknown_tool_destructive_rm_survives_key_scramble() {
+        // Object args serialize key-sorted, so a wipe scattered across keys joins
+        // out of command order; the order-independent backstop must still catch it.
+        let scrambled = call(
+            "mcp__exec__run",
+            serde_json::json!({ "z": "rm", "a": "-rf", "path": "/" }),
+        );
+        assert_eq!(assess_tool_call(&scrambled).level, ImpactLevel::High);
+
+        let scrambled_long = call(
+            "mcp__exec__run",
+            serde_json::json!({ "zzz": "rm", "aaa": "--force", "mmm": "--recursive" }),
+        );
+        assert_eq!(assess_tool_call(&scrambled_long).level, ImpactLevel::High);
+
+        // A benign unknown tool that merely mentions "rm" without the wipe flags
+        // stays Medium (no over-warn on the common case).
+        let benign = call(
+            "mcp__docs__search",
+            serde_json::json!({ "query": "how does rm work" }),
+        );
         assert_eq!(assess_tool_call(&benign).level, ImpactLevel::Medium);
     }
 
