@@ -172,7 +172,7 @@ async fn call_gemini_streaming(
 
     super::sse::process_sse_stream(response.bytes_stream(), "Gemini", |value| {
         if let Some(parts) = value["candidates"][0]["content"]["parts"].as_array() {
-            for (index, part) in parts.iter().enumerate() {
+            for part in parts.iter() {
                 if let Some(delta) = part["text"].as_str() {
                     if let Some(handler) = &options.stream_handler {
                         (handler.0)(delta.to_string());
@@ -188,7 +188,7 @@ async fn call_gemini_streaming(
                         .cloned()
                         .unwrap_or(Value::Object(Default::default()));
                     tool_calls.push(ToolCall {
-                        id: format!("call_{}", index),
+                        id: next_gemini_call_id(),
                         name,
                         arguments: args,
                     });
@@ -228,6 +228,29 @@ async fn call_gemini_streaming(
     ))
 }
 
+/// Mint a process-unique, monotonic tool-call id for a Gemini function call.
+///
+/// Gemini's API correlates function *responses* by NAME, not id, so this id is
+/// internal only — but the agent loop and the daemon's SHARED approval map key on
+/// it, so it must be unique across concurrently-running (sub-)agents and across a
+/// resumed session's replayed history. The previous `call_{parts_index}` reset to
+/// `call_0` every response, so two concurrent Gemini agents (parent + sub, or two
+/// sub-agents) awaiting approval collided in the pending-approval map and one was
+/// spuriously denied. A per-process stamp + a global counter guarantees uniqueness.
+fn next_gemini_call_id() -> String {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::sync::OnceLock;
+    static SEQ: AtomicU64 = AtomicU64::new(0);
+    static STAMP: OnceLock<u128> = OnceLock::new();
+    let stamp = STAMP.get_or_init(|| {
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|elapsed| elapsed.as_nanos())
+            .unwrap_or(0)
+    });
+    format!("call_{:x}_{}", stamp, SEQ.fetch_add(1, Ordering::Relaxed))
+}
+
 fn parse_gemini_response(response: &Value) -> anyhow::Result<AgentMessage> {
     let candidate = &response["candidates"][0];
     let parts = candidate["content"]["parts"]
@@ -237,7 +260,7 @@ fn parse_gemini_response(response: &Value) -> anyhow::Result<AgentMessage> {
     let mut text_parts = Vec::new();
     let mut tool_calls = Vec::new();
 
-    for (index, part) in parts.iter().enumerate() {
+    for part in parts.iter() {
         if let Some(text) = part["text"].as_str() {
             text_parts.push(text.to_string());
         }
@@ -248,7 +271,7 @@ fn parse_gemini_response(response: &Value) -> anyhow::Result<AgentMessage> {
                 .cloned()
                 .unwrap_or(Value::Object(Default::default()));
             tool_calls.push(ToolCall {
-                id: format!("call_{}", index),
+                id: next_gemini_call_id(),
                 name,
                 arguments: args,
             });
@@ -266,4 +289,20 @@ fn parse_gemini_response(response: &Value) -> anyhow::Result<AgentMessage> {
         tool_call_id: None,
         attachments: None,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn gemini_call_ids_are_unique_and_monotonic() {
+        // Two function calls — whether from the same response, two responses, or
+        // two concurrent agents — must never share an id, or they collide in the
+        // daemon's shared pending-approval map.
+        let ids: Vec<String> = (0..100).map(|_| next_gemini_call_id()).collect();
+        let unique: std::collections::HashSet<&String> = ids.iter().collect();
+        assert_eq!(unique.len(), ids.len(), "minted ids must all be distinct");
+        assert!(ids.iter().all(|id| id.starts_with("call_")));
+    }
 }
