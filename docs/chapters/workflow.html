@@ -11,7 +11,7 @@
     </div>
 
     <h2>為什麼要把這一層單獨寫成一章</h2>
-    <p>如果說 <a href="#" onclick="navigateTo('sources'); return false;">提示詞來源</a> 章是在回答「最終 prompt 的材料從哪裡來」，那這一章就在回答「這些材料應該如何分工，才會形成可維護的工作流語言」。對工程團隊而言，這是一個很實際的問題，因為一個 AI 助手 是否好用，很大程度不是看模型多強，而是看團隊有沒有把工作方法分成正確的層。</p>
+    <p>如果說 <a href="#" onclick="navigateTo('sources'); return false;">提示詞來源</a> 章是在回答「最終 prompt 的材料從哪裡來」，那這一章就在回答「這些材料怎麼分工，才會形成可維護的工作流語言」。對工程團隊而言，這是一個很實際的問題，因為一個 AI 助手 是否好用，很大程度不是看模型多強，而是看團隊有沒有把工作方法分成正確的層。</p>
 
     <div class="feature-grid compact">
         <article class="feature-card revealable">
@@ -136,7 +136,7 @@ skills/code-review/SKILL.md
     </div>
 
     <h2>Instructions：最像 repo 憲法，但也最需要節制</h2>
-    <p><code>InstructionBundle::load()</code> 目前只會讀四個固定檔名：<code>AGENTS.md</code>、<code>GEMINI.md</code>、<code>CLAUDE.md</code>、<code>AIXLARITY.md</code>。這意味著 instructions 的定位不是任意掃描工作區，而是由團隊顯式選擇「哪些檔名代表高權重規則」。這種設計是好的，因為它讓 repo 規範的入口清楚；但所以更需要節制，避免把每個一次性流程都塞成常駐規則。</p>
+    <p><code>InstructionBundle::load()</code> 目前只會讀四個固定檔名：<code>AGENTS.md</code>、<code>GEMINI.md</code>、<code>CLAUDE.md</code>、<code>AIXLARITY.md</code>。這意味著 instructions 的定位不是任意掃描工作區，而是由團隊顯式選擇「哪些檔名代表高權重規則」。這種設計是好的，因為它讓 repo 規範的入口清楚；但更需要節制，避免把每個一次性流程都塞成常駐規則。</p>
 
     <div class="checklist revealable">
         <div class="check-item">

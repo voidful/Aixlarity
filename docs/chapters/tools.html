@@ -103,7 +103,7 @@
     </div>
 
     <h2>ToolContext 真正做的是邊界計算</h2>
-    <p><code>ToolContext</code> 很值得特別看，因為它不是單純把幾個變數打包，而是在工具真正執行前，提供「這次執行允許的空間」。像 <code>workspace_path()</code> 會先 canonicalize 工作區，再解析既有祖先路徑，避免路徑穿越或偷偷跳出工作區。這讓 sandbox 不只是字串標籤，而是進入具體檔案路徑判斷。</p>
+    <p><code>ToolContext</code> 很值得特別看，因為它不是單純把幾個變數打包，而是在工具真正執行前，提供「這次執行允許的空間」。像 <code>workspace_path()</code> 會先 canonicalize 工作區，再解析既有祖先路徑，避免路徑穿越或偷偷跳出工作區。這讓 sandbox 不只是字串標籤，而是具體判斷檔案路徑。</p>
 
     <div class="code-window slim revealable">
         <div class="window-header">
