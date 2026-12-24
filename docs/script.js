@@ -14,8 +14,8 @@
     const chapterToc = document.getElementById('chapterToc');
 
     const SITE_ORIGIN = 'https://aixlarity.com/';
-    const DEFAULT_TITLE = 'Aixlarity IDE — AI 幫你改程式，每一步都看得見';
-    const DEFAULT_DESCRIPTION = 'Aixlarity IDE 是開源 AI agent 工作台。每一次改動、測試、瀏覽器操作和模型切換，都會整理成你看得懂、查得到的紀錄。';
+    const DEFAULT_TITLE = 'Aixlarity IDE — 一個專案，很多代理同時做';
+    const DEFAULT_DESCRIPTION = '寫下你要什麼，Aixlarity 把它拆成工單，交給很多 AI 代理同時進行。每張工單通過驗收才整合；你同意之前，專案不會改變。';
     const SOCIAL_IMAGE = 'https://aixlarity.com/assets/aixlarity-icon-512.png';
 
     const chapterCache = {};
@@ -196,6 +196,7 @@
         enhanceAssemblyExplorers(target);
         enhanceComparisonTables(target);
         enhanceAtlasFilters(target);
+        enhanceCodespaceForms(target);
 
         target.dataset.enhanced = '1';
     }
@@ -411,6 +412,45 @@
         });
     }
 
+    /** The form itself opens the page, so nothing that is typed here goes anywhere but GitHub. */
+    function enhanceCodespaceForms(target) {
+        target.querySelectorAll('[data-codespace-form]').forEach((form) => {
+            const input = form.querySelector('[data-repository]');
+            const hint = form.querySelector('.repo-hint');
+            const start = form.action;
+            const advice = hint.textContent;
+
+            const show = (problem) => {
+                input.setAttribute('aria-invalid', String(Boolean(problem)));
+                hint.classList.toggle('is-problem', Boolean(problem));
+                hint.textContent = problem || advice;
+            };
+
+            input.addEventListener('input', () => show(''));
+            form.addEventListener('submit', (event) => {
+                const repository = repositoryName(input.value);
+                if (!repository) {
+                    event.preventDefault();
+                    show('請輸入「擁有者/名稱」，例如 octocat/hello-world，或貼上 GitHub 網址。');
+                    input.focus();
+                    return;
+                }
+                show('');
+                form.action = start + repository;
+            });
+        });
+    }
+
+    /** "owner/name", also from an address that somebody pasted. */
+    function repositoryName(text) {
+        const [owner = '', name = ''] = text.trim()
+            .replace(/^(https?:\/\/|ssh:\/\/)?(git@)?(www\.)?github\.com[/:]/i, '')
+            .split(/[/?#]/);
+        const repository = name.replace(/\.git$/, '');
+        const valid = /^[a-z\d][a-z\d-]{0,38}$/i.test(owner) && /^(?!\.{1,2}$)[\w.-]{1,100}$/.test(repository);
+        return valid ? `${owner}/${repository}` : '';
+    }
+
     function enhanceAssemblyExplorers(target) {
         target.querySelectorAll('[data-assembly]').forEach((explorer) => {
             if (explorer.dataset.ready === '1') return;
@@ -455,7 +495,8 @@
                 });
             });
 
-            if (headerCells.length > 2) {
+            // Where the columns do not compete, there is nothing to put in focus.
+            if (headerCells.length > 2 && !('plain' in wrapper.dataset)) {
                 const controls = document.createElement('div');
                 controls.className = 'comparison-controls';
 

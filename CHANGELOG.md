@@ -4,6 +4,52 @@ All notable changes to Aixlarity are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+Many agents on one project: a screen of its own for sending, managing, and
+steering their work, in the browser, as an app, or in your own GitHub codespace.
+
+### Added
+- **`aixlarity ui`**: one timeline for all agents. Write what should be done and a
+  spending limit, change the plan before it starts, answer what needs you, talk to
+  agents, and edit, hold, or reorder tickets while they work. A free demo with 30
+  tickets and 10 pretend agents needs no account.
+- **`aixlarity goal`**: the same from the terminal.
+- **Goals engine** (`goals/` in `aixlarity-core`): splits a goal into tickets, gives
+  each agent a clone of its own, checks every result in a clean copy, and integrates
+  one ticket at a time. Your project changes only when you accept, and
+  you can take the result out again. A goal goes on where it was after a crash.
+- **App**: `packaging/macos/build.sh` builds `Aixlarity.app` with its own window and a
+  disk image; `packaging/linux/build.sh` builds a deb. `aixlarity app` opens the
+  screen without a terminal.
+- **Web version**: runs in your own GitHub codespace (`packaging/codespaces`). There is
+  no server of ours, so your key and your code never pass through us.
+- **API key on the page**: checked with Anthropic at once and kept in memory only.
+- **GitHub**: bring a project from GitHub, and send the result back as a new branch.
+- Guide and web version on the website, exercise 06, and two research reports.
+
+### Changed
+- `claude`, `codex`, and `gemini` in the chat keep their own permission checks in
+  every mode. With `suggest` they can only read, and with `full-auto` Claude runs
+  only the commands that you allowed in its own settings.
+- Chats with Claude go on by a recorded session ID instead of "the latest one".
+- The generic "External CLI" provider says that it needs a program instead of
+  answering with made-up text.
+- The website and both READMEs begin with the screen for many agents. The VS Code
+  based app is now called the editor.
+
+### Fixed
+- The Codex settings template used two settings that Codex does not know.
+- On the website, pictures of the editor were stretched far beyond their height, long
+  code made six chapters wider than a phone, and first visitors saw a blue frame
+  around every chapter.
+
+### Not Tried Yet
+- Linux and WSL2 on real machines, a real codespace, a real API key, the real GitHub,
+  and more than 5 real agents at once. On Windows itself `ui`, `app`, and `goal` say
+  that there is no sandbox and stop.
+- Whether many agents are faster than one at equal cost.
+
 ## [0.1.3] — 2026-06-11
 
 The dual-sided harness release: the runtime now enforces consequence-tiered

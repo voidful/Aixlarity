@@ -5,17 +5,19 @@
 <h1 align="center">Aixlarity IDE</h1>
 
 <p align="center">
-  <strong>讓 AI 改程式，不只會說，也要留紀錄。</strong>
+  <strong>一個專案，很多代理同時做。</strong>
 </p>
 
 <p align="center">
   <a href="README.en.md">English README</a>
   ·
-  <a href="https://aixlarity.com">Product website</a>
+  <a href="https://aixlarity.com">網站</a>
   ·
-  <a href="https://github.com/voidful/Aixlarity/releases/latest">Download</a>
+  <a href="https://aixlarity.com/#many-agents">使用說明</a>
   ·
-  <a href="#快速開始">Quick start</a>
+  <a href="https://aixlarity.com/#web-version">網頁版</a>
+  ·
+  <a href="https://github.com/voidful/Aixlarity/releases/latest">下載編輯器版</a>
 </p>
 
 <p align="center">
@@ -25,16 +27,71 @@
 </p>
 
 <p align="center">
+  <img src="docs/assets/aixlarity-ui-timeline.webp" alt="時間軸上的 30 張工單：左邊依資料夾分區，中間的直線是現在，右欄是需要你決定的事">
+</p>
+
+寫下你要什麼，Aixlarity 把它拆成工單，交給很多 AI 代理同時進行。每個代理有自己的工作目錄，每張工單通過系統驗收才整合。你同意之前，專案不會改變。
+
+## 快速開始
+
+需要 `git`、C 編譯器和 [Rust](https://rustup.rs)。安裝檔會跟著下一版發布，現在要自己編譯：
+
+```bash
+git clone https://github.com/voidful/Aixlarity.git && cd Aixlarity
+cargo install --locked --path crates/aixlarity-cli
+```
+
+接著到你的專案資料夾執行：
+
+```bash
+aixlarity ui
+```
+
+瀏覽器會打開一個只有這台電腦連得到的頁面。想先看看，按 **Open the demo**：30 張工單、10 個假代理，不需要帳號，也不花錢。
+
+- **發任務**：寫下要做什麼和費用上限，規劃代理讀過專案後切成工單。
+- **看進度**：所有工單都在同一條時間軸上，也可以切換成清單。
+- **做決定**：需要你的事集中在右欄，先列會卡住工作的。
+- **微調**：隨時可以加工作、改工單、對代理說話、調整順序，或改代理數和費用上限。
+- **拿回結果**：看過差異，再放進專案，或送回 GitHub 變成新分支。
+
+每一步怎麼做，見[使用說明](https://aixlarity.com/#many-agents)。想邊做邊學，見[練習 06](exercises/06-many-agents/README.md)。
+
+### 在哪裡用
+
+| 方式 | 怎麼打開 | 狀態 |
+|------|----------|------|
+| macOS | `aixlarity ui`，或用 `packaging/macos/build.sh` 打包成有自己視窗的 app | Implemented，實測過 |
+| Linux | `aixlarity ui`、`aixlarity app`，或用 `packaging/linux/build.sh` 打包成 deb | Implemented，還沒有在真實機器上測過 |
+| [網頁版](https://aixlarity.com/#web-version) | 在你自己的 GitHub Codespace 裡執行，輸入 API key 就能用 | Implemented，還沒有在真正的 Codespace 測過 |
+| Windows | 請用 WSL2 或網頁版。直接執行會說明原因並結束，因為沒有沙箱可用 | Planned。WSL2 也還沒有測過 |
+
+### 做到哪裡了
+
+| 項目 | 狀態 |
+|------|------|
+| 規劃、派工、驗收、整合、中斷後接續 | Implemented |
+| 用你登入的 Claude Code 當代理 | Implemented，最多同時 8 個，在 macOS 上實際跑過 5 個 |
+| 改用 Anthropic API key | Implemented，還沒有用真實的金鑰測過 |
+| 從 GitHub 取得專案，把結果送回成新分支 | Implemented，還沒有對真正的 GitHub 測過 |
+| 用 Codex、Antigravity 當代理 | Planned |
+| 比一個代理快多少 | 還沒有量過，預計在第 2 階段和費用相同的單一代理比較 |
+
+設計的理由寫在[專案定義](docs/project-definition.md)、[規模的調查](docs/research/large-scale-agents.md)和[介面的調查](docs/research/multi-agent-interfaces.md)。
+
+## 編輯器版：每一步都留紀錄
+
+<p align="center">
   <img src="docs/assets/aixlarity-ide-mission-control.png" alt="Aixlarity IDE Mission Control screenshot">
 </p>
 
-## 先講直覺
+目前可以[下載](#下載編輯器版)的是編輯器版。它以 VS Code 為基礎，適合和一個代理合作、逐段審核修改。上面的多代理畫面還沒有包進這一版。
 
-你可以把 Aixlarity 想成一個「會留下工作紀錄的 AI IDE」。
+你可以把它想成一個「會留下工作紀錄的 AI IDE」。
 
-一般 AI coding assistant 常常像一個很會回答問題的人：它說它改好了、它說它測過了，但你要自己回頭看 diff、翻 terminal、確認它到底做了什麼。Aixlarity 想解決的是這件事：**AI 可以幫你改程式，但每一步都要看得見、查得到、能退回。**
+一般 AI coding assistant 常常像一個很會回答問題的人：它說它改好了、它說它測過了，但你要自己回頭看 diff、翻 terminal、確認它到底做了什麼。編輯器版想解決的是這件事：**AI 可以幫你改程式，但每一步都要看得見、查得到、能退回。**
 
-所以 Aixlarity 不是只多做一個聊天側邊欄。它把 AI agent 的工作拆成幾個人類真的需要確認的部分：
+所以它不是只多做一個聊天側邊欄。它把 AI agent 的工作拆成幾個人類真的需要確認的部分：
 
 | 產品賣點 | 使用者得到什麼 |
 |----------|----------------|
@@ -55,7 +112,7 @@ AI 模型本身比較像引擎：很會推理、很會寫文字、也很會補�
 - Harness 負責「能不能做、怎麼做、做完留下什麼紀錄」。
 - IDE 負責把這些過程變成人看得懂、按得下去、審得過去的介面。
 
-Aixlarity 同時是一個產品，也是一份打開的工程教材。你可以直接下載 IDE 來用，也可以一路追進 Rust runtime、provider layer、tool system、trust model、artifact system，學會一個 agent harness 是怎麼被做出來的。
+Aixlarity 同時是一個產品，也是一份打開的工程教材。你可以直接拿來用，也可以一路追進 Rust runtime、provider layer、tool system、trust model、artifact system，學會一個 agent harness 是怎麼被做出來的。
 
 ## 我們的核心理念：雙面 Harness
 
@@ -86,18 +143,19 @@ Aixlarity 同時是一個產品，也是一份打開的工程教材。你可以�
 
 🌐 **[aixlarity.com](https://aixlarity.com)**
 
-首頁就是 Aixlarity IDE 的產品入口。它先用最短的方式講清楚 IDE 能做什麼，再把 Mission Control、Visual Diff Review、Browser Evidence、Terminal Replay、Provider Control、Knowledge Ledger 對回 harness engineering 概念。
+首頁先介紹多代理的畫面和三種打開方式，再介紹編輯器版。後面的章節把 Mission Control、Visual Diff Review、Browser Evidence、Terminal Replay、Provider Control、Knowledge Ledger 對回 harness engineering 概念。
 
 ### 進入路徑
 
 | 時間 | 路徑 | 適合誰 |
 |------|------|--------|
-| 5 分鐘 | 首頁 → IDE Demo 工作坊 | 想先看這個 IDE 到底能做什麼 |
+| 5 分鐘 | 首頁 → IDE Demo 工作坊 | 想先看編輯器版到底能做什麼 |
 | 10 分鐘 | IDE Harness Lab → Aixlarity IDE | 想用畫面理解 harness 的核心概念 |
+| 25 分鐘 | 使用說明 → [練習 06](exercises/06-many-agents/README.md) | 想指揮 10 個假代理，看一個變成很多個時會發生什麼 |
 | 30 分鐘 | Evidence → Provider → Trust → Knowledge Ledger | 想評估它是否可靠、可審核、可控 |
 | 1 小時 | 對照章 → 原始碼 | 想 fork、改造或打造自己的 agent IDE |
 
-## 下載 Aixlarity IDE
+## 下載編輯器版
 
 Release workflow 會在原生 runner 上產出 macOS、Windows、Linux x64/arm64 版本，並把所有檔案附上 SHA-256 checksum。最新版本統一從 **[GitHub Releases](https://github.com/voidful/Aixlarity/releases/latest)** 下載。
 
@@ -112,7 +170,7 @@ Release workflow 會在原生 runner 上產出 macOS、Windows、Linux x64/arm64
 
 macOS 預覽包會先通過 bundle 簽章與 DMG 掛載檢查；若 release 尚未完成 Apple notarization，第一次開啟仍可能需要用右鍵開啟或手動信任。下載後可用 [SHASUMS256.txt](https://github.com/voidful/Aixlarity/releases/latest/download/SHASUMS256.txt) 驗證檔案。
 
-## 快速開始：先用，再拆
+## 命令列：和一個代理對話
 
 ```bash
 # 編譯
@@ -127,18 +185,19 @@ export GEMINI_API_KEY="AIza..."
 ./target/release/aixlarity
 
 # 或執行單次任務
-aixlarity exec "解釋這個 codebase 的架構"
+./target/release/aixlarity exec "解釋這個 codebase 的架構"
 ```
 
-如果你只是想試 IDE，建議先從 [GitHub Releases](https://github.com/voidful/Aixlarity/releases/latest) 下載圖形化版本。上面的指令比較適合想讀 runtime、改 CLI、或研究 agent harness 的人。
+這些指令比較適合想讀 runtime、改 CLI、或研究 agent harness 的人。
 
 ## 原始碼怎麼看
 
-這個 repo 可以分成三層來讀：
+這個 repo 可以分成四層來讀：
 
 | 層次 | 你會看到什麼 | 適合誰 |
 |------|--------------|--------|
-| **IDE** | Mission Control、diff 審核、瀏覽器證據、終端機回放 | 想知道產品怎麼用的人 |
+| **編輯器版** | Mission Control、diff 審核、瀏覽器證據、終端機回放 | 想知道怎麼審核一個代理的人 |
+| **`aixlarity ui`** | 很多代理的時間軸、派工、驗收與整合 | 想知道一個代理變成很多個時，哪裡會不同的人 |
 | **CLI / Daemon** | JSON-RPC、互動式 REPL、單次任務執行 | 想串接或除錯的人 |
 | **Core runtime** | agent loop、工具、權限、provider、prompt、session | 想學 harness 怎麼做的人 |
 
@@ -154,17 +213,23 @@ crates/
 │   ├── skills.rs      # 技能系統 + YAML frontmatter + Progressive Disclosure
 │   ├── instructions.rs # 規範檔載入 + Persona 載入 + 工具限制解析
 │   ├── mcp.rs         # MCP 客戶端
-│   └── hooks.rs       # PreToolUse / PostToolUse 生命週期鉤子
+│   ├── hooks.rs       # PreToolUse / PostToolUse 生命週期鉤子
+│   └── goals/         # 很多代理：規劃、派工、驗收、整合、時間軸排版（模組說明在 goals.rs）
 ├── aixlarity-cli/           # CLI 入口
-│   └── main.rs        # clap 4 + rustyline REPL
-aixlarity-ide/               # 圖形化 IDE（VS Code fork）
+│   ├── main.rs        # clap 4 + rustyline REPL
+│   ├── goal.rs        # aixlarity goal
+│   ├── ui.rs          # aixlarity ui 的本機伺服器
+│   ├── desktop.rs     # aixlarity app：同一個畫面，有自己的視窗
+│   └── ui/            # aixlarity ui 的網頁，不需要建置步驟
+packaging/                   # macOS app、Linux 安裝包、GitHub Codespaces
+aixlarity-ide/               # 編輯器版（VS Code fork）
 ├── src/vs/workbench/contrib/aixlarity/browser/
 │   ├── aixlarity.contribution.ts  # 註冊 sidebar view + context tracker
 │   ├── aixlarityView.ts           # Agent workbench shell
 │   └── aixlarity*View.ts          # Artifact / Diff / Provider / Knowledge / Mission 模組
 ```
 
-## Aixlarity IDE
+## 編輯器版的功能
 
 基於 VS Code (Code - OSS) 的圖形化 IDE，透過 JSON-RPC over IPC 與 `aixlarity` 背景服務通訊。它的重點不是「AI 在旁邊聊天」，而是把 AI 工作變成可以管理的流程。
 
@@ -249,6 +314,8 @@ Permission 是 Aixlarity 的煞車。AI 可以提出想做的事，但檔案寫�
 | `auto-edit` | ✅ 自動 | ⚠️ 需確認 | ⚠️ 需確認 | 預設值 |
 | `full-auto` | ✅ 自動 | ✅ 自動 | ✅ 自動 | 僅限信任環境 |
 
+不管選哪個等級，刪除、提權、改動遠端、安裝套件這類高風險操作一律會先問你。
+
 ## 設計靈感
 
 Aixlarity 不是從零幻想一套 AI IDE，而是把幾個成熟工具的設計拆開、重做成可讀的教學實作：
@@ -274,5 +341,5 @@ Apache-2.0
 ---
 
 <p align="center">
-  <sub>Built by <a href="https://github.com/voidful">@voidful</a>：一個重視審核與證據的開源 AI agent IDE。</sub>
+  <sub>Built by <a href="https://github.com/voidful">@voidful</a>：讓很多代理一起做同一個專案的開源 IDE。</sub>
 </p>

@@ -5,17 +5,19 @@
 <h1 align="center">Aixlarity IDE</h1>
 
 <p align="center">
-  <strong>An open-source AI agent IDE where every AI change is reviewable, replayable, and backed by evidence.</strong>
+  <strong>One project, many agents at work.</strong>
 </p>
 
 <p align="center">
   <a href="README.md">繁體中文版 README</a>
   ·
-  <a href="https://aixlarity.com">Product website</a>
+  <a href="https://aixlarity.com">Website</a>
   ·
-  <a href="https://github.com/voidful/Aixlarity/releases/latest">Download</a>
+  <a href="https://aixlarity.com/#many-agents">Guide (Chinese)</a>
   ·
-  <a href="#quick-start">Quick start</a>
+  <a href="https://aixlarity.com/#web-version">Web version (Chinese)</a>
+  ·
+  <a href="https://github.com/voidful/Aixlarity/releases/latest">Download the editor</a>
 </p>
 
 <p align="center">
@@ -25,12 +27,67 @@
 </p>
 
 <p align="center">
+  <img src="docs/assets/aixlarity-ui-timeline.webp" alt="30 tickets on one timeline: folders on the left, a line for now, and what needs you on the right">
+</p>
+
+You write what should be done. Aixlarity splits it into tickets and gives them to many AI agents at the same time. Each agent has a directory of its own, and only what passes the checks is integrated. Your project does not change until you accept the result.
+
+## Quick Start
+
+You need `git`, a C compiler, and [Rust](https://rustup.rs). The next release will bring installers; until then, build it yourself:
+
+```bash
+git clone https://github.com/voidful/Aixlarity.git && cd Aixlarity
+cargo install --locked --path crates/aixlarity-cli
+```
+
+Then, in the folder of your project:
+
+```bash
+aixlarity ui
+```
+
+A page opens in your browser that only this computer can reach. To look around first, press **Open the demo**: 30 tickets and 10 pretend agents, no account, no cost.
+
+- **Send work**: write what should be done and a spending limit. A planning agent reads the project and cuts the work into tickets.
+- **See the progress**: every ticket is on one timeline, or in a list.
+- **Decide**: what needs you is in the right column, with what holds up work first.
+- **Steer**: add work, edit tickets, talk to agents, change the order, the number of agents, or the spending limit at any time.
+- **Take the result**: look at the changes, then put them into your project or send them to GitHub as a new branch.
+
+[Exercise 06](exercises/06-many-agents/README.md) walks through the demo step by step (in Traditional Chinese).
+
+### Where It Runs
+
+| Where | How to open it | Status |
+|-------|----------------|--------|
+| macOS | `aixlarity ui`, or an app with its own window, built with `packaging/macos/build.sh` | Implemented and tried |
+| Linux | `aixlarity ui`, `aixlarity app`, or a deb built with `packaging/linux/build.sh` | Implemented, not yet tried on a real machine |
+| [Web](https://aixlarity.com/#web-version) | In your own GitHub Codespace, with your API key | Implemented, not yet tried in a real codespace |
+| Windows | Use WSL2 or the web version. Started directly, it says why it cannot run and stops, because there is no sandbox | Planned. WSL2 has not been tried either |
+
+### How Far It Is
+
+| Part | Status |
+|------|--------|
+| Planning, scheduling, checks, integration, recovery after a crash | Implemented |
+| The Claude Code you signed in to, as the agent | Implemented, up to 8 at once; tried with 5 on macOS |
+| An Anthropic API key instead | Implemented, not yet tried with a real key |
+| Getting a project from GitHub and sending the result back as a new branch | Implemented, not yet tried with the real GitHub |
+| Codex and Antigravity as agents | Planned |
+| How much faster than one agent | Not measured yet; phase 2 compares it with a single agent at equal cost |
+
+The reasons behind the design are in the [project definition](docs/project-definition.md), the [report on scale](docs/research/large-scale-agents.md), and the [report on the screen](docs/research/multi-agent-interfaces.md) (all in Traditional Chinese).
+
+## The Editor: Every Step Leaves a Record
+
+<p align="center">
   <img src="docs/assets/aixlarity-ide-mission-control.png" alt="Aixlarity IDE Mission Control screenshot">
 </p>
 
-## Product Positioning
+What you can [download](#download-the-editor) today is the editor. It is based on VS Code and suits work with one agent whose changes you review piece by piece. The screen for many agents is not part of it yet.
 
-Aixlarity is an open-source, locally runnable, review-first AI coding agent IDE. It is not another chat panel inside an editor. It is an **Antigravity-style agent workbench** where tasks, approvals, diffs, terminals, browsers, providers, and learning rules all have state, evidence, and review points.
+The editor is open source, runs locally, and puts review first. It is not another chat panel inside an editor. It is an **Antigravity-style agent workbench** where tasks, approvals, diffs, terminals, browsers, providers, and learning rules all have state, evidence, and review points.
 
 If AI agents are going to participate in real engineering workflows, they cannot simply say "done." Aixlarity makes the work inspectable:
 
@@ -74,18 +131,19 @@ Aixlarity is both a product and an open engineering book. The IDE is the product
 
 🌐 **[aixlarity.com](https://aixlarity.com)**
 
-The homepage is the Aixlarity IDE product landing page. It presents the workbench first, then maps Mission Control, Artifact Review, Browser Evidence, Terminal Replay, Provider Control, and Knowledge Ledger back to harness engineering concepts.
+The homepage shows the screen for many agents and three ways to open it, then the editor. The chapters map Mission Control, Artifact Review, Browser Evidence, Terminal Replay, Provider Control, and Knowledge Ledger back to harness engineering concepts.
 
 ### Entry Paths
 
 | Time | Path | For |
 |------|------|-----|
-| 5 min | Home → IDE Demo Workshop | Quickly understand what the product does |
+| 5 min | Home → IDE Demo Workshop | Quickly understand what the editor does |
 | 10 min | IDE Harness Lab → Aixlarity IDE | Learn the core UX of an agent workbench |
+| 25 min | Guide → [Exercise 06](exercises/06-many-agents/README.md) | Direct 10 pretend agents and see what changes when one becomes many |
 | 30 min | Evidence → Provider → Trust → Knowledge Ledger | Evaluate reliability, reviewability, and control |
 | 1 hour | Comparison → Source code | Fork, modify, or build your own agent IDE |
 
-## Download Aixlarity IDE
+## Download the Editor
 
 The release workflow builds native macOS, Windows, and Linux x64/arm64 artifacts and publishes SHA-256 checksums. The latest builds are always available from **[GitHub Releases](https://github.com/voidful/Aixlarity/releases/latest)**.
 
@@ -109,7 +167,7 @@ Unsigned preview builds may require manual trust on first launch. Verify downloa
 | **OpenAI Codex** | Sandbox levels, Permission model, apply-patch | `tools/container.rs`, `agent/permissions.rs`, `tools/apply_patch.rs` |
 | **Hermes Agent** | Skill learning loop, Dual memory, Memory safety scan, Session search | `skills.rs`, `tools/memory_tool.rs`, `tools/skill_manager.rs` |
 
-## Quick Start
+## Command Line: Talk to One Agent
 
 ```bash
 git clone https://github.com/voidful/Aixlarity.git && cd Aixlarity
@@ -122,7 +180,7 @@ export GEMINI_API_KEY="AIza..."      # Highest free quota
 ./target/release/aixlarity
 
 # Or run a single task
-aixlarity exec "Explain the architecture of this codebase"
+./target/release/aixlarity exec "Explain the architecture of this codebase"
 ```
 
 ## Built-in Skills (10)
@@ -144,19 +202,25 @@ crates/
 │   ├── trust.rs       # Three-level trust model
 │   ├── skills.rs      # Skill system + YAML frontmatter + Progressive Disclosure
 │   ├── mcp.rs         # MCP client
-│   └── hooks.rs       # PreToolUse / PostToolUse lifecycle hooks
+│   ├── hooks.rs       # PreToolUse / PostToolUse lifecycle hooks
+│   └── goals/         # Many agents: planning, scheduling, checks, integration, timeline layout (modules: see goals.rs)
 ├── aixlarity-cli/           # CLI entry point
-│   └── main.rs        # clap 4 + rustyline REPL
-aixlarity-ide/               # VS Code fork / graphical harness workbench
+│   ├── main.rs        # clap 4 + rustyline REPL
+│   ├── goal.rs        # aixlarity goal
+│   ├── ui.rs          # local server of aixlarity ui
+│   ├── desktop.rs     # aixlarity app: the same screen in its own window
+│   └── ui/            # page of aixlarity ui, no build step
+packaging/                   # macOS app, Linux package, GitHub Codespaces
+aixlarity-ide/               # The editor (VS Code fork)
 └── src/vs/workbench/contrib/aixlarity/browser/
     ├── aixlarity.contribution.ts
     ├── aixlarityView.ts
     └── aixlarity*View.ts          # Artifact / Diff / Provider / Knowledge / Mission modules
 ```
 
-## Aixlarity IDE
+## What the Editor Does
 
-The IDE is the product surface for the harness:
+The editor is a product surface for the harness:
 
 | Capability | Product behavior |
 |------------|------------------|

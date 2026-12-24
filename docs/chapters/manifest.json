@@ -4,6 +4,8 @@
       "title": "入門",
       "items": [
         { "id": "home", "icon": "00", "label": "Aixlarity IDE 首頁" },
+        { "id": "many-agents", "icon": "00a", "label": "使用說明：指揮很多代理" },
+        { "id": "web-version", "icon": "00b", "label": "網頁版：用 GitHub 執行" },
         { "id": "intro", "icon": "01", "label": "AI 助手的外殼是什麼？" },
         { "id": "harness-lab", "icon": "01a", "label": "用 IDE 看懂 Harness" },
         { "id": "dual-harness", "icon": "01b", "label": "雙面 Harness：人也需要框架" },

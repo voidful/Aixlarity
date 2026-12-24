@@ -102,6 +102,13 @@ const sitemapXml = read('docs/sitemap.xml');
 const readmeZh = read('README.md');
 const readmeEn = read('README.en.md');
 const releaseWorkflow = read('.github/workflows/release.yml');
+const webVersionHtml = read('docs/chapters/web-version.html');
+const devContainer = read('packaging/codespaces/devcontainer.json').trim();
+
+// People copy the file and the line from the page, so the page must show what we test.
+const shownText = webVersionHtml.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+const installLine = devContainer.match(/"onCreateCommand": "([^"]+)"/)?.[1];
+const pictureFiles = ['timeline', 'list'].flatMap((name) => ['', '-960', '-1440'].map((size) => `aixlarity-ui-${name}${size}.webp`));
 
 try {
   new Function(scriptJs);
@@ -142,6 +149,10 @@ const homepageChecks = [
   ['script syntax is checked and avoids no-cache chapter fetches', !scriptJs.includes("cache: 'no-cache'") && !scriptJs.includes('cache: "no-cache"')],
   ['script updates chapter SEO metadata and throttles viewport work', scriptJs.includes('updateDocumentMeta') && scriptJs.includes('prefetchNearbyChapters') && scriptJs.includes('scheduleViewportRefresh')],
   ['home includes IDE product hero', homeHtml.includes('ide-product-hero')],
+  ['home links to the guide and to the web version', homeHtml.includes('href="#many-agents"') && homeHtml.includes('href="#web-version"') && ids.includes('many-agents') && ids.includes('web-version')],
+  ['pictures of the screen for many agents exist', pictureFiles.every((name) => fs.existsSync(path.join(docsDir, 'assets', name)))],
+  ['web version page shows the dev container file that we ship', shownText.includes(devContainer)],
+  ['web version page shows the install line that we ship', Boolean(installLine) && shownText.includes(`${installLine} && aixlarity ui`) && fs.existsSync(path.join(rootDir, 'packaging', 'codespaces', 'install.sh'))],
   ['home includes brand lockup icon', homeHtml.includes('ide-brand-lockup') && homeHtml.includes('assets/aixlarity-icon.png')],
   ['home uses intrinsic icon dimensions for fast first paint', indexHtml.includes('width="32" height="32"') && homeHtml.includes('width="44" height="44"')],
   ['home includes release download panel', homeHtml.includes('id="download-aixlarity"') && homeHtml.includes('releases/latest/download/Aixlarity-darwin-arm64.dmg')],
@@ -203,6 +214,7 @@ console.log(JSON.stringify({
     'chapter HTML container tags are balanced',
     'legacy project naming and broken text fragments are absent',
     'IDE landing page icon, release downloads, screenshot showcase, visual capability board, and workflow rail are wired',
+    'guide and web version are linked, and the web version page shows the files that we ship',
     'release workflow builds native macOS, Windows, and Linux artifacts with checksums and macOS package validation',
     'README product hero assets, Aixlarity domain, and Knowledge Ledger selling point are wired',
     'SEO metadata, structured data, robots.txt, sitemap.xml, lazy screenshots, and chapter script performance gates are wired',
