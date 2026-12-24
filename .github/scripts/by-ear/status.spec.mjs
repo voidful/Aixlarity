@@ -4,10 +4,11 @@
 //
 //   AIXLARITY=<program> npx playwright test
 
-import { execFileSync, spawn } from 'node:child_process';
+import { execFile, execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { promisify } from 'node:util';
 import { expect } from '@playwright/test';
 import { voiceOverTest as test } from '@guidepup/playwright';
 
@@ -23,6 +24,13 @@ const goal = {
 
 let program;
 test.afterEach(() => program?.kill());
+
+/** What VoiceOver said last. The library only knows what followed a command of its own. */
+async function saidLast() {
+	const script = 'tell application "VoiceOver" to return content of last phrase';
+	const { stdout } = await promisify(execFile)('osascript', ['-e', script]).catch(() => ({ stdout: '' }));
+	return stdout.trim();
+}
 
 /** Starts the program in a new project, and returns the link that it prints. */
 async function start(project) {
@@ -90,8 +98,8 @@ test('what the agents do can be heard, and answered', async ({ page, voiceOver }
 	await voiceOver.act();
 	const after = [];
 	for (const end = Date.now() + 60_000; Date.now() < end && !after.some(phrase => phrase.includes('All integrated'));) {
-		const phrase = await voiceOver.lastSpokenPhrase();
-		phrase === after.at(-1) || after.push(phrase);
+		const phrase = await saidLast();
+		!phrase || phrase === after.at(-1) || after.push(phrase);
 		await page.waitForTimeout(100);
 	}
 	console.log('After the answer:', JSON.stringify(after, null, 1));

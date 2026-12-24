@@ -207,3 +207,60 @@ jobs:
           body_path: notes.md
           files: release/*
           fail_on_unmatched_files: true
+          # The installers ask for the latest one.
+          make_latest: true
+
+  # As its users do: with the line on the website, and with nothing of this repository.
+  installed:
+    name: Installed with one line, ${{ matrix.runner }}
+    needs: release
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, macos-15-intel]
+    env:
+      AIXLARITY_YES: '1'
+    steps:
+      - name: Install it
+        run: |
+          curl -fsSL https://aixlarity.com/install.sh >install.sh
+          sh <install.sh >said 2>&1 || { cat said; exit 1; }
+          cat said
+          if grep -q 'builds one' said; then exit 1; fi
+          [ "$(~/.local/bin/aixlarity --version)" = "aixlarity ${GITHUB_REF_NAME#app-v}" ]
+
+      - name: Open the app
+        if: runner.os == 'macOS'
+        run: ~/Applications/Aixlarity.app/Contents/MacOS/Aixlarity -try "$RUNNER_TEMP/demo.png"
+
+  installed-windows:
+    name: Installed with one line, Windows
+    needs: release
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: windows-2025
+    timeout-minutes: 40
+    env:
+      WSL_UTF8: '1'
+      AIXLARITY_YES: '1'
+      WSLENV: AIXLARITY_YES
+    steps:
+      - name: Add a Linux, as Windows does when the installer asks for it
+        shell: pwsh
+        run: |
+          wsl.exe --update
+          # The list of systems to install sometimes does not answer.
+          foreach ($try in 1..6) {
+            wsl.exe --install --distribution Ubuntu-24.04 --no-launch
+            if ($LASTEXITCODE -eq 0) { break }
+            Start-Sleep 20
+          }
+          wsl.exe --set-default Ubuntu-24.04
+
+      - name: Install it
+        shell: pwsh
+        run: |
+          Invoke-RestMethod https://aixlarity.com/install.ps1 | Invoke-Expression
+          $version = (wsl.exe --cd '~' -- .local/bin/aixlarity --version).Trim()
+          if ($version -ne "aixlarity $($env:GITHUB_REF_NAME -replace '^app-v')") { throw "It is $version" }
