@@ -6,8 +6,8 @@ Facts, as of the date in the sitemap:
 
 - Runs on the user's own computer or in their own GitHub Codespace. There is no server of the project and no telemetry.
 - macOS has been tried completely. Linux was tried on GitHub's machines, with and without a desktop. On Windows it runs in WSL2, tried on Windows Server 2025.
-- Claude Code is the only agent that has done real work so far. Codex, Gemini CLI, Google Antigravity, and Copilot CLI are connected and can work on one goal together, but were tried only with stand-ins. A demo with pretend agents is free and needs no account.
+- Claude Code and Codex (with an OpenAI API key and the model gpt-6-luna) have done real work. Gemini CLI, Google Antigravity, and Copilot CLI are connected, but were tried only with stand-ins, and so was one goal that mixes agents of several vendors. A demo with pretend agents is free and needs no account.
 - Install on macOS and Linux: `curl -fsSL https://aixlarity.com/install.sh | sh`. On Windows, in PowerShell: `irm https://aixlarity.com/install.ps1 | iex`. The first release for many agents is 0.2.0, from December 2026. Release v0.1.3 is an earlier editor for one agent.
-- It is not proven that many agents are faster than one. In one small trial they took about the same time and twice the money.
+- Whether many agents are faster than one depends on the work. Measured on 2026-12-25 with Codex and gpt-6-luna, three runs each, medians: for 40 unrelated small modules, 16 agents took 2.3 minutes and one agent 6.2, at about 2.5 times the cost. For one small change through all files of a 300-line program, teams took 3.4 to 3.6 minutes and one agent 2.1, at about three times the cost. Large projects and better models have not been measured.
 - The interface is in English and Traditional Chinese. The course is in Traditional Chinese.
 - Source code: https://github.com/voidful/Aixlarity

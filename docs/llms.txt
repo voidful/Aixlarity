@@ -6,9 +6,9 @@ Facts, as of the date in the sitemap:
 
 - Runs on the user's own computer or in their own GitHub Codespace. There is no server of the project and no telemetry.
 - macOS has been tried completely. Linux was tried on GitHub's machines, with and without a desktop. On Windows it runs in WSL2, tried on Windows Server 2025.
-- Claude Code is the only agent that has done real work so far. Codex, Gemini CLI, Google Antigravity, and Copilot CLI are connected and can work on one goal together, but were tried only with stand-ins. A demo with pretend agents is free and needs no account.
+- Claude Code and Codex (with an OpenAI API key and the model gpt-6-luna) have done real work. Gemini CLI, Google Antigravity, and Copilot CLI are connected, but were tried only with stand-ins, and so was one goal that mixes agents of several vendors. A demo with pretend agents is free and needs no account.
 - Install on macOS and Linux: `curl -fsSL https://aixlarity.com/install.sh | sh`. On Windows, in PowerShell: `irm https://aixlarity.com/install.ps1 | iex`. The first release for many agents is 0.2.0, from December 2026. Release v0.1.3 is an earlier editor for one agent.
-- It is not proven that many agents are faster than one. In one small trial they took about the same time and twice the money.
+- Whether many agents are faster than one depends on the work. Measured on 2026-12-25 with Codex and gpt-6-luna, three runs each, medians: for 40 unrelated small modules, 16 agents took 2.3 minutes and one agent 6.2, at about 2.5 times the cost. For one small change through all files of a 300-line program, teams took 3.4 to 3.6 minutes and one agent 2.1, at about three times the cost. Large projects and better models have not been measured.
 - The interface is in English and Traditional Chinese. The course is in Traditional Chinese.
 - Source code: https://github.com/voidful/Aixlarity
 
@@ -28,7 +28,7 @@ Facts, as of the date in the sitemap:
 
 - [教學：自己做一個多代理 harness](https://aixlarity.com/learn/): 模型外面的程式叫做 harness。這門課用真實的輸出和原始碼，說明怎麼讓很多 AI 代理一起做同一個專案，以及怎麼管理工具使用。
 - [多代理 harness 是什麼？從一個代理到很多個](https://aixlarity.com/harness/): 包在模型外面的程式叫做 harness。代理變多以後，它還要分工、驗收、整合，並且記得每件事做到哪裡。看一個目標從頭跑到完。
-- [怎麼切工單，讓多個 AI 代理平行開發](https://aixlarity.com/tickets/): 代理之間不會商量，需要知道的事都要寫在工單裡。切工單的五條規則、怎麼授權，以及開始前就算出多開代理有沒有用。
+- [怎麼切工單，讓多個 AI 代理平行開發](https://aixlarity.com/tickets/): 代理之間不會商量，需要知道的事都要寫在工單裡。切工單的七條規則、怎麼授權，以及開始前就算出多開代理有沒有用。
 - [多代理排程：誰先做、同時開幾個、錢怎麼分](https://aixlarity.com/scheduling/): 哪些工單可以開始、為什麼不讓代理自己搶工作、期限與晚到的結果、費用怎麼預留，以及怎麼由結果決定代理數。
 - [AI 代理說做完了？驗收與自動整合怎麼做](https://aixlarity.com/judging/): 檢查由系統自己跑，在代理沒碰過的目錄裡。四種「完成」、退回重做、一次整合一張，以及檢查本身壞掉時怎麼辦。
 - [多個 AI 代理怎麼合作：不聊天，靠檔案和系統](https://aixlarity.com/teamwork/): 代理之間為什麼不傳訊息、怎麼先約定再同時開工、一個代理踩過的坑怎麼告訴別人，以及怎麼避免同時改同一個檔案。

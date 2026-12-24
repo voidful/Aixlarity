@@ -38,7 +38,9 @@
 	"browser": {
 		"title": "只用瀏覽器就能工作",
 		"before": 1,
-		"why_before": "在模擬的環境走完，真正的 Codespace 還沒試過"
+		"why_before": "在模擬的環境走完，真正的 Codespace 還沒試過",
+		"after": 2,
+		"why_after": "在真正的 2 核心 Codespace 用假代理走完：安裝、打開頁面、做完工單、送成分支、停機再接續；GitHub 的預設環境也試過。需要 0.2.1 或更新的版本"
 	},
 	"browser_cost": {
 		"title": "知道網頁版每月的免費時數",
@@ -86,7 +88,7 @@
 		"before": 0,
 		"why_before": "還沒接上",
 		"after": 1,
-		"why_after": "Codex、Gemini、Copilot、Antigravity 都接上了，也能在同一個目標裡混用。只用替身程式試過，還沒用真正的帳號跑過"
+		"why_after": "Codex、Gemini、Copilot、Antigravity 都接上了，也能在同一個目標裡混用。Codex 用真正的模型做過工作；Gemini、Copilot 和混用只用替身程式試過"
 	},
 	"cloud_provider": {
 		"title": "用公司的 Bedrock 或 Vertex",
@@ -309,7 +311,9 @@
 	"promise": {
 		"title": "先定介面，兩邊同時做",
 		"before": 1,
-		"why_before": "只用假代理測過"
+		"why_before": "只用假代理測過",
+		"after": 2,
+		"why_after": "真正的代理（Codex 加 gpt-6-luna）照同一份約定同時寫伺服器和用戶端，合起來能用，測試連的是真的伺服器"
 	},
 	"scope": {
 		"title": "改到範圍以外會被擋下",
@@ -415,8 +419,8 @@
 		"title": "給代理看圖片",
 		"before": 1,
 		"why_before": "把圖放進專案再寫出檔名，還沒試過",
-		"after": 1,
-		"why_after": "寫工單時可以貼上或拖進圖片，檔案會放進代理的副本。還沒有真正的代理看過圖"
+		"after": 2,
+		"why_after": "寫工單時可以貼上或拖進圖片，檔案會放進代理的副本。真正的代理（Codex 加 gpt-6-luna）照一張圖做出網頁，文字、價格和顏色都對"
 	},
 	"preview": {
 		"title": "邊做邊看畫面",
@@ -503,7 +507,9 @@
 	"faster": {
 		"title": "有「比較快」的證據",
 		"before": 0,
-		"why_before": "沒有，要花錢才能量"
+		"why_before": "沒有，要花錢才能量",
+		"after": 2,
+		"why_after": "用 Codex 和最便宜的模型公開比過 24 次：互不相干的工作比較快，互相牽連的比較慢。只有兩個小任務，每組三次"
 	},
 	"honest_site": {
 		"title": "官網寫清楚什麼試過、什麼沒有",

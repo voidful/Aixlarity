@@ -181,7 +181,7 @@
             <a class="toc-item toc-h3" href="#section-25">怎麼移除？</a>
             <a class="toc-item toc-h2" href="#section-26">還沒做到的事</a>
         </nav>
-        <p class="rail-meta">約 9 分鐘讀完<br>更新於 <time datetime="2026-12-24">2026-12-24</time></p>
+        <p class="rail-meta">約 10 分鐘讀完<br>更新於 <time datetime="2026-12-24">2026-12-24</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -248,7 +248,7 @@
                 <tr>
                     <td><strong>不想安裝</strong></td>
                     <td><a href="/web-version/">網頁版</a>，在你自己的 GitHub Codespace 裡執行</td>
-                    <td>還沒有在真正的 Codespace 測過</td>
+                    <td>在真正的 Codespace 裡用假代理走完過，還沒用過真的 API key</td>
                 </tr>
             </tbody>
         </table>
@@ -289,7 +289,7 @@ aixlarity ui --stop</code></pre></div>
                 <tr>
                     <td><strong>Codex</strong></td>
                     <td>執行 <code>codex login</code>。登入資料要存成檔案，不能放在鑰匙圈，畫面會告訴你怎麼改</td>
-                    <td>只用替身程式測過，還沒用真正的帳號跑過</td>
+                    <td>用 OpenAI API 金鑰和 <code>gpt-6-luna</code> 實際跑過，最多 16 個同時工作</td>
                 </tr>
                 <tr>
                     <td><strong>Gemini CLI</strong></td>
@@ -316,7 +316,7 @@ aixlarity ui --stop</code></pre></div>
     </div>
 
     <h3 id="section-5">一個目標用好幾家</h3>
-    <p>開始前選的代理是預設值。想把其中幾張交給別家，就選取工單，再按 <strong>代理</strong>；也可以在 <strong>編輯</strong> 裡一張一張改。各家的人數和用量分開計算，某一家用完額度時，其他家會繼續做。除了 Claude，其他代理不會說一張工單花了多少，畫面上的費用是估計值。</p>
+    <p>開始前選的代理是預設值。想把其中幾張交給別家，就選取工單，再按 <strong>代理</strong>；也可以在 <strong>編輯</strong> 裡一張一張改。各家的人數和用量分開計算，某一家用完額度時，其他家會繼續做。Claude 會說一張工單花了多少；Codex 會說用了多少 token，畫面依 OpenAI 的 API 價格換算。其他代理兩樣都不說，不在價格表裡的 Codex 模型也算不出來，這時畫面上的費用是估計值。</p>
 
     <h2 id="section-6">發任務</h2>
     <ol>
@@ -351,6 +351,7 @@ aixlarity ui --stop</code></pre></div>
         <div class="window-header"><span class="window-title">試跑一個檢查</span></div>
         <div class="window-body"><pre><code class="language-bash">aixlarity goal try 'npm test'</code></pre></div>
     </div>
+    <p>如果測試會自己啟動伺服器，不必寫 <code>services.json</code>。勾選工單裡的 <strong>這些指令會啟動伺服器，可以使用這台電腦的連接埠</strong> 就好；規劃代理發現有需要時會先勾好，並寫在計畫裡讓你看到。你原本就開著的伺服器和資料庫，檢查碰不到。要先試一次，在上面的指令加上 <code>--ports</code>。</p>
 
     <h2 id="section-10">管理</h2>
     <p>需要你的事都在右欄的 <strong>等你處理</strong>，先列會卡住工作的。按空白鍵跳到下一件，按 <kbd>Y</kbd> 同意，按 <kbd>N</kbd> 拒絕並告訴它該怎麼做。按 <kbd>?</kbd> 會列出全部按鍵。</p>
@@ -473,7 +474,7 @@ aixlarity ui --stop</code></pre></div>
     <h3 id="section-19">關掉瀏覽器會怎樣？</h3>
     <p>代理會繼續工作，因為它們由終端機裡的程式管理。在終端機按 <kbd>Ctrl</kbd>+<kbd>C</kbd>，第一次只會提醒你代理還在工作，第二次才結束。連終端機也想關掉的話，用 <code>aixlarity ui --background</code>。</p>
     <h3 id="section-20">一次開幾個代理好？</h3>
-    <p>照右欄的估計，選到「再多也快不了多少」為止。工單互相等待，或都要改同一批檔案時，多開沒有幫助。Claude 最多同時 20 個，我們實際跑過 5 個。</p>
+    <p>照右欄的估計，選到「再多也快不了多少」為止。工單互相等待，或都要改同一批檔案時，多開沒有幫助。Claude 和 Codex 最多同時 20 個，我們實際跑過 5 個 Claude 和 16 個 Codex。</p>
     <h3 id="section-21">資料放在哪裡？</h3>
     <p>目標、紀錄和代理的工作目錄都在 <code>~/.aixlarity/workspaces/</code>。目標的清單會寫出每一個佔多少空間，刪除目標時會一起清掉它的檔案。</p>
     <h3 id="section-22">可以只用終端機嗎？</h3>

@@ -88,7 +88,7 @@ aixlarity ui --stop</code></pre></div>
                 <tr>
                     <td><strong>Codex</strong></td>
                     <td><code>codex login</code>. The login has to be kept in a file, not in the keychain; the page says how</td>
-                    <td>Only with a stand-in, not yet with a real account</td>
+                    <td>Yes, with up to 16 at the same time, an OpenAI API key, and the model <code>gpt-6-luna</code></td>
                 </tr>
                 <tr>
                     <td><strong>Gemini CLI</strong></td>
@@ -115,7 +115,7 @@ aixlarity ui --stop</code></pre></div>
     </div>
 
     <h3>Several makers on one goal</h3>
-    <p>The agent that you choose at the start is the default. To give some tickets to another maker, select them and press <strong>Agent</strong>, or change it in <strong>Edit</strong>. Each maker has its own number of agents and its own limits: when one runs out, the others go on. Only Claude reports what a ticket costs. For the others, the page shows estimates.</p>
+    <p>The agent that you choose at the start is the default. To give some tickets to another maker, select them and press <strong>Agent</strong>, or change it in <strong>Edit</strong>. Each maker has its own number of agents and its own limits: when one runs out, the others go on. Claude reports what a ticket costs. Codex reports its tokens, and the page turns them into money with the prices of OpenAI’s API. The others report neither, and some models of Codex have no known price: there the page shows estimates.</p>
 
     <h2>Send work</h2>
     <ol>
@@ -149,6 +149,7 @@ aixlarity ui --stop</code></pre></div>
         <div class="window-header"><span class="window-title">Try a check</span></div>
         <div class="window-body"><pre><code class="language-bash">aixlarity goal try 'npm test'</code></pre></div>
     </div>
+    <p>Tests that start a server themselves need no <code>services.json</code>. Tick <strong>They start a server and may open ports on this computer</strong> in the ticket. The planning agent ticks it when it sees the need, and the plan says so. Checks cannot reach servers and databases that you already have running. To try such a command first, add <code>--ports</code>.</p>
 
     <h2>Manage and adjust</h2>
     <p>Press Space to go to what waits for you next, <kbd>Y</kbd> to allow it, <kbd>N</kbd> to say no and what to do instead, and <kbd>?</kbd> for all keys.</p>

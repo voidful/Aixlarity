@@ -321,7 +321,7 @@ Your files are as you left them. Fix the cause and finish again.</code></pre></d
     <h2 id="section-7">檢查本身也會壞</h2>
     <p>我們第一次用真實代理試跑時，四張工單全部失敗，白付了 8 次。原因是檢查指令在那台電腦上永遠不會通過，和程式寫得對不對無關。檢查出錯時，每多試一次都是白花錢，所以系統做三件事：</p>
     <ol>
-        <li><strong>開始前先看程式在不在。</strong> 檢查寫 <code>npm test</code>，就先問這台電腦有沒有 <code>npm</code>。沒有就不啟動代理，直接告訴你。工單自己可能做出來的東西（例如 <code>./run-tests</code>）不算。</li>
+        <li><strong>開始前先看程式在不在。</strong> 檢查寫 <code>npm test</code>，就先問這台電腦有沒有 <code>npm</code>。沒有就退回給規劃代理，請它換一個；你自己寫的工單則不啟動代理，直接告訴你。工單自己可能做出來的東西（例如 <code>./run-tests</code>）不算。</li>
         <li><strong>失敗時，拿沒有修改的版本再跑一次。</strong> 兩次說的話一模一樣，代表檢查看不到這份修改。代理會知道這件事，並先找原因；第二次還是一樣，就停下來問你。只有「失敗」而沒有任何文字的檢查不列入，因為比不出差別。</li>
         <li><strong>修好之後只重新檢查。</strong> 你把缺的伺服器打開，按 <strong>重新檢查</strong>，系統就用同一份修改再驗收一次。不需要叫醒代理，所以不花錢。</li>
     </ol>

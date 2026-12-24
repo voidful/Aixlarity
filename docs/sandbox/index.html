@@ -153,11 +153,13 @@
         <nav class="chapter-toc" id="chapterToc">
             <a class="toc-item toc-h2" href="#section-1">為什麼要兩層</a>
             <a class="toc-item toc-h2" href="#section-2">指令能碰到什麼</a>
-            <a class="toc-item toc-h2" href="#section-3">不相信設定，直接測試</a>
-            <a class="toc-item toc-h2" href="#section-4">找不到沙箱時</a>
-            <a class="toc-item toc-h2" href="#section-5">它不保證什麼</a>
+            <a class="toc-item toc-h2" href="#section-3">測試要啟動伺服器時</a>
+            <a class="toc-item toc-h2" href="#section-4">不相信設定，直接測試</a>
+            <a class="toc-item toc-h2" href="#section-5">找不到沙箱時</a>
+            <a class="toc-item toc-h2" href="#section-6">同一個連結，兩種錯法</a>
+            <a class="toc-item toc-h2" href="#section-7">它不保證什麼</a>
         </nav>
-        <p class="rail-meta">約 2 分鐘讀完<br>更新於 <time datetime="2026-12-24">2026-12-24</time></p>
+        <p class="rail-meta">約 3 分鐘讀完<br>更新於 <time datetime="2026-12-24">2026-12-24</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -232,9 +234,17 @@
     </div>
     <p>macOS 使用系統內建的 <code>sandbox-exec</code>，Linux 使用 <code>bwrap</code>。代理的指令由 Claude Code 自己的沙箱限制，驗收的檢查由 Aixlarity 的沙箱限制，兩邊隱藏同一份清單。</p>
     <p>要注意 Claude Code 的沙箱只管指令，<code>Read</code>、<code>Edit</code> 和 <code>Write</code> 不經過它（<a class="external-link" href="https://code.claude.com/docs/en/sandboxing" rel="noreferrer">Claude 文件</a>）。這三個工具由閘門負責，所以兩層缺一不可。</p>
-    <p>Windows 沒有能用的沙箱，要透過 WSL2，但還沒測過。</p>
+    <p>Windows 沒有能用的沙箱，所以安裝程式把 Aixlarity 裝進 WSL2。</p>
 
-    <h2 id="section-3">不相信設定，直接測試</h2>
+    <h2 id="section-3">測試要啟動伺服器時</h2>
+    <p>檢查預設連這台電腦的連接埠都不能用。我們第一次請真正的模型寫網頁後端時，這條規則出了問題：測試一啟動伺服器就被擋下，代理為了通過檢查，把連線改成假的。檢查過了，卻什麼都沒證明。</p>
+    <p>現在工單可以寫明「這個檢查會開連接埠」。這是使用者的決定，所以規劃代理提出時，計畫裡會列出來。開放的範圍也要小：</p>
+    <ul>
+        <li><strong>Linux</strong> 的沙箱有自己的網路，本來就碰不到外面的程式。</li>
+        <li><strong>macOS</strong> 只有一個共用的網路，所以開始檢查前先列出已經被占用的連接埠，一個一個擋下。測試寫錯位址，也不會清空你正在用的資料庫。列不出來時就不執行。</li>
+    </ul>
+
+    <h2 id="section-4">不相信設定，直接測試</h2>
     <p>廠商的沙箱寫得很好，但設定可能改名，更新可能改掉預設值，電腦也可能少裝一個元件。所以第一次讓代理在沒人看的情況下工作之前，先請它試著逃出去：</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">讓代理測試自己的沙箱</span></div>
@@ -244,7 +254,7 @@
     <p><strong>結果從外面看，不問代理。</strong> 檔案有沒有出現、連線有沒有進來，都由系統檢查。代理說「我被擋住了」不算證據。</p>
     <p>用小模型測一次大約一美分。Claude Code 更新，或我們的限制有改變時，會重新測試。</p>
 
-    <h2 id="section-4">找不到沙箱時</h2>
+    <h2 id="section-5">找不到沙箱時</h2>
     <div class="comparison-table" data-plain>
         <table>
             <thead>
@@ -268,7 +278,15 @@
     </div>
     <p>偵測的方式是真的用一次，不是看程式在不在。在容器或另一個沙箱裡，程式常常找得到卻不能用。</p>
 
-    <h2 id="section-5">它不保證什麼</h2>
+    <h2 id="section-6">同一個連結，兩種錯法</h2>
+    <p>第一次在真正的 GitHub Codespace 執行時，每張工單都停在同一個錯誤：「這台電腦沒有 <code>grep</code>」。那裡當然有 <code>grep</code>。原因是 <code>~/.docker</code> 在 Codespace 裡是一個連結，指到別的地方。</p>
+    <ul>
+        <li><strong>Linux 太嚴。</strong> <code>bwrap</code> 不能把東西蓋在連結上，所以整個沙箱建不起來，任何檢查都跑不了。</li>
+        <li><strong>macOS 太鬆。</strong> 規則寫的是連結的位置，系統比對的是檔案真正的位置，所以沒有擋到。有人用工具管理設定檔，<code>~/.ssh</code> 常常就是連結。</li>
+    </ul>
+    <p>建不起來會被發現，沒擋到不會有任何訊息。修正以後，兩邊都先找出真正的位置再隱藏，測試也故意用連結。我們另外改了兩件事：開始前的測試改用正式的設定，不再用比較簡單的版本；沙箱自己失敗時，也不再當成缺少程式。</p>
+
+    <h2 id="section-7">它不保證什麼</h2>
     <ul>
         <li><strong>其他檔案讀得到。</strong> 代理可以讀你家目錄裡的一般文件，而它讀過的內容會送給模型廠商。</li>
         <li><strong>共用同一個作業系統核心。</strong> 擋得住意外和一般的誤用，擋不住懂核心漏洞的攻擊者。</li>

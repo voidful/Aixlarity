@@ -156,10 +156,11 @@
             <a class="toc-item toc-h2" href="#section-3">期限，以及晚到的結果</a>
             <a class="toc-item toc-h2" href="#section-4">錢怎麼分</a>
             <a class="toc-item toc-h2" href="#section-5">代理和測試要分開算名額</a>
-            <a class="toc-item toc-h2" href="#section-6">開幾個，由結果決定</a>
-            <a class="toc-item toc-h2" href="#section-7">多開有沒有用</a>
+            <a class="toc-item toc-h2" href="#section-6">準備工作要排隊</a>
+            <a class="toc-item toc-h2" href="#section-7">開幾個，由結果決定</a>
+            <a class="toc-item toc-h2" href="#section-8">多開有沒有用</a>
         </nav>
-        <p class="rail-meta">約 3 分鐘讀完<br>更新於 <time datetime="2026-12-24">2026-12-24</time></p>
+        <p class="rail-meta">約 4 分鐘讀完<br>更新於 <time datetime="2026-12-24">2026-12-24</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -224,7 +225,22 @@
     <p>等模型回答的代理很輕，跑測試的很重。一項測量中，代理平時大約用 185 MB 記憶體，跑測試或安裝套件時會衝到 2 到 4 GB（<a class="external-link" href="https://arxiv.org/abs/2602.09345" rel="noreferrer">2602.09345</a>）。</p>
     <p>如果只有一種名額，要嘛代理開太少，要嘛測試一起跑把電腦塞滿。所以 <code>workers</code> 和 <code>checkers</code> 是兩個數字，預設是 4 和 2。</p>
 
-    <h2 id="section-6">開幾個，由結果決定</h2>
+    <h2 id="section-6">準備工作要排隊</h2>
+    <p>每張工單開工前，要先替它建一份專案副本。這一步只用到磁碟，一起做不會比較快，只會讓大家一起等。我們在 2 核心的 GitHub Codespace 量過 7 份 216 MB 的副本：</p>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>同時建幾份</th><th>第一份好了</th><th>全部好了</th><th>平均等多久</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>7 份</td><td>39 秒</td><td>46 秒</td><td>44 秒</td></tr>
+                <tr><td>2 份</td><td>4 秒</td><td>47 秒</td><td>23 秒</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>總時間幾乎一樣，但排隊時，先拿到副本的代理早就開始工作了。所以現在同時建立的份數，等於電腦的核心數。</p>
+
+    <h2 id="section-7">開幾個，由結果決定</h2>
     <p>你設的數字是上限。真正同時工作的人數由系統一邊做一邊調整，做法和 TCP 控制網路流量一樣：先開 4 個，結果好就增加，出問題就減半。</p>
     <div class="comparison-table" data-plain>
         <table>
@@ -257,7 +273,7 @@
     </div>
     <p>畫面會寫出現在幾個，以及為什麼不是你要的數字。想固定人數，就勾選 Always this many，或用 <code>aixlarity goal agents 8 --exactly</code>。</p>
 
-    <h2 id="section-7">多開有沒有用</h2>
+    <h2 id="section-8">多開有沒有用</h2>
     <p>畫面右欄會比較不同數量要花多久。它的算法是把剩下的工單，用真正的派工規則從頭演練一次：誰等誰、誰和誰搶檔案、檢查同時能跑幾個、整合一次一張。只有每張工單要多久是猜的，依據是已經整合的工單。</p>
     <div class="comparison-table" data-plain>
         <table>

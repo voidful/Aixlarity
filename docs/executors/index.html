@@ -156,8 +156,9 @@
             <a class="toc-item toc-h2" href="#section-3">Claude Code 怎麼接</a>
             <a class="toc-item toc-h2" href="#section-4">先寫假的執行者</a>
             <a class="toc-item toc-h2" href="#section-5">接下一家之前要查的事</a>
+            <a class="toc-item toc-h2" href="#section-6">替身測不出來的事</a>
         </nav>
-        <p class="rail-meta">約 3 分鐘讀完<br>更新於 <time datetime="2026-12-24">2026-12-24</time></p>
+        <p class="rail-meta">約 4 分鐘讀完<br>更新於 <time datetime="2026-12-24">2026-12-24</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -323,7 +324,50 @@ claim All prices are in the list.
         <li>條款允不允許由別的程式啟動，用訂閱帳號還是 API key？</li>
         <li>額度用完時，看得出來什麼時候恢復嗎？</li>
     </ul>
-    <p>Codex、Gemini CLI、Antigravity 和 Copilot CLI 都用同一個介面接上了，一個目標可以混用好幾家。Codex 走自己的 app-server，另外三家共用 ACP（Agent Client Protocol）。這些只用替身程式測過，還沒用真正的帳號跑過。各家條款的整理在<a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/docs/project-definition.md" rel="noreferrer">專案定義</a>。</p>
+    <p>Codex、Gemini CLI、Antigravity 和 Copilot CLI 都用同一個介面接上了，一個目標可以混用好幾家。Codex 走自己的 app-server，另外三家共用 ACP（Agent Client Protocol）。Codex 用真正的 OpenAI 模型做過工作，其他三家只用替身程式測過，還沒用真正的帳號跑過。各家條款的整理在<a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/docs/project-definition.md" rel="noreferrer">專案定義</a>。</p>
+
+    <h2 id="section-6">替身測不出來的事</h2>
+    <p>Codex 先用替身程式接好，測試全部通過。第一次換成真正的 Codex 和 OpenAI 的模型，就找到這些問題：</p>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>發生什麼</th><th>原因</th><th>現在</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>在 macOS 的沙箱裡連不到 OpenAI</td>
+                    <td>沙箱擋住了驗證憑證的系統服務</td>
+                    <td>改給它 macOS 內建的憑證清單</td>
+                </tr>
+                <tr>
+                    <td>費用上限擋不住它</td>
+                    <td>Codex 只回報 token 數，不回報金額</td>
+                    <td>依公開價格換算，到上限就停</td>
+                </tr>
+                <tr>
+                    <td>規劃永遠失敗</td>
+                    <td>OpenAI 對答案的格式要求比較嚴，直接拒絕</td>
+                    <td>送出前改寫成它接受的格式</td>
+                </tr>
+                <tr>
+                    <td>代理數超過你設定的上限</td>
+                    <td>Codex 會自己再開子代理，而關閉的設定在新版改了名字</td>
+                    <td>兩個名字都設</td>
+                </tr>
+                <tr>
+                    <td>斷線時一直重試，什麼都不說</td>
+                    <td>重試發生在 Codex 裡面</td>
+                    <td>約 90 秒後停下並說明原因，稍後接續</td>
+                </tr>
+                <tr>
+                    <td>檢查需要的 <code>rg</code> 不存在</td>
+                    <td>Codex 自己附了一份 <code>rg</code>，所以規劃代理試跑時會過，驗收時卻沒有</td>
+                    <td>收到計畫就先查程式，缺了就退回去改</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>替身只會照你以為的方式回答。所以替身通過只能算「還沒試過」，要用真的跑過一次才算完成。這些問題花不到兩美元就全部找到了。</p>
     <div class="callout callout-info">
         <div class="callout-title">對應的程式碼</div>
         <p>介面在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/executor.rs" rel="noreferrer"><code>goals/executor.rs</code></a>，Claude 在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/claude.rs" rel="noreferrer"><code>goals/claude.rs</code></a>，其他各家在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/vendors.rs" rel="noreferrer"><code>goals/vendors.rs</code></a>，假執行者在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/fake.rs" rel="noreferrer"><code>goals/fake.rs</code></a>。</p>

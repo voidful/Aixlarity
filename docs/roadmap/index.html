@@ -160,7 +160,7 @@
             <a class="toc-item toc-h3" href="#section-7">批次模式，約 100 個代理</a>
             <a class="toc-item toc-h2" href="#section-8">第 1 階段的驗收結果</a>
             <a class="toc-item toc-h2" href="#section-9">還沒驗證的部分</a>
-            <a class="toc-item toc-h2" href="#section-10">正式發布前要先決定的事</a>
+            <a class="toc-item toc-h2" href="#section-10">還沒決定的事</a>
             <a class="toc-item toc-h2" href="#section-11">故意不做的事</a>
             <a class="toc-item toc-h3" href="#section-12">上千個代理同時執行</a>
             <a class="toc-item toc-h3" href="#section-13">代管服務</a>
@@ -202,14 +202,14 @@
             <div class="roadmap-marker">02</div>
             <div class="roadmap-content">
                 <h3 id="section-5">協作與實測，約 20 個代理</h3>
-                <p><strong>功能已實作，還沒通過驗收。</strong>平行探索與分層規劃、先定好約定讓後面的工單提早開工、發現紀錄、變更通知、自動調整同時執行的數量，都用假代理測過。驗收是一場公開的比較，還沒有跑：用 1、2、4、8、16 個代理做同一組任務，和費用相同的單一代理比，每組至少重複三次，失敗的部分也一起公布。</p>
+                <p><strong>功能已實作，驗收做了一部分。</strong>平行探索與分層規劃、先定好約定讓後面的工單提早開工、發現紀錄、變更通知、自動調整同時執行的數量，都用假代理測過。其中分區規劃和先定約定也由真正的模型用過，但沒有單獨量過各自有多少幫助。驗收是一場公開的比較：4、8、16 個代理和一個代理做同樣的兩個任務，各跑三次。互不相干的工作，16 個代理快 2.7 倍；互相牽連的工作，團隊比較慢。<a href="/scale/#measured">結果</a>已經公布。還沒做的是 1 和 2 個代理的團隊、更大的任務，以及更好的模型。</p>
             </div>
         </article>
         <article class="roadmap-item">
             <div class="roadmap-marker">03</div>
             <div class="roadmap-content">
                 <h3 id="section-6">三家一起</h3>
-                <p><strong>做了一部分。</strong>Codex、Gemini CLI、Antigravity 和 Copilot CLI 都接上了，每張工單可以指定由誰來做，各家的人數和用量分開計算。這些只用替身程式測過，還沒用真正的帳號跑過。還沒做的是：依成績分配強弱模型、一家的額度用完時由另一家接手，以及把高風險的修改交給另一家的模型審查。</p>
+                <p><strong>做了一部分。</strong>Codex、Gemini CLI、Antigravity 和 Copilot CLI 都接上了，每張工單可以指定由誰來做，各家的人數和用量分開計算。Codex 用真正的 OpenAI 模型做過工作，其他三家和混用只用替身程式測過。還沒做的是：依成績分配強弱模型、一家的額度用完時由另一家接手，以及把高風險的修改交給另一家的模型審查。</p>
             </div>
         </article>
         <article class="roadmap-item">
@@ -251,16 +251,15 @@
     <h2 id="section-9">還沒驗證的部分</h2>
     <p>下面這些都還沒有實際試過。文件和畫面不會把它們寫成已經可用。</p>
     <ul>
-        <li>同時超過 5 個真實代理，以及連續執行好幾個小時。</li>
-        <li>真正的 GitHub Codespace。</li>
-        <li>當成代理的 Codex、Gemini CLI、Antigravity 和 Copilot CLI。只用替身程式測過，沒有用真正的帳號跑過。</li>
+        <li>同時超過 16 個真實代理，以及連續執行好幾個小時。Claude 最多同時跑過 5 個。</li>
+        <li>當成代理的 Gemini CLI、Antigravity 和 Copilot CLI，以及幾家混用。只用替身程式測過，沒有用真正的帳號跑過。</li>
         <li>真正的手機和 Tailscale。</li>
-        <li>真實的 API key。</li>
+        <li>在畫面上輸入真實的 API key。</li>
         <li>聊天裡的 Codex 與 Gemini CLI。只驗證了啟動參數，沒有實際執行。</li>
-        <li><strong>它是不是比單一代理快。</strong>比較用的工具和任務都做好了，但完整比較估計要 25 到 45 美元，目前沒有排定。有結果之前，我們不這樣宣稱。</li>
+        <li><strong>大型專案和更好的模型會不會比較快。</strong>目前只用最便宜的模型量過兩個小任務。用 Claude 跑同樣的比較估計要 25 到 45 美元，目前沒有排定。</li>
     </ul>
 
-    <h2 id="section-10">正式發布前要先決定的事</h2>
+    <h2 id="section-10">還沒決定的事</h2>
     <div class="comparison-table" data-plain>
         <table>
             <thead>
@@ -269,7 +268,7 @@
             <tbody>
                 <tr>
                     <td>Anthropic 的商業條款禁止用它的服務打造「競爭產品」，但沒有定義範圍</td>
-                    <td>正式發布前書面詢問。沒有回覆前，不發布內含 Claude 執行者的正式版</td>
+                    <td>儘快書面詢問。0.2.0 和 0.2.1 已經先發布，還沒有問過 Anthropic</td>
                 </tr>
                 <tr>
                     <td>以 VS Code 為基礎的編輯器版要怎麼處理</td>
