@@ -31,6 +31,11 @@ steering their work, in the browser, as an app, or in your own GitHub codespace.
   - In larger projects a few agents look around before the plan is made, and a large wish is
     divided into areas first.
   - Up to 20 Claude agents at a time.
+- **Less money for nothing**: no agent starts on a ticket whose check needs a program that is
+  not installed. A check that fails is also run without the change; if it says the same twice,
+  it probably cannot work here, and the ticket comes to you instead of using up its tries.
+  Once you have fixed the cause, **Check again** (`aixlarity goal recheck`) judges the same
+  files without an agent.
 - **`aixlarity goal measure`**: compares one agent with teams of several sizes, for the same
   money, and judges them by tests that no agent has seen. `experiments/` has the tasks. The
   full comparison with real agents has not been run yet.

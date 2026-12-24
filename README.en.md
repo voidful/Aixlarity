@@ -76,7 +76,7 @@ A page opens in your browser that only this computer can reach. To look around f
 | An Anthropic API key instead | Implemented, not yet tried with a real key |
 | Getting a project from GitHub and sending the result back as a new branch | Implemented, not yet tried with the real GitHub |
 | Codex and Antigravity as agents | Planned |
-| How much faster than one agent | Not measured yet; phase 2 compares it with a single agent at equal cost |
+| How much faster than one agent | Not measured yet. The tool for a comparison at equal cost is there, but running it costs money and is not planned right now |
 
 The reasons behind the design are in the [project definition](docs/project-definition.md), the [report on scale](docs/research/large-scale-agents.md), and the [report on the screen](docs/research/multi-agent-interfaces.md) (all in Traditional Chinese).
 

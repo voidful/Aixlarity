@@ -133,12 +133,36 @@ Your files are as you left them. Fix the cause and finish again.</code></pre></d
                     <td>再試一次也不會有變化</td>
                 </tr>
                 <tr>
+                    <td>檢查連續兩次說的話，都和沒有這份修改時一樣</td>
+                    <td><strong>你</strong></td>
+                    <td>檢查可能根本跑不起來，代理又不能改檢查</td>
+                </tr>
+                <tr>
+                    <td>檢查需要的程式沒有安裝</td>
+                    <td><strong>你</strong>，而且不啟動代理</td>
+                    <td>做完也沒辦法驗收</td>
+                </tr>
+                <tr>
                     <td>次數或預算用完</td>
                     <td><strong>你</strong></td>
                     <td>決定要重試、改工單，還是放棄</td>
                 </tr>
             </tbody>
         </table>
+    </div>
+
+    <h2>檢查本身也會壞</h2>
+    <p>我們第一次用真實代理試跑時，四張工單全部失敗，白付了 8 次。原因是檢查指令在那台電腦上永遠不會通過，和程式寫得對不對無關。檢查出錯時，每多試一次都是白花錢，所以系統做三件事：</p>
+    <ol>
+        <li><strong>開始前先看程式在不在。</strong> 檢查寫 <code>npm test</code>，就先問這台電腦有沒有 <code>npm</code>。沒有就不啟動代理，直接告訴你。工單自己可能做出來的東西（例如 <code>./run-tests</code>）不算。</li>
+        <li><strong>失敗時，拿沒有修改的版本再跑一次。</strong> 兩次說的話一模一樣，代表檢查看不到這份修改。代理會知道這件事，並先找原因；第二次還是一樣，就停下來問你。只有「失敗」而沒有任何文字的檢查不列入，因為比不出差別。</li>
+        <li><strong>修好之後只重新檢查。</strong> 你把缺的伺服器打開，按 <strong>Check again</strong>，系統就用同一份修改再驗收一次。不需要叫醒代理，所以不花錢。</li>
+    </ol>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">缺少程式時，aixlarity goal status 的輸出</span></div>
+        <div class="window-body"><pre><code class="language-bash">2/3 integrated, 1 waiting for you, $0.00
+Needs you: cannot be judged, because its checks need a program that is not here
+  style  The check "style" needs `no-such-linter`, which is not here.</code></pre></div>
     </div>
 
     <h2>檢查擋不住的事</h2>
@@ -152,7 +176,7 @@ Your files are as you left them. Fix the cause and finish again.</code></pre></d
     <p>接受時，結果會和你這段期間的修改合併，寫進專案但不 commit。反悔時執行 <code>aixlarity goal undo</code>，只拿掉這個目標改的部分。你也可以用 <code>aixlarity goal push</code> 把結果送成 GitHub 上的新分支，專案完全不動。</p>
     <div class="callout callout-info">
         <div class="callout-title">對應的程式碼</div>
-        <p><a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/scope.rs"><code>goals/scope.rs</code></a> 判斷範圍，<a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/checks.rs"><code>goals/checks.rs</code></a> 執行檢查，合併在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/repo.rs"><code>goals/repo.rs</code></a> 的 <code>merge</code>，代理收到的每一句話都在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/prompts.rs"><code>goals/prompts.rs</code></a>。</p>
+        <p><a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/scope.rs"><code>goals/scope.rs</code></a> 判斷範圍，<a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/checks.rs"><code>goals/checks.rs</code></a> 執行檢查，<a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/checks/needs.rs"><code>goals/checks/needs.rs</code></a> 看檢查需要哪個程式，合併在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/repo.rs"><code>goals/repo.rs</code></a> 的 <code>merge</code>，代理收到的每一句話都在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/prompts.rs"><code>goals/prompts.rs</code></a>。</p>
     </div>
 </div>
 

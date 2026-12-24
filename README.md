@@ -76,7 +76,7 @@ aixlarity ui
 | 改用 Anthropic API key | Implemented，還沒有用真實的金鑰測過 |
 | 從 GitHub 取得專案，把結果送回成新分支 | Implemented，還沒有對真正的 GitHub 測過 |
 | 用 Codex、Antigravity 當代理 | Planned |
-| 比一個代理快多少 | 還沒有量過，預計在第 2 階段和費用相同的單一代理比較 |
+| 比一個代理快多少 | 還沒有量過。比較用的工具已經做好，但完整比較要花錢，目前沒有排定 |
 
 設計的理由寫在[專案定義](docs/project-definition.md)、[規模的調查](docs/research/large-scale-agents.md)和[介面的調查](docs/research/multi-agent-interfaces.md)。
 
