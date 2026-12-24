@@ -322,16 +322,15 @@ fn send(signal: &str, process: &str) -> bool {
     kill.status().unwrap().success()
 }
 
-/// The process of an endless check, once it is another one than `before`.
-fn check_of(room: &Room, goal: &str, before: &str) -> String {
-    let said = || {
-        let checks = list(&room.folder(goal).unwrap_or_default().join("checks"));
-        let said = |path: PathBuf| fs::read_to_string(path.join("process")).ok();
-        checks.into_iter().find_map(said).unwrap_or_default()
-    };
-    let is_new = |said: String| said.ends_with('\n') && said.trim() != before;
-    wait_until("the check runs", 60, || is_new(said()));
-    said().trim().to_string()
+/// The endless checks that run now, as the computer numbers them. A number that the
+/// check itself wrote down would say nothing: on Linux its cage counts from 1.
+fn endless_checks(seconds: &str) -> Vec<String> {
+    let mut ps = Command::new("ps");
+    let all = ps.args(["-axww", "-o", "pid=,command="]).output().unwrap();
+    let is_ours = |line: &&str| line.split_whitespace().skip(1).eq(["sleep", seconds]);
+    let all = String::from_utf8_lossy(&all.stdout).into_owned();
+    let number = |line: &str| line.split_whitespace().next().unwrap().to_string();
+    all.lines().filter(is_ours).map(number).collect()
 }
 
 #[test]
@@ -354,37 +353,41 @@ fn whatever_ends_the_program_nothing_goes_on_behind_the_users_back() {
     assert_eq!(room.status("paused")["state"], "paused");
 
     // Told to end, it takes everything with it.
+    let seconds = (1_000_000 + std::process::id()).to_string();
+    let running = || endless_checks(&seconds);
     let endless = json!([{
         "id": "only", "title": "Only", "instructions": "write a.txt a",
         "mandate": {"write": ["a.txt"]},
-        "checks": [{
-            "name": "endless",
-            "run": "echo $$ > $AIXLARITY_SCRATCH/process && exec sleep 600",
-        }],
+        "checks": [{"name": "endless", "run": format!("exec sleep {seconds}")}],
     }]);
     let file = room.plan("ended", endless.clone());
     let program = room.goal(&["run", &file, "--yes"]).spawn().unwrap();
-    let check = check_of(&room, "ended", "");
+    wait_until("the check runs", 60, || running().len() == 1);
     send("-TERM", &program.id().to_string());
     assert_eq!(program.wait_with_output().unwrap().status.code(), Some(1));
-    assert!(!send("-0", &check), "the check is still running");
+    wait_until("the check is gone", 10, || running().is_empty());
     assert_eq!(room.status("ended")["state"], "interrupted");
 
-    // Killed, it cannot. Then the next start clears up first.
+    // Killed, it cannot. The cage on Linux ends with it all the same. On macOS the
+    // check goes on, and the next start clears up first.
     let file = room.plan("killed", endless);
     let mut program = room.goal(&["run", &file, "--yes"]).spawn().unwrap();
-    let orphan = check_of(&room, "killed", "");
+    wait_until("the check runs", 60, || running().len() == 1);
+    let orphans = running();
     program.kill().unwrap();
     program.wait().unwrap();
-    assert!(send("-0", &orphan));
+    if cfg!(target_os = "macos") {
+        assert_eq!(running(), orphans);
+    }
     let program = room.goal(&["resume", "killed", "--yes"]).spawn().unwrap();
-    let second = check_of(&room, "killed", &orphan);
-    assert!(!send("-0", &orphan), "two checks at the same time");
+    let is_new = |check: &String| !orphans.contains(check);
+    wait_until("the check runs again", 60, || running().iter().any(is_new));
+    assert_eq!(running().len(), 1, "two checks at the same time");
 
     // From another terminal.
     assert!(room.goal(&["stop", "killed"]).status().unwrap().success());
     assert_eq!(program.wait_with_output().unwrap().status.code(), Some(3));
-    assert!(!send("-0", &second));
+    wait_until("the second check is gone", 10, || running().is_empty());
     assert_eq!(room.status("killed")["state"], "stopped");
 }
 

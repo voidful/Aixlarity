@@ -424,8 +424,9 @@ final class Trial {
 	private let screen: Screen
 	private let deadline = Date() + 120
 	private var steps = [
-		"[...document.querySelectorAll('button')].find(b => b.textContent === 'Try the demo')?.click() === undefined && !!document.querySelector('main h1')",
-		"document.querySelectorAll('.clip').length > 10",
+		"(demo => !!demo && (demo.click(), true))([...document.querySelectorAll('button')].find(b => b.textContent === 'Try the demo'))",
+		// The areas of the demo. Its tickets are bars or, on a small screen, thin lines.
+		"document.querySelectorAll('.sheet .band').length === 6",
 	]
 
 	init(_ app: Aixlarity) {
@@ -443,7 +444,7 @@ final class Trial {
 	}
 
 	private func look() {
-		guard Date() < deadline else { Trial.end("The page did not get to: \(steps.first ?? "")") }
+		guard Date() < deadline else { return explain() }
 		screen.page.evaluateJavaScript(steps.first ?? "false") { done, _ in
 			if done as? Bool == true {
 				self.steps.removeFirst()
@@ -453,6 +454,18 @@ final class Trial {
 			} else {
 				DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: self.look)
 			}
+		}
+	}
+
+	/// Whoever reads this has no screen to look at, only what is printed here.
+	private func explain() {
+		let state = "JSON.stringify({ hidden: document.hidden, wide: innerWidth, place: location.hash.replace(/enter=[^&]*/, ''), text: document.body.innerText.slice(0, 2000) })"
+		let isShown = screen.window.occlusionState.contains(.visible)
+		screen.page.evaluateJavaScript(state) { state, error in
+			Trial.end("""
+				The page did not get to: \(self.steps.first ?? "")
+				Window can be seen: \(isShown). Page: \(state ?? error?.localizedDescription ?? "no answer")
+				""")
 		}
 	}
 

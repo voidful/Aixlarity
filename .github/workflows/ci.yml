@@ -44,7 +44,7 @@ jobs:
         run: cargo build --release
 
       - name: Run tests
-        run: cargo test
+        run: cargo test --no-fail-fast
 
       - name: Package for Debian and Ubuntu, install it, and open the page
         run: |
@@ -79,7 +79,7 @@ jobs:
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
 
       - name: Run tests
-        run: cargo test
+        run: cargo test --no-fail-fast
 
       - name: Build the app and its disk image
         run: |
