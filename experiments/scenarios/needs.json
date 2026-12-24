@@ -49,13 +49,15 @@
 		"title": "不必自己編譯就能安裝",
 		"before": 0,
 		"why_before": "沒有新版的下載檔，要先有 Rust",
-		"after": 1,
-		"why_after": "一行指令會裝好全部東西，在 macOS 試過。新版還沒發布，所以目前會改成在你的電腦上自動建置，要等幾分鐘"
+		"after": 2,
+		"why_after": "0.2.0 已發布。發布後用網站上那一行，在 Ubuntu、macOS 和 Windows（WSL2）上各裝過一次，不必編譯；Ubuntu 和 Debian 也有 .deb"
 	},
 	"app": {
 		"title": "不碰終端機就能用",
 		"before": 1,
-		"why_before": "app 能用，但第一次要自己建出來"
+		"why_before": "app 能用，但第一次要自己建出來",
+		"after": 2,
+		"why_after": "app 可以直接下載，安裝和登入 Claude Code 都有按鈕。沒有付費簽章，所以 macOS 第一次要到系統設定允許"
 	},
 	"claude": {
 		"title": "用自己的 Claude Code 帳號",
@@ -566,7 +568,7 @@
 		"before": 0,
 		"why_before": "18 頁只有首頁有網址",
 		"after": 1,
-		"why_after": "25 頁都有自己的網址、標題和說明，也有網站地圖。要等上線後才會被收錄"
+		"why_after": "25 頁都有自己的網址、標題和說明，也有網站地圖。已經上線並通知搜尋引擎，還沒確認被收錄"
 	},
 	"chapter_url": {
 		"title": "每一章有自己的網址",
