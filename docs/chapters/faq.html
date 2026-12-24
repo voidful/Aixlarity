@@ -17,25 +17,29 @@
 
     <h2>費用</h2>
     <h3>要付費嗎？</h3>
-    <p>Aixlarity 免費，以 Apache-2.0 授權開源。代理用的是你自己的 Claude 方案或 API 金鑰，費用付給 Anthropic，不經過我們。</p>
+    <p>Aixlarity 免費，以 Apache-2.0 授權開源。代理用的是你自己的方案或 API 金鑰，費用直接付給 Anthropic、OpenAI、Google 或 GitHub，不經過我們。</p>
     <h3>一個目標大概要花多少錢？</h3>
-    <p>看工作大小和模型。我們試跑 8 張小工單共花 0.42 美元。開始前要先填費用上限，快超過時不會再開始新的工單。</p>
+    <p>看工作大小和模型。我們試跑 8 張小工單共花 0.42 美元。做過幾張以後，畫面會依你在這個專案的紀錄估計。開始前要先填費用上限，快超過時不會再開始新的工單。</p>
     <h3>不花錢可以試用嗎？</h3>
     <p>可以。內建的示範用 10 個照腳本走的假代理做 30 張工單，不用 AI，也不用登入。</p>
 
     <h2>代理和系統</h2>
     <h3>可以用哪些代理和模型？</h3>
-    <p>目前是 Claude Code，和它提供的 Claude 模型。你可以替規劃和每張工單選不同的模型。Codex 和 Google Antigravity 還在<a href="/roadmap/">開發計畫</a>裡。</p>
+    <p>Claude Code、Codex、Gemini CLI、Antigravity 和 Copilot CLI。一個目標可以混用好幾家，每張工單都能指定代理和模型。實際跑過的只有 Claude Code，其他四家用替身程式測過，還沒用真正的帳號跑過。</p>
     <h3>可以用自己的 Claude 訂閱嗎？</h3>
     <p>可以用你已經登入的 Claude Code，Aixlarity 只負責啟動它，不經手帳號。訂閱的額度以一般個人使用為前提，要同時開很多代理時，請改用 API 金鑰。以 <a href="https://code.claude.com/docs/en/legal-and-compliance">Anthropic 的規定</a>為準。</p>
     <h3>支援哪些作業系統？</h3>
-    <p>macOS 完整試過。Linux 通過自動測試，還沒有在真正的桌面上走完一次。Windows 沒有我們能用的沙箱，請用 WSL2 或<a href="/web-version/">網頁版</a>，這兩種也還沒有實際走完一次。</p>
+    <p>macOS 完整試過。Linux 通過自動測試，還沒有在真正的桌面上走完一次。Windows 有自己的安裝指令，會裝進內建的 Linux（WSL2），因為 Windows 沒有我們能用的沙箱；這個做法還沒在 Windows 上試過。</p>
+    <h3>可以用手機看嗎？同事呢？</h3>
+    <p>可以。透過 Tailscale 之類的加密通道，你的手機能回答代理的問題，同事則用只能看的連結。目前只用替身試過。做法見<a href="/many-agents/">使用說明</a>。</p>
+    <h3>測試需要資料庫怎麼辦？</h3>
+    <p>在專案裡寫下怎麼啟動，每次驗收就會有一份全新的，工單之間不會互相影響。用 PostgreSQL 試過。</p>
     <h3>專案一定要放在 GitHub 嗎？</h3>
-    <p>不用，是 git repository 就可以。成果可以放進本機的專案，也可以送成分支到 GitHub、GitLab 或其他遠端。專案來自 GitHub 時，還能直接從 issue 開始。</p>
+    <p>不用，是 git repository 就可以。成果可以放進本機的專案，也可以送成分支到 GitHub、GitLab 或其他遠端。也能從 GitHub 或 GitLab 的 issue 開始。</p>
 
     <h2>安全和隱私</h2>
     <h3>我的程式碼和金鑰會傳到哪裡？</h3>
-    <p>代理讀到的程式碼會傳給 Anthropic，或你的 Claude Code 所設定的雲端服務。金鑰只留在記憶體裡，只傳給 Anthropic。我們沒有伺服器，也沒有遙測。</p>
+    <p>代理讀到的程式碼會傳給那個代理的廠商，或你的 Claude Code 所設定的雲端服務。金鑰只留在記憶體裡，只傳給發出它的那一家。用 Google 沒有開啟計費的金鑰時，內容可能被用來改進產品，所以不要用在私人專案。我們沒有伺服器，也沒有遙測。</p>
     <h3>代理會弄壞我的專案嗎？</h3>
     <p>每個代理都在自己的複本裡工作。全部完成後，你看過差異，按下 <strong>放進我的專案</strong> 才會寫入，不會自動 commit，之後也能整批拿掉。</p>
     <h3>代理想執行危險的指令怎麼辦？</h3>

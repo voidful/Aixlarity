@@ -35,12 +35,19 @@ It is teaching material as well: the website explains [how to build a harness fo
 
 ## Quick Start
 
-You need `git`, a C compiler, and [Rust](https://rustup.rs). The next release will bring installers; until then, build it yourself:
+On macOS and Linux:
 
 ```bash
-git clone https://github.com/voidful/Aixlarity.git && cd Aixlarity
-cargo install --locked --path crates/aixlarity-cli
+curl -fsSL https://aixlarity.com/install.sh | sh
 ```
+
+On Windows, in PowerShell. It installs into the Linux that comes with Windows (WSL2):
+
+```powershell
+irm https://aixlarity.com/install.ps1 | iex
+```
+
+The version for many agents is not released yet. Until then the installer builds it on your computer, which takes some minutes. To see what it does, read [install.sh](packaging/install.sh).
 
 Then, in the folder of your project:
 
@@ -62,10 +69,11 @@ A page opens in your browser that only this computer can reach. To look around f
 
 | Where | How to open it | Status |
 |-------|----------------|--------|
-| macOS | `aixlarity ui`, or an app with its own window, built with `packaging/macos/build.sh` | Implemented and tried |
-| Linux | `aixlarity ui`, `aixlarity app`, or a deb built with `packaging/linux/build.sh` | Implemented, not yet tried on a real machine |
+| macOS | The app in `~/Applications`, or `aixlarity ui` | Implemented and tried |
+| Linux | `aixlarity ui`, or `aixlarity app` for a window of its own | Implemented. Automatic tests pass; not yet tried on a real desktop |
 | [Web](https://aixlarity.com/web-version/) | In your own GitHub Codespace, with your API key | Implemented, not yet tried in a real codespace |
-| Windows | Use WSL2 or the web version. Started directly, it says why it cannot run and stops, because there is no sandbox | Planned. WSL2 has not been tried either |
+| Windows | Aixlarity in the start menu. It runs in WSL2, because Windows has no sandbox that fits | Implemented, not yet tried on Windows |
+| Phone, colleagues | The same screen by a link, through an encrypted way in such as Tailscale | Implemented, tried only with stand-ins |
 
 ### How Far It Is
 
@@ -75,7 +83,8 @@ A page opens in your browser that only this computer can reach. To look around f
 | The Claude Code you signed in to, as the agent | Implemented, up to 20 at once; tried with 5 on macOS |
 | An Anthropic API key instead | Implemented, not yet tried with a real key |
 | Getting a project from GitHub and sending the result back as a new branch | Implemented, not yet tried with the real GitHub |
-| Codex and Antigravity as agents | Planned |
+| Codex, Gemini CLI, Antigravity, and Copilot CLI as agents, also mixed on one goal | Implemented, tried only with stand-ins, not yet with a real account |
+| Databases and servers that checks need | Implemented, tried with PostgreSQL |
 | How much faster than one agent | Not measured yet. The tool for a comparison at equal cost is there, but running it costs money and is not planned right now |
 
 The reasons behind the design are in the [project definition](docs/project-definition.md), the [report on scale](docs/research/large-scale-agents.md), the [report on the screen](docs/research/multi-agent-interfaces.md), and [200 ways to use it](docs/research/user-scenarios.md) (all in Traditional Chinese).
@@ -167,13 +176,14 @@ crates/aixlarity-core/src/
 │   ├── repo.rs         # Copies, changes, and merges
 │   ├── executor.rs     # The interface for connecting an agent
 │   ├── claude.rs       # Claude Code behind that interface
+│   ├── vendors/        # Codex, Gemini CLI, Antigravity, and Copilot CLI
 │   └── fake.rs         # Pretend agents that follow a script
 ├── agent.rs            # The built-in loop for a single agent
 └── tools/              # Its tools, with sub-agents in coordinator.rs
 crates/aixlarity-cli/
 ├── src/                # The aixlarity command and the local server
 └── ui/                 # The page of aixlarity ui, no build step
-packaging/              # macOS app, Linux package, GitHub Codespaces
+packaging/              # Installers, macOS app, Linux package, Windows, GitHub Codespaces
 ```
 
 [Architecture](docs/architecture.md) shows how the parts fit together. [CONTRIBUTING.md](CONTRIBUTING.md) is the place to start before changing something; contributions in Traditional Chinese and English are both welcome.

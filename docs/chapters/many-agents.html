@@ -17,13 +17,17 @@
     </figure>
 
     <h2>打開畫面</h2>
-    <p>安裝檔會跟著下一版發布，現在要自己編譯。需要 <code>git</code>、C 編譯器和 <a href="https://rustup.rs">Rust</a>：</p>
+    <p>macOS 和 Linux 在終端機貼上這一行：</p>
     <div class="code-window slim">
-        <div class="window-header"><span class="window-title">安裝</span></div>
-        <div class="window-body"><pre><code class="language-bash">git clone https://github.com/voidful/Aixlarity.git
-cd Aixlarity
-cargo install --locked --path crates/aixlarity-cli</code></pre></div>
+        <div class="window-header"><span class="window-title">macOS、Linux</span></div>
+        <div class="window-body"><pre><code class="language-bash">curl -fsSL https://aixlarity.com/install.sh | sh</code></pre></div>
     </div>
+    <p>Windows 在 PowerShell 貼上這一行。它會裝進 Windows 內建的 Linux（WSL2），需要新增 Linux 時會先問你：</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">Windows</span></div>
+        <div class="window-body"><pre><code class="language-bash">irm https://aixlarity.com/install.ps1 | iex</code></pre></div>
+    </div>
+    <p>安裝程式會核對檔案，再把 <code>aixlarity</code> 放進 <code>~/.local/bin</code>；macOS 還會把 app 放進 <code>~/Applications</code>。要用到管理員權限時一定先問你。多代理的版本還沒正式發布，在那之前它會改在你的電腦上從原始碼建置，要等幾分鐘。</p>
     <p>接著到你的專案資料夾執行：</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">啟動</span></div>
@@ -39,18 +43,18 @@ cargo install --locked --path crates/aixlarity-cli</code></pre></div>
             <tbody>
                 <tr>
                     <td><strong>macOS</strong></td>
-                    <td><code>aixlarity ui</code>，或打包成 app</td>
+                    <td>打開 <code>~/Applications</code> 裡的 Aixlarity，或執行 <code>aixlarity ui</code></td>
                     <td>實測過。Chrome、Firefox 和 Safari 使用的 WebKit 都走完整個流程</td>
                 </tr>
                 <tr>
                     <td><strong>Linux</strong></td>
-                    <td><code>aixlarity ui</code>，或用 <code>aixlarity app</code> 開獨立視窗。要先安裝 <code>bubblewrap</code> 和 <code>socat</code></td>
-                    <td>還沒有在真實機器上測過</td>
+                    <td><code>aixlarity ui</code>，或用 <code>aixlarity app</code> 開獨立視窗</td>
+                    <td>自動測試通過，還沒有在真正的桌面上走完一次</td>
                 </tr>
                 <tr>
                     <td><strong>Windows</strong></td>
-                    <td>在 WSL2 裡照 Linux 的方式安裝，執行 <code>aixlarity ui --no-open</code>，再把印出的連結貼到 Windows 的瀏覽器</td>
-                    <td>還沒有測過。直接在 Windows 執行會說明原因並結束，因為沒有沙箱可用</td>
+                    <td>開始功能表裡的 Aixlarity。專案放在 Linux 的家目錄裡會快很多</td>
+                    <td>安裝程式寫好了，還沒在 Windows 上試過</td>
                 </tr>
                 <tr>
                     <td><strong>不想安裝</strong></td>
@@ -61,19 +65,14 @@ cargo install --locked --path crates/aixlarity-cli</code></pre></div>
         </table>
     </div>
 
-    <h3>打包成 app</h3>
-    <p>在剛才的 <code>Aixlarity</code> 資料夾裡執行。macOS 需要 Apple 的命令列工具：</p>
+    <h3>關掉終端機也繼續</h3>
+    <p>加上 <code>--background</code>，關掉終端機之後代理照樣工作。再執行一次 <code>aixlarity ui</code> 就能打開同一個畫面，要結束時用 <code>--stop</code>：</p>
     <div class="code-window slim">
-        <div class="window-header"><span class="window-title">macOS</span></div>
-        <div class="window-body"><pre><code class="language-bash">packaging/macos/build.sh ~/.cargo/bin/aixlarity dist
-open dist</code></pre></div>
+        <div class="window-header"><span class="window-title">在背景執行</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity ui --background
+aixlarity ui --stop</code></pre></div>
     </div>
-    <p>把 <code>Aixlarity.app</code> 拖進「應用程式」。編輯器版的檔名也是 <code>Aixlarity.app</code>，會被取代；兩個都想留，就先把其中一個改名。關掉視窗時如果代理還在工作，它們會繼續做，點 Dock 上的圖示就能回來。</p>
-    <div class="code-window slim">
-        <div class="window-header"><span class="window-title">Debian、Ubuntu</span></div>
-        <div class="window-body"><pre><code class="language-bash">packaging/linux/build.sh ~/.cargo/bin/aixlarity dist
-sudo apt install ./dist/*.deb</code></pre></div>
-    </div>
+    <p>app 也一樣：關掉視窗時如果代理還在工作，它們會繼續做，點 Dock 上的圖示就能回來。</p>
 
     <h2>先跑一次示範</h2>
     <p>還沒選專案時按 <strong>試試示範</strong>，已經在專案裡就按頁面下方的 <strong>打開示範</strong>。示範有 30 張工單和 10 個照腳本走的假代理，不用 AI、不用登入，也不花錢，一分鐘左右跑完。</p>
@@ -85,42 +84,84 @@ sudo apt install ./dist/*.deb</code></pre></div>
     </ul>
     <p>想知道每一步要觀察什麼，照著<a href="https://github.com/voidful/Aixlarity/tree/main/exercises/01-many-agents">練習 01</a> 做。</p>
 
-    <h2>接上 Claude</h2>
-    <p>目前能用的真實代理只有 Claude，兩種方式選一種：</p>
+    <h2>接上代理</h2>
+    <p>Aixlarity 啟動的是你自己安裝的原廠程式。帳號是你的，費用也直接付給各家。</p>
     <div class="comparison-table" data-plain>
         <table>
             <thead>
-                <tr><th>方式</th><th>怎麼做</th><th>適合</th></tr>
+                <tr><th>代理</th><th>怎麼登入</th><th>測試狀態</th></tr>
             </thead>
             <tbody>
                 <tr>
-                    <td><strong>你登入的 Claude Code</strong></td>
-                    <td>安裝 Claude Code，執行 <code>claude</code> 登入。Aixlarity 會啟動它，不經手你的帳號</td>
-                    <td>一般個人使用</td>
+                    <td><strong>Claude Code</strong></td>
+                    <td>執行 <code>claude</code> 登入，適合一般個人使用；要同時開很多代理時，改用 API key</td>
+                    <td>實際跑過，最多 5 個同時工作</td>
                 </tr>
                 <tr>
-                    <td><strong>API key</strong></td>
-                    <td>電腦上同樣要有 Claude Code。在頁面按 <strong>使用 API 金鑰</strong> 貼上，Aixlarity 會先向 Anthropic 確認能不能用</td>
-                    <td>同時開很多代理。依 API 價格計費</td>
+                    <td><strong>Codex</strong></td>
+                    <td>執行 <code>codex login</code>。登入資料要存成檔案，不能放在鑰匙圈，畫面會告訴你怎麼改</td>
+                    <td>只用替身程式測過，還沒用真正的帳號跑過</td>
+                </tr>
+                <tr>
+                    <td><strong>Gemini CLI</strong></td>
+                    <td><a href="https://aistudio.google.com/apikey">Google AI Studio</a> 的 API key</td>
+                    <td>只用替身程式測過，還沒用真正的帳號跑過</td>
+                </tr>
+                <tr>
+                    <td><strong>Antigravity</strong></td>
+                    <td>同樣用 Google AI Studio 的 API key</td>
+                    <td>只用替身程式測過，還沒用真正的帳號跑過</td>
+                </tr>
+                <tr>
+                    <td><strong>Copilot CLI</strong></td>
+                    <td>有 Copilot 權限的 GitHub token</td>
+                    <td>只用替身程式測過，還沒用真正的帳號跑過</td>
                 </tr>
             </tbody>
         </table>
     </div>
+    <p>缺什麼，畫面會直接給下一步。需要金鑰時按 <strong>使用 API 金鑰</strong> 貼上。</p>
     <div class="callout callout-info">
         <div class="callout-title">金鑰和程式碼會去哪裡</div>
-        <p>金鑰只留在記憶體裡，不寫進檔案，只送到 Anthropic。Aixlarity 結束後就要重新輸入。代理讀到的程式碼也會送到 Anthropic。</p>
+        <p>金鑰只留在記憶體裡，不寫進檔案，只送到發出它的那一家，Aixlarity 結束後就要重新輸入。代理讀到的程式碼會送到那個代理的廠商。用 Google 沒有開啟計費的金鑰時，內容可能被拿去改進產品，也可能有人看到，所以不要用在私人專案。</p>
     </div>
+
+    <h3>一個目標用好幾家</h3>
+    <p>開始前選的代理是預設值。想把其中幾張交給別家，就選取工單，再按 <strong>代理</strong>；也可以在 <strong>編輯</strong> 裡一張一張改。各家的人數和用量分開計算，某一家用完額度時，其他家會繼續做。除了 Claude，其他代理不會說一張工單花了多少，畫面上的費用是估計值。</p>
 
     <h2>發任務</h2>
     <ol>
         <li><strong>選專案。</strong>在 <strong>從 GitHub</strong> 輸入 <code>owner/name</code>，或按 <strong>選擇資料夾…</strong>。</li>
         <li><strong>確認你信任它。</strong>代理會載入專案的設定，驗收會執行專案的程式碼。知道來源才按 <strong>我信任這個專案</strong>。</li>
-        <li><strong>寫下要做什麼。</strong>說清楚怎樣算完成，例如「在食譜頁加上搜尋，要能找食材，沒有 JavaScript 也能用」。專案來自 GitHub 的話，也可以直接挑一則 issue，讀過再送出。</li>
-        <li><strong>填「最多花 US$」。</strong>這是整個目標的費用上限，快超過時不會再開始新的工單。不知道填多少的話，我們試跑 8 張小工單共花 0.42 美元。接著按 <strong>開始規劃</strong>。</li>
+        <li><strong>寫下要做什麼。</strong>說清楚怎樣算完成，例如「在食譜頁加上搜尋，要能找食材，沒有 JavaScript 也能用」。專案來自 GitHub 的話，可以直接挑一則 issue；也可以貼上 GitHub 或 GitLab 的 issue 網址。都要先讀過再送出。設計稿或截圖可以直接貼上，或拖進輸入框。</li>
+        <li><strong>填「最多花 US$」。</strong>這是整個目標的費用上限，快超過時不會再開始新的工單。欄位下方會依你在這個專案的紀錄，估計大約夠做幾張。接著按 <strong>開始規劃</strong>。</li>
         <li><strong>看計畫。</strong>實線的工單可以馬上開始，虛線的在等別人。點開一張，可以看到它能改哪些檔案、怎樣算通過。</li>
         <li><strong>不滿意就寫意見。</strong>點選工單、寫一句話、按 <strong>加入意見</strong>。累積幾則後按 <strong>重新規劃</strong>，一次改好。</li>
         <li><strong>選代理數。</strong>右欄會比較開幾個要多久。選好後按 <strong>開始</strong>。</li>
     </ol>
+
+    <h3>很大的專案</h3>
+    <p>打開 <strong>只給代理部分資料夾</strong>，勾選有關的資料夾。代理的複本就只有這些和最上層的檔案，建立得更快，也佔較少空間。git 子模組會一起放進複本，代理改了它，結果也會放回子模組。</p>
+    <h3>團隊的規則</h3>
+    <p>專案裡的 <code>AGENTS.md</code>、<code>CLAUDE.md</code>、<code>GEMINI.md</code> 和 <code>AIXLARITY.md</code> 會交給每一個代理，不管它自己支不支援。所以同一套規則，換一家代理也有效。</p>
+    <h3>驗收需要資料庫或伺服器</h3>
+    <p>把啟動的方法寫進 <code>.aixlarity/services.json</code>。每次驗收都會在沙箱裡啟動一份全新的，結束就關掉，工單之間不會互相影響。例如 PostgreSQL：</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">.aixlarity/services.json</span></div>
+        <div class="window-body"><pre><code class="language-json">{
+  "services": [{
+    "name": "db",
+    "run": "initdb -D \"$DATA\" -U app --auth=trust &gt;/dev/null &amp;&amp; exec postgres -D \"$DATA\" -p $PORT -h 127.0.0.1 -k ''",
+    "ready": "pg_isready -h 127.0.0.1 -p $PORT -U app",
+    "env": { "DATABASE_URL": "postgres://app@127.0.0.1:$DB_PORT/postgres" }
+  }]
+}</code></pre></div>
+    </div>
+    <p>寫好後先試一次。這和驗收的條件相同，但不會用到代理：</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">試跑一個檢查</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity goal try 'npm test'</code></pre></div>
+    </div>
 
     <h2>管理</h2>
     <p>需要你的事都在右欄的 <strong>等你處理</strong>，先列會卡住工作的。按空白鍵跳到下一件，按 <kbd>Y</kbd> 同意，按 <kbd>N</kbd> 拒絕並告訴它該怎麼做。按 <kbd>?</kbd> 會列出全部按鍵。</p>
@@ -156,6 +197,20 @@ sudo apt install ./dist/*.deb</code></pre></div>
 
     <h3>離開畫面時也叫得到你</h3>
     <p>在 <strong>?</strong> 裡勾選 <strong>需要我或全部完成時通知我</strong>，頁面不在眼前時，瀏覽器會跳出通知。app 會在 Dock 圖示上標出來，只用終端機時則會響一聲。代理工作時，電腦不會因為閒置而睡著；蓋上筆電的螢幕還是會。</p>
+
+    <h3>用手機看，或分享給同事</h3>
+    <p>這個畫面平常只有這台電腦連得到。要從外面看，得先有一條加密、只有自己人能用的通道，例如 <a href="https://tailscale.com/docs/features/tailscale-serve">Tailscale</a>：</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">讓自己的其他裝置連得到</span></div>
+        <div class="window-body"><pre><code class="language-bash">tailscale serve --bg 4767</code></pre></div>
+    </div>
+    <p>再按目標右上方的 <strong>分享</strong>，填上它給你的網址，接著選一種：</p>
+    <ul>
+        <li><strong>給我手機的連結</strong>：用相機掃描 QR code。那台手機能做你在這裡能做的所有事，包括回答代理。</li>
+        <li><strong>給別人看的連結</strong>：只看得到這個目標和裡面的程式碼，什麼都不能改。隨時可以讓連結失效。</li>
+        <li><strong>需要我時傳訊息</strong>：有事等了一分鐘，就傳到 ntfy、Slack、Teams、Mattermost 或 Discord。訊息裡不會寫是什麼事。</li>
+    </ul>
+    <p>這些只用本機的替身試過，還沒有真的用手機從外面連進來。</p>
 
     <h3>換成清單來看</h3>
     <p>右上角可以在 <strong>時間軸</strong> 和 <strong>清單</strong> 之間切換。清單依「接下來輪到誰」分組，需要你看的排在最前面，<strong>現況</strong> 欄寫著每個代理此刻在做什麼。兩種檢視能做的事相同，畫面會記住你上次用哪一種。</p>
@@ -203,6 +258,10 @@ sudo apt install ./dist/*.deb</code></pre></div>
                     <td>點上方的 <strong>項發現</strong>，在那一條按 <strong>這是錯的</strong>。代理會互相轉達踩過的坑，但沒有人替它們確認</td>
                 </tr>
                 <tr>
+                    <td><strong>換一家代理</strong></td>
+                    <td>選取工單，按 <strong>代理</strong>。新的代理會從最新的程式碼開始</td>
+                </tr>
+                <tr>
                     <td><strong>換模型</strong></td>
                     <td><strong>模型</strong>：困難的工單用強的，簡單的用便宜的</td>
                 </tr>
@@ -211,7 +270,7 @@ sudo apt install ./dist/*.deb</code></pre></div>
     </div>
 
     <h2>拿回結果</h2>
-    <p>全部整合後，按 <strong>查看成果</strong> 看差異，每個檔案都能連回修改它的工單。沒有測試能判斷的事，例如文字順不順，畫面會另外列出來，請你親自看過。接著選一種：</p>
+    <p>全部整合後，按 <strong>查看成果</strong> 看差異，也可以用 VS Code、Cursor、Zed 等編輯器打開一份成果的複本。每個檔案都能連回修改它的工單。沒有測試能判斷的事，例如文字順不順，畫面會另外列出來，請你親自看過。接著選一種：</p>
     <ul>
         <li><strong>放進我的專案</strong>：寫進你的專案，但不 commit。反悔時按 <strong>從專案拿掉</strong>。</li>
         <li><strong>送到 …</strong>：送成 GitHub 上的新分支，你的專案不變，畫面會給你開 pull request 的連結。遠端是 GitLab 之類的服務時，連結由它提供。</li>
@@ -221,21 +280,25 @@ sudo apt install ./dist/*.deb</code></pre></div>
     <h3>頁面顯示「這一頁需要新的連結」怎麼辦？</h3>
     <p>連結用過了、超過十分鐘，或 Aixlarity 重新啟動過。在終端機按 Enter 拿新的連結；用 app 的話，再點一次圖示。</p>
     <h3>顯示「這台電腦沒有可用的沙箱」怎麼辦？</h3>
-    <p>Linux 要先執行 <code>sudo apt install bubblewrap socat</code>。Ubuntu 預設還會擋下 <code>bubblewrap</code>，做法見 <a href="https://code.claude.com/docs/en/sandbox-troubleshooting">Claude Code 的說明</a>。</p>
+    <p>重新執行安裝指令，它會補上缺少的 <code>bubblewrap</code> 和 <code>socat</code>。Ubuntu 預設不讓程式建立沙箱，它也會先問你，再加上一條只給 <code>bubblewrap</code> 的規則。</p>
     <h3>關掉瀏覽器會怎樣？</h3>
-    <p>代理會繼續工作，因為它們由終端機裡的程式管理。在終端機按 <kbd>Ctrl</kbd>+<kbd>C</kbd>，第一次只會提醒你代理還在工作，第二次才結束。</p>
+    <p>代理會繼續工作，因為它們由終端機裡的程式管理。在終端機按 <kbd>Ctrl</kbd>+<kbd>C</kbd>，第一次只會提醒你代理還在工作，第二次才結束。連終端機也想關掉的話，用 <code>aixlarity ui --background</code>。</p>
     <h3>一次開幾個代理好？</h3>
     <p>照右欄的估計，選到「再多也快不了多少」為止。工單互相等待，或都要改同一批檔案時，多開沒有幫助。Claude 最多同時 20 個，我們實際跑過 5 個。</p>
     <h3>資料放在哪裡？</h3>
-    <p>目標、紀錄和代理的工作目錄都在 <code>~/.aixlarity/workspaces/</code>。在畫面上刪除目標，會一起清掉它的檔案。</p>
+    <p>目標、紀錄和代理的工作目錄都在 <code>~/.aixlarity/workspaces/</code>。目標的清單會寫出每一個佔多少空間，刪除目標時會一起清掉它的檔案。</p>
     <h3>可以只用終端機嗎？</h3>
-    <p>可以。<code>aixlarity goal --help</code> 會列出全部指令，和畫面操作的是同一份資料。要從 issue 開始，可以寫 <code>aixlarity goal plan "$(gh issue view 12)" --budget 5</code>。</p>
+    <p>可以。<code>aixlarity goal --help</code> 會列出全部指令，和畫面操作的是同一份資料。要從 issue 開始，先用 <code>aixlarity goal issue</code> 加上網址讀過內容，再交給 <code>aixlarity goal plan</code>。</p>
     <h3>代理在遠端機器上跑，可以從自己的電腦看嗎？</h3>
-    <p>可以用 SSH 轉送。在遠端執行 <code>aixlarity ui --port 4767 --no-open</code>，在自己的電腦執行 <code>ssh -L 4767:127.0.0.1:4767 你@遠端</code>，再打開印出的連結。兩邊的埠號要一樣。這個做法還沒有在真正的遠端機器上試過。</p>
+    <p>可以。在遠端執行 <code>aixlarity ui --background</code>，它會印出要在自己電腦上執行的 <code>ssh</code> 指令和連結。這個做法還沒有在真正的遠端機器上試過。</p>
+    <h3>更新以後，做到一半的目標還在嗎？</h3>
+    <p>還在。新版能打開舊版的目標並接著做，我們用較早的版本做到一半的目標試過。</p>
+    <h3>怎麼移除？</h3>
+    <p>刪掉 <code>~/.local/bin/aixlarity</code>；macOS 再刪掉 <code>~/Applications/Aixlarity.app</code>。目標和紀錄在 <code>~/.aixlarity</code>。</p>
 
     <h2>還沒做到的事</h2>
     <ul>
-        <li>只接上了 Claude。Codex 和 Google Antigravity 還在規劃。</li>
+        <li>Claude 以外的代理還沒有用真正的帳號跑過。</li>
         <li>還沒證明比一個代理快。下一階段會用相同的費用比較，再公布結果，包含失敗的部分。</li>
         <li>沒有連續執行過好幾個小時。</li>
     </ul>

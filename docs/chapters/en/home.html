@@ -131,12 +131,14 @@
         <ul class="done">
             <li><strong>1,000 tickets, 100 pretend agents</strong>Killed halfway and opened again: everything was merged, nothing lost, nothing done twice.</li>
             <li><strong>5 real Claude agents</strong>All 8 tickets merged for $0.42. A person answered 3 times and asked for 1 new try.</li>
-            <li><strong>macOS</strong>The whole way in Chrome, Firefox, and WebKit. The app passes its own test, too.</li>
+            <li><strong>macOS</strong>The whole way in Chrome, Firefox, and WebKit. The app and the installer were tried as well.</li>
+            <li><strong>Tests that need a database</strong>Every check starts a fresh PostgreSQL and ends it afterwards.</li>
         </ul>
         <ul class="open">
             <li><strong>Faster than one agent</strong>One small trial each took about the same time and twice the money. We have not measured bigger work yet. <a href="/en/faq/">The numbers</a></li>
-            <li><strong>Codex and Google Antigravity</strong>Claude Code is the only real agent for now.</li>
-            <li><strong>A real Linux desktop, WSL2, a real codespace</strong>The instructions are there, but nobody has gone the whole way yet.</li>
+            <li><strong>Codex, Gemini, Antigravity, Copilot</strong>All are connected, and one goal can mix them. Tried only with stand-ins, not yet with a real account.</li>
+            <li><strong>A Linux desktop, Windows, a real codespace</strong>The installers are written, but nobody has gone the whole way there yet.</li>
+            <li><strong>From a phone</strong>Links and messages work, but were tried only with stand-ins on one computer.</li>
         </ul>
     </div>
 </section>
@@ -144,21 +146,19 @@
 <section class="band begin" aria-labelledby="begin-title">
     <div>
         <h2 id="begin-title">Get started</h2>
-        <p>Installers will come with the next release. Until then you build it yourself, with <code>git</code>, a C compiler, and <a href="https://rustup.rs">Rust</a>.</p>
+        <p>One line installs it. Then open it in the folder of your project.</p>
         <div class="code-window">
             <div class="window-header"><span class="window-title">Terminal</span></div>
-            <div class="window-body"><pre><code class="language-bash">git clone https://github.com/voidful/Aixlarity.git
-cd Aixlarity
-cargo install --locked --path crates/aixlarity-cli
+            <div class="window-body"><pre><code class="language-bash">curl -fsSL https://aixlarity.com/install.sh | sh
 aixlarity ui</code></pre></div>
         </div>
-        <p>Press <strong>Try the demo</strong> to watch 10 pretend agents first. How to connect Claude or build the app is in the <a href="/en/many-agents/">guide</a>.</p>
+        <p>Press <strong>Try the demo</strong> to watch 10 pretend agents first. How to connect real agents is in the <a href="/en/many-agents/">guide</a>. The version for many agents is not released yet; until then the installer builds it on your computer, which takes some minutes.</p>
     </div>
     <div class="begin-other">
         <h3>Nothing to install</h3>
         <p>The web version runs in your own GitHub Codespace: open your repository, paste one line, enter an API key. We have no server and never see your key or your code. <a href="/web-version/" hreflang="zh-Hant">Instructions, in Chinese</a></p>
         <h3>On Windows</h3>
-        <p>Commands of agents run in a sandbox, and Windows has none that we can use. Take WSL2 or the web version.</p>
+        <p>Paste <code>irm https://aixlarity.com/install.ps1 | iex</code> into PowerShell. It installs into the Linux that comes with Windows, because commands of agents run in a sandbox. Not yet tried on Windows. <a href="/en/many-agents/">The guide</a></p>
     </div>
 </section>
 

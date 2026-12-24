@@ -350,6 +350,8 @@ export function build(today = new Date().toISOString().slice(0, 10)) {
 		['sitemap.xml', sitemap(dates)],
 		['llms.txt', forAssistants(false)],
 		['llms-full.txt', forAssistants(true)],
+		// People type these addresses, and the site has no other way to serve a file from there.
+		...['install.sh', 'windows/install.ps1'].map(name => [path.basename(name), fs.readFileSync(path.join(docs, '../packaging', name), 'utf8')]),
 		['chapters/dates.json', `${JSON.stringify(dates, null, 2)}\n`],
 	]);
 }

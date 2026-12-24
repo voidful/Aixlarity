@@ -36,9 +36,13 @@ Aixlarity/
 │   │   │   ├── workspace.rs       # Workspace detection
 │   │   │   ├── projects.rs        # Projects opened before, folders of this computer
 │   │   │   ├── github.rs          # GitHub through the user's own `gh` and `git`
+│   │   │   ├── gitlab.rs          # Issues of GitLab, and which forge an address belongs to
 │   │   │   ├── programs.rs        # Finds the programs that the user installed
+│   │   │   ├── editors.rs         # Opens a result in the user's own editor
+│   │   │   ├── notify.rs          # Messages to a phone or a team, without saying what for
 │   │   │   ├── goals.rs           # Many agents on one project; its header lists the modules
-│   │   │   ├── goals/             # Planner, scheduler, gate, checks, integration, timeline layout, measuring
+│   │   │   ├── goals/             # Planner, scheduler, gate, checks and their services, integration, timeline layout, measuring
+│   │   │   │   └── vendors/       # Codex, and all agents that speak ACP: Gemini CLI, Antigravity, Copilot CLI
 │   │   │   ├── output.rs          # Output rendering
 │   │   │   └── app.rs             # Command routing facade
 │   │   └── Cargo.toml
@@ -48,10 +52,11 @@ Aixlarity/
 │       ├── src/ui.rs       # `aixlarity ui`: local server for the page in ui/
 │       ├── src/desktop.rs  # `aixlarity app`: the same page in a window of its own
 │       ├── src/door.rs     # One program behind all pages; a second start asks the first for a link
+│       ├── src/share.rs    # The page on another device, and links that only show a goal
 │       ├── src/codespace.rs # The web version: which addresses a GitHub codespace has
 │       ├── ui/             # That page: plain HTML, CSS, ES modules; no build step
 │       └── Cargo.toml
-├── packaging/              # macOS app, Linux package, and the web version (GitHub Codespaces)
+├── packaging/              # install.sh for all systems, macOS app, Linux package, Windows, and the web version (GitHub Codespaces)
 ├── aixlarity-ide/                # VS Code fork — graphical IDE with agent sidebar
 │   └── src/vs/workbench/contrib/aixlarity/browser/
 │       ├── aixlarity.contribution.ts  # ViewContainer + ContextTracker registration
@@ -109,8 +114,11 @@ aixlarity-cli/main.rs  (CLI entry point)
 - **Why engine-level tool restrictions for personas?** Prompt-only restrictions ("you are a reviewer, don't write files") can be ignored by the model. Engine-level filtering removes tools from the list before the model sees them — physical isolation, not semantic suggestion. Inspired by [agent-skills](https://github.com/addyosmani/agent-skills).
 - **Why `.aixlarity/personas/` as Markdown files?** Same format as skills (YAML frontmatter + Markdown body). Adding a new persona requires zero Rust code changes — just drop a file.
 - **Why a consequence-tiered permission gate?** A tool-name-only gate makes `full-auto` approve `rm -rf` while `suggest` interrupts for reads. `assess_tool_call()` (agent/permissions.rs) classifies each call by blast radius (Low/Medium/High); every mode keeps the High rail (destructive, privileged, remote-state, network-install always ask), and "always" grants are per-tool, impact-capped, and session-scoped — a single consent must not become a global escalation. The daemon forwards the gate's verdict (`impact_level`/`impact_reasons`) in `approval_request`, and denials carry an optional human `reason` back to the model. Mirrors Codex's sandbox-vs-approvals split and Claude Code's deny → ask → allow precedence.
-- **Why are external agents executors and not model providers in goals?** Claude Code brings its own loop, tools and sandbox. Wrapping it as a model hides all of them from our gate. As an executor it gets a ticket, a directory and a mandate, and is asked before every tool call (Claude Code's `PreToolUse` hook). Its word counts as a claim; the system checks the result in a clean copy.
+- **Why are external agents executors and not model providers in goals?** Claude Code brings its own loop, tools and sandbox. Wrapping it as a model hides all of them from our gate. As an executor it gets a ticket, a directory and a mandate, and is asked before every tool call (Claude Code's `PreToolUse` hook). Its word counts as a claim; the system checks the result in a clean copy. Codex (app-server) and the agents that speak ACP follow the same interface, and one goal can mix them: each ticket names its executor, and each kind has its own limits.
 - **Why is the web version the user's own codespace?** Agents need a computer with the project, its tools, and hours of time. A page has none of that, and a server of ours would hold other people's keys and code. So the page runs where the user's agents run, and we host nothing.
+- **Why does nothing but this computer reach the page?** Whoever can use it can run commands. For other devices the user brings an encrypted way in (Tailscale, a tunnel) and names its address; a guest's link shows one goal, and what it may ask is a list in `share.rs`, not a button that the page hides.
+- **Why does every check start its own database?** With one for all, a test passes because of what another ticket left behind. `.aixlarity/services.json` says how services start; they live in the cage of the check and end with it.
+- **Why does the installer come with `curl`?** The app has no paid signature, and macOS refuses such apps when a browser brought them. The script compares checksums, asks before it uses `sudo`, and builds from source if no release fits. It is served from `packaging/install.sh` by way of `docs/build.mjs`.
 - **Why is there no "always allow" in goals?** Every command that reaches the user there has high impact, and high impact asks every time. With many agents, equal questions share one card and are answered together, but an answer covers only what was on the screen.
 
 ## What NOT to Do
@@ -129,6 +137,7 @@ cargo test -p aixlarity             # CLI only (the package is named after the b
 cargo test -p aixlarity --test goals -- --ignored   # 1,000 tickets, killed halfway; takes minutes
 (cd crates/aixlarity-cli/ui && npm test)            # Page of `aixlarity ui`; needs only Node
 packaging/macos/build.sh <aixlarity> <folder>       # App and disk image; packaging/linux/build.sh builds a deb
+packaging/try-install.sh <aixlarity> <folder>       # Installs them into a home folder that is thrown away
 node docs/build.mjs           # Makes the website after a change in docs/chapters
 node docs/validate.mjs        # Website; also compares it with its sources and with packaging/codespaces
 node experiments/scenarios/count.mjs --open         # What still stands in the way of 200 scenarios

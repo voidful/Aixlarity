@@ -37,12 +37,19 @@
 
 ## 快速開始
 
-需要 `git`、C 編譯器和 [Rust](https://rustup.rs)。安裝檔會跟著下一版發布，現在要自己編譯：
+macOS 和 Linux 在終端機執行：
 
 ```bash
-git clone https://github.com/voidful/Aixlarity.git && cd Aixlarity
-cargo install --locked --path crates/aixlarity-cli
+curl -fsSL https://aixlarity.com/install.sh | sh
 ```
+
+Windows 在 PowerShell 執行，會裝進內建的 Linux（WSL2）：
+
+```powershell
+irm https://aixlarity.com/install.ps1 | iex
+```
+
+多代理的版本還沒發布，在那之前安裝程式會改在你的電腦上建置，要等幾分鐘。想看它做了什麼，打開 [install.sh](packaging/install.sh)。
 
 接著到你的專案資料夾執行：
 
@@ -64,10 +71,11 @@ aixlarity ui
 
 | 方式 | 怎麼打開 | 狀態 |
 |------|----------|------|
-| macOS | `aixlarity ui`，或用 `packaging/macos/build.sh` 打包成有自己視窗的 app | Implemented，實測過 |
-| Linux | `aixlarity ui`、`aixlarity app`，或用 `packaging/linux/build.sh` 打包成 deb | Implemented，還沒有在真實機器上測過 |
+| macOS | `~/Applications` 裡的 app，或 `aixlarity ui` | Implemented，實測過 |
+| Linux | `aixlarity ui`，或用 `aixlarity app` 開獨立視窗 | Implemented，自動測試通過，還沒有在真實的桌面上測過 |
 | [網頁版](https://aixlarity.com/web-version/) | 在你自己的 GitHub Codespace 裡執行，輸入 API key 就能用 | Implemented，還沒有在真正的 Codespace 測過 |
-| Windows | 請用 WSL2 或網頁版。直接執行會說明原因並結束，因為沒有沙箱可用 | Planned。WSL2 也還沒有測過 |
+| Windows | 開始功能表裡的 Aixlarity，在 WSL2 裡執行，因為 Windows 沒有能用的沙箱 | Implemented，還沒有在 Windows 上測過 |
+| 手機、同事 | 經過 Tailscale 之類的加密通道，用連結打開同一個畫面 | Implemented，只用替身測過 |
 
 ### 做到哪裡了
 
@@ -77,7 +85,8 @@ aixlarity ui
 | 用你登入的 Claude Code 當代理 | Implemented，最多同時 20 個，在 macOS 上實際跑過 5 個 |
 | 改用 Anthropic API key | Implemented，還沒有用真實的金鑰測過 |
 | 從 GitHub 取得專案，把結果送回成新分支 | Implemented，還沒有對真正的 GitHub 測過 |
-| 用 Codex、Antigravity 當代理 | Planned |
+| 用 Codex、Gemini CLI、Antigravity、Copilot CLI 當代理，也能在一個目標裡混用 | Implemented，只用替身程式測過，還沒有用真正的帳號跑過 |
+| 驗收時啟動資料庫或伺服器 | Implemented，用 PostgreSQL 測過 |
 | 比一個代理快多少 | 還沒有量過。比較用的工具已經做好，但完整比較要花錢，目前沒有排定 |
 
 設計的理由寫在[專案定義](docs/project-definition.md)、[規模的調查](docs/research/large-scale-agents.md)、[介面的調查](docs/research/multi-agent-interfaces.md)和 [200 種使用情境](docs/research/user-scenarios.md)。
@@ -169,13 +178,14 @@ crates/aixlarity-core/src/
 │   ├── repo.rs         # 複本、差異與合併
 │   ├── executor.rs     # 接上一家代理的介面
 │   ├── claude.rs       # 接上 Claude Code
+│   ├── vendors/        # 接上 Codex、Gemini CLI、Antigravity、Copilot CLI
 │   └── fake.rs         # 照腳本走的假代理
 ├── agent.rs            # 內建的單一代理迴圈
 └── tools/              # 內建代理的工具，包含呼叫子代理的 coordinator.rs
 crates/aixlarity-cli/
 ├── src/                # aixlarity 指令和本機伺服器
 └── ui/                 # aixlarity ui 的頁面，不需要建置步驟
-packaging/              # macOS app、Linux 安裝包、GitHub Codespaces
+packaging/              # 安裝程式、macOS app、Linux 安裝包、Windows、GitHub Codespaces
 ```
 
 模組之間的關係見[架構說明](docs/architecture.md)。要改程式的話，請先看[貢獻指南](CONTRIBUTING.md)。

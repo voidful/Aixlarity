@@ -15,9 +15,11 @@
 		"why_before": "CI 的測試通過，還沒有在真正的桌面上走完一次"
 	},
 	"windows": {
-		"title": "直接在 Windows 上執行",
+		"title": "在 Windows 上使用",
 		"before": 0,
-		"why_before": "沒有能用的沙箱"
+		"why_before": "沒有能用的沙箱",
+		"after": 1,
+		"why_after": "一行 PowerShell 會裝進 Windows 內建的 Linux（WSL2），並放進開始功能表。寫好了，還沒在 Windows 上試過"
 	},
 	"windows_msg": {
 		"title": "在 Windows 上說清楚為什麼不能用",
@@ -27,7 +29,9 @@
 	"wsl": {
 		"title": "在 WSL2 裡執行",
 		"before": 1,
-		"why_before": "寫了做法，還沒試過"
+		"why_before": "寫了做法，還沒試過",
+		"after": 1,
+		"why_after": "安裝程式和開啟瀏覽器都為 WSL2 準備好了，還沒在 WSL2 上試過"
 	},
 	"browser": {
 		"title": "只用瀏覽器就能工作",
@@ -42,7 +46,9 @@
 	"install": {
 		"title": "不必自己編譯就能安裝",
 		"before": 0,
-		"why_before": "沒有新版的下載檔，要先有 Rust"
+		"why_before": "沒有新版的下載檔，要先有 Rust",
+		"after": 1,
+		"why_after": "一行指令會裝好全部東西，在 macOS 試過。新版還沒發布，所以目前會改成在你的電腦上自動建置，要等幾分鐘"
 	},
 	"app": {
 		"title": "不碰終端機就能用",
@@ -74,7 +80,9 @@
 	"other_vendor": {
 		"title": "用 Codex、Gemini 或 Copilot",
 		"before": 0,
-		"why_before": "還沒接上"
+		"why_before": "還沒接上",
+		"after": 1,
+		"why_after": "Codex、Gemini、Copilot、Antigravity 都接上了，也能在同一個目標裡混用。只用替身程式試過，還沒用真正的帳號跑過"
 	},
 	"cloud_provider": {
 		"title": "用公司的 Bedrock 或 Vertex",
@@ -97,8 +105,8 @@
 		"title": "知道費用上限該填多少",
 		"before": 0,
 		"why_before": "欄位是空的，沒有任何參考",
-		"after": 1,
-		"why_after": "列出一次真實試跑：8 張小工單共 0.42 美元。還沒有更多資料能估算"
+		"after": 2,
+		"why_after": "依這個專案之前每張工單的花費估算；還沒有紀錄時，列出一次真實試跑的數字"
 	},
 	"stopmoney": {
 		"title": "不會超過上限",
@@ -164,7 +172,9 @@
 	"phone": {
 		"title": "用手機處理",
 		"before": 0,
-		"why_before": "頁面只開給這台電腦"
+		"why_before": "頁面只開給這台電腦",
+		"after": 1,
+		"why_after": "可以給手機一個連結，能看也能回答，有事會傳訊息。只用本機的替身代理伺服器試過，還沒走過真正的網路"
 	},
 	"resume": {
 		"title": "中斷後接著做",
@@ -181,7 +191,9 @@
 	"background": {
 		"title": "關掉終端機後的行為",
 		"before": 1,
-		"why_before": "代理會停下並保留進度，要自己接續"
+		"why_before": "代理會停下並保留進度，要自己接續",
+		"after": 2,
+		"why_after": "可以放到背景執行，關掉終端機照樣繼續，之後再叫回來；實際關掉過終端機"
 	},
 	"tab_close": {
 		"title": "關掉分頁不影響代理",
@@ -226,7 +238,9 @@
 	"editor": {
 		"title": "在自己的編輯器看結果",
 		"before": 1,
-		"why_before": "放回專案後自己打開，沒有按鈕"
+		"why_before": "放回專案後自己打開，沒有按鈕",
+		"after": 2,
+		"why_after": "一個按鈕就在自己的編輯器打開結果；用真正的 VS Code 試過，其他 11 種只試過替身"
 	},
 	"pr": {
 		"title": "送成 GitHub 分支並開 PR",
@@ -250,7 +264,9 @@
 	"issue_other": {
 		"title": "從其他地方的 issue 開始",
 		"before": 1,
-		"why_before": "複製貼上"
+		"why_before": "複製貼上",
+		"after": 2,
+		"why_after": "貼上 GitHub 或 GitLab 的 issue 網址就能讀進來，GitLab 用公開的 issue 試過；其他地方可以貼上文字"
 	},
 	"issue_safe": {
 		"title": "issue 裡藏的指令不會被當成我的話",
@@ -368,7 +384,9 @@
 	"submodule": {
 		"title": "git 子模組",
 		"before": 1,
-		"why_before": "會列出代理看不到哪些，但不能處理"
+		"why_before": "會列出代理看不到哪些，但不能處理",
+		"after": 2,
+		"why_after": "代理看得到子模組的內容，也能改它，結果會放回子模組；用真的子模組試過"
 	},
 	"packages": {
 		"title": "驗收時用得到已安裝的套件",
@@ -383,12 +401,16 @@
 	"services": {
 		"title": "驗收需要資料庫或伺服器",
 		"before": 1,
-		"why_before": "可以開放本機連線，但要自己先啟動"
+		"why_before": "可以開放本機連線，但要自己先啟動",
+		"after": 2,
+		"why_after": "專案寫下要啟動什麼，驗收時會在沙箱裡啟動再收掉。用真的 PostgreSQL 和 Node 伺服器試過"
 	},
 	"image": {
 		"title": "給代理看圖片",
 		"before": 1,
-		"why_before": "把圖放進專案再寫出檔名，還沒試過"
+		"why_before": "把圖放進專案再寫出檔名，還沒試過",
+		"after": 1,
+		"why_after": "寫工單時可以貼上或拖進圖片，檔案會放進代理的副本。還沒有真正的代理看過圖"
 	},
 	"preview": {
 		"title": "邊做邊看畫面",
@@ -398,12 +420,16 @@
 	"bigrepo": {
 		"title": "只給代理專案的一部分",
 		"before": 0,
-		"why_before": "一定是整個專案"
+		"why_before": "一定是整個專案",
+		"after": 2,
+		"why_after": "規劃時可以只選幾個資料夾，代理的副本裡只有這些；用 12,000 個檔案的專案試過"
 	},
 	"disk": {
 		"title": "知道佔多少空間，做完能刪乾淨",
 		"before": 1,
-		"why_before": "能刪乾淨，但不顯示佔多少"
+		"why_before": "能刪乾淨，但不顯示佔多少",
+		"after": 2,
+		"why_after": "每個目標都顯示佔多少空間，做完可以一次清掉"
 	},
 	"projects": {
 		"title": "同時照顧好幾個專案",
@@ -418,7 +444,9 @@
 	"team": {
 		"title": "同事看得到進度",
 		"before": 0,
-		"why_before": "只有自己的電腦看得到，結果可以送成分支"
+		"why_before": "只有自己的電腦看得到，結果可以送成分支",
+		"after": 1,
+		"why_after": "可以給同事只能看的連結。只用本機的替身代理伺服器試過，還沒走過真正的網路"
 	},
 	"script": {
 		"title": "用指令和 JSON 完成全部流程",
@@ -435,17 +463,21 @@
 		"before": 1,
 		"why_before": "SSH 轉送可用，但沒有寫",
 		"after": 1,
-		"why_after": "寫了 SSH 轉送的做法，還沒在真正的遠端機器上試過"
+		"why_after": "放到背景執行，並直接印出 SSH 指令。還沒連過真正的遠端機器"
 	},
 	"compatible": {
 		"title": "升級後舊的目標還能打開",
 		"before": 1,
-		"why_before": "讀不懂時會說明，不保證能繼續"
+		"why_before": "讀不懂時會說明，不保證能繼續",
+		"after": 2,
+		"why_after": "0.1.3 做到一半的目標，在新版打開並接著做完；測試會一直保留那份紀錄"
 	},
 	"rules": {
 		"title": "團隊共同規則",
 		"before": 1,
-		"why_before": "沿用專案裡的 CLAUDE.md；AGENTS.md 要看代理支不支援"
+		"why_before": "沿用專案裡的 CLAUDE.md；AGENTS.md 要看代理支不支援",
+		"after": 2,
+		"why_after": "AGENTS.md、CLAUDE.md 等共同規則會交給每一家的代理，不看它自己支不支援"
 	},
 	"exercise": {
 		"title": "照著做出自己的目標檔",

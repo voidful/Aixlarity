@@ -131,12 +131,14 @@
         <ul class="done">
             <li><strong>1,000 張工單、100 個假代理</strong>做到一半強制結束，重新打開後全部整合，沒有遺漏或重複。</li>
             <li><strong>5 個真實的 Claude 代理</strong>8 張工單全部整合，花費 0.42 美元。過程中人回答 3 次，要求重試 1 次。</li>
-            <li><strong>macOS</strong>在 Chrome、Firefox 和 WebKit 各走完整個流程，app 也通過自我測試。</li>
+            <li><strong>macOS</strong>在 Chrome、Firefox 和 WebKit 各走完整個流程，app 和安裝程式也試過。</li>
+            <li><strong>需要資料庫的測試</strong>每次驗收都啟動一份全新的 PostgreSQL，用完就關掉。</li>
         </ul>
         <ul class="open">
             <li><strong>比一個代理快</strong>小規模各試一次，時間差不多，花費約兩倍。工作夠大時會不會更快，還沒有答案。<a href="/scale/">看數字</a></li>
-            <li><strong>Codex 和 Google Antigravity</strong>目前能用的真實代理只有 Claude。<a href="/roadmap/">開發計畫</a></li>
-            <li><strong>Linux 實機、WSL2、真正的 Codespace</strong>做法都寫好了，還沒有在上面走完一次。</li>
+            <li><strong>Codex、Gemini、Antigravity、Copilot</strong>都接上了，也能在同一個目標裡混用。只用替身程式測過，還沒用真正的帳號跑過。</li>
+            <li><strong>Linux 桌面、Windows、真正的 Codespace</strong>安裝方式都寫好了，還沒有在上面走完一次。</li>
+            <li><strong>從手機看</strong>連結和訊息都做好了，只在一台電腦上用替身試過。</li>
         </ul>
     </div>
 </section>
@@ -144,23 +146,21 @@
 <section class="band begin" aria-labelledby="begin-title">
     <div>
         <h2 id="begin-title">開始</h2>
-        <p>安裝檔會跟著下一版發布，現在要自己編譯。需要 <code>git</code>、C 編譯器和 <a href="https://rustup.rs">Rust</a>。</p>
+        <p>一行指令裝好，之後在你的專案資料夾打開。</p>
         <div class="code-window">
             <div class="window-header"><span class="window-title">終端機</span></div>
-            <div class="window-body"><pre><code class="language-bash">git clone https://github.com/voidful/Aixlarity.git
-cd Aixlarity
-cargo install --locked --path crates/aixlarity-cli
+            <div class="window-body"><pre><code class="language-bash">curl -fsSL https://aixlarity.com/install.sh | sh
 aixlarity ui</code></pre></div>
         </div>
-        <p>畫面打開後按 <strong>試試示範</strong>，先看 10 個假代理做一次。要接上 Claude 或打包成 app，看<a href="/many-agents/">使用說明</a>。</p>
+        <p>畫面打開後按 <strong>試試示範</strong>，先看 10 個假代理做一次。要接上真正的代理，看<a href="/many-agents/">使用說明</a>。多代理的版本還沒正式發布，在那之前安裝程式會在你的電腦上建置，要等幾分鐘。</p>
     </div>
     <div class="begin-other">
         <h3>不想安裝</h3>
         <p>網頁版跑在你自己的 GitHub Codespace：打開 repository，貼上一行指令，輸入 API key。我們沒有伺服器，看不到你的金鑰和程式碼。</p>
         <p><a href="/web-version/">打開網頁版</a></p>
         <h3>用 Windows</h3>
-        <p>代理的指令要關在沙箱裡執行，而 Windows 沒有我們能用的沙箱。請用 WSL2 或網頁版。</p>
-        <p><a href="/many-agents/">看 WSL2 的做法</a></p>
+        <p>在 PowerShell 貼上 <code>irm https://aixlarity.com/install.ps1 | iex</code>。它裝在 Windows 內建的 Linux 裡，因為代理的指令要關在沙箱裡執行。這個做法還沒在 Windows 上試過。</p>
+        <p><a href="/many-agents/">看使用說明</a></p>
     </div>
 </section>
 

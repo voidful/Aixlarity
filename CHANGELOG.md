@@ -36,6 +36,29 @@ steering their work, in the browser, as an app, or in your own GitHub codespace.
   it probably cannot work here, and the ticket comes to you instead of using up its tries.
   Once you have fixed the cause, **Check again** (`aixlarity goal recheck`) judges the same
   files without an agent.
+- **Agents of other makers**: Codex, Gemini CLI, Antigravity, and Copilot CLI, next to Claude Code.
+  Every ticket can name its agent, so one goal can mix them, and each kind has its own number
+  of agents and its own usage limits. Tried only with stand-ins, not yet with a real account.
+- **One line to install**: `install.sh` for macOS and Linux, `install.ps1` for Windows, where it
+  installs into WSL2. Both compare checksums and ask before they change the system. A workflow
+  of its own releases the app without building the older editor. Not yet tried on Windows.
+- **On other devices**: a link for your own phone, and one for colleagues that shows a goal and
+  can change nothing, through an encrypted way in that you bring, such as Tailscale. Messages
+  to ntfy, Slack, Teams, Mattermost, or Discord when something waits for you.
+- **`aixlarity ui --background`** goes on when the terminal is closed. On a remote machine it
+  prints the SSH command for your own computer.
+- **Databases and servers for checks**: `.aixlarity/services.json` says how they start, every check
+  gets fresh ones, and `aixlarity goal try` runs a command the way checks run.
+- **Large projects**: give agents only some folders (`goal plan --only`). Git submodules are part
+  of the copies, and changes in them go back into them.
+- **Rules of a team**: every agent gets `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, and `AIXLARITY.md`, whether
+  it knows such files or not.
+- **Pictures** can be pasted into a request, or given with `--picture`.
+- **What it will cost**: an estimate from your own tickets in this project. The list of goals
+  shows how much disk space each takes.
+- **`aixlarity goal open`** shows the result in your editor, and **`aixlarity goal issue`** reads an
+  issue of GitHub or GitLab by its address.
+- Goals of earlier versions can be opened and finished; a test keeps the journal of one.
 - **`aixlarity goal measure`**: compares one agent with teams of several sizes, for the same
   money, and judges them by tests that no agent has seen. `experiments/` has the tasks. The
   full comparison with real agents has not been run yet.
@@ -103,8 +126,11 @@ steering their work, in the browser, as an app, or in your own GitHub codespace.
 
 ### Not Tried Yet
 - Linux and WSL2 on real machines, a real codespace, a real API key, the real GitHub,
-  and more than 5 real agents at once. On Windows itself `ui`, `app`, and `goal` say
-  that there is no sandbox and stop.
+  and more than 5 real agents at once. On Windows itself `ui`, `app`, and `goal` name
+  the line that installs into WSL2, and stop.
+- Real accounts of Codex, Gemini CLI, Antigravity, and Copilot CLI, a real phone, and SSH to
+  another machine. `.github/workflows/outside.yml` tries the servers and systems among
+  these on GitHub's machines.
 - Whether many agents are faster than one at equal cost.
 
 ## [0.1.3] — 2026-06-11

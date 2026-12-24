@@ -180,8 +180,10 @@ Status:
 | Promises, early start, change notices, findings, exploration, areas, automatic number of agents | Implemented, tested with pretend agents; not yet shown to help |
 | Pretend agents, up to 100 at once | Implemented |
 | Sandbox for checks on Linux (`bwrap`) | Implemented, not tried on a real machine |
-| Windows | Planned. There is no sandbox to run agents and checks in, so `ui`, `app`, and `goal` say so and stop. WSL2 should work like Linux and has not been tried |
-| Codex and Antigravity as executors | Planned |
+| Windows | Planned. There is no sandbox to run agents and checks in, so `ui`, `app`, and `goal` say so and stop. `packaging/windows/install.ps1` installs into WSL2 instead, which has not been tried |
+| Codex, Gemini CLI, Antigravity, and Copilot CLI as executors, also mixed on one goal | Implemented, tested with stand-ins; not yet tried with a real account |
+| Services for checks, such as a database | Implemented, tried with PostgreSQL on macOS |
+| The page on other devices, links to look on, messages | Implemented, tested with stand-ins |
 
 The reasons are in the [project definition](project-definition.md), the [report on scale](research/large-scale-agents.md), and the [report on the screen](research/multi-agent-interfaces.md) (all in Traditional Chinese).
 
