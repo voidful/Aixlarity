@@ -27,7 +27,7 @@
     <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <link rel="stylesheet" href="/style.css?v=b805d729cd2f">
+    <link rel="stylesheet" href="/style.css?v=3870fe88e869">
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -107,7 +107,7 @@
           "name": "Does it run on Windows, macOS, and Linux?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "We tried macOS completely. On Linux the automatic tests pass, but nobody has gone the whole way on a real desktop yet. Windows has an install line of its own. It uses the Linux that comes with Windows (WSL2), because Windows has no sandbox that we can use. This has not been tried on Windows yet."
+            "text": "We tried macOS completely. On Linux it was installed on GitHub's machines and opened from the menu of a desktop. Windows has an install line of its own. It uses the Linux that comes with Windows (WSL2), because Windows has no sandbox that we can use. This was tried on Windows Server 2025."
           }
         },
         {
@@ -115,7 +115,7 @@
           "name": "Can I watch from my phone, or with colleagues?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes, through an encrypted way in such as Tailscale. Your phone can answer agents, and colleagues get a link that only shows the goal. So far this was tried only with stand-ins. See the guide."
+            "text": "Yes, through an encrypted way in such as Tailscale. Your phone can answer agents, and colleagues get a link that only shows the goal. This was tried over the internet through a tunnel, not yet with a real phone. See the guide."
           }
         },
         {
@@ -317,9 +317,9 @@
     <h3 id="section-11">Can I use my own Claude subscription?</h3>
     <p>You can use the Claude Code that you signed in to. Aixlarity only starts it and never handles your account. Subscriptions are meant for ordinary personal use, so take an API key for many agents at once. <a class="external-link" href="https://code.claude.com/docs/en/legal-and-compliance" rel="noreferrer">Anthropic’s rules</a> decide.</p>
     <h3 id="section-12">Does it run on Windows, macOS, and Linux?</h3>
-    <p>We tried macOS completely. On Linux the automatic tests pass, but nobody has gone the whole way on a real desktop yet. Windows has an install line of its own. It uses the Linux that comes with Windows (WSL2), because Windows has no sandbox that we can use. This has not been tried on Windows yet.</p>
+    <p>We tried macOS completely. On Linux it was installed on GitHub's machines and opened from the menu of a desktop. Windows has an install line of its own. It uses the Linux that comes with Windows (WSL2), because Windows has no sandbox that we can use. This was tried on Windows Server 2025.</p>
     <h3 id="section-13">Can I watch from my phone, or with colleagues?</h3>
-    <p>Yes, through an encrypted way in such as Tailscale. Your phone can answer agents, and colleagues get a link that only shows the goal. So far this was tried only with stand-ins. See <a href="/en/many-agents/">the guide</a>.</p>
+    <p>Yes, through an encrypted way in such as Tailscale. Your phone can answer agents, and colleagues get a link that only shows the goal. This was tried over the internet through a tunnel, not yet with a real phone. See <a href="/en/many-agents/">the guide</a>.</p>
     <h3 id="section-14">What if my tests need a database?</h3>
     <p>Say in your project how to start it. Every check then gets a fresh one, so tickets cannot disturb each other. We tried it with PostgreSQL.</p>
     <h3 id="section-15">Does my project have to be on GitHub?</h3>

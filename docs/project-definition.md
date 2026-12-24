@@ -336,7 +336,7 @@ pub trait Executor: Send + Sync {
 
 - 代理仍然可以讀取你讀得到的其他檔案，只有常見的憑證位置會擋下。
 - 沒有測試代理能不能透過 macOS 的背景服務（launchd）離開沙箱。
-- Linux 的 `bwrap` 依照手冊撰寫，還沒有在真實的機器上執行過。
+- Linux 的 `bwrap` 在 GitHub 的 Ubuntu 機器和 WSL2 上執行過，其他發行版還沒試。
 - Windows 沒有我們能用的沙箱，所以直接在 Windows 執行時會說明原因並結束。可以改用 WSL2 或網頁版，兩種都還沒有測過。
 - 沙箱和你的電腦共用同一個核心，擋得住意外和簡單的濫用，擋不住有核心漏洞的攻擊者。
 
@@ -452,8 +452,9 @@ pub trait Executor: Send + Sync {
 
 | 方式 | 適合 | 測試狀態 |
 |---|---|---|
-| `aixlarity ui` | 已經在用終端機的人 | macOS 實測過，Linux 還沒有在真實機器上測過 |
-| app：macOS 的 `Aixlarity.app`、Linux 的 deb | 想點圖示就打開的人 | 同上 |
+| `aixlarity ui` | 已經在用終端機的人 | macOS 實測過，Linux 在 GitHub 的機器上安裝並使用過 |
+| app：macOS 的 `Aixlarity.app`、Linux 的 deb | 想點圖示就打開的人 | macOS 實測過，Linux 從虛擬桌面的選單打開過 |
+| Windows 的安裝指令 | 用 Windows 的人 | 在 Windows Server 2025 上裝進 WSL2 並使用過 |
 | 網頁版 | 不想安裝，或電腦跑不動很多代理的人 | 在本機模擬的 GitHub 環境走完過，還沒有在真正的 Codespace 測過 |
 
 app 沒有另外做一套介面。macOS 用一個小型的 Swift 程式和系統內建的 WebKit 顯示同一個頁面，再加上 Dock 圖示、選單和資料夾視窗，不必附帶整個瀏覽器。代理還在工作時，關掉視窗只是隱藏，結束程式前會先問。

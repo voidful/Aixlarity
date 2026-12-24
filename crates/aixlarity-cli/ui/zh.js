@@ -62,6 +62,7 @@ export const words = {
 	'soon': '快了',
 	'done': '就要完成',
 	'Pause': '暫停',
+	'Other ways to stop': '其他停止方式',
 	'Finish what is started': '做完手上的就停',
 	'No new tickets. Agents at work go on until they are done.': '不再開始新工單，工作中的代理會做到完成。',
 	'Go on with all tickets': '繼續做所有工單',

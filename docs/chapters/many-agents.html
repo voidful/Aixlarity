@@ -27,7 +27,7 @@
         <div class="window-header"><span class="window-title">Windows</span></div>
         <div class="window-body"><pre><code class="language-bash">irm https://aixlarity.com/install.ps1 | iex</code></pre></div>
     </div>
-    <p>安裝程式會核對檔案，再把 <code>aixlarity</code> 放進 <code>~/.local/bin</code>；macOS 還會把 app 放進 <code>~/Applications</code>。要用到管理員權限時一定先問你。多代理的版本還沒正式發布，在那之前它會改在你的電腦上從原始碼建置，要等幾分鐘。</p>
+    <p>安裝程式會核對檔案，再把 <code>aixlarity</code> 放進 <code>~/.local/bin</code>；macOS 還會把 app 放進 <code>~/Applications</code>。要用到管理員權限時一定先問你。如果沒有適合你系統的檔案，它會改從原始碼建置，要等幾分鐘。</p>
     <p>接著到你的專案資料夾執行：</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">啟動</span></div>
@@ -49,12 +49,12 @@
                 <tr>
                     <td><strong>Linux</strong></td>
                     <td><code>aixlarity ui</code>，或用 <code>aixlarity app</code> 開獨立視窗</td>
-                    <td>自動測試通過，還沒有在真正的桌面上走完一次</td>
+                    <td>在 GitHub 的機器上安裝過，沒有桌面時能工作，也從桌面的選單打開過</td>
                 </tr>
                 <tr>
                     <td><strong>Windows</strong></td>
                     <td>開始功能表裡的 Aixlarity。專案放在 Linux 的家目錄裡會快很多</td>
-                    <td>安裝程式寫好了，還沒在 Windows 上試過</td>
+                    <td>在 Windows Server 2025 上安裝過，畫面打得開，假代理也做完工作</td>
                 </tr>
                 <tr>
                     <td><strong>不想安裝</strong></td>
@@ -210,7 +210,7 @@ aixlarity ui --stop</code></pre></div>
         <li><strong>給別人看的連結</strong>：只看得到這個目標和裡面的程式碼，什麼都不能改。隨時可以讓連結失效。</li>
         <li><strong>需要我時傳訊息</strong>：有事等了一分鐘，就傳到 ntfy、Slack、Teams、Mattermost 或 Discord。訊息裡不會寫是什麼事。</li>
     </ul>
-    <p>這些只用本機的替身試過，還沒有真的用手機從外面連進來。</p>
+    <p>經過通道從網際網路連進來，以及用模擬的 iPhone 回答代理，都試過；還沒用真的手機。傳訊息只用替身試過。</p>
 
     <h3>換成清單來看</h3>
     <p>右上角可以在 <strong>時間軸</strong> 和 <strong>清單</strong> 之間切換。清單依「接下來輪到誰」分組，需要你看的排在最前面，<strong>現況</strong> 欄寫著每個代理此刻在做什麼。兩種檢視能做的事相同，畫面會記住你上次用哪一種。</p>

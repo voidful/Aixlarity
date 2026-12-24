@@ -47,7 +47,7 @@ On Windows, in PowerShell. It installs into the Linux that comes with Windows (W
 irm https://aixlarity.com/install.ps1 | iex
 ```
 
-The version for many agents is not released yet. Until then the installer builds it on your computer, which takes some minutes. To see what it does, read [install.sh](packaging/install.sh).
+It compares the program with the checksum of the release. If no release runs on your system, it builds the program from source, which takes some minutes. To see what it does, read [install.sh](packaging/install.sh).
 
 Then, in the folder of your project:
 
@@ -70,10 +70,10 @@ A page opens in your browser that only this computer can reach. To look around f
 | Where | How to open it | Status |
 |-------|----------------|--------|
 | macOS | The app in `~/Applications`, or `aixlarity ui` | Implemented and tried |
-| Linux | `aixlarity ui`, or `aixlarity app` for a window of its own | Implemented. Automatic tests pass; not yet tried on a real desktop |
+| Linux | `aixlarity ui`, or `aixlarity app` for a window of its own | Implemented. Installed and opened from the menu of a desktop on GitHub's Linux machines |
 | [Web](https://aixlarity.com/web-version/) | In your own GitHub Codespace, with your API key | Implemented, not yet tried in a real codespace |
-| Windows | Aixlarity in the start menu. It runs in WSL2, because Windows has no sandbox that fits | Implemented, not yet tried on Windows |
-| Phone, colleagues | The same screen by a link, through an encrypted way in such as Tailscale | Implemented, tried only with stand-ins |
+| Windows | Aixlarity in the start menu. It runs in WSL2, because Windows has no sandbox that fits | Implemented. Installed on Windows Server 2025, where pretend agents worked in their sandbox |
+| Phone, colleagues | The same screen by a link, through an encrypted way in such as Tailscale | Implemented. Tried over the internet through a tunnel, and in Safari of a simulated iPhone; not yet on a real phone |
 
 ### How Far It Is
 
@@ -82,7 +82,7 @@ A page opens in your browser that only this computer can reach. To look around f
 | Planning, scheduling, checks, integration, recovery after a crash | Implemented |
 | The Claude Code you signed in to, as the agent | Implemented, up to 20 at once; tried with 5 on macOS |
 | An Anthropic API key instead | Implemented, not yet tried with a real key |
-| Getting a project from GitHub and sending the result back as a new branch | Implemented, not yet tried with the real GitHub |
+| Getting a project from GitHub and sending the result back as a new branch | Implemented. A result went to the real GitHub as a branch; choosing a project from GitHub was tried only with a stand-in |
 | Codex, Gemini CLI, Antigravity, and Copilot CLI as agents, also mixed on one goal | Implemented, tried only with stand-ins, not yet with a real account |
 | Databases and servers that checks need | Implemented, tried with PostgreSQL |
 | How much faster than one agent | Not measured yet. The tool for a comparison at equal cost is there, but running it costs money and is not planned right now |

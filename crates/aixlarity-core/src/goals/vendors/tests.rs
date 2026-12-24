@@ -6,7 +6,6 @@
 #![cfg(unix)]
 
 use std::io::{BufRead, Read, Write};
-use std::os::unix::fs::PermissionsExt;
 
 use tokio::sync::watch;
 
@@ -19,6 +18,7 @@ use crate::goals::launch::ApiKey;
 use crate::goals::mail::Letter;
 use crate::goals::spec::{HighRisk, Mandate};
 use crate::goals::store::Store;
+use crate::programs::write_program;
 
 const LANGUAGE: &str = "AIXLARITY_STAND_IN";
 
@@ -343,8 +343,7 @@ impl Lab {
              goals::vendors::tests::stand_in\n",
             quoted(&std::env::current_exe().unwrap().to_string_lossy())
         );
-        fs::write(&program, script).unwrap();
-        fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+        write_program(&program, &script).unwrap();
         Some(Self {
             program: program.to_string_lossy().into_owned(),
             root,

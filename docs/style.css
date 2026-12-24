@@ -1300,7 +1300,7 @@ body[data-tab="product"] .back-to-top {
 
 .tried ul {
     display: grid;
-    grid-auto-rows: 1fr;
+    align-content: start;
     gap: 0.8rem;
     padding: 0;
     list-style: none;
@@ -1639,10 +1639,6 @@ body[data-tab="product"] .back-to-top {
 
     .hero {
         --lane: 2.6rem;
-    }
-
-    .tried ul {
-        grid-auto-rows: auto;
     }
 
     .score-now b {

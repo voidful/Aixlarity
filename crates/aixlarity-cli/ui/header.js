@@ -210,7 +210,7 @@ function steer(app) {
 						: choice(t`Go on with all tickets`, t`New tickets start again.`, mode('running')),
 					choice(t`Pause`, t`Agents stop now and keep their work for later.`, mode('paused')),
 					choice(t`Stop now`, t`Ends everything at once. Unfinished tickets start again when you resume.`, mode('stopped')),
-				]));
+				], t`Other ways to stop`));
 		case 'stopping':
 			return h('button', { type: 'button', disabled: true }, t`Stopping…`);
 		case 'interrupted':

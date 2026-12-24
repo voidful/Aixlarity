@@ -22,6 +22,9 @@ use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
+#[cfg(unix)]
+use crate::programs::write_program;
+
 pub const FILE: &str = ".aixlarity/services.json";
 pub const PROGRAM: &str = "with-services";
 /// How the output of a failed check goes on with what its services had to say.
@@ -136,11 +139,8 @@ impl Services {
     /// Put [`PROGRAM`] into `folder`.
     #[cfg(unix)]
     pub fn install(&self, folder: &Path) -> io::Result<()> {
-        use std::os::unix::fs::PermissionsExt;
-        let path = folder.join(PROGRAM);
         fs::create_dir_all(folder)?;
-        fs::write(&path, self.script())?;
-        fs::set_permissions(&path, PermissionsExt::from_mode(0o755))
+        write_program(&folder.join(PROGRAM), &self.script())
     }
 
     #[cfg(not(unix))]

@@ -49,7 +49,7 @@ Windows 在 PowerShell 執行，會裝進內建的 Linux（WSL2）：
 irm https://aixlarity.com/install.ps1 | iex
 ```
 
-多代理的版本還沒發布，在那之前安裝程式會改在你的電腦上建置，要等幾分鐘。想看它做了什麼，打開 [install.sh](packaging/install.sh)。
+安裝程式會核對發布時的檢查碼。如果沒有適合你系統的檔案，會改從原始碼建置，要等幾分鐘。想看它做了什麼，打開 [install.sh](packaging/install.sh)。
 
 接著到你的專案資料夾執行：
 
@@ -72,10 +72,10 @@ aixlarity ui
 | 方式 | 怎麼打開 | 狀態 |
 |------|----------|------|
 | macOS | `~/Applications` 裡的 app，或 `aixlarity ui` | Implemented，實測過 |
-| Linux | `aixlarity ui`，或用 `aixlarity app` 開獨立視窗 | Implemented，自動測試通過，還沒有在真實的桌面上測過 |
+| Linux | `aixlarity ui`，或用 `aixlarity app` 開獨立視窗 | Implemented，在 GitHub 的 Linux 機器上安裝過，也從桌面的選單打開過 |
 | [網頁版](https://aixlarity.com/web-version/) | 在你自己的 GitHub Codespace 裡執行，輸入 API key 就能用 | Implemented，還沒有在真正的 Codespace 測過 |
-| Windows | 開始功能表裡的 Aixlarity，在 WSL2 裡執行，因為 Windows 沒有能用的沙箱 | Implemented，還沒有在 Windows 上測過 |
-| 手機、同事 | 經過 Tailscale 之類的加密通道，用連結打開同一個畫面 | Implemented，只用替身測過 |
+| Windows | 開始功能表裡的 Aixlarity，在 WSL2 裡執行，因為 Windows 沒有能用的沙箱 | Implemented，在 Windows Server 2025 上安裝過，假代理也在沙箱裡做完工作 |
+| 手機、同事 | 經過 Tailscale 之類的加密通道，用連結打開同一個畫面 | Implemented，經過通道從網際網路連過，也在模擬的 iPhone 上用 Safari 操作過；還沒用真的手機 |
 
 ### 做到哪裡了
 
@@ -84,7 +84,7 @@ aixlarity ui
 | 規劃、派工、驗收、整合、中斷後接續 | Implemented |
 | 用你登入的 Claude Code 當代理 | Implemented，最多同時 20 個，在 macOS 上實際跑過 5 個 |
 | 改用 Anthropic API key | Implemented，還沒有用真實的金鑰測過 |
-| 從 GitHub 取得專案，把結果送回成新分支 | Implemented，還沒有對真正的 GitHub 測過 |
+| 從 GitHub 取得專案，把結果送回成新分支 | Implemented，結果送到真正的 GitHub 成為分支過；從 GitHub 挑選專案只用替身測過 |
 | 用 Codex、Gemini CLI、Antigravity、Copilot CLI 當代理，也能在一個目標裡混用 | Implemented，只用替身程式測過，還沒有用真正的帳號跑過 |
 | 驗收時啟動資料庫或伺服器 | Implemented，用 PostgreSQL 測過 |
 | 比一個代理快多少 | 還沒有量過。比較用的工具已經做好，但完整比較要花錢，目前沒有排定 |

@@ -132,13 +132,16 @@
             <li><strong>1,000 tickets, 100 pretend agents</strong>Killed halfway and opened again: everything was merged, nothing lost, nothing done twice.</li>
             <li><strong>5 real Claude agents</strong>All 8 tickets merged for $0.42. A person answered 3 times and asked for 1 new try.</li>
             <li><strong>macOS</strong>The whole way in Chrome, Firefox, and WebKit. The app and the installer were tried as well.</li>
+            <li><strong>Linux, Windows, SSH</strong>Installed, opened, and used by pretend agents on GitHub's machines. On Windows, in the Linux that comes with it.</li>
+            <li><strong>GitHub, GitLab, Forgejo</strong>Results became real branches, and a merge request. Codeberg runs on Forgejo.</li>
+            <li><strong>By ear</strong>VoiceOver on macOS says that an agent waits, finds its question, and answers it.</li>
             <li><strong>Tests that need a database</strong>Every check starts a fresh PostgreSQL and ends it afterwards.</li>
         </ul>
         <ul class="open">
             <li><strong>Faster than one agent</strong>One small trial each took about the same time and twice the money. We have not measured bigger work yet. <a href="/en/faq/">The numbers</a></li>
             <li><strong>Codex, Gemini, Antigravity, Copilot</strong>All are connected, and one goal can mix them. Tried only with stand-ins, not yet with a real account.</li>
-            <li><strong>A Linux desktop, Windows, a real codespace</strong>The installers are written, but nobody has gone the whole way there yet.</li>
-            <li><strong>From a phone</strong>Links and messages work, but were tried only with stand-ins on one computer.</li>
+            <li><strong>A real codespace and API key</strong>We went the whole way in an imitated one, not yet with a real account and key.</li>
+            <li><strong>A real phone</strong>We came in over the internet, and answered an agent on a simulated iPhone. No real phone yet, and messages only went to stand-ins.</li>
         </ul>
     </div>
 </section>
@@ -152,13 +155,13 @@
             <div class="window-body"><pre><code class="language-bash">curl -fsSL https://aixlarity.com/install.sh | sh
 aixlarity ui</code></pre></div>
         </div>
-        <p>Press <strong>Try the demo</strong> to watch 10 pretend agents first. How to connect real agents is in the <a href="/en/many-agents/">guide</a>. The version for many agents is not released yet; until then the installer builds it on your computer, which takes some minutes.</p>
+        <p>Press <strong>Try the demo</strong> to watch 10 pretend agents first. How to connect real agents is in the <a href="/en/many-agents/">guide</a>.</p>
     </div>
     <div class="begin-other">
         <h3>Nothing to install</h3>
         <p>The web version runs in your own GitHub Codespace: open your repository, paste one line, enter an API key. We have no server and never see your key or your code. <a href="/web-version/" hreflang="zh-Hant">Instructions, in Chinese</a></p>
         <h3>On Windows</h3>
-        <p>Paste <code>irm https://aixlarity.com/install.ps1 | iex</code> into PowerShell. It installs into the Linux that comes with Windows, because commands of agents run in a sandbox. Not yet tried on Windows. <a href="/en/many-agents/">The guide</a></p>
+        <p>Paste <code>irm https://aixlarity.com/install.ps1 | iex</code> into PowerShell. It installs into the Linux that comes with Windows, because commands of agents run in a sandbox. Tried on Windows Server 2025. <a href="/en/many-agents/">The guide</a></p>
     </div>
 </section>
 

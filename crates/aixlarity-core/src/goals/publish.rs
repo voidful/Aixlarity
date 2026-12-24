@@ -141,6 +141,7 @@ mod tests {
     use crate::github::Lent;
     use crate::goals::accept::tests::finished;
     use crate::goals::repo::tests::{user_git, Sample};
+    use crate::programs::write_program;
     use std::fs;
 
     /// `gh` that nobody has signed in to: the user's own git settings have to do.
@@ -218,13 +219,11 @@ mod tests {
     #[cfg(unix)]
     #[tokio::test]
     async fn hears_what_the_server_says() {
-        use std::os::unix::fs::PermissionsExt;
         let (sample, store) = finished("write new/file.txt hi").await;
         let origin = with_origin(&sample);
         let hook = origin.join("hooks/post-receive");
         fs::create_dir_all(origin.join("hooks")).unwrap();
-        fs::write(&hook, "#!/bin/sh\necho 'https://git.example/a/compare/x'\n").unwrap();
-        fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
+        write_program(&hook, "#!/bin/sh\necho 'https://git.example/a/compare/x'\n").unwrap();
         let desk = Desk::open(&store).await.unwrap();
         let (head, to) = (desk.board.head.clone(), origin.to_string_lossy());
         let nobody = Lent::default();

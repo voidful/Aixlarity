@@ -11,6 +11,7 @@ on:
       - .github/workflows/outside.yml
       - packaging/**
       - crates/aixlarity-cli/src/**
+      - crates/aixlarity-cli/ui/**
       - crates/aixlarity-core/src/*.rs
       - crates/aixlarity-core/src/goals/repo.rs
       - crates/aixlarity-core/src/goals/sandbox.rs
@@ -100,6 +101,13 @@ jobs:
             sleep 1
           done
           [ -n "$address" ] || { cat tunnel; exit 1; }
+          # Whoever asks for a new name too early is told for minutes that there is none. So
+          # only the servers that give these names are asked until it is there.
+          keeper=$(dig +short NS trycloudflare.com | head -n 1)
+          for try in $(seq 60); do
+            [ -z "$(dig +short "${address#https://}" "@$keeper")" ] || break
+            sleep 2
+          done
           .github/scripts/from-afar.sh dist/aixlarity "$address"
 
       - name: Open it from the menu of a desktop

@@ -1,5 +1,6 @@
 use super::*;
 use crate::goals::launch::ApiKey;
+use crate::programs::write_program;
 
 /// Messages are shortened copies of what Claude Code 2.1.357 really sent.
 const INIT: &str = r#"{"type":"system","subtype":"init","tools":["Bash","Edit","Read","Write"],"permissionMode":"default"}"#;
@@ -113,15 +114,13 @@ mod processes {
     impl Lab {
         /// A stand-in for `claude` that runs `script`.
         fn new(script: &str) -> (Self, ClaudeExecutor) {
-            use std::os::unix::fs::PermissionsExt;
             let name = format!("aixlarity-claude-{}", uuid::Uuid::new_v4());
             let root = std::env::temp_dir().join(name);
             let store = Store::new(&root, "g");
             fs::create_dir_all(root.join("work")).unwrap();
             fs::create_dir_all(store.dir.join("attempts")).unwrap();
             let program = root.join("claude");
-            fs::write(&program, format!("#!/bin/sh\n{script}\n")).unwrap();
-            fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+            write_program(&program, &format!("#!/bin/sh\n{script}\n")).unwrap();
             let executor = ClaudeExecutor {
                 program: program.to_string_lossy().into_owned(),
                 means: Means {

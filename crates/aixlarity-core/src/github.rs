@@ -478,6 +478,7 @@ pub fn repository_of(address: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::programs::write_program;
 
     #[test]
     fn understands_what_people_type() {
@@ -529,12 +530,10 @@ mod tests {
         impl Room {
             /// A stand-in for `gh` that runs `script`.
             fn new(script: &str) -> Self {
-                use std::os::unix::fs::PermissionsExt;
                 let root = std::env::temp_dir().join(format!("aixlarity-{}", uuid::Uuid::new_v4()));
                 fs::create_dir_all(&root).unwrap();
                 let program = root.join("gh");
-                fs::write(&program, format!("#!/bin/sh\n{script}\n")).unwrap();
-                fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+                write_program(&program, &format!("#!/bin/sh\n{script}\n")).unwrap();
                 let program = program.to_string_lossy().into_owned();
                 Self {
                     root,

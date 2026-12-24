@@ -41,7 +41,7 @@ steering their work, in the browser, as an app, or in your own GitHub codespace.
   of agents and its own usage limits. Tried only with stand-ins, not yet with a real account.
 - **One line to install**: `install.sh` for macOS and Linux, `install.ps1` for Windows, where it
   installs into WSL2. Both compare checksums and ask before they change the system. A workflow
-  of its own releases the app without building the older editor. Not yet tried on Windows.
+  of its own releases the app without building the older editor.
 - **On other devices**: a link for your own phone, and one for colleagues that shows a goal and
   can change nothing, through an encrypted way in that you bring, such as Tailscale. Messages
   to ntfy, Slack, Teams, Mattermost, or Discord when something waits for you.
@@ -125,12 +125,10 @@ steering their work, in the browser, as an app, or in your own GitHub codespace.
   phases of `docs/project-definition.md`.
 
 ### Not Tried Yet
-- Linux and WSL2 on real machines, a real codespace, a real API key, the real GitHub,
-  and more than 5 real agents at once. On Windows itself `ui`, `app`, and `goal` name
-  the line that installs into WSL2, and stop.
-- Real accounts of Codex, Gemini CLI, Antigravity, and Copilot CLI, a real phone, and SSH to
-  another machine. `.github/workflows/outside.yml` tries the servers and systems among
-  these on GitHub's machines.
+- A real codespace, a real API key, and more than 5 real agents at once.
+- Real accounts of Codex, Gemini CLI, Antigravity, and Copilot CLI, and a real phone.
+- Tried only on GitHub's machines, by `.github/workflows/outside.yml`: Linux, Windows with
+  WSL2, SSH, a tunnel over the internet, GitHub, GitLab, Forgejo, and VoiceOver.
 - Whether many agents are faster than one at equal cost.
 
 ## [0.1.3] — 2026-06-11

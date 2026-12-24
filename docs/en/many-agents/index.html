@@ -27,7 +27,7 @@
     <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <link rel="stylesheet" href="/style.css?v=b805d729cd2f">
+    <link rel="stylesheet" href="/style.css?v=3870fe88e869">
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -178,7 +178,7 @@
         <div class="window-header"><span class="window-title">Windows</span></div>
         <div class="window-body"><pre><code class="language-bash">irm https://aixlarity.com/install.ps1 | iex</code></pre></div>
     </div>
-    <p>The installer compares the files with their checksums and puts <code>aixlarity</code> into <code>~/.local/bin</code>. On a Mac, the app goes into <code>~/Applications</code>. It asks before it does anything as an administrator. The version for many agents is not released yet; until then the installer builds it from source on your computer, which takes some minutes.</p>
+    <p>The installer compares the files with their checksums and puts <code>aixlarity</code> into <code>~/.local/bin</code>. On a Mac, the app goes into <code>~/Applications</code>. It asks before it does anything as an administrator. If no release runs on your system, it builds the program from source, which takes some minutes.</p>
     <p>Then, in the folder of your project:</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">Start</span></div>
@@ -200,12 +200,12 @@
                 <tr>
                     <td><strong>Linux</strong></td>
                     <td><code>aixlarity ui</code>, or <code>aixlarity app</code> for a window of its own</td>
-                    <td>Automatic tests pass. Not yet on a real desktop</td>
+                    <td>Yes, on GitHub's machines: installed, used without a desktop, and opened from the menu of one</td>
                 </tr>
                 <tr>
                     <td><strong>Windows</strong></td>
                     <td>Aixlarity in the start menu. Projects are much faster in the home folder of your Linux</td>
-                    <td>The installer is written, but not yet tried on Windows</td>
+                    <td>Yes, on Windows Server 2025: installed, opened, and pretend agents did their work</td>
                 </tr>
             </tbody>
         </table>
@@ -332,7 +332,7 @@ aixlarity ui --stop</code></pre></div>
         <li><strong>Link to look on</strong>: shows this goal and the code in it, and can change nothing. You can end it at any time.</li>
         <li><strong>A message when I am needed</strong>: goes to ntfy, Slack, Teams, Mattermost, or Discord when something has waited for a minute. It does not say what it is about.</li>
     </ul>
-    <p>This was tried only with stand-ins on one computer, not yet with a real phone in another network.</p>
+    <p>We tried to come in over the internet through a tunnel, and to answer an agent on a simulated iPhone, but not yet a real phone. Messages were only sent to stand-ins.</p>
 
     <h2 id="section-12">Take the result</h2>
     <p>When everything is merged, press <strong>Look at the result</strong>. Every file links back to the ticket that changed it, and you can open a copy of the result in VS Code, Cursor, Zed, and other editors. What no test can judge, such as how a text sounds, is listed for you to look at. Then choose:</p>

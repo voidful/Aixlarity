@@ -101,11 +101,8 @@ exec /usr/bin/mktemp $options "${folder%/}/$prefix.XXXXXXXXXX"
 /// Programs that differ in a cage. `folder` has to come first in the `PATH`.
 #[cfg(target_os = "macos")]
 pub fn install_programs(folder: &Path) -> io::Result<()> {
-    use std::os::unix::fs::PermissionsExt;
-    let path = folder.join("mktemp");
     std::fs::create_dir_all(folder)?;
-    std::fs::write(&path, MKTEMP)?;
-    std::fs::set_permissions(&path, PermissionsExt::from_mode(0o755))
+    crate::programs::write_program(&folder.join("mktemp"), MKTEMP)
 }
 
 #[cfg(not(target_os = "macos"))]
