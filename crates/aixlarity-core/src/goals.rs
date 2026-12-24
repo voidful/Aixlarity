@@ -398,6 +398,14 @@ impl Goals {
                 engine.close().await?;
                 return Ok(Outcome::Closed);
             };
+            // How it ended is news, too. Whoever answers for the user has to see
+            // the last question before this is over.
+            if views.has_changed().unwrap_or(false) {
+                let view = views.borrow_and_update().clone();
+                if let Some(view) = view {
+                    show(&view);
+                }
+            }
             drop(engine);
             // A command that came while it was ending found the goal running,
             // so nobody else will look at it.

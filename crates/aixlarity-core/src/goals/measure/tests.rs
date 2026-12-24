@@ -98,6 +98,18 @@ fn never() -> std::future::Pending<()> {
 }
 
 #[tokio::test]
+async fn a_question_does_not_end_the_run_of_who_works_alone() {
+    let bench = bench();
+    // Nobody else is at work when it asks, so there is nothing to wait for.
+    let mut lab = bench.lab(experiment(serde_json::json!({"agents": [1]})));
+    lab.experiment.tasks[0].alone = Some("ask rm -rf a\nwrite a/x 1\nwrite b/x 1".into());
+    lab.work(&|_| {}, never()).await.unwrap();
+    let alone = &bench.runs()[0];
+    assert_eq!((alone.arm, alone.questions), (Arm::Alone, 1));
+    assert!(alone.is_right() && alone.end == End::Done, "{alone:?}");
+}
+
+#[tokio::test]
 async fn everybody_does_the_same_task_and_is_judged_by_tests_they_never_saw() {
     let bench = bench();
     let lab = bench.lab(experiment(serde_json::json!({})));
