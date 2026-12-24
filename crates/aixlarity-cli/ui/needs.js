@@ -52,7 +52,7 @@ export function needs(app) {
 	const urgent = app.needs.filter(isUrgent);
 	const others = app.needs.filter(need => !isUrgent(need));
 	return h('aside.side', { key: 'needs', 'aria-label': t`Needs you` },
-		h('h2', {}, t`Needs you`, app.needs.length > 0 && h('b.number', {}, app.needs.length)),
+		h('h2', { tabindex: -1 }, t`Needs you`, app.needs.length > 0 && h('b.number', {}, app.needs.length)),
 		app.needs.length === 0 && h('p.calm', {}, calm(goal)),
 		app.needs.length === 0 && goal.running && !willCall() && calling(app),
 		urgent.map(need => decision(app, need)),

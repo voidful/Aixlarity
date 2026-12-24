@@ -85,10 +85,17 @@ test('what the agents do can be heard, and answered', async ({ page, voiceOver }
 		expect(all).toContain(part);
 	}
 
-	// One after the other: within what is captured, VoiceOver takes no commands.
+	// The question goes away with its answer. What is said then comes by itself, too, and
+	// more follows soon, so this listens all the time instead of once at the end.
 	await voiceOver.act();
-	const done = await voiceOver.capture(() => expect(status).toContainText('All integrated', { timeout: 60_000 }), { capture: true });
-	console.log('After the answer:', done.spokenPhrase);
+	const after = [];
+	for (const end = Date.now() + 60_000; Date.now() < end && !after.some(phrase => phrase.includes('All integrated'));) {
+		const phrase = await voiceOver.lastSpokenPhrase();
+		phrase === after.at(-1) || after.push(phrase);
+		await page.waitForTimeout(100);
+	}
+	console.log('After the answer:', JSON.stringify(after, null, 1));
+	await expect(page.locator('.side h2').first(), 'the focus stays near the questions').toBeFocused();
 	expect(existsSync(path.join(project, 'one.md')), 'nothing gets into the project by itself').toBe(false);
-	expect(done.spokenPhrase).toContain('All integrated');
+	expect(after.join('\n')).toContain('All integrated');
 });

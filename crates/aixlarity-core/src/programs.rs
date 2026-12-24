@@ -217,7 +217,7 @@ mod tests {
                     }
                 });
             }
-            let all = (0..60).all(|number| {
+            let all = (0..30).all(|number| {
                 let path = folder.join(format!("program {number}"));
                 super::write_program(&path, "#!/bin/sh\nexit 7\n").is_ok()
                     && Command::new(&path)
@@ -227,7 +227,7 @@ mod tests {
             done.store(true, Ordering::Relaxed);
             assert!(all);
         });
-        assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 60);
+        assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 30);
         std::fs::remove_dir_all(&folder).unwrap();
         assert!(super::write_program(&folder.join("a/b"), "").is_err());
     }

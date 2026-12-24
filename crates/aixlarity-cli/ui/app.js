@@ -449,9 +449,10 @@ function draw() {
 	due = false;
 	const log = root.querySelector('.did ol');
 	const atEnd = !log || log.scrollHeight - log.scrollTop - log.clientHeight < 30;
+	const side = root.querySelector('.side');
+	const answering = side?.contains(document.activeElement);
 	if (app.scene) {
-		const side = root.querySelector('.side');
-		arrange(app, side?.matches(':hover, :focus-within'));
+		arrange(app, side?.matches(':hover, :has(.decision:focus-within)'));
 	}
 	if (app.scene && app.size) {
 		app.picture = place({
@@ -469,6 +470,9 @@ function draw() {
 	const afterDraw = app.afterDraw;
 	app.afterDraw = undefined;
 	afterDraw?.();
+	if (answering) {
+		stayAmongDecisions();
+	}
 	reveal();
 	keepTime();
 }
@@ -652,6 +656,17 @@ function nextTo(key) {
 	return (from ? neighbour(drawn, from, key) : drawn.find(clip => !clip.done) ?? drawn[0])?.index;
 }
 
+/**
+ * A decision goes away with its answer, and the focus with it. Whoever listens to the page
+ * would be back at its beginning. Not to the next decision: a second Y would allow that.
+ */
+function stayAmongDecisions() {
+	const { activeElement } = document;
+	if (activeElement === document.body || activeElement?.disabled) {
+		root.querySelector('.side h2')?.focus({ preventScroll: true });
+	}
+}
+
 /** To another decision, and around: after the last one comes the first. */
 function step(by) {
 	const all = [...root.querySelectorAll('.decision')];
@@ -662,6 +677,9 @@ function step(by) {
 
 // ---- start ----
 
+// Safari gives no focus to a button that is clicked. Then nobody could tell afterwards
+// where the user was.
+root.addEventListener('click', event => event.target.closest('.decision button')?.focus(), true);
 window.onhashchange = arrive;
 window.onresize = schedule;
 arrive();

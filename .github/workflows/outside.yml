@@ -254,11 +254,12 @@ jobs:
           branch=$(sed -n 's/^branch=//p' said)
           # GitLab takes note of a push in the background, some moments later.
           for try in $(seq 30); do
-            ask -o request --fail-with-body -d "source_branch=$branch" -d target_branch=main -d title=Notes \
-              "http://localhost:8929/api/v4/projects/$id/merge_requests" && break
+            curl -sS -o request -H "PRIVATE-TOKEN: $token" -d "source_branch=$branch" -d target_branch=main -d title=Notes \
+              "http://localhost:8929/api/v4/projects/$id/merge_requests"
+            jq -e '.state == "opened"' request && exit
             cat request; sleep 2
           done
-          jq -e '.state == "opened"' request
+          exit 1
 
   # A branch in this repository, for less than a minute. Not for changes from forks:
   # they may not write here.
