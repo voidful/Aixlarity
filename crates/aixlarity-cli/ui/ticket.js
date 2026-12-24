@@ -104,6 +104,7 @@ const STORY = {
 	started: 'Started', continued: 'Went on', claimed: 'Said it was done', asked: 'Asked you',
 	allowed: 'You allowed it', refused: 'You refused', interrupted: 'Was interrupted',
 	verified: 'Passed its own checks', integrated: 'Integrated', failed: 'Failed', retried: 'You gave it another try',
+	rechecked: 'You had it checked again',
 	reopened: 'Went back to its agent, because you had something to say', told: 'You said', untold: 'You took back',
 	added: 'Added to the plan',
 	changed: 'You changed it', removed: 'You removed it', held: 'You put it on hold', released: 'You let it go on',

@@ -36,6 +36,10 @@ pub enum Command {
         #[serde(default)]
         note: Option<String>,
     },
+    /// Judge again what these tickets have handed in, without an agent.
+    Recheck {
+        tickets: Vec<String>,
+    },
     /// Tell the agents of these tickets something. No names: everyone, also
     /// those who start later.
     Say {
@@ -124,6 +128,14 @@ impl Command {
                     _ if fresh => Err(format!("nobody has started on '{name}' yet")),
                     Phase::Parked(_) => Ok(()),
                     _ => Err(format!("'{name}' does not wait for another try")),
+                })?;
+            }
+            Self::Recheck { tickets } => {
+                keep(board, tickets, |name, ticket| {
+                    match ticket.can_be_judged_again() {
+                        true => Ok(()),
+                        false => Err(format!("'{name}' has nothing that could be checked again")),
+                    }
                 })?;
             }
             Self::Say { tickets, text } => {
@@ -260,6 +272,7 @@ impl Command {
                 fresh,
                 note,
             },
+            Self::Recheck { tickets } => Event::Rechecked { command, tickets },
             Self::Say { tickets, text } => Event::Said {
                 command,
                 tickets,

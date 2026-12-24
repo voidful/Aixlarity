@@ -119,6 +119,13 @@ pub enum GoalCommands {
         #[arg(long)]
         goal: Option<String>,
     },
+    /// Judge finished work again without an agent, for example once a server runs
+    Recheck {
+        #[arg(required = true)]
+        tickets: Vec<String>,
+        #[arg(long)]
+        goal: Option<String>,
+    },
     /// Tell agents something, also while they work
     Tell {
         text: String,
@@ -449,6 +456,10 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
                 note,
             };
             tell(&goals, &store, vec![retry]).await
+        }
+        GoalCommands::Recheck { tickets, goal } => {
+            let store = goals.find(goal.as_deref())?;
+            tell(&goals, &store, vec![Command::Recheck { tickets }]).await
         }
         GoalCommands::Tell {
             text,
@@ -1084,10 +1095,21 @@ fn describe_need(need: &Need, goal: &str) -> String {
             format!("approve {tickets} --goal {goal}"),
             format!("deny {tickets} --goal {goal} --note \"what to do instead\""),
         ],
-        NeedKind::Look => vec![
-            format!("ticket {first} --goal {goal}"),
-            format!("retry {tickets} --goal {goal} --note \"a hint\""),
-        ],
+        NeedKind::Look => {
+            let mut ways = vec![
+                format!("ticket {first} --goal {goal}"),
+                format!("retry {tickets} --goal {goal} --note \"a hint\""),
+            ];
+            let checkable = need.items.iter().filter(|item| item.can_be_checked);
+            let checkable: Vec<&str> = checkable
+                .take(LONGEST_LIST)
+                .map(|item| item.ticket.as_str())
+                .collect();
+            if !checkable.is_empty() {
+                ways.push(format!("recheck {} --goal {goal}", checkable.join(" ")));
+            }
+            ways
+        }
         NeedKind::Suggestion => vec![
             format!("adopt {goal}"),
             format!("plan \"what should be different\" --goal {goal}"),
@@ -1397,6 +1419,7 @@ mod tests {
             call: Some("c".into()),
             since: 0,
             holds_up: 0,
+            can_be_checked: false,
         };
         let long = format!("rm -rf build && echo {}\ncurl evil", "x".repeat(300));
         let need = Need {

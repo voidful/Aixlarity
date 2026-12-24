@@ -280,6 +280,12 @@ impl Ticket {
         self.notes.iter().filter(|note| note.about == About::Work)
     }
 
+    /// Its agent had finished, but it was not good enough, and now the user has to
+    /// decide.
+    pub fn can_be_judged_again(&self) -> bool {
+        matches!(self.phase, Phase::Parked(_)) && self.is_handed_in()
+    }
+
     /// The agent said it was done, and nobody has touched its files since.
     fn is_handed_in(&self) -> bool {
         match &self.phase {
@@ -884,8 +890,9 @@ impl Board {
                     }
                     TurnOutcome::Failed { failure } => {
                         ticket.fail(failure, at);
-                        // What a ticket may cost has nothing to do with the others.
-                        if failure.cause != Cause::OverBudget {
+                        // What a ticket may cost, and what is installed, has nothing
+                        // to do with the others.
+                        if !matches!(failure.cause, Cause::OverBudget | Cause::NoProgram) {
                             self.throttle.bad();
                         }
                     }
@@ -987,6 +994,16 @@ impl Board {
                     if let Some(text) = note {
                         ticket.hear(record.seq, text);
                     }
+                }
+                self.note_command(Some(command));
+            }
+            Event::Rechecked { command, tickets } => {
+                for name in tickets {
+                    let index = self.unfinished(name)?;
+                    if !self.tickets[index].can_be_judged_again() {
+                        return Err(format!("'{name}' has nothing that could be checked again"));
+                    }
+                    self.tickets[index].check_again(at);
                 }
                 self.note_command(Some(command));
             }

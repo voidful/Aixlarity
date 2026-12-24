@@ -301,6 +301,8 @@ pub enum What {
     Failed,
     /// The user sent it back to work.
     Retried,
+    /// The user had the same files judged once more.
+    Rechecked,
     /// The user had something to say after it was handed in.
     Reopened,
     /// The user said something to its agent.
@@ -380,6 +382,9 @@ pub fn story(records: &[Record], ticket: &str) -> Vec<Entry> {
             }
             Event::Retried { tickets, note, .. } if named(tickets) => {
                 (What::Retried, note.clone().unwrap_or_default(), Vec::new())
+            }
+            Event::Rechecked { tickets, .. } if named(tickets) => {
+                (What::Rechecked, String::new(), Vec::new())
             }
             Event::Reopened { step, .. } if step.ticket == ticket => {
                 (What::Reopened, String::new(), Vec::new())

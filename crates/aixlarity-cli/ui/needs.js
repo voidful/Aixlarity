@@ -233,6 +233,13 @@ function look(app, need) {
 		event.target.reset();
 	};
 	const several = need.items.length > 1;
+	// Only the checks were not happy. If the reason was elsewhere, for example a
+	// server that did not run, no agent has to be paid to find that out.
+	const checkable = some.filter(item => item.can_be_checked);
+	const recheck = () => {
+		app.tell({ do: 'recheck', tickets: checkable.map(item => item.ticket) });
+		ask(app, need.items, checkable);
+	};
 	return [
 		h('h3', {}, several ? `${need.items.length} tickets are stuck` : 'A ticket is stuck'),
 		h('p.cause', {}, need.title),
@@ -248,6 +255,8 @@ function look(app, need) {
 						: some.length === need.items.length ? 'Try all again' : `Try ${some.length} again`),
 				h('button', { type: 'submit', disabled: some.length === 0, name: 'over', title: 'A new agent begins with the newest code' },
 					'Start over'),
+				checkable.length > 0 && h('button', { key: 'recheck', type: 'button', onclick: recheck, title: 'Without an agent, so it costs nothing' },
+					checkable.length > 1 ? `Check ${checkable.length} again` : 'Check again'),
 				// Not every ticket can be done as it is written.
 				!several && h('button', { type: 'button', onclick: () => edit(app, rowOf(app, need.items[0])) }, 'Edit…'))),
 	];

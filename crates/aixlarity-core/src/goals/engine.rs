@@ -30,7 +30,8 @@ use tokio::task::JoinHandle;
 use super::activity::{self, Act};
 use super::board::{About, Board, Note, Phase, Planning};
 use super::brought::{self, remove_tree};
-use super::checks::{describe_failures, CheckRunner};
+use super::checks::needs::Need;
+use super::checks::{describe_failures, see_nothing, CheckRunner};
 use super::commands::Command;
 use super::executor::{told_to_stop, End, Executor, Input, Report, Turn};
 use super::journal::{
@@ -46,7 +47,7 @@ use super::sandbox::{credential_paths, install_programs, Sandbox};
 use super::scheduler::{
     after_failure, may_cost_more, next_in_line, turns_to_start, why_stuck, Lesson, Start, Stuck,
 };
-use super::scope::Scope;
+use super::scope::{Scope, Verdict};
 use super::spec::{Check, GoalSpec};
 use super::store::{Lock, Store};
 use super::throttle::room;
@@ -60,6 +61,8 @@ const POLL: Duration = Duration::from_millis(300);
 const DEFAULT_PAUSE_MS: u64 = 5 * 60_000;
 /// Longest diff handed to the next agent.
 const DIFF_FOR_AGENT: usize = 12_000;
+/// Why there is no further try.
+const NOTHING_NEW: &str = "the agent changed nothing since the last one";
 
 /// Why `run` returned.
 #[derive(Clone, Debug, PartialEq)]
@@ -288,6 +291,8 @@ impl Engine {
             hidden: credential_paths(),
             running: store.running(),
             passed: Default::default(),
+            without: Default::default(),
+            found: Default::default(),
         };
         let (sender, messages) = mpsc::unbounded_channel();
         let mut engine = Self {
@@ -838,6 +843,12 @@ impl Engine {
         let (stop, stopped) = watch::channel(false);
         let work = work(
             self.hub.clone(),
+            self.checks.clone(),
+            // Whoever goes on has had its work judged already.
+            match fresh {
+                true => self.needs(index),
+                false => Vec::new(),
+            },
             self.executor.clone(),
             turn,
             files,
@@ -861,6 +872,21 @@ impl Engine {
         });
         self.turns.insert(index, Run { stop, task });
         Ok(())
+    }
+
+    /// Programs that the checks of a ticket need and that no ticket could make, with
+    /// the name of the check.
+    fn needs(&self, index: usize) -> Vec<(String, Need)> {
+        let tickets = 0..self.board.tickets.len();
+        let could_be_made = |file: &String| {
+            let made = |other| self.board.scope(other).judge(file) == Verdict::Allowed;
+            tickets.clone().any(made)
+        };
+        let checks = self.board.ticket_spec(index).checks.iter();
+        checks
+            .filter_map(|check| Some((check.name.clone(), Need::of(&check.run)?)))
+            .filter(|(_, need)| !need.could_be().iter().any(could_be_made))
+            .collect()
     }
 
     fn start_checks(&mut self, index: usize) -> io::Result<()> {
@@ -1073,9 +1099,14 @@ impl Engine {
                     same_session: cut_off,
                     base: None,
                     tree: None,
-                    pointless: false,
+                    pointless: (*cause == Cause::NoProgram)
+                        .then_some("agents cannot install programs"),
                 };
-                let failure = after_failure(&self.board, index, spent, lesson);
+                let mut failure = after_failure(&self.board, index, spent, lesson);
+                if *cause == Cause::NoProgram {
+                    // Nobody has read what the agent was to be told.
+                    failure.next.clone_from(&self.board.tickets[index].brief);
+                }
                 // It had only a share, because the goal has little money left. The
                 // ticket itself may cost more, so it did nothing wrong.
                 match out_of_money && may_cost_more(&self.board, index, spent) {
@@ -1133,7 +1164,7 @@ impl Engine {
                 same_session: self.executor.survives_restart(),
                 base: None,
                 tree: None,
-                pointless: false,
+                pointless: None,
             };
             outcome = TurnOutcome::Failed {
                 failure: after_failure(&self.board, index, spent, lesson),
@@ -1164,7 +1195,7 @@ impl Engine {
             same_session: true,
             base: None,
             tree: None,
-            pointless: false,
+            pointless: None,
         };
         let evidence = match result {
             Checked::Passed {
@@ -1207,7 +1238,8 @@ impl Engine {
                 // It was asked for the reason the first time.
                 let ticket = &self.board.tickets[index];
                 let before = ticket.last_failure.as_ref().map(|failure| failure.cause);
-                lesson.pointless = ticket.failures > 0 && before == Some(Cause::NoChanges);
+                let twice = ticket.failures > 0 && before == Some(Cause::NoChanges);
+                lesson.pointless = twice.then_some(NOTHING_NEW);
                 evidence
             }
             Checked::Failed(evidence, moved) => {
@@ -1221,6 +1253,11 @@ impl Engine {
                     }
                     None => prompts::checks_failed(&output, &evidence.restored),
                 };
+                let ticket = &self.board.tickets[index];
+                let blind = see_nothing(&evidence.checks);
+                if blind {
+                    lesson.message.push_str(prompts::CHECKS_SEE_NOTHING);
+                }
                 if let Some(Moved { onto, tree }) = moved {
                     (lesson.base, lesson.tree) = (Some(onto), Some(tree));
                 }
@@ -1228,8 +1265,16 @@ impl Engine {
                 // The same files fail the same checks. Its agent has said why it
                 // changed nothing, and that is worth more to the user than to
                 // hear it from the agent once more.
-                let failed_before = &self.board.tickets[index].evidence.failed;
-                lesson.pointless = failed_before.is_some() && *failed_before == evidence.failed;
+                let same = ticket.evidence.failed == evidence.failed;
+                let twice = ticket.failures > 0 && see_nothing(&ticket.evidence.checks);
+                lesson.pointless = match (same, blind && twice) {
+                    (true, _) => Some(NOTHING_NEW),
+                    (_, true) => Some(
+                        "the checks said word for word the same as without its change, twice \
+                         now. Perhaps they cannot work here",
+                    ),
+                    _ => None,
+                };
                 evidence
             }
         };
@@ -1283,7 +1328,7 @@ impl Engine {
                     same_session: false,
                     base: None,
                     tree: None,
-                    pointless: false,
+                    pointless: None,
                 },
                 Vec::new(),
             ),
@@ -1306,7 +1351,7 @@ impl Engine {
                         same_session: moved,
                         base: moved.then(|| self.board.head.clone()),
                         tree: None,
-                        pointless: false,
+                        pointless: None,
                     },
                     checks,
                 )
@@ -1368,9 +1413,13 @@ enum Files {
     },
 }
 
-/// Prepare the directory if needed, let the agent work, and keep the time.
+/// Prepare the directory if needed, let the agent work, and keep the time. An
+/// agent does not even begin if one of `needs` is not here.
+#[allow(clippy::too_many_arguments)]
 async fn work(
     hub: Hub,
+    runner: Arc<CheckRunner>,
+    needs: Vec<(String, Need)>,
     executor: Arc<dyn Executor>,
     turn: Turn,
     files: Files,
@@ -1393,6 +1442,14 @@ async fn work(
         fs::create_dir_all(folder)?;
     }
     let dir = turn.dir.clone();
+    if let Some(detail) = what_is_missing(&runner, &dir, &needs).await {
+        let end = End::Failed {
+            cause: Cause::NoProgram,
+            detail,
+        };
+        let report = Report::new(end, Some(0.0));
+        return Ok(with_leftovers(&hub, &dir, &base, &scope, report).await);
+    }
     let report = run_in_time(executor.as_ref(), turn, &mut stop).await;
     Ok(with_leftovers(&hub, &dir, &base, &scope, report).await)
 }
@@ -1442,6 +1499,33 @@ async fn with_leftovers(
         }
     }
     Worked { report, leftovers }
+}
+
+/// Look for the programs that a new agent's checks will need. `None`: all there.
+async fn what_is_missing(
+    runner: &CheckRunner,
+    dir: &std::path::Path,
+    needs: &[(String, Need)],
+) -> Option<String> {
+    let mut wanted: Vec<Need> = Vec::new();
+    for (_, need) in needs {
+        if !wanted.contains(need) {
+            wanted.push(need.clone());
+        }
+    }
+    // If one cannot even ask, the checks will say what is wrong.
+    let missing = runner.missing(dir, &wanted).await.unwrap_or_default();
+    let lines: Vec<String> = needs
+        .iter()
+        .filter(|(_, need)| missing.contains(need))
+        .map(|(check, need)| format!("The check \"{check}\" needs {need}, which is not here."))
+        .collect();
+    (!lines.is_empty()).then(|| {
+        format!(
+            "{}\nNo agent was started. Install it, or change the check.",
+            lines.join("\n")
+        )
+    })
 }
 
 struct CheckJob {
@@ -1516,6 +1600,15 @@ impl CheckJob {
             });
         }
         evidence.failed = Some(tree.clone());
+        let without = self.onto.as_ref().unwrap_or(&self.base);
+        let compared = self.runner.compare(
+            &self.slot,
+            without,
+            &self.checks,
+            &mut evidence.checks,
+            &self.log,
+        );
+        compared.await?;
         let moved = self.onto.map(|onto| Moved { onto, tree });
         if moved.is_none() {
             let restored = &evidence.restored;
@@ -1598,3 +1691,5 @@ mod change_tests;
 mod tests;
 #[cfg(test)]
 mod together_tests;
+#[cfg(test)]
+mod waste_tests;

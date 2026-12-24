@@ -233,8 +233,8 @@ pub struct Lesson {
     pub base: Option<String>,
     /// They still have to be, and this is what they will be.
     pub tree: Option<String>,
-    /// It handed in once more what had failed already.
-    pub pointless: bool,
+    /// Why one more try would only cost money.
+    pub pointless: Option<&'static str>,
 }
 
 /// Decide between trying again and asking the user. `spent_usd` is the ticket's
@@ -253,8 +253,8 @@ pub fn after_failure(board: &Board, index: usize, spent_usd: f64, lesson: Lesson
         },
     };
     let mut detail = lesson.detail;
-    if has_tries && lesson.pointless {
-        detail.push_str("\nNo further try: the agent changed nothing since the last one.");
+    if let (true, Some(why)) = (has_tries, lesson.pointless) {
+        detail.push_str(&format!("\nNo further try: {why}."));
     } else if has_tries && !has_money {
         detail.push_str("\nNo further try: the ticket's budget is used up.");
     }
@@ -262,7 +262,7 @@ pub fn after_failure(board: &Board, index: usize, spent_usd: f64, lesson: Lesson
         cause: lesson.cause,
         detail,
         next,
-        gave_up: !has_tries || !has_money || lesson.pointless,
+        gave_up: !has_tries || !has_money || lesson.pointless.is_some(),
     }
 }
 
@@ -472,7 +472,7 @@ mod tests {
             same_session,
             base: None,
             tree: None,
-            pointless: false,
+            pointless: None,
         };
         let after = |board: &Board, spent, same| after_failure(board, 0, spent, lesson(same));
         let failure = after(&board, 0.1, true);

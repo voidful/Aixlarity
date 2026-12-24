@@ -700,6 +700,8 @@ impl Lab {
             hidden: Vec::new(),
             running: store.running(),
             passed: Default::default(),
+            without: Default::default(),
+            found: Default::default(),
         };
         let log = store.dir.join("judged.txt");
         let judged = runner.run("judge", &tree, &board.head, &task.judge, &log);

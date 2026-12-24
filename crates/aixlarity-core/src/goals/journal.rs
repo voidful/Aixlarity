@@ -115,6 +115,12 @@ pub enum Event {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         note: Option<String>,
     },
+    /// The user wants the same files judged once more, for example because a
+    /// program was missing. No agent has to work for that.
+    Rechecked {
+        command: String,
+        tickets: Vec<String>,
+    },
     /// The user changed the list of tickets.
     Edited {
         command: String,
@@ -344,6 +350,8 @@ pub enum Cause {
     Conflict,
     /// Fine alone, broken together with the newer work.
     BrokenTogether,
+    /// A program that its checks need is not here, so nobody began.
+    NoProgram,
 }
 
 impl Cause {
@@ -358,12 +366,18 @@ impl Cause {
             Self::ChecksFailed => "the checks failed",
             Self::Conflict => "ran into a conflict with newer work",
             Self::BrokenTogether => "passed alone but failed together with newer work",
+            Self::NoProgram => {
+                "cannot be judged, because its checks need a program that is not here"
+            }
         }
     }
 
     /// The agent had come to an end and had its say.
     pub fn follows_a_claim(self) -> bool {
-        !matches!(self, Self::Crashed | Self::TimedOut | Self::OverBudget)
+        !matches!(
+            self,
+            Self::Crashed | Self::TimedOut | Self::OverBudget | Self::NoProgram
+        )
     }
 }
 
@@ -435,6 +449,17 @@ pub struct CheckResult {
     /// The end of the output, where test runners put the summary.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub output: String,
+    /// If it failed: how it went without the agent's change, if that says anything.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub without: Option<Without>,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Without {
+    Passed,
+    /// It failed with the same words, so it does not see the change.
+    Same,
 }
 
 impl Event {

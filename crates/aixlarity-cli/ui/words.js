@@ -87,6 +87,7 @@ export const CAUSES = {
 	checks_failed: 'checks failed',
 	conflict: 'conflict with newer work',
 	broken_together: 'fails together with newer work',
+	no_program: 'its checks need a program that is not here',
 };
 
 /** Why fewer agents work than the user allowed. */

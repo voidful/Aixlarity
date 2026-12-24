@@ -236,6 +236,10 @@ pub struct Item {
     pub since: u64,
     /// Tickets that cannot start before this one is integrated.
     pub holds_up: usize,
+    /// Its work is there and only failed its checks. If something else was wrong,
+    /// it can be judged once more without an agent.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub can_be_checked: bool,
 }
 
 /// One ticket with everything known about it.
@@ -473,6 +477,7 @@ fn needs(
             call,
             since: ticket.since,
             holds_up: board.behind(&[index]).len(),
+            can_be_checked: ticket.can_be_judged_again(),
         });
     }
     let mut needs: Vec<Need> = groups
@@ -562,6 +567,7 @@ fn to_look_at(board: &Board) -> Vec<Item> {
                 call: None,
                 since: ticket.since,
                 holds_up: 0,
+                can_be_checked: false,
             }
         })
         .collect()
@@ -605,6 +611,7 @@ fn suggested(board: &Board) -> Vec<Item> {
         call: None,
         since: at,
         holds_up: 0,
+        can_be_checked: false,
     };
     let Edit {
         add,

@@ -353,6 +353,12 @@ pub fn checks_failed(output: &str, restored: &[String]) -> String {
     text
 }
 
+/// Added when a check does not notice what the agent did.
+pub const CHECKS_SEE_NOTHING: &str = "\n\nEvery check that failed says the same without your \
+    change. So either your change is not where the check looks, or the check cannot work here. \
+    Find out which before you change anything. You cannot change the check itself: if it is wrong, \
+    leave your files as they are and say what is wrong with it. The user will read it.";
+
 /// The first look at work that was written against a promise.
 pub fn checks_failed_with(others: &[&str], output: &str) -> String {
     let others: Vec<String> = others.iter().map(|title| format!("- {title}")).collect();
