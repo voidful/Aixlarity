@@ -85,7 +85,7 @@ function nothingOpen() {
 		remarks: [],
 		/** A new ticket that should open as soon as it is on the list. */
 		expect: undefined,
-		dossier: undefined, popover: undefined, times: undefined,
+		dossier: undefined, popover: undefined, times: undefined, found: undefined,
 		/** The result, and by file which tickets it is from. */
 		patch: undefined, authors: {},
 		/** From the program, from this page, and what went wrong. */

@@ -16,6 +16,7 @@ use super::repo::opening;
 use super::scheduler::plan;
 use super::spec::Edit;
 use super::store::Store;
+use super::throttle::{room, Brake, Room};
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct GoalView {
@@ -29,8 +30,12 @@ pub struct GoalView {
     /// Whether a process is working on it right now.
     pub running: bool,
     pub counts: Counts,
-    /// Agents that may work at the same time.
+    /// The most agents that may work at the same time.
     pub workers: usize,
+    /// How many may do so now, and why not all of them.
+    pub room: Room,
+    /// The user wants them all, whatever speaks against it.
+    pub exactly: bool,
     /// As many as this kind of agent allows.
     pub most_workers: usize,
     pub spent_usd: f64,
@@ -43,6 +48,8 @@ pub struct GoalView {
     pub request: Option<RequestView>,
     /// What the user told everyone, oldest first.
     pub guidance: Vec<Guidance>,
+    /// How many findings of agents others go by.
+    pub findings: usize,
     /// When something the user wanted came too late, and why.
     pub refused: Option<(u64, String)>,
     pub accepted: bool,
@@ -98,6 +105,9 @@ pub struct Counts {
     pub blocked: usize,
     /// The user wants them left alone for now, wherever they stand.
     pub held: usize,
+    /// Of those that are handed in, the ones that cannot be judged before
+    /// something they rely on is integrated.
+    pub early: usize,
     /// Of all of them, those that came after the agents had begun. A plan that
     /// grows while people wait for its end should say so.
     pub late: usize,
@@ -110,6 +120,38 @@ pub struct Guidance {
     pub text: String,
     /// Agents that have yet to read it.
     pub unread: usize,
+}
+
+/// What one agent found out and others are told.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct FindingView {
+    pub id: usize,
+    pub ticket: String,
+    pub text: String,
+    pub files: Vec<String>,
+    /// Something that did not work.
+    pub failed: bool,
+    /// The ticket that has changed one of the files since. Nobody goes by it now.
+    pub outdated_by: Option<String>,
+    /// Others are told.
+    pub holds: bool,
+}
+
+/// All but those that the user threw away, the newest first.
+pub fn findings(board: &Board) -> Vec<FindingView> {
+    let known = board.findings.iter().rev().filter(|known| !known.forgotten);
+    let id = |index: usize| board.ticket_spec(index).id.clone();
+    known
+        .map(|known| FindingView {
+            id: known.id,
+            ticket: id(known.ticket),
+            text: known.finding.text.clone(),
+            files: known.finding.files.clone(),
+            failed: known.finding.failed,
+            outdated_by: known.outdated.map(id),
+            holds: known.holds(board),
+        })
+        .collect()
 }
 
 /// Words on their way to become tickets.
@@ -205,6 +247,11 @@ pub struct TicketView {
     pub held: bool,
     pub since: u64,
     pub depends_on: Vec<String>,
+    pub relies_on: Vec<String>,
+    /// Of these, the ones that have to be integrated before it is judged.
+    pub promised: usize,
+    /// What others may rely on before it is done.
+    pub promise: Option<String>,
     pub scope: String,
     pub attempt: u32,
     pub failures: u32,
@@ -234,6 +281,8 @@ pub fn goal(board: &Board, running: bool, now: u64) -> GoalView {
     for ticket in board.tickets.iter().filter(|ticket| ticket.is_wanted()) {
         counts.total += 1;
         counts.late += usize::from(ticket.late);
+        let handed_in = matches!(ticket.phase, Phase::Claimed | Phase::Verified { .. });
+        counts.early += usize::from(handed_in && !ticket.held && !ticket.can_be_judged());
         *match ticket.phase {
             Phase::Integrated { .. } => &mut counts.integrated,
             _ if ticket.held => &mut counts.held,
@@ -256,6 +305,8 @@ pub fn goal(board: &Board, running: bool, now: u64) -> GoalView {
         running,
         counts,
         workers: agents(board),
+        room: room(board, agents(board)),
+        exactly: board.spec.limits.exactly,
         most_workers: launch::most_workers(&board.spec.executor),
         spent_usd: board.spent_usd(),
         estimated: board.tickets.iter().any(|ticket| ticket.estimated),
@@ -272,6 +323,10 @@ pub fn goal(board: &Board, running: bool, now: u64) -> GoalView {
                 unread: board.not_read_by(note.id),
             })
             .collect(),
+        findings: {
+            let findings = board.findings.iter();
+            findings.filter(|known| known.holds(board)).count()
+        },
         refused: board.refused.clone(),
         accepted: board.accepted.is_some(),
         published: board.published.as_ref().map(|published| PublishedView {
@@ -377,7 +432,7 @@ fn goal_state(board: &Board, counts: &Counts, running: bool) -> State {
 
 /// No agent, no check and no merge is at work or due.
 fn is_quiet(counts: &Counts) -> bool {
-    counts.working + counts.claimed + counts.verified == 0
+    counts.working + counts.claimed + counts.verified == counts.early
 }
 
 fn needs(
@@ -600,16 +655,21 @@ fn bottleneck(board: &Board, counts: &Counts, now: u64) -> Option<String> {
     }
     let checkers = board.spec.limits.checkers;
     let ready = ready(board).count();
-    Some(if counts.claimed > 2 * checkers {
-        format!(
-            "Checks are slower than the agents: {} wait for {checkers} slots",
-            counts.claimed
-        )
+    let room = room(board, workers);
+    let next = plan(board, room.agents);
+    let to_check = counts.claimed.saturating_sub(counts.early);
+    Some(if to_check > 2 * checkers {
+        format!("Checks are slower than the agents: {to_check} wait for {checkers} slots")
     } else if counts.verified > 3 {
         format!(
             "{} tickets wait to be integrated, one at a time",
             counts.verified
         )
+    } else if let Some(why) = room
+        .brake
+        .filter(|_| counts.working >= room.agents && ready > 0)
+    {
+        held_back(why, room.agents, workers)
     } else if counts.working >= workers && ready > 0 {
         let busy = match counts.working {
             1 => "The agent is busy".to_string(),
@@ -625,15 +685,31 @@ fn bottleneck(board: &Board, counts: &Counts, now: u64) -> Option<String> {
             .to_string()
     } else if next.clashing > 0 {
         "The next tickets change files that others are still working on".to_string()
-    } else if counts.waiting > 0 && counts.blocked > 0 && counts.working == 0 {
+    } else if counts.waiting + counts.early > 0 && counts.blocked > 0 && counts.working == 0 {
         "The rest waits for tickets that need you".to_string()
-    } else if counts.waiting > 0 && counts.held > 0 && is_quiet(counts) {
+    } else if counts.waiting + counts.early > 0 && counts.held > 0 && is_quiet(counts) {
         "The rest waits for tickets on hold".to_string()
     } else if counts.waiting > 0 {
         "The next tickets wait for the ones being worked on".to_string()
     } else {
         return None;
     })
+}
+
+fn held_back(why: Brake, now: usize, most: usize) -> String {
+    let some = match now {
+        1 => format!("1 of {most} agents works"),
+        _ => format!("{now} of {most} agents work"),
+    };
+    match why {
+        Brake::Starting => format!("{some} to begin with. More follow when the results hold up"),
+        Brake::Failures => {
+            format!("{some}, because at least half of the latest results were not good enough")
+        }
+        Brake::Service => format!("{some}, because their service asked to slow down"),
+        Brake::Queue => format!("{some}, because finished work waits to be integrated"),
+        Brake::You => format!("{some}, because many tickets wait for you"),
+    }
 }
 
 pub fn ticket(board: &Board, store: &Store, name: &str) -> Option<TicketView> {
@@ -648,6 +724,9 @@ pub fn ticket(board: &Board, store: &Store, name: &str) -> Option<TicketView> {
         held: ticket.held,
         since: ticket.since,
         depends_on: spec.depends_on.clone(),
+        relies_on: spec.relies_on.clone(),
+        promised: ticket.promised,
+        promise: spec.promise.clone(),
         scope: board.scope(index).describe(),
         attempt: ticket.attempt,
         failures: ticket.failures,

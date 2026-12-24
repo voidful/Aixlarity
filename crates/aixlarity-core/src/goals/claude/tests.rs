@@ -102,6 +102,7 @@ fn recognizes_what_no_ticket_can_help() {
 #[cfg(unix)]
 mod processes {
     use super::*;
+    use crate::goals::mail::Letter;
     use crate::goals::store::Store;
 
     struct Lab {
@@ -331,7 +332,11 @@ mod processes {
         assert_eq!(log.lines().count(), 6);
 
         // Words from the user come with the next call that is answered at once.
-        mail::put(&policy.records, 7, "Use tabs.\nPlease.").unwrap();
+        let letter = |news, text: &str| Letter {
+            news,
+            text: text.to_string(),
+        };
+        mail::put(&policy.records, 7, &letter(false, "Use tabs.\nPlease.")).unwrap();
         let risky = ask("Bash", json!({"command": "rm -rf build"}));
         assert_eq!(
             risky["additionalContext"],
@@ -342,6 +347,11 @@ mod processes {
         let context = next["additionalContext"].as_str().unwrap();
         assert!(context.starts_with("Message from the user"), "{context}");
         assert!(context.ends_with("> Use tabs.\n> Please."), "{context}");
+        // Nobody must take what another agent decided for the user's word.
+        mail::put(&policy.records, 8, &letter(true, "It is called load now.")).unwrap();
+        let next = ask("Read", json!({"file_path": inside}));
+        let context = next["additionalContext"].as_str().unwrap();
+        assert!(context.starts_with("News from the system"), "{context}");
         let again = ask("Read", json!({"file_path": inside}));
         assert_eq!(again["additionalContext"], Value::Null, "once is enough");
         let last = activity::last(&policy.records).unwrap();

@@ -138,7 +138,7 @@ pub fn plan(board: &Board, workers: usize) -> Plan {
 
     let mut occupied = Occupied::default();
     for (index, ticket) in board.tickets.iter().enumerate() {
-        if ticket.holds_files() {
+        if ticket.holds_files() && !board.is_in_its_own_way(index) {
             occupied.add(board.scope(index));
         }
     }
@@ -155,7 +155,7 @@ pub fn plan(board: &Board, workers: usize) -> Plan {
         }
         let clashes = !board.spec.allow_overlap
             && !ticket.holds_files()
-            && occupied.clashes_with(board.scope(index));
+            && (board.is_in_its_own_way(index) || occupied.clashes_with(board.scope(index)));
         if clashes {
             plan.clashing += 1;
             continue;
@@ -231,6 +231,8 @@ pub struct Lesson {
     pub same_session: bool,
     /// Where the agent's files start from now, if they were moved.
     pub base: Option<String>,
+    /// They still have to be, and this is what they will be.
+    pub tree: Option<String>,
     /// It handed in once more what had failed already.
     pub pointless: bool,
 }
@@ -244,6 +246,7 @@ pub fn after_failure(board: &Board, index: usize, spent_usd: f64, lesson: Lesson
         true => Next::Continue {
             message: lesson.message,
             base: lesson.base,
+            tree: lesson.tree,
         },
         false => Next::Fresh {
             hint: Some(lesson.message).filter(|message| !message.is_empty()),
@@ -437,6 +440,7 @@ mod tests {
         let next = Next::Continue {
             message: "fix it".into(),
             base: None,
+            tree: None,
         };
         let why = String::new();
         end(&mut board, &step, TurnOutcome::Interrupted { next, why }).unwrap();
@@ -467,6 +471,7 @@ mod tests {
             message: "m".into(),
             same_session,
             base: None,
+            tree: None,
             pointless: false,
         };
         let after = |board: &Board, spent, same| after_failure(board, 0, spent, lesson(same));

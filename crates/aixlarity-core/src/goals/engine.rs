@@ -28,7 +28,7 @@ use tokio::sync::{mpsc, watch};
 use tokio::task::JoinHandle;
 
 use super::activity::{self, Act};
-use super::board::{Board, Note, Phase, Planning};
+use super::board::{About, Board, Note, Phase, Planning};
 use super::brought::{self, remove_tree};
 use super::checks::{describe_failures, CheckRunner};
 use super::commands::Command;
@@ -37,9 +37,10 @@ use super::journal::{
     now_ms, Cause, CheckOutcome, CheckResult, Event, Evidence, Journal, MergeOutcome, Mode, Next,
     PlanOutcome, Step, TurnOutcome,
 };
-use super::mail;
-use super::planner::{self, Planned};
+use super::mail::{self, Letter};
+use super::planner::{self, Bill, Planned};
 use super::prompts;
+use super::remarks::Remarks;
 use super::repo::{beside, failed, Hub, Merge, Pin, Project};
 use super::sandbox::{credential_paths, install_programs, Sandbox};
 use super::scheduler::{
@@ -48,6 +49,7 @@ use super::scheduler::{
 use super::scope::Scope;
 use super::spec::{Check, GoalSpec};
 use super::store::{Lock, Store};
+use super::throttle::room;
 use super::view::{self, GoalView};
 
 /// How long an agent may take to wind up after it was told to stop.
@@ -114,7 +116,7 @@ enum Message {
     Turn(Job, io::Result<Worked>),
     Checked(Job, io::Result<Checked>),
     Merged(Job, io::Result<Merged>),
-    Planned(io::Result<Planned>),
+    Planned(Planned),
 }
 
 struct Worked {
@@ -127,8 +129,24 @@ enum Checked {
     Unreadable(String),
     OutOfScope(Vec<String>, Evidence),
     Nothing(Evidence),
-    Failed(Evidence),
-    Passed(String, Evidence),
+    /// It does not fit what it builds on.
+    Conflict {
+        files: Vec<String>,
+        diff: String,
+        evidence: Evidence,
+    },
+    Failed(Evidence, Option<Moved>),
+    Passed {
+        commit: String,
+        onto: Option<String>,
+        evidence: Evidence,
+    },
+}
+
+/// Work on top of newer integrated work than its agent has seen.
+struct Moved {
+    onto: String,
+    tree: String,
 }
 
 enum Merged {
@@ -492,7 +510,11 @@ impl Engine {
         for note in ticket.notes.iter().filter(|note| !note.heard && !note.sent) {
             let known = known.get_or_insert_with(|| mail::known(&records));
             if !known.contains(&note.id) {
-                mail::put(&records, note.id, &note.text)?;
+                let letter = Letter {
+                    news: note.about == About::News,
+                    text: note.text.clone(),
+                };
+                mail::put(&records, note.id, &letter)?;
             }
         }
         Ok(())
@@ -603,6 +625,7 @@ impl Engine {
             Next::Continue {
                 message: prompts::interrupted(),
                 base: None,
+                tree: None,
             }
         } else {
             Next::Fresh { hint: None }
@@ -630,7 +653,7 @@ impl Engine {
         // Integrate first: it frees files and unlocks tickets for everyone.
         if self.merging.is_none() {
             let ready = |index: usize, phase: &Phase| {
-                matches!(phase, Phase::Verified { .. }) && self.is_free(index)
+                matches!(phase, Phase::Verified { .. }) && self.can_be_judged(index)
             };
             if let Some(index) = next_in_line(&self.board, ready) {
                 self.start_merge(index);
@@ -638,13 +661,14 @@ impl Engine {
         }
         while !self.free_slots.is_empty() {
             let ready =
-                |index: usize, phase: &Phase| *phase == Phase::Claimed && self.is_free(index);
+                |index: usize, phase: &Phase| *phase == Phase::Claimed && self.can_be_judged(index);
             let Some(index) = next_in_line(&self.board, ready) else {
                 break;
             };
             self.start_checks(index)?;
         }
-        let workers = self.board.workers.min(self.executor.max_workers());
+        let most = self.board.workers.min(self.executor.max_workers());
+        let workers = room(&self.board, most).agents;
         for start in turns_to_start(&self.board, workers, now_ms()) {
             if self.is_free(start.ticket) {
                 self.start_turn(start)?;
@@ -656,6 +680,11 @@ impl Engine {
     /// Whether something new may begin on a ticket.
     fn is_free(&self, index: usize) -> bool {
         !self.is_judged(index) && !self.resting.contains(&index)
+    }
+
+    /// What it relies on has to be there first.
+    fn can_be_judged(&self, index: usize) -> bool {
+        self.board.tickets[index].can_be_judged() && self.is_free(index)
     }
 
     /// Whether a check or a merge reads the ticket's directory right now, perhaps
@@ -671,7 +700,7 @@ impl Engine {
         for index in 0..self.board.tickets.len() {
             let ticket = &self.board.tickets[index];
             let handed_in = matches!(ticket.phase, Phase::Claimed | Phase::Verified { .. });
-            if handed_in && ticket.has_unread() && self.is_free(index) {
+            if handed_in && ticket.missed_a_word() && self.is_free(index) {
                 let step = self.board.current_step(index);
                 let message = prompts::reopened();
                 self.record(Event::Reopened { step, message })?;
@@ -692,7 +721,7 @@ impl Engine {
             .board
             .budget_usd
             .map_or(f64::INFINITY, |all| all - spent);
-        let cap_usd = self.board.spec.limits.ticket_budget_usd.min(left).max(0.0);
+        let cap_usd = planner::ceiling(&self.board).min(left).max(0.0);
         let deadline = planner::deadline(&self.board);
         let job = planner::Job::new(
             &self.store,
@@ -704,13 +733,13 @@ impl Engine {
             deadline,
         );
         self.record(Event::PlanStarted {
-            session: job.turn.session.clone(),
+            session: job.session.clone(),
             deadline,
             reserved_usd: cap_usd,
         })?;
         if cap_usd == 0.0 {
             let why = "nothing is left of the limit for this goal".to_string();
-            return self.plan_ended(PlanOutcome::Failed { why }, Some(0.0), now_ms());
+            return self.plan_ended(PlanOutcome::Failed { why }, Some(Bill::default()), now_ms());
         }
         let (stop, stopped) = watch::channel(false);
         let task = self.spawn(async move { Message::Planned(job.run(stopped).await) });
@@ -738,13 +767,25 @@ impl Engine {
         if self.is_judged(index) && !fresh {
             return Ok(());
         }
+        let files = match next {
+            Next::Fresh { .. } => Files::New(self.board.head.clone()),
+            Next::Continue {
+                base: Some(base),
+                tree: Some(tree),
+                ..
+            } => Files::Move {
+                tree: tree.clone(),
+                onto: base.clone(),
+            },
+            _ => Files::Keep,
+        };
         let (base, session, input) = match next {
             Next::Fresh { hint } => (
                 self.board.head.clone(),
                 uuid::Uuid::new_v4().to_string(),
                 Input::Start(prompts::start(&self.board, index, hint.as_deref())),
             ),
-            Next::Continue { message, base } => (
+            Next::Continue { message, base, .. } => (
                 base.clone().unwrap_or_else(|| ticket.base.clone()),
                 ticket.session.clone(),
                 Input::Continue(prompts::go_on(&self.board, index, message)),
@@ -799,7 +840,7 @@ impl Engine {
             self.hub.clone(),
             self.executor.clone(),
             turn,
-            fresh.then(|| base.clone()),
+            files,
             base.clone(),
             self.board.scope(index).clone(),
             stopped,
@@ -834,6 +875,7 @@ impl Engine {
             runner: self.checks.clone(),
             dir: self.store.tree(&step.ticket, step.attempt),
             base: self.board.tickets[index].base.clone(),
+            onto: (!self.board.began_without(index).is_empty()).then(|| self.board.head.clone()),
             scope: self.board.scope(index).clone(),
             checks: spec.checks.clone(),
             allow_no_changes: spec.allow_no_changes,
@@ -850,7 +892,8 @@ impl Engine {
     }
 
     fn start_merge(&mut self, index: usize) {
-        let Phase::Verified { commit } = self.board.tickets[index].phase.clone() else {
+        let ticket = &self.board.tickets[index];
+        let Phase::Verified { commit, onto } = ticket.phase.clone() else {
             return;
         };
         let job = self.job(index);
@@ -859,7 +902,7 @@ impl Engine {
             hub: self.hub.clone(),
             runner: self.checks.clone(),
             dir: self.store.tree(&step.ticket, step.attempt),
-            base: self.board.tickets[index].base.clone(),
+            base: onto.unwrap_or(ticket.base.clone()),
             head: self.board.head.clone(),
             commit,
             checks: self
@@ -908,15 +951,9 @@ impl Engine {
                     false => Ok(()),
                 }
             }
-            Message::Planned(result) => {
+            Message::Planned(planned) => {
                 self.planning = None;
-                let planned = result.unwrap_or_else(|error| Planned {
-                    outcome: PlanOutcome::Failed {
-                        why: format!("no working directory: {error}"),
-                    },
-                    session_usd: Some(0.0),
-                });
-                self.plan_ended(planned.outcome, planned.session_usd, now_ms())
+                self.plan_ended(planned.outcome, Some(planned.bill), now_ms())
             }
         }
     }
@@ -925,7 +962,7 @@ impl Engine {
     fn plan_ended(
         &mut self,
         mut outcome: PlanOutcome,
-        session_usd: Option<f64>,
+        bill: Option<Bill>,
         end: u64,
     ) -> io::Result<()> {
         let state = self.board.request.as_ref().map(|request| &request.state);
@@ -943,11 +980,14 @@ impl Engine {
                 outcome = PlanOutcome::Failed { why };
             }
         }
+        let bill = bill.unwrap_or_else(|| Bill {
+            usd: reserved_usd * share_of_time(since, deadline, end),
+            estimated: true,
+        });
         self.record(Event::PlanEnded {
             outcome,
-            session_usd: session_usd
-                .unwrap_or_else(|| reserved_usd * share_of_time(since, deadline, end)),
-            estimated: session_usd.is_none(),
+            session_usd: bill.usd,
+            estimated: bill.estimated,
         })
     }
 
@@ -981,9 +1021,14 @@ impl Engine {
         };
         let mut pause = None;
         let outcome = match &report.end {
-            End::Claimed { summary } => TurnOutcome::Claimed {
-                summary: summary.clone(),
-            },
+            End::Claimed { summary } => {
+                let step = self.board.current_step(index);
+                let dir = self.store.tree(&step.ticket, step.attempt);
+                TurnOutcome::Claimed {
+                    summary: summary.clone(),
+                    remarks: Remarks::read(summary, &dir),
+                }
+            }
             End::Asked(ask) => TurnOutcome::Asked { ask: ask.clone() },
             End::Interrupted => TurnOutcome::Interrupted {
                 next: self.next_after_interruption(index),
@@ -1027,6 +1072,7 @@ impl Engine {
                     },
                     same_session: cut_off,
                     base: None,
+                    tree: None,
                     pointless: false,
                 };
                 let failure = after_failure(&self.board, index, spent, lesson);
@@ -1086,6 +1132,7 @@ impl Engine {
                 message: prompts::more_money(),
                 same_session: self.executor.survives_restart(),
                 base: None,
+                tree: None,
                 pointless: false,
             };
             outcome = TurnOutcome::Failed {
@@ -1116,15 +1163,31 @@ impl Engine {
             message: String::new(),
             same_session: true,
             base: None,
+            tree: None,
             pointless: false,
         };
         let evidence = match result {
-            Checked::Passed(commit, evidence) => {
+            Checked::Passed {
+                commit,
+                onto,
+                evidence,
+            } => {
                 return self.record(Event::Checked {
                     step,
-                    outcome: CheckOutcome::Passed { commit },
+                    outcome: CheckOutcome::Passed { commit, onto },
                     evidence,
                 });
+            }
+            Checked::Conflict {
+                files,
+                diff,
+                evidence,
+            } => {
+                lesson.cause = Cause::Conflict;
+                lesson.detail = files.join("\n");
+                lesson.message = prompts::conflict(&files, &diff);
+                lesson.same_session = false;
+                evidence
             }
             Checked::Unreadable(detail) => {
                 lesson.cause = Cause::OutOfScope;
@@ -1147,9 +1210,20 @@ impl Engine {
                 lesson.pointless = ticket.failures > 0 && before == Some(Cause::NoChanges);
                 evidence
             }
-            Checked::Failed(evidence) => {
+            Checked::Failed(evidence, moved) => {
                 let output = describe_failures(&evidence.checks, 8_000);
-                lesson.message = prompts::checks_failed(&output, &evidence.restored);
+                lesson.message = match &moved {
+                    Some(_) => {
+                        let others = self.board.began_without(index);
+                        let title = |other: &usize| self.board.ticket_spec(*other).title.as_str();
+                        let others: Vec<&str> = others.iter().map(title).collect();
+                        prompts::checks_failed_with(&others, &output)
+                    }
+                    None => prompts::checks_failed(&output, &evidence.restored),
+                };
+                if let Some(Moved { onto, tree }) = moved {
+                    (lesson.base, lesson.tree) = (Some(onto), Some(tree));
+                }
                 lesson.detail = output;
                 // The same files fail the same checks. Its agent has said why it
                 // changed nothing, and that is worth more to the user than to
@@ -1182,7 +1256,7 @@ impl Engine {
         let (lesson, checks) = match result {
             Merged::Integrated(commit, checks) => {
                 let ticket = &self.board.tickets[index];
-                if ticket.has_unread() || ticket.held {
+                if ticket.missed_a_word() || ticket.held {
                     // The user was quicker. Integrating cannot be taken back, so
                     // it waits and is merged anew when it is due.
                     return Ok(());
@@ -1208,6 +1282,7 @@ impl Engine {
                     message: prompts::conflict(&files, &diff),
                     same_session: false,
                     base: None,
+                    tree: None,
                     pointless: false,
                 },
                 Vec::new(),
@@ -1230,6 +1305,7 @@ impl Engine {
                         message,
                         same_session: moved,
                         base: moved.then(|| self.board.head.clone()),
+                        tree: None,
                         pointless: false,
                     },
                     checks,
@@ -1261,7 +1337,7 @@ impl Drop for Engine {
 
 /// Costs grow with time, so an agent that cannot say what it cost is assumed to
 /// have used as much of its ceiling as of its time.
-fn share_of_time(start: u64, deadline: u64, end: u64) -> f64 {
+pub(super) fn share_of_time(start: u64, deadline: u64, end: u64) -> f64 {
     let used = end.saturating_sub(start) as f64;
     let all = deadline.saturating_sub(start).max(1) as f64;
     (used / all).clamp(0.0, 1.0)
@@ -1278,19 +1354,40 @@ fn commit_message(board: &Board, index: usize, step: &Step) -> String {
     )
 }
 
+/// What an agent's directory needs before the turn begins.
+enum Files {
+    Keep,
+    /// A new one that holds this commit.
+    New(String),
+    /// The agent's work so far, on top of newer integrated work. It happens now
+    /// and not when that is decided: until the turn is in the journal, the files
+    /// have to be what the journal says they are.
+    Move {
+        tree: String,
+        onto: String,
+    },
+}
+
 /// Prepare the directory if needed, let the agent work, and keep the time.
 async fn work(
     hub: Hub,
     executor: Arc<dyn Executor>,
     turn: Turn,
-    fresh: Option<String>,
+    files: Files,
     base: String,
     scope: Scope,
     mut stop: watch::Receiver<bool>,
 ) -> io::Result<Worked> {
-    if let Some(commit) = fresh {
-        fs::create_dir_all(turn.dir.parent().unwrap_or(&turn.dir))?;
-        hub.make_tree(&turn.dir, &commit).await?;
+    match files {
+        Files::Keep => {}
+        Files::New(commit) => {
+            fs::create_dir_all(turn.dir.parent().unwrap_or(&turn.dir))?;
+            hub.make_tree(&turn.dir, &commit).await?;
+        }
+        Files::Move { tree, onto } => {
+            hub.fill_tree(&turn.dir, &tree, &onto).await?;
+            hub.clean_tree(&turn.dir, &[], false).await?;
+        }
     }
     if let Some(folder) = turn.records.parent() {
         fs::create_dir_all(folder)?;
@@ -1352,6 +1449,9 @@ struct CheckJob {
     runner: Arc<CheckRunner>,
     dir: PathBuf,
     base: String,
+    /// The newest integrated work, if the files lack something the ticket relies
+    /// on. Alone it could not pass.
+    onto: Option<String>,
     scope: Scope,
     checks: Vec<Check>,
     allow_no_changes: bool,
@@ -1385,21 +1485,43 @@ impl CheckJob {
             self.hub.put_back(&self.dir, &self.base, restored).await?;
             return Ok(Checked::Nothing(evidence));
         }
-        let commit = self
+        let mut tree = proposal.tree;
+        let mut commit = self
             .hub
-            .commit(&proposal.tree, Some(&self.base), &self.message)
+            .commit(&tree, Some(&self.base), &self.message)
             .await?;
+        if let Some(onto) = &self.onto {
+            tree = match self.hub.merge(&self.base, onto, &commit).await? {
+                Merge::Clean { tree } => tree,
+                Merge::Conflict { files } => {
+                    let diff = self.hub.diff(&self.base, &commit, DIFF_FOR_AGENT);
+                    return Ok(Checked::Conflict {
+                        files,
+                        diff: diff.await?,
+                        evidence,
+                    });
+                }
+            };
+            commit = self.hub.commit(&tree, Some(onto), &self.message).await?;
+        }
         evidence.checks = self
             .runner
-            .run(&self.slot, &proposal.tree, &commit, &self.checks, &self.log)
+            .run(&self.slot, &tree, &commit, &self.checks, &self.log)
             .await?;
         if evidence.checks.iter().all(|check| check.passed) {
-            return Ok(Checked::Passed(commit, evidence));
+            return Ok(Checked::Passed {
+                commit,
+                onto: self.onto,
+                evidence,
+            });
         }
-        let restored = &evidence.restored;
-        self.hub.put_back(&self.dir, &self.base, restored).await?;
-        evidence.failed = Some(proposal.tree);
-        Ok(Checked::Failed(evidence))
+        evidence.failed = Some(tree.clone());
+        let moved = self.onto.map(|onto| Moved { onto, tree });
+        if moved.is_none() {
+            let restored = &evidence.restored;
+            self.hub.put_back(&self.dir, &self.base, restored).await?;
+        }
+        Ok(Checked::Failed(evidence, moved))
     }
 }
 
@@ -1474,3 +1596,5 @@ impl MergeJob {
 mod change_tests;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod together_tests;

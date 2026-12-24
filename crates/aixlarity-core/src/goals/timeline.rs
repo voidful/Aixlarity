@@ -30,10 +30,19 @@ pub struct Row {
     /// See [`areas`].
     pub area: String,
     pub stage: Stage,
-    /// Positions of the tickets it waits for.
+    /// Positions of the tickets it needs to begin.
     pub depends_on: Vec<usize>,
-    /// Everything it waits for is integrated.
+    /// Positions of those whose promise is enough to begin.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub relies_on: Vec<usize>,
+    /// Others can begin before it is done, because it says what they get.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub promises: bool,
+    /// Everything it needs to begin is integrated.
     pub ready: bool,
+    /// What it relies on is not integrated yet, so it cannot be judged.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub promised: bool,
     /// When an agent first began with it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub began: Option<u64>,
@@ -75,6 +84,10 @@ pub enum Suggested {
 /// Tickets keep their position for the whole life of a goal, also those that the
 /// user removed.
 pub fn rows(board: &Board, store: &Store, areas: &[String]) -> Vec<Row> {
+    let positions = |names: &[String]| -> Vec<usize> {
+        let names = names.iter();
+        names.filter_map(|name| board.position(name)).collect()
+    };
     let row = |(index, area): (usize, &String)| {
         let ticket = &board.tickets[index];
         let spec = board.ticket_spec(index);
@@ -88,12 +101,11 @@ pub fn rows(board: &Board, store: &Store, areas: &[String]) -> Vec<Row> {
             title: spec.title.clone(),
             area: area.clone(),
             stage: ticket.phase.stage(),
-            depends_on: spec
-                .depends_on
-                .iter()
-                .filter_map(|name| board.position(name))
-                .collect(),
+            depends_on: positions(&spec.depends_on),
+            relies_on: positions(&spec.relies_on),
+            promises: spec.promise.is_some(),
             ready: ticket.waiting_for == 0,
+            promised: ticket.promised > 0,
             began: ticket
                 .past
                 .iter()
@@ -322,7 +334,9 @@ pub fn story(records: &[Record], ticket: &str) -> Vec<Entry> {
                 }
             }
             Event::TurnEnded { step, outcome, .. } if step.ticket == ticket => match outcome {
-                TurnOutcome::Claimed { summary } => (What::Claimed, summary.clone(), Vec::new()),
+                TurnOutcome::Claimed { summary, .. } => {
+                    (What::Claimed, summary.clone(), Vec::new())
+                }
                 TurnOutcome::Asked { ask } => (What::Asked, ask.action.clone(), Vec::new()),
                 TurnOutcome::Interrupted { why, .. } => {
                     (What::Interrupted, why.clone(), Vec::new())

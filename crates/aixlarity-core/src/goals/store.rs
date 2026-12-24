@@ -7,6 +7,7 @@
 use std::fs::{self, File};
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use super::commands::Command;
 use super::journal::{now_ms, Journal, Record};
@@ -211,8 +212,12 @@ impl Store {
     pub fn send(&self, command: &Command) -> io::Result<()> {
         let inbox = self.dir.join("inbox");
         fs::create_dir_all(&inbox)?;
-        // Sorted by time. Renamed into place, so nobody reads half a command.
-        let name = format!("{:015}-{}", now_ms(), uuid::Uuid::new_v4());
+        // Sorted by time, and those that one process sends in the same millisecond
+        // by their number. Renamed into place, so nobody reads half a command.
+        static SENT: AtomicU64 = AtomicU64::new(0);
+        let number = SENT.fetch_add(1, Ordering::Relaxed);
+        let id = uuid::Uuid::new_v4();
+        let name = format!("{:015}-{number:09}-{id}", now_ms());
         let temporary = inbox.join(format!("{name}.tmp"));
         fs::write(&temporary, serde_json::to_vec(command)?)?;
         fs::rename(&temporary, inbox.join(format!("{name}.json")))

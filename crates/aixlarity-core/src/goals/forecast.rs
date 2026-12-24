@@ -114,7 +114,8 @@ pub fn forecast(board: &Board, workers: usize, now: u64) -> Forecast {
     let pace = pace(board, now);
     let count = board.tickets.len();
     let mut time = 0u64;
-    let mut free_agents = workers;
+    // More can be at work than there should be, after the user asked for fewer.
+    let mut busy = 0;
     let mut free_checkers = board.spec.limits.checkers;
     let mut merging = false;
     let mut to_check: VecDeque<usize> = VecDeque::new();
@@ -123,6 +124,15 @@ pub fn forecast(board: &Board, workers: usize, now: u64) -> Forecast {
     let mut money_left = board.money_left();
     let typical_usd = board.typical_usd();
     let mut waiting_for: Vec<usize> = board.tickets.iter().map(|t| t.waiting_for).collect();
+    let mut promised: Vec<usize> = board.tickets.iter().map(|t| t.promised).collect();
+    // Worked on, but what it relies on is missing to judge it.
+    let mut early = vec![false; count];
+    let mut holds = vec![false; count];
+    let mut over: Vec<bool> = board.tickets.iter().map(|t| !t.is_unfinished()).collect();
+    let in_its_own_way = |index: usize, over: &[bool]| {
+        let mut shared = board.shares_files_with(index).iter();
+        shared.any(|&other| !over[other])
+    };
     let mut start: Vec<Option<u64>> = vec![None; count];
     let mut set_aside = vec![0.0; count];
     let mut doing = vec![Doing::Work; count];
@@ -143,12 +153,13 @@ pub fn forecast(board: &Board, workers: usize, now: u64) -> Forecast {
         .count();
     for index in open {
         let ticket = &board.tickets[index];
-        if ticket.holds_files() {
+        if ticket.holds_files() && !in_its_own_way(index, &over) {
+            holds[index] = true;
             occupied.add(board.scope(index));
         }
-        match ticket.phase {
+        match &ticket.phase {
             Phase::Working => {
-                free_agents = free_agents.saturating_sub(1);
+                busy += 1;
                 start[index] = Some(0);
                 set_aside[index] = ticket.reserved_usd;
                 // The longer it has taken, the longer it may still take.
@@ -156,13 +167,16 @@ pub fn forecast(board: &Board, workers: usize, now: u64) -> Forecast {
                 let left = pace.work_ms.saturating_sub(used).max(used / 4);
                 events.push(Reverse((left, index)));
             }
-            Phase::Claimed => {
-                start[index] = Some(0);
-                to_check.push_back(index);
-            }
-            Phase::Verified { .. } => {
+            Phase::Verified { .. } if promised[index] == 0 => {
                 start[index] = Some(0);
                 to_merge.push_back(index);
+            }
+            Phase::Claimed | Phase::Verified { .. } => {
+                start[index] = Some(0);
+                match promised[index] {
+                    0 => to_check.push_back(index),
+                    _ => early[index] = true,
+                }
             }
             Phase::Queued(_) | Phase::Asking(_) | Phase::Parked(_) => {
                 if waiting_for[index] == 0 {
@@ -189,7 +203,7 @@ pub fn forecast(board: &Board, workers: usize, now: u64) -> Forecast {
             doing[index] = Doing::Check;
             events.push(Reverse((time + pace.check_ms, index)));
         }
-        if free_agents > 0 {
+        if busy < workers {
             let mut purse = Purse::new(money_left, typical_usd);
             let mut started = Vec::new();
             for entry in &ready {
@@ -198,11 +212,12 @@ pub fn forecast(board: &Board, workers: usize, now: u64) -> Forecast {
                 let most = board.ticket_money_left(index);
                 let clashes = !board.spec.allow_overlap
                     && !ticket.holds_files()
-                    && occupied.clashes_with(board.scope(index));
+                    && (in_its_own_way(index, &over) || occupied.clashes_with(board.scope(index)));
                 if !purse.has_room(most) || clashes {
                     continue;
                 }
                 if !ticket.holds_files() {
+                    holds[index] = true;
                     occupied.add(board.scope(index));
                 }
                 purse.add(most);
@@ -210,8 +225,8 @@ pub fn forecast(board: &Board, workers: usize, now: u64) -> Forecast {
                 doing[index] = Doing::Work;
                 events.push(Reverse((time + pace.work_ms, index)));
                 started.push(index);
-                free_agents -= 1;
-                if free_agents == 0 {
+                busy += 1;
+                if busy == workers {
                     break;
                 }
             }
@@ -228,9 +243,12 @@ pub fn forecast(board: &Board, workers: usize, now: u64) -> Forecast {
         time = at;
         match doing[index] {
             Doing::Work => {
-                free_agents += 1;
+                busy -= 1;
                 money_left += set_aside[index] - pace.usd.min(set_aside[index]);
-                to_check.push_back(index);
+                match promised[index] {
+                    0 => to_check.push_back(index),
+                    _ => early[index] = true,
+                }
             }
             Doing::Check => {
                 free_checkers += 1;
@@ -238,9 +256,20 @@ pub fn forecast(board: &Board, workers: usize, now: u64) -> Forecast {
             }
             Doing::Merge => {
                 merging = false;
-                occupied.remove(board.scope(index));
+                over[index] = true;
+                if holds[index] {
+                    occupied.remove(board.scope(index));
+                }
                 plan.push((index, start[index].unwrap_or(0), time));
+                let name = &board.ticket_spec(index).id;
                 for &next in board.dependents(index) {
+                    if !board.ticket_spec(next).depends_on.contains(name) {
+                        promised[next] -= 1;
+                        if promised[next] == 0 && std::mem::take(&mut early[next]) {
+                            to_check.push_back(next);
+                        }
+                        continue;
+                    }
                     waiting_for[next] -= 1;
                     if waiting_for[next] == 0 {
                         ready.insert((priority(board, next), next));
@@ -307,6 +336,66 @@ mod tests {
         assert_eq!(steps(&goal, 1), 4);
         assert_eq!(steps(&goal, 2), 3);
         assert_eq!(steps(&goal, 50), 2, "the longest line has two tickets");
+    }
+
+    #[test]
+    fn fewer_agents_than_are_at_work_now_take_longer() {
+        let names: Vec<String> = (0..8).map(|n| format!("t{n}")).collect();
+        let rows: Vec<(&str, &[&str], &str)> = names
+            .iter()
+            .map(|n| (n.as_str(), &[][..], n.as_str()))
+            .collect();
+        let mut goal = board(&rows);
+        for name in &names[..4] {
+            start(&mut goal, name);
+        }
+        assert_eq!(steps(&goal, 4), 2);
+        // The four at work go on, and then one does the rest alone.
+        assert_eq!(steps(&goal, 1), 5);
+    }
+
+    #[test]
+    fn a_promise_saves_the_wait_for_the_work_but_not_for_the_result() {
+        // A line of three, and the same with promises.
+        let rows: &[(&str, &[&str], &str)] =
+            &[("a", &[], "a"), ("b", &["a"], "b"), ("c", &["b"], "c")];
+        let line = board(rows);
+        let mut early = line.clone();
+        let change = (0..3).map(|index| {
+            let mut spec = line.ticket_spec(index).clone();
+            spec.promise = Some("x".into());
+            spec.relies_on = std::mem::take(&mut spec.depends_on);
+            spec
+        });
+        let edit = Edit {
+            change: change.collect(),
+            ..Edit::default()
+        };
+        let edited = |edit| Event::Edited {
+            command: "x".into(),
+            edit: Box::new(edit),
+        };
+        put(&mut early, edited(edit)).unwrap();
+        let of = |goal: &Board| forecast(goal, 9, goal.updated_at);
+        let (slow, fast) = (of(&line), of(&early));
+        assert_eq!((slow.plan.len(), fast.plan.len()), (3, 3));
+        let pace = fast.pace;
+        let judging = 3 * (pace.check_ms + pace.merge_ms);
+        assert_eq!(slow.finish, 3 * pace.work_ms + judging);
+        assert_eq!(fast.finish, pace.work_ms + judging, "one after the other");
+        assert!(fast.plan.iter().all(|(_, start, _)| *start == 0));
+        // Both know that whoever would hold the files it waits for begins later.
+        let mut same = early.ticket_spec(2).clone();
+        same.mandate.write = vec!["a".into()];
+        let edit = Edit {
+            change: vec![same],
+            ..Edit::default()
+        };
+        put(&mut early, edited(edit)).unwrap();
+        assert_eq!(next_starts(&early, 9).starts.len(), 2);
+        let plan = of(&early).plan;
+        assert_eq!(plan.iter().filter(|(_, start, _)| *start == 0).count(), 2);
+        assert_eq!(plan.len(), 3);
     }
 
     #[test]

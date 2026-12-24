@@ -23,6 +23,8 @@ export async function edit(app, index) {
 		title: base?.title ?? '',
 		instructions: base?.instructions ?? '',
 		depends_on: base?.depends_on ?? (base ? [] : after),
+		relies_on: base?.relies_on ?? [],
+		promise: base?.promise ?? '',
 		write: write.join('\n'),
 		network: network.join('\n'),
 		checks: base?.checks ?? [{ name: '', run: '' }],
@@ -60,13 +62,15 @@ export function nameFor(title, rows) {
 }
 
 function specOf(app) {
-	const { base, title, instructions, depends_on, write, network, checks, look_at, model, usd, minutes } = app.form;
+	const { base, title, instructions, depends_on, relies_on, promise, write, network, checks, look_at, model, usd, minutes } = app.form;
 	return {
 		...base,
 		id: base?.id ?? nameFor(title, app.rows),
 		title: title.trim(),
 		instructions: instructions.trim(),
 		depends_on,
+		relies_on,
+		promise: promise.trim() || undefined,
 		model: model || undefined,
 		mandate: {
 			...base?.mandate,
@@ -123,6 +127,9 @@ export function form(app) {
 			h('div.part-2', {},
 				text('write', 'May change: files or folders, one per line', { required: true, rows: 4, placeholder: 'src/search\ntests/search.test.js' }),
 				after(app),
+				text('promise', 'What others can count on before it is done', {
+					rows: 2, spellcheck: 'true', placeholder: 'load(path) in src/store.js gives a list of recipes',
+				}),
 				text('network', 'May reach on the network: one host per line', { rows: 2, placeholder: 'nothing' })),
 			h('div.part-3', {},
 				checks(app),
@@ -148,10 +155,18 @@ export function waitFor(app, index) {
 	if (index === form.index || suggested === 'add') {
 		return;
 	}
-	form.depends_on = form.depends_on.includes(id)
-		? form.depends_on.filter(other => other !== id)
-		: [...form.depends_on, id];
+	const isThere = form.depends_on.includes(id) || form.relies_on.includes(id);
+	without(form, id);
+	if (!isThere) {
+		form.depends_on = [...form.depends_on, id];
+	}
 	app.schedule();
+}
+
+function without(form, id) {
+	for (const name of ['depends_on', 'relies_on']) {
+		form[name] = form[name].filter(other => other !== id);
+	}
 }
 
 /** The tickets it waits for. */
@@ -159,23 +174,38 @@ function after(app) {
 	const { form, rows } = app;
 	const known = new Map(rows.map(row => [row.id, row]));
 	const others = rows.filter((row, index) => index !== form.index && isWanted(row)
-		&& row.suggested !== 'add' && !form.depends_on.includes(row.id));
-	const set = list => {
-		form.depends_on = list;
+		&& row.suggested !== 'add' && !form.depends_on.includes(row.id) && !form.relies_on.includes(row.id));
+	/** `list`: where the ticket goes; none to forget it. */
+	const move = (id, list) => {
+		without(form, id);
+		if (list) {
+			form[list] = [...form[list], id];
+		}
 		app.schedule();
 	};
+	const chip = (id, list) => {
+		const row = known.get(id);
+		const early = list === 'relies_on';
+		return h('li', { key: id }, row?.title ?? id,
+			// Without a promise there is nothing to begin with.
+			(early || row?.promises) && h('button.link', {
+				type: 'button', 'aria-pressed': String(early),
+				title: early ? 'It begins at once with what the other promises' : 'It begins when the other is integrated',
+				onclick: () => move(id, early ? 'depends_on' : 'relies_on'),
+			}, early ? 'does not wait' : 'waits'),
+			h('button.close', {
+				type: 'button', 'aria-label': `Not after ${row?.title ?? id}`, onclick: () => move(id),
+			}, '×'));
+	};
+	const chosen = form.depends_on.length + form.relies_on.length;
 	return h('fieldset', {},
 		h('legend', {}, 'Starts after'),
-		h('ul.chips', {}, form.depends_on.map(id => h('li', { key: id }, known.get(id)?.title ?? id,
-			h('button.close', {
-				type: 'button', 'aria-label': `Not after ${known.get(id)?.title ?? id}`,
-				onclick: () => set(form.depends_on.filter(other => other !== id)),
-			}, '×')))),
+		h('ul.chips', {}, form.depends_on.map(id => chip(id, 'depends_on')), form.relies_on.map(id => chip(id, 'relies_on'))),
 		others.length > 0 && h('select', {
 			'aria-label': 'Add a ticket it waits for', value: '',
-			onchange: event => event.target.value && set([...form.depends_on, event.target.value]),
+			onchange: event => event.target.value && move(event.target.value, 'depends_on'),
 		},
-			h('option', { value: '' }, form.depends_on.length ? 'and…' : 'nothing. Or click tickets above'),
+			h('option', { value: '' }, chosen > 0 ? 'and…' : 'nothing. Or click tickets above'),
 			others.map(row => h('option', { key: row.id, value: row.id }, row.title))));
 }
 

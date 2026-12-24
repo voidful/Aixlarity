@@ -7,7 +7,7 @@
 import { choose, toggle } from './choice.js';
 import { h } from './dom.js';
 import { isWanted, linesAt } from './layout.js';
-import { area, count, digits, doing, duration, money, standing } from './words.js';
+import { area, count, digits, doing, duration, missing, money, standing } from './words.js';
 
 /** Height of a line, of the title above some of them, and of the names of the columns. */
 const LINE = 32;
@@ -188,7 +188,7 @@ function now(app, row, index) {
 	}
 	switch (groupOf(row)) {
 		case 'later': {
-			const waits = row.depends_on.filter(i => app.rows[i].stage !== 'integrated');
+			const { before: waits } = missing(app.rows, row);
 			const more = waits.length > 1 ? ` and ${count(waits.length - 1, 'other')}` : '';
 			return `after ${app.rows[waits[0]]?.title ?? '…'}${more}`;
 		}

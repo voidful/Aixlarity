@@ -4,14 +4,20 @@
 //! do next. The rules in here are for the agent's convenience; everything that
 //! matters is enforced elsewhere.
 
-use super::board::Board;
+use super::board::{About, Board, Note};
+use super::mail::Letter;
+use super::remarks;
 use super::repo::shorten;
 
 /// Everything an agent needs that has never heard of the ticket.
 pub fn start(board: &Board, index: usize, hint: Option<&str>) -> String {
     let ticket = board.ticket_spec(index);
+    let company = match is_alone(board) {
+        true => "You work on a project on your own.",
+        false => "You are one of several agents working on the same project at the same time.",
+    };
     let mut text = format!(
-        "You are one of several agents working on the same project at the same time. \
+        "{company} \
          You have your own copy of the files; nobody sees your changes until they are integrated.\n\
          \n\
          Overall goal: {goal}\n\
@@ -22,9 +28,9 @@ pub fn start(board: &Board, index: usize, hint: Option<&str>) -> String {
     );
 
     let done: Vec<String> = ticket
-        .depends_on
-        .iter()
+        .after()
         .filter_map(|name| board.position(name))
+        .filter(|&other| board.tickets[other].is_integrated())
         .map(|other| {
             let summary = shorten(board.tickets[other].summary.trim(), 300);
             format!("- {}: {summary}", board.ticket_spec(other).title)
@@ -34,6 +40,17 @@ pub fn start(board: &Board, index: usize, hint: Option<&str>) -> String {
         text.push_str(&format!(
             "\n# Already in your files, done by others\n\n{}\n",
             done.join("\n")
+        ));
+    }
+    let known: Vec<String> = remarks::for_ticket(board, index)
+        .iter()
+        .map(|known| known.describe())
+        .collect();
+    if !known.is_empty() {
+        text.push_str(&format!(
+            "\n# What other agents found out\n\nNobody has checked this, so look at the files \
+             named there before you build on it.\n\n{}\n",
+            known.join("\n")
         ));
     }
     if let Some(hint) = hint {
@@ -52,6 +69,11 @@ pub fn start(board: &Board, index: usize, hint: Option<&str>) -> String {
 }
 
 /// The ticket itself.
+/// Whether the whole goal is one ticket. Nobody should look out for others then.
+fn is_alone(board: &Board) -> bool {
+    board.tickets.len() == 1
+}
+
 fn contents(board: &Board, index: usize) -> String {
     let ticket = board.ticket_spec(index);
     let mandate = &ticket.mandate;
@@ -90,19 +112,86 @@ fn contents(board: &Board, index: usize) -> String {
             board.spec.protected.join(", ")
         ));
     }
+    let builds_on = promises(board, index);
+    if !builds_on.is_empty() {
+        text.push_str(&format!(
+            "\n# Being made right now by other agents\n\
+             \n\
+             Your ticket builds on this, and it is not in your files yet. Do not wait for it, do \
+             not write it yourself, and do not put anything in its place. Write your part as if \
+             it were there, exactly as promised:\n\
+             \n\
+             {}\n",
+            builds_on.join("\n\n")
+        ));
+    }
+    if let Some(promise) = &ticket.promise {
+        text.push_str(&format!(
+            "\n# What others rely on\n\
+             \n\
+             Other agents write code against this right now, without seeing yours. Keep to it word \
+             for word:\n\
+             \n\
+             {}\n\
+             \n\
+             If it cannot be kept, do what is right, and end your summary with a line that begins \
+             with `Promise:` and says all of what holds instead. They will be told.\n",
+            quoted(promise)
+        ));
+    }
     text.push_str(&format!(
         "\n# How your work is judged\n\
          \n\
          When you stop, the system runs these commands itself on a clean copy with your \
-         changes:\n\
+         changes{added}:\n\
          \n\
-         {}\n\
+         {checks}\n\
          \n\
          Run them yourself first if you can. Finish with a short summary of what you changed. If \
          the ticket cannot be done within these limits, change nothing and say why.",
-        checks(board, index)
+        added = match builds_on.is_empty() {
+            true => "",
+            false => " and what they build on",
+        },
+        checks = checks(board, index)
     ));
+    if !is_alone(board) {
+        text.push_str(
+            "\n\nIf you found out something the hard way that the project does not say and that \
+             would help agents with other tickets, add a line for each, three at most:\n\
+             \n\
+             Found [file that shows it]: what is so\n\
+             Tried [file]: what does not work, and why\n\
+             \n\
+             Most tickets have none.",
+        );
+    }
     text
+}
+
+/// What the ticket relies on and does not have.
+fn promises(board: &Board, index: usize) -> Vec<String> {
+    let missing = board.ticket_spec(index).relies_on.iter();
+    missing
+        .filter_map(|name| board.position(name))
+        .filter(|&other| !board.tickets[other].is_integrated())
+        .map(|other| {
+            let other = board.ticket_spec(other);
+            let promise = other.promise.as_deref().unwrap_or_default();
+            format!("{}:\n{}", other.title, quoted(promise))
+        })
+        .collect()
+}
+
+/// For those who began on a promise that does not hold any more.
+pub fn promise_changed(board: &Board, index: usize) -> String {
+    let ticket = board.ticket_spec(index);
+    format!(
+        "\"{}\", which your ticket builds on, turns out different from what you were told. This is \
+         how it will be:\n\n{}\n\nWhere you went by the old version, change your work.",
+        ticket.title,
+        quoted(ticket.promise.as_deref().unwrap_or_default())
+    )
 }
 
 /// The folders everybody has a copy of although git ignores them.
@@ -145,10 +234,21 @@ pub fn changed(board: &Board, index: usize, task: bool) -> String {
 /// `message`, and whatever the user said that this agent does not know yet.
 pub fn go_on(board: &Board, index: usize, message: &str) -> String {
     let unread = board.unread(index);
-    match unread.is_empty() {
-        true => message.to_string(),
-        false => format!("{message}\n\n{}", from_user(&unread)),
+    let (news, words): (Vec<&Note>, Vec<&Note>) =
+        (unread.into_iter()).partition(|note| note.about == About::News);
+    let texts =
+        |notes: &[&Note]| -> Vec<String> { notes.iter().map(|note| note.text.clone()).collect() };
+    let mut parts = vec![message.to_string()];
+    if !news.is_empty() {
+        parts.push(format!("# News\n\n{}", texts(&news).join("\n\n")));
     }
+    if !words.is_empty() {
+        let words = texts(&words);
+        parts.push(from_user(
+            &words.iter().map(String::as_str).collect::<Vec<_>>(),
+        ));
+    }
+    parts.join("\n\n")
 }
 
 /// Quoted, so that a heading in it does not look like one of ours.
@@ -162,12 +262,24 @@ fn from_user(texts: &[&str]) -> String {
 
 /// For an agent in the middle of its work. It says what it is, not what to do:
 /// Claude is wary of text that turns up between tool calls and gives orders.
-pub fn aside(texts: &[String]) -> String {
-    let texts: Vec<String> = texts.iter().map(|text| quoted(text)).collect();
-    format!(
-        "Message from the user, written while you were working on this ticket:\n\n{}",
-        texts.join("\n\n")
-    )
+pub fn aside(letters: &[Letter]) -> String {
+    let (news, words): (Vec<&Letter>, Vec<&Letter>) =
+        letters.iter().partition(|letter| letter.news);
+    let mut parts = Vec::new();
+    if !words.is_empty() {
+        let words: Vec<String> = words.iter().map(|word| quoted(&word.text)).collect();
+        parts.push(format!(
+            "Message from the user, written while you were working on this ticket:\n\n{}",
+            words.join("\n\n")
+        ));
+    }
+    for letter in news {
+        parts.push(format!(
+            "News from the system that runs the tickets:\n\n{}",
+            letter.text
+        ));
+    }
+    parts.join("\n\n")
 }
 
 pub fn taken_back(text: &str) -> String {
@@ -241,6 +353,17 @@ pub fn checks_failed(output: &str, restored: &[String]) -> String {
     text
 }
 
+/// The first look at work that was written against a promise.
+pub fn checks_failed_with(others: &[&str], output: &str) -> String {
+    let others: Vec<String> = others.iter().map(|title| format!("- {title}")).collect();
+    format!(
+        "What your ticket builds on is integrated now:\n\n{}\n\nYour directory has the newest \
+         code with your change applied. The system ran the checks on that, and they failed:\n\n\
+         {output}\n\nFix the cause and finish again. Do not undo what others did.",
+        others.join("\n")
+    )
+}
+
 pub fn broken_together(output: &str) -> String {
     format!(
         "Your change works on its own, but other agents' work was integrated in the meantime and \
@@ -297,4 +420,21 @@ fn list(files: &[String]) -> String {
         lines.push(format!("- and {} more", files.len() - SHOWN));
     }
     lines.join("\n")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::goals::board::tests::board;
+
+    #[test]
+    fn only_who_has_company_is_told_about_it() {
+        let alone = start(&board(&[("a", &[], "a.txt")]), 0, None);
+        assert!(alone.starts_with("You work on a project on your own."));
+        assert!(!alone.contains("other agents") && !alone.contains("Found ["));
+
+        let company = start(&board(&[("a", &[], "a.txt"), ("b", &[], "b.txt")]), 0, None);
+        assert!(company.starts_with("You are one of several agents"));
+        assert!(company.contains("Found ["));
+    }
 }

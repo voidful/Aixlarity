@@ -15,7 +15,8 @@ use aixlarity_core::goals::launch::{self, Means};
 use aixlarity_core::goals::spec::Edit;
 use aixlarity_core::goals::store::Store;
 use aixlarity_core::goals::view::{
-    describe_check, GoalView, Need, NeedKind, RequestStage, State, TicketView,
+    describe_check, findings, FindingView, GoalView, Need, NeedKind, RequestStage, State,
+    TicketView,
 };
 use aixlarity_core::goals::{claude, probe, Goals, Start, Wish};
 use aixlarity_core::App;
@@ -132,6 +133,14 @@ pub enum GoalCommands {
         #[arg(long)]
         goal: Option<String>,
     },
+    /// Show what agents found out and tell each other
+    Findings {
+        /// Nobody should go by this one any more
+        #[arg(long, value_name = "NUMBER")]
+        forget: Option<usize>,
+        #[arg(long)]
+        goal: Option<String>,
+    },
     /// Leave tickets alone for now
     Hold {
         #[arg(required = true)]
@@ -163,9 +172,14 @@ pub enum GoalCommands {
         #[arg(long)]
         goal: Option<String>,
     },
-    /// Change how many agents may work at the same time
+    /// Change how many agents may work at the same time. It begins with a few and
+    /// takes more as long as that goes well
     Agents {
+        /// The most
         count: usize,
+        /// Always this many, however it goes
+        #[arg(long)]
+        exactly: bool,
         #[arg(long)]
         goal: Option<String>,
     },
@@ -422,6 +436,22 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
             let store = goals.find(goal.as_deref())?;
             tell(&goals, &store, vec![Command::Unsay { note: number }]).await
         }
+        GoalCommands::Findings {
+            forget: Some(finding),
+            goal,
+        } => {
+            let store = goals.find(goal.as_deref())?;
+            tell(&goals, &store, vec![Command::Forget { finding }]).await
+        }
+        GoalCommands::Findings { forget: None, goal } => {
+            let board = goals.board(&goals.find(goal.as_deref())?)?;
+            let findings = findings(&board);
+            match format {
+                Format::Text => print!("{}", describe_findings(&findings)),
+                _ => println!("{}", to_json(&findings)),
+            }
+            Ok(DONE)
+        }
         GoalCommands::Hold { tickets, goal } => {
             let store = goals.find(goal.as_deref())?;
             let hold = Command::Hold { tickets, on: true };
@@ -448,9 +478,13 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
             });
             tell(&goals, &store, vec![Command::Edit { edit }]).await
         }
-        GoalCommands::Agents { count, goal } => {
+        GoalCommands::Agents {
+            count,
+            exactly,
+            goal,
+        } => {
             let store = goals.find(goal.as_deref())?;
-            tell(&goals, &store, vec![Command::Workers { count }]).await
+            tell(&goals, &store, vec![Command::Workers { count, exactly }]).await
         }
         GoalCommands::Budget { usd, goal } => {
             let store = goals.find(goal.as_deref())?;
@@ -504,7 +538,9 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
             println!("Deleted {}.", store.id());
             Ok(DONE)
         }
-        GoalCommands::Probe { .. } | GoalCommands::Gate { .. } => unreachable!("handled above"),
+        GoalCommands::Probe { .. } | GoalCommands::Gate { .. } => {
+            unreachable!("handled above")
+        }
     }
 }
 
@@ -705,7 +741,15 @@ fn describe_plan(board: &Board, view: &GoalView) -> String {
         if !spec.depends_on.is_empty() {
             limits += &format!("; after {}", spec.depends_on.join(", "));
         }
+        if !spec.relies_on.is_empty() {
+            let others = spec.relies_on.join(", ");
+            limits += &format!("; at the same time as {others}, going by what they promise");
+        }
         text += &format!("      {}\n", limits.dimmed());
+        if let Some(promise) = &spec.promise {
+            let promise = promise.replace('\n', "\n                ");
+            text += &format!("      promises: {promise}\n");
+        }
     }
     let note = view.request.as_ref().map_or("", |request| &request.note);
     if !note.is_empty() {
@@ -942,6 +986,12 @@ fn describe(view: &GoalView) -> String {
             said.id
         );
     }
+    if view.findings > 0 {
+        text += &format!(
+            "  Agents told each other {} things: aixlarity goal findings --goal {}\n",
+            view.findings, view.id
+        );
+    }
     if let Some((_, why)) = &view.refused {
         text += &format!("  The last thing you wanted could not be done: {why}\n");
     }
@@ -1032,6 +1082,33 @@ fn describe_need(need: &Need, goal: &str) -> String {
     text
 }
 
+fn describe_findings(findings: &[FindingView]) -> String {
+    if findings.is_empty() {
+        return "No agent has found out anything that others should know.\n".to_string();
+    }
+    let mut text = "Agents said this, and nobody has checked it.\n".to_string();
+    for finding in findings {
+        let what = if finding.failed { "Did not work: " } else { "" };
+        let state = match &finding.outdated_by {
+            Some(ticket) => format!("; not passed on since {ticket} changed that"),
+            None if !finding.holds => "; passed on once its ticket is integrated".to_string(),
+            None => String::new(),
+        };
+        let from = format!(
+            "from {}, see {}{state}",
+            finding.ticket,
+            finding.files.join(", ")
+        );
+        text += &format!(
+            "  {}  {what}{}\n      {}\n",
+            finding.id,
+            finding.text,
+            from.dimmed()
+        );
+    }
+    text
+}
+
 pub fn describe_ticket(ticket: &TicketView) -> String {
     let mut text = format!(
         "{} {}\n  State: {} (try {} of {}, ${:.2} of ${:.2})\n  {}\n",
@@ -1049,7 +1126,13 @@ pub fn describe_ticket(ticket: &TicketView) -> String {
             text += &format!("  {title}\n{}", bullets(items));
         }
     };
-    list("Depends on:", &ticket.depends_on);
+    list("Begins after:", &ticket.depends_on);
+    list(
+        "Goes by what these promise, and is judged after them:",
+        &ticket.relies_on,
+    );
+    let promise: Vec<String> = ticket.promise.iter().cloned().collect();
+    list("Promises to others:", &promise);
     list("Changed files:", &ticket.evidence.files);
     list(
         "Protected files it changed, put back:",
@@ -1076,6 +1159,7 @@ pub fn describe_ticket(ticket: &TicketView) -> String {
             About::Work => format!("  You said (number {}, {state}):\n    {said}\n", note.id),
             About::TakenBack => format!("  You took back ({state}):\n    {said}\n"),
             About::Change => format!("  You changed the ticket ({state}).\n"),
+            About::News => format!("  Told about others' work ({state}):\n    {said}\n"),
         };
     }
     if let Some(directory) = &ticket.directory {
@@ -1150,6 +1234,7 @@ async fn try_probe(app: &App, name: &str, format: Format) -> io::Result<i32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use aixlarity_core::goals::throttle::Room;
     use aixlarity_core::goals::view::{Counts, Item};
 
     fn view() -> GoalView {
@@ -1170,6 +1255,11 @@ mod tests {
                 ..Counts::default()
             },
             workers: 4,
+            exactly: false,
+            room: Room {
+                agents: 4,
+                brake: None,
+            },
             most_workers: 8,
             spent_usd: 1.234,
             estimated: true,
@@ -1178,6 +1268,7 @@ mod tests {
             needs: Vec::new(),
             request: None,
             guidance: Vec::new(),
+            findings: 0,
             refused: None,
             accepted: false,
             published: None,

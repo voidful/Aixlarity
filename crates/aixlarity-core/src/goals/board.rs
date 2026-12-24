@@ -13,8 +13,10 @@ use super::journal::{
     Published, Record, Step, TurnOutcome,
 };
 use super::prompts;
-use super::scope::Scope;
+use super::remarks::Known;
+use super::scope::{Occupied, Scope};
 use super::spec::{links, Edit, GoalSpec, TicketSpec};
+use super::throttle::Throttle;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Phase {
@@ -27,6 +29,9 @@ pub enum Phase {
     /// Passed its checks alone, waiting for its turn to be merged.
     Verified {
         commit: String,
+        /// The integrated work it was judged on, if that is newer than what the
+        /// ticket's files are based on.
+        onto: Option<String>,
     },
     Integrated {
         commit: String,
@@ -101,6 +106,9 @@ pub enum About {
     TakenBack,
     /// How the ticket changed.
     Change,
+    /// Something it relies on is different now. Whether that matters to work that
+    /// is handed in already is for the checks to say.
+    News,
 }
 
 /// Work the user asked for in their own words, on its way to become tickets.
@@ -154,6 +162,9 @@ pub struct Ticket {
     pub failures: u32,
     /// Dependencies that are not integrated yet.
     pub waiting_for: usize,
+    /// Tickets it relies on that are not integrated yet. It can be worked on
+    /// meanwhile, but not judged.
+    pub promised: usize,
     /// The user wants it left alone for now.
     pub held: bool,
     /// When the user last asked to have it done first. 0: it can wait its turn.
@@ -196,6 +207,7 @@ impl Ticket {
             turn: 0,
             failures: 0,
             waiting_for: 0,
+            promised: 0,
             held: false,
             first: 0,
             late: false,
@@ -252,6 +264,17 @@ impl Ticket {
         self.notes.iter().any(|note| !note.heard)
     }
 
+    /// Something that makes it worth to send handed in work back to its agent.
+    pub fn missed_a_word(&self) -> bool {
+        let mut notes = self.notes.iter();
+        notes.any(|note| !note.heard && note.about != About::News)
+    }
+
+    /// Handed in, and nothing is missing to judge it.
+    pub fn can_be_judged(&self) -> bool {
+        matches!(self.phase, Phase::Claimed | Phase::Verified { .. }) && self.promised == 0
+    }
+
     /// What the user said, without how the ticket changed.
     pub fn words(&self) -> impl Iterator<Item = &Note> {
         self.notes.iter().filter(|note| note.about == About::Work)
@@ -297,10 +320,14 @@ pub struct Board {
     pub budget_usd: Option<f64>,
     /// Agents the user wants at the same time.
     pub workers: usize,
+    /// What the results say about that number.
+    pub throttle: Throttle,
     pub accepted: Option<Accepted>,
     pub published: Option<Published>,
     /// What the user told everyone. Agents that start later hear it, too.
     pub guidance: Vec<Note>,
+    /// What agents found out that others should know, oldest first.
+    pub findings: Vec<Known>,
     /// The latest request that was not put away.
     pub request: Option<Request>,
     /// Spent on turning requests into tickets.
@@ -317,6 +344,11 @@ pub struct Board {
     urgency: Vec<u64>,
     scopes: Vec<Scope>,
     commands: HashSet<String>,
+    /// For tickets that may begin early: whatever has to be integrated before them
+    /// and may change the same files.
+    shares_files: HashMap<usize, Vec<usize>>,
+    /// Which integration, counted from 1, led to a commit.
+    integrations: HashMap<String, usize>,
 }
 
 impl Board {
@@ -360,9 +392,11 @@ impl Board {
             usage_limit: None,
             budget_usd: spec.limits.budget_usd,
             workers: spec.limits.workers,
+            throttle: Throttle::default(),
             accepted: None,
             published: None,
             guidance: Vec::new(),
+            findings: Vec::new(),
             request: None,
             planning_usd: 0.0,
             refused: None,
@@ -384,6 +418,8 @@ impl Board {
                 .map(|ticket| spec.scope(ticket))
                 .collect::<Result<_, _>>()?,
             commands: HashSet::new(),
+            shares_files: HashMap::new(),
+            integrations: HashMap::new(),
             spec: spec.as_ref().clone(),
         };
         board.connect()?;
@@ -392,25 +428,142 @@ impl Board {
 
     /// Work out who waits for whom. Fails if somebody would wait forever.
     fn connect(&mut self) -> Result<(), String> {
-        let tickets = &mut self.tickets;
+        let tickets = &self.tickets;
         let dependents = links(&self.spec.tickets, |index| tickets[index].is_wanted())?;
         let mut chain = vec![1; tickets.len()];
         let mut urgency: Vec<u64> = tickets.iter().map(|ticket| ticket.first).collect();
-        for ticket in tickets.iter_mut() {
-            ticket.waiting_for = 0;
-        }
         for &index in first_to_last(&dependents).iter().rev() {
             for &next in &dependents[index] {
                 chain[index] = chain[index].max(1 + chain[next]);
                 // What an urgent ticket waits for is just as urgent.
                 urgency[index] = urgency[index].max(urgency[next]);
-                if !tickets[index].is_integrated() {
-                    tickets[next].waiting_for += 1;
-                }
             }
         }
         (self.dependents, self.chain, self.urgency) = (dependents, chain, urgency);
+        self.shares_files = self.find_shared_files();
+        for index in 0..self.tickets.len() {
+            self.count_what_is_missing(index);
+        }
         Ok(())
+    }
+
+    fn find_shared_files(&self) -> HashMap<usize, Vec<usize>> {
+        let mut found = HashMap::new();
+        for (index, spec) in self.spec.tickets.iter().enumerate() {
+            if spec.relies_on.is_empty() || !self.tickets[index].is_wanted() {
+                continue;
+            }
+            let mut mine = Occupied::default();
+            mine.add(&self.scopes[index]);
+            let mut seen = HashSet::from([index]);
+            let mut open = vec![index];
+            let mut shared = Vec::new();
+            while let Some(later) = open.pop() {
+                for name in self.spec.tickets[later].after() {
+                    let Some(other) = self.position(name).filter(|&other| seen.insert(other))
+                    else {
+                        continue;
+                    };
+                    open.push(other);
+                    if mine.clashes_with(&self.scopes[other]) {
+                        shared.push(other);
+                    }
+                }
+            }
+            if !shared.is_empty() {
+                found.insert(index, shared);
+            }
+        }
+        found
+    }
+
+    /// It would hold files that something it waits for still has to change, and
+    /// both would wait for each other forever. So it cannot begin early after all.
+    /// If it has begun already, because the tickets were changed since, it does
+    /// not hold them: its work is put on top of the other's when that is there.
+    pub fn is_in_its_own_way(&self, index: usize) -> bool {
+        let mut shared = self.shares_files_with(index).iter();
+        shared.any(|&other| self.tickets[other].is_unfinished())
+    }
+
+    pub fn shares_files_with(&self, index: usize) -> &[usize] {
+        self.shares_files.get(&index).map_or(&[], Vec::as_slice)
+    }
+
+    fn count_what_is_missing(&mut self, index: usize) {
+        let missing = |names: &[String]| {
+            let mut names: Vec<&String> = names.iter().collect();
+            names.sort_unstable();
+            names.dedup();
+            let open = |name: &&&String| {
+                let other = self.position(name);
+                other.is_some_and(|other| !self.tickets[other].is_integrated())
+            };
+            names.iter().filter(open).count()
+        };
+        let spec = &self.spec.tickets[index];
+        let missing = match self.tickets[index].is_wanted() {
+            true => (missing(&spec.depends_on), missing(&spec.relies_on)),
+            false => (0, 0),
+        };
+        let ticket = &mut self.tickets[index];
+        (ticket.waiting_for, ticket.promised) = missing;
+    }
+
+    /// Tickets that this one relies on and whose work its files do not have: it
+    /// began before they were integrated.
+    pub fn began_without(&self, index: usize) -> Vec<usize> {
+        let number = |commit: &str| self.integrations.get(commit).copied().unwrap_or(0);
+        let since = number(&self.tickets[index].base);
+        let relies_on = self.ticket_spec(index).relies_on.iter();
+        relies_on
+            .filter_map(|name| self.position(name))
+            .filter(|&other| match &self.tickets[other].phase {
+                Phase::Integrated { commit } => number(commit) > since,
+                _ => true,
+            })
+            .collect()
+    }
+
+    /// Tell those who began on a promise that it is a different one now.
+    fn promise_changed(&mut self, index: usize, id: u64) {
+        let name = &self.spec.tickets[index].id;
+        let news = prompts::promise_changed(self, index);
+        let concerned: Vec<usize> = (self.dependents[index].iter().copied())
+            .filter(|&other| self.spec.tickets[other].relies_on.contains(name))
+            .filter(|&other| self.tickets[other].attempt > 0)
+            .filter(|&other| self.tickets[other].is_unfinished())
+            .collect();
+        for other in concerned {
+            let mut note = Note::new(id, &news, About::News);
+            // A turn can bring several. Numbers of records are never this big.
+            note.id += (index as u64 + 1) << 32;
+            self.tickets[other].notes.push(note);
+        }
+    }
+
+    /// Whoever goes by a finding about files that changed would be led astray.
+    fn outdate_findings(&mut self, index: usize) {
+        let changed = &self.tickets[index].evidence.files;
+        for known in &mut self.findings {
+            let files = &known.finding.files;
+            if known.ticket != index && files.iter().any(|file| changed.contains(file)) {
+                known.outdated.get_or_insert(index);
+            }
+        }
+    }
+
+    /// Integrated since the files of this ticket were taken, and changed `files`.
+    fn overtaken_by(&self, index: usize, files: &[String]) -> Option<usize> {
+        let number = |commit: &str| self.integrations.get(commit).copied().unwrap_or(0);
+        let since = number(&self.tickets[index].base);
+        self.tickets.iter().position(|other| match &other.phase {
+            Phase::Integrated { commit } => {
+                number(commit) > since
+                    && files.iter().any(|file| other.evidence.files.contains(file))
+            }
+            _ => false,
+        })
     }
 
     pub fn position(&self, ticket: &str) -> Option<usize> {
@@ -425,7 +578,7 @@ impl Board {
         &self.scopes[index]
     }
 
-    /// Tickets that wait for this one directly.
+    /// Tickets that wait for this one directly, be it to begin or to be judged.
     pub fn dependents(&self, index: usize) -> &[usize] {
         &self.dependents[index]
     }
@@ -486,12 +639,9 @@ impl Board {
     }
 
     /// What the agent that has the ticket was not told yet.
-    pub fn unread(&self, index: usize) -> Vec<&str> {
+    pub fn unread(&self, index: usize) -> Vec<&Note> {
         let notes = self.tickets[index].notes.iter();
-        notes
-            .filter(|note| !note.heard)
-            .map(|note| note.text.as_str())
-            .collect()
+        notes.filter(|note| !note.heard).collect()
     }
 
     /// Changes whenever a ticket enters a phase. Work that began in another one
@@ -708,15 +858,37 @@ impl Board {
                     note.sent = false;
                 }
                 match outcome {
-                    TurnOutcome::Claimed { summary } => {
+                    TurnOutcome::Claimed { summary, remarks } => {
                         ticket.summary.clone_from(summary);
                         ticket.enter(Phase::Claimed, at);
+                        for finding in &remarks.findings {
+                            let outdated = self.overtaken_by(index, &finding.files);
+                            self.findings.push(Known {
+                                id: self.findings.len() + 1,
+                                ticket: index,
+                                finding: finding.clone(),
+                                outdated,
+                                forgotten: false,
+                            });
+                        }
+                        let promise = &mut self.spec.tickets[index].promise;
+                        // Only who has promised something can change it.
+                        if promise.is_some() && remarks.promise.is_some() {
+                            promise.clone_from(&remarks.promise);
+                            self.promise_changed(index, record.seq);
+                        }
                     }
                     TurnOutcome::Asked { ask } => ticket.enter(Phase::Asking(ask.clone()), at),
                     TurnOutcome::Interrupted { next, .. } => {
                         ticket.enter(Phase::Queued(next.clone()), at);
                     }
-                    TurnOutcome::Failed { failure } => ticket.fail(failure, at),
+                    TurnOutcome::Failed { failure } => {
+                        ticket.fail(failure, at);
+                        // What a ticket may cost has nothing to do with the others.
+                        if failure.cause != Cause::OverBudget {
+                            self.throttle.bad();
+                        }
+                    }
                 }
             }
             Event::Heard { step, notes } => {
@@ -737,11 +909,17 @@ impl Board {
                 }
                 ticket.evidence.clone_from(evidence);
                 match outcome {
-                    CheckOutcome::Passed { commit } => {
-                        let commit = commit.clone();
-                        ticket.enter(Phase::Verified { commit }, at);
+                    CheckOutcome::Passed { commit, onto } => {
+                        let (commit, onto) = (commit.clone(), onto.clone());
+                        ticket.enter(Phase::Verified { commit, onto }, at);
+                        let working = |ticket: &&Ticket| ticket.phase == Phase::Working;
+                        self.throttle
+                            .good(self.tickets.iter().filter(working).count());
                     }
-                    CheckOutcome::Failed { failure } => ticket.fail(failure, at),
+                    CheckOutcome::Failed { failure } => {
+                        ticket.fail(failure, at);
+                        self.throttle.bad();
+                    }
                 }
             }
             Event::Merged { step, outcome, .. } => {
@@ -754,12 +932,18 @@ impl Board {
                     MergeOutcome::Integrated { commit } => {
                         let commit = commit.clone();
                         self.head.clone_from(&commit);
+                        let number = self.integrations.len() + 1;
+                        self.integrations.insert(commit.clone(), number);
                         ticket.enter(Phase::Integrated { commit }, at);
-                        for &next in &self.dependents[index] {
-                            self.tickets[next].waiting_for -= 1;
+                        for next in self.dependents[index].clone() {
+                            self.count_what_is_missing(next);
                         }
+                        self.outdate_findings(index);
                     }
-                    MergeOutcome::Failed { failure } => ticket.fail(failure, at),
+                    MergeOutcome::Failed { failure } => {
+                        ticket.fail(failure, at);
+                        self.throttle.bad();
+                    }
                 }
             }
             Event::Answered {
@@ -850,6 +1034,7 @@ impl Board {
                 let next = Next::Continue {
                     message: message.clone(),
                     base: None,
+                    tree: None,
                 };
                 ticket.enter(Phase::Queued(next), at);
             }
@@ -959,11 +1144,28 @@ impl Board {
                 self.budget_usd = Some(*usd);
                 self.note_command(Some(command));
             }
-            Event::Workers { command, count } => {
+            Event::Forgotten { command, finding } => {
+                let known = self.findings.iter_mut().find(|known| known.id == *finding);
+                known.ok_or("there is no such finding")?.forgotten = true;
+                self.note_command(Some(command));
+            }
+            Event::Workers {
+                command,
+                count,
+                exactly,
+            } => {
                 self.workers = *count;
+                self.spec.limits.exactly = *exactly;
+                // The user has looked at it, and may have put right what was wrong.
+                self.throttle = Throttle::default();
                 self.note_command(Some(command));
             }
             Event::UsageLimit { until, reason } => {
+                // All agents run into the same limit at nearly the same time.
+                let known = self.usage_limit.as_ref();
+                if known.is_none_or(|(until, _)| at >= *until) {
+                    self.throttle.refused();
+                }
                 self.usage_limit = Some((*until, reason.clone()));
             }
             Event::Accepted { before, after, .. } => {
@@ -1065,6 +1267,9 @@ impl Board {
     fn change(&mut self, index: usize, new: &TicketSpec, id: u64, at: u64) -> Result<(), String> {
         let old = std::mem::replace(&mut self.spec.tickets[index], new.clone());
         self.scopes[index] = self.spec.scope(new)?;
+        if new.promise.is_some() && old.promise != new.promise {
+            self.promise_changed(index, id);
+        }
         let change = Change::between(&old, new);
         let told = prompts::changed(self, index, change.task);
         let ticket = &mut self.tickets[index];
@@ -1133,6 +1338,8 @@ impl Change {
                 mandate.unlock.clone(),
                 mandate.network.clone(),
                 mandate.high_risk,
+                ticket.relies_on.clone(),
+                ticket.promise.clone(),
             )
         };
         let means = |ticket: &TicketSpec| {
@@ -1240,7 +1447,9 @@ impl Ticket {
         if let Phase::Queued(next) | Phase::Parked(next) = &self.phase {
             // They were moved onto newer work when they broke together with it.
             if let Next::Continue {
-                base: Some(base), ..
+                base: Some(base),
+                tree: None,
+                ..
             } = next
             {
                 self.base = base.clone();
@@ -1299,6 +1508,7 @@ fn first_to_last(dependents: &[Vec<usize>]) -> Vec<usize> {
 pub(super) mod tests {
     use super::*;
     use crate::goals::journal::Cause;
+    use crate::goals::remarks::Remarks;
     use serde_json::json;
 
     #[test]
@@ -1377,6 +1587,7 @@ pub(super) mod tests {
     pub fn claimed() -> TurnOutcome {
         TurnOutcome::Claimed {
             summary: "done".into(),
+            remarks: Remarks::default(),
         }
     }
 
@@ -1391,7 +1602,10 @@ pub(super) mod tests {
             board,
             Event::Checked {
                 step: step.clone(),
-                outcome: CheckOutcome::Passed { commit: "p".into() },
+                outcome: CheckOutcome::Passed {
+                    commit: "p".into(),
+                    onto: None,
+                },
                 evidence: Evidence::default(),
             },
         )?;
@@ -1483,7 +1697,7 @@ pub(super) mod tests {
         put(&mut goal, unsaid()).unwrap();
         let unread: Vec<usize> = (0..5).map(|index| goal.unread(index).len()).collect();
         assert_eq!(unread, [1, 0, 1, 0, 0]);
-        assert!(goal.unread(0)[0].contains("> use tabs"));
+        assert!(goal.unread(0)[0].text.contains("> use tabs"));
         assert!((0..5).all(|index| goal.told(index).is_empty()));
         assert!(
             put(&mut goal, unsaid()).is_err(),
@@ -1504,7 +1718,7 @@ pub(super) mod tests {
         }
         let unread = goal.unread(0);
         assert_eq!(unread.len(), 2);
-        assert!(unread[0].contains("> use tabs") && unread[1].contains("use two spaces"));
+        assert!(unread[0].text.contains("> use tabs") && unread[1].text.contains("use two spaces"));
     }
 
     #[test]

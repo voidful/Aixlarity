@@ -8,7 +8,7 @@ import { headline, lines, parse } from './diff.js';
 import { form } from './form.js';
 import { hasBegun, isOpen } from './layout.js';
 import { prose } from './prose.js';
-import { ACTS, count, money, STAGES, standing } from './words.js';
+import { ACTS, count, doing, money, STAGES, standing } from './words.js';
 
 const LONGEST = 400;
 
@@ -29,7 +29,7 @@ export function ticket(app) {
 		h('header', {},
 			h(`i.swatch.${stands}`, {}),
 			h('h2', {}, row.title),
-			h('span.dim', {}, STAGES[stands], facts && ` · ${facts}`),
+			h('span.dim', {}, stands === 'claimed' && row.promised ? sentence(doing(app, row)) : STAGES[stands], facts && ` · ${facts}`),
 			h('button', { type: 'button', onclick: app.unselect, title: 'Close (Esc)' }, 'Close')),
 		!known ? h('p.dim', {}, 'Reading…')
 			: hasBegun(row) ? h('div.columns', { key: app.selected },
@@ -39,6 +39,8 @@ export function ticket(app) {
 					told(app, known.data), known.data.suggested && would(known.data),
 					column('terms', 'On these terms', h('div.body', {}, terms(app, known.data.spec), toLookAt(known.data.spec)))));
 }
+
+const sentence = text => text[0].toUpperCase() + text.slice(1);
 
 function column(name, title, ...content) {
 	return h('section', { key: name, class: name }, h('h3', {}, title), ...content);
@@ -60,7 +62,8 @@ function told(app, { spec, ticket }, more) {
 	return column('told', 'Told', h('div.body', {},
 		goal.executor === 'fake' && h('p.dim', {}, 'A script, because this agent is pretended:'),
 		goal.executor === 'fake' ? h('p.script', {}, spec.instructions) : h('div.prose', {}, prose(spec.instructions)),
-		said('And later', ticket.notes.filter(note => !forAll.has(note.id)),
+		said('From other agents', ticket.notes.filter(note => note.about === 'news')),
+		said('And later', ticket.notes.filter(note => note.about !== 'news' && !forAll.has(note.id)),
 			note => !isDone && note.about === 'work' && [' ', unsay(app, note)]),
 		said('Like everyone', goal.guidance),
 		more));
@@ -75,15 +78,20 @@ function would({ suggested }) {
 
 function terms(app, spec) {
 	const { write, network = [], unlock = [] } = spec.mandate;
-	const others = (spec.depends_on ?? []).map(app.indexOf).filter(index => index >= 0);
+	const others = (title, names = []) => {
+		const known = names.map(app.indexOf).filter(index => index >= 0);
+		return known.length > 0 && [h('h4', {}, title), h('ul', {}, known.map(index =>
+			h('li', { key: index }, h('button.link', { type: 'button', onclick: () => app.select(index) },
+				h(`i.swatch.${standing(app.rows[index])}`, {}), app.rows[index].title))))];
+	};
 	const paths = list => h('ul.paths', {}, list.map(path => h('li', { key: path }, h('code', {}, path))));
 	return [
 		h('h4', {}, 'May change'), paths(write),
 		unlock.length > 0 && [h('h4', {}, 'Even though it is protected'), paths(unlock)],
 		network.length > 0 && [h('h4', {}, 'May reach'), paths(network)],
-		others.length > 0 && [h('h4', {}, 'After'), h('ul', {}, others.map(index =>
-			h('li', { key: index }, h('button.link', { type: 'button', onclick: () => app.select(index) },
-				h(`i.swatch.${standing(app.rows[index])}`, {}), app.rows[index].title))))],
+		others('After', spec.depends_on),
+		others('Counts on, without waiting', spec.relies_on),
+		spec.promise && [h('h4', {}, 'Promises to the others'), h('div.prose', {}, prose(spec.promise))],
 		h('h4', {}, 'Done when these pass'),
 		h('ul.paths', {}, spec.checks.map((check, i) => h('li', { key: i },
 			check.name !== check.run && `${check.name}: `, h('code', {}, check.run)))),

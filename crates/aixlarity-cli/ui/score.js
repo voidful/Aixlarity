@@ -6,7 +6,7 @@ import { choose, chooseOpen, toggle } from './choice.js';
 import { h, render } from './dom.js';
 import { waitFor } from './form.js';
 import { areaAt, clipAt, clipsIn, pins, ticks } from './layout.js';
-import { area, CAUSES, clock, count, digits, doing, duration, mark, quiet, STAGES, standing } from './words.js';
+import { area, CAUSES, clock, count, digits, doing, duration, mark, missing, quiet, reliesOn, STAGES, standing } from './words.js';
 
 /** Width of the names on the left and height of the ruler, in pixels. */
 export const GUTTER = 184;
@@ -151,7 +151,9 @@ function scrolled(app) {
 }
 
 const isDim = (app, row) => Boolean(app.filter || app.only) && !app.matches(row);
-const isChosen = (app, { row, index }) => app.form ? app.form.depends_on.includes(row.id) : app.chosen.has(index);
+const isChosen = (app, { row, index }) => app.form
+	? app.form.depends_on.includes(row.id) || app.form.relies_on.includes(row.id)
+	: app.chosen.has(index);
 
 /** How much of a clip lies in the past. It ends where the agent was last heard of. */
 function known(app, clip) {
@@ -276,6 +278,11 @@ function numbered(app, now) {
 function route(from, to, lane) {
 	const [x1, y1] = [from.x + from.w, from.y + lane / 2 - 1];
 	const [x2, y2] = [to.x, to.y + lane / 2 - 1];
+	if (x2 < x1 - 1) {
+		// With a promise it begins before the other is done, maybe together with it.
+		const aside = Math.min(from.x, x2) - 7;
+		return `M${from.x} ${y1} H${aside} V${y2} H${x2}`;
+	}
 	if (lane < 14 || x2 - x1 < 16) {
 		const bend = Math.max(14, Math.abs(x2 - x1) / 2);
 		return `M${x1} ${y1} C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}`;
@@ -296,9 +303,14 @@ function links({ picture, rows, hover, selected }) {
 	const line = (from, to, name) => h('path', {
 		key: `${from.index} ${to.index}`, class: name, d: route(from, to, picture.lane),
 	});
-	const before = clip.row.depends_on.filter(i => picture.clips[i]).map(i => line(picture.clips[i], clip, 'before'));
-	const after = rows.flatMap((row, i) =>
-		picture.clips[i] && row.depends_on.includes(index) ? [line(clip, picture.clips[i], 'after')] : []);
+	const isDrawn = i => picture.clips[i];
+	const before = [
+		...clip.row.depends_on.filter(isDrawn).map(i => line(picture.clips[i], clip, 'before')),
+		...reliesOn(clip.row).filter(isDrawn).map(i => line(picture.clips[i], clip, 'before promise')),
+	];
+	const after = rows.flatMap((row, i) => !isDrawn(i) ? []
+		: row.depends_on.includes(index) ? [line(clip, picture.clips[i], 'after')]
+			: reliesOn(row).includes(index) ? [line(clip, picture.clips[i], 'after promise')] : []);
 	return h('svg.links', { 'aria-hidden': 'true' },
 		picture.lane < TITLE && h('path.here', {
 			d: `M${half(clip.x)} ${half(clip.y + picture.lane / 2)}h${half(clip.w)}`, 'stroke-width': Math.max(3, picture.lane),
@@ -483,7 +495,7 @@ function tip(app) {
 	const x = GUTTER + clip.x - box.scrollLeft;
 	const y = TOP + clip.y - box.scrollTop + picture.lane;
 	const above = y > size.height - 170;
-	const waits = row.depends_on.filter(i => app.rows[i].stage !== 'integrated').length;
+	const { before: { length: waits }, promised: { length: early } } = missing(app.rows, row);
 	const spent = clip.begun && duration((clip.done ? clip.until : picture.now) - clip.start);
 	return h('div.tip', {
 		style: {
@@ -501,6 +513,7 @@ function tip(app) {
 		row.unread && h('span', {}, 'Has not read your message yet'),
 		row.failures > 0 && h('span', {}, `Failed ${count(row.failures, 'time')}, last: ${CAUSES[row.cause] ?? ''}`),
 		waits > 0 && h('span', {}, `Waits for ${count(waits, 'ticket')}`),
+		waits === 0 && early > 0 && h('span', {}, `Need not wait for ${count(early, 'ticket')}, because it knows what comes`),
 		clip.stuck && h('span', {}, 'Nothing happens until a ticket on hold goes on'),
 		clip.beyond && !clip.stuck && stands === 'waiting' && h('span', {}, 'The spending limit does not reach this far'),
 		!clip.begun && !clip.beyond && forecast.pace.basis > 0 && app.goal.running

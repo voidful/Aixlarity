@@ -11,6 +11,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
+use super::remarks::Remarks;
 use super::spec::{Edit, GoalSpec};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -188,6 +189,13 @@ pub enum Event {
     Workers {
         command: String,
         count: usize,
+        #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+        exactly: bool,
+    },
+    /// Nobody goes by this finding any more.
+    Forgotten {
+        command: String,
+        finding: usize,
     },
     /// The agent's service asked us to wait, for example at a usage limit.
     UsageLimit {
@@ -243,6 +251,9 @@ pub enum TurnOutcome {
     /// The agent says it is done. Nothing has been checked yet.
     Claimed {
         summary: String,
+        /// The part of the summary that concerns other agents.
+        #[serde(default, skip_serializing_if = "Remarks::is_empty")]
+        remarks: Remarks,
     },
     Asked {
         ask: Ask,
@@ -262,8 +273,16 @@ pub enum TurnOutcome {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "is", rename_all = "snake_case")]
 pub enum CheckOutcome {
-    Passed { commit: String },
-    Failed { failure: Failure },
+    Passed {
+        commit: String,
+        /// The integrated work it was judged on, if its agent began without
+        /// something that the ticket relies on.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        onto: Option<String>,
+    },
+    Failed {
+        failure: Failure,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -310,7 +329,7 @@ impl std::fmt::Display for Failure {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Cause {
     /// The agent program ended without a usable result.
@@ -363,6 +382,10 @@ pub enum Next {
         /// Set when the files were moved onto newer integrated work.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         base: Option<String>,
+        /// They are moved there right before the turn begins, and this is what
+        /// they will be then.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        tree: Option<String>,
     },
     /// Resume the one call that was waiting for the user.
     Decide {

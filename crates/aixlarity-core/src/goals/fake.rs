@@ -223,10 +223,17 @@ fn is_step(line: &&str) -> bool {
 
 fn listen(turn: &Turn) -> Vec<String> {
     let mut steps = Vec::new();
-    for text in mail::take(&turn.records, usize::MAX) {
-        turn.note(Act::Hear, &text);
+    for letter in mail::take(&turn.records, usize::MAX) {
+        turn.note(Act::Hear, &letter.text);
+        if letter.news {
+            // Whatever it says is quoted, like in a message that begins a turn.
+            steps.extend(orders(&letter.text));
+            continue;
+        }
         steps.extend(
-            text.lines()
+            letter
+                .text
+                .lines()
                 .map(str::trim)
                 .filter(is_step)
                 .map(str::to_string),
@@ -250,7 +257,28 @@ async fn wait_for_words(turn: &Turn) -> Vec<String> {
 /// `sleep`, `hang`, `crash` and `cost` do what they always do. `answer {...}` is an
 /// answer as it is, and `[2] answer {...}` the second one, after the first was not
 /// good enough. Every other line becomes a ticket.
+///
+/// `look {...}` is what those who look around answer, and `area ui {...}` the
+/// planner of that area. The others do not care about these lines.
 fn planning(turn: &Turn) -> Vec<String> {
+    let name = turn.step.ticket.as_str();
+    let begins = match name.strip_prefix("_area-") {
+        Some(area) => Some(format!("area {area} ")),
+        None => name.starts_with("_look-").then(|| "look ".to_string()),
+    };
+    if let Some(begins) = begins {
+        let mut lines = turn.instructions.lines().filter_map(|line| {
+            let (round, line) = marked(line.trim()).unwrap_or(("", line.trim()));
+            let now = round.is_empty() || round.parse() == Ok(turn.step.turn);
+            line.strip_prefix(&begins).filter(|_| now)
+        });
+        let answer = lines.next_back().unwrap_or("{\"found\": []}");
+        let steps = match answer {
+            "crash" => vec![answer.to_string()],
+            _ => vec!["sleep 300".to_string(), format!("answer {answer}")],
+        };
+        return steps;
+    }
     let mut steps = Vec::new();
     let mut wishes = Vec::new();
     let mut answered = false;
@@ -266,7 +294,7 @@ fn planning(turn: &Turn) -> Vec<String> {
                 answered |= verb == "answer";
                 steps.push(line.to_string());
             }
-            "sleep" | "hang" | "crash" | "cost" | "answer" => {}
+            "sleep" | "hang" | "crash" | "cost" | "answer" | "look" | "area" => {}
             _ => wishes.push(line),
         }
     }

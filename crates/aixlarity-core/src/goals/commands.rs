@@ -47,6 +47,10 @@ pub enum Command {
     Unsay {
         note: u64,
     },
+    /// Nobody should go by this finding of an agent any more.
+    Forget {
+        finding: usize,
+    },
     /// Add, change or remove tickets.
     Edit {
         edit: Box<Edit>,
@@ -80,8 +84,12 @@ pub enum Command {
     Budget {
         usd: f64,
     },
+    /// The most agents that may work at the same time.
     Workers {
         count: usize,
+        /// Always this many, however it goes.
+        #[serde(default)]
+        exactly: bool,
     },
 }
 
@@ -127,6 +135,12 @@ impl Command {
             Self::Unsay { note } => {
                 if board.said(*note).is_none() {
                     return Err("that was taken back already".to_string());
+                }
+            }
+            Self::Forget { finding } => {
+                let known = board.findings.iter().find(|known| known.id == *finding);
+                if known.is_none_or(|known| known.forgotten) {
+                    return Err("there is no such finding".to_string());
                 }
             }
             Self::Hold { tickets, .. } | Self::First { tickets, .. } => {
@@ -186,7 +200,7 @@ impl Command {
                     return Err("the limit must be more than 0 dollars".to_string());
                 }
             }
-            Self::Workers { count } => {
+            Self::Workers { count, .. } => {
                 if !(1..=MAX_WORKERS).contains(count) {
                     return Err(format!(
                         "1 to {MAX_WORKERS} agents can work at the same time"
@@ -252,6 +266,7 @@ impl Command {
                 text,
             },
             Self::Unsay { note } => Event::Unsaid { command, note },
+            Self::Forget { finding } => Event::Forgotten { command, finding },
             Self::Edit { edit } => Event::Edited { command, edit },
             Self::Hold { tickets, on } => Event::Held {
                 command,
@@ -282,7 +297,11 @@ impl Command {
                 command: Some(command),
             },
             Self::Budget { usd } => Event::Budget { command, usd },
-            Self::Workers { count } => Event::Workers { command, count },
+            Self::Workers { count, exactly } => Event::Workers {
+                command,
+                count,
+                exactly,
+            },
         }
     }
 }

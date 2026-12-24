@@ -9,9 +9,16 @@
 //! agents who have to agree with each other while they work lose most of the gain
 //! (docs/research/large-scale-agents.md, section 4). So the prompt asks for shared
 //! interfaces first, and then for tickets that nobody has to wait for.
+//!
+//! In a large project, a few cheap agents look around first ([`explore`]). Reading
+//! is what many can do at once without getting in each other's way. And if the work
+//! is too much for one plan, the planner divides it into areas, and each of them
+//! gets a planner of its own ([`areas`]).
+
+mod areas;
+mod explore;
 
 use std::fs;
-use std::io;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -19,15 +26,18 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tokio::sync::watch;
 
+use super::activity::{self, Act};
 use super::board::{Board, Phase, Planning, Request, Ticket};
 use super::brought::remove_tree;
-use super::engine::run_in_time;
+use super::engine::{run_in_time, share_of_time};
 use super::executor::{End, Executor, Input, Report, Turn};
 use super::journal::{now_ms, Cause, PlanOutcome, Step};
 use super::prompts;
+use super::remarks;
 use super::repo::{headline, shorten, Hub};
 use super::spec::{Check, Edit, HighRisk, Mandate, TicketSpec};
 use super::store::Store;
+use areas::Area;
 
 /// Not a valid ticket name, so it can never be one.
 pub const STEP: &str = "_plan";
@@ -41,20 +51,40 @@ const DESCRIPTION: usize = 300;
 /// Bytes for tickets in full. A planner that sees only the beginning of a ticket
 /// cannot change it, and adds another one that reworks its result instead.
 const IN_FULL: usize = 60_000;
+const PART_OF_BUDGET: f64 = 0.1;
 
 /// Everything needed to plan apart from the engine.
 pub struct Job {
-    pub hub: Hub,
-    pub executor: Arc<dyn Executor>,
+    store: Store,
+    hub: Hub,
+    executor: Arc<dyn Executor>,
     /// The goal when the work on the plan began.
-    pub board: Board,
-    pub turn: Turn,
+    board: Board,
+    request: Request,
+    /// For all agents that take part.
+    cap_usd: f64,
+    deadline: u64,
+    pub session: String,
 }
 
 pub struct Planned {
     pub outcome: PlanOutcome,
-    /// `None` if the agent was cut off before it could say.
-    pub session_usd: Option<f64>,
+    pub bill: Bill,
+}
+
+/// What everybody who takes part in a plan has cost.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Bill {
+    pub usd: f64,
+    /// Somebody was cut off before they could say, and their part is a guess.
+    pub estimated: bool,
+}
+
+impl std::ops::AddAssign for Bill {
+    fn add_assign(&mut self, other: Self) {
+        self.usd += other.usd;
+        self.estimated |= other.estimated;
+    }
 }
 
 impl Job {
@@ -67,20 +97,70 @@ impl Job {
         cap_usd: f64,
         deadline: u64,
     ) -> Self {
-        let spec = &board.spec;
+        Self {
+            store: store.clone(),
+            hub,
+            executor,
+            board: board.clone(),
+            request: request.clone(),
+            cap_usd,
+            deadline,
+            session: uuid::Uuid::new_v4().to_string(),
+        }
+    }
+
+    pub async fn run(self, stop: watch::Receiver<bool>) -> Planned {
+        let mut bill = Bill::default();
+        let outcome = match self.plan(&stop, &mut bill).await {
+            Ok((edit, note)) => PlanOutcome::Ready { edit, note },
+            Err(why) => PlanOutcome::Failed { why },
+        };
+        Planned { outcome, bill }
+    }
+
+    async fn plan(
+        &self,
+        stop: &watch::Receiver<bool>,
+        bill: &mut Bill,
+    ) -> Result<(Edit, String), String> {
+        let seen = explore::look_around(self, stop, bill).await;
+        let mut turn = self.turn(
+            STEP,
+            prompt(&self.board, &self.request, &seen),
+            schema(true),
+        );
+        turn.session.clone_from(&self.session);
+        turn.cap_usd = self.cap_usd - bill.usd;
+        let cut = self
+            .ask(turn, |text| read(&self.board, text), stop, bill)
+            .await?;
+        if cut.areas.is_empty() {
+            return Ok((cut.edit, cut.note));
+        }
+        areas::plan(self, cut, stop, bill).await
+    }
+
+    /// People watch the records of the planner. What it has others do is part of it.
+    fn announce(&self, text: &str) {
+        activity::note(&records(&self.store, &self.request), 1, Act::Other, text);
+    }
+
+    /// For an agent that reads and answers. `name` is not a valid ticket name.
+    fn turn(&self, name: &str, text: String, schema: Value) -> Turn {
+        let spec = &self.board.spec;
         let step = Step {
-            ticket: STEP.to_string(),
-            attempt: number(request),
+            ticket: name.to_string(),
+            attempt: number(&self.request),
             turn: 1,
         };
-        let dir = store.tree(STEP, step.attempt);
-        let turn = Turn {
+        let dir = self.store.tree(name, step.attempt);
+        Turn {
             round: 1,
-            environment: hub.environment(&dir),
+            environment: self.hub.environment(&dir),
             dir,
             session: uuid::Uuid::new_v4().to_string(),
-            input: Input::Start(prompt(board, request)),
-            instructions: request.wish(),
+            input: Input::Start(text),
+            instructions: self.request.wish(),
             model: spec.planning_model.clone().or(spec.model.clone()),
             mandate: Mandate {
                 write: Vec::new(),
@@ -92,72 +172,86 @@ impl Job {
                 timeout_seconds: None,
             },
             protected: spec.protected.clone(),
-            cap_usd,
-            deadline,
-            records: records(store, request),
-            running: store.running(),
-            schema: Some(schema()),
+            cap_usd: self.cap_usd,
+            deadline: self.deadline,
+            records: self.store.records(name, step.attempt),
+            running: self.store.running(),
+            schema: Some(schema),
             step,
-        };
-        Self {
-            hub,
-            executor,
-            board: board.clone(),
-            turn,
         }
     }
 
-    pub async fn run(mut self, mut stop: watch::Receiver<bool>) -> io::Result<Planned> {
-        let dir = self.turn.dir.clone();
-        fs::create_dir_all(dir.parent().unwrap_or(&dir))?;
-        if let Some(folder) = self.turn.records.parent() {
-            fs::create_dir_all(folder)?;
-        }
-        // It may run whatever helps it to understand the project, so it gets a
-        // copy of its own like everyone else.
-        self.hub.make_tree(&dir, &self.board.head).await?;
-        let planned = self.converse(&mut stop).await;
-        remove_tree(dir).await;
-        Ok(planned)
-    }
-
-    async fn converse(&mut self, stop: &mut watch::Receiver<bool>) -> Planned {
-        let all = self.turn.cap_usd;
-        loop {
-            let report = run_in_time(self.executor.as_ref(), self.turn.clone(), stop).await;
-            let session_usd = report.session_usd;
-            let problem = match answer(&report).and_then(|text| read(&self.board, &text)) {
-                Ok((edit, note)) => {
-                    return Planned {
-                        outcome: PlanOutcome::Ready { edit, note },
-                        session_usd,
-                    }
-                }
-                Err(Trouble::Plan(problem)) => problem,
-                Err(Trouble::End(why)) => {
-                    return Planned {
-                        outcome: PlanOutcome::Failed { why },
-                        session_usd,
-                    }
-                }
-            };
-            let left = all - session_usd.unwrap_or(all);
-            if self.turn.step.turn > REPAIRS || left < all * 0.05 {
-                return Planned {
-                    outcome: PlanOutcome::Failed {
-                        why: format!("the plan cannot be used: {problem}"),
-                    },
-                    session_usd,
-                };
+    /// Let an agent answer until the answer can be used, in a copy of the project
+    /// of its own: it may run whatever helps it to understand.
+    async fn ask<T>(
+        &self,
+        turn: Turn,
+        read: impl Fn(&str) -> Result<T, Trouble>,
+        stop: &watch::Receiver<bool>,
+        bill: &mut Bill,
+    ) -> Result<T, String> {
+        let dir = turn.dir.clone();
+        let prepare = async {
+            fs::create_dir_all(dir.parent().unwrap_or(&dir))?;
+            if let Some(folder) = turn.records.parent() {
+                fs::create_dir_all(folder)?;
             }
-            self.turn.cap_usd = left;
-            self.turn.step.turn += 1;
-            self.turn.input = Input::Continue(format!(
+            self.hub.make_tree(&dir, &self.board.head).await
+        };
+        let result = match prepare.await {
+            Ok(()) => self.converse(turn, read, stop, bill).await,
+            Err(error) => Err(format!("no working directory: {error}")),
+        };
+        remove_tree(dir).await;
+        result
+    }
+
+    async fn converse<T>(
+        &self,
+        mut turn: Turn,
+        read: impl Fn(&str) -> Result<T, Trouble>,
+        stop: &watch::Receiver<bool>,
+        bill: &mut Bill,
+    ) -> Result<T, String> {
+        let all = turn.cap_usd;
+        let mut stop = stop.clone();
+        let mut spent = 0.0;
+        loop {
+            let began = now_ms();
+            let report = run_in_time(self.executor.as_ref(), turn.clone(), &mut stop).await;
+            // The cost of a session includes its earlier turns.
+            let so_far = report.session_usd.unwrap_or_else(|| {
+                spent + turn.cap_usd * share_of_time(began, turn.deadline, now_ms())
+            });
+            *bill += Bill {
+                usd: so_far - spent,
+                estimated: report.session_usd.is_none(),
+            };
+            spent = so_far;
+            let problem = match answer(&report).and_then(|text| read(&text)) {
+                Ok(answer) => return Ok(answer),
+                Err(Trouble::Plan(problem)) => problem,
+                Err(Trouble::End(why)) => return Err(why),
+            };
+            let left = all - spent;
+            if turn.step.turn > REPAIRS || left < all * 0.05 {
+                return Err(format!("the plan cannot be used: {problem}"));
+            }
+            turn.cap_usd = left;
+            turn.step.turn += 1;
+            turn.input = Input::Continue(format!(
                 "This plan cannot be used: {problem}.\n\nCorrect it and answer again with the \
                  whole plan, not only the part that was wrong."
             ));
         }
     }
+}
+
+/// The most that all agents of one plan may cost together. Large goals need several
+/// planners, and saving there makes every ticket more expensive.
+pub fn ceiling(board: &Board) -> f64 {
+    let part = board.budget_usd.map_or(0.0, |all| all * PART_OF_BUDGET);
+    board.spec.limits.ticket_budget_usd.max(part)
 }
 
 /// Numbers of records are never used twice.
@@ -209,6 +303,9 @@ struct Answer {
     change: Vec<Draft>,
     #[serde(default)]
     remove: Vec<String>,
+    /// Parts that others turn into tickets.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    areas: Vec<Area>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -219,6 +316,10 @@ struct Draft {
     instructions: String,
     #[serde(default)]
     depends_on: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    relies_on: Vec<String>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    promise: String,
     write: Vec<String>,
     checks: Vec<Check>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -227,17 +328,31 @@ struct Draft {
     model: Option<String>,
 }
 
-fn schema() -> Value {
+/// What a planner has decided, checked as far as that is possible yet.
+struct Cut {
+    edit: Edit,
+    note: String,
+    areas: Vec<Area>,
+    /// Tickets that come after a whole area: position in `edit.add`, and its name.
+    after: Vec<(usize, String)>,
+}
+
+/// `whole`: for the planner that sees everything, and not only an area.
+fn schema(whole: bool) -> Value {
     let texts = json!({"type": "array", "items": {"type": "string"}});
     let ticket = json!({
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "title", "instructions", "depends_on", "write", "checks"],
+        "required": [
+            "id", "title", "instructions", "depends_on", "relies_on", "promise", "write", "checks",
+        ],
         "properties": {
             "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]{0,59}$"},
             "title": {"type": "string"},
             "instructions": {"type": "string"},
             "depends_on": texts,
+            "relies_on": texts,
+            "promise": {"type": "string"},
             "write": texts,
             "checks": {"type": "array", "minItems": 1, "items": {
                 "type": "object",
@@ -254,26 +369,47 @@ fn schema() -> Value {
         },
     });
     let tickets = json!({"type": "array", "items": ticket});
+    if !whole {
+        return json!({
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["note", "add"],
+            "properties": {"note": {"type": "string"}, "add": tickets},
+        });
+    }
+    let areas = json!({"type": "array", "maxItems": areas::MOST, "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "title", "wish", "write"],
+        "properties": {
+            "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,19}$"},
+            "title": {"type": "string"},
+            "wish": {"type": "string"},
+            "write": texts,
+        },
+    }});
     json!({
         "type": "object",
         "additionalProperties": false,
-        "required": ["title", "note", "add", "change", "remove"],
+        "required": ["title", "note", "add", "change", "remove", "areas"],
         "properties": {
             "title": {"type": "string"},
             "note": {"type": "string"},
             "add": tickets,
             "change": tickets,
             "remove": texts,
+            "areas": areas,
         },
     })
 }
 
-fn read(board: &Board, text: &str) -> Result<(Edit, String), Trouble> {
+fn read(board: &Board, text: &str) -> Result<Cut, Trouble> {
     let plan = |problem: String| Trouble::Plan(problem);
     let answer: Answer =
         serde_json::from_str(text).map_err(|error| plan(format!("it is not readable: {error}")))?;
     let title = answer.title.trim();
-    let edit = Edit {
+    areas::check(board, &answer.areas).map_err(plan)?;
+    let mut edit = Edit {
         // Only the first plan names the goal. After that the user knows it by its
         // title, and a planner who adds something small would name it after that.
         title: (!board.tickets.iter().any(Ticket::is_wanted) && !title.is_empty())
@@ -287,7 +423,8 @@ fn read(board: &Board, text: &str) -> Result<(Edit, String), Trouble> {
             .map_err(plan)?,
         remove: answer.remove,
     };
-    if edit.add.is_empty() && edit.change.is_empty() && edit.remove.is_empty() {
+    let nothing = edit.add.is_empty() && edit.change.is_empty() && edit.remove.is_empty();
+    if nothing && answer.areas.is_empty() {
         return Err(Trouble::End(match answer.note.trim() {
             "" => "it found nothing to do".to_string(),
             note => note.to_string(),
@@ -308,8 +445,14 @@ fn read(board: &Board, text: &str) -> Result<(Edit, String), Trouble> {
              changed or removed. Add a ticket that follows it instead"
         )));
     }
+    let after = areas::take_out(&mut edit, &answer.areas);
     board.with(&edit).map_err(plan)?;
-    Ok((edit, answer.note.trim().to_string()))
+    Ok(Cut {
+        edit,
+        note: answer.note.trim().to_string(),
+        areas: answer.areas,
+        after,
+    })
 }
 
 fn new_ticket(draft: Draft) -> TicketSpec {
@@ -318,6 +461,8 @@ fn new_ticket(draft: Draft) -> TicketSpec {
         title: draft.title,
         instructions: draft.instructions,
         depends_on: draft.depends_on,
+        relies_on: draft.relies_on,
+        promise: Some(draft.promise).filter(|promise| !promise.trim().is_empty()),
         model: draft.model,
         mandate: Mandate {
             write: draft.write,
@@ -356,8 +501,8 @@ fn changed_ticket(board: &Board, draft: Draft) -> Result<TicketSpec, String> {
     })
 }
 
-fn prompt(board: &Board, request: &Request) -> String {
-    let limits = &board.spec.limits;
+/// `seen`: what others have looked up for it.
+fn prompt(board: &Board, request: &Request, seen: &str) -> String {
     let before = request.before.as_deref();
     let mut text = format!(
         "You plan the work of several coding agents on the project in your current directory. Read \
@@ -413,67 +558,39 @@ fn prompt(board: &Board, request: &Request) -> String {
         ));
     }
 
-    text.push_str(&format!(
-        "\n# How the tickets are worked on\n\
-         \n\
-         - Up to {workers} agents work at the same time, each on one ticket and in its own copy of \
-         the files. They cannot talk to each other. What an agent has to know must be in its \
-         ticket or in the project.\n\
-         - A ticket starts when everything it depends on is integrated, and then has that work in \
-         its files.\n\
-         - Two tickets that may write the same file never run at the same time.\n\
-         - The system runs a ticket's checks on a clean copy and without a network. {ignored} A \
-         check passes if its command exits with 0. Try commands you are not sure about.\n\
-         - Nothing can be installed. If the work needs a package that is not there, leave that part \
-         out and say in the note what the user has to install before you can plan it.\n\
-         - An agent has {minutes} minutes for a ticket.\n",
-        workers = board.workers,
-        ignored = match prompts::installed(board) {
-            Some(folders) => format!("Of what git ignores, only this is there: {folders}."),
-            None => "Files that git ignores, such as build results, are not there.".to_string(),
-        },
-        minutes = (limits.timeout_seconds / 60).max(1),
-    ));
-    text.push_str(
-        "\n# How to cut the work\n\
-         \n\
-         1. If several tickets have to agree on something, such as an interface, a data format or \
-         a file layout, put it into a small ticket of its own that comes first and writes it down \
-         as real code or types. The others depend on it and not on each other.\n\
-         2. Otherwise let tickets depend on others only if they cannot begin without them. Long \
-         lines of tickets are slow, however many agents there are.\n\
-         3. Give every ticket its own files. Where many tickets would have to touch the same \
-         file, such as an index or a list of routes, let one last ticket do that.\n\
-         4. A ticket should take an agent 5 to 20 minutes and be easy to judge. Do not split what \
-         belongs together just to have more of them: a small wish is one ticket.\n\
-         5. Every check must fail before the work and pass after it. Prefer tests that the ticket \
-         adds, and add the project's own tests or linter if they run without a network.\n",
-    );
+    let known = remarks::for_planner(board);
+    if !known.is_empty() {
+        let known: Vec<String> = known.iter().map(|known| known.describe()).collect();
+        text.push_str(&format!(
+            "\n# What agents found out while they worked\n\nNobody has checked this, so look at the \
+             files named there before you build on it.\n\n{}\n",
+            known.join("\n")
+        ));
+    }
+
+    if !seen.is_empty() {
+        text.push_str(&format!(
+            "\n# What others have looked up for you\n\nThey read the same files as you have. Look \
+             again yourself where your plan depends on it.\n\n{seen}\n"
+        ));
+    }
+    text.push_str(&conditions(board));
+    text.push_str(HOW_TO_CUT);
     text.push_str(&format!(
         "\n# Your answer\n\
          \n\
-         - `add`: new tickets, at most {MOST_TICKETS}. If that is not enough, plan the first part \
-         and say in the note what is left.\n\
-         \u{20}   - `id`: short, lower case, says what it is about, such as `login-form`.\n\
-         \u{20}   - `title`: one line for the user.\n\
-         \u{20}   - `instructions`: what to do and what not, names of files and functions, and how \
-         the result should behave. Written for somebody who has not seen your plan.\n\
-         \u{20}   - `depends_on`: ids of other tickets.\n\
-         \u{20}   - `write`: files and folders it may change, as narrow as possible, such as \
-         `src/login/**`. New files count too, also those for tests.\n\
-         \u{20}   - `checks`: commands that prove it is done.\n\
-         \u{20}   - `look_at`: what no command can judge and the user has to see for themselves, such \
-         as how a page looks or whether a text sounds right. One short sentence each. Most tickets \
-         need none.\n\
-         \u{20}   - `model`: only if the user asked for one.\n\
+         - `add`: new tickets, at most {MOST_TICKETS}.\n\
+         {FIELDS}\
          - `change`: existing tickets with their new contents, in full.\n\
          - `remove`: ids of existing tickets that are not needed any more.\n\
+         {areas}\
          - `title`: a short title for the whole goal.\n\
          - `note`: what the user should know before the work starts, in a few sentences: what you \
          assumed, what you left out, what they have to do themselves. If nothing, leave it \
          empty.\n\
          \n\
          Write titles, `look_at` and the note in the language of the user's wish.\n",
+        areas = areas::explain(),
     ));
 
     let others = (0..board.tickets.len())
@@ -527,6 +644,7 @@ fn prompt(board: &Board, request: &Request) -> String {
             add: drafts(&edit.add),
             change: drafts(&edit.change),
             remove: edit.remove.clone(),
+            areas: Vec::new(),
         };
         let json = serde_json::to_string(&last).unwrap_or_default();
         text.push_str(&format!(
@@ -536,9 +654,81 @@ fn prompt(board: &Board, request: &Request) -> String {
     text
 }
 
+/// What a planner has to know about how its tickets are worked on.
+fn conditions(board: &Board) -> String {
+    let limits = &board.spec.limits;
+    format!(
+        "\n# How the tickets are worked on\n\
+         \n\
+         - Up to {workers} agents work at the same time, each on one ticket and in its own copy of \
+         the files. They cannot talk to each other. What an agent has to know must be in its \
+         ticket or in the project.\n\
+         - A ticket starts when everything in its `depends_on` is integrated, and then has that \
+         work in its files.\n\
+         - Tickets in its `relies_on` need not be finished. Their `promise` is enough to begin, and \
+         its agent is told what it says. Its checks run once they are integrated, together with \
+         their work.\n\
+         - Two tickets that may write the same file never run at the same time.\n\
+         - The system runs a ticket's checks on a clean copy and without a network. {ignored} A \
+         check passes if its command exits with 0. Try commands you are not sure about.\n\
+         - Nothing can be installed. If the work needs a package that is not there, leave that part \
+         out and say in the note what the user has to install before you can plan it.\n\
+         - An agent has {minutes} minutes for a ticket.\n",
+        workers = board.workers,
+        ignored = match prompts::installed(board) {
+            Some(folders) => format!("Of what git ignores, only this is there: {folders}."),
+            None => "Files that git ignores, such as build results, are not there.".to_string(),
+        },
+        minutes = (limits.timeout_seconds / 60).max(1),
+    )
+}
+
+const HOW_TO_CUT: &str = "\n# How to cut the work\n\
+         \n\
+         1. If tickets have to agree on something, such as an interface, a data format or a file \
+         layout, decide it now. Write it into the `promise` of the one ticket that makes it, exact \
+         enough to write code against without seeing it. The others name that ticket in \
+         `relies_on`, and all of them are worked on at the same time.\n\
+         2. Use `depends_on` only for tickets that cannot begin without the files of another one, \
+         for example after code was moved. Long lines of tickets are slow, however many agents \
+         there are.\n\
+         3. Give every ticket its own files. Where many tickets would have to touch the same \
+         file, such as an index or a list of routes, let one last ticket do that.\n\
+         4. A ticket should take an agent 5 to 20 minutes and be easy to judge. Agents are faster \
+         than you may think: a small module with its tests takes them less than a minute, and every \
+         ticket costs as much as several of those before its first line is written. So put small \
+         things into one ticket until it is worth it, also if they have nothing to do with each \
+         other, and do not split what belongs together: a small wish is one ticket.\n\
+         5. Every check must fail before the work and pass after it. Prefer tests that the ticket \
+         adds, and add the project's own tests or linter if they run without a network.\n\
+         6. Run every kind of command that you use in a check once yourself, on something that \
+         exists already, such as one of the project's tests. Agents cannot change their checks, so \
+         one that never works here stops everybody who has it.\n";
+
+/// What the parts of a ticket are for.
+const FIELDS: &str = "\u{20}   - `id`: short, lower case, says what it is about, such as `login-form`.\n\
+         \u{20}   - `title`: one line for the user.\n\
+         \u{20}   - `instructions`: what to do and what not, names of files and functions, and how \
+         the result should behave. Written for somebody who has not seen your plan.\n\
+         \u{20}   - `depends_on`: ids of tickets that have to be integrated before it starts.\n\
+         \u{20}   - `relies_on`: ids of tickets whose promise is enough to start.\n\
+         \u{20}   - `promise`: what others may rely on before it is done, such as names, signatures \
+         with types, what happens on errors, paths and formats. Empty if nobody relies on it.\n\
+         \u{20}   - `write`: files and folders it may change, as narrow as possible, such as \
+         `src/login/**`. New files count too, also those for tests.\n\
+         \u{20}   - `checks`: commands that prove it is done.\n\
+         \u{20}   - `look_at`: what no command can judge and the user has to see for themselves, such \
+         as how a page looks or whether a text sounds right. One short sentence each. Most tickets \
+         need none.\n\
+         \u{20}   - `model`: only if the user asked for one.\n";
+
 /// A ticket that can still be changed, as it would stand in an answer.
 fn in_full(board: &Board, index: usize) -> String {
-    let draft = draft_of(board.ticket_spec(index));
+    in_full_spec(board.ticket_spec(index))
+}
+
+fn in_full_spec(spec: &TicketSpec) -> String {
+    let draft = draft_of(spec);
     let json = serde_json::to_string(&draft).unwrap_or_default();
     format!("- `{}` (not started): {json}", draft.id)
 }
@@ -555,6 +745,8 @@ fn draft_of(spec: &TicketSpec) -> Draft {
         title: spec.title,
         instructions: spec.instructions,
         depends_on: spec.depends_on,
+        relies_on: spec.relies_on,
+        promise: spec.promise.unwrap_or_default(),
         write: spec.mandate.write,
         checks,
         look_at: spec.look_at,
@@ -578,6 +770,16 @@ fn in_short(board: &Board, index: usize) -> String {
     );
     if !spec.depends_on.is_empty() {
         text.push_str(&format!(", depends on {}", spec.depends_on.join(", ")));
+    }
+    if !spec.relies_on.is_empty() {
+        text.push_str(&format!(", relies on {}", spec.relies_on.join(", ")));
+    }
+    if let Some(promise) = &spec.promise {
+        let promise = promise.split_whitespace().collect::<Vec<_>>().join(" ");
+        text.push_str(&format!(
+            "\n  promises {}",
+            shorten(&promise, 2 * DESCRIPTION)
+        ));
     }
     if ticket.attempt == 0 {
         let instructions = spec.instructions.split_whitespace().collect::<Vec<_>>();
@@ -607,7 +809,7 @@ mod tests {
             about: about.iter().map(|name| name.to_string()).collect(),
         };
         put(board, event).unwrap();
-        prompt(board, board.request.as_ref().unwrap())
+        prompt(board, board.request.as_ref().unwrap(), "")
     }
 
     fn shown(prompt: &str, id: &str) -> String {
@@ -623,6 +825,7 @@ mod tests {
         spec.instructions = "Many words. ".repeat(200);
         spec.model = Some("haiku".into());
         spec.look_at = vec!["Is it easy to read?".into()];
+        spec.promise = Some("load(path) -> Store".into());
         // The planner does not see these, so it cannot take them away either.
         spec.checks[0].localhost = true;
         spec.mandate.network = vec!["example.org".into()];
@@ -692,7 +895,7 @@ mod tests {
         };
         put(&mut goal, ask).unwrap();
         let request = goal.request.clone().unwrap();
-        let text = prompt(&goal, &request);
+        let text = prompt(&goal, &request, "");
         let place = |what: &str| text.find(what).unwrap_or_else(|| panic!("{what}: {text}"));
         assert!(place("Make it faster") < place("Without c"));
         assert!(text.contains("described below: `c`\n"));

@@ -110,6 +110,13 @@ impl Scope {
         }
     }
 
+    /// Whether everything that `other` may change is somewhere this one may, too.
+    pub fn contains(&self, other: &Self) -> bool {
+        let inside =
+            |place: &String| ways_up(place).any(|outer| self.places.iter().any(|p| p == outer));
+        other.places.iter().all(inside)
+    }
+
     /// What the ticket may write, for prompts and messages.
     pub fn describe(&self) -> String {
         let mut globs: Vec<&str> = self.write.iter().map(String::as_str).collect();

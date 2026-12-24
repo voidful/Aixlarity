@@ -43,7 +43,7 @@ use super::store::Running;
 
 /// Up to here one person can still follow what happens (section 8 of the
 /// definition). More needs the sandbox test and the plan view of later phases.
-const MAX_WORKERS: usize = 8;
+const MAX_WORKERS: usize = 20;
 /// Enough for an interrupted agent to save its session and report its cost.
 const WIND_UP: Duration = Duration::from_secs(10);
 const SUMMARY: usize = 4_000;
@@ -623,12 +623,8 @@ pub fn answer_hook(policy_file: &Path, input: &str) -> io::Result<String> {
     };
     let mut context: Vec<String> = policy.time_left(now).into_iter().collect();
     if !messages.is_empty() {
-        activity::note(
-            &policy.records,
-            policy.turn,
-            Act::Hear,
-            &messages.join("\n"),
-        );
+        let texts: Vec<&str> = messages.iter().map(|one| one.text.as_str()).collect();
+        activity::note(&policy.records, policy.turn, Act::Hear, &texts.join("\n"));
         context.push(prompts::aside(&messages));
     }
     if !context.is_empty() {

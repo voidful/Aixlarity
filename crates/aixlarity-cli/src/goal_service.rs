@@ -14,6 +14,7 @@
 //! - `goals/command {command}` for everything in [`Command`]
 //! - `goals/agents`: how long it would take with more or fewer agents
 //! - `goals/dossier {ticket}`, `goals/ticket_diff {ticket}`
+//! - `goals/findings`: what agents found out and tell each other
 //! - `goals/specs {tickets}`: their whole text, to change it or to bring it back
 //! - `goals/diff` with the tickets behind every file, `goals/accept {partial}`,
 //!   `goals/undo`, `goals/publish {partial}`, `goals/remove`
@@ -33,7 +34,7 @@ use aixlarity_core::goals::launch::{self, ApiKey, Means};
 use aixlarity_core::goals::repo::shorten;
 use aixlarity_core::goals::spec::GoalSpec;
 use aixlarity_core::goals::store::Store;
-use aixlarity_core::goals::view::GoalView;
+use aixlarity_core::goals::view::{findings, GoalView};
 use aixlarity_core::goals::{forecast, Goals, Start, Wish};
 use aixlarity_core::trust::TrustRuleKind;
 use aixlarity_core::App;
@@ -236,6 +237,7 @@ impl GoalService {
                 answer
             }
             "goals/dossier" => json!(goals.dossier(&store, text("ticket")?)?),
+            "goals/findings" => json!(findings(&goals.board(&store)?)),
             "goals/specs" => {
                 let tickets: Vec<String> = serde_json::from_value(params["tickets"].clone())?;
                 json!({"specs": goals.specs(&store, &tickets)?})

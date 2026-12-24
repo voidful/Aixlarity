@@ -272,7 +272,8 @@ fn behind_held(rows: &[Row]) -> Vec<bool> {
     let mut waiting: Vec<Vec<usize>> = vec![Vec::new(); rows.len()];
     for (index, row) in rows.iter().enumerate() {
         let is_open = !matches!(row.stage, Stage::Integrated | Stage::Dropped);
-        for &other in row.depends_on.iter().filter(|_| is_open) {
+        let links = row.depends_on.iter().chain(&row.relies_on);
+        for &other in links.filter(|_| is_open) {
             waiting[other].push(index);
         }
     }

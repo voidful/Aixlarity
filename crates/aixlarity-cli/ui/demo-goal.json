@@ -13,6 +13,7 @@
 			"title": "Describe the tables for recipes",
 			"instructions": "read README.md\nsleep 1067\nsay Two tables are enough: recipes and their ingredients.\nsleep 1067\nwrite demo/db/schema.sql create table recipes (\nappend demo/db/schema.sql   id integer primary key,\nappend demo/db/schema.sql   title text not null,\nappend demo/db/schema.sql   minutes integer not null,\nappend demo/db/schema.sql   steps text not null\nappend demo/db/schema.sql );\nappend demo/db/schema.sql create table ingredients (\nappend demo/db/schema.sql   recipe integer references recipes (id),\nappend demo/db/schema.sql   name text not null,\nappend demo/db/schema.sql   amount text\nappend demo/db/schema.sql );\nsleep 1067",
 			"depends_on": [],
+			"promise": "Two tables: recipes (id, title, minutes, steps) and ingredients (recipe, name, amount).",
 			"mandate": {
 				"write": [
 					"demo/db/schema.sql"
@@ -47,8 +48,9 @@
 		{
 			"id": "db-index",
 			"title": "Add indexes for search",
-			"instructions": "read demo/db/schema.sql\nsleep 1133\nrun sqlite3 demo.db \"explain query plan select 1\"\nsleep 1133\nwrite demo/db/indexes.sql create index ingredient_names on ingredients (name);\nappend demo/db/indexes.sql create index recipe_titles on recipes (title);\nsleep 1133",
-			"depends_on": [
+			"instructions": "read demo/db/schema.sql\nsleep 1133\nrun sqlite3 demo.db \"explain query plan select 1\"\nsleep 1133\nwrite demo/db/indexes.sql create index ingredient_names on ingredients (name);\nappend demo/db/indexes.sql create index recipe_titles on recipes (title);\nsleep 1133\nclaim Found [demo/db/indexes.sql]: names are compared as typed, so Egg and egg are two ingredients.",
+			"depends_on": [],
+			"relies_on": [
 				"db-schema"
 			],
 			"mandate": {
@@ -87,6 +89,7 @@
 			"title": "Give every error a readable text",
 			"instructions": "run ls demo\nsleep 1333\nsay Texts go into one file, so that nobody invents their own.\nsleep 1333\nwrite demo/api/errors.js export function explain(error) {\nappend demo/api/errors.js   if (error.code === 'NOT_FOUND') return 'We do not have this recipe.';\nappend demo/api/errors.js   if (error.code === 'TOO_LARGE') return 'The photo is larger than 5 MB.';\nappend demo/api/errors.js   return 'Something went wrong. Please try again.';\nappend demo/api/errors.js }\nsleep 1333",
 			"depends_on": [],
+			"promise": "explain(error) in demo/api/errors.js gives the text that the user reads.",
 			"mandate": {
 				"write": [
 					"demo/api/errors.js"
@@ -103,7 +106,8 @@
 			"id": "api-list",
 			"title": "List all recipes",
 			"instructions": "read demo/db/schema.sql\nsleep 1250\nsay Pages by id, not by number, stay stable while recipes are added.\nsleep 1250\nrun node --test demo/api\nsleep 1250\nwrite demo/api/list.js export function list(db, { limit = 20, after = 0 } = {}) {\nappend demo/api/list.js   return db.all(\nappend demo/api/list.js     'select id, title, minutes from recipes where id > ? order by id limit ?',\nappend demo/api/list.js     after, limit);\nappend demo/api/list.js }\nsleep 1250",
-			"depends_on": [
+			"depends_on": [],
+			"relies_on": [
 				"db-schema"
 			],
 			"mandate": {
@@ -122,7 +126,8 @@
 			"id": "api-one",
 			"title": "Show one recipe",
 			"instructions": "read demo/db/schema.sql\nsleep 1400\nrun node --test demo/api\nsleep 1400\nwrite demo/api/one.js export function one(db, id) {\nappend demo/api/one.js   const recipe = db.get('select * from recipes where id = ?', id);\nappend demo/api/one.js   if (!recipe) throw Object.assign(new Error(), { code: 'NOT_FOUND' });\nappend demo/api/one.js   return { ...recipe, ingredients: db.all('select * from ingredients where recipe = ?', id) };\nappend demo/api/one.js }\nsleep 1400",
-			"depends_on": [
+			"depends_on": [],
+			"relies_on": [
 				"db-schema"
 			],
 			"mandate": {
@@ -144,6 +149,7 @@
 			"depends_on": [
 				"api-list"
 			],
+			"promise": "create(db, recipe) in demo/api/create.js answers with the new id, or throws what explain() knows.",
 			"mandate": {
 				"write": [
 					"demo/api/create.js"
@@ -179,8 +185,9 @@
 		{
 			"id": "api-limits",
 			"title": "Limit requests per minute",
-			"instructions": "read demo/api/errors.js\nsleep 1533\nrun node --test demo/api\nsleep 1533\nwrite demo/api/limits.js export function limiter(most) {\nappend demo/api/limits.js   const seen = new Map();\nappend demo/api/limits.js   return who => {\nappend demo/api/limits.js     const count = (seen.get(who) ?? 0) + 1;\nappend demo/api/limits.js     seen.set(who, count);\nappend demo/api/limits.js     return count <= most;\nappend demo/api/limits.js   };\nappend demo/api/limits.js }\nsleep 1533",
-			"depends_on": [
+			"instructions": "read demo/api/errors.js\nsleep 1533\nrun node --test demo/api\nsleep 1533\nwrite demo/api/limits.js export function limiter(most) {\nappend demo/api/limits.js   const seen = new Map();\nappend demo/api/limits.js   return who => {\nappend demo/api/limits.js     const count = (seen.get(who) ?? 0) + 1;\nappend demo/api/limits.js     seen.set(who, count);\nappend demo/api/limits.js     return count <= most;\nappend demo/api/limits.js   };\nappend demo/api/limits.js }\nsleep 1533\nclaim Tried [demo/api/limits.js]: counting visitors by address, but phones in one house share theirs.",
+			"depends_on": [],
+			"relies_on": [
 				"api-errors"
 			],
 			"mandate": {
@@ -199,7 +206,8 @@
 			"id": "api-login",
 			"title": "Sign in with a link by email",
 			"instructions": "read demo/api/errors.js\nsleep 1600\nsay The token goes behind the #, so servers never log it.\nsleep 1600\nrun node --test demo/api\nsleep 1600\nwrite demo/api/login.js export function link(address, token) {\nappend demo/api/login.js   return `https://recipes.example/enter?for=${encodeURIComponent(address)}#${token}`;\nappend demo/api/login.js }\nsleep 1600",
-			"depends_on": [
+			"depends_on": [],
+			"relies_on": [
 				"api-errors"
 			],
 			"mandate": {
@@ -279,7 +287,9 @@
 			"title": "Form for a new recipe",
 			"instructions": "read demo/api/create.js\nsleep 1733\nsay The browser checks what it can, the API checks all of it.\nsleep 1733\nwrite demo/web/form.html <form action=\"/recipes\" method=\"post\">\nappend demo/web/form.html   <label>Title <input name=\"title\" required></label>\nappend demo/web/form.html   <label>Minutes <input name=\"minutes\" type=\"number\" min=\"1\"></label>\nappend demo/web/form.html   <label>Steps <textarea name=\"steps\"></textarea></label>\nappend demo/web/form.html   <button>Save</button>\nappend demo/web/form.html </form>\nsleep 1733",
 			"depends_on": [
-				"web-layout",
+				"web-layout"
+			],
+			"relies_on": [
 				"api-create"
 			],
 			"mandate": {

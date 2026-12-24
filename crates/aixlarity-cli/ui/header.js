@@ -6,7 +6,7 @@ import { choose } from './choice.js';
 import { h } from './dom.js';
 import { enoughAgents } from './layout.js';
 import { zoom } from './score.js';
-import { count, digits, duration, money, STATES } from './words.js';
+import { BRAKES, count, digits, duration, money, STATES } from './words.js';
 
 export function header(app) {
 	const { goal } = app;
@@ -17,6 +17,7 @@ export function header(app) {
 			h('p', { role: 'status' }, sentence(goal))),
 		h('div.dials', {},
 			goal.counts.integrated < goal.counts.total && agents(app),
+			goal.findings > 0 && findings(app),
 			goal.budget_usd !== null && spending(app),
 			timeLeft(app),
 			steer(app)),
@@ -57,9 +58,42 @@ function dial(app, name, value, label, content) {
 function agents(app) {
 	const { goal } = app;
 	const going = isGoing(goal);
-	const busy = going ? `${goal.counts.working} of ${goal.workers}` : goal.workers;
+	const busy = going ? `${goal.counts.working} of ${goal.room.agents}` : goal.workers;
 	const label = going ? 'agents at work' : goal.workers === 1 ? 'agent' : 'agents';
-	return dial(app, 'agents', busy, label, () => [h('h2', {}, 'How many agents'), moreAgents(app)]);
+	return dial(app, 'agents', busy, label, () => [
+		h('h2', {}, 'How many agents at most'),
+		going && goal.room.brake
+			&& h('p', {}, `Now ${goal.room.agents} of ${goal.workers}. ${BRAKES[goal.room.brake]}`),
+		moreAgents(app),
+	]);
+}
+
+/** What agents told each other. Whatever is wrong here leads all of them astray. */
+function findings(app) {
+	const { goal, found } = app;
+	const at = `${goal.findings} ${goal.updated_at}`;
+	const read = () => {
+		if (found?.at !== at) {
+			app.found = { ...found, at };
+			call('goals/findings', { goal: app.id }).then(list => {
+				app.found = { ...app.found, list };
+				app.schedule();
+			}, () => { });
+		}
+		const list = found?.list?.filter(finding => finding.holds);
+		return [
+			h('h2', {}, 'What agents found out'),
+			h('p', {}, 'Agents whose files are near read this before they begin.'),
+			!list ? h('p.dim', {}, 'Reading…') : h('ul.findings', {}, list.toReversed().map(finding => h('li', { key: finding.id },
+				h('p', {}, finding.failed && h('b', {}, 'Did not work: '), finding.text),
+				h('p.dim', {}, [app.rows[app.indexOf(finding.ticket)]?.title, ...finding.files].filter(Boolean).join(' · ')),
+				h('button.link', {
+					type: 'button', title: 'Nobody is told any more',
+					onclick: () => app.act('goals/command', { command: { do: 'forget', finding: finding.id } }),
+				}, 'This is wrong')))),
+		];
+	};
+	return dial(app, 'findings', goal.findings, goal.findings === 1 ? 'finding' : 'findings', read);
 }
 
 /** The number is chosen by what each number would give. */
@@ -86,7 +120,7 @@ export function moreAgents(app) {
 	const says = time => known
 		? `about ${duration(time)}`
 		: time === now ? 'as long as now' : `${Math.round(100 * time / Math.max(1, now))} % of the time`;
-	const choose = count => app.tell({ do: 'workers', count });
+	const choose = (count, exactly = goal.exactly) => app.tell({ do: 'workers', count, exactly });
 	return [
 		h('div.choices', { role: 'group', 'aria-label': 'Agents at the same time' },
 			times.map(([number, time]) => h('button', {
@@ -101,6 +135,9 @@ export function moreAgents(app) {
 		h('p', {}, enough < all.at(-1)[0]
 			? `More than ${count(enough, 'agent')} would not finish sooner: tickets wait for each other${goal.budget_usd === null ? '' : ' or for the budget'}.`
 			: 'The bars show the time that is left.'),
+		goal.running && h('label.exactly', {},
+			h('input', { type: 'checkbox', checked: goal.exactly, onchange: event => choose(goal.workers, event.target.checked) }),
+			h('span', {}, 'Always this many, even while results fail or wait')),
 		!known && h('p.dim', {}, 'Compared by the plan alone. Real times come with the first finished ticket.'),
 	];
 }

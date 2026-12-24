@@ -214,6 +214,11 @@ kbd {
 .choices .chosen i { background: var(--ink); }
 .choices .chosen span { color: var(--ink); font-weight: 700; }
 
+.exactly { display: flex; align-items: baseline; gap: 8px; margin-top: 12px; }
+.findings { display: block; max-height: 50vh; overflow: auto; }
+.findings li { display: block; padding: 8px 0; border-top: 1px solid var(--line); }
+.findings p { margin: 0 0 4px; overflow-wrap: anywhere; }
+
 .limit { display: flex; gap: 8px; }
 .limit input { width: 110px; }
 
@@ -462,6 +467,8 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .links path { fill: none; stroke: var(--ink); stroke-width: 1.5; }
 .links .here { stroke-width: inherit; }
 .links .after { stroke-dasharray: 4 3; }
+/* Only a promise so far, nothing that is there. */
+.links .promise { stroke-dasharray: 0.1 4; stroke-linecap: round; stroke-width: 2; }
 
 .tip {
 	position: absolute;

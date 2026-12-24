@@ -18,6 +18,15 @@ export function standing(row) {
 	return row.suggested === 'add' ? 'suggested' : row.held ? 'held' : row.stage;
 }
 
+/** Rows only say on whose promise they began if there is any. */
+export const reliesOn = row => row.relies_on ?? [];
+
+/** What a ticket needs to begin and does not have, and what it needs to be judged. */
+export function missing(rows, row) {
+	const open = i => rows[i].stage !== 'integrated';
+	return { before: row.depends_on.filter(open), promised: reliesOn(row).filter(open) };
+}
+
 /** What an agent does, so that the object can follow. */
 export const ACTS = { read: 'reads', edit: 'edits', run: 'runs', say: 'says:', hear: 'hears you:', other: 'uses' };
 
@@ -54,6 +63,12 @@ export function doing(app, row) {
 			return `may it run: ${app.asks.get(row.id)?.item.detail.split('\n')[0] ?? '…'}`;
 		case 'parked':
 			return CAUSES[row.cause] ?? STAGES.parked;
+		case 'claimed': {
+			// Its checks would only fail for what is not there yet.
+			const [first, ...others] = missing(app.rows, row).promised;
+			return first === undefined ? STAGES.claimed.toLowerCase()
+				: `done, checked after ${app.rows[first].title}${others.length > 0 ? ` and ${count(others.length, 'other')}` : ''}`;
+		}
 		case 'waiting':
 			return row.failures > 0 && row.cause ? `tries again: ${CAUSES[row.cause]}` : undefined;
 		case 'integrated':
@@ -72,6 +87,15 @@ export const CAUSES = {
 	checks_failed: 'checks failed',
 	conflict: 'conflict with newer work',
 	broken_together: 'fails together with newer work',
+};
+
+/** Why fewer agents work than the user allowed. */
+export const BRAKES = {
+	starting: 'It begins with a few. More follow when their results pass the checks.',
+	failures: 'Half of the latest results did not pass, so fewer agents work until it goes better.',
+	service: 'The service of the agents asked to slow down.',
+	queue: 'Finished work waits to be checked. More of it would only get out of date there.',
+	you: 'Several tickets wait for you, and more would be too many at once.',
 };
 
 export const STATES = {

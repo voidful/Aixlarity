@@ -7,6 +7,8 @@
 // Rows keep their position for the life of a goal, so everything here is found by
 // position too. Where a ticket was removed, there is a hole.
 
+import { reliesOn } from './words.js';
+
 /** Whether a ticket is still on the list, or would be. */
 export const isWanted = row => row.stage !== 'dropped' || row.suggested === 'add';
 
@@ -23,7 +25,7 @@ export function withDependents(rows, indexes) {
 	do {
 		before = all.size;
 		rows.forEach((row, index) => {
-			if (isOpen(row) && row.depends_on.some(other => all.has(other))) {
+			if (isOpen(row) && [...row.depends_on, ...reliesOn(row)].some(other => all.has(other))) {
 				all.add(index);
 			}
 		});

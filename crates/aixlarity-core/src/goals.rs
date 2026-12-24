@@ -8,9 +8,10 @@
 //!   state that follows from both.
 //! - `planner` turns the user's words into tickets, `commands` is everything else
 //!   the user can say, and `mail` takes their words to agents at work.
-//! - `engine` hands out tickets as `scheduler` says, has the results judged by
-//!   `scope` and `checks`, and integrates them with `repo`. `brought` gives
-//!   everybody the packages that the user has installed.
+//! - `engine` hands out tickets as `scheduler` says, to as many agents as
+//!   `throttle` finds sensible, has the results judged by `scope` and `checks`, and
+//!   integrates them with `repo`. `brought` gives everybody the packages that the
+//!   user has installed.
 //! - `executor` is what an agent program has to offer; `claude` and `fake` do.
 //! - `gate`, `sandbox` and `probe` keep agents within their mandate.
 //! - `view` is what people see in numbers. `timeline` is every ticket as the main
@@ -40,12 +41,14 @@ pub mod probe;
 pub mod process;
 mod prompts;
 mod publish;
+pub mod remarks;
 pub mod repo;
 pub mod sandbox;
 pub mod scheduler;
 pub mod scope;
 pub mod spec;
 pub mod store;
+pub mod throttle;
 pub mod timeline;
 pub mod view;
 
@@ -292,7 +295,10 @@ impl Goals {
         let state = &board.tickets[index];
         match &state.phase {
             Phase::Integrated { commit } => hub.diff(&format!("{commit}^"), commit, limit).await,
-            Phase::Verified { commit } => hub.diff(&state.base, commit, limit).await,
+            Phase::Verified { commit, onto } => {
+                let base = onto.as_ref().unwrap_or(&state.base);
+                hub.diff(base, commit, limit).await
+            }
             _ => {
                 let dir = store.tree(ticket, state.attempt);
                 if state.attempt == 0 || !repo::is_set_up(&dir) {

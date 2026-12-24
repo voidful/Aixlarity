@@ -443,7 +443,14 @@ fn the_demo_ends_well_for_whoever_presses_the_main_button() {
         let (code, said) = run(answer);
         assert_eq!(code, Some(0), "{answer:?}: {said}");
     }
-    assert_eq!(room.status("demo")["counts"]["integrated"], 30);
+    let goal = room.status("demo");
+    assert_eq!(goal["counts"]["integrated"], 30);
+    assert_eq!(goal["findings"], 2);
+    let (code, said) = run(&["findings"]);
+    assert!(
+        code == Some(0) && said.contains("phones in one house"),
+        "{said}"
+    );
 }
 
 // ---- installed packages ----

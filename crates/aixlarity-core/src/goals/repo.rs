@@ -780,6 +780,13 @@ impl Hub {
         result.map(drop)
     }
 
+    /// How many files there are, as a measure for the size of a project.
+    pub async fn count_files(&self, commit: &str) -> io::Result<usize> {
+        let args = ["ls-tree", "-r", "-z", "--name-only", commit];
+        let names = self.git().args(args).text().await?;
+        Ok(names.matches('\0').count())
+    }
+
     pub async fn has(&self, commit: &str) -> bool {
         self.git()
             .args(["cat-file", "-e", commit])

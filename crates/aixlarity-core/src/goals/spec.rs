@@ -66,8 +66,12 @@ pub struct GoalSpec {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Limits {
-    /// Agents working at the same time.
+    /// Most agents working at the same time. A goal begins with a few and adds
+    /// more as long as the results hold up, see [`super::throttle`].
     pub workers: usize,
+    /// Always as many as `workers`, however it goes. For comparisons.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub exactly: bool,
     /// Checks running at the same time. Separate from `workers` because a test
     /// run needs ten times the memory of a waiting agent.
     pub checkers: usize,
@@ -79,17 +83,23 @@ pub struct Limits {
     pub timeout_seconds: u64,
     /// Failed tries before a ticket is put in front of the user.
     pub tries: u32,
+    /// Agents that look around at the same time before a plan is made. Not given:
+    /// none in a small project, up to 4 in a large one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub explorers: Option<usize>,
 }
 
 impl Default for Limits {
     fn default() -> Self {
         Self {
             workers: 4,
+            exactly: false,
             checkers: 2,
             budget_usd: None,
             ticket_budget_usd: 2.0,
             timeout_seconds: 30 * 60,
             tries: 3,
+            explorers: None,
         }
     }
 }
@@ -101,8 +111,18 @@ pub struct TicketSpec {
     pub id: String,
     pub title: String,
     pub instructions: String,
+    /// Tickets whose files it needs to begin.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub depends_on: Vec<String>,
+    /// Tickets whose promise is enough to begin. It is worked on at the same time
+    /// as they are, and judged and integrated after them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub relies_on: Vec<String>,
+    /// What others may rely on before this ticket is done: names, signatures,
+    /// formats, paths. It has one owner, this ticket, so that nobody has to
+    /// negotiate about it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub promise: Option<String>,
     /// A model for this ticket only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model: Option<String>,
@@ -124,7 +144,7 @@ pub struct TicketSpec {
 /// How far one ticket may go. Only the user can change it, never an agent, and an
 /// agent that is at work is stopped first and told. The idea comes from DeepSeek's
 /// dsh-superagent.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
 #[serde(deny_unknown_fields)]
 pub struct Mandate {
     /// Paths the ticket may change.
@@ -317,6 +337,13 @@ impl GoalSpec {
         for check in &ticket.checks {
             validate_check(check, id)?;
         }
+        if ticket
+            .promise
+            .as_ref()
+            .is_some_and(|text| text.trim().is_empty())
+        {
+            return fail("a promise must say something");
+        }
         if ticket.look_at.iter().any(|text| text.trim().is_empty()) {
             return fail("look_at must not have empty lines");
         }
@@ -347,9 +374,17 @@ impl GoalSpec {
     }
 }
 
-/// For every ticket, the positions of the tickets that wait for it. Fails on
-/// unknown names and on circles, which would wait forever. Tickets that are not
-/// `live` were removed; nothing may wait for them, and they wait for nothing.
+impl TicketSpec {
+    /// Everything that has to be integrated before it.
+    pub fn after(&self) -> impl Iterator<Item = &String> {
+        self.depends_on.iter().chain(&self.relies_on)
+    }
+}
+
+/// For every ticket, the positions of the tickets that wait for it, be it to begin
+/// or to be judged. Fails on unknown names and on circles, which would wait
+/// forever. Tickets that are not `live` were removed; nothing may wait for them,
+/// and they wait for nothing.
 pub(super) fn links(
     tickets: &[TicketSpec],
     live: impl Fn(usize) -> bool,
@@ -363,8 +398,12 @@ pub(super) fn links(
     let mut waiting = vec![0usize; tickets.len()];
     for (index, ticket) in tickets.iter().enumerate().filter(|(index, _)| live(*index)) {
         let mut seen = HashSet::new();
-        for name in &ticket.depends_on {
+        for (place, name) in ticket.after().enumerate() {
+            let relies = place >= ticket.depends_on.len();
             let problem = match positions.get(name.as_str()) {
+                Some(&target) if live(target) && relies && tickets[target].promise.is_none() => {
+                    "promises nothing"
+                }
                 Some(&target) if live(target) => {
                     if seen.insert(target) {
                         dependents[target].push(index);
@@ -376,8 +415,9 @@ pub(super) fn links(
                 None => "does not exist",
             };
             return Err(format!(
-                "ticket '{}' depends on '{name}', which {problem}",
-                ticket.id
+                "ticket '{}' {} '{name}', which {problem}",
+                ticket.id,
+                if relies { "relies on" } else { "depends on" },
             ));
         }
     }
@@ -471,6 +511,35 @@ mod tests {
         assert!(unknown.contains("ghost"), "{unknown}");
         assert!(goal(json!([ticket("a", &["a"])])).is_err());
         assert!(goal(json!([ticket("a", &[]), ticket("a", &[])])).is_err());
+    }
+
+    #[test]
+    fn a_promise_needs_an_author_and_makes_no_circles() {
+        let with = |mut ticket: serde_json::Value, key: &str, value: serde_json::Value| {
+            ticket[key] = value;
+            ticket
+        };
+        let maker = || with(ticket("a", &[]), "promise", json!("load() -> Store"));
+        let user = |on: &str| with(ticket("b", &[]), "relies_on", json!([on]));
+        assert!(goal(json!([maker(), user("a")])).is_ok());
+        for (tickets, problem) in [
+            (
+                json!([ticket("a", &[]), user("a")]),
+                "relies on 'a', which promises nothing",
+            ),
+            (json!([maker(), user("c")]), "relies on 'c', which"),
+            (
+                json!([with(ticket("a", &[]), "promise", json!(" "))]),
+                "must say something",
+            ),
+            (
+                json!([with(maker(), "depends_on", json!(["b"])), user("a")]),
+                "wait",
+            ),
+        ] {
+            let error = goal(tickets).unwrap_err();
+            assert!(error.contains(problem), "{error}");
+        }
     }
 
     #[test]
