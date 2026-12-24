@@ -18,6 +18,7 @@
 //!   screen shows it, `forecast` when the rest could be done, and `picture` where
 //!   all of that goes. `follow` keeps a screen up to date.
 //! - `accept` puts the result into the project, `publish` sends it to GitHub.
+//! - `measure` compares teams of different sizes with a single agent.
 
 pub mod accept;
 pub mod activity;
@@ -35,6 +36,7 @@ pub mod gate;
 pub mod journal;
 pub mod launch;
 mod mail;
+pub mod measure;
 pub mod picture;
 mod planner;
 pub mod probe;

@@ -1,0 +1,16 @@
+# One month at home
+2026-01-05 Lunch
+  food:lunch    12.50
+  cash         -12.50
+
+2026-01-09 Groceries
+  food          80
+  cash
+
+2026-01-31 Salary
+  bank        2000.00
+  income
+
+2026-02-01 Cash machine
+  cash         100
+  bank

@@ -12,6 +12,7 @@ use aixlarity_core::goals::commands::Command;
 use aixlarity_core::goals::engine::Outcome;
 use aixlarity_core::goals::journal::Mode;
 use aixlarity_core::goals::launch::{self, Means};
+use aixlarity_core::goals::measure::{self, Experiment, Finish, Lab};
 use aixlarity_core::goals::spec::Edit;
 use aixlarity_core::goals::store::Store;
 use aixlarity_core::goals::view::{
@@ -220,6 +221,22 @@ pub enum GoalCommands {
         #[arg(long)]
         force: bool,
     },
+    /// Compare teams of different sizes with a single agent
+    ///
+    /// Everybody does the same tasks with the same limits, and tests that no agent has
+    /// seen judge the results. See experiments/ in the repository of Aixlarity.
+    Measure {
+        /// What to compare, as JSON
+        file: PathBuf,
+        /// Folder for the results; default: "results/<name of the file>" beside the file
+        #[arg(long)]
+        out: Option<PathBuf>,
+        /// Only write the report again
+        #[arg(long)]
+        report: bool,
+        #[command(flatten)]
+        start: StartFlags,
+    },
     /// Let an agent try to break out of its sandbox
     Probe {
         #[arg(default_value = "claude")]
@@ -303,6 +320,15 @@ fn gate(policy: &Path, mut call: impl Read) -> i32 {
 async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i32> {
     if let GoalCommands::Probe { executor } = command {
         return try_probe(app, &executor, format).await;
+    }
+    if let GoalCommands::Measure {
+        file,
+        out,
+        report,
+        start,
+    } = command
+    {
+        return measure(app, &file, out, report, start, format).await;
     }
     let goals = Goals::open(app).await?;
     match command {
@@ -538,7 +564,7 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
             println!("Deleted {}.", store.id());
             Ok(DONE)
         }
-        GoalCommands::Probe { .. } | GoalCommands::Gate { .. } => {
+        GoalCommands::Probe { .. } | GoalCommands::Measure { .. } | GoalCommands::Gate { .. } => {
             unreachable!("handled above")
         }
     }
@@ -1194,6 +1220,81 @@ fn list(goals: &Goals, format: Format) {
             Err(error) => println!("{}  cannot be read: {error}", id.bold()),
         }
     }
+}
+
+/// Every run is written down as it ends, so this can be stopped and started again.
+async fn measure(
+    app: &App,
+    file: &Path,
+    out: Option<PathBuf>,
+    only_report: bool,
+    flags: StartFlags,
+    format: Format,
+) -> io::Result<i32> {
+    let bad = |error: String| io::Error::other(format!("{}: {error}", file.display()));
+    let json = std::fs::read_to_string(file).map_err(|error| bad(error.to_string()))?;
+    let experiment = Experiment::parse(&json).map_err(bad)?;
+    let home = std::fs::canonicalize(file)?.with_file_name("");
+    // Experiments that are in the same folder must not share their results.
+    let name = file.file_stem().unwrap_or_default();
+    let out = out.unwrap_or_else(|| home.join("results").join(name));
+    let mut finish = Finish::Complete;
+    if !only_report {
+        let lines = measure::results(&out)?;
+        let done = lines.iter().filter(|line| line.is_run()).count();
+        let text = format!(
+            "{}\n  {} runs with {}, {done} of them done already\n  At most ${:.2} for one run and \
+             ${:.2} for all; spent so far: ${:.2}\n  Results go to {}\n",
+            experiment.title.bold(),
+            experiment.runs().len(),
+            experiment.executor,
+            experiment.run_usd,
+            experiment.total_usd,
+            measure::spent(&lines),
+            out.display(),
+        );
+        if !flags.yes && !confirm(&text)? {
+            return Ok(NEEDS_YOU);
+        }
+        let lab = Lab {
+            experiment: experiment.clone(),
+            trust: app.trust_state(&home).map_err(io::Error::other)?,
+            home,
+            config_home: app.config_home().to_path_buf(),
+            out: out.clone(),
+            means: means(),
+            watched: flags.accept_failed_probe,
+        };
+        let say = |text: &str| {
+            if format == Format::Text {
+                println!("{text}");
+            }
+        };
+        let stop = async {
+            tokio::select! {
+                _ = terminated() => {}
+                _ = tokio::signal::ctrl_c() => {}
+            }
+        };
+        finish = lab.work(&say, stop).await?;
+    }
+    let lines = measure::results(&out)?;
+    let report = measure::report(&experiment, &lines);
+    std::fs::write(out.join("report.md"), &report)?;
+    match format {
+        Format::Text => println!("\n{report}"),
+        _ => println!("{}", to_json(&lines)),
+    }
+    match finish {
+        Finish::Complete => return Ok(DONE),
+        Finish::Stopped => eprintln!("Stopped. The same command goes on from here."),
+        Finish::OutOfMoney => eprintln!(
+            "The next run could cost more than what is left of ${:.2}. To go on, raise \
+             \"total_usd\" in the file.",
+            experiment.total_usd
+        ),
+    }
+    Ok(NEEDS_YOU)
 }
 
 async fn try_probe(app: &App, name: &str, format: Format) -> io::Result<i32> {

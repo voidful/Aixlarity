@@ -737,3 +737,67 @@ fn projects_are_chosen_on_the_page_and_stay_apart() {
         room.0.join("project").to_str().map(Into::into)
     );
 }
+
+#[test]
+fn an_experiment_can_be_stopped_and_goes_on_where_it_was() {
+    let room = Room::new("measure");
+    let lab = room.0.join("lab");
+    for (path, text) in [("start/README.md", "# Start\n"), ("hidden/note", "x")] {
+        let path = lab.join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
+    let ticket = |id: &str| {
+        json!({"id": id, "title": id, "instructions": format!("write {id} yes"),
+            "mandate": {"write": [id]}, "checks": [{"name": "there", "run": format!("test -f {id}")}]})
+    };
+    let plan = |total: f64| {
+        let experiment = json!({
+            "title": "Two files", "executor": "fake", "agents": [2], "rounds": 1,
+            "run_usd": 1.0, "total_usd": total, "run_minutes": 1.0,
+            "tasks": [{
+                "id": "files", "title": "Two files", "project": "start", "hidden": "hidden",
+                "wish": "Two files", "alone": "cost 0.4\nwrite a yes\nwrite b yes",
+                "tickets": [ticket("a"), ticket("b")],
+                "check": {"name": "fine", "run": "true"},
+                "judge": [{"name": "a", "run": "grep -q yes a"}, {"name": "b", "run": "grep -q yes b"}],
+            }],
+        });
+        fs::write(lab.join("try.json"), experiment.to_string()).unwrap();
+    };
+    let measure = |more: &[&str]| {
+        let file = lab.join("try.json");
+        let mut arguments = vec!["measure", file.to_str().unwrap()];
+        arguments.extend(more);
+        let output = room.goal(&arguments).output().unwrap();
+        let text = |bytes| String::from_utf8_lossy(bytes).into_owned();
+        (
+            output.status.code(),
+            text(&output.stdout),
+            text(&output.stderr),
+        )
+    };
+
+    // Nothing starts without a yes, and it says before what it may cost.
+    plan(1.2);
+    let (code, _, asked) = measure(&[]);
+    assert_eq!(code, Some(3), "{asked}");
+    assert!(asked.contains("2 runs with fake") && asked.contains("$1.20 for all"));
+    assert!(!lab.join("results").exists());
+
+    let (code, out, why) = measure(&["--yes"]);
+    assert_eq!(code, Some(3), "{out}{why}");
+    assert!(out.contains("done: 2 of 2 parts right") && why.contains("total_usd"));
+
+    plan(5.0);
+    let (code, out, why) = measure(&["--yes"]);
+    assert_eq!(code, Some(0), "{out}{why}");
+    assert!(
+        !out.contains("1 of 2: files"),
+        "that was done already: {out}"
+    );
+    let report = fs::read_to_string(lab.join("results/try/report.md")).unwrap();
+    assert!(report.contains("| team-2 | 1 of 1 | 2 of 2 |"), "{report}");
+    assert_eq!(measure(&["--report"]).0, Some(0));
+    assert!(list(&room.0.join("home/.aixlarity/measure")).is_empty());
+}
