@@ -262,6 +262,7 @@ mod tests {
             "goals/open",
             "goals/publish",
             "goals/key",
+            "goals/help",
             "goals/list",
             "share/link",
             "projects/browse",

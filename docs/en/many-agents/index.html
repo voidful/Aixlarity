@@ -179,6 +179,7 @@
         <div class="window-body"><pre><code class="language-bash">irm https://aixlarity.com/install.ps1 | iex</code></pre></div>
     </div>
     <p>The installer compares the files with their checksums and puts <code>aixlarity</code> into <code>~/.local/bin</code>. On a Mac, the app goes into <code>~/Applications</code>. It asks before it does anything as an administrator. If no release runs on your system, it builds the program from source, which takes some minutes.</p>
+    <p>To do without a terminal, take a file from <a class="external-link" href="https://github.com/voidful/Aixlarity/releases/latest" rel="noreferrer">the downloads on GitHub</a>. On a Mac that is the <code>.dmg</code>, arm64 for Apple chips and x64 for Intel; drag the app to Applications. On Ubuntu and Debian it is the <code>.deb</code>. The app has no paid signature, so macOS blocks it the first time: open Privacy &amp; Security in the System Settings, scroll down, and click Open Anyway.</p>
     <p>Then, in the folder of your project:</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">Start</span></div>
@@ -232,7 +233,7 @@ aixlarity ui --stop</code></pre></div>
             <tbody>
                 <tr>
                     <td><strong>Claude Code</strong></td>
-                    <td>Run <code>claude</code> and sign in, for ordinary personal use. For many agents at once, use an API key</td>
+                    <td>Click <strong>Install it</strong> and <strong>Sign in</strong> on the page, which run Anthropic’s own commands. A login is for ordinary personal use. For many agents at once, use an API key</td>
                     <td>Yes, with up to 5 at the same time</td>
                 </tr>
                 <tr>

@@ -77,7 +77,9 @@ steering their work, in the browser, as an app, or in your own GitHub codespace.
 - **Called when needed**: a notification in the browser if you ask for it, a bell in the
   terminal. The computer does not fall asleep while agents work.
 - **Start from a GitHub issue**: read it first, then plan it. Needs `gh` with a login.
-- What to do next when Claude Code is missing or not signed in, examples of what to write,
+- **Install it** and **Sign in** on the page, for Claude Code. They run the commands of its maker,
+  which the page shows, and the login stays with that program.
+- What to do next when an agent is missing or not signed in, examples of what to write,
   and what a real goal has cost, beside the spending limit.
 - A link to open a merge request when the result goes to GitLab and others like it.
 - Repositories that use SHA-256 work.

@@ -879,6 +879,9 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .examples .link { text-align: left; text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px; }
 .obstacle { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--line); border-left: 3px solid var(--ask); }
 .obstacle p + p { margin-top: 8px; }
+.under-way { margin: 8px 0; }
+.under-way .mono { overflow-wrap: anywhere; }
+.under-way button { margin-top: 8px; }
 .obstacle code { padding: 5px 8px; background: var(--sunk); user-select: all; overflow-wrap: anywhere; }
 
 /* ---- less room ---- */

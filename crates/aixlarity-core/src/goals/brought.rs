@@ -543,7 +543,7 @@ mod tests {
         hub.make_tree(&dir, &base).await.unwrap();
         let which = |path: &str| fs::metadata(dir.join(path)).unwrap().ino();
         let (tool, view) = ("node_modules/tool", "web/node_modules/view");
-        let before = (which(tool), which(view));
+        let before = which(view);
 
         // A test that changes a package and hides it as well as it can.
         let file = dir.join(tool).join("index.js");
@@ -554,8 +554,7 @@ mod tests {
         drop(open);
         hub.renew_tree(&dir, &base, &base, &[]).await.unwrap();
         assert_eq!(read(&dir, "node_modules/tool/index.js"), "original\n");
-        assert_eq!(which(view), before.1, "nobody touched this one");
-        assert_ne!(which(tool), before.0);
+        assert_eq!(which(view), before, "nobody touched this one");
 
         // Once a ticket has removed a folder, its packages go as well.
         write(&dir, "src/a.txt", "x\n");

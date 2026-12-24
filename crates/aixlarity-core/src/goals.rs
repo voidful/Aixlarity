@@ -13,6 +13,7 @@
 //!   integrates them with `repo`. `brought` gives everybody the packages that the
 //!   user has installed.
 //! - `executor` is what an agent program has to offer; `claude` and `fake` do.
+//! - `help` installs such a program or signs the user in, with its maker's command.
 //! - `gate`, `sandbox` and `probe` keep agents within their mandate.
 //! - `view` is what people see in numbers. `timeline` is every ticket as the main
 //!   screen shows it, `forecast` when the rest could be done, and `picture` where
@@ -36,6 +37,7 @@ pub mod fake;
 pub mod follow;
 pub mod forecast;
 pub mod gate;
+pub mod help;
 pub mod journal;
 pub mod launch;
 mod mail;

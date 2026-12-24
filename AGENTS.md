@@ -38,6 +38,7 @@ Aixlarity/
 │   │   │   ├── github.rs          # GitHub through the user's own `gh` and `git`
 │   │   │   ├── gitlab.rs          # Issues of GitLab, and which forge an address belongs to
 │   │   │   ├── programs.rs        # Finds the programs that the user installed
+│   │   │   ├── lines.rs           # What such programs say while they work
 │   │   │   ├── editors.rs         # Opens a result in the user's own editor
 │   │   │   ├── notify.rs          # Messages to a phone or a team, without saying what for
 │   │   │   ├── goals.rs           # Many agents on one project; its header lists the modules

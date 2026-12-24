@@ -305,6 +305,7 @@ impl Executor for AcpExecutor {
                     says: format!("{name} is not installed on this computer."),
                     command: self.maker.install,
                     page: Some(self.maker.page),
+                    help: None,
                 },
                 _ => format!("{name} does not start: {error}").into(),
             })?;
@@ -317,6 +318,7 @@ impl Executor for AcpExecutor {
                 says: format!("{name} needs a key from {} here.", self.maker.key_from),
                 command: None,
                 page: Some(self.maker.key_page),
+                help: None,
             });
         }
         let version = String::from_utf8_lossy(&version.stdout);

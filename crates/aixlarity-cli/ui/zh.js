@@ -594,6 +594,12 @@ export const words = {
 	'Copy': '複製',
 	'To look around without it: ': '想先看看：',
 	'Look again': '重新檢查',
+	'Install it': '安裝',
+	'Sign in': '登入',
+	'This runs ': '會執行 ',
+	'The installer of its maker is at work. This can take some minutes.': '正在執行原廠的安裝程式，可能要幾分鐘。',
+	'Sign in on the page that has opened in your browser. The login stays with the program of its maker, and Aixlarity does not see it. ': '請在瀏覽器打開的頁面登入。登入資料由原廠的程式保管，Aixlarity 看不到。',
+	'Open the page yourself': '自己打開登入頁面',
 	'How to set it up': '安裝說明',
 	'Forget the key': '忘記金鑰',
 	'{} works with the API key that you gave. Only this program has it, and only until it ends. ': '{0} 使用你給的 API 金鑰。只有這個程式有，程式結束就沒了。',
@@ -794,10 +800,15 @@ export const program = {
 	// claude.rs, launch.rs, fake.rs
 	'Claude Code is not installed on this computer.': '這台電腦還沒安裝 Claude Code。',
 	'Claude Code does not start: {}': 'Claude Code 無法啟動：{0}',
-	'Claude Code is not signed in. Start it once and sign in, or use an API key.': 'Claude Code 還沒登入。請啟動一次並登入，或使用 API 金鑰。',
+	'Claude Code is not signed in. Sign in, or use an API key.': 'Claude Code 還沒登入。請登入，或使用 API 金鑰。',
 	'What agents read is sent to Anthropic, or to the cloud provider that your Claude Code is set up for. With a Free, Pro, Max or Ultra plan, the privacy settings of your Claude account decide whether it may be used for training.': '代理讀到的內容會傳給 Anthropic，或你的 Claude Code 所設定的雲端服務。使用 Free、Pro、Max 或 Ultra 方案時，是否用於訓練由你 Claude 帳號的隱私設定決定。',
 	'Checks run code written by agents, and no sandbox works on this computer. {} To run them anyway, set "allow_unsandboxed_checks": true in the goal file.': '檢查會執行代理寫的程式碼，但這台電腦沒有可用的沙箱。{0} 若仍要執行，請在目標檔設定 "allow_unsandboxed_checks": true。',
 	'Testing whether the sandbox of {} holds. This happens once per version and takes about a minute.': '正在測試 {0} 的沙箱是否有效。每個版本只測一次，大約一分鐘。',
+
+	// help.rs
+	'There is nothing to do.': '沒有要做的事。',
+	'Nothing happened for a long time.': '等了很久都沒有反應。',
+	'`{}` did not work.': '`{0}` 沒有成功。',
 
 	// vendors/codex.rs, vendors/acp.rs
 	'Codex is not installed on this computer.': '這台電腦還沒安裝 Codex。',

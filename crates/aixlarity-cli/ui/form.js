@@ -252,7 +252,7 @@ export function others(app) {
 export function aboutThem(app, name) {
 	const offer = name && app.offer(name);
 	return offer && [
-		offer.problem && obstacle(app, offer.problem, h('p.dim', {}, t`Until then the goal does not go on.`)),
+		offer.problem && obstacle(app, offer, h('p.dim', {}, t`Until then the goal does not go on.`)),
 		offer.key_from && (offer.problem || offer.has_key) && key(app, offer),
 		offer.destination && h('p.dim', { key: 'goes-to' }, fromProgram(offer.destination))];
 }

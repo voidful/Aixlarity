@@ -11,6 +11,7 @@ use serde::Serialize;
 use tokio::sync::watch;
 
 use super::activity::{self, Act};
+use super::help::Help;
 use super::journal::{Ask, Cause, Step};
 use super::spec::Mandate;
 use super::store::Running;
@@ -68,6 +69,8 @@ pub struct Obstacle {
     pub command: Option<&'static str>,
     /// Where the maker of the agent explains it.
     pub page: Option<&'static str>,
+    /// The command can run without a terminal, too, and this is what it does.
+    pub help: Option<Help>,
 }
 
 impl From<String> for Obstacle {

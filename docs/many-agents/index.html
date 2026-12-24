@@ -215,6 +215,7 @@
         <div class="window-body"><pre><code class="language-bash">irm https://aixlarity.com/install.ps1 | iex</code></pre></div>
     </div>
     <p>安裝程式會核對檔案，再把 <code>aixlarity</code> 放進 <code>~/.local/bin</code>；macOS 還會把 app 放進 <code>~/Applications</code>。要用到管理員權限時一定先問你。如果沒有適合你系統的檔案，它會改從原始碼建置，要等幾分鐘。</p>
+    <p>不想用終端機，就從 <a class="external-link" href="https://github.com/voidful/Aixlarity/releases/latest" rel="noreferrer">GitHub 的下載頁</a>拿檔案：Mac 拿 <code>.dmg</code>（Apple 晶片選 arm64，Intel 選 x64），把 app 拖進「應用程式」；Ubuntu 和 Debian 拿 <code>.deb</code>。這個 app 沒有付費簽章，所以 macOS 第一次會擋下它：打開「系統設定」的「隱私權與安全性」，往下捲，按「強制打開」。</p>
     <p>接著到你的專案資料夾執行：</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">啟動</span></div>
@@ -281,7 +282,7 @@ aixlarity ui --stop</code></pre></div>
             <tbody>
                 <tr>
                     <td><strong>Claude Code</strong></td>
-                    <td>執行 <code>claude</code> 登入，適合一般個人使用；要同時開很多代理時，改用 API key</td>
+                    <td>按畫面上的 <strong>安裝</strong> 和 <strong>登入</strong>，會執行 Anthropic 自己的指令；登入適合一般個人使用，要同時開很多代理時，改用 API key</td>
                     <td>實際跑過，最多 5 個同時工作</td>
                 </tr>
                 <tr>

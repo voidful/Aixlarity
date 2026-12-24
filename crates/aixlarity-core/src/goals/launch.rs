@@ -4,6 +4,7 @@
 //! hold should cost the user one message, not a hundred failed tickets.
 
 use std::collections::HashMap;
+use std::io;
 use std::path::Path;
 use std::sync::{Arc, LazyLock};
 
@@ -196,6 +197,12 @@ pub struct Offer {
     /// Installed and signed in, or what is missing.
     pub version: Option<String>,
     pub problem: Option<Obstacle>,
+}
+
+/// What keeps these agents from working, if anything does.
+pub async fn obstacle(name: &str, means: Means) -> io::Result<Option<Obstacle>> {
+    let executor = executor(name, means).map_err(io::Error::other)?;
+    Ok(executor.ready().await.err())
 }
 
 /// `key` finds what the user gave for one kind of agent.

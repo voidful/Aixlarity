@@ -1,12 +1,46 @@
 // What stands between the user and a kind of agent: a program that is not there, a
 // login, a key. The same where a goal begins and where a ticket gets another agent.
 
+import { call } from './api.js';
 import { h } from './dom.js';
 import { fromProgram, t } from './i18n.js';
 import { agents } from './words.js';
 
-/** What keeps the agents from starting, and the way out of it. */
-export function obstacle(app, { says, command, page }, more) {
+/** Often enough that nobody wonders whether it still does something. */
+const LOOK = 1000;
+
+/** Let the maker's own program install the agent or sign the user in. */
+async function help(app, id, what) {
+	const mine = app.helping = { id, what, line: '' };
+	const looking = setInterval(async () => {
+		// Whatever is wrong with this is said by the call that does the work.
+		const news = await call('goals/helping').catch(() => undefined);
+		Object.assign(mine, news);
+		app.schedule();
+	}, LOOK);
+	const answer = await app.act('goals/help', { executor: id });
+	clearInterval(looking);
+	if (app.helping === mine) {
+		app.helping = undefined;
+	}
+	if (answer) {
+		app.executors = answer.executors;
+	}
+	app.schedule();
+}
+
+function underWay(app, { what, line, address }) {
+	return h('div.under-way', { key: 'under-way', role: 'status' },
+		what === 'install' ? [
+			h('p', {}, t`The installer of its maker is at work. This can take some minutes.`),
+			h('p.mono.dim', { 'aria-hidden': 'true' }, line || '…'),
+		] : h('p', {}, t`Sign in on the page that has opened in your browser. The login stays with the program of its maker, and Aixlarity does not see it. `,
+			address && h('a', { href: address, target: '_blank', rel: 'noreferrer' }, t`Open the page yourself`)),
+		h('button', { type: 'button', onclick: () => call('goals/help_stop').catch(() => {}) }, t`Stop`));
+}
+
+/** What keeps the agents of a kind from starting, and the way out of it. */
+export function obstacle(app, { id, problem: { says, command, page, help: what } }, more) {
 	const copy = () => navigator.clipboard.writeText(command)
 		.then(() => app.report(t`Copied. Paste it into a terminal.`), () => app.report(t`Select the command and copy it yourself.`));
 	const again = async () => {
@@ -18,7 +52,12 @@ export function obstacle(app, { says, command, page }, more) {
 	};
 	return h('div.obstacle', { key: 'problem' },
 		h('p.warn', {}, fromProgram(says)),
-		command && h('p', {}, h('code', {}, command), ' ', h('button', { type: 'button', onclick: copy }, t`Copy`)),
+		app.helping?.id === id ? underWay(app, app.helping) : [
+			what && h('p', { key: 'help' }, h('button.primary', { type: 'button', onclick: () => help(app, id, what) },
+				what === 'install' ? t`Install it` : t`Sign in`)),
+			command && h('p', { key: 'command' }, what && h('span.dim', {}, t`This runs `), h('code', {}, command), ' ',
+				h('button', { type: 'button', onclick: copy }, t`Copy`)),
+		],
 		h('p', {}, h('button', { type: 'button', onclick: again }, t`Look again`),
 			page && [' ', h('a', { href: page, target: '_blank', rel: 'noreferrer' }, t`How to set it up`)]),
 		more);

@@ -72,6 +72,9 @@ jobs:
           chmod +x dist/aixlarity
           packaging/try-install.sh dist/aixlarity dist
 
+      - name: Get Claude Code with the buttons of the page
+        run: .github/scripts/get-claude.sh dist/aixlarity
+
       - name: Work without a desktop
         run: |
           git init -q --bare "$RUNNER_TEMP/server.git"
@@ -337,3 +340,6 @@ jobs:
         env:
           AIXLARITY: ${{ github.workspace }}/target/debug/aixlarity
         run: npx playwright test
+
+      - name: Get Claude Code with the buttons of the page
+        run: .github/scripts/get-claude.sh target/debug/aixlarity

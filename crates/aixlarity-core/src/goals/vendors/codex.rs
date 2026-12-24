@@ -144,6 +144,7 @@ impl Executor for CodexExecutor {
                     says: "Codex is not installed on this computer.".to_string(),
                     command: Some(INSTALL),
                     page: Some(PAGE),
+                    help: None,
                 },
                 _ => format!("Codex does not start: {error}").into(),
             })?;
@@ -157,6 +158,7 @@ impl Executor for CodexExecutor {
                 says: "Codex is not signed in.".to_string(),
                 command: Some("codex login"),
                 page: Some(PAGE),
+                help: None,
             });
         }
         if self.login().is_none() {
@@ -168,6 +170,7 @@ impl Executor for CodexExecutor {
                         .to_string(),
                 command: Some("codex login"),
                 page: Some(PAGE),
+                help: None,
             });
         }
         Ok(String::from_utf8_lossy(&version.stdout).trim().to_string())

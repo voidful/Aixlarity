@@ -31,6 +31,7 @@ use tokio::time::Instant;
 use super::activity::{self, Act};
 use super::executor::{told_to_stop, End, Executor, Input, Obstacle, Report, Turn};
 use super::gate::{high_impact, Action, Policy, Ruling};
+use super::help::Help;
 use super::journal::{now_ms, Ask, Cause, Step};
 use super::launch::Means;
 use super::mail;
@@ -250,6 +251,7 @@ impl Executor for ClaudeExecutor {
                     says: "Claude Code is not installed on this computer.".to_string(),
                     command: Some(INSTALL),
                     page: Some(SETUP),
+                    help: Some(Help::Install),
                 },
                 _ => format!("Claude Code does not start: {error}").into(),
             })?;
@@ -266,10 +268,10 @@ impl Executor for ClaudeExecutor {
             .unwrap_or_default();
         if status["loggedIn"] == false {
             return Err(Obstacle {
-                says: "Claude Code is not signed in. Start it once and sign in, or use an API key."
-                    .to_string(),
-                command: Some("claude"),
+                says: "Claude Code is not signed in. Sign in, or use an API key.".to_string(),
+                command: Some("claude auth login"),
                 page: Some(SETUP),
+                help: Help::sign_in(),
             });
         }
         // It says so for any key, right or wrong.

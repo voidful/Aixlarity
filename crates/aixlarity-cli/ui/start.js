@@ -135,7 +135,7 @@ function wish(app) {
 			})),
 			h('button.primary', { type: 'submit', disabled: Boolean(problem || untrusted) || !app.executors }, t`Plan it`)),
 		parts(app),
-		problem ? obstacle(app, problem, h('p.dim', {}, t`To look around without it: `,
+		problem ? obstacle(app, offer, h('p.dim', {}, t`To look around without it: `,
 			h('button.link', { type: 'button', onclick: () => create(app, 'goals/demo', { language }) }, t`Open the demo`))) : untrusted
 			? h('p.warn', { key: 'problem' }, untrusted)
 			: h('p.dim', { key: 'hint' }, costs

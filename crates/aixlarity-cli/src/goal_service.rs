@@ -4,10 +4,12 @@
 //! where to go on. Opening the page starts nothing by itself: agents cost money,
 //! so somebody has to ask for them.
 //!
-//! Requests. The first two are about no project, and all but the first ten name a
-//! `goal`:
+//! Requests. Those in the first two lines are about no project, and only those from
+//! `goals/command` on name a `goal`:
 //!
 //! - `goals/executors` (who can do the work), `goals/key {executor, key}`
+//! - `goals/help {executor}` installs it or signs in, `goals/helping` says how far that
+//!   is, `goals/help_stop` ends it
 //! - `goals/list`, `goals/files` (goal files in the project), `goals/trust`
 //! - `goals/folders`: the parts of the project, to give agents only some
 //! - `goals/issues` (open ones on GitHub), `goals/issue {number}`: one as a wish
@@ -33,6 +35,7 @@ use aixlarity_core::github::{repository_of, GitHub};
 use aixlarity_core::goals::commands::Command;
 use aixlarity_core::goals::disk;
 use aixlarity_core::goals::engine::Outcome;
+use aixlarity_core::goals::help::{help, Progress};
 use aixlarity_core::goals::journal::now_ms;
 use aixlarity_core::goals::launch::{self, ApiKey, Kit};
 use aixlarity_core::goals::repo::shorten;
@@ -43,7 +46,7 @@ use aixlarity_core::goals::{forecast, Goals, Start, Wish};
 use aixlarity_core::trust::TrustRuleKind;
 use aixlarity_core::App;
 use serde_json::{json, Value};
-use tokio::sync::{broadcast, watch};
+use tokio::sync::{broadcast, watch, Notify};
 use tokio::task::JoinHandle;
 use tokio::time::{timeout_at, Instant};
 
@@ -105,6 +108,14 @@ pub struct GoalService {
     /// What the user typed, by the kind of agent it is for. It ends with this
     /// process.
     keys: Arc<Mutex<HashMap<String, ApiKey>>>,
+    helping: Arc<Helping>,
+}
+
+/// The program of a maker that installs an agent or signs the user in, if one runs.
+#[derive(Default)]
+struct Helping {
+    progress: Mutex<Progress>,
+    stop: Notify,
 }
 
 /// Engines in this process, also those that are still getting ready: testing a
@@ -132,6 +143,7 @@ impl GoalService {
             engines: Arc::default(),
             closing: Arc::new(watch::channel(false).0),
             keys: Arc::default(),
+            helping: Arc::default(),
         }
     }
 
@@ -199,6 +211,26 @@ impl GoalService {
         };
     }
 
+    /// Nothing happens if the agent can work already.
+    async fn help(&self, executor: &str) -> io::Result<()> {
+        // A page that was loaded again knows nothing of the one before.
+        self.helping.stop.notify_waiters();
+        let means = launch::Means {
+            key: self.key(executor),
+            ..Default::default()
+        };
+        let Some(obstacle) = launch::obstacle(executor, means).await? else {
+            return Ok(());
+        };
+        *self.helping.progress.lock().unwrap() = Progress::default();
+        help(
+            &obstacle,
+            &self.helping.progress,
+            self.helping.stop.notified(),
+        )
+        .await
+    }
+
     async fn offers(&self) -> Value {
         json!({"executors": launch::offers(|name| self.key(name)).await})
     }
@@ -220,6 +252,15 @@ impl GoalService {
                 let key = params["key"].as_str().map(ApiKey::parse).transpose();
                 self.keep(text("executor")?, key.map_err(io::Error::other)?);
                 return Ok(self.offers().await);
+            }
+            "goals/help" => {
+                self.help(text("executor")?).await?;
+                return Ok(self.offers().await);
+            }
+            "goals/helping" => return Ok(json!(*self.helping.progress.lock().unwrap())),
+            "goals/help_stop" => {
+                self.helping.stop.notify_waiters();
+                return Ok(json!({}));
             }
             _ => {}
         }
@@ -479,6 +520,7 @@ impl GoalService {
     /// Stop all agents. Their goals go on when the user resumes them.
     pub async fn close(&self) {
         let _ = self.closing.send(true);
+        self.helping.stop.notify_waiters();
         let engines = std::mem::take(&mut self.engines.lock().unwrap().list);
         let deadline = Instant::now() + CLOSING;
         for mut engine in engines {
