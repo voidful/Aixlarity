@@ -1,0 +1,38 @@
+{
+  "title": "Shop: prices and discounts",
+  "executor": "fake",
+  "limits": { "workers": 3, "tries": 2 },
+  "tickets": [
+    {
+      "id": "money-format",
+      "title": "Agree on how prices are written",
+      "instructions": "sleep 1000\nwrite shop/money.txt cents, whole numbers\nclaim Prices are whole numbers of cents.",
+      "mandate": { "write": ["shop/money.txt"] },
+      "checks": [{ "name": "format is there", "run": "grep -q cents shop/money.txt" }]
+    },
+    {
+      "id": "prices",
+      "title": "Write the price list",
+      "depends_on": ["money-format"],
+      "instructions": "read shop/money.txt\nsleep 2000\nwrite shop/prices.txt tea 350\nclaim All prices are in the list.\n[2] append shop/prices.txt bread 420\n[2] claim Bread was missing. Now both have a price.",
+      "mandate": { "write": ["shop/prices.txt"] },
+      "checks": [{ "name": "tea and bread have a price", "run": "grep -q '^tea ' shop/prices.txt && grep -q '^bread ' shop/prices.txt" }]
+    },
+    {
+      "id": "discounts",
+      "title": "Write the discounts",
+      "depends_on": ["money-format"],
+      "instructions": "read shop/money.txt\nsleep 2000\nwrite shop/discounts.txt tea 50\nwrite README.md Changed in passing\nclaim Discounts are done.\n[2] claim Only the discounts now.",
+      "mandate": { "write": ["shop/discounts.txt"] },
+      "checks": [{ "name": "a discount is there", "run": "test -s shop/discounts.txt" }]
+    },
+    {
+      "id": "receipt",
+      "title": "Print a receipt from both lists",
+      "depends_on": ["prices", "discounts"],
+      "instructions": "read shop/prices.txt\nsleep 1000\nwrite shop/receipt.sh cat shop/prices.txt shop/discounts.txt\nclaim The receipt reads both lists.",
+      "mandate": { "write": ["shop/receipt.sh"] },
+      "checks": [{ "name": "receipt names tea twice", "run": "test $(sh shop/receipt.sh | grep -c '^tea ') -eq 2" }]
+    }
+  ]
+}

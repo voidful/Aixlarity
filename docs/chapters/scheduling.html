@@ -1,0 +1,132 @@
+<div class="chapter-header">
+    <span class="chapter-number">做一個多代理 harness</span>
+    <h1><span>派工：</span><span>誰先做，</span><span>開幾個</span></h1>
+    <p class="chapter-desc">派工是一段一般的程式。輸入是目前的狀態，輸出是現在可以開始的工單，中間沒有模型。</p>
+</div>
+
+<div class="content-body">
+    <h2>哪些工單可以開始</h2>
+    <p>一張工單要同時符合四個條件：</p>
+    <ul>
+        <li>它依賴的工單都已經<strong>整合</strong>。只通過自己的驗收還不夠。只依賴<a href="#teamwork">約定</a>的，不必等。</li>
+        <li>沒有人正在改它要改的檔案。</li>
+        <li>剩下的預算夠做這一輪。</li>
+        <li>你沒有把它暫緩。</li>
+    </ul>
+    <p>符合的工單比空位多時，依這個順序決定誰先：</p>
+    <ol>
+        <li>你指定要先做的，以及它們在等的工單。</li>
+        <li>做到一半的。它占著檔案，別人可能在等。</li>
+        <li>後面排了最長一列的。</li>
+        <li>清單上比較前面的。</li>
+    </ol>
+    <p>有空位就立刻補一張，不等同一批全部做完。等整批的話，速度會被最慢的代理決定。</p>
+
+    <h2>為什麼不讓代理自己搶工作</h2>
+    <p>看起來最簡單的做法，是把工單放在共用的檔案裡，讓代理自己拿。實際上會遇到兩個問題：</p>
+    <ul>
+        <li><strong>代理會抱著鎖不放。</strong> Cursor 試過讓代理自己上鎖，20 個代理大部分時間在等，產出只剩 1 到 3 個的量（<a href="https://cursor.com/blog/self-driving-codebases">Cursor</a>，自述）。</li>
+        <li><strong>鎖過期不代表原來的人停手。</strong> 被判定逾時的代理可能只是比較慢，之後照樣把結果寫進來（<a href="https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html">Kleppmann</a>）。</li>
+    </ul>
+    <p>所以鎖不交給代理。每次派工由系統發出，並且帶著編號。</p>
+
+    <h2>期限，以及晚到的結果</h2>
+    <p>一次派工記成三個值：哪張工單、第幾次重新開始、第幾輪對話。</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">紀錄裡的一次派工（節錄）</span></div>
+        <div class="window-body"><pre><code class="language-json">{
+  "type": "turn_started",
+  "step": { "ticket": "prices", "attempt": 1, "turn": 1 },
+  "base": "ba2dd92e…",
+  "session": "8b3b6f0d-…",
+  "deadline": 1798094603084,
+  "reserved_usd": 2.0
+}</code></pre></div>
+    </div>
+    <ul>
+        <li><strong>逾期就收回。</strong> 時間由系統計算，不問代理做完沒。</li>
+        <li><strong>編號不是最新的，結果直接丟掉。</strong> 被換掉的代理晚交的東西，蓋不掉接手者的成果。</li>
+        <li><strong>重新開始就換一個目錄。</strong> 舊代理即使還在寫，也寫不到新代理的檔案。</li>
+    </ul>
+    <p>代理感覺不到時間經過，所以剩下不到五分之一時，系統會在它下次使用工具時告訴它還有幾分鐘。</p>
+
+    <h2>錢怎麼分</h2>
+    <p>很多代理一起花錢時，等帳單出來才檢查就太晚了。每一輪開始前先保留一筆，全部保留的加起來不會超過總上限。</p>
+    <p>但也不能每張都保留到上限：可以花 2 美元的工單，實際常常只花 10 美分，照上限保留會讓多數代理閒著。所以預算不夠大家都拿滿時，就依已完成工單的實際花費分配；不夠用的那張停下來，等別人把沒用完的還回來，再從停下的地方繼續。</p>
+    <p>預算不能讓代理自己決定。一項測試中，用中性的問法問代理要不要追加預算，79% 會同意（<a href="https://labs.ramp.com/research/coding-agents-ignore-spend/">Ramp</a>，自述）。</p>
+
+    <h2>代理和測試要分開算名額</h2>
+    <p>等模型回答的代理很輕，跑測試的很重。一項測量中，代理平時大約用 185 MB 記憶體，跑測試或安裝套件時會衝到 2 到 4 GB（<a href="https://arxiv.org/abs/2602.09345">2602.09345</a>）。</p>
+    <p>如果只有一種名額，要嘛代理開太少，要嘛測試一起跑把電腦塞滿。所以 <code>workers</code> 和 <code>checkers</code> 是兩個數字，預設是 4 和 2。</p>
+
+    <h2>開幾個，由結果決定</h2>
+    <p>你設的數字是上限。真正同時工作的人數由系統一邊做一邊調整，做法和 TCP 控制網路流量一樣：先開 4 個，結果好就增加，出問題就減半。</p>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>看到什麼</th><th>怎麼做</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>所有空位都用上，而且結果通過檢查</td>
+                    <td>加人。第一次出問題以前每輪加倍，之後每輪加一個</td>
+                </tr>
+                <tr>
+                    <td>最近 6 個結果有一半不合格</td>
+                    <td>減半</td>
+                </tr>
+                <tr>
+                    <td>服務要求放慢</td>
+                    <td>減半</td>
+                </tr>
+                <tr>
+                    <td>做好的工單在排隊等檢查和整合</td>
+                    <td>不再加人，因為放越久越容易過時</td>
+                </tr>
+                <tr>
+                    <td>等你處理的超過 5 件</td>
+                    <td>每多一件就少一個人，因為你也來不及看</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>畫面會寫出現在幾個，以及為什麼不是你要的數字。想固定人數，就勾選 Always this many，或用 <code>aixlarity goal agents 8 --exactly</code>。</p>
+
+    <h2>多開有沒有用</h2>
+    <p>畫面右欄會比較不同數量要花多久。它的算法是把剩下的工單，用真正的派工規則從頭演練一次：誰等誰、誰和誰搶檔案、檢查同時能跑幾個、整合一次一張。只有每張工單要多久是猜的，依據是已經整合的工單。</p>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>再多開也沒有用的情形</th><th>該做什麼</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>可以開始的工單比代理少</td>
+                    <td>重新切工單，縮短相依</td>
+                </tr>
+                <tr>
+                    <td>檢查在排隊</td>
+                    <td>讓測試變快，或增加 <code>checkers</code></td>
+                </tr>
+                <tr>
+                    <td>整合在排隊</td>
+                    <td>縮短合併後的檢查</td>
+                </tr>
+                <tr>
+                    <td>問題在等你回答</td>
+                    <td>先回答，或在工單裡把做法寫清楚</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>目前的上限是 Claude 20 個、假代理 100 個。我們用真實的 Claude 只試過同時 5 個。</p>
+    <div class="callout callout-info">
+        <div class="callout-title">對應的程式碼</div>
+        <p><a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/scheduler.rs"><code>goals/scheduler.rs</code></a> 是一組沒有副作用的函式，測試直接把這些規則寫成例子。演練在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/forecast.rs"><code>goals/forecast.rs</code></a>，人數的調整在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/throttle.rs"><code>goals/throttle.rs</code></a>。</p>
+    </div>
+</div>
+
+<div class="chapter-nav">
+    <button class="btn btn-outline" onclick="navigateTo('tickets')">← 切工單</button>
+    <button class="btn btn-primary" onclick="navigateTo('judging')">下一章：驗收與整合 →</button>
+</div>

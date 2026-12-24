@@ -1,0 +1,562 @@
+//! The goal: what the user wants, cut into tickets, and how far each ticket may
+//! go.
+//!
+//! It comes from a file, or from a planner that turns the user's words into
+//! tickets ([`super::planner`]), and it can change while agents work ([`Edit`]).
+//! Whoever wrote it, everything a run could get wrong is checked here, before any
+//! agent starts and any money is spent.
+
+use std::collections::{HashMap, HashSet, VecDeque};
+
+use serde::{Deserialize, Serialize};
+
+use super::scope::Scope;
+
+/// Hard ceiling on agents working at once. Beyond this no public result shows a
+/// benefit on a shared codebase (docs/research/large-scale-agents.md).
+pub const MAX_WORKERS: usize = 100;
+const MAX_CHECKERS: usize = 32;
+const MAX_TICKETS: usize = 5_000;
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GoalSpec {
+    pub title: String,
+    /// Which agent does the work: `claude`, or `fake` for offline runs.
+    #[serde(default = "default_executor")]
+    pub executor: String,
+    /// Model name passed to the agent. Empty means the agent's own default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    /// Model that cuts the user's words into tickets. Empty means `model`. Worth
+    /// a better one: every other agent builds on what it writes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub planning_model: Option<String>,
+    #[serde(default)]
+    pub limits: Limits,
+    /// Folders to put in each working directory. Empty means the whole project.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub checkout: Vec<String>,
+    /// Folders that git ignores and that agents and checks need nevertheless.
+    /// Empty: none. Not given: installed packages, such as `node_modules`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bring: Option<Vec<String>>,
+    /// Files no ticket may change unless it lists them in `unlock`, on top of
+    /// the built-in list (agent instructions, hooks, CI).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub protected: Vec<String>,
+    /// Folders kept between checks, such as `target`, so builds stay
+    /// incremental. The cost: one ticket's test run can influence the next.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cache_dirs: Vec<String>,
+    /// Let tickets whose `write` paths overlap run at the same time. Faster when
+    /// they rarely meet; a ticket that clashes is done again on the newer code.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub allow_overlap: bool,
+    /// Run on the merged result. Empty means: run the ticket's own checks again.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub integration_checks: Vec<Check>,
+    /// Checks run code that agents wrote, so they need a sandbox. Set this only
+    /// where none is available and every ticket is trusted.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub allow_unsandboxed_checks: bool,
+    pub tickets: Vec<TicketSpec>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Limits {
+    /// Most agents working at the same time. A goal begins with a few and adds
+    /// more as long as the results hold up, see [`super::throttle`].
+    pub workers: usize,
+    /// Always as many as `workers`, however it goes. For comparisons.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub exactly: bool,
+    /// Checks running at the same time. Separate from `workers` because a test
+    /// run needs ten times the memory of a waiting agent.
+    pub checkers: usize,
+    /// The whole goal starts no work that could exceed this.
+    pub budget_usd: Option<f64>,
+    /// Default ceiling for one ticket, over all its tries.
+    pub ticket_budget_usd: f64,
+    /// Working time for one try. Waiting for the user does not count.
+    pub timeout_seconds: u64,
+    /// Failed tries before a ticket is put in front of the user.
+    pub tries: u32,
+    /// Agents that look around at the same time before a plan is made. Not given:
+    /// none in a small project, up to 4 in a large one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub explorers: Option<usize>,
+}
+
+impl Default for Limits {
+    fn default() -> Self {
+        Self {
+            workers: 4,
+            exactly: false,
+            checkers: 2,
+            budget_usd: None,
+            ticket_budget_usd: 2.0,
+            timeout_seconds: 30 * 60,
+            tries: 3,
+            explorers: None,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TicketSpec {
+    /// Short name, also used for folders: lower case letters, digits, `-` `_` `.`
+    pub id: String,
+    pub title: String,
+    pub instructions: String,
+    /// Tickets whose files it needs to begin.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub depends_on: Vec<String>,
+    /// Tickets whose promise is enough to begin. It is worked on at the same time
+    /// as they are, and judged and integrated after them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub relies_on: Vec<String>,
+    /// What others may rely on before this ticket is done: names, signatures,
+    /// formats, paths. It has one owner, this ticket, so that nobody has to
+    /// negotiate about it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub promise: Option<String>,
+    /// A model for this ticket only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    pub mandate: Mandate,
+    /// Commands that decide whether the ticket is done. At least one: without
+    /// a check, "done" would only be the agent's word.
+    pub checks: Vec<Check>,
+    /// What no command can judge, such as how a page looks. The user is reminded
+    /// of it before the result goes into the project: passed checks make people
+    /// look less closely, also at what the checks say nothing about.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub look_at: Vec<String>,
+    /// Accept a proposal that changes no file. Off by default, because an empty
+    /// proposal usually means the agent gave up politely.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub allow_no_changes: bool,
+}
+
+/// How far one ticket may go. Only the user can change it, never an agent, and an
+/// agent that is at work is stopped first and told. The idea comes from DeepSeek's
+/// dsh-superagent.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, Default)]
+#[serde(deny_unknown_fields)]
+pub struct Mandate {
+    /// Paths the ticket may change.
+    pub write: Vec<String>,
+    /// Protected files this ticket may change after all.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unlock: Vec<String>,
+    /// Hosts its commands may reach. Empty means no network.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub network: Vec<String>,
+    #[serde(default)]
+    pub high_risk: HighRisk,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub budget_usd: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timeout_seconds: Option<u64>,
+}
+
+/// What happens to a high-impact command inside the mandate. There is no
+/// "always allow": high impact asks in every mode (see AGENTS.md).
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum HighRisk {
+    #[default]
+    Ask,
+    Deny,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Check {
+    pub name: String,
+    /// Shell command, run in a clean copy of the project. Exit code 0 passes.
+    pub run: String,
+    #[serde(default = "default_check_timeout")]
+    pub timeout_seconds: u64,
+    /// Allow ports on this computer, for tests that start a server. Off by
+    /// default: on macOS it also opens the way to the user's own local servers.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub localhost: bool,
+}
+
+/// A change of the ticket list, made as a whole or not at all: half of a plan
+/// would leave tickets that wait for others nobody added.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct Edit {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub add: Vec<TicketSpec>,
+    /// How the tickets with these ids look from now on.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub change: Vec<TicketSpec>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub remove: Vec<String>,
+}
+
+fn default_executor() -> String {
+    "claude".to_string()
+}
+
+fn default_check_timeout() -> u64 {
+    600
+}
+
+impl GoalSpec {
+    pub fn parse(json: &str) -> Result<Self, String> {
+        let spec: Self = serde_json::from_str(json).map_err(|error| error.to_string())?;
+        spec.validate()?;
+        Ok(spec)
+    }
+
+    pub fn ticket_budget(&self, ticket: &TicketSpec) -> f64 {
+        ticket
+            .mandate
+            .budget_usd
+            .unwrap_or(self.limits.ticket_budget_usd)
+    }
+
+    pub fn ticket_timeout_ms(&self, ticket: &TicketSpec) -> u64 {
+        ticket
+            .mandate
+            .timeout_seconds
+            .unwrap_or(self.limits.timeout_seconds)
+            .saturating_mul(1000)
+    }
+
+    pub fn scope(&self, ticket: &TicketSpec) -> Result<Scope, String> {
+        Scope::new(
+            &ticket.mandate.write,
+            &ticket.mandate.unlock,
+            &self.protected,
+        )
+    }
+
+    /// Checks for the merged result of `ticket`.
+    pub fn merged_checks<'a>(&'a self, ticket: &'a TicketSpec) -> &'a [Check] {
+        if self.integration_checks.is_empty() {
+            &ticket.checks
+        } else {
+            &self.integration_checks
+        }
+    }
+
+    pub fn validate(&self) -> Result<(), String> {
+        if self.tickets.is_empty() {
+            return Err("the goal has no tickets".to_string());
+        }
+        self.validate_frame()?;
+        let mut ids = HashSet::new();
+        for ticket in &self.tickets {
+            self.validate_ticket(ticket)?;
+            if !ids.insert(ticket.id.as_str()) {
+                return Err(format!("two tickets are called '{}'", ticket.id));
+            }
+        }
+        links(&self.tickets, |_| true)?;
+        Ok(())
+    }
+
+    /// Everything but the tickets. A goal made from the user's words has none
+    /// until its plan is ready.
+    pub fn validate_frame(&self) -> Result<(), String> {
+        if self.title.trim().is_empty() {
+            return Err("the goal needs a title".to_string());
+        }
+        self.validate_limits()?;
+        if self.tickets.len() > MAX_TICKETS {
+            return Err(format!("at most {MAX_TICKETS} tickets per goal"));
+        }
+        let bring = self.bring.iter().flatten();
+        for folder in self.checkout.iter().chain(&self.cache_dirs).chain(bring) {
+            let plain = !folder.is_empty()
+                && !folder.starts_with('/')
+                && !folder.contains(['*', '\\', '\n'])
+                && folder.split('/').all(|part| part != "..");
+            if !plain {
+                return Err(format!(
+                    "'{folder}' must be a plain folder inside the project"
+                ));
+            }
+        }
+        for check in &self.integration_checks {
+            validate_check(check, "integration_checks")?;
+        }
+        Ok(())
+    }
+
+    fn validate_limits(&self) -> Result<(), String> {
+        let limits = &self.limits;
+        if !(1..=MAX_WORKERS).contains(&limits.workers) {
+            return Err(format!("limits.workers must be 1 to {MAX_WORKERS}"));
+        }
+        if !(1..=MAX_CHECKERS).contains(&limits.checkers) {
+            return Err(format!("limits.checkers must be 1 to {MAX_CHECKERS}"));
+        }
+        if limits.tries == 0 || limits.timeout_seconds == 0 {
+            return Err("limits.tries and limits.timeout_seconds must be at least 1".to_string());
+        }
+        positive(limits.ticket_budget_usd, "limits.ticket_budget_usd")?;
+        match limits.budget_usd {
+            Some(budget) => positive(budget, "limits.budget_usd"),
+            // No default on purpose. How much to spend is the user's decision,
+            // and dozens of agents can spend it quickly.
+            None if self.executor != "fake" => {
+                Err("set limits.budget_usd: the most this goal may cost, in US dollars".to_string())
+            }
+            None => Ok(()),
+        }
+    }
+
+    pub(super) fn validate_ticket(&self, ticket: &TicketSpec) -> Result<(), String> {
+        let id = &ticket.id;
+        let fail = |problem: &str| Err(format!("ticket '{id}': {problem}"));
+        let valid_id = id.len() <= 60
+            && id.starts_with(|c: char| c.is_ascii_lowercase() || c.is_ascii_digit())
+            && id.chars().all(|c| {
+                c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '-' | '_' | '.')
+            });
+        if !valid_id {
+            return fail("ids are at most 60 lower case letters, digits, '-', '_' or '.'");
+        }
+        if ticket.title.trim().is_empty() || ticket.instructions.trim().is_empty() {
+            return fail("needs a title and instructions");
+        }
+        if ticket.checks.is_empty() {
+            return fail("needs at least one check, or nothing can prove it is done");
+        }
+        for check in &ticket.checks {
+            validate_check(check, id)?;
+        }
+        if ticket
+            .promise
+            .as_ref()
+            .is_some_and(|text| text.trim().is_empty())
+        {
+            return fail("a promise must say something");
+        }
+        if ticket.look_at.iter().any(|text| text.trim().is_empty()) {
+            return fail("look_at must not have empty lines");
+        }
+        if ticket.mandate.write.is_empty() {
+            return fail("mandate.write must list what it may change");
+        }
+        self.scope(ticket)
+            .map_err(|error| format!("ticket '{id}': {error}"))?;
+        for host in &ticket.mandate.network {
+            let plain = !host.is_empty()
+                && host
+                    .chars()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '.' | '*'));
+            if !plain || host == "*" {
+                return fail(&format!(
+                    "'{host}' in mandate.network must be a host name such as registry.npmjs.org"
+                ));
+            }
+        }
+        if let Some(budget) = ticket.mandate.budget_usd {
+            positive(budget, "mandate.budget_usd")
+                .map_err(|error| format!("ticket '{id}': {error}"))?;
+        }
+        if ticket.mandate.timeout_seconds == Some(0) {
+            return fail("mandate.timeout_seconds must be at least 1");
+        }
+        Ok(())
+    }
+}
+
+impl TicketSpec {
+    /// Everything that has to be integrated before it.
+    pub fn after(&self) -> impl Iterator<Item = &String> {
+        self.depends_on.iter().chain(&self.relies_on)
+    }
+}
+
+/// For every ticket, the positions of the tickets that wait for it, be it to begin
+/// or to be judged. Fails on unknown names and on circles, which would wait
+/// forever. Tickets that are not `live` were removed; nothing may wait for them,
+/// and they wait for nothing.
+pub(super) fn links(
+    tickets: &[TicketSpec],
+    live: impl Fn(usize) -> bool,
+) -> Result<Vec<Vec<usize>>, String> {
+    let positions: HashMap<&str, usize> = tickets
+        .iter()
+        .enumerate()
+        .map(|(index, ticket)| (ticket.id.as_str(), index))
+        .collect();
+    let mut dependents = vec![Vec::new(); tickets.len()];
+    let mut waiting = vec![0usize; tickets.len()];
+    for (index, ticket) in tickets.iter().enumerate().filter(|(index, _)| live(*index)) {
+        let mut seen = HashSet::new();
+        for (place, name) in ticket.after().enumerate() {
+            let relies = place >= ticket.depends_on.len();
+            let problem = match positions.get(name.as_str()) {
+                Some(&target) if live(target) && relies && tickets[target].promise.is_none() => {
+                    "promises nothing"
+                }
+                Some(&target) if live(target) => {
+                    if seen.insert(target) {
+                        dependents[target].push(index);
+                        waiting[index] += 1;
+                    }
+                    continue;
+                }
+                Some(_) => "was removed",
+                None => "does not exist",
+            };
+            return Err(format!(
+                "ticket '{}' {} '{name}', which {problem}",
+                ticket.id,
+                if relies { "relies on" } else { "depends on" },
+            ));
+        }
+    }
+
+    let mut open: VecDeque<usize> = (0..waiting.len()).filter(|&i| waiting[i] == 0).collect();
+    let mut reached = 0;
+    while let Some(index) = open.pop_front() {
+        reached += 1;
+        for &next in &dependents[index] {
+            waiting[next] -= 1;
+            if waiting[next] == 0 {
+                open.push_back(next);
+            }
+        }
+    }
+    if reached < tickets.len() {
+        let stuck: Vec<&str> = (0..waiting.len())
+            .filter(|&i| waiting[i] > 0)
+            .take(5)
+            .map(|i| tickets[i].id.as_str())
+            .collect();
+        return Err(format!(
+            "these tickets wait for each other in a circle: {}",
+            stuck.join(", ")
+        ));
+    }
+    Ok(dependents)
+}
+
+fn positive(value: f64, name: &str) -> Result<(), String> {
+    if value.is_finite() && value > 0.0 {
+        Ok(())
+    } else {
+        Err(format!("{name} must be a positive number"))
+    }
+}
+
+fn validate_check(check: &Check, owner: &str) -> Result<(), String> {
+    if check.name.trim().is_empty() || check.run.trim().is_empty() || check.timeout_seconds == 0 {
+        return Err(format!(
+            "'{owner}': every check needs a name, a command and a timeout"
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn goal(tickets: serde_json::Value) -> Result<GoalSpec, String> {
+        GoalSpec::parse(&json!({"title": "t", "executor": "fake", "tickets": tickets}).to_string())
+    }
+
+    fn ticket(id: &str, depends_on: &[&str]) -> serde_json::Value {
+        json!({
+            "id": id, "title": id, "instructions": "do it", "depends_on": depends_on,
+            "mandate": {"write": ["src"]},
+            "checks": [{"name": "ok", "run": "true"}],
+        })
+    }
+
+    #[test]
+    fn accepts_a_small_goal_and_fills_in_defaults() {
+        let spec = goal(json!([ticket("a", &[]), ticket("b", &["a"])])).unwrap();
+        assert_eq!(spec.limits.workers, 4);
+        assert_eq!(spec.tickets[0].mandate.high_risk, HighRisk::Ask);
+        assert_eq!(links(&spec.tickets, |_| true).unwrap(), [vec![1], vec![]]);
+        let error = links(&spec.tickets, |index| index != 0).unwrap_err();
+        assert!(error.contains("was removed"), "{error}");
+        assert_eq!(spec.merged_checks(&spec.tickets[0])[0].name, "ok");
+    }
+
+    #[test]
+    fn a_goal_that_spends_money_needs_a_budget() {
+        let text = |limits: serde_json::Value| {
+            json!({"title": "t", "limits": limits, "tickets": [ticket("a", &[])]}).to_string()
+        };
+        let error = GoalSpec::parse(&text(json!({}))).unwrap_err();
+        assert!(error.contains("limits.budget_usd"), "{error}");
+        assert!(GoalSpec::parse(&text(json!({"budget_usd": 5}))).is_ok());
+        assert!(GoalSpec::parse(&text(json!({"budget_usd": -1}))).is_err());
+    }
+
+    #[test]
+    fn rejects_graphs_that_can_never_finish() {
+        let circle = goal(json!([ticket("a", &["b"]), ticket("b", &["a"])])).unwrap_err();
+        assert!(circle.contains("circle"), "{circle}");
+        let unknown = goal(json!([ticket("a", &["ghost"])])).unwrap_err();
+        assert!(unknown.contains("ghost"), "{unknown}");
+        assert!(goal(json!([ticket("a", &["a"])])).is_err());
+        assert!(goal(json!([ticket("a", &[]), ticket("a", &[])])).is_err());
+    }
+
+    #[test]
+    fn a_promise_needs_an_author_and_makes_no_circles() {
+        let with = |mut ticket: serde_json::Value, key: &str, value: serde_json::Value| {
+            ticket[key] = value;
+            ticket
+        };
+        let maker = || with(ticket("a", &[]), "promise", json!("load() -> Store"));
+        let user = |on: &str| with(ticket("b", &[]), "relies_on", json!([on]));
+        assert!(goal(json!([maker(), user("a")])).is_ok());
+        for (tickets, problem) in [
+            (
+                json!([ticket("a", &[]), user("a")]),
+                "relies on 'a', which promises nothing",
+            ),
+            (json!([maker(), user("c")]), "relies on 'c', which"),
+            (
+                json!([with(ticket("a", &[]), "promise", json!(" "))]),
+                "must say something",
+            ),
+            (
+                json!([with(maker(), "depends_on", json!(["b"])), user("a")]),
+                "wait",
+            ),
+        ] {
+            let error = goal(tickets).unwrap_err();
+            assert!(error.contains(problem), "{error}");
+        }
+    }
+
+    #[test]
+    fn rejects_tickets_that_nothing_can_judge_or_contain() {
+        let broken = |key: &str, value: serde_json::Value| {
+            let mut ticket = ticket("a", &[]);
+            ticket[key] = value;
+            goal(json!([ticket])).unwrap_err()
+        };
+        assert!(broken("checks", json!([])).contains("check"));
+        assert!(broken("look_at", json!(["the colors", " "])).contains("look_at"));
+        assert!(broken("mandate", json!({"write": []})).contains("write"));
+        assert!(broken("mandate", json!({"write": ["../x"]})).contains("leave"));
+        assert!(broken("mandate", json!({"write": ["a"], "network": ["*"]})).contains("host"));
+        // Ids become folder names, so they must not be able to climb out.
+        assert!(broken("id", json!("../a")).contains("ids are"));
+        // A misspelled field must not be ignored: it may be a limit.
+        assert!(broken("mandate", json!({"write": ["a"], "budget": 1})).contains("budget"));
+    }
+}

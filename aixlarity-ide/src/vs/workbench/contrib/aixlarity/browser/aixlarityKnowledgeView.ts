@@ -32,23 +32,23 @@ export function renderKnowledgeLedgerCard(container: HTMLElement, options: Knowl
 	}
 
 	const controls = append(card, $('div.aixlarity-knowledge-controls'));
-	renderSwitch(controls, 'Memory', policy.ledgerEnabled, value => {
+	renderSwitch(controls, 'Memory', 'Turn project memory on or off for this folder', policy.ledgerEnabled, value => {
 		policy.ledgerEnabled = value;
 		options.onPolicyChange({ ...policy });
 	});
-	renderSwitch(controls, 'Rules', policy.rulesEnabled, value => {
+	renderSwitch(controls, 'Rules', 'Apply project rule files when Aixlarity responds', policy.rulesEnabled, value => {
 		policy.rulesEnabled = value;
 		options.onPolicyChange({ ...policy });
 	});
-	renderSwitch(controls, 'Notes', policy.memoryEnabled, value => {
+	renderSwitch(controls, 'Notes', 'Use saved project notes when Aixlarity responds', policy.memoryEnabled, value => {
 		policy.memoryEnabled = value;
 		options.onPolicyChange({ ...policy });
 	});
-	renderSwitch(controls, 'Auto', policy.autoCaptureEnabled, value => {
+	renderSwitch(controls, 'Auto', 'Automatically capture new project knowledge from tasks', policy.autoCaptureEnabled, value => {
 		policy.autoCaptureEnabled = value;
 		options.onPolicyChange({ ...policy });
 	});
-	renderSwitch(controls, 'Review', policy.reviewRequired, value => {
+	renderSwitch(controls, 'Review', 'Require your review before captured knowledge is used', policy.reviewRequired, value => {
 		policy.reviewRequired = value;
 		options.onPolicyChange({ ...policy });
 	});
@@ -101,9 +101,11 @@ export function renderKnowledgeLedgerCard(container: HTMLElement, options: Knowl
 	return card;
 }
 
-function renderSwitch(container: HTMLElement, label: string, enabled: boolean, onChange: (value: boolean) => void): void {
+function renderSwitch(container: HTMLElement, label: string, description: string, enabled: boolean, onChange: (value: boolean) => void): void {
 	const button = append(container, $('button.aixlarity-knowledge-switch'));
 	button.classList.toggle('active', enabled);
+	button.title = description;
+	button.setAttribute('aria-pressed', String(enabled));
 	append(button, $('span')).textContent = label;
 	append(button, $('span')).textContent = enabled ? 'ON' : 'OFF';
 	button.addEventListener('click', () => onChange(!enabled));

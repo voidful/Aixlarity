@@ -863,7 +863,7 @@ export interface SerializeArtifactOptions {
     truncateText: (text: string, maxChars: number, label: string) => string;
 }
 
-export function serializeArtifactState(artifact: AgentArtifactState, options: SerializeArtifactOptions): any {
+function serializeArtifactState(artifact: AgentArtifactState, options: SerializeArtifactOptions): any {
     return {
         id: artifact.id,
         taskId: artifact.taskId,

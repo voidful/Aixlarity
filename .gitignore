@@ -2,6 +2,9 @@
 /target/
 **/target/
 
+# Apps and packages built with packaging/*/build.sh
+/dist/
+
 # Cargo lock (library crates)
 # Cargo.lock  # keep for binary crate
 

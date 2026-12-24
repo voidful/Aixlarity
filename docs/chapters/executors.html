@@ -1,0 +1,173 @@
+<div class="chapter-header">
+    <span class="chapter-number">工具使用</span>
+    <h1><span>接上一家代理：</span><span>把它當執行者</span></h1>
+    <p class="chapter-desc">Claude Code 自己就有迴圈、工具和沙箱。我們不把它拆成模型來用，而是整個請來做一張工單。</p>
+</div>
+
+<div class="content-body">
+    <h2>執行者，不是模型</h2>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th></th><th>當成模型</th><th>當成執行者</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>給它什麼</strong></td>
+                    <td>一段對話</td>
+                    <td>一張工單、一個目錄、一份授權</td>
+                </tr>
+                <tr>
+                    <td><strong>誰執行工具</strong></td>
+                    <td>我們的迴圈</td>
+                    <td>它自己</td>
+                </tr>
+                <tr>
+                    <td><strong>我們看得到什麼</strong></td>
+                    <td>只有文字。它自己用了什麼工具，我們管不到</td>
+                    <td>每次使用工具前都來問</td>
+                </tr>
+                <tr>
+                    <td><strong>怎樣算完成</strong></td>
+                    <td>它停止說話</td>
+                    <td>它說完成，然後由系統驗收</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>Aixlarity 早期的版本把 <code>claude</code> 當成模型塞進自己的迴圈，結果權限檢查全部失效。改成執行者之後，原廠的工具、沙箱和登入都原樣保留。</p>
+    <p>這也是條款允許的方式：執行你自己安裝、沒有修改過的原廠程式，由它自己登入和計費。Aixlarity 不提供 Claude 的登入，也不經手登入的憑證。你也可以輸入 API key，它只放在記憶體裡交給 <code>claude</code>。</p>
+
+    <h2>介面很小</h2>
+    <p>接上一家代理，只要回答這幾個問題：</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">節錄自 goals/executor.rs</span></div>
+        <div class="window-body"><pre><code class="language-rust">pub trait Executor: Send + Sync {
+    /// Name used in goal files.
+    fn id(&amp;self) -&gt; &amp;'static str;
+    /// Most agents of this kind that may work at once.
+    fn max_workers(&amp;self) -&gt; usize;
+    /// Whether a session can go on after our own process was killed.
+    fn survives_restart(&amp;self) -&gt; bool;
+    /// Whether it is installed and signed in: its version, or what is missing.
+    async fn ready(&amp;self) -&gt; Result&lt;String, String&gt;;
+    /// Work until the agent stops by itself.
+    async fn run_turn(&amp;self, turn: Turn, stop: watch::Receiver&lt;bool&gt;) -&gt; Report;
+}</code></pre></div>
+    </div>
+    <p><code>run_turn</code> 回報一輪怎麼結束，種類是固定的。每一種的後續處理不同：</p>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>結束的方式</th><th>系統怎麼處理</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>Claimed</code> 說完成了</td>
+                    <td>送去驗收</td>
+                </tr>
+                <tr>
+                    <td><code>Asked</code> 想做要核准的事</td>
+                    <td>等你回答，名額讓給別人</td>
+                </tr>
+                <tr>
+                    <td><code>Failed</code> 出錯</td>
+                    <td>算一次失敗，再試</td>
+                </tr>
+                <tr>
+                    <td><code>Interrupted</code> 被要求停下</td>
+                    <td>不算失敗，之後繼續</td>
+                </tr>
+                <tr>
+                    <td><code>SessionLost</code> 對話不見了</td>
+                    <td>換新的代理，附上沒做完的差異</td>
+                </tr>
+                <tr>
+                    <td><code>RateLimited</code> 額度用完</td>
+                    <td>整個目標暫停，時間到再繼續</td>
+                </tr>
+                <tr>
+                    <td><code>NotReady</code> 沒安裝或沒登入</td>
+                    <td>整個目標暫停，告訴你要做什麼</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>最後兩種不是工單的錯。把它們和「失敗」分開，才不會在額度用完時，把所有工單的重試次數都燒光。</p>
+
+    <h2>Claude Code 怎麼接</h2>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">啟動參數（節錄，路徑已簡化）</span></div>
+        <div class="window-body"><pre><code class="language-bash">claude -p --session-id &lt;id&gt; \
+  --settings turn.json --permission-mode default \
+  --tools Bash,Read,Edit,Write \
+  --strict-mcp-config --disallowedTools 'mcp__*' \
+  --max-budget-usd 2 --output-format stream-json --verbose</code></pre></div>
+    </div>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>需求</th><th>用什麼做到</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>每次使用工具前來問</td>
+                    <td><code>PreToolUse</code> hook，失敗時擋下</td>
+                </tr>
+                <tr>
+                    <td>等你回答</td>
+                    <td>hook 回答 <code>defer</code>，程序結束；之後用 <code>--resume</code> 接回，剛好執行那一次呼叫</td>
+                </tr>
+                <tr>
+                    <td>邊做邊傳話</td>
+                    <td>hook 的 <code>additionalContext</code></td>
+                </tr>
+                <tr>
+                    <td>只續接自己的對話</td>
+                    <td>自己指定 <code>--session-id</code>，絕不使用「最近一次」</td>
+                </tr>
+                <tr>
+                    <td>費用上限</td>
+                    <td><code>--max-budget-usd</code></td>
+                </tr>
+                <tr>
+                    <td>知道它在做什麼</td>
+                    <td><code>stream-json</code> 的每一行</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2>先寫假的執行者</h2>
+    <p>假執行者照著工單裡的腳本做事，不需要模型。它讓系統可以在幾秒內測試一千張工單，也可以準時犯錯：</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">工單的 instructions 就是腳本</span></div>
+        <div class="window-body"><pre><code>read shop/money.txt
+sleep 2000
+write shop/prices.txt tea 350
+claim All prices are in the list.
+[2] append shop/prices.txt bread 420
+[2] claim Bread was missing. Now both have a price.</code></pre></div>
+    </div>
+    <p>開頭有 <code>[2]</code> 的行，只在第二次嘗試時執行。這張工單第一次一定會說謊，第二次才做對。其他指令還有 <code>cost</code>、<code>run</code>、<code>ask</code>、<code>hang</code> 和 <code>crash</code>。</p>
+    <p>真實的代理很難在你需要的時候說謊或當掉，假的可以。這個專案的多代理測試幾乎都靠它，畫面上的示範也是。</p>
+
+    <h2>接下一家之前要查的事</h2>
+    <ul>
+        <li>能不能在每次使用工具前攔下來？不能的話，只能靠沙箱，而且無法問你。</li>
+        <li>能不能指定對話的編號，並在程序結束後接回？</li>
+        <li>有沒有沙箱？沙箱無法啟動時，它會停下來，還是照樣執行？</li>
+        <li>條款允不允許由別的程式啟動，用訂閱帳號還是 API key？</li>
+        <li>額度用完時，看得出來什麼時候恢復嗎？</li>
+    </ul>
+    <p>Codex 和 Antigravity 目前還沒有接上，排在第 3 階段。各家條款的整理在<a href="https://github.com/voidful/Aixlarity/blob/main/docs/project-definition.md">專案定義</a>。</p>
+    <div class="callout callout-info">
+        <div class="callout-title">對應的程式碼</div>
+        <p>介面在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/executor.rs"><code>goals/executor.rs</code></a>，Claude 在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/claude.rs"><code>goals/claude.rs</code></a>，假執行者在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/fake.rs"><code>goals/fake.rs</code></a>。</p>
+    </div>
+</div>
+
+<div class="chapter-nav">
+    <button class="btn btn-outline" onclick="navigateTo('sandbox')">← 沙箱</button>
+    <button class="btn btn-primary" onclick="navigateTo('subagents')">下一章：內建代理的分工 →</button>
+</div>

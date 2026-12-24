@@ -136,6 +136,13 @@ export function createTaskVerificationMarkdown(passport: TaskVerificationPasspor
 		.filter(item => /approval|checkpoint|review|diff|test|run|complete|fail|stop|submit|artifact/i.test(`${item.kind} ${item.label}`))
 		.slice(-12)
 		.map(item => `- ${new Date(item.timestamp).toISOString()} ${item.label}${item.detail ? `: ${singleLine(item.detail, 220)}` : ''}`);
+	const blockersSection = passport.blockers.length > 0
+		? ['## Blockers', ...passport.blockers.map(blocker => `- ${blocker}`), '']
+		: [];
+	const missing = [...passport.missing, ...passport.humanHarness.missing.map(item => `harness ${item}`)];
+	const missingSection = missing.length > 0
+		? ['## Missing Evidence', ...missing.map(item => `- ${item}`), '']
+		: [];
 	const lines = [
 		'# Aixlarity Task Verification Passport',
 		'',
@@ -147,6 +154,8 @@ export function createTaskVerificationMarkdown(passport: TaskVerificationPasspor
 		`Human Harness Score: ${passport.humanHarness.score}%`,
 		`Summary: ${passport.summary}`,
 		'',
+		...blockersSection,
+		...missingSection,
 		'## Task Boundary',
 		...taskBoundary,
 		'',
@@ -162,13 +171,6 @@ export function createTaskVerificationMarkdown(passport: TaskVerificationPasspor
 		'## Source Artifacts',
 		...(sourceArtifacts.length > 0 ? sourceArtifacts.slice().sort((a, b) => a.createdAt - b.createdAt).flatMap(formatArtifactAuditLines) : ['- No source artifacts captured yet.']),
 	];
-	if (passport.blockers.length > 0) {
-		lines.splice(10, 0, '', '## Blockers', ...passport.blockers.map(blocker => `- ${blocker}`));
-	}
-	const missing = [...passport.missing, ...passport.humanHarness.missing.map(item => `harness ${item}`)];
-	if (missing.length > 0) {
-		lines.splice(passport.blockers.length > 0 ? 14 + passport.blockers.length : 10, 0, '', '## Missing Evidence', ...missing.map(item => `- ${item}`));
-	}
 	return lines.join('\n');
 }
 

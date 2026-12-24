@@ -4,6 +4,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use crate::agent::AgentEvent;
 use crate::config::display_path;
 use crate::prompt::PromptAssembly;
 
@@ -203,7 +204,13 @@ pub fn list_sessions(base_dir: &Path) -> io::Result<Vec<SessionListEntry>> {
 }
 
 pub fn fork_session(base_dir: &Path, source_id: &str) -> io::Result<SessionRecord> {
-    let source = load_session(base_dir, source_id)?;
+    let mut source = load_session(base_dir, source_id)?;
+    // The copy must not inherit the vendor conversation: continuing the fork
+    // would then write into the original's conversation.
+    for turn in &mut source.turns {
+        turn.events
+            .retain(|event| !matches!(event, AgentEvent::ExternalSessionBound { .. }));
+    }
     let now = current_timestamp_secs();
     let slug_source = source
         .latest_turn()

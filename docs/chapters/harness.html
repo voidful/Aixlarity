@@ -1,0 +1,148 @@
+<div class="chapter-header">
+    <span class="chapter-number">做一個多代理 harness</span>
+    <h1><span>從一個代理，</span><span>到很多個</span></h1>
+    <p class="chapter-desc">包在模型外面的程式叫做 harness。只有一個代理時，它管工具和權限；代理變多以後，它還要分工、驗收、整合，並且記得每件事做到哪裡。</p>
+</div>
+
+<div class="content-body">
+    <h2>先看一個目標怎麼跑完</h2>
+    <p>目標是幫一家店寫價目表和折扣，切成四張工單：先說好價格怎麼寫，再同時寫兩份清單，最後用兩份清單印出收據。執行的是照腳本走的假代理，其中兩個故意出錯。</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">真實的執行紀錄（時間四捨五入）</span></div>
+        <div class="window-body"><pre><code> 0.4 秒  money-format         代理開始工作
+ 1.7 秒  money-format         代理說完成
+ 2.8 秒  money-format         驗收通過
+ 3.0 秒  money-format         整合
+ 3.0 秒  prices、discounts    兩個代理同時開始
+ 5.3 秒  prices、discounts    兩個都說完成
+ 5.8 秒  discounts            退回：改了 README.md，不在它的範圍內
+ 6.0 秒  prices               退回：少了 bread 的價格
+ 6.5 秒  discounts            第二次通過，整合
+ 7.6 秒  prices               第二次通過，整合
+ 7.7 秒  receipt              最後一張開始
+10.8 秒  receipt              整合，全部完成</code></pre></div>
+    </div>
+    <p>這 11 秒裡，你的專案沒有任何檔案改變。結果放在另一個地方，等你看過才寫進去。<a href="https://github.com/voidful/Aixlarity/tree/main/exercises/02-own-goal">練習 02</a> 用的就是這個目標，不需要帳號，你可以自己跑一次。後面幾章也會一直用它當例子。</p>
+
+    <h2>誰負責什麼</h2>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>步驟</th><th>你</th><th>系統（一般的程式）</th><th>代理（模型）</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>規劃</strong></td>
+                    <td>說要什麼，看過計畫再同意</td>
+                    <td>檢查計畫有沒有互相等待的循環、有沒有寫明範圍和檢查</td>
+                    <td>一個只能讀的代理，把話切成工單</td>
+                </tr>
+                <tr>
+                    <td><strong>派工</strong></td>
+                    <td>決定同時幾個代理、最多花多少錢</td>
+                    <td>選下一張工單，準備獨立的目錄</td>
+                    <td>不參與</td>
+                </tr>
+                <tr>
+                    <td><strong>執行</strong></td>
+                    <td>回答高風險的指令，隨時補充說明</td>
+                    <td>每次使用工具前先判斷能不能做</td>
+                    <td>讀檔、改檔、執行指令</td>
+                </tr>
+                <tr>
+                    <td><strong>驗收</strong></td>
+                    <td>自己看沒有測試能判斷的部分</td>
+                    <td>在乾淨的複本裡執行檢查</td>
+                    <td>收到失敗的原因，繼續修</td>
+                </tr>
+                <tr>
+                    <td><strong>整合</strong></td>
+                    <td>看過結果，決定要不要放進專案</td>
+                    <td>一次合併一張，合併後再檢查一次</td>
+                    <td>有衝突時，由新的代理重做</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>系統那一欄沒有一格需要模型。這就是多代理 harness 的主體。</p>
+
+    <h2>兩條貫穿全部的規則</h2>
+    <p><strong>能用程式決定的事，不問模型。</strong> 讓代理自己上鎖、自己協調時，20 個代理只剩 1 到 3 個的產出（<a href="https://cursor.com/blog/self-driving-codebases">Cursor</a> 描述自己的系統）。所以派工、驗收、預算和合併都由一般的程式決定，結果可以重現，也可以寫測試。</p>
+    <p><strong>代理說的話是線索，不是事實。</strong> 上面的 <code>prices</code> 說「價格都在清單裡了」，檢查卻找不到 bread。一項實驗加上由系統執行的驗收後，假稱完成的比例從 33.7% 降到 0.67%（<a href="https://arxiv.org/abs/2606.11688">2606.11688</a>）。</p>
+
+    <h2>九個零件</h2>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>零件</th><th>它回答的問題</th><th>看哪一章</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>工單</strong></td>
+                    <td>每個代理該做什麼、能改哪些檔案、怎樣算完成</td>
+                    <td><a href="#tickets">切工單</a></td>
+                </tr>
+                <tr>
+                    <td><strong>排程</strong></td>
+                    <td>現在輪到誰，同時開幾個</td>
+                    <td><a href="#scheduling">派工</a></td>
+                </tr>
+                <tr>
+                    <td><strong>驗收與整合</strong></td>
+                    <td>真的做好了嗎，和別人的修改放在一起還對嗎</td>
+                    <td><a href="#judging">驗收與整合</a></td>
+                </tr>
+                <tr>
+                    <td><strong>共用資訊</strong></td>
+                    <td>代理怎麼知道別人做了什麼、你說了什麼</td>
+                    <td><a href="#teamwork">代理怎麼合作</a></td>
+                </tr>
+                <tr>
+                    <td><strong>紀錄</strong></td>
+                    <td>中斷之後從哪裡接續</td>
+                    <td><a href="#recovery">中斷與接續</a></td>
+                </tr>
+                <tr>
+                    <td><strong>人的操作</strong></td>
+                    <td>你怎麼發任務、回答、改計畫</td>
+                    <td><a href="#steering">人怎麼管</a></td>
+                </tr>
+                <tr>
+                    <td><strong>工具閘門</strong></td>
+                    <td>這次工具呼叫可以做、不能做，還是要問人</td>
+                    <td><a href="#tools">代理的工具</a></td>
+                </tr>
+                <tr>
+                    <td><strong>沙箱</strong></td>
+                    <td>閘門看不到的事，由誰擋</td>
+                    <td><a href="#sandbox">沙箱</a></td>
+                </tr>
+                <tr>
+                    <td><strong>執行者</strong></td>
+                    <td>怎麼接上 Claude Code，或下一家代理</td>
+                    <td><a href="#executors">接上一家代理</a></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2>自己做一個，從哪裡開始</h2>
+    <p>我們建議的順序，和多數人的直覺相反：最後才增加代理。</p>
+    <ol>
+        <li><strong>先寫一個假代理。</strong> 它照腳本改檔案、說謊、闖出範圍、中途當掉。之後每個零件都用它測，不花錢，也不必等模型。</li>
+        <li><strong>讓一張工單走完。</strong> 一個目錄、一個代理、一個檢查。檢查由你的程式執行，不採用代理自己跑的結果。</li>
+        <li><strong>加上紀錄。</strong> 在任何一步強制結束，再啟動都能接續。代理變多之後才補這一項會很痛苦。</li>
+        <li><strong>開第二個代理。</strong> 給它獨立的目錄，並規定兩張工單不能同時改同一個檔案。</li>
+        <li><strong>加上整合。</strong> 一次合併一張，合併後再跑一次檢查。</li>
+        <li><strong>最後才增加數量。</strong> 先看塞住的是代理、測試，還是等你回答的問題。</li>
+    </ol>
+    <div class="callout callout-info">
+        <div class="callout-title">對應的程式碼</div>
+        <p>模組的說明在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals.rs"><code>goals.rs</code></a> 開頭。所有狀態只由 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/engine.rs"><code>goals/engine.rs</code></a> 裡的一個迴圈改變，從它的檔頭註解開始讀最快。</p>
+    </div>
+</div>
+
+<div class="chapter-nav">
+    <button class="btn btn-outline" onclick="navigateTo('web-version')">← 網頁版</button>
+    <button class="btn btn-primary" onclick="navigateTo('tickets')">下一章：切工單 →</button>
+</div>

@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use crate::agent::AgentEvent;
+use crate::agent::{AgentEvent, ExternalSession};
 
 #[derive(Clone, Debug)]
 pub struct CheckpointRecord {
@@ -25,6 +25,27 @@ impl SessionRecord {
 
     pub fn latest_turn(&self) -> Option<&SessionTurnRecord> {
         self.turns.last()
+    }
+
+    /// The vendor conversation the next turn may resume.
+    ///
+    /// Only the latest turn counts. If another provider answered since, the
+    /// older vendor conversation has not seen those turns, so resuming it would
+    /// silently drop them; a fresh start with a handoff is correct there.
+    pub fn resumable_external_session(&self) -> Option<ExternalSession> {
+        self.latest_turn()?
+            .events
+            .iter()
+            .rev()
+            .find_map(|event| match event {
+                AgentEvent::ExternalSessionBound {
+                    engine, session_id, ..
+                } => Some(ExternalSession {
+                    engine: engine.clone(),
+                    session_id: session_id.clone(),
+                }),
+                _ => None,
+            })
     }
 }
 

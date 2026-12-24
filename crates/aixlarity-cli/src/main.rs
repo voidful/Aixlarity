@@ -1,3 +1,12 @@
+mod codespace;
+mod desktop;
+mod door;
+mod goal;
+mod goal_service;
+mod http;
+mod project_service;
+mod ui;
+
 use std::env;
 use std::io::{self, Write};
 use std::path::PathBuf;
@@ -113,6 +122,27 @@ enum Commands {
         task: Vec<String>,
     },
 
+    /// Let many agents work on this project at the same time
+    #[command(subcommand)]
+    Goal(goal::GoalCommands),
+
+    /// Open the screen for many agents in your browser
+    Ui {
+        /// Port on this computer; default: 4767, or any if that is taken
+        #[arg(long)]
+        port: Option<u16>,
+        /// Only print the link
+        #[arg(long)]
+        no_open: bool,
+    },
+
+    /// The same screen in a window of its own, for an icon on the desktop
+    App {
+        /// Talk with a program that shows the window
+        #[arg(long, hide = true)]
+        shell: bool,
+    },
+
     /// Start a JSON-RPC daemon on stdio for IDE integration
     Serve,
 }
@@ -175,10 +205,16 @@ enum SessionCommands {
 // Main
 // ---------------------------------------------------------------------------
 
-#[tokio::main]
-async fn main() -> anyhow::Result<()> {
+fn main() -> anyhow::Result<()> {
     let cli = Cli::parse();
+    if let Some(Commands::App { .. }) = cli.command {
+        desktop::take_environment_of_shell();
+    }
+    let mut runtime = tokio::runtime::Builder::new_multi_thread();
+    runtime.enable_all().build()?.block_on(run(cli))
+}
 
+async fn run(cli: Cli) -> anyhow::Result<()> {
     // If no subcommand, enter REPL mode
     if cli.command.is_none() {
         return run_repl(cli.json, cli.jsonl).await;
@@ -186,10 +222,35 @@ async fn main() -> anyhow::Result<()> {
 
     let current_dir = env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
     let app = App::new(current_dir);
-    if let Commands::Serve = cli.command.as_ref().unwrap() {
+    let command = cli.command.unwrap();
+    if let Commands::Serve = command {
         return run_server_daemon(app).await;
     }
-    let app_command = map_command(cli.command.unwrap());
+    let needs_cages = matches!(
+        command,
+        Commands::Ui { .. } | Commands::App { .. } | Commands::Goal(_)
+    );
+    if cfg!(windows) && needs_cages {
+        anyhow::bail!(
+            "Many agents on one project work on macOS and Linux only, because their commands \
+             need a sandbox. On Windows, use it inside of WSL2 or in a GitHub codespace."
+        );
+    }
+    if let Commands::Ui { port, no_open } = command {
+        return ui::run(app.current_dir(), port, !no_open).await;
+    }
+    if let Commands::App { shell } = command {
+        return desktop::run(shell).await;
+    }
+    if let Commands::Goal(command) = command {
+        let format = match (cli.jsonl, cli.json) {
+            (true, _) => goal::Format::JsonLines,
+            (_, true) => goal::Format::Json,
+            _ => goal::Format::Text,
+        };
+        process::exit(goal::run(&app, command, format).await);
+    }
+    let app_command = map_command(command);
 
     match app.handle(app_command).await {
         Ok(output) => {
@@ -1944,7 +2005,9 @@ fn map_command(cmd: Commands) -> AppCommand {
                 approval_handler: None,
             })
         }
-        Commands::Serve => unreachable!("Serve command handled in main"),
+        Commands::Serve | Commands::Ui { .. } | Commands::App { .. } | Commands::Goal(_) => {
+            unreachable!("handled in main")
+        }
     }
 }
 

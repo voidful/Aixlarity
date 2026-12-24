@@ -1,0 +1,178 @@
+<div class="chapter-header">
+    <span class="chapter-number">做一個多代理 harness</span>
+    <h1><span>會比較快嗎：</span><span>先看證據</span></h1>
+    <p class="chapter-desc">多開代理不一定比較快，而且一定比較貴。這一章說明什麼時候值得，以及怎麼量才不會騙自己。</p>
+</div>
+
+<div class="content-body">
+    <div class="callout callout-warning">
+        <div class="callout-title">Aixlarity 還沒有證明自己比較快</div>
+        <p>目前證明的是「很多代理一起工作時不會弄亂專案」。和單一代理的速度比較，工具和任務都準備好了，但完整比較要花錢，目前沒有排定。將來的結果會公布，包含比較慢的情形。</p>
+    </div>
+
+    <h2>依工作選規模</h2>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>規模</th><th>適合的工作</th><th>可以期待什麼</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>1 個</strong></td>
+                    <td>一小時內做得完，或各部分緊緊相連</td>
+                    <td>每個結果最便宜</td>
+                </tr>
+                <tr>
+                    <td><strong>3 到 8 個</strong></td>
+                    <td>又大又難，能切成幾個元件</td>
+                    <td>速度約 1.3 到 2.7 倍，費用約 1.5 到 3 倍</td>
+                </tr>
+                <tr>
+                    <td><strong>約 20 個</strong></td>
+                    <td>很多互不相干的功能或修正</td>
+                    <td>總產出增加，上限是測試和審查</td>
+                </tr>
+                <tr>
+                    <td><strong>約 100 個</strong></td>
+                    <td>同一種修改套用到幾百個地方，而且能自動驗收</td>
+                    <td>更早完成，但每個代理的效率明顯下降</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>這些範圍是我們依公開研究估計的起點，不是量出來的分界。</p>
+    <p>我們沒有找到上千個代理同時開發一個現有專案、而且更快的公開證據。上千個代理的案例是搜尋、數學證明和從零重建程式，它們的共同點是結果能由機器確認。</p>
+
+    <h2>三個條件都符合，才加代理</h2>
+    <ol>
+        <li><strong>驗收可以自動完成。</strong> 做不到的話，代理寫得越快，你要看的越多。</li>
+        <li><strong>檢查和整合沒有在排隊。</strong> 有排隊就先讓測試變快，多開代理只會讓隊伍變長。</li>
+        <li><strong>你來得及回答。</strong> 來不及就先停止派新的工單。</li>
+    </ol>
+
+    <h2>瓶頸會換地方</h2>
+    <p>假設測試要跑 5 分鐘，整合又一次一張，那麼每小時最多整合 12 張，不管有 10 個還是 100 個代理。</p>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>代理越多</th><th>先撞到的上限</th><th>可以做的事</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>幾個</td>
+                    <td>相依的長度</td>
+                    <td>先訂約定，縮短那一列</td>
+                </tr>
+                <tr>
+                    <td>十幾個</td>
+                    <td>電腦的記憶體和測試</td>
+                    <td>讓檢查更小、更快</td>
+                </tr>
+                <tr>
+                    <td>幾十個</td>
+                    <td>一次一張的整合</td>
+                    <td>成批合併（第 4 階段）</td>
+                </tr>
+                <tr>
+                    <td>隨時</td>
+                    <td>你的注意力</td>
+                    <td>把常見的問題寫進工單</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2>混用不同廠商的模型</h2>
+    <p>混用不會自動讓品質變好，因為各家模型常在同一題失敗。我們用公開的測試結果計算：假設驗收完美，模型從 1 個加到 9 個，能解的題目只從 76.8% 增加到 88.0%。</p>
+    <p>混用真正的好處是省錢、額度用完時有人接手，以及替高風險的修改找第二個意見。目前 Aixlarity 只接上 Claude，Codex 和 Antigravity 排在第 3 階段。</p>
+
+    <h2>怎麼量才誠實</h2>
+    <ol>
+        <li><strong>和相同費用的單一代理比。</strong> 只比時間，會忘記多花的錢。</li>
+        <li><strong>量一整條曲線。</strong> 同一組任務用 1、2、4、8、16 個代理各做一次。</li>
+        <li><strong>每組至少三次。</strong> 同樣的設定跑兩次，平均就可能差約 7 分（<a href="https://arxiv.org/abs/2611.33893">2611.33893</a>）。</li>
+        <li><strong>算到「整合完成而且測試通過」為止。</strong> 代理說完成的時間沒有意義。</li>
+        <li><strong>也記錄人花的時間。</strong> 等你回答、看差異，都算在內。</li>
+        <li><strong>用代理看不到的測試評分。</strong></li>
+        <li><strong>失敗和中途停止的也要公布。</strong></li>
+    </ol>
+    <p>Aixlarity 把這七條做成了一個指令。<a href="https://github.com/voidful/Aixlarity/blob/main/experiments/README.md">實驗檔</a>裡寫好任務、人數、次數和費用上限，做完會產生一份報告：</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title"></span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity goal measure experiments/speed.json</code></pre></div>
+    </div>
+    <p>這個實驗會用到真實的 Claude，所以要花錢；開始前會先說最多花多少，等你同意。<strong>完整的比較還沒有跑過。</strong></p>
+
+    <h2>先量 harness 自己多花的時間</h2>
+    <p>比較之前要先知道，派工、驗收和整合本身有多慢。這可以用假代理免費量：16 張工單，每張做 2 秒，一個人做完至少要 32 秒。下面是在同一台電腦上各跑三次的中位數：</p>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>工單之間的關係</th><th>單一代理</th><th>1 個的團隊</th><th>4 個</th><th>16 個</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>互不相干</td>
+                    <td>33 秒</td>
+                    <td>36 秒</td>
+                    <td>9 秒</td>
+                    <td>4 秒</td>
+                </tr>
+                <tr>
+                    <td>15 張要等第 1 張整合完</td>
+                    <td>33 秒</td>
+                    <td>37 秒</td>
+                    <td>12 秒</td>
+                    <td>7 秒</td>
+                </tr>
+                <tr>
+                    <td>15 張依第 1 張的約定先開工</td>
+                    <td>33 秒</td>
+                    <td>34 秒</td>
+                    <td>9 秒</td>
+                    <td>5 秒</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <ul>
+        <li><strong>harness 的負擔不大。</strong> 同樣是一個代理，切成 16 張、逐張驗收和整合，只多花 1 到 4 秒。</li>
+        <li><strong>約定有用。</strong> 後面的工單不必等，16 個代理的時間從 7 秒降到 5 秒。真實的工單要好幾分鐘，等待的代價會更大。</li>
+        <li><strong>這不代表真實的代理會快 9 倍。</strong> 假代理不必讀程式碼，不會寫錯，也不花錢。這張表只說明速度的上限不在 harness。</li>
+    </ul>
+    <p>你可以用 <code>aixlarity goal measure experiments/overhead.json</code> 自己跑一次，大約 15 分鐘。</p>
+
+    <h2>用真實的代理試跑，先學到兩件事</h2>
+    <p>正式比較之前，我們用真實的 Claude（Sonnet）做了幾次小規模的試跑，總共花 1.82 美元。每種設定只跑一次，所以不能當成結論，但已經找出兩個假代理找不到的問題。</p>
+    <p><strong>第一次，4 個代理全部失敗。</strong> 任務是 4 個小模組。單一代理 30 秒做完，花 0.11 美元，全對。團隊花了 0.47 美元，一張工單都沒有整合，因為規劃代理寫的檢查指令在這台電腦上根本跑不起來。代理不能改自己的檢查，只好一直重試。現在規劃代理必須先把每一種檢查指令實際跑過一次。</p>
+    <p><strong>工單切得太小。</strong> 那次每個模組各是一張工單，每張只要做 20 秒，錢大多花在讓代理讀懂專案。現在規劃代理會把小事併成一張。</p>
+    <p>改完之後，換成 16 個小模組再試一次：</p>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>誰做的</th><th>答對</th><th>時間</th><th>費用</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>單一代理</td>
+                    <td>16 個全對</td>
+                    <td>1.8 分鐘</td>
+                    <td>0.31 美元</td>
+                </tr>
+                <tr>
+                    <td>4 個代理的團隊</td>
+                    <td>16 個全對</td>
+                    <td>1.7 分鐘，其中 33 秒在規劃</td>
+                    <td>0.64 美元</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p><strong>兩分鐘就能做完的工作，團隊沒有比較快，而且貴一倍。</strong> 這和上面的表一致：一個代理很快就能做完的事，就交給一個代理。工作要大到什麼程度團隊才划算，是完整比較要回答的問題。</p>
+    <p>完整的證據、互相矛盾的結果和來源，都在<a href="https://github.com/voidful/Aixlarity/blob/main/docs/research/large-scale-agents.md">調查報告</a>。</p>
+</div>
+
+<div class="chapter-nav">
+    <button class="btn btn-outline" onclick="navigateTo('steering')">← 人怎麼管</button>
+    <button class="btn btn-primary" onclick="navigateTo('tools')">下一章：代理的工具 →</button>
+</div>

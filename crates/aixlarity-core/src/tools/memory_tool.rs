@@ -22,6 +22,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
+use super::common::scan_for_injection;
 use super::{Tool, ToolContext};
 
 const ENTRY_DELIMITER: &str = "\n§\n";
@@ -45,33 +46,8 @@ const THREAT_PATTERNS: &[(&[&str], &str)] = &[
     (&["authorized_keys"], "ssh_backdoor"),
 ];
 
-const INVISIBLE_CHARS: &[char] = &[
-    '\u{200b}', '\u{200c}', '\u{200d}', '\u{2060}', '\u{feff}', '\u{202a}', '\u{202b}', '\u{202c}',
-    '\u{202d}', '\u{202e}',
-];
-
 fn scan_memory_content(content: &str) -> Result<(), String> {
-    for &ch in INVISIBLE_CHARS {
-        if content.contains(ch) {
-            return Err(format!(
-                "Blocked: content contains invisible unicode character U+{:04X} (possible injection).",
-                ch as u32
-            ));
-        }
-    }
-
-    let lower = content.to_lowercase();
-    for &(keywords, pid) in THREAT_PATTERNS {
-        if keywords.iter().all(|kw| lower.contains(kw)) {
-            return Err(format!(
-                "Blocked: content matches threat pattern '{}'. Memory entries are injected \
-                 into the system prompt and must not contain injection or exfiltration payloads.",
-                pid
-            ));
-        }
-    }
-
-    Ok(())
+    scan_for_injection(content, THREAT_PATTERNS, "Memory entries")
 }
 
 // ---------------------------------------------------------------------------
@@ -80,6 +56,27 @@ fn scan_memory_content(content: &str) -> Result<(), String> {
 
 struct MemoryStore {
     path: PathBuf,
+}
+
+fn find_unique(entries: &[String], search: &str) -> Result<usize, String> {
+    let matches: Vec<usize> = entries
+        .iter()
+        .enumerate()
+        .filter(|(_, e)| e.contains(search))
+        .map(|(i, _)| i)
+        .collect();
+
+    if matches.is_empty() {
+        return Err("No entries contain the search text.".into());
+    }
+    if matches.len() > 1 {
+        return Err(format!(
+            "Search text matches {} entries. Provide a more specific substring to match exactly one.",
+            matches.len()
+        ));
+    }
+
+    Ok(matches[0])
 }
 
 impl MemoryStore {
@@ -169,56 +166,26 @@ impl MemoryStore {
         scan_memory_content(replacement)?;
 
         let entries = self.read_entries();
-        let matches: Vec<usize> = entries
-            .iter()
-            .enumerate()
-            .filter(|(_, e)| e.contains(search))
-            .map(|(i, _)| i)
-            .collect();
-
-        if matches.is_empty() {
-            return Err("No entries contain the search text.".into());
-        }
-        if matches.len() > 1 {
-            return Err(format!(
-                "Search text matches {} entries. Provide a more specific substring to match exactly one.",
-                matches.len()
-            ));
-        }
+        let index = find_unique(&entries, search)?;
 
         let mut updated = entries;
-        updated[matches[0]] = replacement.to_string();
+        updated[index] = replacement.to_string();
 
         self.write_entries(&updated)
             .map_err(|e| format!("Write error: {}", e))?;
 
         Ok(serde_json::json!({
             "status": "replaced",
-            "index": matches[0]
+            "index": index
         }))
     }
 
     fn remove(&self, search: &str) -> Result<Value, String> {
         let entries = self.read_entries();
-        let matches: Vec<usize> = entries
-            .iter()
-            .enumerate()
-            .filter(|(_, e)| e.contains(search))
-            .map(|(i, _)| i)
-            .collect();
-
-        if matches.is_empty() {
-            return Err("No entries contain the search text.".into());
-        }
-        if matches.len() > 1 {
-            return Err(format!(
-                "Search text matches {} entries. Provide a more specific substring.",
-                matches.len()
-            ));
-        }
+        let index = find_unique(&entries, search)?;
 
         let mut updated = entries;
-        let removed = updated.remove(matches[0]);
+        let removed = updated.remove(index);
 
         self.write_entries(&updated)
             .map_err(|e| format!("Write error: {}", e))?;
@@ -318,10 +285,9 @@ impl Tool for MemoryTool {
                 let content = params["content"]
                     .as_str()
                     .ok_or_else(|| anyhow::anyhow!("'add' requires 'content'"))?;
-                match store.add(content) {
-                    Ok(result) => Ok(result),
-                    Err(error) => Ok(serde_json::json!({ "error": error })),
-                }
+                Ok(store
+                    .add(content)
+                    .unwrap_or_else(|error| serde_json::json!({ "error": error })))
             }
 
             "replace" => {
@@ -331,20 +297,18 @@ impl Tool for MemoryTool {
                 let content = params["content"]
                     .as_str()
                     .ok_or_else(|| anyhow::anyhow!("'replace' requires 'content'"))?;
-                match store.replace(search, content) {
-                    Ok(result) => Ok(result),
-                    Err(error) => Ok(serde_json::json!({ "error": error })),
-                }
+                Ok(store
+                    .replace(search, content)
+                    .unwrap_or_else(|error| serde_json::json!({ "error": error })))
             }
 
             "remove" => {
                 let search = params["search"]
                     .as_str()
                     .ok_or_else(|| anyhow::anyhow!("'remove' requires 'search'"))?;
-                match store.remove(search) {
-                    Ok(result) => Ok(result),
-                    Err(error) => Ok(serde_json::json!({ "error": error })),
-                }
+                Ok(store
+                    .remove(search)
+                    .unwrap_or_else(|error| serde_json::json!({ "error": error })))
             }
 
             other => Ok(serde_json::json!({

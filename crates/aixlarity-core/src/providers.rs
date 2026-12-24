@@ -33,6 +33,31 @@ fn source_matches(left: &ProviderSource, right: &ProviderSource) -> bool {
     }
 }
 
+async fn get_json(req: reqwest::RequestBuilder) -> io::Result<serde_json::Value> {
+    let resp = req
+        .send()
+        .await
+        .map_err(|e| io::Error::other(e.to_string()))?;
+    if !resp.status().is_success() {
+        return Err(io::Error::other(format!("API error: {}", resp.status())));
+    }
+    resp.json()
+        .await
+        .map_err(|e| io::Error::other(e.to_string()))
+}
+
+fn collect_model_ids(json: &serde_json::Value, list_key: &str, id_key: &str) -> Vec<String> {
+    let mut ids = Vec::new();
+    if let Some(data) = json.get(list_key).and_then(|d| d.as_array()) {
+        for item in data {
+            if let Some(id) = item.get(id_key).and_then(|i| i.as_str()) {
+                ids.push(id.to_string());
+            }
+        }
+    }
+    ids
+}
+
 #[derive(Clone, Debug)]
 pub struct ProviderRegistry {
     profiles: Vec<ProviderProfile>,
@@ -231,6 +256,15 @@ impl ProviderRegistry {
         };
         profile.source = target_source.clone();
 
+        self.persist_profile(profile, target_source, target_registry_path)
+    }
+
+    fn persist_profile(
+        &mut self,
+        profile: ProviderProfile,
+        target_source: ProviderSource,
+        target_registry_path: PathBuf,
+    ) -> io::Result<ProviderProfile> {
         let mut existing_targets: Vec<ProviderProfile> = self
             .profiles
             .iter()
@@ -294,36 +328,7 @@ impl ProviderRegistry {
         };
         new_profile.source = target_source.clone();
 
-        let mut existing_targets: Vec<ProviderProfile> = self
-            .profiles
-            .iter()
-            .filter(|p| source_matches(&p.source, &target_source))
-            .cloned()
-            .collect();
-
-        let mut replaced = false;
-        for entry in existing_targets.iter_mut() {
-            if entry.id == new_profile.id {
-                *entry = new_profile.clone();
-                replaced = true;
-                break;
-            }
-        }
-        if !replaced {
-            existing_targets.push(new_profile.clone());
-        }
-
-        let refs: Vec<&ProviderProfile> = existing_targets.iter().collect();
-        write_provider_config(&target_registry_path, &refs)?;
-
-        for slot in self.profiles.iter_mut() {
-            if slot.id == new_profile.id {
-                *slot = new_profile.clone();
-                return Ok(new_profile);
-            }
-        }
-        self.profiles.push(new_profile.clone());
-        Ok(new_profile)
+        self.persist_profile(new_profile, target_source, target_registry_path)
     }
 
     pub async fn list_models(&self, id: &str) -> io::Result<Vec<String>> {
@@ -347,37 +352,14 @@ impl ProviderRegistry {
                 // Auth: Bearer token. Returns all models in a single response (no pagination).
                 // Response shape: { object: "list", data: [{id, ...}, ...] }
                 // Reference: https://developers.openai.com/api/reference/resources/models/methods/list
-                let url = if profile.api_base.ends_with("/v1") {
-                    format!("{}/models", profile.api_base)
-                } else if profile.api_base.ends_with('/') {
+                let url = if profile.api_base.ends_with('/') {
                     format!("{}models", profile.api_base)
                 } else {
                     format!("{}/models", profile.api_base)
                 };
 
-                let resp = client
-                    .get(&url)
-                    .bearer_auth(key)
-                    .send()
-                    .await
-                    .map_err(|e| io::Error::other(e.to_string()))?;
-
-                if !resp.status().is_success() {
-                    return Err(io::Error::other(format!("API error: {}", resp.status())));
-                }
-
-                let json: serde_json::Value = resp
-                    .json()
-                    .await
-                    .map_err(|e| io::Error::other(e.to_string()))?;
-                let mut models = Vec::new();
-                if let Some(data) = json.get("data").and_then(|d| d.as_array()) {
-                    for item in data {
-                        if let Some(id) = item.get("id").and_then(|i| i.as_str()) {
-                            models.push(id.to_string());
-                        }
-                    }
-                }
+                let json = get_json(client.get(&url).bearer_auth(key)).await?;
+                let mut models = collect_model_ids(&json, "data", "id");
                 models.sort();
                 Ok(models)
             }
@@ -388,29 +370,11 @@ impl ProviderRegistry {
                     format!("{}/v1beta/models?key={}", profile.api_base, key)
                 };
 
-                let resp = client
-                    .get(&url)
-                    .send()
-                    .await
-                    .map_err(|e| io::Error::other(e.to_string()))?;
-
-                if !resp.status().is_success() {
-                    return Err(io::Error::other(format!("API error: {}", resp.status())));
-                }
-
-                let json: serde_json::Value = resp
-                    .json()
-                    .await
-                    .map_err(|e| io::Error::other(e.to_string()))?;
-                let mut models = Vec::new();
-                if let Some(data) = json.get("models").and_then(|d| d.as_array()) {
-                    for item in data {
-                        if let Some(name) = item.get("name").and_then(|i| i.as_str()) {
-                            let clean_name = name.strip_prefix("models/").unwrap_or(name);
-                            models.push(clean_name.to_string());
-                        }
-                    }
-                }
+                let json = get_json(client.get(&url)).await?;
+                let mut models: Vec<String> = collect_model_ids(&json, "models", "name")
+                    .into_iter()
+                    .map(|name| name.strip_prefix("models/").unwrap_or(&name).to_string())
+                    .collect();
                 models.sort();
                 Ok(models)
             }
@@ -436,29 +400,14 @@ impl ProviderRegistry {
                         url.push_str(&format!("&after_id={}", cursor));
                     }
 
-                    let resp = client
-                        .get(&url)
-                        .header("x-api-key", &key)
-                        .header("anthropic-version", "2023-06-01")
-                        .send()
-                        .await
-                        .map_err(|e| io::Error::other(e.to_string()))?;
-
-                    if !resp.status().is_success() {
-                        return Err(io::Error::other(format!("API error: {}", resp.status())));
-                    }
-
-                    let json: serde_json::Value = resp
-                        .json()
-                        .await
-                        .map_err(|e| io::Error::other(e.to_string()))?;
-                    if let Some(data) = json.get("data").and_then(|d| d.as_array()) {
-                        for item in data {
-                            if let Some(id) = item.get("id").and_then(|i| i.as_str()) {
-                                models.push(id.to_string());
-                            }
-                        }
-                    }
+                    let json = get_json(
+                        client
+                            .get(&url)
+                            .header("x-api-key", &key)
+                            .header("anthropic-version", "2023-06-01"),
+                    )
+                    .await?;
+                    models.extend(collect_model_ids(&json, "data", "id"));
 
                     // Check if there are more pages
                     let has_more = json

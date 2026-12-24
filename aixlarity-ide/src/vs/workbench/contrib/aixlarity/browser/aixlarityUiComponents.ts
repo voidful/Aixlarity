@@ -21,23 +21,23 @@ export function providerActiveLabel(provider: any, activeWorkspaceProviderId: st
 
 export function taskStatusMeta(status: AgentTaskStatus): { label: string; background: string; foreground: string } {
     switch (status) {
-        case 'queued': return { label: 'Queued', background: 'rgba(148,163,184,0.18)', foreground: 'var(--vscode-descriptionForeground)' };
-        case 'running': return { label: 'Running', background: 'rgba(77,170,252,0.18)', foreground: 'var(--vscode-textLink-foreground, #4daafc)' };
-        case 'waiting_review': return { label: 'Review', background: 'rgba(251,191,36,0.18)', foreground: 'var(--vscode-editorWarning-foreground, #fbbf24)' };
-        case 'paused': return { label: 'Paused', background: 'rgba(251,191,36,0.18)', foreground: 'var(--vscode-editorWarning-foreground, #fbbf24)' };
-        case 'completed': return { label: 'Done', background: 'rgba(74,222,128,0.18)', foreground: 'var(--vscode-testing-iconPassed, #4ade80)' };
-        case 'failed': return { label: 'Failed', background: 'rgba(248,113,113,0.18)', foreground: 'var(--vscode-errorForeground, #f87171)' };
-        case 'stopped': return { label: 'Stopped', background: 'rgba(148,163,184,0.16)', foreground: 'var(--vscode-descriptionForeground)' };
+        case 'queued': return { label: 'Queued', background: 'color-mix(in srgb, var(--vscode-descriptionForeground) 18%, transparent)', foreground: 'var(--vscode-descriptionForeground)' };
+        case 'running': return { label: 'Running', background: 'color-mix(in srgb, var(--vscode-textLink-foreground, #4daafc) 18%, transparent)', foreground: 'var(--vscode-textLink-foreground, #4daafc)' };
+        case 'waiting_review': return { label: 'Review', background: 'color-mix(in srgb, var(--vscode-editorWarning-foreground, #fbbf24) 18%, transparent)', foreground: 'var(--vscode-editorWarning-foreground, #fbbf24)' };
+        case 'paused': return { label: 'Paused', background: 'color-mix(in srgb, var(--vscode-editorWarning-foreground, #fbbf24) 18%, transparent)', foreground: 'var(--vscode-editorWarning-foreground, #fbbf24)' };
+        case 'completed': return { label: 'Done', background: 'color-mix(in srgb, var(--vscode-testing-iconPassed, #4ade80) 18%, transparent)', foreground: 'var(--vscode-testing-iconPassed, #4ade80)' };
+        case 'failed': return { label: 'Failed', background: 'color-mix(in srgb, var(--vscode-errorForeground, #f87171) 18%, transparent)', foreground: 'var(--vscode-errorForeground, #f87171)' };
+        case 'stopped': return { label: 'Stopped', background: 'color-mix(in srgb, var(--vscode-descriptionForeground) 16%, transparent)', foreground: 'var(--vscode-descriptionForeground)' };
     }
 }
 
 export function artifactStatusStyle(status: AgentArtifactStatus): string {
     switch (status) {
-        case 'approved': return 'background: rgba(74,222,128,0.18); color: var(--vscode-testing-iconPassed, #4ade80);';
-        case 'rejected': return 'background: rgba(248,113,113,0.18); color: var(--vscode-errorForeground, #f87171);';
-        case 'needs_review': return 'background: rgba(251,191,36,0.18); color: var(--vscode-editorWarning-foreground, #fbbf24);';
+        case 'approved': return 'background: color-mix(in srgb, var(--vscode-testing-iconPassed, #4ade80) 18%, transparent); color: var(--vscode-testing-iconPassed, #4ade80);';
+        case 'rejected': return 'background: color-mix(in srgb, var(--vscode-errorForeground, #f87171) 18%, transparent); color: var(--vscode-errorForeground, #f87171);';
+        case 'needs_review': return 'background: color-mix(in srgb, var(--vscode-editorWarning-foreground, #fbbf24) 18%, transparent); color: var(--vscode-editorWarning-foreground, #fbbf24);';
         case 'draft':
-        default: return 'background: rgba(148,163,184,0.16); color: var(--vscode-descriptionForeground);';
+        default: return 'background: color-mix(in srgb, var(--vscode-descriptionForeground) 16%, transparent); color: var(--vscode-descriptionForeground);';
     }
 }
 

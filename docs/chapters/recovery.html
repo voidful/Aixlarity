@@ -1,0 +1,116 @@
+<div class="chapter-header">
+    <span class="chapter-number">做一個多代理 harness</span>
+    <h1><span>中斷與接續：</span><span>每一步都有紀錄</span></h1>
+    <p class="chapter-desc">目標可能執行好幾個小時。電腦重開、程式被強制結束或額度用完之後，都要能從停下的地方繼續，不漏掉也不重做。</p>
+</div>
+
+<div class="content-body">
+    <h2>只有一份事實</h2>
+    <p>每個目標有一個只會增加、不會修改的檔案 <code>journal.jsonl</code>。發生一件事就寫一行，然後才更新畫面。目前的狀態不另外存，而是把這些行從頭算一遍得到的。</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">紀錄裡的一行：prices 沒有通過檢查（節錄）</span></div>
+        <div class="window-body"><pre><code class="language-json">{
+  "seq": 16,
+  "at": 1798092806096,
+  "event": {
+    "type": "checked",
+    "step": { "ticket": "prices", "attempt": 1, "turn": 1 },
+    "outcome": {
+      "is": "failed",
+      "failure": {
+        "cause": "checks_failed",
+        "next": { "do": "continue", "message": "The system ran the checks on a clean copy…" }
+      }
+    }
+  }
+}</code></pre></div>
+    </div>
+    <p><code>next</code> 連下一步要跟代理說什麼都寫好了。程式就算在這一行之後立刻當掉，重開後也知道該做什麼，不必再判斷一次。</p>
+
+    <h2>先寫再做</h2>
+    <p>順序很重要。每一件會影響外面的事，都先記錄打算做，再動手，最後記錄結果：</p>
+    <ol>
+        <li>寫下「開始做 prices，第 1 次，第 1 輪」，同時保留預算。</li>
+        <li>啟動代理。</li>
+        <li>代理結束後，寫下它說了什麼。</li>
+    </ol>
+    <p>在第 1 步和第 2 步之間當掉，重開後會看到一個沒有結果的開始，知道這一輪要重來。反過來先做再寫，就可能有一個沒人知道的代理還在跑。</p>
+    <p>寫入前還會先試算這件事放進目前的狀態合不合理。不合理就不寫，因為寫進去的錯誤會讓整個目標永遠打不開。</p>
+
+    <h2>強制結束之後</h2>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>停下時正在做的事</th><th>重新啟動後</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>代理正在工作</strong></td>
+                    <td>接回同一段對話，告訴它指令可能沒跑完。接不回來就換新的代理</td>
+                </tr>
+                <tr>
+                    <td><strong>檢查正在執行</strong></td>
+                    <td>先結束上次留下的程序，再重新檢查</td>
+                </tr>
+                <tr>
+                    <td><strong>正在整合</strong></td>
+                    <td>看結果有沒有寫進去，沒有就再合併一次</td>
+                </tr>
+                <tr>
+                    <td><strong>正在等你回答</strong></td>
+                    <td>問題還在，畫面上看得到</td>
+                </tr>
+                <tr>
+                    <td><strong>紀錄只寫了一半</strong></td>
+                    <td>去掉不完整的最後一行</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>第二項容易漏掉：主程式被 <code>kill -9</code> 時，它啟動的程式不會跟著結束。所以每個子程序都先留一張便條，重新啟動時照著便條清理，才不會有兩組檢查同時跑。</p>
+    <p>我們用 100 個假代理處理 1,000 張工單，整合到一半時強制結束，重新啟動後全部整合，沒有遺漏或重複。這項測試在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-cli/tests/goals.rs">goals.rs</a>，平常執行較小的版本。</p>
+
+    <h2>只有一個程式能寫</h2>
+    <p>畫面和終端機可以同時打開同一個目標，但只有一個程式握有鎖，負責寫紀錄。其他的把要求放進收件匣，由它依序處理。每個要求都有編號，當掉後重做也不會執行兩次。</p>
+    <p>這也是狀態不會打架的原因：所有改變都經過同一個迴圈，一次一件。慢的事情（代理、檢查、下載）在旁邊執行，做完再回報。</p>
+
+    <h2>停止有三種</h2>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>指令</th><th>正在工作的代理</th><th>適合</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>aixlarity goal drain</code></td>
+                    <td>做完手上的，不再開始新的</td>
+                    <td>快下班了</td>
+                </tr>
+                <tr>
+                    <td><code>aixlarity goal pause</code></td>
+                    <td>盡快停下，保留進度</td>
+                    <td>想先看看再決定</td>
+                </tr>
+                <tr>
+                    <td><code>aixlarity goal stop</code></td>
+                    <td>立刻結束</td>
+                    <td>出事了</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>三種都能用 <code>aixlarity goal resume</code> 繼續。額度用完時系統也會自己暫停，時間到再接著做。這不算工單失敗，不會用掉重試的次數。</p>
+
+    <h2>你的專案不受影響</h2>
+    <p>代理在自己的小型複本裡工作，成果放在目標專屬的 git 倉庫。它借用你專案已有的內容，所以不必整份複製，也不會在你的專案裡留下分支。</p>
+    <p>不用 git worktree 是因為它和你的專案共用同一個 <code>.git</code>。代理如果改了裡面的設定或 hook，之後你自己執行 git 時就會中招。</p>
+    <div class="callout callout-info">
+        <div class="callout-title">對應的程式碼</div>
+        <p>事件的種類和寫入規則在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/journal.rs"><code>goals/journal.rs</code></a>，由事件算出狀態的函式在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/board.rs"><code>goals/board.rs</code></a>，它不讀檔也不看時間，所以很容易測。</p>
+    </div>
+</div>
+
+<div class="chapter-nav">
+    <button class="btn btn-outline" onclick="navigateTo('teamwork')">← 代理怎麼合作</button>
+    <button class="btn btn-primary" onclick="navigateTo('steering')">下一章：人怎麼管 →</button>
+</div>

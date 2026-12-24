@@ -1,12 +1,12 @@
 {
   "name": "Aixlarity IDE",
   "short_name": "Aixlarity",
-  "description": "Open-source AI agent workbench with Mission Control, Artifact Review, Browser Evidence, Terminal Replay, Visual Diff, Provider Control, and Knowledge Ledger.",
+  "description": "Open-source workbench for many AI agents on one project: send work, steer it, and decide what goes into your project.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
-  "background_color": "#111827",
-  "theme_color": "#111827",
+  "background_color": "#f7f2e8",
+  "theme_color": "#f7f2e8",
   "icons": [
     {
       "src": "assets/aixlarity-icon-192.png",

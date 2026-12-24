@@ -1,0 +1,138 @@
+<div class="chapter-header">
+    <span class="chapter-number">使用說明</span>
+    <h1>網頁版：不必安裝</h1>
+    <p class="chapter-desc">打開你的 repository，貼上一行指令，輸入 API key 就能用。它在你自己的 GitHub Codespace 裡執行，我們沒有伺服器。</p>
+</div>
+
+<div class="content-body">
+    <div class="callout callout-warning">
+        <div class="callout-title">測試狀態</div>
+        <p>整段流程在本機模擬的 GitHub 環境裡走完過，還沒有在真正的 Codespace 測過。</p>
+    </div>
+
+    <h2>三步開始</h2>
+    <ol class="web-steps">
+        <li>
+            <h3>打開你的 repository</h3>
+            <form class="repo-form" data-codespace-form method="get" action="https://codespaces.new/" target="_blank" rel="noreferrer" novalidate>
+                <input type="hidden" name="quickstart" value="1">
+                <label>
+                    <span>你的 GitHub repository</span>
+                    <input type="text" data-repository placeholder="owner/name" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="repo-hint">
+                </label>
+                <button class="btn btn-primary" type="submit">在 Codespace 打開</button>
+                <p id="repo-hint" class="repo-hint" role="status">也可以貼上網址。GitHub 會請你登入，再替你開一台雲端電腦。</p>
+            </form>
+        </li>
+        <li>
+            <h3>貼上這一行</h3>
+            <p>Codespace 打開後，在下方的終端機貼上。第一次要從原始碼編譯，會花好幾分鐘。</p>
+            <div class="code-window slim">
+                <div class="window-header"><span class="window-title">Codespace 的終端機</span></div>
+                <div class="window-body"><pre><code class="language-bash">curl -fsSL https://raw.githubusercontent.com/voidful/Aixlarity/main/packaging/codespaces/install.sh | sh &amp;&amp; aixlarity ui</code></pre></div>
+            </div>
+        </li>
+        <li>
+            <h3>輸入 API key</h3>
+            <p>點終端機印出的連結，在頁面貼上 Anthropic 的 API key。建議另外建一把<a href="https://platform.claude.com/docs/en/manage-claude/api-keys">會到期的 key</a> 給它用。接下來和電腦版相同，照著<a href="#many-agents">使用說明</a>做。GitHub 已經連好了：做完後按 <strong>Send to …</strong>，結果會變成你 repository 裡的新分支。</p>
+        </li>
+    </ol>
+
+    <h2>常用的話，讓它自動啟動</h2>
+    <p>在你的 repository 新增 <code>.devcontainer/aixlarity/devcontainer.json</code>，貼上下面的內容。之後建立 Codespace 時，在 GitHub 的選項裡把 dev container 換成 <strong>Aixlarity</strong>，它就會自己安裝和啟動。這個檔案不影響專案原有的開發環境。</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">.devcontainer/aixlarity/devcontainer.json</span></div>
+        <div class="window-body"><pre><code class="language-json">{
+	"name": "Aixlarity",
+	"hostRequirements": { "cpus": 2, "memory": "8gb" },
+	"securityOpt": ["seccomp=unconfined", "apparmor=unconfined", "systempaths=unconfined"],
+	"onCreateCommand": "curl -fsSL https://raw.githubusercontent.com/voidful/Aixlarity/main/packaging/codespaces/install.sh | sh",
+	"postAttachCommand": "aixlarity ui",
+	"forwardPorts": [4767],
+	"portsAttributes": { "4767": { "label": "Aixlarity", "onAutoForward": "silent" } },
+	"secrets": {
+		"ANTHROPIC_API_KEY": {
+			"description": "Your own key for Claude. You can also leave this empty and enter it in Aixlarity.",
+			"documentationUrl": "https://platform.claude.com/settings/keys"
+		}
+	}
+}</code></pre></div>
+    </div>
+    <p><code>securityOpt</code> 放寬的是容器的限制。少了它，代理和驗收用的沙箱可能無法建立。</p>
+
+    <h2>先知道這些事</h2>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>問題</th><th>答案</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>機器是誰的？</strong></td>
+                    <td>GitHub 提供，開在你的帳號下。Aixlarity 沒有伺服器，看不到你的金鑰和程式碼</td>
+                </tr>
+                <tr>
+                    <td><strong>要花多少錢？</strong></td>
+                    <td>GitHub 個人帳號每月有 120 核心小時免費，用 2 核心的機器約 60 小時；超過後每小時 0.18 美元。Claude 的費用由 Anthropic 另外向你收</td>
+                </tr>
+                <tr>
+                    <td><strong>誰打得開這個頁面？</strong></td>
+                    <td>只有登入 GitHub 的你，而且要用一次性連結。不要把連接埠改成公開</td>
+                </tr>
+                <tr>
+                    <td><strong>金鑰存在哪裡？</strong></td>
+                    <td>只在那台機器的記憶體裡，停止後就沒有了。不想每次輸入，可以存成你的 <a href="https://github.com/settings/codespaces">Codespaces secret</a>，名稱是 <code>ANTHROPIC_API_KEY</code></td>
+                </tr>
+                <tr>
+                    <td><strong>什麼時候會停？</strong></td>
+                    <td>30 分鐘沒有動靜就停，最長 12 小時。代理工作時，Aixlarity 會定時在終端機印出進度，避免被當成閒置。停了以後重新打開，執行 <code>aixlarity ui</code> 再按 <strong>Resume</strong>，就會接著做</td>
+                </tr>
+                <tr>
+                    <td><strong>可以用在別人的專案嗎？</strong></td>
+                    <td>GitHub 規定 Codespace 要用來開發它所屬的 repository，所以請從你自己的 repository 或 fork 打開</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>GitHub 的規則查閱於 2026-12-24：<a href="https://docs.github.com/en/billing/concepts/product-billing/github-codespaces">計費</a>、<a href="https://docs.github.com/en/codespaces/about-codespaces/understanding-the-codespace-lifecycle">什麼時候停止</a>、<a href="https://docs.github.com/en/codespaces/reference/security-in-github-codespaces">安全性</a>、<a href="https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features">使用條款</a>。</p>
+
+    <h2>為什麼不做成一般的網站？</h2>
+    <p>代理要改程式和跑測試，需要一台真的電腦。我們比較過四種做法：</p>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>做法</th><th>優點和限制</th><th>結論</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>全部在瀏覽器分頁裡</strong></td>
+                    <td>最簡單，但不能執行原廠的代理程式，也跑不了多數專案的測試。只靠網頁也無法完成 GitHub 登入，各家也不建議把 API key 放在網頁裡</td>
+                    <td>不採用</td>
+                </tr>
+                <tr>
+                    <td><strong>你自己的 Codespace</strong></td>
+                    <td>有真的電腦，GitHub 也已經連好。每月有免費額度，之後付費</td>
+                    <td><strong>採用</strong></td>
+                </tr>
+                <tr>
+                    <td><strong>GitHub Actions</strong></td>
+                    <td>可以在背景執行，但開始後無法即時回答代理的問題，也不能微調</td>
+                    <td>以後可能用在不需要人看的工作</td>
+                </tr>
+                <tr>
+                    <td><strong>由我們提供機器</strong></td>
+                    <td>使用最方便，但我們會經手你的金鑰和程式碼，還要重新符合各家的條款，並負擔機器的費用</td>
+                    <td>目前不做</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2>只想看看畫面</h2>
+    <p>不必用自己的專案：在 <a href="https://codespaces.new/voidful/Aixlarity?quickstart=1">Aixlarity 的 repository</a> 開一個 Codespace，等它編譯完，打開印出的連結，再按 <strong>Try the demo</strong>。示範不需要 API key。</p>
+</div>
+
+<div class="chapter-nav">
+    <button class="btn btn-outline" onclick="navigateTo('many-agents')">← 使用說明</button>
+    <button class="btn btn-primary" onclick="navigateTo('harness')">下一章：做一個多代理 harness →</button>
+</div>

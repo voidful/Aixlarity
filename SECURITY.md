@@ -17,7 +17,7 @@ Please include:
 
 - affected commit or release,
 - operating system and architecture,
-- product surface involved: IDE, CLI, daemon, provider config, browser evidence, terminal replay, artifacts, or docs,
+- product surface involved: IDE, CLI, daemon, goals (many agents), the local page of `aixlarity ui` or the app, the web version, provider config, browser evidence, terminal replay, artifacts, or docs,
 - impact and reproduction steps,
 - whether secrets, filesystem writes, shell execution, browser recording, or provider credentials are involved.
 
@@ -30,6 +30,8 @@ Aixlarity treats these as security-sensitive surfaces:
 - browser DOM, console, network, screenshot, and video evidence,
 - artifact exports and review comments,
 - workspace trust, sandbox policy, and persona tool restrictions,
+- goals: the sandbox around agents' commands and checks, the mandate of each ticket, and the questions that reach you,
+- the local page of `aixlarity ui`: its one-time link, its key, and an API key that you type there,
 - MCP/plugin/tool definitions loaded from a workspace.
 
 Security fixes should include an executable validation path, such as a Rust test, `npm run test-aixlarity-quality`, `npm run test-aixlarity-submission`, or an IDE smoke scenario.

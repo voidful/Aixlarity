@@ -1,0 +1,186 @@
+<div class="chapter-header">
+    <span class="chapter-number">做一個多代理 harness</span>
+    <h1><span>驗收與整合：</span><span>代理說完成不算</span></h1>
+    <p class="chapter-desc">代理可能跑了別的測試、跑完又改了程式，或改了測試本身。所以檢查由系統自己跑，在代理沒碰過的目錄裡。</p>
+</div>
+
+<div class="content-body">
+    <h2>四種「完成」要分開</h2>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>狀態</th><th>誰說的</th><th>代表什麼</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>代理說完成</strong></td>
+                    <td>代理</td>
+                    <td>它停下來了，附上一段說明</td>
+                </tr>
+                <tr>
+                    <td><strong>單獨通過</strong></td>
+                    <td>系統</td>
+                    <td>只套用這份修改時，檢查會過</td>
+                </tr>
+                <tr>
+                    <td><strong>已整合</strong></td>
+                    <td>系統</td>
+                    <td>和目前全部的成果放在一起，檢查還是會過</td>
+                </tr>
+                <tr>
+                    <td><strong>放進專案</strong></td>
+                    <td>你</td>
+                    <td>你看過，接受了</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>多數工具只顯示第一種。畫面把四種分開，你才知道「30 張完成」到底是哪一種完成。</p>
+
+    <h2>驗收的步驟</h2>
+    <ol>
+        <li><strong>收集差異。</strong> 從代理的目錄取出它改了哪些檔案。它有沒有 commit 都沒關係。</li>
+        <li><strong>檢查範圍。</strong> 改到工單以外的檔案，整份退回。</li>
+        <li><strong>還原受保護的檔案。</strong> 換回原版，再繼續。</li>
+        <li><strong>套用到乾淨的複本。</strong> 這個目錄代理從來沒進去過。</li>
+        <li><strong>在沙箱裡執行每一條檢查。</strong> 每一條都從乾淨的檔案開始，用結束代碼判斷。</li>
+        <li><strong>全部跑完才回報。</strong> 有一條失敗，其他的還是照跑，代理可以一次修完。</li>
+    </ol>
+    <p>檢查是代理寫的程式第一次在沒有人看的情況下執行，所以一定要有沙箱。沒有沙箱的系統，預設不執行驗收。</p>
+
+    <h2>改了不該改的檔案</h2>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>檔案</th><th>怎麼處理</th><th>為什麼</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>在範圍內</strong></td>
+                    <td>收下</td>
+                    <td>這就是它的工作</td>
+                </tr>
+                <tr>
+                    <td><strong>在範圍外</strong></td>
+                    <td>退回給代理，附上檔名</td>
+                    <td>表示它誤會了工作內容，讓它自己決定怎麼改</td>
+                </tr>
+                <tr>
+                    <td><strong>受保護</strong></td>
+                    <td>不吵，直接換回原版再檢查</td>
+                    <td>改測試讓測試通過，就完全沒有好處</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>預設保護的是「沒有人打開也會生效」的檔案：給代理的指示（<code>AGENTS.md</code>、<code>CLAUDE.md</code>、<code>.claude/</code>）、CI 設定、git hooks 和編輯器的工作設定。目標可以再加上自己的，例如 <code>tests/**</code>。工單真的需要改其中一個時，要在 <code>unlock</code> 寫明。</p>
+
+    <h2>退回時代理看到什麼</h2>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">discounts 改了 README.md 之後收到的訊息</span></div>
+        <div class="window-body"><pre class="prose"><code>Your changes were not accepted. These files are outside your ticket and have been put back:
+
+- README.md
+
+You may only change: shop/discounts.txt, shop/discounts.txt/**
+
+If your work still holds without them, finish again. If it needs them, find another way; if there is none, say so and stop.</code></pre></div>
+    </div>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">prices 少了 bread 之後收到的訊息</span></div>
+        <div class="window-body"><pre class="prose"><code>The system ran the checks on a clean copy with your changes, and they failed:
+
+tea and bread have a price:
+[exit status: 1]
+
+Your files are as you left them. Fix the cause and finish again.</code></pre></div>
+    </div>
+    <p>好的退回訊息說三件事：發生了什麼、檔案現在是什麼樣子、接下來可以怎麼做。最後一句也很重要：做不到就說出來，然後停下。</p>
+
+    <h2>整合一次一張</h2>
+    <p>通過驗收的修改還不能直接用，因為驗收之後，別人的修改可能已經進來了。</p>
+    <ul>
+        <li><strong>修改的檔案沒有重疊，也可能衝突。</strong> 分析真實的 PR 後發現，47.3% 的文字衝突發生在檔案沒有重疊的 PR 之間，因為起點不同（<a href="https://arxiv.org/abs/2610.04779">2610.04779</a>）。所以每一份都實際試合併，不靠檔名判斷。</li>
+        <li><strong>文字合併成功，功能也可能壞掉。</strong> 例如一個代理改了函式的參數，另一個還在用舊的。所以合併後再執行一次檢查。</li>
+    </ul>
+    <p>一次一張比較慢，但壞掉時馬上知道是哪一張造成的。同一組檔案、同一條指令已經通過的話，不會重跑。</p>
+
+    <h2>沒通過的，交給誰</h2>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>發生的事</th><th>交給誰</th><th>原因</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>檢查失敗、改到範圍外</td>
+                    <td><strong>原來的代理</strong></td>
+                    <td>它最了解自己的修改</td>
+                </tr>
+                <tr>
+                    <td>合併後檢查失敗</td>
+                    <td><strong>原來的代理</strong>，先把它的修改搬到最新的程式碼上</td>
+                    <td>同上</td>
+                </tr>
+                <tr>
+                    <td>文字衝突</td>
+                    <td><strong>新的代理</strong>，從最新的程式碼重做，附上舊的差異供參考</td>
+                    <td>原作者遇到衝突時，不是蓋掉對方，就是放棄自己的修改（<a href="https://cursor.com/blog/agent-swarm-model-economics">Cursor</a>，自述）</td>
+                </tr>
+                <tr>
+                    <td>交回和上次一模一樣的結果</td>
+                    <td><strong>你</strong></td>
+                    <td>再試一次也不會有變化</td>
+                </tr>
+                <tr>
+                    <td>檢查連續兩次說的話，都和沒有這份修改時一樣</td>
+                    <td><strong>你</strong></td>
+                    <td>檢查可能根本跑不起來，代理又不能改檢查</td>
+                </tr>
+                <tr>
+                    <td>檢查需要的程式沒有安裝</td>
+                    <td><strong>你</strong>，而且不啟動代理</td>
+                    <td>做完也沒辦法驗收</td>
+                </tr>
+                <tr>
+                    <td>次數或預算用完</td>
+                    <td><strong>你</strong></td>
+                    <td>決定要重試、改工單，還是放棄</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2>檢查本身也會壞</h2>
+    <p>我們第一次用真實代理試跑時，四張工單全部失敗，白付了 8 次。原因是檢查指令在那台電腦上永遠不會通過，和程式寫得對不對無關。檢查出錯時，每多試一次都是白花錢，所以系統做三件事：</p>
+    <ol>
+        <li><strong>開始前先看程式在不在。</strong> 檢查寫 <code>npm test</code>，就先問這台電腦有沒有 <code>npm</code>。沒有就不啟動代理，直接告訴你。工單自己可能做出來的東西（例如 <code>./run-tests</code>）不算。</li>
+        <li><strong>失敗時，拿沒有修改的版本再跑一次。</strong> 兩次說的話一模一樣，代表檢查看不到這份修改。代理會知道這件事，並先找原因；第二次還是一樣，就停下來問你。只有「失敗」而沒有任何文字的檢查不列入，因為比不出差別。</li>
+        <li><strong>修好之後只重新檢查。</strong> 你把缺的伺服器打開，按 <strong>Check again</strong>，系統就用同一份修改再驗收一次。不需要叫醒代理，所以不花錢。</li>
+    </ol>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">缺少程式時，aixlarity goal status 的輸出</span></div>
+        <div class="window-body"><pre><code class="language-bash">2/3 integrated, 1 waiting for you, $0.00
+Needs you: cannot be judged, because its checks need a program that is not here
+  style  The check "style" needs `no-such-linter`, which is not here.</code></pre></div>
+    </div>
+
+    <h2>檢查擋不住的事</h2>
+    <p>通過檢查只代表檢查過了。一項實驗中，通過測試的 AI 修改大約一半不會被維護者接受（<a href="https://metr.org/notes/2026-03-10-many-swe-bench-passing-prs-would-not-be-merged-into-main/">METR</a>，使用 2024 年中到 2025 年底的代理）。</p>
+    <ul>
+        <li><strong>檢查不要由做的人自己寫。</strong> 同一套系統用人寫的測試時通過 94.3%，用自己寫的只有 69.8%（<a href="https://arxiv.org/abs/2510.23761">2510.23761</a>）。Aixlarity 的檢查由規劃代理提出，開始前給你看過。</li>
+        <li><strong>沒有指令能判斷的事，列出來給人看。</strong> 例如頁面好不好看、文字順不順，接受前會再提醒一次。</li>
+    </ul>
+
+    <h2>放進專案，以及拿出來</h2>
+    <p>接受時，結果會和你這段期間的修改合併，寫進專案但不 commit。反悔時執行 <code>aixlarity goal undo</code>，只拿掉這個目標改的部分。你也可以用 <code>aixlarity goal push</code> 把結果送成 GitHub 上的新分支，專案完全不動。</p>
+    <div class="callout callout-info">
+        <div class="callout-title">對應的程式碼</div>
+        <p><a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/scope.rs"><code>goals/scope.rs</code></a> 判斷範圍，<a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/checks.rs"><code>goals/checks.rs</code></a> 執行檢查，<a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/checks/needs.rs"><code>goals/checks/needs.rs</code></a> 看檢查需要哪個程式，合併在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/repo.rs"><code>goals/repo.rs</code></a> 的 <code>merge</code>，代理收到的每一句話都在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/prompts.rs"><code>goals/prompts.rs</code></a>。</p>
+    </div>
+</div>
+
+<div class="chapter-nav">
+    <button class="btn btn-outline" onclick="navigateTo('scheduling')">← 派工</button>
+    <button class="btn btn-primary" onclick="navigateTo('teamwork')">下一章：代理怎麼合作 →</button>
+</div>

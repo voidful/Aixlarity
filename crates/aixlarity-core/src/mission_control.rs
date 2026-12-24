@@ -265,6 +265,47 @@ pub fn save_studio_state(workspace_root: &Path, raw_state: &Value) -> io::Result
     }))
 }
 
+fn find_artifact_object_mut<'a>(
+    state: &'a mut Value,
+    artifact_id: &str,
+) -> io::Result<&'a mut Map<String, Value>> {
+    let artifacts = state
+        .get_mut("artifacts")
+        .and_then(Value::as_array_mut)
+        .ok_or_else(|| {
+            io::Error::new(io::ErrorKind::InvalidData, "artifact state is not an array")
+        })?;
+    let artifact = artifacts
+        .iter_mut()
+        .find(|artifact| artifact.get("id").and_then(Value::as_str) == Some(artifact_id))
+        .ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::NotFound,
+                format!("artifact not found: {}", artifact_id),
+            )
+        })?;
+    artifact
+        .as_object_mut()
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "artifact is not an object"))
+}
+
+fn ensure_array_entry<'a>(object: &'a mut Map<String, Value>, key: &str) -> &'a mut Vec<Value> {
+    let value = object
+        .entry(key.to_string())
+        .or_insert_with(|| Value::Array(Vec::new()));
+    if !value.is_array() {
+        *value = Value::Array(Vec::new());
+    }
+    value.as_array_mut().expect("value coerced to array above")
+}
+
+fn stamp_saved_at(state: &mut Value, now: u64) {
+    if let Some(state_object) = state.as_object_mut() {
+        state_object.insert("savedAt".to_string(), Value::Number(now.into()));
+        state_object.insert("saved_at_ms".to_string(), Value::Number(now.into()));
+    }
+}
+
 pub fn review_artifact(
     workspace_root: &Path,
     artifact_id: &str,
@@ -275,48 +316,21 @@ pub fn review_artifact(
     let mut state = load_state(workspace_root)?;
     let now = unix_ms_now();
     let reviewed_artifact = {
-        let artifacts = state
-            .get_mut("artifacts")
-            .and_then(Value::as_array_mut)
-            .ok_or_else(|| {
-                io::Error::new(io::ErrorKind::InvalidData, "artifact state is not an array")
-            })?;
-        let artifact = artifacts
-            .iter_mut()
-            .find(|artifact| artifact.get("id").and_then(Value::as_str) == Some(artifact_id))
-            .ok_or_else(|| {
-                io::Error::new(
-                    io::ErrorKind::NotFound,
-                    format!("artifact not found: {}", artifact_id),
-                )
-            })?;
-        let artifact_obj = artifact.as_object_mut().ok_or_else(|| {
-            io::Error::new(io::ErrorKind::InvalidData, "artifact is not an object")
-        })?;
+        let artifact_obj = find_artifact_object_mut(&mut state, artifact_id)?;
         artifact_obj.insert("status".to_string(), Value::String(status.to_string()));
         artifact_obj.insert("updatedAt".to_string(), Value::Number(now.into()));
         artifact_obj.insert("reviewedAt".to_string(), Value::Number(now.into()));
 
         if let Some(comment) = comment.map(str::trim).filter(|comment| !comment.is_empty()) {
-            let comments = artifact_obj
-                .entry("comments".to_string())
-                .or_insert_with(|| Value::Array(Vec::new()));
-            if !comments.is_array() {
-                *comments = Value::Array(Vec::new());
-            }
-            if let Some(comments) = comments.as_array_mut() {
-                comments.push(Value::String(comment.to_string()));
-                trim_array_tail(comments, MAX_COMMENTS);
-            }
+            let comments = ensure_array_entry(artifact_obj, "comments");
+            comments.push(Value::String(comment.to_string()));
+            trim_array_tail(comments, MAX_COMMENTS);
         }
 
         Value::Object(artifact_obj.clone())
     };
 
-    if let Some(state_object) = state.as_object_mut() {
-        state_object.insert("savedAt".to_string(), Value::Number(now.into()));
-        state_object.insert("saved_at_ms".to_string(), Value::Number(now.into()));
-    }
+    stamp_saved_at(&mut state, now);
 
     let summary = save_state(workspace_root, &state)?;
     let _ = record_audit_event(
@@ -353,43 +367,18 @@ pub fn review_artifact_thread(
     let artifact_kind: String;
 
     {
-        let artifacts = state
-            .get_mut("artifacts")
-            .and_then(Value::as_array_mut)
-            .ok_or_else(|| {
-                io::Error::new(io::ErrorKind::InvalidData, "artifact state is not an array")
-            })?;
-        let artifact = artifacts
-            .iter_mut()
-            .find(|artifact| artifact.get("id").and_then(Value::as_str) == Some(artifact_id))
-            .ok_or_else(|| {
-                io::Error::new(
-                    io::ErrorKind::NotFound,
-                    format!("artifact not found: {}", artifact_id),
-                )
-            })?;
-        artifact_name = artifact
+        let artifact_obj = find_artifact_object_mut(&mut state, artifact_id)?;
+        artifact_name = artifact_obj
             .get("name")
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_string();
-        artifact_kind = artifact
+        artifact_kind = artifact_obj
             .get("kind")
             .and_then(Value::as_str)
             .unwrap_or("")
             .to_string();
-        let artifact_obj = artifact.as_object_mut().ok_or_else(|| {
-            io::Error::new(io::ErrorKind::InvalidData, "artifact is not an object")
-        })?;
-        let threads_value = artifact_obj
-            .entry("reviewThreads".to_string())
-            .or_insert_with(|| Value::Array(Vec::new()));
-        if !threads_value.is_array() {
-            *threads_value = Value::Array(Vec::new());
-        }
-        let threads = threads_value.as_array_mut().ok_or_else(|| {
-            io::Error::new(io::ErrorKind::InvalidData, "reviewThreads is not an array")
-        })?;
+        let threads = ensure_array_entry(artifact_obj, "reviewThreads");
 
         let requested_thread_id = thread_id
             .map(str::trim)
@@ -434,21 +423,14 @@ pub fn review_artifact_thread(
             thread.insert("anchor".to_string(), sanitize_review_anchor(Some(anchor)));
         }
         if let Some(comment) = comment.map(str::trim).filter(|value| !value.is_empty()) {
-            let comments = thread
-                .entry("comments".to_string())
-                .or_insert_with(|| Value::Array(Vec::new()));
-            if !comments.is_array() {
-                *comments = Value::Array(Vec::new());
-            }
-            if let Some(comments) = comments.as_array_mut() {
-                comments.push(serde_json::json!({
-                    "id": format!("review-comment-{}-{}", now, comments.len() + 1),
-                    "author": "user",
-                    "body": truncate_chars(comment, MAX_STUDIO_STRING_CHARS),
-                    "createdAt": now,
-                }));
-                trim_array_tail(comments, MAX_REVIEW_THREAD_COMMENTS);
-            }
+            let comments = ensure_array_entry(thread, "comments");
+            comments.push(serde_json::json!({
+                "id": format!("review-comment-{}-{}", now, comments.len() + 1),
+                "author": "user",
+                "body": truncate_chars(comment, MAX_STUDIO_STRING_CHARS),
+                "createdAt": now,
+            }));
+            trim_array_tail(comments, MAX_REVIEW_THREAD_COMMENTS);
         }
 
         touched_thread = Value::Object(thread.clone());
@@ -456,10 +438,7 @@ pub fn review_artifact_thread(
         artifact_obj.insert("updatedAt".to_string(), Value::Number(now.into()));
     }
 
-    if let Some(state_object) = state.as_object_mut() {
-        state_object.insert("savedAt".to_string(), Value::Number(now.into()));
-        state_object.insert("saved_at_ms".to_string(), Value::Number(now.into()));
-    }
+    stamp_saved_at(&mut state, now);
     let summary = save_state(workspace_root, &state)?;
     let _ = record_audit_event(
         workspace_root,
@@ -602,16 +581,16 @@ fn read_workspace_index_entries(path: &Path) -> io::Result<Vec<Value>> {
 
 fn workspace_index_entry(workspace_root: &Path) -> io::Result<Value> {
     let state = load_state(workspace_root)?;
-    let tasks = state
+    let tasks: &[Value] = state
         .get("tasks")
         .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
-    let artifacts = state
+        .map(Vec::as_slice)
+        .unwrap_or(&[]);
+    let artifacts: &[Value] = state
         .get("artifacts")
         .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
+        .map(Vec::as_slice)
+        .unwrap_or(&[]);
     let task_count = tasks.len();
     let artifact_count = artifacts.len();
     let active_task_count = tasks
@@ -757,44 +736,64 @@ fn sanitize_studio_object(raw: Option<&Value>, defaults: Value) -> Value {
     Value::Object(object)
 }
 
-fn sanitize_studio_value(value: &Value, depth: usize) -> Value {
-    if depth >= 4 {
+struct SanitizeLimits {
+    max_depth: usize,
+    max_string: usize,
+    max_items: usize,
+    max_keys: usize,
+    reason: &'static str,
+}
+
+fn sanitize_bounded_value(value: &Value, depth: usize, limits: &SanitizeLimits) -> Value {
+    if depth >= limits.max_depth {
         return match value {
-            Value::String(text) => Value::String(truncate_chars(text, MAX_STUDIO_STRING_CHARS)),
-            Value::Bool(_) | Value::Number(_) | Value::Null => value.clone(),
+            Value::Null | Value::Bool(_) | Value::Number(_) => value.clone(),
+            Value::String(text) => Value::String(truncate_chars(text, limits.max_string)),
             Value::Array(items) => serde_json::json!({
                 "omitted": true,
-                "reason": "studio_depth_limit",
+                "reason": limits.reason,
                 "item_count": items.len(),
             }),
             Value::Object(object) => serde_json::json!({
                 "omitted": true,
-                "reason": "studio_depth_limit",
+                "reason": limits.reason,
                 "key_count": object.len(),
             }),
         };
     }
+
     match value {
-        Value::String(text) => Value::String(truncate_chars(text, MAX_STUDIO_STRING_CHARS)),
+        Value::String(text) => Value::String(truncate_chars(text, limits.max_string)),
         Value::Array(items) => Value::Array(
             items
                 .iter()
-                .take(MAX_STUDIO_ARRAY_ITEMS)
-                .map(|item| sanitize_studio_value(item, depth + 1))
+                .take(limits.max_items)
+                .map(|item| sanitize_bounded_value(item, depth + 1, limits))
                 .collect(),
         ),
         Value::Object(object) => {
             let mut sanitized = Map::new();
-            for (key, child) in object.iter().take(MAX_STUDIO_ARRAY_ITEMS) {
+            for (key, child) in object.iter().take(limits.max_keys) {
                 sanitized.insert(
                     truncate_chars(key.trim(), 160),
-                    sanitize_studio_value(child, depth + 1),
+                    sanitize_bounded_value(child, depth + 1, limits),
                 );
             }
             Value::Object(sanitized)
         }
         _ => value.clone(),
     }
+}
+
+fn sanitize_studio_value(value: &Value, depth: usize) -> Value {
+    const STUDIO_LIMITS: SanitizeLimits = SanitizeLimits {
+        max_depth: 4,
+        max_string: MAX_STUDIO_STRING_CHARS,
+        max_items: MAX_STUDIO_ARRAY_ITEMS,
+        max_keys: MAX_STUDIO_ARRAY_ITEMS,
+        reason: "studio_depth_limit",
+    };
+    sanitize_bounded_value(value, depth, &STUDIO_LIMITS)
 }
 
 fn default_mission_policy() -> Value {
@@ -965,44 +964,14 @@ fn audit_event_id(now: u64) -> String {
 }
 
 fn sanitize_audit_value(value: &Value, depth: usize) -> Value {
-    if depth >= MAX_AUDIT_DEPTH {
-        return match value {
-            Value::Null | Value::Bool(_) | Value::Number(_) => value.clone(),
-            Value::String(text) => Value::String(truncate_chars(text, MAX_AUDIT_STRING_CHARS)),
-            Value::Array(items) => serde_json::json!({
-                "omitted": true,
-                "reason": "audit_depth_limit",
-                "item_count": items.len(),
-            }),
-            Value::Object(object) => serde_json::json!({
-                "omitted": true,
-                "reason": "audit_depth_limit",
-                "key_count": object.len(),
-            }),
-        };
-    }
-
-    match value {
-        Value::String(text) => Value::String(truncate_chars(text, MAX_AUDIT_STRING_CHARS)),
-        Value::Array(items) => Value::Array(
-            items
-                .iter()
-                .take(MAX_AUDIT_ARRAY_ITEMS)
-                .map(|item| sanitize_audit_value(item, depth + 1))
-                .collect(),
-        ),
-        Value::Object(object) => {
-            let mut sanitized = Map::new();
-            for (key, child) in object.iter().take(MAX_AUDIT_OBJECT_KEYS) {
-                sanitized.insert(
-                    truncate_chars(key.trim(), 160),
-                    sanitize_audit_value(child, depth + 1),
-                );
-            }
-            Value::Object(sanitized)
-        }
-        _ => value.clone(),
-    }
+    const AUDIT_LIMITS: SanitizeLimits = SanitizeLimits {
+        max_depth: MAX_AUDIT_DEPTH,
+        max_string: MAX_AUDIT_STRING_CHARS,
+        max_items: MAX_AUDIT_ARRAY_ITEMS,
+        max_keys: MAX_AUDIT_OBJECT_KEYS,
+        reason: "audit_depth_limit",
+    };
+    sanitize_bounded_value(value, depth, &AUDIT_LIMITS)
 }
 
 fn normalize_review_status(status: &str) -> io::Result<&'static str> {
@@ -1156,18 +1125,11 @@ fn sanitize_review_thread(thread: &mut Value, artifact_id: &str) {
         .entry("updatedAt".to_string())
         .or_insert_with(|| Value::Number(now.into()));
 
-    let comments = object
-        .entry("comments".to_string())
-        .or_insert_with(|| Value::Array(Vec::new()));
-    if !comments.is_array() {
-        *comments = Value::Array(Vec::new());
+    let comments = ensure_array_entry(object, "comments");
+    for comment in comments.iter_mut() {
+        sanitize_review_comment(comment);
     }
-    if let Some(comments) = comments.as_array_mut() {
-        for comment in comments.iter_mut() {
-            sanitize_review_comment(comment);
-        }
-        trim_array_tail(comments, MAX_REVIEW_THREAD_COMMENTS);
-    }
+    trim_array_tail(comments, MAX_REVIEW_THREAD_COMMENTS);
 }
 
 fn sanitize_review_comment(comment: &mut Value) {
@@ -1294,11 +1256,11 @@ fn mirror_artifacts(workspace_root: &Path, state: &Value) -> io::Result<usize> {
         .and_then(Value::as_array)
         .cloned()
         .unwrap_or_default();
-    let tasks = state
+    let tasks: &[Value] = state
         .get("tasks")
         .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
+        .map(Vec::as_slice)
+        .unwrap_or(&[]);
     let dir = artifacts_dir(workspace_root);
     let mut mirrored = 0usize;
 

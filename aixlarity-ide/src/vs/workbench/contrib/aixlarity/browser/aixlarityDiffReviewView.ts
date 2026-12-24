@@ -6,18 +6,13 @@ import type {
 	AiDiffHunkReviewAction,
 	AiDiffImpactMap,
 	AiDiffPairRow,
+	AiDiffReviewGate,
 	AiDiffRiskProfile,
 	AiDiffSnapshot,
 	AiDiffSnapshotFile,
 	AiDiffSummary,
 } from './aixlarityDiffModel.js';
 import { renderDiffImpactMap as renderDiffImpactMapComponent } from './aixlarityUiComponents.js';
-
-export interface DiffReviewGateState {
-	label: string;
-	blocked: boolean;
-	reason: string;
-}
 
 export interface DiffReviewViewOptions {
 	container: HTMLElement;
@@ -27,7 +22,7 @@ export interface DiffReviewViewOptions {
 	snapshot: AiDiffSnapshot;
 	riskProfile: AiDiffRiskProfile;
 	impactMap: AiDiffImpactMap;
-	readReviewGate: () => DiffReviewGateState;
+	readReviewGate: () => AiDiffReviewGate;
 	buildSnapshotFile: (file: AiDiffFile) => AiDiffSnapshotFile;
 	appendHighlightedText: (container: HTMLElement, text: string, compareText?: string, side?: 'old' | 'new') => void;
 	hunkReviewState: (artifact: AgentArtifactState, hunkId: string) => { label: string; thread?: AgentReviewThreadState };
@@ -46,7 +41,7 @@ export class DiffReviewView {
 	}
 }
 
-export function renderDiffReviewView(options: DiffReviewViewOptions): void {
+function renderDiffReviewView(options: DiffReviewViewOptions): void {
 	const {
 		container,
 		diffText,
@@ -140,6 +135,7 @@ export function renderDiffReviewView(options: DiffReviewViewOptions): void {
 			[statsBtn, mode === 'stats'],
 			[whitespaceBtn, ignoreWhitespace],
 		] as Array<[HTMLElement, boolean]>) {
+			button.setAttribute('aria-pressed', String(active));
 			button.style.background = active ? 'var(--vscode-button-background)' : '';
 			button.style.color = active ? 'var(--vscode-button-foreground)' : '';
 		}
@@ -290,8 +286,17 @@ export function renderDiffReviewView(options: DiffReviewViewOptions): void {
 			addAction('Rewrite', 'codicon-edit', 'rewrite');
 			const copyHunkBtn = append(actions, $('button.aixlarity-action-button'));
 			append(copyHunkBtn, $('span.codicon.codicon-copy'));
-			append(copyHunkBtn, $('span')).textContent = 'Copy Hunk';
-			copyHunkBtn.addEventListener('click', async () => copyHunkEvidence(artifact, hunk));
+			const copyHunkLabel = append(copyHunkBtn, $('span'));
+			copyHunkLabel.textContent = 'Copy Hunk';
+			copyHunkBtn.addEventListener('click', async () => {
+				await copyHunkEvidence(artifact, hunk);
+				copyHunkLabel.textContent = 'Copied';
+				setTimeout(() => {
+					if (copyHunkLabel.isConnected) {
+						copyHunkLabel.textContent = 'Copy Hunk';
+					}
+				}, 1200);
+			});
 			const openFileBtn = append(actions, $('button.aixlarity-action-button'));
 			append(openFileBtn, $('span.codicon.codicon-go-to-file'));
 			append(openFileBtn, $('span')).textContent = 'Open File';

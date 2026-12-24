@@ -5,185 +5,187 @@
 <h1 align="center">Aixlarity IDE</h1>
 
 <p align="center">
-  <strong>An open-source AI agent IDE where every AI change is reviewable, replayable, and backed by evidence.</strong>
+  <strong>One project, many agents at work.</strong>
 </p>
 
 <p align="center">
   <a href="README.md">繁體中文版 README</a>
   ·
-  <a href="https://aixlarity.com">Product website</a>
+  <a href="https://aixlarity.com">Website</a>
   ·
-  <a href="https://github.com/voidful/Aixlarity/releases/latest">Download</a>
+  <a href="https://aixlarity.com/#many-agents">Guide (Chinese)</a>
   ·
-  <a href="#quick-start">Quick start</a>
+  <a href="https://aixlarity.com/#harness">How the harness works (Chinese)</a>
+  ·
+  <a href="https://aixlarity.com/#web-version">Web version (Chinese)</a>
 </p>
 
 <p align="center">
   <a href="https://aixlarity.com"><img src="https://img.shields.io/badge/Website-aixlarity.com-0f766e?style=for-the-badge" alt="Website"></a>
-  <a href="https://github.com/voidful/Aixlarity/releases/latest"><img src="https://img.shields.io/badge/Download-macOS%20%7C%20Windows%20%7C%20Linux-334155?style=for-the-badge" alt="Download"></a>
   <a href="https://github.com/voidful/Aixlarity/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-2f855a?style=for-the-badge" alt="License"></a>
 </p>
 
 <p align="center">
-  <img src="docs/assets/aixlarity-ide-mission-control.png" alt="Aixlarity IDE Mission Control screenshot">
+  <img src="docs/assets/aixlarity-ui-timeline.webp" alt="30 tickets on one timeline: folders on the left, a line for now, and what needs you on the right">
 </p>
 
-## Product Positioning
+You write what should be done. Aixlarity splits it into tickets and gives them to many AI agents at the same time. Each agent has a directory of its own, and only what passes the checks is integrated. Your project does not change until you accept the result.
 
-Aixlarity is an open-source, locally runnable, review-first AI coding agent IDE. It is not another chat panel inside an editor. It is an **Antigravity-style agent workbench** where tasks, approvals, diffs, terminals, browsers, providers, and learning rules all have state, evidence, and review points.
-
-If AI agents are going to participate in real engineering workflows, they cannot simply say "done." Aixlarity makes the work inspectable:
-
-| Product Pillar | What users get |
-|----------------|----------------|
-| **Mission Control** | Multi-workspace, multi-task, multi-agent orchestration with pause / resume / cancel / retry |
-| **Artifact Review** | Plans, task lists, diffs, test reports, screenshots, and browser recordings become approvable artifacts |
-| **Visual Diff Review** | JuxtaCode / Meld-style review across files, hunks, and AI edit rounds |
-| **Evidence-first Automation** | Terminal Replay and Browser Evidence preserve command, cwd, stdout/stderr, exit code, DOM, console, network, and video |
-| **Provider Freedom** | OpenAI, Anthropic, Gemini, OpenRouter, and local models can be scoped to user or workspace settings |
-| **Knowledge Ledger** | Continuous learning is reviewable, exportable, and disableable instead of hidden memory |
-
-## Our Core Idea: the Dual-Sided Harness
-
-Most tools build half a harness: the execution framework wrapped around the model. Aixlarity's thesis is that **the human needs a harness too**. Routing every action through an "Approve" button does not make a system safe — human-factors research shows undifferentiated confirmation dialogs train mechanical clicking. What actually helps is delivering, at each decision point, exactly what the human needs:
-
-| Principle | Meaning | In Aixlarity |
-|-----------|---------|--------------|
-| **Context** | See the goal, scope, and boundary before approving | Plan mode researches before executing; context evidence is captured on submit; finished plans get a one-click approve |
-| **Contrast** | Never just one path; denials carry a why | Visual Diff Review per hunk; denying a tool call can attach a reason that is forwarded to the model so it changes course |
-| **Consequence** | Approval friction scales with blast radius | The runtime classifies every tool call (Low/Medium/High); destructive, privileged, remote-state, and network-install actions pause for a human in **every** mode, including full-auto |
-| **Reversibility** | The rollback path is one click from the decision | Approval cards and the changed-files bar open Local History directly; every file transaction can be reverted individually |
-
-Two easy-to-get-wrong details are part of the runtime contract: "Always allow" is **per-tool, impact-capped, and session-scoped** — a single consent never escalates globally; and the risk verdict shown on an approval card comes from **the same Rust classifier that actually paused the call** (`impact_level` travels with `approval_request`), not a separate front-end guess. Beginner-mode simplification follows the same line: it collapses presentation, never the contract — the three plain-language safety presets write back the exact same runtime values.
-
-Read the full philosophy mapped to verifiable behavior: **[the Dual-Sided Harness chapter](https://aixlarity.com/#dual-harness)**.
-
-## Why It Matters
-
-Aixlarity is both a product and an open engineering book. The IDE is the product surface; the Rust runtime, provider layer, tool system, trust model, and artifact system are readable implementations. You can use it directly, or use it to learn how to build your own AI agent harness.
-
-| Differentiator | Description |
-|----------------|-------------|
-| **Open-source Antigravity-style IDE** | Core AI IDE workflows made inspectable, modifiable, and verifiable |
-| **Apple-like product discipline** | A calm, compact interface focused on tasks, evidence, review, models, and permissions |
-| **Submission-ready gates** | `quality`, `contracts`, `ui`, and `submission` tests make product readiness enforceable |
-| **Teaching by product** | The docs start from the real IDE surface, then trace behavior back into runtime code |
-| **No vendor lock-in** | Providers, models, scopes, and secret hygiene have explicit UI and behavior contracts |
-
-## Product Website
-
-🌐 **[aixlarity.com](https://aixlarity.com)**
-
-The homepage is the Aixlarity IDE product landing page. It presents the workbench first, then maps Mission Control, Artifact Review, Browser Evidence, Terminal Replay, Provider Control, and Knowledge Ledger back to harness engineering concepts.
-
-### Entry Paths
-
-| Time | Path | For |
-|------|------|-----|
-| 5 min | Home → IDE Demo Workshop | Quickly understand what the product does |
-| 10 min | IDE Harness Lab → Aixlarity IDE | Learn the core UX of an agent workbench |
-| 30 min | Evidence → Provider → Trust → Knowledge Ledger | Evaluate reliability, reviewability, and control |
-| 1 hour | Comparison → Source code | Fork, modify, or build your own agent IDE |
-
-## Download Aixlarity IDE
-
-The release workflow builds native macOS, Windows, and Linux x64/arm64 artifacts and publishes SHA-256 checksums. The latest builds are always available from **[GitHub Releases](https://github.com/voidful/Aixlarity/releases/latest)**.
-
-| System | Download |
-|--------|----------|
-| macOS Apple silicon | [Aixlarity-darwin-arm64.dmg](https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-darwin-arm64.dmg) |
-| macOS Intel | [Aixlarity-darwin-x64.dmg](https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-darwin-x64.dmg) |
-| Windows x64 | [Aixlarity-win32-x64-user-setup.exe](https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-win32-x64-user-setup.exe) |
-| Windows arm64 | [Aixlarity-win32-arm64-user-setup.exe](https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-win32-arm64-user-setup.exe) |
-| Linux x64 | [deb](https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-linux-x64.deb) · [rpm](https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-linux-x64.rpm) · [tar.gz](https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-linux-x64.tar.gz) |
-| Linux arm64 | [deb](https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-linux-arm64.deb) · [rpm](https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-linux-arm64.rpm) · [tar.gz](https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-linux-arm64.tar.gz) |
-
-Unsigned preview builds may require manual trust on first launch. Verify downloaded files with [SHASUMS256.txt](https://github.com/voidful/Aixlarity/releases/latest/download/SHASUMS256.txt).
-
-## What Aixlarity Learned From Each Source
-
-| Source | Design Patterns | Source Code |
-|--------|----------------|-------------|
-| **Claude Code** | Prompt assembly, Tool trait, Trust boundaries, Skill system | `prompt.rs`, `tools.rs`, `trust.rs`, `skills.rs` |
-| **Gemini CLI** | Terminal-first REPL, MCP client, Token caching, Streaming | `main.rs`, `mcp.rs`, `cache.rs`, `output.rs` |
-| **OpenAI Codex** | Sandbox levels, Permission model, apply-patch | `tools/container.rs`, `agent/permissions.rs`, `tools/apply_patch.rs` |
-| **Hermes Agent** | Skill learning loop, Dual memory, Memory safety scan, Session search | `skills.rs`, `tools/memory_tool.rs`, `tools/skill_manager.rs` |
+It is teaching material as well: the [website](https://aixlarity.com/#harness) (in Traditional Chinese) explains, with real output and source code, how to build a harness for many agents and how to control their tool use.
 
 ## Quick Start
 
+You need `git`, a C compiler, and [Rust](https://rustup.rs). The next release will bring installers; until then, build it yourself:
+
 ```bash
 git clone https://github.com/voidful/Aixlarity.git && cd Aixlarity
-cargo build --release
-
-# Set at least one API key
-export GEMINI_API_KEY="AIza..."      # Highest free quota
-
-# Start interactive REPL
-./target/release/aixlarity
-
-# Or run a single task
-aixlarity exec "Explain the architecture of this codebase"
+cargo install --locked --path crates/aixlarity-cli
 ```
 
-## Built-in Skills (10)
-
-Aixlarity's `.aixlarity/skills/` directory contains reusable agent skills in YAML frontmatter format (compatible with [Hermes Agent](https://github.com/NousResearch/hermes-agent)):
-
-code-review, systematic-debugging, tdd, writing-plans, security-audit, refactoring, documentation-review, git-workflow, performance-analysis, architecture-review
-
-## Architecture
-
-```
-crates/
-├── aixlarity-core/          # Core logic library (~12,000 lines)
-│   ├── agent.rs       # Agent execution loop + Permission + Streaming + Memory
-│   ├── tools/         # 11 built-in tools + coordinator (930-line DAG scheduler)
-│   ├── providers.rs   # Multi-provider management (Gemini / OpenAI / Anthropic)
-│   ├── prompt.rs      # Prompt assembly engine
-│   ├── session.rs     # Session persistence
-│   ├── trust.rs       # Three-level trust model
-│   ├── skills.rs      # Skill system + YAML frontmatter + Progressive Disclosure
-│   ├── mcp.rs         # MCP client
-│   └── hooks.rs       # PreToolUse / PostToolUse lifecycle hooks
-├── aixlarity-cli/           # CLI entry point
-│   └── main.rs        # clap 4 + rustyline REPL
-aixlarity-ide/               # VS Code fork / graphical harness workbench
-└── src/vs/workbench/contrib/aixlarity/browser/
-    ├── aixlarity.contribution.ts
-    ├── aixlarityView.ts
-    └── aixlarity*View.ts          # Artifact / Diff / Provider / Knowledge / Mission modules
-```
-
-## Aixlarity IDE
-
-The IDE is the product surface for the harness:
-
-| Capability | Product behavior |
-|------------|------------------|
-| Mission Control | Multi-workspace / task / artifact / approval control with pause / resume / cancel / retry |
-| Artifact Review | Implementation Plan, Task List, Diff, Test Report, Screenshot, Browser Recording, and Terminal Transcript review |
-| Visual Diff Review | Side-by-side / unified diffs, compare rounds, hunk review, review gates, and anchored comments |
-| Integrated Browser Agent | DOM, console, network, screenshot, video, and action timeline become evidence |
-| Terminal Replay | Command ownership, cwd, env summary, stdout/stderr, exit code, duration, and dangerous command approvals |
-| Provider Control Center | User/workspace scope, presets, import/export bundles, required model fields, and secret hygiene |
-| Knowledge Ledger | Rules / memory / workflow / MCP activation are reviewable, exportable, and disableable |
-| Editor-native Actions | Diagnostics, Problems, selections, and terminal output can be sent to the agent without leaving the editor |
-
-IDE validation:
+Then, in the folder of your project:
 
 ```bash
-cd aixlarity-ide
-npm run test-aixlarity-quality
-npm run test-aixlarity-contracts
-npm run test-aixlarity-submission
-npm run test-aixlarity-ui
-npm run compile-check-ts-native
-npm run compile
+aixlarity ui
 ```
 
-## Contributing
+A page opens in your browser that only this computer can reach. To look around first, press **Open the demo**: 30 tickets and 10 pretend agents, no account, no cost.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Contributions in both Traditional Chinese and English are welcome.
+- **Send work**: write what should be done and a spending limit. A planning agent reads the project and cuts the work into tickets.
+- **See the progress**: every ticket is on one timeline, or in a list.
+- **Decide**: what needs you is in the right column, with what holds up work first.
+- **Steer**: add work, edit tickets, talk to agents, change the order, the number of agents, or the spending limit at any time.
+- **Take the result**: look at the changes, then put them into your project or send them to GitHub as a new branch.
+
+[The exercises](exercises/README.md) walk through it step by step (in Traditional Chinese).
+
+### Where It Runs
+
+| Where | How to open it | Status |
+|-------|----------------|--------|
+| macOS | `aixlarity ui`, or an app with its own window, built with `packaging/macos/build.sh` | Implemented and tried |
+| Linux | `aixlarity ui`, `aixlarity app`, or a deb built with `packaging/linux/build.sh` | Implemented, not yet tried on a real machine |
+| [Web](https://aixlarity.com/#web-version) | In your own GitHub Codespace, with your API key | Implemented, not yet tried in a real codespace |
+| Windows | Use WSL2 or the web version. Started directly, it says why it cannot run and stops, because there is no sandbox | Planned. WSL2 has not been tried either |
+
+### How Far It Is
+
+| Part | Status |
+|------|--------|
+| Planning, scheduling, checks, integration, recovery after a crash | Implemented |
+| The Claude Code you signed in to, as the agent | Implemented, up to 20 at once; tried with 5 on macOS |
+| An Anthropic API key instead | Implemented, not yet tried with a real key |
+| Getting a project from GitHub and sending the result back as a new branch | Implemented, not yet tried with the real GitHub |
+| Codex and Antigravity as agents | Planned |
+| How much faster than one agent | Not measured yet. The tool for a comparison at equal cost is there, but running it costs money and is not planned right now |
+
+The reasons behind the design are in the [project definition](docs/project-definition.md), the [report on scale](docs/research/large-scale-agents.md), and the [report on the screen](docs/research/multi-agent-interfaces.md) (all in Traditional Chinese).
+
+## How the Harness for Many Agents Works
+
+The program around the model is called the harness. With one agent it handles tools and permissions. With many it also has to divide the work, judge it, put it together, and remember how far everything is.
+
+```text
+You say what you want
+   │
+Planner (read-only) ─── tickets: instructions, files it may change, checks
+   │  you read the plan and press start
+Scheduler (code) ────── who goes first, who wants the same files, is there money left
+   │
+Many agents at once ─── a directory each; a gate before every tool call, commands in a sandbox
+   │  the agent says "done"
+Checks (code) ───────── run in a clean copy; what fails goes back with the reason
+   │
+Integration (code) ──── one ticket at a time, checked again after the merge
+   │
+You read the changes, then put them into your project or send them to GitHub
+```
+
+Two rules run through all of it:
+
+- **What code can decide is not asked of a model.** Scheduling, judging, budgets, and merging are ordinary code: repeatable and covered by tests.
+- **What an agent says is a claim, not a fact.** "Says it is done", "passed the checks", and "integrated" are recorded and shown apart.
+
+| Question | Chapter (in Traditional Chinese) |
+|----------|----------------------------------|
+| What belongs in a ticket, and how to cut the work so that nobody waits | [Tickets](https://aixlarity.com/#tickets) |
+| Who goes first, how many at once, how the money is shared | [Scheduling](https://aixlarity.com/#scheduling) |
+| Is it really done, and does it still work together with the rest | [Judging and integrating](https://aixlarity.com/#judging) |
+| How agents learn what others did and what you said | [Working together](https://aixlarity.com/#teamwork) |
+| How to go on after a crash | [Recovery](https://aixlarity.com/#recovery) |
+| How one person steers dozens of agents | [Steering](https://aixlarity.com/#steering) |
+| Whether more agents are faster | [Scale](https://aixlarity.com/#scale) |
+
+### People Need a Harness Too
+
+Sending every action through an "Approve" button does not make anything safer. Wherever you decide something, four principles apply:
+
+| Principle | How |
+|-----------|-----|
+| **Context** | A ticket shows what its agent was told, what it did, and which files it changed |
+| **Contrast** | What the agent says and what the checks found are kept apart; what is not proven comes first |
+| **Consequence** | A command that needs your approval says why it is dangerous, and high impact asks every time |
+| **Reversibility** | The result waits outside your project, and can be taken out again after you accept it |
+
+## Tool Use
+
+Agents have `Read`, `Edit`, `Write`, and `Bash`. A gate looks at every call first and gives one of three answers:
+
+| Answer | Examples | What the agent sees |
+|--------|----------|---------------------|
+| **Yes** | Changing a file of its ticket, running tests | It simply runs |
+| **No** | Changing someone else's file, reading credentials, `git push` | Why, and what to do instead |
+| **Ask you** | `rm -rf`, `sudo` | It waits for you; the other agents go on |
+
+The gate sees only the text of a command. What the program can really reach is limited by the sandbox of the operating system. It takes both:
+
+- [Tools and the gate](https://aixlarity.com/#tools): the rules, and real answers of the gate.
+- [The sandbox](https://aixlarity.com/#sandbox): what commands can reach, and how an agent is asked to break out.
+- [Connecting an agent](https://aixlarity.com/#executors): why Claude Code is an executor here and not a model.
+- [Agents that call sub-agents](https://aixlarity.com/#subagents): the other way to divide work, with personas, hooks, and permission rules.
+
+## Try It
+
+Both exercises use pretend agents that follow a script, so they need no account and cost nothing (in Traditional Chinese):
+
+1. [Direct many agents](exercises/01-many-agents/README.md): 10 agents, 30 tickets, and three situations that always come up.
+2. [Write a goal of your own](exercises/02-own-goal/README.md): four tickets, an agent that lies, one that leaves its scope, and a system that notices.
+
+## Where the Code Is
+
+```
+crates/aixlarity-core/src/
+├── goals.rs            # Start here: the modules for many agents
+├── goals/
+│   ├── spec.rs         # Format of goals and tickets
+│   ├── planner.rs      # Turns your words into tickets
+│   ├── scheduler.rs    # Who goes first
+│   ├── engine.rs       # The one loop that changes state
+│   ├── journal.rs      # Everything that happened
+│   ├── gate.rs         # The decision before every tool call
+│   ├── sandbox.rs      # The cage that checks run in
+│   ├── checks.rs       # Judging
+│   ├── repo.rs         # Copies, changes, and merges
+│   ├── executor.rs     # The interface for connecting an agent
+│   ├── claude.rs       # Claude Code behind that interface
+│   └── fake.rs         # Pretend agents that follow a script
+├── agent.rs            # The built-in loop for a single agent
+└── tools/              # Its tools, with sub-agents in coordinator.rs
+crates/aixlarity-cli/
+├── src/                # The aixlarity command and the local server
+└── ui/                 # The page of aixlarity ui, no build step
+packaging/              # macOS app, Linux package, GitHub Codespaces
+```
+
+[Architecture](docs/architecture.md) shows how the parts fit together. [CONTRIBUTING.md](CONTRIBUTING.md) is the place to start before changing something; contributions in Traditional Chinese and English are both welcome.
+
+## What Else Is in Here
+
+- **A built-in single agent**: set `GEMINI_API_KEY`, `OPENAI_API_KEY`, or `ANTHROPIC_API_KEY`, run `aixlarity`, and talk to one agent in the terminal.
+- **The earlier editor** (`aixlarity-ide/`): based on VS Code, for reviewing the changes of one agent piece by piece. It does not have the screen for many agents. v0.1.3 is on [GitHub Releases](https://github.com/voidful/Aixlarity/releases/latest).
+
+## Where the Design Comes From
+
+Keeping tickets, mandates, and dispatch apart comes from [DeepSeek's dsh-superagent](https://github.com/deepseek-ai/dsh-superagent-prototype); asking before a tool is used, from the hooks of [Claude Code](https://code.claude.com/docs/en/hooks); keeping sandbox and approval apart, from [OpenAI Codex](https://github.com/openai/codex); the format of skills, from [Hermes Agent](https://github.com/NousResearch/hermes-agent); and limiting personas by taking tools away, from [agent-skills](https://github.com/addyosmani/agent-skills). Papers and other sources are on the [reference page](https://aixlarity.com/#refs).
 
 ## License
 

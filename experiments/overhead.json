@@ -1,0 +1,466 @@
+{
+  "title": "What the harness itself costs",
+  "executor": "fake",
+  "agents": [1, 4, 16],
+  "rounds": 3,
+  "run_usd": 1,
+  "total_usd": 100,
+  "run_minutes": 5,
+  "tasks": [
+    {
+      "id": "free",
+      "title": "Sixteen tickets that need nothing",
+      "project": "units/start",
+      "wish": "Sixteen tickets that need nothing",
+      "alone": "sleep 2000\nwrite done/1 yes\nsleep 2000\nwrite done/2 yes\nsleep 2000\nwrite done/3 yes\nsleep 2000\nwrite done/4 yes\nsleep 2000\nwrite done/5 yes\nsleep 2000\nwrite done/6 yes\nsleep 2000\nwrite done/7 yes\nsleep 2000\nwrite done/8 yes\nsleep 2000\nwrite done/9 yes\nsleep 2000\nwrite done/10 yes\nsleep 2000\nwrite done/11 yes\nsleep 2000\nwrite done/12 yes\nsleep 2000\nwrite done/13 yes\nsleep 2000\nwrite done/14 yes\nsleep 2000\nwrite done/15 yes\nsleep 2000\nwrite done/16 yes",
+      "tickets": [
+        {
+          "id": "part-1",
+          "title": "Part 1",
+          "instructions": "sleep 2000\nwrite done/1 yes",
+          "mandate": {"write": ["done/1"]},
+          "checks": [{"name": "written", "run": "test -f done/1"}]
+        },
+        {
+          "id": "part-2",
+          "title": "Part 2",
+          "instructions": "sleep 2000\nwrite done/2 yes",
+          "mandate": {"write": ["done/2"]},
+          "checks": [{"name": "written", "run": "test -f done/2"}]
+        },
+        {
+          "id": "part-3",
+          "title": "Part 3",
+          "instructions": "sleep 2000\nwrite done/3 yes",
+          "mandate": {"write": ["done/3"]},
+          "checks": [{"name": "written", "run": "test -f done/3"}]
+        },
+        {
+          "id": "part-4",
+          "title": "Part 4",
+          "instructions": "sleep 2000\nwrite done/4 yes",
+          "mandate": {"write": ["done/4"]},
+          "checks": [{"name": "written", "run": "test -f done/4"}]
+        },
+        {
+          "id": "part-5",
+          "title": "Part 5",
+          "instructions": "sleep 2000\nwrite done/5 yes",
+          "mandate": {"write": ["done/5"]},
+          "checks": [{"name": "written", "run": "test -f done/5"}]
+        },
+        {
+          "id": "part-6",
+          "title": "Part 6",
+          "instructions": "sleep 2000\nwrite done/6 yes",
+          "mandate": {"write": ["done/6"]},
+          "checks": [{"name": "written", "run": "test -f done/6"}]
+        },
+        {
+          "id": "part-7",
+          "title": "Part 7",
+          "instructions": "sleep 2000\nwrite done/7 yes",
+          "mandate": {"write": ["done/7"]},
+          "checks": [{"name": "written", "run": "test -f done/7"}]
+        },
+        {
+          "id": "part-8",
+          "title": "Part 8",
+          "instructions": "sleep 2000\nwrite done/8 yes",
+          "mandate": {"write": ["done/8"]},
+          "checks": [{"name": "written", "run": "test -f done/8"}]
+        },
+        {
+          "id": "part-9",
+          "title": "Part 9",
+          "instructions": "sleep 2000\nwrite done/9 yes",
+          "mandate": {"write": ["done/9"]},
+          "checks": [{"name": "written", "run": "test -f done/9"}]
+        },
+        {
+          "id": "part-10",
+          "title": "Part 10",
+          "instructions": "sleep 2000\nwrite done/10 yes",
+          "mandate": {"write": ["done/10"]},
+          "checks": [{"name": "written", "run": "test -f done/10"}]
+        },
+        {
+          "id": "part-11",
+          "title": "Part 11",
+          "instructions": "sleep 2000\nwrite done/11 yes",
+          "mandate": {"write": ["done/11"]},
+          "checks": [{"name": "written", "run": "test -f done/11"}]
+        },
+        {
+          "id": "part-12",
+          "title": "Part 12",
+          "instructions": "sleep 2000\nwrite done/12 yes",
+          "mandate": {"write": ["done/12"]},
+          "checks": [{"name": "written", "run": "test -f done/12"}]
+        },
+        {
+          "id": "part-13",
+          "title": "Part 13",
+          "instructions": "sleep 2000\nwrite done/13 yes",
+          "mandate": {"write": ["done/13"]},
+          "checks": [{"name": "written", "run": "test -f done/13"}]
+        },
+        {
+          "id": "part-14",
+          "title": "Part 14",
+          "instructions": "sleep 2000\nwrite done/14 yes",
+          "mandate": {"write": ["done/14"]},
+          "checks": [{"name": "written", "run": "test -f done/14"}]
+        },
+        {
+          "id": "part-15",
+          "title": "Part 15",
+          "instructions": "sleep 2000\nwrite done/15 yes",
+          "mandate": {"write": ["done/15"]},
+          "checks": [{"name": "written", "run": "test -f done/15"}]
+        },
+        {
+          "id": "part-16",
+          "title": "Part 16",
+          "instructions": "sleep 2000\nwrite done/16 yes",
+          "mandate": {"write": ["done/16"]},
+          "checks": [{"name": "written", "run": "test -f done/16"}]
+        }
+      ],
+      "check": {"name": "nothing broken", "run": "test -f README.md"},
+      "hidden": "overhead/hidden",
+      "judge": [
+        {"name": "part 1", "run": "grep -qx yes done/1"},
+        {"name": "part 2", "run": "grep -qx yes done/2"},
+        {"name": "part 3", "run": "grep -qx yes done/3"},
+        {"name": "part 4", "run": "grep -qx yes done/4"},
+        {"name": "part 5", "run": "grep -qx yes done/5"},
+        {"name": "part 6", "run": "grep -qx yes done/6"},
+        {"name": "part 7", "run": "grep -qx yes done/7"},
+        {"name": "part 8", "run": "grep -qx yes done/8"},
+        {"name": "part 9", "run": "grep -qx yes done/9"},
+        {"name": "part 10", "run": "grep -qx yes done/10"},
+        {"name": "part 11", "run": "grep -qx yes done/11"},
+        {"name": "part 12", "run": "grep -qx yes done/12"},
+        {"name": "part 13", "run": "grep -qx yes done/13"},
+        {"name": "part 14", "run": "grep -qx yes done/14"},
+        {"name": "part 15", "run": "grep -qx yes done/15"},
+        {"name": "part 16", "run": "grep -qx yes done/16"}
+      ]
+    },
+    {
+      "id": "waits",
+      "title": "Fifteen tickets that wait for the first",
+      "project": "units/start",
+      "wish": "Fifteen tickets that wait for the first",
+      "alone": "sleep 2000\nwrite done/1 yes\nsleep 2000\nwrite done/2 yes\nsleep 2000\nwrite done/3 yes\nsleep 2000\nwrite done/4 yes\nsleep 2000\nwrite done/5 yes\nsleep 2000\nwrite done/6 yes\nsleep 2000\nwrite done/7 yes\nsleep 2000\nwrite done/8 yes\nsleep 2000\nwrite done/9 yes\nsleep 2000\nwrite done/10 yes\nsleep 2000\nwrite done/11 yes\nsleep 2000\nwrite done/12 yes\nsleep 2000\nwrite done/13 yes\nsleep 2000\nwrite done/14 yes\nsleep 2000\nwrite done/15 yes\nsleep 2000\nwrite done/16 yes",
+      "tickets": [
+        {
+          "id": "part-1",
+          "title": "Part 1",
+          "instructions": "sleep 2000\nwrite done/1 yes",
+          "mandate": {"write": ["done/1"]},
+          "checks": [{"name": "written", "run": "test -f done/1"}],
+          "promise": "done/1 will hold the word yes."
+        },
+        {
+          "id": "part-2",
+          "title": "Part 2",
+          "instructions": "sleep 2000\nwrite done/2 yes",
+          "mandate": {"write": ["done/2"]},
+          "checks": [{"name": "written", "run": "test -f done/2"}],
+          "depends_on": ["part-1"]
+        },
+        {
+          "id": "part-3",
+          "title": "Part 3",
+          "instructions": "sleep 2000\nwrite done/3 yes",
+          "mandate": {"write": ["done/3"]},
+          "checks": [{"name": "written", "run": "test -f done/3"}],
+          "depends_on": ["part-1"]
+        },
+        {
+          "id": "part-4",
+          "title": "Part 4",
+          "instructions": "sleep 2000\nwrite done/4 yes",
+          "mandate": {"write": ["done/4"]},
+          "checks": [{"name": "written", "run": "test -f done/4"}],
+          "depends_on": ["part-1"]
+        },
+        {
+          "id": "part-5",
+          "title": "Part 5",
+          "instructions": "sleep 2000\nwrite done/5 yes",
+          "mandate": {"write": ["done/5"]},
+          "checks": [{"name": "written", "run": "test -f done/5"}],
+          "depends_on": ["part-1"]
+        },
+        {
+          "id": "part-6",
+          "title": "Part 6",
+          "instructions": "sleep 2000\nwrite done/6 yes",
+          "mandate": {"write": ["done/6"]},
+          "checks": [{"name": "written", "run": "test -f done/6"}],
+          "depends_on": ["part-1"]
+        },
+        {
+          "id": "part-7",
+          "title": "Part 7",
+          "instructions": "sleep 2000\nwrite done/7 yes",
+          "mandate": {"write": ["done/7"]},
+          "checks": [{"name": "written", "run": "test -f done/7"}],
+          "depends_on": ["part-1"]
+        },
+        {
+          "id": "part-8",
+          "title": "Part 8",
+          "instructions": "sleep 2000\nwrite done/8 yes",
+          "mandate": {"write": ["done/8"]},
+          "checks": [{"name": "written", "run": "test -f done/8"}],
+          "depends_on": ["part-1"]
+        },
+        {
+          "id": "part-9",
+          "title": "Part 9",
+          "instructions": "sleep 2000\nwrite done/9 yes",
+          "mandate": {"write": ["done/9"]},
+          "checks": [{"name": "written", "run": "test -f done/9"}],
+          "depends_on": ["part-1"]
+        },
+        {
+          "id": "part-10",
+          "title": "Part 10",
+          "instructions": "sleep 2000\nwrite done/10 yes",
+          "mandate": {"write": ["done/10"]},
+          "checks": [{"name": "written", "run": "test -f done/10"}],
+          "depends_on": ["part-1"]
+        },
+        {
+          "id": "part-11",
+          "title": "Part 11",
+          "instructions": "sleep 2000\nwrite done/11 yes",
+          "mandate": {"write": ["done/11"]},
+          "checks": [{"name": "written", "run": "test -f done/11"}],
+          "depends_on": ["part-1"]
+        },
+        {
+          "id": "part-12",
+          "title": "Part 12",
+          "instructions": "sleep 2000\nwrite done/12 yes",
+          "mandate": {"write": ["done/12"]},
+          "checks": [{"name": "written", "run": "test -f done/12"}],
+          "depends_on": ["part-1"]
+        },
+        {
+          "id": "part-13",
+          "title": "Part 13",
+          "instructions": "sleep 2000\nwrite done/13 yes",
+          "mandate": {"write": ["done/13"]},
+          "checks": [{"name": "written", "run": "test -f done/13"}],
+          "depends_on": ["part-1"]
+        },
+        {
+          "id": "part-14",
+          "title": "Part 14",
+          "instructions": "sleep 2000\nwrite done/14 yes",
+          "mandate": {"write": ["done/14"]},
+          "checks": [{"name": "written", "run": "test -f done/14"}],
+          "depends_on": ["part-1"]
+        },
+        {
+          "id": "part-15",
+          "title": "Part 15",
+          "instructions": "sleep 2000\nwrite done/15 yes",
+          "mandate": {"write": ["done/15"]},
+          "checks": [{"name": "written", "run": "test -f done/15"}],
+          "depends_on": ["part-1"]
+        },
+        {
+          "id": "part-16",
+          "title": "Part 16",
+          "instructions": "sleep 2000\nwrite done/16 yes",
+          "mandate": {"write": ["done/16"]},
+          "checks": [{"name": "written", "run": "test -f done/16"}],
+          "depends_on": ["part-1"]
+        }
+      ],
+      "check": {"name": "nothing broken", "run": "test -f README.md"},
+      "hidden": "overhead/hidden",
+      "judge": [
+        {"name": "part 1", "run": "grep -qx yes done/1"},
+        {"name": "part 2", "run": "grep -qx yes done/2"},
+        {"name": "part 3", "run": "grep -qx yes done/3"},
+        {"name": "part 4", "run": "grep -qx yes done/4"},
+        {"name": "part 5", "run": "grep -qx yes done/5"},
+        {"name": "part 6", "run": "grep -qx yes done/6"},
+        {"name": "part 7", "run": "grep -qx yes done/7"},
+        {"name": "part 8", "run": "grep -qx yes done/8"},
+        {"name": "part 9", "run": "grep -qx yes done/9"},
+        {"name": "part 10", "run": "grep -qx yes done/10"},
+        {"name": "part 11", "run": "grep -qx yes done/11"},
+        {"name": "part 12", "run": "grep -qx yes done/12"},
+        {"name": "part 13", "run": "grep -qx yes done/13"},
+        {"name": "part 14", "run": "grep -qx yes done/14"},
+        {"name": "part 15", "run": "grep -qx yes done/15"},
+        {"name": "part 16", "run": "grep -qx yes done/16"}
+      ]
+    },
+    {
+      "id": "promised",
+      "title": "Fifteen tickets that begin with a promise of the first",
+      "project": "units/start",
+      "wish": "Fifteen tickets that begin with a promise of the first",
+      "alone": "sleep 2000\nwrite done/1 yes\nsleep 2000\nwrite done/2 yes\nsleep 2000\nwrite done/3 yes\nsleep 2000\nwrite done/4 yes\nsleep 2000\nwrite done/5 yes\nsleep 2000\nwrite done/6 yes\nsleep 2000\nwrite done/7 yes\nsleep 2000\nwrite done/8 yes\nsleep 2000\nwrite done/9 yes\nsleep 2000\nwrite done/10 yes\nsleep 2000\nwrite done/11 yes\nsleep 2000\nwrite done/12 yes\nsleep 2000\nwrite done/13 yes\nsleep 2000\nwrite done/14 yes\nsleep 2000\nwrite done/15 yes\nsleep 2000\nwrite done/16 yes",
+      "tickets": [
+        {
+          "id": "part-1",
+          "title": "Part 1",
+          "instructions": "sleep 2000\nwrite done/1 yes",
+          "mandate": {"write": ["done/1"]},
+          "checks": [{"name": "written", "run": "test -f done/1"}],
+          "promise": "done/1 will hold the word yes."
+        },
+        {
+          "id": "part-2",
+          "title": "Part 2",
+          "instructions": "sleep 2000\nwrite done/2 yes",
+          "mandate": {"write": ["done/2"]},
+          "checks": [{"name": "written", "run": "test -f done/2"}],
+          "relies_on": ["part-1"]
+        },
+        {
+          "id": "part-3",
+          "title": "Part 3",
+          "instructions": "sleep 2000\nwrite done/3 yes",
+          "mandate": {"write": ["done/3"]},
+          "checks": [{"name": "written", "run": "test -f done/3"}],
+          "relies_on": ["part-1"]
+        },
+        {
+          "id": "part-4",
+          "title": "Part 4",
+          "instructions": "sleep 2000\nwrite done/4 yes",
+          "mandate": {"write": ["done/4"]},
+          "checks": [{"name": "written", "run": "test -f done/4"}],
+          "relies_on": ["part-1"]
+        },
+        {
+          "id": "part-5",
+          "title": "Part 5",
+          "instructions": "sleep 2000\nwrite done/5 yes",
+          "mandate": {"write": ["done/5"]},
+          "checks": [{"name": "written", "run": "test -f done/5"}],
+          "relies_on": ["part-1"]
+        },
+        {
+          "id": "part-6",
+          "title": "Part 6",
+          "instructions": "sleep 2000\nwrite done/6 yes",
+          "mandate": {"write": ["done/6"]},
+          "checks": [{"name": "written", "run": "test -f done/6"}],
+          "relies_on": ["part-1"]
+        },
+        {
+          "id": "part-7",
+          "title": "Part 7",
+          "instructions": "sleep 2000\nwrite done/7 yes",
+          "mandate": {"write": ["done/7"]},
+          "checks": [{"name": "written", "run": "test -f done/7"}],
+          "relies_on": ["part-1"]
+        },
+        {
+          "id": "part-8",
+          "title": "Part 8",
+          "instructions": "sleep 2000\nwrite done/8 yes",
+          "mandate": {"write": ["done/8"]},
+          "checks": [{"name": "written", "run": "test -f done/8"}],
+          "relies_on": ["part-1"]
+        },
+        {
+          "id": "part-9",
+          "title": "Part 9",
+          "instructions": "sleep 2000\nwrite done/9 yes",
+          "mandate": {"write": ["done/9"]},
+          "checks": [{"name": "written", "run": "test -f done/9"}],
+          "relies_on": ["part-1"]
+        },
+        {
+          "id": "part-10",
+          "title": "Part 10",
+          "instructions": "sleep 2000\nwrite done/10 yes",
+          "mandate": {"write": ["done/10"]},
+          "checks": [{"name": "written", "run": "test -f done/10"}],
+          "relies_on": ["part-1"]
+        },
+        {
+          "id": "part-11",
+          "title": "Part 11",
+          "instructions": "sleep 2000\nwrite done/11 yes",
+          "mandate": {"write": ["done/11"]},
+          "checks": [{"name": "written", "run": "test -f done/11"}],
+          "relies_on": ["part-1"]
+        },
+        {
+          "id": "part-12",
+          "title": "Part 12",
+          "instructions": "sleep 2000\nwrite done/12 yes",
+          "mandate": {"write": ["done/12"]},
+          "checks": [{"name": "written", "run": "test -f done/12"}],
+          "relies_on": ["part-1"]
+        },
+        {
+          "id": "part-13",
+          "title": "Part 13",
+          "instructions": "sleep 2000\nwrite done/13 yes",
+          "mandate": {"write": ["done/13"]},
+          "checks": [{"name": "written", "run": "test -f done/13"}],
+          "relies_on": ["part-1"]
+        },
+        {
+          "id": "part-14",
+          "title": "Part 14",
+          "instructions": "sleep 2000\nwrite done/14 yes",
+          "mandate": {"write": ["done/14"]},
+          "checks": [{"name": "written", "run": "test -f done/14"}],
+          "relies_on": ["part-1"]
+        },
+        {
+          "id": "part-15",
+          "title": "Part 15",
+          "instructions": "sleep 2000\nwrite done/15 yes",
+          "mandate": {"write": ["done/15"]},
+          "checks": [{"name": "written", "run": "test -f done/15"}],
+          "relies_on": ["part-1"]
+        },
+        {
+          "id": "part-16",
+          "title": "Part 16",
+          "instructions": "sleep 2000\nwrite done/16 yes",
+          "mandate": {"write": ["done/16"]},
+          "checks": [{"name": "written", "run": "test -f done/16"}],
+          "relies_on": ["part-1"]
+        }
+      ],
+      "check": {"name": "nothing broken", "run": "test -f README.md"},
+      "hidden": "overhead/hidden",
+      "judge": [
+        {"name": "part 1", "run": "grep -qx yes done/1"},
+        {"name": "part 2", "run": "grep -qx yes done/2"},
+        {"name": "part 3", "run": "grep -qx yes done/3"},
+        {"name": "part 4", "run": "grep -qx yes done/4"},
+        {"name": "part 5", "run": "grep -qx yes done/5"},
+        {"name": "part 6", "run": "grep -qx yes done/6"},
+        {"name": "part 7", "run": "grep -qx yes done/7"},
+        {"name": "part 8", "run": "grep -qx yes done/8"},
+        {"name": "part 9", "run": "grep -qx yes done/9"},
+        {"name": "part 10", "run": "grep -qx yes done/10"},
+        {"name": "part 11", "run": "grep -qx yes done/11"},
+        {"name": "part 12", "run": "grep -qx yes done/12"},
+        {"name": "part 13", "run": "grep -qx yes done/13"},
+        {"name": "part 14", "run": "grep -qx yes done/14"},
+        {"name": "part 15", "run": "grep -qx yes done/15"},
+        {"name": "part 16", "run": "grep -qx yes done/16"}
+      ]
+    }
+  ]
+}

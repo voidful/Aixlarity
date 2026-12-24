@@ -1,0 +1,717 @@
+//! Many agents on one project: dispatch, checks, and continuous integration.
+//!
+//! A goal is a list of tickets. Agents work on them in directories of their
+//! own; the system, not the agent, decides what is done. [`Goals`] is the way
+//! in for the CLI and the IDE. Behind it:
+//!
+//! - `spec` is what the user writes, `journal` what happened, and `board` the
+//!   state that follows from both.
+//! - `planner` turns the user's words into tickets, `commands` is everything else
+//!   the user can say, and `mail` takes their words to agents at work.
+//! - `engine` hands out tickets as `scheduler` says, to as many agents as
+//!   `throttle` finds sensible, has the results judged by `scope` and `checks`, and
+//!   integrates them with `repo`. `brought` gives everybody the packages that the
+//!   user has installed.
+//! - `executor` is what an agent program has to offer; `claude` and `fake` do.
+//! - `gate`, `sandbox` and `probe` keep agents within their mandate.
+//! - `view` is what people see in numbers. `timeline` is every ticket as the main
+//!   screen shows it, `forecast` when the rest could be done, and `picture` where
+//!   all of that goes. `follow` keeps a screen up to date.
+//! - `accept` puts the result into the project, `publish` sends it to GitHub.
+//! - `measure` compares teams of different sizes with a single agent.
+
+pub mod accept;
+pub mod activity;
+pub mod board;
+mod brought;
+pub mod checks;
+pub mod claude;
+pub mod commands;
+pub mod engine;
+pub mod executor;
+pub mod fake;
+pub mod follow;
+pub mod forecast;
+pub mod gate;
+pub mod journal;
+pub mod launch;
+mod mail;
+pub mod measure;
+pub mod picture;
+mod planner;
+pub mod probe;
+pub mod process;
+mod prompts;
+mod publish;
+pub mod remarks;
+pub mod repo;
+pub mod sandbox;
+pub mod scheduler;
+pub mod scope;
+pub mod spec;
+pub mod store;
+pub mod throttle;
+pub mod timeline;
+pub mod view;
+
+use std::collections::BTreeMap;
+use std::fs;
+use std::future::Future;
+use std::io;
+use std::path::{Path, PathBuf};
+
+use crate::github::GitHub;
+use crate::session::history::HistoryStore;
+use crate::trust::TrustState;
+use crate::workspace::Workspace;
+use crate::App;
+
+use activity::Activity;
+use board::{Board, Phase, Request};
+use commands::Command;
+use engine::{Engine, Outcome};
+use journal::{now_ms, Published};
+use launch::{Launch, Means};
+use repo::{failed, Hub, Project};
+use sandbox::Sandbox;
+use spec::{GoalSpec, TicketSpec};
+use store::Store;
+use timeline::Entry;
+use view::{GoalView, TicketView};
+
+fn unknown(ticket: &str) -> io::Error {
+    failed(format!("there is no ticket '{ticket}'"))
+}
+
+/// Outside the project, where agents cannot reach it.
+fn local_data_dir(root: &Path) -> PathBuf {
+    let workspace = Workspace {
+        root: root.to_path_buf(),
+        current_dir: root.to_path_buf(),
+        detected_by: ".git".to_string(),
+    };
+    workspace.local_data_dir()
+}
+
+/// The goals of one project.
+#[derive(Clone)]
+pub struct Goals {
+    pub project: Project,
+    trust: TrustState,
+    state: PathBuf,
+    config_home: PathBuf,
+}
+
+/// What the user wants, in their own words, and what it may take.
+#[derive(Clone, Debug, serde::Deserialize)]
+pub struct Wish {
+    pub text: String,
+    pub executor: String,
+    #[serde(default)]
+    pub model: Option<String>,
+    #[serde(default)]
+    pub planning_model: Option<String>,
+    #[serde(default)]
+    pub workers: Option<usize>,
+    /// Required for agents that cost money. There is no default on purpose.
+    #[serde(default)]
+    pub budget_usd: Option<f64>,
+}
+
+/// How to start agents.
+pub struct Start<'a> {
+    pub means: Means,
+    /// Go on although the sandbox test failed, because the user watches.
+    pub watched: bool,
+    /// Tells the user about steps that take a while.
+    pub say: &'a (dyn Fn(&str) + Sync),
+}
+
+/// One ticket, with everything that was said and done.
+#[derive(Clone, Debug, serde::Serialize)]
+pub struct Dossier {
+    pub ticket: TicketView,
+    /// What the agent was told, and how the result is judged.
+    pub spec: TicketSpec,
+    /// How that would read if the user says yes to a suggestion.
+    pub suggested: Option<TicketSpec>,
+    pub story: Vec<Entry>,
+    /// Per attempt.
+    pub activities: Vec<Vec<Activity>>,
+}
+
+impl Goals {
+    pub async fn open(app: &App) -> io::Result<Self> {
+        let project = Project::find(app.current_dir()).await?;
+        let trust = app
+            .trust_state(&project.root)
+            .map_err(|error| failed(error.to_string()))?;
+        Ok(Self {
+            state: local_data_dir(&project.root),
+            config_home: app.config_home().to_path_buf(),
+            project,
+            trust,
+        })
+    }
+
+    /// Whether agents may load the project's settings and checks run its code.
+    pub fn is_trusted(&self) -> bool {
+        !self.trust.restricts_project_config()
+    }
+
+    /// Take a snapshot of the project and store the goal. Nothing starts, and
+    /// nothing is sent anywhere, before the user has seen what it contains.
+    pub async fn create(&self, json: &str) -> io::Result<Store> {
+        let spec = GoalSpec::parse(json).map_err(failed)?;
+        engine::create(&self.state, &self.project, spec).await
+    }
+
+    /// The same for words instead of tickets. An agent writes the tickets as soon
+    /// as somebody works on the goal; it stays a draft until the user starts it.
+    pub async fn plan(&self, wish: Wish) -> io::Result<Store> {
+        let text = commands::checked(&wish.text).map_err(failed)?;
+        let mut spec: GoalSpec = serde_json::from_value(serde_json::json!({
+            "title": repo::headline(&text),
+            "executor": wish.executor,
+            "model": wish.model,
+            "planning_model": wish.planning_model,
+            // The pretend planner's checks only look whether a file is there.
+            "allow_unsandboxed_checks": wish.executor == "fake",
+            "tickets": [],
+        }))?;
+        let limits = &mut spec.limits;
+        limits.workers = wish.workers.unwrap_or(limits.workers);
+        limits.budget_usd = wish.budget_usd;
+        if let Some(budget) = wish.budget_usd {
+            limits.ticket_budget_usd = limits.ticket_budget_usd.min(budget);
+        }
+        launch::executor(&spec.executor, Means::default()).map_err(failed)?;
+        spec.validate_frame().map_err(failed)?;
+        let store = engine::create(&self.state, &self.project, spec).await?;
+        let about = Vec::new();
+        self.tell(&store, &Command::Request { text, about }).await?;
+        Ok(store)
+    }
+
+    /// Newest first.
+    pub fn stores(&self) -> Vec<Store> {
+        Store::list(&self.state)
+    }
+
+    /// The same for a project that is not open: without asking git, so that it is
+    /// quick enough for a list of projects.
+    pub fn stores_of(root: &Path) -> Vec<Store> {
+        Store::list(&local_data_dir(root))
+    }
+
+    /// One of them, as far as one can tell from outside.
+    pub fn look(store: &Store, running: bool) -> io::Result<GoalView> {
+        let board = Board::replay(&store.read()?).map_err(failed)?;
+        Ok(view::goal(&board, running, now_ms()))
+    }
+
+    /// By name or the beginning of it; without one, the newest.
+    pub fn find(&self, name: Option<&str>) -> io::Result<Store> {
+        let mut stores = self.stores();
+        let Some(name) = name else {
+            return match stores.is_empty() {
+                true => Err(failed("this project has no goals yet")),
+                false => Ok(stores.swap_remove(0)),
+            };
+        };
+        if let Some(exact) = stores.iter().find(|store| store.id() == name) {
+            return Ok(exact.clone());
+        }
+        stores.retain(|store| store.id().starts_with(name));
+        match stores.len() {
+            0 => Err(failed(format!("there is no goal '{name}'"))),
+            1 => Ok(stores.swap_remove(0)),
+            _ => Err(failed(format!("several goals begin with '{name}'"))),
+        }
+    }
+
+    pub fn board(&self, store: &Store) -> io::Result<Board> {
+        Board::replay(&store.read()?).map_err(failed)
+    }
+
+    pub fn view(&self, store: &Store) -> io::Result<GoalView> {
+        self.view_if(store, store.is_running())
+    }
+
+    /// For a process that knows better: an engine that is still getting ready
+    /// has not locked the goal yet.
+    pub fn view_if(&self, store: &Store, running: bool) -> io::Result<GoalView> {
+        Self::look(store, running)
+    }
+
+    pub fn ticket(&self, store: &Store, ticket: &str) -> io::Result<TicketView> {
+        view::ticket(&self.board(store)?, store, ticket).ok_or_else(|| unknown(ticket))
+    }
+
+    /// The whole text of tickets, also of those that were removed: they can come
+    /// back.
+    pub fn specs(&self, store: &Store, tickets: &[String]) -> io::Result<Vec<TicketSpec>> {
+        let board = self.board(store)?;
+        let spec = |name: &String| {
+            let index = board.position(name).ok_or_else(|| unknown(name))?;
+            Ok(board.ticket_spec(index).clone())
+        };
+        tickets.iter().map(spec).collect()
+    }
+
+    pub fn dossier(&self, store: &Store, ticket: &str) -> io::Result<Dossier> {
+        let records = store.read()?;
+        let mut board = Board::replay(&records).map_err(failed)?;
+        let request = board.request.as_ref();
+        let suggestion = request.and_then(Request::suggestion).cloned();
+        let suggestion = suggestion.unwrap_or_default();
+        if board.position(ticket).is_none() {
+            // A ticket that is only suggested looks as it would on the list.
+            board = board.with(&suggestion).map_err(failed)?;
+        }
+        let named = |new: &&TicketSpec| new.id == ticket;
+        let suggested = suggestion.change.iter().find(named).cloned();
+        let view = view::ticket(&board, store, ticket).ok_or_else(|| unknown(ticket))?;
+        let index = board.position(ticket).unwrap_or_default();
+        Ok(Dossier {
+            spec: board.ticket_spec(index).clone(),
+            suggested,
+            story: timeline::story(&records, ticket),
+            activities: (1..=view.attempt)
+                .map(|attempt| activity::all(&store.records(ticket, attempt)))
+                .collect(),
+            ticket: view,
+        })
+    }
+
+    /// What one ticket changed, or has changed so far, cut at `limit` bytes.
+    pub async fn ticket_diff(
+        &self,
+        store: &Store,
+        ticket: &str,
+        limit: usize,
+    ) -> io::Result<String> {
+        let board = self.board(store)?;
+        let index = board.position(ticket).ok_or_else(|| unknown(ticket))?;
+        let hub = Hub::open(store.hub());
+        let state = &board.tickets[index];
+        match &state.phase {
+            Phase::Integrated { commit } => hub.diff(&format!("{commit}^"), commit, limit).await,
+            Phase::Verified { commit, onto } => {
+                let base = onto.as_ref().unwrap_or(&state.base);
+                hub.diff(base, commit, limit).await
+            }
+            _ => {
+                let dir = store.tree(ticket, state.attempt);
+                if state.attempt == 0 || !repo::is_set_up(&dir) {
+                    return Ok(String::new());
+                }
+                match hub.peek(&dir, &state.base, board.scope(index)).await {
+                    Ok(changes) => hub.diff(&state.base, &changes.tree, limit).await,
+                    // It was cleared away while we looked: the ticket starts over.
+                    Err(_) if !repo::is_set_up(&dir) => Ok(String::new()),
+                    Err(error) => Err(error),
+                }
+            }
+        }
+    }
+
+    /// Everything integrated so far, as a patch.
+    pub async fn patch(&self, store: &Store) -> io::Result<Vec<u8>> {
+        let board = self.board(store)?;
+        let hub = Hub::open(store.hub());
+        hub.patch(&board.base, &board.head).await
+    }
+
+    /// The files of that patch, each with the positions of the tickets that
+    /// changed it. A reader who wonders why asks the ticket, not the file.
+    pub fn authors(&self, store: &Store) -> io::Result<BTreeMap<String, Vec<usize>>> {
+        let board = self.board(store)?;
+        let mut authors: BTreeMap<String, Vec<usize>> = BTreeMap::new();
+        for (index, ticket) in board.tickets.iter().enumerate() {
+            for file in ticket
+                .evidence
+                .files
+                .iter()
+                .filter(|_| ticket.is_integrated())
+            {
+                authors.entry(file.clone()).or_default().push(index);
+            }
+        }
+        Ok(authors)
+    }
+
+    /// Pass a command on. Returns whether a process is at work on this goal. If
+    /// none is, the command is entered here, and nothing starts from it. An error
+    /// says why it makes no sense.
+    pub async fn tell(&self, store: &Store, command: &Command) -> io::Result<bool> {
+        let board = self.board(store)?;
+        command.clone().fit(&board).map_err(failed)?;
+        store.send(command)?;
+        if store.is_running() {
+            return Ok(true);
+        }
+        let executor = launch::executor(&board.spec.executor, Means::default()).map_err(failed)?;
+        match Engine::open(store.clone(), executor, Sandbox::Off).await {
+            Ok(mut engine) => engine.read_inbox().await.map(|()| false),
+            // Someone started it at this very moment and reads the inbox.
+            Err(_) if store.is_running() => Ok(true),
+            Err(error) => Err(error),
+        }
+    }
+
+    /// Work on a goal in this process until it is done, needs the user, or
+    /// `close` completes.
+    pub async fn work(
+        &self,
+        store: &Store,
+        start: Start<'_>,
+        show: &mut (dyn FnMut(&GoalView) + Send),
+        close: impl Future<Output = ()>,
+    ) -> io::Result<Outcome> {
+        tokio::pin!(close);
+        let launch = tokio::select! {
+            launch = self.prepare(store, start) => launch?,
+            _ = &mut close => return Ok(Outcome::Closed),
+        };
+        loop {
+            let (executor, sandbox) = (launch.executor.clone(), launch.sandbox);
+            let mut engine = Engine::open(store.clone(), executor, sandbox).await?;
+            let mut views = engine.views();
+            let outcome = {
+                let run = engine.run();
+                tokio::pin!(run);
+                loop {
+                    tokio::select! {
+                        outcome = &mut run => break Some(outcome?),
+                        Ok(()) = views.changed() => {
+                            let view = views.borrow_and_update().clone();
+                            if let Some(view) = view {
+                                show(&view);
+                            }
+                        }
+                        _ = &mut close => break None,
+                    }
+                }
+            };
+            let Some(outcome) = outcome else {
+                engine.close().await?;
+                return Ok(Outcome::Closed);
+            };
+            // How it ended is news, too. Whoever answers for the user has to see
+            // the last question before this is over.
+            if views.has_changed().unwrap_or(false) {
+                let view = views.borrow_and_update().clone();
+                if let Some(view) = view {
+                    show(&view);
+                }
+            }
+            drop(engine);
+            // A command that came while it was ending found the goal running,
+            // so nobody else will look at it.
+            if store.commands()?.is_empty() {
+                return Ok(outcome);
+            }
+        }
+    }
+
+    async fn prepare(&self, store: &Store, start: Start<'_>) -> io::Result<Launch> {
+        if !self.is_trusted() {
+            return Err(failed(format!(
+                "This project is not trusted (status: {}). Agents would load its settings and \
+                 the checks run its code. If you trust it: aixlarity trust set trusted {}",
+                self.trust.status_label(),
+                self.project.root.display()
+            )));
+        }
+        let spec = self.board(store)?.spec;
+        launch::prepare(
+            &spec,
+            start.means,
+            &self.config_home,
+            start.watched,
+            start.say,
+        )
+        .await
+        .map_err(failed)
+    }
+
+    /// Put the result into the project, uncommitted. Returns the files changed.
+    pub async fn accept(&self, store: &Store, partial: bool) -> io::Result<usize> {
+        let history = HistoryStore::new(&self.project.root);
+        let remember = |path: &Path| history.snapshot_before("goal accept", path).map(drop);
+        accept::accept(store, &self.project, partial, &remember).await
+    }
+
+    /// Take the result out again and keep what the user changed since.
+    pub async fn undo(&self, store: &Store) -> io::Result<usize> {
+        let history = HistoryStore::new(&self.project.root);
+        let remember = |path: &Path| history.snapshot_before("goal undo", path).map(drop);
+        accept::undo(store, &self.project, &remember).await
+    }
+
+    /// Send the result to the project's `origin` as a branch. The project stays as
+    /// it is.
+    pub async fn publish(&self, store: &Store, partial: bool) -> io::Result<Published> {
+        publish::publish(store, &self.project, &GitHub::default(), partial).await
+    }
+
+    /// Delete a goal with everything its agents made. What was accepted stays in
+    /// the project, but can no longer be undone.
+    pub async fn remove(&self, store: &Store) -> io::Result<()> {
+        let Some(_lock) = store.lock_patiently().await? else {
+            return Err(failed("the goal is still running; stop it first"));
+        };
+        Hub::open(store.hub())
+            .unpin(&self.project, &store.id())
+            .await?;
+        // Copies of installed packages are many files.
+        let dir = store.dir.clone();
+        tokio::task::spawn_blocking(move || fs::remove_dir_all(dir))
+            .await
+            .map_err(io::Error::other)?
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use journal::Mode;
+    use repo::tests::{sample, user_git, Sample};
+    use serde_json::json;
+    use view::NeedKind;
+
+    /// Local History always lives in the real home folder.
+    struct LocalHistory(PathBuf);
+
+    impl Drop for LocalHistory {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    async fn goals() -> (Sample, Goals) {
+        let sample = sample().await;
+        let goals = Goals {
+            project: sample.project.clone(),
+            trust: TrustState {
+                kind: None,
+                matched_path: None,
+                trust_enabled: false,
+            },
+            state: sample.root.join("state"),
+            config_home: sample.root.join("home"),
+        };
+        (sample, goals)
+    }
+
+    fn goal(instructions: &str) -> String {
+        json!({
+            "title": "Say hello", "executor": "fake", "allow_unsandboxed_checks": true,
+            "tickets": [{
+                "id": "a", "title": "A", "instructions": instructions,
+                "mandate": {"write": ["**"]},
+                "checks": [{"name": "ok", "run": "true"}],
+            }],
+        })
+        .to_string()
+    }
+
+    async fn work(goals: &Goals, store: &Store) -> Outcome {
+        let start = Start {
+            means: Means::default(),
+            watched: false,
+            say: &|_| {},
+        };
+        let forever = std::future::pending();
+        goals
+            .work(store, start, &mut |_| {}, forever)
+            .await
+            .unwrap()
+    }
+
+    #[tokio::test]
+    async fn commands_count_whether_or_not_someone_is_at_work() {
+        let (sample, goals) = goals().await;
+        let _history = LocalHistory(local_data_dir(&sample.project.root));
+        let store = goals
+            .create(&goal("ask rm -rf build\nwrite hello.txt hi"))
+            .await
+            .unwrap();
+        assert_eq!(goals.find(Some("say-hello")).unwrap().id(), store.id());
+        // A draft does nothing until the user says so.
+        assert_eq!(work(&goals, &store).await, Outcome::Paused);
+        assert_eq!(goals.view(&store).unwrap().counts.waiting, 1);
+
+        let mode = |mode| Command::Mode { mode };
+        assert!(!goals.tell(&store, &mode(Mode::Running)).await.unwrap());
+        assert!(matches!(work(&goals, &store).await, Outcome::Waiting(_)));
+        let view = goals.view(&store).unwrap();
+        assert!(!view.running);
+        assert_eq!(view.needs[0].kind, NeedKind::Approve);
+
+        // Somebody may look while the directory is set up or cleared away.
+        let index = repo::beside(&store.tree("a", 1), "index");
+        fs::remove_file(&index).unwrap();
+        assert_eq!(goals.ticket_diff(&store, "a", 1000).await.unwrap(), "");
+        fs::copy(store.tree("a", 1).join(".git/index"), &index).unwrap();
+        assert_eq!(goals.ticket_diff(&store, "a", 1000).await.unwrap(), "");
+
+        let answer = Command::Answer {
+            ticket: "a".into(),
+            call: view.needs[0].items[0].call.clone().unwrap(),
+            allowed: true,
+            note: None,
+        };
+        assert!(!goals.tell(&store, &answer).await.unwrap());
+        assert_eq!(goals.view(&store).unwrap().counts.waiting, 1);
+
+        assert_eq!(work(&goals, &store).await, Outcome::Done);
+        let patch = goals.patch(&store).await.unwrap();
+        assert!(patch.ends_with(b"+hi\n"));
+        assert_eq!(goals.accept(&store, false).await.unwrap(), 1);
+        assert!(sample.project.root.join("hello.txt").exists());
+        assert_eq!(goals.undo(&store).await.unwrap(), 1);
+        assert!(!sample.project.root.join("hello.txt").exists());
+
+        assert_ne!(
+            user_git(&sample.project.root, &["for-each-ref", "refs/aixlarity"]),
+            ""
+        );
+        goals.remove(&store).await.unwrap();
+        assert_eq!(
+            user_git(&sample.project.root, &["for-each-ref", "refs/aixlarity"]),
+            ""
+        );
+        assert!(goals.find(None).is_err());
+    }
+
+    #[tokio::test]
+    async fn a_project_can_begin_with_nothing() {
+        let (sample, mut goals) = goals().await;
+        let folder = sample.root.join("empty");
+        std::fs::create_dir(&folder).unwrap();
+        crate::projects::begin(&folder).await.unwrap();
+        goals.project = Project::find(&folder).await.unwrap();
+        let _history = LocalHistory(local_data_dir(&goals.project.root));
+
+        let store = goals.create(&goal("write src/hello.txt hi")).await.unwrap();
+        let mode = Mode::Running;
+        goals.tell(&store, &Command::Mode { mode }).await.unwrap();
+        assert_eq!(work(&goals, &store).await, Outcome::Done);
+        let error = goals.publish(&store, false).await.unwrap_err();
+        assert!(error.to_string().contains("'origin'"), "{error}");
+        assert_eq!(goals.accept(&store, false).await.unwrap(), 1);
+        let text = std::fs::read_to_string(folder.join("src/hello.txt")).unwrap();
+        assert_eq!(text, "hi\n");
+        assert_eq!(goals.undo(&store).await.unwrap(), 1);
+        assert!(!folder.join("src").exists());
+    }
+
+    #[tokio::test]
+    async fn words_are_enough_to_begin_with() {
+        let (_sample, goals) = goals().await;
+        let wish = |text: &str, executor: &str, budget_usd| Wish {
+            text: text.into(),
+            executor: executor.into(),
+            model: None,
+            planning_model: None,
+            workers: Some(7),
+            budget_usd,
+        };
+        let error = goals.plan(wish("Do it", "claude", None)).await;
+        assert!(error.unwrap_err().to_string().contains("budget_usd"));
+        assert!(goals.plan(wish(" \n", "fake", None)).await.is_err());
+        assert!(goals.stores().is_empty(), "nothing is left of a mistake");
+
+        let store = goals
+            .plan(wish("Say hello\nSay goodbye", "fake", Some(1.0)))
+            .await
+            .unwrap();
+        let board = goals.board(&store).unwrap();
+        assert_eq!(board.spec.title, "Say hello");
+        assert_eq!(
+            (board.workers, board.spec.limits.ticket_budget_usd),
+            (7, 1.0)
+        );
+        assert!(board.wants_a_process() && board.mode == Mode::Draft);
+        let need = |view: GoalView| view.needs.first().map(|need| need.kind);
+        assert_eq!(need(goals.view(&store).unwrap()), Some(NeedKind::NoPlan));
+
+        assert_eq!(work(&goals, &store).await, Outcome::Paused);
+        let board = goals.board(&store).unwrap();
+        assert_eq!(board.tickets.len(), 2);
+        assert!(!board.wants_a_process());
+
+        // Once it runs, words lead to suggestions. They can be read like tickets.
+        let running = Command::Mode {
+            mode: Mode::Running,
+        };
+        goals.tell(&store, &running).await.unwrap();
+        assert_eq!(work(&goals, &store).await, Outcome::Done);
+        let more = Command::Request {
+            text: "Say it louder".into(),
+            about: Vec::new(),
+        };
+        goals.tell(&store, &more).await.unwrap();
+        work(&goals, &store).await;
+        let new = goals.view(&store).unwrap().request.unwrap().add;
+        let dossier = goals.dossier(&store, &new[0]).unwrap();
+        assert_eq!(dossier.spec.title, "Say it louder");
+        assert_eq!(dossier.ticket.state, "waiting");
+        assert!(goals.specs(&store, &new).is_err(), "not on the list yet");
+        let known = goals.specs(&store, &[board.ticket_spec(0).id.clone()]);
+        assert_eq!(known.unwrap()[0].title, "Say hello");
+
+        // The mistake is told at once, and nothing comes of it.
+        let events = store.read().unwrap().len();
+        let draft = Command::Mode { mode: Mode::Draft };
+        assert!(goals.tell(&store, &draft).await.is_err());
+        let nobody = Command::Hold {
+            tickets: vec!["nobody".into()],
+            on: true,
+        };
+        let error = goals.tell(&store, &nobody).await.unwrap_err();
+        assert!(error.to_string().contains("nobody"), "{error}");
+        assert_eq!(store.read().unwrap().len(), events);
+    }
+
+    #[tokio::test]
+    async fn closing_keeps_the_goal_going_for_the_next_time() {
+        let (_sample, goals) = goals().await;
+        let store = goals.create(&goal("[1] hang\nwrite a 1")).await.unwrap();
+        let running = Command::Mode {
+            mode: Mode::Running,
+        };
+        goals.tell(&store, &running).await.unwrap();
+        let start = Start {
+            means: Means::default(),
+            watched: false,
+            say: &|_| {},
+        };
+        let mut seen = 0;
+        let mut show = |view: &GoalView| seen += view.counts.working;
+        let soon = tokio::time::sleep(std::time::Duration::from_secs(2));
+        let outcome = goals.work(&store, start, &mut show, soon).await.unwrap();
+        assert_eq!(outcome, Outcome::Closed);
+        assert!(seen > 0);
+        let view = goals.view(&store).unwrap();
+        assert_eq!((view.mode, view.counts.waiting), (Mode::Running, 1));
+        assert!(!view.running);
+    }
+
+    #[tokio::test]
+    async fn agents_do_not_start_in_a_project_the_user_does_not_trust() {
+        let (_sample, mut goals) = goals().await;
+        goals.trust.trust_enabled = true;
+        let store = goals.create(&goal("write a 1")).await.unwrap();
+        let start = Start {
+            means: Means::default(),
+            watched: true,
+            say: &|_| {},
+        };
+        let forever = std::future::pending();
+        let result = goals.work(&store, start, &mut |_| {}, forever).await;
+        assert!(result.unwrap_err().to_string().contains("not trusted"));
+    }
+}

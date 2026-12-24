@@ -26,8 +26,8 @@ use runtime_support::{
 
 pub use types::{
     AgentAttachment, AgentEvent, AgentMessage, AgentRunOptions, AgentRunResult, ApprovalDecision,
-    ApprovalHandler, EventCallback, IdeContext, PermissionLevel, StreamCallback, TokenUsage,
-    ToolCall, ToolInvocationRecord, ToolPermissionRule, ToolRuleAction,
+    ApprovalHandler, EventCallback, ExternalSession, IdeContext, PermissionLevel, StreamCallback,
+    TokenUsage, ToolCall, ToolInvocationRecord, ToolPermissionRule, ToolRuleAction,
 };
 
 /// Run the agent loop to completion.
@@ -149,8 +149,8 @@ pub async fn run_agent(
                         // this exact LLM turn so we can attach them to the
                         // assistant message (required by every provider).
                         let mut tool_calls_for_turn = Vec::new();
-                        for j in (i + 1)..session_turn.events.len() {
-                            match &session_turn.events[j] {
+                        for later in &session_turn.events[i + 1..] {
+                            match later {
                                 AgentEvent::ToolCallRequested {
                                     call_id,
                                     tool_name,
@@ -205,23 +205,13 @@ pub async fn run_agent(
                         } else {
                             result_str
                         };
-                        messages.push(AgentMessage {
-                            role: "tool".to_string(),
-                            content: compressed,
-                            tool_calls: None,
-                            tool_call_id: Some(call_id.clone()),
-                            attachments: None,
-                        });
+                        messages.push(AgentMessage::tool(call_id.clone(), compressed));
                     }
                     AgentEvent::ToolCallDenied { call_id, .. } => {
-                        messages.push(AgentMessage {
-                            role: "tool".to_string(),
-                            content: serde_json::json!({"error": "User denied this tool call"})
-                                .to_string(),
-                            tool_calls: None,
-                            tool_call_id: Some(call_id.clone()),
-                            attachments: None,
-                        });
+                        messages.push(AgentMessage::tool(
+                            call_id.clone(),
+                            serde_json::json!({"error": "User denied this tool call"}).to_string(),
+                        ));
                     }
                     _ => {}
                 }
@@ -368,16 +358,13 @@ pub async fn run_agent(
                             tool_name: call.name.clone(),
                         }
                     );
-                    messages.push(AgentMessage {
-                        role: "tool".to_string(),
-                        content: serde_json::json!({
+                    messages.push(AgentMessage::tool(
+                        call.id.clone(),
+                        serde_json::json!({
                             "error": "Tool call blocked by a permission rule (.aixlarity/permissions.json)",
                         })
                         .to_string(),
-                        tool_calls: None,
-                        tool_call_id: Some(call.id.clone()),
-                        attachments: None,
-                    });
+                    ));
                     continue;
                 }
                 if confirm_required(
@@ -419,13 +406,7 @@ pub async fn run_agent(
                                 serde_json::json!({"error": "User denied this tool call"})
                             }
                         };
-                        messages.push(AgentMessage {
-                            role: "tool".to_string(),
-                            content: denial.to_string(),
-                            tool_calls: None,
-                            tool_call_id: Some(call.id.clone()),
-                            attachments: None,
-                        });
+                        messages.push(AgentMessage::tool(call.id.clone(), denial.to_string()));
                         continue;
                     }
                 }
@@ -450,15 +431,11 @@ pub async fn run_agent(
                             tool_name: call.name.clone(),
                         }
                     );
-                    messages.push(AgentMessage {
-                        role: "tool".to_string(),
-                        content:
-                            serde_json::json!({"error": format!("Hook denied: {}", stderr.trim())})
-                                .to_string(),
-                        tool_calls: None,
-                        tool_call_id: Some(call.id.clone()),
-                        attachments: None,
-                    });
+                    messages.push(AgentMessage::tool(
+                        call.id.clone(),
+                        serde_json::json!({"error": format!("Hook denied: {}", stderr.trim())})
+                            .to_string(),
+                    ));
                     continue;
                 }
 

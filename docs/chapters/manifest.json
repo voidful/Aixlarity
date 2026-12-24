@@ -1,70 +1,40 @@
 {
   "nav": [
     {
-      "title": "入門",
+      "title": "開始",
       "items": [
-        { "id": "home", "icon": "00", "label": "Aixlarity IDE 首頁" },
-        { "id": "intro", "icon": "01", "label": "AI 助手的外殼是什麼？" },
-        { "id": "harness-lab", "icon": "01a", "label": "用 IDE 看懂 Harness" },
-        { "id": "dual-harness", "icon": "01b", "label": "雙面 Harness：人也需要框架" },
-        { "id": "context-eng", "icon": "01c", "label": "Context Engineering 入門" },
-        { "id": "starter", "icon": "02", "label": "第一個小範例" },
-        { "id": "faq", "icon": "03", "label": "8 個常見名詞速查" }
+        { "id": "home", "icon": "00", "label": "首頁" },
+        { "id": "many-agents", "icon": "01", "label": "使用說明：指揮很多代理" },
+        { "id": "web-version", "icon": "02", "label": "網頁版：用 GitHub 執行" }
       ]
     },
     {
-      "title": "架構",
+      "title": "做一個多代理 harness",
       "items": [
-        { "id": "overview", "icon": "04", "label": "Aixlarity 完整架構一覽" },
-        { "id": "pipeline", "icon": "05", "label": "從輸入到執行的完整流程" },
-        { "id": "local-history", "icon": "H1", "label": "Local History 與 AI 架構" }
+        { "id": "harness", "icon": "H1", "label": "全貌：一個變成很多個" },
+        { "id": "tickets", "icon": "H2", "label": "切工單" },
+        { "id": "scheduling", "icon": "H3", "label": "派工" },
+        { "id": "judging", "icon": "H4", "label": "驗收與整合" },
+        { "id": "teamwork", "icon": "H5", "label": "代理怎麼合作" },
+        { "id": "recovery", "icon": "H6", "label": "中斷與接續" },
+        { "id": "steering", "icon": "H7", "label": "人怎麼管" },
+        { "id": "scale", "icon": "H8", "label": "會比較快嗎" }
       ]
     },
     {
-      "title": "細節",
+      "title": "工具使用",
       "items": [
-        { "id": "providers", "icon": "06", "label": "切換不同 AI 模型" },
-        { "id": "providerlab", "icon": "07", "label": "四種 API 格式的差異" },
-        { "id": "runtime", "icon": "08", "label": "備援和保護機制" },
-        { "id": "state", "icon": "09", "label": "工作紀錄和記憶" },
-        { "id": "tools", "icon": "10", "label": "工具、沙盒和權限" },
-        { "id": "policy", "icon": "11", "label": "Hooks 和 Sub-Agent" },
-        { "id": "extensions", "icon": "12", "label": "三種工具擴充方式" },
-        { "id": "trustmap", "icon": "13", "label": "信任規則總表" },
-        { "id": "container", "icon": "14", "label": "Docker 容器沙盒" },
-        { "id": "sources", "icon": "15", "label": "設定檔和提示詞來源" },
-        { "id": "workflow", "icon": "16", "label": "專案規範、命令和技能包" },
-        { "id": "personas", "icon": "16b", "label": "Persona 與多 agent 協作" },
-        { "id": "ide", "icon": "16c", "label": "Aixlarity IDE 工作台" },
-        { "id": "promptlab", "icon": "17", "label": "提示詞怎麼被組裝的" },
-        { "id": "attachments", "icon": "18", "label": "圖片和檔案附件處理" },
-        { "id": "cases", "icon": "19", "label": "三個實際案例" },
-        { "id": "evidence", "icon": "20", "label": "執行記錄和回放" },
-        { "id": "modes", "icon": "21", "label": "不同模式和輸出格式" }
+        { "id": "tools", "icon": "T1", "label": "工具與閘門" },
+        { "id": "sandbox", "icon": "T2", "label": "沙箱" },
+        { "id": "executors", "icon": "T3", "label": "接上一家代理" },
+        { "id": "subagents", "icon": "T4", "label": "由代理呼叫子代理" }
       ]
     },
     {
-      "title": "實戰",
+      "title": "專案",
       "items": [
-        { "id": "ide-demo-workshop", "icon": "D1", "label": "IDE Demo 工作坊" },
-        { "id": "agents-md-workshop", "icon": "W1", "label": "AGENTS.md 撰寫工作坊" },
-        { "id": "verification-loops", "icon": "W2", "label": "驗證迴圈與 Ralph Wiggum Loop" },
-        { "id": "eval-observability", "icon": "W3", "label": "Agent 評估與可觀測性" }
-      ]
-    },
-    {
-      "title": "比較",
-      "items": [
-        { "id": "comp", "icon": "22", "label": "來源與 IDE 對照" },
-        { "id": "strategy", "icon": "23", "label": "設計決策的來源" },
-        { "id": "refs", "icon": "24", "label": "參考來源和出處" }
-      ]
-    },
-    {
-      "title": "學習",
-      "items": [
-        { "id": "learn", "icon": "25", "label": "從文件走到原始碼" },
-        { "id": "roadmap", "icon": "26", "label": "下一步要做什麼" }
+        { "id": "roadmap", "icon": "P1", "label": "開發計畫" },
+        { "id": "refs", "icon": "P2", "label": "參考來源與原始碼" }
       ]
     }
   ]

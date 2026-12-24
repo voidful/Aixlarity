@@ -185,7 +185,7 @@ pub fn read_cli_config(
         let default_content = match (&cli, scope) {
             (ExternalCli::Claude, _) => "{\n  \"model\": \"\",\n  \"permissions\": {\n    \"allow\": [],\n    \"deny\": []\n  }\n}",
             (ExternalCli::Gemini, _) => "{\n  \"model\": \"\",\n  \"theme\": \"dark\"\n}",
-            (ExternalCli::Codex, _) => "# Codex CLI configuration\ndefault_model = \"\"\napproval_policy = \"suggest\"\n",
+            (ExternalCli::Codex, _) => "# Codex CLI configuration\n# model = \"\"\napproval_policy = \"on-request\"\nsandbox_mode = \"workspace-write\"\n",
         };
         return Ok((default_content.to_string(), config_format(&cli).to_string()));
     }

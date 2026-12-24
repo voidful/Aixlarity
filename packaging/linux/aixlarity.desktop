@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Aixlarity
+GenericName=Coding agents
+Comment=Many coding agents on one project
+Exec=aixlarity app
+Icon=aixlarity
+Terminal=false
+Categories=Development;
+Keywords=AI;agents;code;Claude;

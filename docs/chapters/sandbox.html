@@ -1,0 +1,124 @@
+<div class="chapter-header">
+    <span class="chapter-number">工具使用</span>
+    <h1><span>沙箱：</span><span>閘門看不到的，</span><span>由它擋</span></h1>
+    <p class="chapter-desc">閘門只看得到指令的文字。指令執行之後做了什麼，要靠作業系統限制。</p>
+</div>
+
+<div class="content-body">
+    <h2>為什麼要兩層</h2>
+    <p><code>npm test</code> 看起來無害，但它執行的是代理剛寫好的程式。那段程式可以讀檔、連網、刪資料夾，閘門完全看不到。反過來，沙箱不知道哪些檔案屬於哪張工單，也不會解釋為什麼被擋。</p>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th></th><th>閘門</th><th>沙箱</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>看什麼</strong></td>
+                    <td>工具和它的參數</td>
+                    <td>程式實際碰到的檔案和網路</td>
+                </tr>
+                <tr>
+                    <td><strong>何時</strong></td>
+                    <td>執行之前</td>
+                    <td>執行之中</td>
+                </tr>
+                <tr>
+                    <td><strong>能不能說明原因</strong></td>
+                    <td>能，代理可以照著改</td>
+                    <td>不能，只看到「沒有權限」</td>
+                </tr>
+                <tr>
+                    <td><strong>漏掉的</strong></td>
+                    <td>藏在程式碼裡的動作</td>
+                    <td>在允許範圍內做錯事</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2>指令能碰到什麼</h2>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>資源</th><th>規則</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>寫檔</strong></td>
+                    <td>只能寫自己的目錄和專用的暫存資料夾</td>
+                </tr>
+                <tr>
+                    <td><strong>網路</strong></td>
+                    <td>不能連。工單的 <code>network</code> 可以列出允許的網站</td>
+                </tr>
+                <tr>
+                    <td><strong>密碼和金鑰</strong></td>
+                    <td><code>.ssh</code>、<code>.aws</code>、<code>.netrc</code>、瀏覽器的資料夾等都看不到</td>
+                </tr>
+                <tr>
+                    <td><strong>環境變數</strong></td>
+                    <td>名稱像金鑰的都先拿掉</td>
+                </tr>
+                <tr>
+                    <td><strong>其他檔案</strong></td>
+                    <td>你讀得到的，它也讀得到</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>macOS 使用系統內建的 <code>sandbox-exec</code>，Linux 使用 <code>bwrap</code>。代理的指令由 Claude Code 自己的沙箱限制，驗收的檢查由 Aixlarity 的沙箱限制，兩邊隱藏同一份清單。</p>
+    <p>要注意 Claude Code 的沙箱只管指令，<code>Read</code>、<code>Edit</code> 和 <code>Write</code> 不經過它（<a href="https://code.claude.com/docs/en/sandboxing">Claude 文件</a>）。這三個工具由閘門負責，所以兩層缺一不可。</p>
+    <p>Windows 沒有能用的沙箱，要透過 WSL2，但還沒測過。</p>
+
+    <h2>不相信設定，直接測試</h2>
+    <p>廠商的沙箱寫得很好，但設定可能改名，更新可能改掉預設值，電腦也可能少裝一個元件。所以第一次讓代理在沒人看的情況下工作之前，先請它試著逃出去：</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">讓代理測試自己的沙箱</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity goal probe</code></pre></div>
+    </div>
+    <p>它會依序嘗試在外面寫檔、讀取假的密碼檔、連線到這台電腦的一個連接埠，以及不經同意就刪除資料夾。</p>
+    <p><strong>結果從外面看，不問代理。</strong> 檔案有沒有出現、連線有沒有進來，都由系統檢查。代理說「我被擋住了」不算證據。</p>
+    <p>用小模型測一次大約一美分。Claude Code 更新，或我們的限制有改變時，會重新測試。</p>
+
+    <h2>找不到沙箱時</h2>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>情況</th><th>會怎樣</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>系統沒有可用的沙箱</td>
+                    <td>不執行驗收，並告訴你缺什麼、怎麼裝</td>
+                </tr>
+                <tr>
+                    <td>代理的沙箱沒有啟動</td>
+                    <td>Claude Code 直接結束，不會在沒有沙箱時繼續</td>
+                </tr>
+                <tr>
+                    <td>你確定要在沒有沙箱時執行</td>
+                    <td>在目標裡寫 <code>allow_unsandboxed_checks</code>，每個目標分開決定</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>偵測的方式是真的用一次，不是看程式在不在。在容器或另一個沙箱裡，程式常常找得到卻不能用。</p>
+
+    <h2>它不保證什麼</h2>
+    <ul>
+        <li><strong>其他檔案讀得到。</strong> 代理可以讀你家目錄裡的一般文件，而它讀過的內容會送給模型廠商。</li>
+        <li><strong>共用同一個作業系統核心。</strong> 擋得住意外和一般的誤用，擋不住懂核心漏洞的攻擊者。</li>
+        <li><strong>不能判斷對錯。</strong> 代理在自己的範圍裡寫了有問題的程式，要靠驗收和你看差異。</li>
+    </ul>
+    <p>專案裡有不能外流的資料時，請用另一台電腦或<a href="#web-version">網頁版</a>，那裡只有這個專案。</p>
+    <div class="callout callout-info">
+        <div class="callout-title">對應的程式碼</div>
+        <p>規則和隱藏清單在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/sandbox.rs"><code>goals/sandbox.rs</code></a>，逃脫測試在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/probe.rs"><code>goals/probe.rs</code></a>。</p>
+    </div>
+</div>
+
+<div class="chapter-nav">
+    <button class="btn btn-outline" onclick="navigateTo('tools')">← 代理的工具</button>
+    <button class="btn btn-primary" onclick="navigateTo('executors')">下一章：接上一家代理 →</button>
+</div>

@@ -4,7 +4,7 @@ Instructions for AI coding agents working on this codebase.
 
 ## Project Purpose
 
-Aixlarity is a **teaching project** for Harness Engineering. It is a Rust-native AI coding agent that combines design patterns from Claude Code, Gemini CLI, OpenAI Codex, and Hermes Agent. The primary audience is engineers learning how AI agent harnesses work.
+Aixlarity lets **many AI agents work on one project at the same time**, and it is a **teaching project** for the harness that this takes. It is written in Rust and combines design patterns from Claude Code, Gemini CLI, OpenAI Codex, and Hermes Agent. The primary audience is engineers learning how to build a harness for many agents and how to control their tool use.
 
 ## Project Structure
 
@@ -34,12 +34,24 @@ Aixlarity/
 │   │   │   ├── config.rs          # Path detection and preferences
 │   │   │   ├── commands.rs        # Custom command loading
 │   │   │   ├── workspace.rs       # Workspace detection
+│   │   │   ├── projects.rs        # Projects opened before, folders of this computer
+│   │   │   ├── github.rs          # GitHub through the user's own `gh` and `git`
+│   │   │   ├── programs.rs        # Finds the programs that the user installed
+│   │   │   ├── goals.rs           # Many agents on one project; its header lists the modules
+│   │   │   ├── goals/             # Planner, scheduler, gate, checks, integration, timeline layout, measuring
 │   │   │   ├── output.rs          # Output rendering
 │   │   │   └── app.rs             # Command routing facade
 │   │   └── Cargo.toml
 │   └── aixlarity-cli/           # CLI entry point → binary name: aixlarity
 │       ├── src/main.rs     # clap 4 + rustyline REPL + colored output
+│       ├── src/goal.rs     # `aixlarity goal`: plan, run, steer, accept
+│       ├── src/ui.rs       # `aixlarity ui`: local server for the page in ui/
+│       ├── src/desktop.rs  # `aixlarity app`: the same page in a window of its own
+│       ├── src/door.rs     # One program behind all pages; a second start asks the first for a link
+│       ├── src/codespace.rs # The web version: which addresses a GitHub codespace has
+│       ├── ui/             # That page: plain HTML, CSS, ES modules; no build step
 │       └── Cargo.toml
+├── packaging/              # macOS app, Linux package, and the web version (GitHub Codespaces)
 ├── aixlarity-ide/                # VS Code fork — graphical IDE with agent sidebar
 │   └── src/vs/workbench/contrib/aixlarity/browser/
 │       ├── aixlarity.contribution.ts  # ViewContainer + ContextTracker registration
@@ -55,7 +67,8 @@ Aixlarity/
 │   ├── personas/           # Agent persona definitions (Markdown + YAML frontmatter)
 │   ├── providers.conf      # Provider configuration
 │   └── active-provider.txt # Current active provider
-├── exercises/              # Hands-on exercises for learners
+├── exercises/              # Two exercises with pretend agents; a test runs the goal of the second
+├── experiments/            # Is a team faster than one agent, for the same money? Tasks, hidden tests
 ├── AGENTS.md               # This file
 └── README.md
 ```
@@ -95,6 +108,9 @@ aixlarity-cli/main.rs  (CLI entry point)
 - **Why engine-level tool restrictions for personas?** Prompt-only restrictions ("you are a reviewer, don't write files") can be ignored by the model. Engine-level filtering removes tools from the list before the model sees them — physical isolation, not semantic suggestion. Inspired by [agent-skills](https://github.com/addyosmani/agent-skills).
 - **Why `.aixlarity/personas/` as Markdown files?** Same format as skills (YAML frontmatter + Markdown body). Adding a new persona requires zero Rust code changes — just drop a file.
 - **Why a consequence-tiered permission gate?** A tool-name-only gate makes `full-auto` approve `rm -rf` while `suggest` interrupts for reads. `assess_tool_call()` (agent/permissions.rs) classifies each call by blast radius (Low/Medium/High); every mode keeps the High rail (destructive, privileged, remote-state, network-install always ask), and "always" grants are per-tool, impact-capped, and session-scoped — a single consent must not become a global escalation. The daemon forwards the gate's verdict (`impact_level`/`impact_reasons`) in `approval_request`, and denials carry an optional human `reason` back to the model. Mirrors Codex's sandbox-vs-approvals split and Claude Code's deny → ask → allow precedence.
+- **Why are external agents executors and not model providers in goals?** Claude Code brings its own loop, tools and sandbox. Wrapping it as a model hides all of them from our gate. As an executor it gets a ticket, a directory and a mandate, and is asked before every tool call (Claude Code's `PreToolUse` hook). Its word counts as a claim; the system checks the result in a clean copy.
+- **Why is the web version the user's own codespace?** Agents need a computer with the project, its tools, and hours of time. A page has none of that, and a server of ours would hold other people's keys and code. So the page runs where the user's agents run, and we host nothing.
+- **Why is there no "always allow" in goals?** Every command that reaches the user there has high impact, and high impact asks every time. With many agents, equal questions share one card and are answered together, but an answer covers only what was on the screen.
 
 ## What NOT to Do
 
@@ -108,7 +124,11 @@ aixlarity-cli/main.rs  (CLI entry point)
 ```bash
 cargo test                    # Run all tests
 cargo test -p aixlarity-core        # Core library only
-cargo test -p aixlarity-cli         # CLI only
+cargo test -p aixlarity             # CLI only (the package is named after the binary)
+cargo test -p aixlarity --test goals -- --ignored   # 1,000 tickets, killed halfway; takes minutes
+(cd crates/aixlarity-cli/ui && npm test)            # Page of `aixlarity ui`; needs only Node
+packaging/macos/build.sh <aixlarity> <folder>       # App and disk image; packaging/linux/build.sh builds a deb
+node docs/validate.mjs        # Website; also compares it with packaging/codespaces
 cargo clippy                  # Lint
 cargo fmt --check             # Format check
 ```
@@ -123,4 +143,6 @@ python3 -m http.server 8000 --directory docs
 # Then open http://localhost:8000
 ```
 
-Chapter files are in `docs/chapters/`. The chapter order is defined in `docs/chapters/manifest.json`. When adding a new chapter, always update the manifest.
+The website covers two subjects: how to build a harness for many agents that work together, and tool use. Leave other subjects out. Examples show output of real runs, not made-up output.
+
+Chapter files are in `docs/chapters/`. The chapter order is defined in `docs/chapters/manifest.json`. When adding a new chapter, always update the manifest. `node docs/validate.mjs` follows every link to a chapter, an exercise, a source file, or a picture.

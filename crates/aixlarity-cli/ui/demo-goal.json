@@ -1,0 +1,606 @@
+{
+	"title": "Demo: build a small recipe site",
+	"executor": "fake",
+	"limits": {
+		"workers": 10,
+		"checkers": 4,
+		"tries": 2
+	},
+	"allow_unsandboxed_checks": true,
+	"tickets": [
+		{
+			"id": "db-schema",
+			"title": "Describe the tables for recipes",
+			"instructions": "read README.md\nsleep 1067\nsay Two tables are enough: recipes and their ingredients.\nsleep 1067\nwrite demo/db/schema.sql create table recipes (\nappend demo/db/schema.sql   id integer primary key,\nappend demo/db/schema.sql   title text not null,\nappend demo/db/schema.sql   minutes integer not null,\nappend demo/db/schema.sql   steps text not null\nappend demo/db/schema.sql );\nappend demo/db/schema.sql create table ingredients (\nappend demo/db/schema.sql   recipe integer references recipes (id),\nappend demo/db/schema.sql   name text not null,\nappend demo/db/schema.sql   amount text\nappend demo/db/schema.sql );\nsleep 1067",
+			"depends_on": [],
+			"promise": "Two tables: recipes (id, title, minutes, steps) and ingredients (recipe, name, amount).",
+			"mandate": {
+				"write": [
+					"demo/db/schema.sql"
+				]
+			},
+			"checks": [
+				{
+					"name": "file is there",
+					"run": "sleep 0.6 && test -s demo/db/schema.sql"
+				}
+			]
+		},
+		{
+			"id": "db-seed",
+			"title": "Add 40 sample recipes",
+			"instructions": "read demo/db/schema.sql\nsleep 1500\nsay Mixing short and long recipes, so lists look real.\nsleep 1500\nwrite demo/db/seed.sql insert into recipes values (1, 'Tomato soup', 25, 'Chop. Simmer. Blend.');\nappend demo/db/seed.sql insert into recipes values (2, 'Scallion pancakes', 40, 'Mix. Rest. Fry.');\nappend demo/db/seed.sql insert into recipes values (3, 'Miso eggplant', 30, 'Halve. Glaze. Roast.');\nsleep 1500",
+			"depends_on": [
+				"db-schema"
+			],
+			"mandate": {
+				"write": [
+					"demo/db/seed.sql"
+				]
+			},
+			"checks": [
+				{
+					"name": "file is there",
+					"run": "sleep 0.6 && test -s demo/db/seed.sql"
+				}
+			]
+		},
+		{
+			"id": "db-index",
+			"title": "Add indexes for search",
+			"instructions": "read demo/db/schema.sql\nsleep 1133\nrun sqlite3 demo.db \"explain query plan select 1\"\nsleep 1133\nwrite demo/db/indexes.sql create index ingredient_names on ingredients (name);\nappend demo/db/indexes.sql create index recipe_titles on recipes (title);\nsleep 1133\nclaim Found [demo/db/indexes.sql]: names are compared as typed, so Egg and egg are two ingredients.",
+			"depends_on": [],
+			"relies_on": [
+				"db-schema"
+			],
+			"mandate": {
+				"write": [
+					"demo/db/indexes.sql"
+				]
+			},
+			"checks": [
+				{
+					"name": "file is there",
+					"run": "sleep 0.6 && test -s demo/db/indexes.sql"
+				}
+			]
+		},
+		{
+			"id": "db-backup",
+			"title": "Back up the database every night",
+			"instructions": "read demo/db/schema.sql\nsleep 1500\nask rm -rf demo/db/backups/old\nwrite demo/db/backup.sh #!/bin/sh\nappend demo/db/backup.sh sqlite3 demo.db \".backup demo/db/backups/$(date +%F).db\"\nsleep 1500",
+			"depends_on": [
+				"db-schema"
+			],
+			"mandate": {
+				"write": [
+					"demo/db/backup.sh"
+				]
+			},
+			"checks": [
+				{
+					"name": "file is there",
+					"run": "sleep 0.6 && test -s demo/db/backup.sh"
+				}
+			]
+		},
+		{
+			"id": "api-errors",
+			"title": "Give every error a readable text",
+			"instructions": "run ls demo\nsleep 1333\nsay Texts go into one file, so that nobody invents their own.\nsleep 1333\nwrite demo/api/errors.js export function explain(error) {\nappend demo/api/errors.js   if (error.code === 'NOT_FOUND') return 'We do not have this recipe.';\nappend demo/api/errors.js   if (error.code === 'TOO_LARGE') return 'The photo is larger than 5 MB.';\nappend demo/api/errors.js   return 'Something went wrong. Please try again.';\nappend demo/api/errors.js }\nsleep 1333",
+			"depends_on": [],
+			"promise": "explain(error) in demo/api/errors.js gives the text that the user reads.",
+			"mandate": {
+				"write": [
+					"demo/api/errors.js"
+				]
+			},
+			"checks": [
+				{
+					"name": "file is there",
+					"run": "sleep 0.6 && test -s demo/api/errors.js"
+				}
+			]
+		},
+		{
+			"id": "api-list",
+			"title": "List all recipes",
+			"instructions": "read demo/db/schema.sql\nsleep 1250\nsay Pages by id, not by number, stay stable while recipes are added.\nsleep 1250\nrun node --test demo/api\nsleep 1250\nwrite demo/api/list.js export function list(db, { limit = 20, after = 0 } = {}) {\nappend demo/api/list.js   return db.all(\nappend demo/api/list.js     'select id, title, minutes from recipes where id > ? order by id limit ?',\nappend demo/api/list.js     after, limit);\nappend demo/api/list.js }\nsleep 1250",
+			"depends_on": [],
+			"relies_on": [
+				"db-schema"
+			],
+			"mandate": {
+				"write": [
+					"demo/api/list.js"
+				]
+			},
+			"checks": [
+				{
+					"name": "file is there",
+					"run": "sleep 0.6 && test -s demo/api/list.js"
+				}
+			]
+		},
+		{
+			"id": "api-one",
+			"title": "Show one recipe",
+			"instructions": "read demo/db/schema.sql\nsleep 1400\nrun node --test demo/api\nsleep 1400\nwrite demo/api/one.js export function one(db, id) {\nappend demo/api/one.js   const recipe = db.get('select * from recipes where id = ?', id);\nappend demo/api/one.js   if (!recipe) throw Object.assign(new Error(), { code: 'NOT_FOUND' });\nappend demo/api/one.js   return { ...recipe, ingredients: db.all('select * from ingredients where recipe = ?', id) };\nappend demo/api/one.js }\nsleep 1400",
+			"depends_on": [],
+			"relies_on": [
+				"db-schema"
+			],
+			"mandate": {
+				"write": [
+					"demo/api/one.js"
+				]
+			},
+			"checks": [
+				{
+					"name": "file is there",
+					"run": "sleep 0.6 && test -s demo/api/one.js"
+				}
+			]
+		},
+		{
+			"id": "api-create",
+			"title": "Save a new recipe",
+			"instructions": "read demo/api/list.js\nsleep 1375\nread demo/api/errors.js\nsleep 1375\nrun node --test demo/api\nsleep 1375\nwrite demo/api/create.js export function create(db, { title, minutes, steps }) {\nappend demo/api/create.js   if (!title?.trim()) throw new Error('A recipe needs a title.');\nappend demo/api/create.js   return db.run('insert into recipes (title, minutes, steps) values (?, ?, ?)',\nappend demo/api/create.js     title.trim(), minutes, steps);\nappend demo/api/create.js }\nsleep 1375",
+			"depends_on": [
+				"api-list"
+			],
+			"promise": "create(db, recipe) in demo/api/create.js answers with the new id, or throws what explain() knows.",
+			"mandate": {
+				"write": [
+					"demo/api/create.js"
+				]
+			},
+			"checks": [
+				{
+					"name": "file is there",
+					"run": "sleep 0.6 && test -s demo/api/create.js"
+				}
+			]
+		},
+		{
+			"id": "api-images",
+			"title": "Accept photos up to 5 MB",
+			"instructions": "read demo/api/create.js\nsleep 1500\nsay Checking the size before anything is stored.\nsleep 1500\nrun node --test demo/api\nsleep 1500\nwrite demo/api/images.js const LARGEST = 5 * 1024 * 1024;\nappend demo/api/images.js export function check(photo) {\nappend demo/api/images.js   if (photo.length > LARGEST) throw Object.assign(new Error(), { code: 'TOO_LARGE' });\nappend demo/api/images.js }\nsleep 1500",
+			"depends_on": [
+				"api-create",
+				"api-errors"
+			],
+			"mandate": {
+				"write": [
+					"demo/api/images.js"
+				]
+			},
+			"checks": [
+				{
+					"name": "file is there",
+					"run": "sleep 0.6 && test -s demo/api/images.js"
+				}
+			]
+		},
+		{
+			"id": "api-limits",
+			"title": "Limit requests per minute",
+			"instructions": "read demo/api/errors.js\nsleep 1533\nrun node --test demo/api\nsleep 1533\nwrite demo/api/limits.js export function limiter(most) {\nappend demo/api/limits.js   const seen = new Map();\nappend demo/api/limits.js   return who => {\nappend demo/api/limits.js     const count = (seen.get(who) ?? 0) + 1;\nappend demo/api/limits.js     seen.set(who, count);\nappend demo/api/limits.js     return count <= most;\nappend demo/api/limits.js   };\nappend demo/api/limits.js }\nsleep 1533\nclaim Tried [demo/api/limits.js]: counting visitors by address, but phones in one house share theirs.",
+			"depends_on": [],
+			"relies_on": [
+				"api-errors"
+			],
+			"mandate": {
+				"write": [
+					"demo/api/limits.js"
+				]
+			},
+			"checks": [
+				{
+					"name": "file is there",
+					"run": "sleep 0.6 && test -s demo/api/limits.js"
+				}
+			]
+		},
+		{
+			"id": "api-login",
+			"title": "Sign in with a link by email",
+			"instructions": "read demo/api/errors.js\nsleep 1600\nsay The token goes behind the #, so servers never log it.\nsleep 1600\nrun node --test demo/api\nsleep 1600\nwrite demo/api/login.js export function link(address, token) {\nappend demo/api/login.js   return `https://recipes.example/enter?for=${encodeURIComponent(address)}#${token}`;\nappend demo/api/login.js }\nsleep 1600",
+			"depends_on": [],
+			"relies_on": [
+				"api-errors"
+			],
+			"mandate": {
+				"write": [
+					"demo/api/login.js"
+				]
+			},
+			"checks": [
+				{
+					"name": "file is there",
+					"run": "sleep 0.6 && test -s demo/api/login.js"
+				}
+			]
+		},
+		{
+			"id": "web-layout",
+			"title": "Lay out the page",
+			"instructions": "run ls demo\nsleep 1667\nsay One column, large type, works on a phone next to the stove.\nsleep 1667\nwrite demo/web/layout.html <!doctype html>\nappend demo/web/layout.html <title>Recipes</title>\nappend demo/web/layout.html <link rel=\"stylesheet\" href=\"site.css\">\nappend demo/web/layout.html <header><a href=\"/\">Recipes</a></header>\nappend demo/web/layout.html <main></main>\nsleep 1667",
+			"depends_on": [],
+			"mandate": {
+				"write": [
+					"demo/web/layout.html"
+				]
+			},
+			"checks": [
+				{
+					"name": "file is there",
+					"run": "sleep 0.6 && test -s demo/web/layout.html"
+				}
+			],
+			"look_at": [
+				"Is the page easy to read on a phone next to the stove?"
+			]
+		},
+		{
+			"id": "web-list",
+			"title": "Recipe cards on the home page",
+			"instructions": "read demo/web/layout.html\nsleep 1400\nread demo/api/list.js\nsleep 1400\nrun npx playwright test home\nsleep 1400\nwrite demo/web/home.js export function cards(recipes) {\nappend demo/web/home.js   return recipes.map(({ id, title, minutes }) =>\nappend demo/web/home.js     `<a href=\"/recipe/${id}\"><b>${title}</b> ${minutes} min</a>`).join('');\nappend demo/web/home.js }\nsleep 1400",
+			"depends_on": [
+				"web-layout",
+				"api-list"
+			],
+			"mandate": {
+				"write": [
+					"demo/web/home.js"
+				]
+			},
+			"checks": [
+				{
+					"name": "file is there",
+					"run": "sleep 0.6 && test -s demo/web/home.js"
+				}
+			]
+		},
+		{
+			"id": "web-recipe",
+			"title": "Recipe page with steps",
+			"instructions": "read demo/web/layout.html\nsleep 1550\nread demo/api/one.js\nsleep 1550\nrun npx playwright test recipe\nsleep 1550\nwrite demo/web/recipe.js export function steps(recipe) {\nappend demo/web/recipe.js   return recipe.steps.split('. ').map(step => `<li>${step}</li>`).join('');\nappend demo/web/recipe.js }\nsleep 1550",
+			"depends_on": [
+				"web-layout",
+				"api-one"
+			],
+			"mandate": {
+				"write": [
+					"demo/web/recipe.js"
+				]
+			},
+			"checks": [
+				{
+					"name": "file is there",
+					"run": "sleep 0.6 && test -s demo/web/recipe.js"
+				}
+			]
+		},
+		{
+			"id": "web-form",
+			"title": "Form for a new recipe",
+			"instructions": "read demo/api/create.js\nsleep 1733\nsay The browser checks what it can, the API checks all of it.\nsleep 1733\nwrite demo/web/form.html <form action=\"/recipes\" method=\"post\">\nappend demo/web/form.html   <label>Title <input name=\"title\" required></label>\nappend demo/web/form.html   <label>Minutes <input name=\"minutes\" type=\"number\" min=\"1\"></label>\nappend demo/web/form.html   <label>Steps <textarea name=\"steps\"></textarea></label>\nappend demo/web/form.html   <button>Save</button>\nappend demo/web/form.html </form>\nsleep 1733",
+			"depends_on": [
+				"web-layout"
+			],
+			"relies_on": [
+				"api-create"
+			],
+			"mandate": {
+				"write": [
+					"demo/web/form.html"
+				]
+			},
+			"checks": [
+				{
+					"name": "file is there",
+					"run": "sleep 0.6 && test -s demo/web/form.html"
+				}
+			]
+		},
+		{
+			"id": "web-photos",
+			"title": "Choose and crop photos",
+			"instructions": "read demo/web/form.html\nsleep 1700\nread demo/api/images.js\nsleep 1700\nrun npx playwright test photos\nsleep 1700\nwrite demo/web/photos.js export function square({ width, height }) {\nappend demo/web/photos.js   const side = Math.min(width, height);\nappend demo/web/photos.js   return { x: (width - side) / 2, y: (height - side) / 2, side };\nappend demo/web/photos.js }\nsleep 1700",
+			"depends_on": [
+				"web-form",
+				"api-images"
+			],
+			"mandate": {
+				"write": [
+					"demo/web/photos.js"
+				]
+			},
+			"checks": [
+				{
+					"name": "file is there",
+					"run": "sleep 0.6 && test -s demo/web/photos.js"
+				}
+			]
+		},
+		{
+			"id": "web-print",
+			"title": "Print a recipe on one page",
+			"instructions": "read demo/web/recipe.js\nsleep 1700\n[1] write demo/web/print.css main { width: 100%; }\n[2] write demo/web/print.css @media print {\n[2] append demo/web/print.css   header { display: none; }\n[2] append demo/web/print.css   main { font-size: 11pt; }\n[2] append demo/web/print.css }\n[2] sleep 2600\nsleep 1700",
+			"depends_on": [
+				"web-recipe"
+			],
+			"mandate": {
+				"write": [
+					"demo/web/print.css"
+				]
+			},
+			"checks": [
+				{
+					"name": "fits on one page",
+					"run": "sleep 0.8 && grep -q \"@media print\" demo/web/print.css || { echo \"The page still has its header when printed.\"; exit 1; }"
+				}
+			]
+		},
+		{
+			"id": "web-dark",
+			"title": "Dark colors",
+			"instructions": "read demo/web/layout.html\nsleep 1467\nsay Checked the contrast: 13.9 to 1.\nsleep 1467\nwrite demo/web/dark.css @media (prefers-color-scheme: dark) {\nappend demo/web/dark.css   body { background: #101b23; color: #ece5d8; }\nappend demo/web/dark.css }\nsleep 1467",
+			"depends_on": [
+				"web-layout"
+			],
+			"mandate": {
+				"write": [
+					"demo/web/dark.css"
+				]
+			},
+			"checks": [
+				{
+					"name": "file is there",
+					"run": "sleep 0.6 && test -s demo/web/dark.css"
+				}
+			],
+			"look_at": [
+				"Do the dark colors look right in a dim kitchen?"
+			]
+		},
+		{
+			"id": "web-empty",
+			"title": "What to show when nothing is found",
+			"instructions": "read demo/web/home.js\nsleep 1800\nwrite demo/web/empty.html <p>No recipe with these ingredients. Leave one out, or <a href=\"/new\">write your own</a>.</p>\nsleep 1800",
+			"depends_on": [
+				"web-list"
+			],
+			"mandate": {
+				"write": [
+					"demo/web/empty.html"
+				]
+			},
+			"checks": [
+				{
+					"name": "file is there",
+					"run": "sleep 0.6 && test -s demo/web/empty.html"
+				}
+			]
+		},
+		{
+			"id": "search-words",
+			"title": "Find recipes by ingredient",
+			"instructions": "read demo/db/indexes.sql\nsleep 1500\nsay Letters of every language count, not only a to z.\nsleep 1500\nrun node --test demo/search\nsleep 1500\nwrite demo/search/words.js export function words(text) {\nappend demo/search/words.js   return text.toLowerCase().split(/[^\\p{L}]+/u).filter(Boolean);\nappend demo/search/words.js }\nsleep 1500",
+			"depends_on": [
+				"db-index"
+			],
+			"mandate": {
+				"write": [
+					"demo/search/words.js"
+				]
+			},
+			"checks": [
+				{
+					"name": "file is there",
+					"run": "sleep 0.6 && test -s demo/search/words.js"
+				}
+			]
+		},
+		{
+			"id": "search-typos",
+			"title": "Forgive typing errors",
+			"instructions": "read demo/search/words.js\nsleep 2200\nrun node --test demo/search\nsleep 2200\nwrite demo/search/typos.js export function near(a, b) {\nappend demo/search/typos.js   if (Math.abs(a.length - b.length) > 1) return false;\nappend demo/search/typos.js   let i = 0;\nappend demo/search/typos.js   while (a[i] === b[i] && i < a.length) i++;\nappend demo/search/typos.js   return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1);\nappend demo/search/typos.js }\nsleep 2200",
+			"depends_on": [
+				"search-words"
+			],
+			"mandate": {
+				"write": [
+					"demo/search/typos.js"
+				]
+			},
+			"checks": [
+				{
+					"name": "file is there",
+					"run": "sleep 0.6 && test -s demo/search/typos.js"
+				}
+			]
+		},
+		{
+			"id": "search-rank",
+			"title": "Show the best match first",
+			"instructions": "read demo/search/words.js\nsleep 1600\nwrite demo/search/rank.js export const rank = (a, b) => b.hits - a.hits || a.minutes - b.minutes;\n[1] write demo/db/notes.txt an index on minutes would help\n[2] sleep 1800\nsleep 1600",
+			"depends_on": [
+				"search-words"
+			],
+			"mandate": {
+				"write": [
+					"demo/search/rank.js"
+				]
+			},
+			"checks": [
+				{
+					"name": "file is there",
+					"run": "sleep 0.6 && test -s demo/search/rank.js"
+				}
+			]
+		},
+		{
+			"id": "search-box",
+			"title": "Search box with suggestions",
+			"instructions": "read demo/search/words.js\nsleep 1450\nread demo/web/home.js\nsleep 1450\nrun npx playwright test search\nsleep 1450\nwrite demo/search/box.js export function suggest(names, typed) {\nappend demo/search/box.js   return names.filter(name => name.startsWith(typed.toLowerCase())).slice(0, 5);\nappend demo/search/box.js }\nsleep 1450",
+			"depends_on": [
+				"search-words",
+				"web-list"
+			],
+			"mandate": {
+				"write": [
+					"demo/search/box.js"
+				]
+			},
+			"checks": [
+				{
+					"name": "file is there",
+					"run": "sleep 0.6 && test -s demo/search/box.js"
+				}
+			]
+		},
+		{
+			"id": "tests-api",
+			"title": "Test every address of the API",
+			"instructions": "read demo/api/list.js\nsleep 1500\nread demo/api/create.js\nsleep 1500\nrun node --test demo/tests\nsleep 1500\nwrite demo/tests/api.test.js test('a recipe without a title is refused', () => {\nappend demo/tests/api.test.js   assert.throws(() => create(db, { title: ' ' }), /needs a title/);\nappend demo/tests/api.test.js });\nsleep 1500",
+			"depends_on": [
+				"api-list",
+				"api-one",
+				"api-create"
+			],
+			"mandate": {
+				"write": [
+					"demo/tests/api.test.js"
+				]
+			},
+			"checks": [
+				{
+					"name": "file is there",
+					"run": "sleep 0.6 && test -s demo/tests/api.test.js"
+				}
+			]
+		},
+		{
+			"id": "tests-web",
+			"title": "Click through the site",
+			"instructions": "read demo/web/home.js\nsleep 1700\nread demo/web/form.html\nsleep 1700\nrun npx playwright test\nsleep 1700\nwrite demo/tests/site.test.js test('from the list to a recipe and back', async ({ page }) => {\nappend demo/tests/site.test.js   await page.goto('/');\nappend demo/tests/site.test.js   await page.getByText('Tomato soup').click();\nappend demo/tests/site.test.js   await page.goBack();\nappend demo/tests/site.test.js });\nsleep 1700",
+			"depends_on": [
+				"web-list",
+				"web-recipe",
+				"web-form"
+			],
+			"mandate": {
+				"write": [
+					"demo/tests/site.test.js"
+				]
+			},
+			"checks": [
+				{
+					"name": "file is there",
+					"run": "sleep 0.6 && test -s demo/tests/site.test.js"
+				}
+			]
+		},
+		{
+			"id": "tests-load",
+			"title": "Measure 100 visitors at once",
+			"instructions": "read demo/api/limits.js\nsleep 1000\nrun node demo/tests/load.js\nsleep 1000\nwrite demo/tests/load.js export const visitors = 100; // slowest answer: 2.4 s\n[again] say Every visitor asked for the same list. Now they share one answer.\n[again] sleep 2000\n[again] write demo/tests/load.js export const visitors = 100; // slowest answer: 0.3 s\nsleep 1000",
+			"depends_on": [
+				"api-limits"
+			],
+			"mandate": {
+				"write": [
+					"demo/tests/load.js"
+				]
+			},
+			"checks": [
+				{
+					"name": "answers within a second",
+					"run": "sleep 0.8 && grep -q \"0.3 s\" demo/tests/load.js || { echo \"Slowest answer: 2.4 s, allowed: 1 s\"; exit 1; }"
+				}
+			]
+		},
+		{
+			"id": "docs-setup",
+			"title": "How to start the site",
+			"instructions": "run ls demo\nsleep 1267\nsay Three steps, and each can be copied.\nsleep 1267\nwrite demo/docs/setup.md # Start the site\nappend demo/docs/setup.md\nappend demo/docs/setup.md 1. `sqlite3 demo.db < db/schema.sql`\nappend demo/docs/setup.md 2. `node api/server.js`\nappend demo/docs/setup.md 3. Open http://localhost:3000\nsleep 1267",
+			"depends_on": [],
+			"mandate": {
+				"write": [
+					"demo/docs/setup.md"
+				]
+			},
+			"checks": [
+				{
+					"name": "file is there",
+					"run": "sleep 0.6 && test -s demo/docs/setup.md"
+				}
+			]
+		},
+		{
+			"id": "docs-api",
+			"title": "Describe the API",
+			"instructions": "read demo/api/list.js\nsleep 1600\nread demo/api/create.js\nsleep 1600\nwrite demo/docs/api.md # API\nappend demo/docs/api.md\nappend demo/docs/api.md `GET /recipes` lists 20 recipes. Add `?after=20` for the next ones.\nappend demo/docs/api.md `POST /recipes` saves one. A title is required.\nsleep 1600",
+			"depends_on": [
+				"api-errors",
+				"api-create"
+			],
+			"mandate": {
+				"write": [
+					"demo/docs/api.md"
+				]
+			},
+			"checks": [
+				{
+					"name": "file is there",
+					"run": "sleep 0.6 && test -s demo/docs/api.md"
+				}
+			]
+		},
+		{
+			"id": "docs-authors",
+			"title": "Guide for people who write recipes",
+			"instructions": "read demo/web/form.html\nsleep 2200\nwrite demo/docs/authors.md # Write a recipe\nappend demo/docs/authors.md\nappend demo/docs/authors.md Short sentences, one step each. Say how it should look when it is done.\nsleep 2200",
+			"depends_on": [
+				"web-form"
+			],
+			"mandate": {
+				"write": [
+					"demo/docs/authors.md"
+				]
+			},
+			"checks": [
+				{
+					"name": "file is there",
+					"run": "sleep 0.6 && test -s demo/docs/authors.md"
+				}
+			],
+			"look_at": [
+				"Does it sound friendly?"
+			]
+		},
+		{
+			"id": "docs-news",
+			"title": "List what is new",
+			"instructions": "run git log --oneline\nsleep 1200\nread demo/docs/api.md\nsleep 1200\nwrite demo/docs/news.md # New\nappend demo/docs/news.md\nappend demo/docs/news.md Recipes can be searched by ingredient, printed on one page, and have photos.\nsleep 1200",
+			"depends_on": [
+				"docs-api",
+				"docs-authors",
+				"tests-web"
+			],
+			"mandate": {
+				"write": [
+					"demo/docs/news.md"
+				]
+			},
+			"checks": [
+				{
+					"name": "file is there",
+					"run": "sleep 0.6 && test -s demo/docs/news.md"
+				}
+			]
+		}
+	]
+}

@@ -124,7 +124,7 @@ function entryFromInventory(kind: KnowledgeLedgerKind, item: any, sourceEnabled:
 		name: String(item?.name || path.split('/').pop() || kind),
 		path,
 		activationMode: sourceEnabled ? activationMode : 'disabled',
-		enabled: policy.ledgerEnabled && sourceEnabled,
+		enabled: sourceEnabled,
 		reviewRequired: policy.reviewRequired,
 		bytes: Number(item?.bytes || 0),
 		modifiedAt: Number(item?.modified_ms || item?.modifiedAt || 0),

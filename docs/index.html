@@ -3,27 +3,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Aixlarity IDE — AI 幫你改程式，每一步都看得見</title>
-    <meta name="description" content="Aixlarity IDE 是開源 AI agent 工作台。它用平易近人的方式介紹 IDE 與 harness，讓每次 AI 修改都有任務、diff、終端機紀錄、瀏覽器紀錄、模型切換與 Knowledge Ledger。">
+    <title>Aixlarity IDE — 一個專案，很多代理同時做</title>
+    <meta name="description" content="寫下你要什麼，Aixlarity 把它拆成工單，交給很多 AI 代理同時進行。每張工單通過驗收才整合；你同意之前，專案不會改變。">
     <meta name="robots" content="index,follow,max-image-preview:large">
     <meta name="application-name" content="Aixlarity IDE">
-    <meta name="theme-color" content="#111827">
+    <meta name="theme-color" content="#f7f2e8">
     <link rel="canonical" href="https://aixlarity.com/">
     <link rel="alternate" href="https://aixlarity.com/" hreflang="zh-Hant">
     <link rel="alternate" href="https://aixlarity.com/" hreflang="x-default">
     <meta property="og:type" content="website">
     <meta property="og:locale" content="zh_TW">
     <meta property="og:site_name" content="Aixlarity">
-    <meta property="og:title" content="Aixlarity IDE — AI 幫你改程式，每一步都看得見">
-    <meta property="og:description" content="開源 AI agent IDE，把任務、diff、瀏覽器證據、終端機回放、模型切換與 Knowledge Ledger 放進同一個可審核工作台。">
+    <meta property="og:title" content="Aixlarity IDE — 一個專案，很多代理同時做">
+    <meta property="og:description" content="寫下你要什麼，Aixlarity 把它拆成工單，交給很多 AI 代理同時進行。每張工單通過驗收才整合；你同意之前，專案不會改變。">
     <meta property="og:url" content="https://aixlarity.com/">
     <meta property="og:image" content="https://aixlarity.com/assets/aixlarity-icon-512.png">
     <meta property="og:image:width" content="512">
     <meta property="og:image:height" content="512">
     <meta property="og:image:alt" content="Aixlarity IDE icon">
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="Aixlarity IDE — AI 幫你改程式，每一步都看得見">
-    <meta name="twitter:description" content="開源 AI agent IDE，把任務、diff、瀏覽器證據、終端機回放、模型切換與 Knowledge Ledger 放進同一個可審核工作台。">
+    <meta name="twitter:title" content="Aixlarity IDE — 一個專案，很多代理同時做">
+    <meta name="twitter:description" content="寫下你要什麼，Aixlarity 把它拆成工單，交給很多 AI 代理同時進行。每張工單通過驗收才整合；你同意之前，專案不會改變。">
     <meta name="twitter:image" content="https://aixlarity.com/assets/aixlarity-icon-512.png">
     <meta name="twitter:image:alt" content="Aixlarity IDE icon">
     <link rel="preload" href="assets/aixlarity-icon.png" as="image" fetchpriority="high">
@@ -31,7 +31,7 @@
     <link rel="icon" href="assets/aixlarity-icon.png" type="image/png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <link rel="manifest" href="site.webmanifest">
-    <link rel="stylesheet" href="style.css?v=20260512-seo-performance">
+    <link rel="stylesheet" href="style.css?v=20261224-paper">
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -46,48 +46,36 @@
       "license": "https://github.com/voidful/Aixlarity/blob/main/LICENSE",
       "image": "https://aixlarity.com/assets/aixlarity-icon-512.png",
       "screenshot": [
-        "https://aixlarity.com/assets/aixlarity-ide-mission-control.png",
-        "https://aixlarity.com/assets/aixlarity-ide-diff-review.png",
-        "https://aixlarity.com/assets/aixlarity-ide-knowledge-ledger.png"
+        "https://aixlarity.com/assets/aixlarity-ui-timeline.webp",
+        "https://aixlarity.com/assets/aixlarity-ui-list.webp"
       ],
-      "description": "Aixlarity IDE is an open-source AI agent workbench with Mission Control, Visual Diff Review, Browser Evidence, Terminal Replay, Provider Control, and Knowledge Ledger."
+      "description": "Aixlarity IDE is an open-source workbench where many AI agents build one project at the same time. It splits a goal into tickets, checks every result in a clean copy, and changes your project only when you accept. The website explains how the harness for many agents works, and how their tool use is controlled."
     }
     </script>
 </head>
 <body>
     <a class="skip-link" href="#mainContent">跳到主要內容</a>
 
-    <div class="bg-grid" aria-hidden="true"></div>
-    <div class="beam beam-1" aria-hidden="true"></div>
-    <div class="beam beam-2" aria-hidden="true"></div>
-    <div class="orb orb-1" aria-hidden="true"></div>
-    <div class="orb orb-2" aria-hidden="true"></div>
-    <div class="orb orb-3" aria-hidden="true"></div>
-    <div class="noise" aria-hidden="true"></div>
-
-    <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="切換章節選單" aria-controls="sidebar" aria-expanded="false">
-        <span></span><span></span><span></span>
-    </button>
+    <header class="top-bar">
+        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="切換章節選單" aria-controls="sidebar" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+        <a class="logo" href="#home" data-home>
+            <img src="assets/aixlarity-icon.png" alt="" width="32" height="32" decoding="async">
+            <span class="logo-title">Aixlarity</span>
+        </a>
+    </header>
 
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-header">
-            <div class="logo">
-                <div class="logo-mark" aria-hidden="true">
-                    <img src="assets/aixlarity-icon.png" alt="" width="32" height="32" decoding="async" fetchpriority="high">
-                </div>
-                <div class="logo-text">
-                    <span class="logo-title">Aixlarity</span>
-                    <span class="logo-sub">AI Agent Workbench</span>
-                </div>
-            </div>
-
-            <div class="sidebar-intro">
-                <p>任務 · Diff · 證據 · 模型</p>
-            </div>
+            <a class="logo" href="#home" data-home>
+                <img src="assets/aixlarity-icon.png" alt="" width="32" height="32" decoding="async" fetchpriority="high">
+                <span class="logo-title">Aixlarity</span>
+            </a>
         </div>
 
         <div class="sidebar-search">
-            <input type="text" id="searchInput" placeholder="搜尋章節或關鍵詞 (/)" autocomplete="off">
+            <input type="text" id="searchInput" placeholder="找章節（按 /）" aria-label="找章節" autocomplete="off">
             <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
         </div>
 
@@ -101,27 +89,10 @@
         </div>
     </aside>
 
-    <aside class="chapter-rail" id="chapterRail" aria-label="章節導讀">
-        <div class="rail-card rail-hero">
-            <div class="rail-label">本章導讀</div>
-            <h2 id="railTitle">載入中…</h2>
-            <p class="rail-meta" id="railMeta">整理章節摘要中</p>
-        </div>
-
-
-
-
-        <div class="rail-card">
-            <div class="rail-label">章節目錄</div>
-            <nav class="chapter-toc" id="chapterToc">
-                <span class="toc-empty">切到任一章節後，這裡會顯示段落導覽。</span>
-            </nav>
-        </div>
-
-        <div class="rail-card">
-            <div class="rail-label">互動提示</div>
-            <p class="rail-note">方向鍵切換章節，<code>/</code> 聚焦搜尋，程式碼區塊可一鍵複製。若系統偏好減少動畫，本站會自動切成低動態模式。</p>
-        </div>
+    <aside class="chapter-rail" id="chapterRail" aria-label="本章內容">
+        <div class="rail-label">本章內容</div>
+        <nav class="chapter-toc" id="chapterToc"></nav>
+        <p class="rail-meta" id="railMeta"></p>
     </aside>
 
     <main class="main-content" id="mainContent" tabindex="-1">
@@ -129,14 +100,15 @@
 
     <noscript>
         <section class="noscript-home" aria-label="Aixlarity IDE 介紹">
-            <h1>Aixlarity IDE — AI 幫你改程式，每一步都看得見</h1>
-            <p>Aixlarity 是開源 AI agent IDE，提供 Mission Control、Visual Diff Review、Browser Evidence、Terminal Replay、Provider Control 與 Knowledge Ledger。</p>
-            <a href="https://github.com/voidful/Aixlarity/releases/latest">下載 Aixlarity IDE</a>
+            <h1>Aixlarity IDE — 一個專案，很多代理同時做</h1>
+            <p>寫下你要什麼，Aixlarity 把它拆成工單，交給很多 AI 代理同時進行。每張工單通過驗收才整合；你同意之前，專案不會改變。</p>
+            <p><a href="https://github.com/voidful/Aixlarity#readme">使用說明</a></p>
+            <p><a href="https://github.com/voidful/Aixlarity/tree/main/exercises">練習</a></p>
         </section>
     </noscript>
 
     <button class="back-to-top" id="backToTop" aria-label="回到頂端">↑</button>
 
-    <script defer src="script.js?v=20260512-seo-performance"></script>
+    <script defer src="script.js?v=20261224-paper"></script>
 </body>
 </html>
