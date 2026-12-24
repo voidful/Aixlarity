@@ -12,14 +12,16 @@
 	"linux": {
 		"title": "在 Linux 上執行",
 		"before": 1,
-		"why_before": "CI 的測試通過，還沒有在真正的桌面上走完一次"
+		"why_before": "CI 的測試通過，還沒有在真正的桌面上走完一次",
+		"after": 2,
+		"why_after": "在 GitHub 的 Ubuntu 機器上用安裝指令裝好，沒有桌面時代理做得完工作，也從桌面的選單打開過視窗"
 	},
 	"windows": {
 		"title": "在 Windows 上使用",
 		"before": 0,
 		"why_before": "沒有能用的沙箱",
-		"after": 1,
-		"why_after": "一行 PowerShell 會裝進 Windows 內建的 Linux（WSL2），並放進開始功能表。寫好了，還沒在 Windows 上試過"
+		"after": 2,
+		"why_after": "在 Windows Server 2025 上執行那一行 PowerShell：裝進 WSL2、放進開始功能表、從 Windows 這邊打得開畫面，假代理也做完工作"
 	},
 	"windows_msg": {
 		"title": "在 Windows 上說清楚為什麼不能用",
@@ -30,8 +32,8 @@
 		"title": "在 WSL2 裡執行",
 		"before": 1,
 		"why_before": "寫了做法，還沒試過",
-		"after": 1,
-		"why_after": "安裝程式和開啟瀏覽器都為 WSL2 準備好了，還沒在 WSL2 上試過"
+		"after": 2,
+		"why_after": "在 Windows Server 2025 的 WSL2 裡安裝過，代理和驗收都在沙箱裡跑完"
 	},
 	"browser": {
 		"title": "只用瀏覽器就能工作",
@@ -173,8 +175,8 @@
 		"title": "用手機處理",
 		"before": 0,
 		"why_before": "頁面只開給這台電腦",
-		"after": 1,
-		"why_after": "可以給手機一個連結，能看也能回答，有事會傳訊息。只用本機的替身代理伺服器試過，還沒走過真正的網路"
+		"after": 2,
+		"why_after": "經過通道從網際網路連進來，在模擬的 iPhone 上用 Safari 回答過代理。還沒用真的手機試，傳訊息只試過替身"
 	},
 	"resume": {
 		"title": "中斷後接著做",
@@ -245,14 +247,16 @@
 	"pr": {
 		"title": "送成 GitHub 分支並開 PR",
 		"before": 1,
-		"why_before": "送出分支並給連結；真正的 GitHub 還沒試過"
+		"why_before": "送出分支並給連結；真正的 GitHub 還沒試過",
+		"after": 2,
+		"why_after": "結果送到真正的 GitHub 成為分支，連結打開後比較得出改了哪些檔案；按下建立 PR 的是使用者自己"
 	},
 	"mr": {
 		"title": "送到 GitLab、Codeberg 並開 merge request",
 		"before": 1,
 		"why_before": "分支能送出，但沒有連結",
-		"after": 1,
-		"why_after": "送出後給開 merge request 的連結。用 GitLab 的回應格式測過，還沒連過真正的 GitLab"
+		"after": 2,
+		"why_after": "送到真正的 GitLab 並開成 merge request，也送到真正的 Forgejo（Codeberg 用的程式）。兩個都是我們自己架的"
 	},
 	"issue": {
 		"title": "從 GitHub issue 開始",
@@ -445,8 +449,8 @@
 		"title": "同事看得到進度",
 		"before": 0,
 		"why_before": "只有自己的電腦看得到，結果可以送成分支",
-		"after": 1,
-		"why_after": "可以給同事只能看的連結。只用本機的替身代理伺服器試過，還沒走過真正的網路"
+		"after": 2,
+		"why_after": "經過通道從網際網路用只能看的連結打開，看得到進度，什麼都改不了"
 	},
 	"script": {
 		"title": "用指令和 JSON 完成全部流程",
@@ -462,8 +466,8 @@
 		"title": "在遠端機器上執行，從自己的電腦看",
 		"before": 1,
 		"why_before": "SSH 轉送可用，但沒有寫",
-		"after": 1,
-		"why_after": "放到背景執行，並直接印出 SSH 指令。還沒連過真正的遠端機器"
+		"after": 2,
+		"why_after": "經過真正的 SSH 連線打開過，自己電腦的連接埠被占用時也可以換一個"
 	},
 	"compatible": {
 		"title": "升級後舊的目標還能打開",
@@ -519,7 +523,9 @@
 	"reader": {
 		"title": "螢幕閱讀器",
 		"before": 1,
-		"why_before": "有標示，還沒有用真正的閱讀器試過"
+		"why_before": "有標示，還沒有用真正的閱讀器試過",
+		"after": 2,
+		"why_after": "用 macOS 的 VoiceOver 聽到代理在等、找到問題、按下同意、聽到全部完成。還沒有請平常就用閱讀器的人試過"
 	},
 	"list_view": {
 		"title": "不看圖，用清單",
