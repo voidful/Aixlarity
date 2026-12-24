@@ -144,7 +144,7 @@ impl Brought {
                     move_python(&target, path, &work.root, &dir)?;
                 }
             }
-            fs::write(beside(&dir, COMPLETE), "")
+            mark_complete(&dir)
         })
         .await
     }
@@ -213,12 +213,38 @@ fn is_real_folder(dir: &Path, path: &str) -> bool {
     })
 }
 
-/// Whether nothing in `folder` has changed since `then`. Programs can set every
-/// time stamp of a file but this one.
+/// Say that the copies in `dir` are complete, at a time later than all of theirs.
+/// Linux counts the times of files in steps of some milliseconds. Written in the same
+/// step as the last copy, the mark would make it look as if somebody had changed it.
+fn mark_complete(dir: &Path) -> io::Result<()> {
+    let mark = beside(dir, COMPLETE);
+    let write = || fs::write(&mark, "complete").and_then(|()| fs::symlink_metadata(&mark));
+    let first = changed(&write()?);
+    // Where time goes in whole seconds, a new copy costs less than the wait.
+    for _ in 0..30 {
+        if changed(&write()?) > first {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+    Ok(())
+}
+
+/// Programs can set every time stamp of a file but this one.
+#[cfg(unix)]
+fn changed(entry: &fs::Metadata) -> (i64, i64) {
+    use std::os::unix::fs::MetadataExt;
+    (entry.ctime(), entry.ctime_nsec())
+}
+
+#[cfg(not(unix))]
+fn changed(entry: &fs::Metadata) -> Option<std::time::SystemTime> {
+    entry.modified().ok()
+}
+
+/// Whether nothing in `folder` has changed since `then`.
 #[cfg(unix)]
 fn is_untouched(folder: &Path, then: &fs::Metadata) -> bool {
-    use std::os::unix::fs::MetadataExt;
-    let changed = |entry: &fs::Metadata| (entry.ctime(), entry.ctime_nsec());
     let mut open = vec![folder.to_path_buf()];
     while let Some(path) = open.pop() {
         match fs::symlink_metadata(&path) {

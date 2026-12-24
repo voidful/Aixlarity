@@ -45,6 +45,8 @@ steering their work, in the browser, as an app, or in your own GitHub codespace.
 ### Fixed
 - The Codex settings template used two settings that Codex does not know.
 - With git 2.56, sending a result to GitHub left a remote-tracking branch in your project.
+- On Linux, installed packages were often copied again for the next check although
+  nobody had changed them.
 - On the website, first visitors saw a blue frame around every chapter.
 
 ### Removed
