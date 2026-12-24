@@ -8,6 +8,7 @@ use std::cmp::Reverse;
 
 use super::board::{Board, Phase};
 use super::journal::{Cause, Failure, Mode, Next};
+use super::launch::most_workers;
 use super::scope::Occupied;
 
 /// A turn may begin.
@@ -104,19 +105,54 @@ const SLIVER: f64 = 0.05;
 /// Pick turns for the free slots. Refills one slot at a time as agents finish,
 /// instead of waiting for a whole batch.
 pub fn turns_to_start(board: &Board, workers: usize, now: u64) -> Vec<Start> {
-    let limited = board
-        .usage_limit
-        .as_ref()
-        .is_some_and(|(until, _)| now < *until);
-    if limited || !matches!(board.mode, Mode::Running | Mode::Draining) {
+    if !matches!(board.mode, Mode::Running | Mode::Draining) {
         return Vec::new();
     }
-    plan(board, workers).starts
+    plan_with(board, workers, |name| !rests(board, name, now)).starts
 }
 
 /// The same without looking at whether the goal is running, for those who want
 /// to know what would happen.
 pub fn plan(board: &Board, workers: usize) -> Plan {
+    plan_with(board, workers, |_| true)
+}
+
+/// Whether the service of these agents has asked us to wait.
+pub fn rests(board: &Board, executor: &str, now: u64) -> bool {
+    let until = board.resting.get(executor).map(|(until, _)| *until);
+    until.is_some_and(|until| now < until)
+}
+
+/// How many more of each kind may begin.
+struct Seats<'a>(Vec<(&'a str, usize)>);
+
+impl<'a> Seats<'a> {
+    fn of(board: &'a Board) -> Self {
+        let mut seats = Self(Vec::new());
+        for index in 0..board.tickets.len() {
+            if board.tickets[index].phase == Phase::Working {
+                seats.take(board.executor_of(index));
+            }
+        }
+        seats
+    }
+
+    fn left(&mut self, name: &'a str) -> &mut usize {
+        let known = self.0.iter().position(|(other, _)| *other == name);
+        let at = known.unwrap_or_else(|| {
+            self.0.push((name, most_workers(name)));
+            self.0.len() - 1
+        });
+        &mut self.0[at].1
+    }
+
+    fn take(&mut self, name: &'a str) {
+        let left = self.left(name);
+        *left = left.saturating_sub(1);
+    }
+}
+
+fn plan_with(board: &Board, workers: usize, may_begin: impl Fn(&str) -> bool) -> Plan {
     let working = count(board, |phase| *phase == Phase::Working);
     let mut free = workers.saturating_sub(working);
     let mut plan = Plan::default();
@@ -142,12 +178,17 @@ pub fn plan(board: &Board, workers: usize) -> Plan {
             occupied.add(board.scope(index));
         }
     }
+    let mut seats = Seats::of(board);
     let mut purse = Purse::new(board.money_left(), board.typical_usd());
     for index in candidates {
         if free == 0 {
             break;
         }
         let ticket = &board.tickets[index];
+        let executor = board.executor_of(index);
+        if !may_begin(executor) || *seats.left(executor) == 0 {
+            continue;
+        }
         let most = board.ticket_money_left(index);
         if !purse.has_room(most) {
             plan.unaffordable += 1;
@@ -162,6 +203,7 @@ pub fn plan(board: &Board, workers: usize) -> Plan {
         }
         occupied.add(board.scope(index));
         purse.add(most);
+        seats.take(executor);
         free -= 1;
         plan.starts.push(Start {
             ticket: index,
@@ -202,10 +244,10 @@ pub fn next_in_line(board: &Board, wanted: impl Fn(usize, &Phase) -> bool) -> Op
 
 /// Call when nothing is running and nothing can start.
 pub fn why_stuck(board: &Board, now: u64) -> Stuck {
-    if let Some((until, _)) = &board.usage_limit {
-        if now < *until {
-            return Stuck::UsageLimit(*until);
-        }
+    // The first one that may go on, unless those who may begin now are held up too.
+    let rest = board.resting.values().map(|(until, _)| *until);
+    if let Some(until) = rest.filter(|until| now < *until).min() {
+        return Stuck::UsageLimit(until);
     }
     // A ready ticket can also be held up by one that waits for an answer and
     // keeps its files meanwhile. More money would not help there.
@@ -340,6 +382,43 @@ mod tests {
         assert_eq!(names(&board, 9), ["b"]);
     }
 
+    /// Of ten tickets for the same service, only as many begin as it can bear, and
+    /// the free places go to the others. A service that wants a rest stops nobody else.
+    #[test]
+    fn every_kind_of_agent_has_its_own_limits() {
+        let ids: Vec<String> = (0..12).map(|n| format!("t{n:02}")).collect();
+        let rows: Vec<(&str, &[&str], &str)> =
+            ids.iter().map(|id| (&**id, &[][..], &**id)).collect();
+        let mut board = running(&rows);
+        for ticket in &mut board.spec.tickets[..10] {
+            ticket.executor = Some("copilot".into());
+        }
+        let most = most_workers("copilot");
+        let of = |board: &Board, name: &str, now| {
+            let starts = turns_to_start(board, 20, now);
+            let own = |start: &&Start| board.executor_of(start.ticket) == name;
+            starts.iter().filter(own).count()
+        };
+        assert_eq!(of(&board, "copilot", 1), most);
+        assert_eq!(of(&board, "fake", 1), 2);
+        start(&mut board, "t00");
+        assert_eq!(of(&board, "copilot", 1), most - 1);
+
+        let limit = |executor: Option<&str>, until| Event::UsageLimit {
+            until,
+            reason: "slow down".into(),
+            executor: executor.map(String::from),
+        };
+        put(&mut board, limit(Some("copilot"), 500)).unwrap();
+        assert_eq!(of(&board, "copilot", 499), 0);
+        assert_eq!(of(&board, "fake", 499), 2);
+        // Without a name it is the goal's own kind.
+        put(&mut board, limit(None, 400)).unwrap();
+        assert_eq!(turns_to_start(&board, 20, 399).len(), 0);
+        assert_eq!(of(&board, "fake", 400), 2);
+        assert_eq!(of(&board, "copilot", 500), most - 1);
+    }
+
     #[test]
     fn a_waiting_request_frees_its_slot() {
         let mut board = running(&[("a", &[], "a"), ("b", &[], "b")]);
@@ -456,7 +535,15 @@ mod tests {
     fn waits_when_the_service_asks_for_it() {
         let mut board = running(&[("a", &[], "a")]);
         let reason = "usage limit".to_string();
-        put(&mut board, Event::UsageLimit { until: 500, reason }).unwrap();
+        put(
+            &mut board,
+            Event::UsageLimit {
+                until: 500,
+                reason,
+                executor: None,
+            },
+        )
+        .unwrap();
         assert!(turns_to_start(&board, 9, 499).is_empty());
         assert_eq!(why_stuck(&board, 499), Stuck::UsageLimit(500));
         assert_eq!(turns_to_start(&board, 9, 500).len(), 1);

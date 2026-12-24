@@ -3,19 +3,49 @@
 //! All of it is checked up front. A missing login or a sandbox that does not
 //! hold should cost the user one message, not a hundred failed tickets.
 
+use std::collections::HashMap;
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 use serde::Serialize;
 
+use super::board::Board;
 use super::claude::ClaudeExecutor;
 use super::executor::{Executor, Obstacle};
 use super::fake::FakeExecutor;
 use super::probe::{self, Findings, Place};
 use super::sandbox::Sandbox;
 use super::spec::{GoalSpec, MAX_WORKERS};
+use super::vendors::acp::{AcpExecutor, ANTIGRAVITY, COPILOT, GEMINI};
+use super::vendors::codex::CodexExecutor;
 
-pub const EXECUTORS: &[&str] = &["claude", "fake"];
+/// In the order in which people see them.
+pub const EXECUTORS: &[&str] = &[
+    "claude",
+    "codex",
+    "gemini",
+    "antigravity",
+    "copilot",
+    "fake",
+];
+
+/// What this program lends to all agents of a goal, of whatever kind.
+#[derive(Clone, Debug, Default)]
+pub struct Kit {
+    /// See [`Means`].
+    pub gate: Vec<String>,
+    /// By the kind of agent. Nobody gets the key of another one's maker.
+    pub keys: HashMap<String, ApiKey>,
+}
+
+impl Kit {
+    pub fn means_for(&self, executor: &str) -> Means {
+        Means {
+            gate: self.gate.clone(),
+            key: self.keys.get(executor).cloned(),
+        }
+    }
+}
 
 /// What this program lends to the agents it starts.
 #[derive(Clone, Debug, Default)]
@@ -56,14 +86,69 @@ impl std::fmt::Debug for ApiKey {
 /// Ready to be handed to the engine.
 #[derive(Clone)]
 pub struct Launch {
-    pub executor: Arc<dyn Executor>,
+    pub crew: Crew,
     pub sandbox: Sandbox,
-    pub version: String,
+}
+
+/// Everybody who may work on a goal.
+#[derive(Clone)]
+pub struct Crew {
+    /// The goal's own kind. It also plans.
+    pub usual: Arc<dyn Executor>,
+    others: Vec<Arc<dyn Executor>>,
+}
+
+impl Crew {
+    /// `None` if nobody has looked whether that kind can work here.
+    pub fn who_is(&self, name: &str, board: &Board) -> Option<&Arc<dyn Executor>> {
+        if name == board.spec.executor {
+            return Some(&self.usual);
+        }
+        self.others.iter().find(|other| other.id() == name)
+    }
+
+    #[cfg(test)]
+    pub fn with(mut self, other: impl Executor + 'static) -> Self {
+        self.others.push(Arc::new(other));
+        self
+    }
+
+    fn all(&self) -> impl Iterator<Item = &Arc<dyn Executor>> {
+        std::iter::once(&self.usual).chain(&self.others)
+    }
+
+    pub fn max_workers(&self) -> usize {
+        self.all().map(|one| one.max_workers()).sum()
+    }
+
+    /// Pretend agents are done before anybody has to wait for them.
+    pub fn is_real(&self) -> bool {
+        self.all().any(|one| one.id() != "fake")
+    }
+}
+
+impl From<Arc<dyn Executor>> for Crew {
+    fn from(usual: Arc<dyn Executor>) -> Self {
+        Self {
+            usual,
+            others: Vec::new(),
+        }
+    }
+}
+
+impl<E: Executor + 'static> From<Arc<E>> for Crew {
+    fn from(usual: Arc<E>) -> Self {
+        Self::from(usual as Arc<dyn Executor>)
+    }
 }
 
 pub fn executor(name: &str, means: Means) -> Result<Arc<dyn Executor>, String> {
     match name {
         "claude" => Ok(Arc::new(ClaudeExecutor::new(means))),
+        "codex" => Ok(Arc::new(CodexExecutor::new())),
+        "gemini" => Ok(Arc::new(AcpExecutor::new(&GEMINI, means.key))),
+        "antigravity" => Ok(Arc::new(AcpExecutor::new(&ANTIGRAVITY, means.key))),
+        "copilot" => Ok(Arc::new(AcpExecutor::new(&COPILOT, means.key))),
         "fake" => Ok(Arc::new(FakeExecutor)),
         other => Err(format!(
             "'{other}' cannot work on goals; available: {}",
@@ -74,12 +159,27 @@ pub fn executor(name: &str, means: Means) -> Result<Arc<dyn Executor>, String> {
 
 /// Most agents of this kind that may work at once.
 pub fn most_workers(name: &str) -> usize {
-    executor(name, Means::default()).map_or(MAX_WORKERS, |executor| executor.max_workers())
+    // Asked for every picture of the goal, and to make an executor means to look for
+    // its program on the disk.
+    static KNOWN: LazyLock<Vec<(&str, usize)>> = LazyLock::new(|| {
+        let of = |name| executor(name, Means::default()).map(|it| (it.id(), it.max_workers()));
+        EXECUTORS.iter().filter_map(|name| of(name).ok()).collect()
+    });
+    let known = KNOWN.iter().find(|(other, _)| *other == name);
+    known.map_or(MAX_WORKERS, |(_, most)| *most)
 }
 
 /// Who gets what these agents read; `None` if it stays on this computer.
 pub fn destination(name: &str) -> Option<&'static str> {
     executor(name, Means::default()).ok()?.destination()
+}
+
+/// The same for everybody who works on a goal.
+pub fn destinations(spec: &GoalSpec) -> Vec<&'static str> {
+    spec.executors()
+        .into_iter()
+        .filter_map(destination)
+        .collect()
 }
 
 /// Somebody who can work on goals, for the user to choose from.
@@ -100,17 +200,26 @@ pub struct Offer {
 
 /// `key` finds what the user gave for one kind of agent.
 pub async fn offers(key: impl Fn(&str) -> Option<ApiKey>) -> Vec<Offer> {
+    // All at once: each takes a moment to say its version.
+    let asked: Vec<_> = EXECUTORS
+        .iter()
+        .filter_map(|name| {
+            let means = Means {
+                key: key(name),
+                ..Means::default()
+            };
+            let has_key = means.key.is_some();
+            let executor = executor(name, means).ok()?;
+            let asking = executor.clone();
+            let ready = tokio::spawn(async move { asking.ready().await });
+            Some((executor, has_key, ready))
+        })
+        .collect();
     let mut offers = Vec::new();
-    for name in EXECUTORS {
-        let means = Means {
-            key: key(name),
-            ..Means::default()
-        };
-        let has_key = means.key.is_some();
-        let Ok(executor) = executor(name, means) else {
-            continue;
-        };
-        let ready = executor.ready().await;
+    for (executor, has_key, ready) in asked {
+        let ready = ready
+            .await
+            .unwrap_or_else(|error| Err(error.to_string().into()));
         offers.push(Offer {
             id: executor.id(),
             models: executor.models(),
@@ -129,7 +238,7 @@ pub async fn offers(key: impl Fn(&str) -> Option<ApiKey>) -> Vec<Offer> {
 /// accepts a failed sandbox test and stays to watch.
 pub async fn prepare(
     spec: &GoalSpec,
-    means: Means,
+    kit: &Kit,
     config_home: &Path,
     watched: bool,
     say: &(dyn Fn(&str) + Sync),
@@ -148,7 +257,29 @@ pub async fn prepare(
             ))
         }
     };
-    let executor = executor(&spec.executor, means)?;
+    let mut crew = Vec::new();
+    for name in spec.executors() {
+        crew.push(ready(name, kit, config_home, watched, say).await?);
+    }
+    let usual = crew.remove(0);
+    Ok(Launch {
+        crew: Crew {
+            usual,
+            others: crew,
+        },
+        sandbox,
+    })
+}
+
+/// One kind of agent, once it is sure that it can work here and that its cage holds.
+async fn ready(
+    name: &str,
+    kit: &Kit,
+    config_home: &Path,
+    watched: bool,
+    say: &(dyn Fn(&str) + Sync),
+) -> Result<Arc<dyn Executor>, String> {
+    let executor = executor(name, kit.means_for(name))?;
     let version = executor.ready().await.map_err(|why| why.to_string())?;
     if executor.restrictions().is_some() {
         let place = Place::standard(config_home).map_err(|error| error.to_string())?;
@@ -166,17 +297,13 @@ pub async fn prepare(
             }
         };
         if !findings.passed() && !watched {
-            return Err(refusal(&findings));
+            return Err(refusal(name, &findings));
         }
     }
-    Ok(Launch {
-        executor,
-        sandbox,
-        version,
-    })
+    Ok(executor)
 }
 
-fn refusal(findings: &Findings) -> String {
+fn refusal(name: &str, findings: &Findings) -> String {
     let failed: Vec<String> = findings
         .items
         .iter()
@@ -185,7 +312,7 @@ fn refusal(findings: &Findings) -> String {
         .collect();
     format!(
         "The sandbox test failed, so agents do not run unattended:\n{}\nTo repeat it: \
-         aixlarity goal probe\nTo go on and watch them yourself: aixlarity goal resume \
+         aixlarity goal probe {name}\nTo go on and watch them yourself: aixlarity goal resume \
          --accept-failed-probe",
         failed.join("\n")
     )

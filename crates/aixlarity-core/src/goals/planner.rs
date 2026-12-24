@@ -32,9 +32,11 @@ use super::brought::remove_tree;
 use super::engine::{run_in_time, share_of_time};
 use super::executor::{End, Executor, Input, Report, Turn};
 use super::journal::{now_ms, Cause, PlanOutcome, Step};
+use super::pictures;
 use super::prompts;
 use super::remarks;
 use super::repo::{headline, shorten, Hub};
+use super::services::FILE;
 use super::spec::{Check, Edit, HighRisk, Mandate, TicketSpec};
 use super::store::Store;
 use areas::Area;
@@ -172,6 +174,7 @@ impl Job {
                 timeout_seconds: None,
             },
             protected: spec.protected.clone(),
+            local_ports: spec.agents_use_ports(),
             cap_usd: self.cap_usd,
             deadline: self.deadline,
             records: self.store.records(name, step.attempt),
@@ -460,6 +463,8 @@ fn new_ticket(draft: Draft) -> TicketSpec {
         id: draft.id,
         title: draft.title,
         instructions: draft.instructions,
+        // Who gets to see the project is the user's to decide.
+        executor: None,
         depends_on: draft.depends_on,
         relies_on: draft.relies_on,
         promise: Some(draft.promise).filter(|promise| !promise.trim().is_empty()),
@@ -491,6 +496,7 @@ fn changed_ticket(board: &Board, draft: Draft) -> Result<TicketSpec, String> {
         check.localhost = known.is_some_and(|known| known.localhost);
     }
     Ok(TicketSpec {
+        executor: old.executor,
         model: new.model.or(old.model),
         mandate: Mandate {
             write: new.mandate.write,
@@ -526,6 +532,17 @@ fn prompt(board: &Board, request: &Request, seen: &str) -> String {
              same ids.\n",
             request.text.trim()
         ));
+    }
+    if [Some(request), before]
+        .iter()
+        .flatten()
+        .any(|it| it.text.contains(pictures::MARK))
+    {
+        text.push_str(
+            "\nLook at every picture before you plan. The agents of your tickets do not get these \
+             words, so copy the line about a picture into the instructions of each ticket whose \
+             agent has to see it.\n",
+        );
     }
     let suggested = request.suggestion();
     let is_there = |name: &&String| {
@@ -673,7 +690,21 @@ fn conditions(board: &Board) -> String {
          check passes if its command exits with 0. Try commands you are not sure about.\n\
          - Nothing can be installed. If the work needs a package that is not there, leave that part \
          out and say in the note what the user has to install before you can plan it.\n\
-         - An agent has {minutes} minutes for a ticket.\n",
+         - An agent has {minutes} minutes for a ticket.\n\
+         {surroundings}{rules}",
+        surroundings = prompts::surroundings(board)
+            + &match &board.spec.services {
+                Some(_) => prompts::services(board),
+                None => format!(
+                    "- Checks have no database and no other server next to them, unless the user \
+                     describes it in `{FILE}`. If the work cannot be judged without one, say so \
+                     in the note.\n"
+                ),
+            },
+        rules = match &board.rules[..] {
+            [] => String::new(),
+            rules => prompts::follow_rules(&rules.iter().map(String::as_str).collect::<Vec<_>>()),
+        },
         workers = board.workers,
         ignored = match prompts::installed(board) {
             Some(folders) => format!("Of what git ignores, only this is there: {folders}."),

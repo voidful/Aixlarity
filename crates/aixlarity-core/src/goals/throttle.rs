@@ -238,6 +238,7 @@ mod tests {
         let mut goal = board(&[("a", &[], "a")]);
         goal.throttle.agents = 16.0;
         let limit = |until| Event::UsageLimit {
+            executor: None,
             until,
             reason: "slow down".into(),
         };

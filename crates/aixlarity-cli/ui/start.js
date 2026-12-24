@@ -7,8 +7,10 @@ import { limit, moreAgents, strip } from './header.js';
 import { languages } from './help.js';
 import { fromProgram, language, place, t } from './i18n.js';
 import { decision, deletion } from './needs.js';
+import { key, obstacle } from './offer.js';
+import { forServer, pictures, readable, takes, waiting } from './pictures.js';
 import { prose } from './prose.js';
-import { agents, count, digits, duration, money, STATES } from './words.js';
+import { agents, bytes, count, digits, duration, money, othersHere, STATES } from './words.js';
 
 export function locked() {
 	const open = event => {
@@ -50,7 +52,10 @@ export function start(app) {
 		h('h1', {}, t`What should be done?`),
 		!workspace.trusted && trust(app),
 		wish(app),
-		goals.length > 0 && [h('h2', {}, t`Goals`), h('ul.goals', {}, goals.map(goal => entry(app, goal)))],
+		goals.length > 0 && [
+			h('h2', {}, t`Goals`),
+			h('ul.goals', {}, goals.map(goal => entry(app, goal))),
+			onDisk(app)],
 		h('h2', {}, t`Other ways to begin`),
 		h('p', {}, t`The demo shows 30 tickets and 10 pretend agents that follow a script. No AI, no login, no cost. `,
 			h('button.link', { type: 'button', onclick: () => create(app, 'goals/demo', { language }) }, t`Open the demo`)),
@@ -74,7 +79,6 @@ function wish(app) {
 	const offers = app.executors ?? [{ id: wish.executor, models: [] }];
 	const offer = offers.find(({ id }) => id === wish.executor);
 	const { models } = offer;
-	const hasModels = models.length > 0 || !app.executors;
 	const costs = wish.executor !== 'fake';
 	const set = name => event => {
 		wish[name] = event.target.value;
@@ -85,46 +89,88 @@ function wish(app) {
 		const { text, executor, model, planning_model, usd } = wish;
 		const answer = await create(app, 'goals/plan', {
 			text, executor,
-			model: models.includes(model) ? model : null,
-			planning_model: models.includes(planning_model) ? planning_model : null,
+			model: model.trim() || null,
+			planning_model: planning_model.trim() || null,
 			budget_usd: costs ? Number(usd) : null,
+			folders: wish.folders,
+			pictures: forServer(waiting(app, 'wish')),
 		});
 		if (answer) {
 			wish.text = '';
+			wish.folders = [];
+			app.parts = undefined;
+			app.pictures.wish = [];
 		}
 	};
-	const pick = (name, label, none) => h('label', { key: name }, h('span', {}, label),
-		h('select', { value: wish[name], onchange: set(name) },
-			h('option', { value: '' }, none), models.map(model => h('option', { key: model, value: model }, model))));
+	const choose = event => {
+		// Every maker has names of its own.
+		Object.assign(wish, { executor: event.target.value, model: '', planning_model: '' });
+		app.schedule();
+	};
+	const pick = (name, label, none) => h('label', { key: `${name}-${wish.executor}` }, h('span', {}, label),
+		models.length > 0 || !app.executors
+			? h('select', { value: wish[name], onchange: set(name) },
+				h('option', { value: '' }, none), models.map(model => h('option', { key: model, value: model }, model)))
+			: h('input', { value: wish[name], placeholder: none, spellcheck: 'false', autocomplete: 'off', oninput: set(name) }));
 	const { problem } = offer;
 	const untrusted = !app.workspace.trusted && t`Say first whether you trust this project.`;
 	return h('form.wish', { onsubmit: submit },
 		h('textarea', {
 			name: 'text', rows: 5, required: true, value: wish.text, oninput: set('text'),
 			placeholder: t`Add a search to the recipe pages. It should find ingredients too, and work without JavaScript.`,
-			'aria-label': t`What should be done?`,
+			'aria-label': t`What should be done?`, ...takes(app, 'wish'),
 		}),
-		app.workspace.github && issues(app),
+		pictures(app, 'wish'),
+		ADDRESS.test(wish.text.trim()) ? fromAddress(app) : app.workspace.github && issues(app),
 		!wish.text.trim() && costs && examples(app),
 		h('div.fields', {},
 			h('label', {}, h('span', {}, t`Who does it`),
-				h('select', { value: wish.executor, onchange: set('executor') },
+				h('select', { value: wish.executor, onchange: choose },
 					offers.map(({ id }) => h('option', { key: id, value: id }, agents(id))))),
-			hasModels && pick('model', t`Model`, t`its default`),
-			hasModels && pick('planning_model', t`Model for the plan`, t`the same`),
+			costs && pick('model', t`Model`, t`its default`),
+			costs && pick('planning_model', t`Model for the plan`, t`the same`),
 			costs && h('label', { key: 'usd' }, h('span', {}, t`At most US$`), h('input', {
 				type: 'number', min: '0.01', step: 'any', required: true, value: wish.usd, oninput: set('usd'),
 				title: t`For the whole goal, plan included. Counted at API prices, also with a subscription.`,
 			})),
 			h('button.primary', { type: 'submit', disabled: Boolean(problem || untrusted) || !app.executors }, t`Plan it`)),
-		problem ? obstacle(app, problem) : untrusted
+		parts(app),
+		problem ? obstacle(app, problem, h('p.dim', {}, t`To look around without it: `,
+			h('button.link', { type: 'button', onclick: () => create(app, 'goals/demo', { language }) }, t`Open the demo`))) : untrusted
 			? h('p.warn', { key: 'problem' }, untrusted)
 			: h('p.dim', { key: 'hint' }, costs
 				? t`An agent reads your project, also what you have not committed, and cuts this into tickets. You see them before the work starts.`
 				: t`Pretend agents need no AI and cost nothing: every line becomes a ticket, and each agent writes one note.`),
-		!problem && costs && h('p.dim', { key: 'price' }, t`What a goal costs depends on the project. In our own trial with Claude, 8 small tickets cost $0.42 together. Near the limit no new ticket starts, and you decide. It counts API prices, also with a subscription.`),
+		!problem && costs && h('p.dim', { key: 'price' }, whatTicketsCost(app.workspace.prices?.[wish.executor], Number(wish.usd)),
+			t`Near the limit no new ticket starts, and you decide. It counts API prices, also with a subscription.`),
 		!problem && offer.destination && h('p.dim', { key: 'destination' }, fromProgram(offer.destination)),
 		offer.key_from && key(app, offer));
+}
+
+/** A limit is hard to name without a number to go by. */
+function whatTicketsCost(price, limit) {
+	if (!price) {
+		return '';
+	}
+	const { tickets, own, low_usd: low, high_usd: high } = price;
+	const known = own
+		? t`Of your last ${count(tickets, 'ticket')} here, most cost ${money(low)} to ${money(high)} each. `
+		: t`In our own trials with Claude, small tickets cost ${money(low)} to ${money(high)} each; larger ones cost more. `;
+	const enough = Math.floor(limit / high);
+	return [known, enough > 0 && t`${money(limit)} is enough for about ${count(enough, 'ticket')}. `];
+}
+
+/** The same once there is a plan. */
+function likely(app) {
+	const { goal, info: { price } } = app;
+	if (!price) {
+		return false;
+	}
+	const at = usd => goal.spent_usd + goal.counts.total * usd;
+	const from = price.own ? t`going by your last ${count(price.tickets, 'ticket')} here` : t`going by our own trials with small tickets`;
+	return [
+		h('p', { key: 'likely' }, t`Likely ${money(at(price.low_usd))} to ${money(at(price.high_usd))}, ${from}.`),
+		at(price.high_usd) > goal.budget_usd && h('p.warn', { key: 'short' }, t`The limit might be reached before all tickets are done. You can raise it then, too.`)];
 }
 
 /** Wishes that fall into many parts, which is where many agents help. */
@@ -175,69 +221,55 @@ function issues(app) {
 			h('button.link', { type: 'button', onclick: () => take(number) }, `#${number} ${title}`))));
 }
 
-/** What keeps the agents from starting, and the way out of it. */
-function obstacle(app, { says, command, page }) {
-	const copy = () => navigator.clipboard.writeText(command)
-		.then(() => app.report(t`Copied. Paste it into a terminal.`), () => app.report(t`Select the command and copy it yourself.`));
-	const again = async () => {
-		const answer = await app.act('goals/executors');
+/** Of an issue on GitHub, or on any GitLab. */
+const ADDRESS = /^https?:\/\/[^\s/]+\/\S+\/(issues|work_items)\/\d+\S*$/;
+
+/** The same for an issue whose address somebody has at hand, wherever it is kept. */
+function fromAddress(app) {
+	const take = async () => {
+		const answer = await app.act('goals/issue_at', { address: app.wish.text.trim() });
 		if (answer) {
-			app.executors = answer.executors;
-			app.schedule();
+			fill(app, answer.text);
+			app.report(t`Somebody else may have written this. Read it before you let an agent work on it.`);
 		}
 	};
-	return h('div.obstacle', { key: 'problem' },
-		h('p.warn', {}, fromProgram(says)),
-		command && h('p', {}, h('code', {}, command), ' ', h('button', { type: 'button', onclick: copy }, t`Copy`)),
-		h('p', {}, h('button', { type: 'button', onclick: again }, t`Look again`),
-			page && [' ', h('a', { href: page, target: '_blank', rel: 'noreferrer' }, t`How to set it up`)]),
-		h('p.dim', {}, t`To look around without it: `,
-			h('button.link', { type: 'button', onclick: () => create(app, 'goals/demo', { language }) }, t`Open the demo`)));
+	return h('p', { key: 'issues' }, h('button', { type: 'button', onclick: take },
+		app.busyWith === 'goals/issue_at' ? t`Reading…` : t`Get the text of this issue`));
 }
 
 /**
- * Who has no login for an agent, or does not want to use it here, can give it a key.
- * No `<form>`: this stands inside of one.
+ * In a very large project most files have nothing to do with the wish. An agent with
+ * only the part that matters starts sooner and does not get lost.
  */
-function key(app, offer) {
-	const { id, key_from: from, has_key: has } = offer;
-	const send = async key => {
-		const answer = await app.act('goals/key', { executor: id, key });
-		if (answer) {
-			app.executors = answer.executors;
-			app.keying = undefined;
-			app.schedule();
-		}
+function parts(app) {
+	const { parts: found, wish } = app;
+	const show = async () => {
+		app.parts = [];
+		app.parts = (await app.act('goals/folders'))?.folders;
+		app.schedule();
 	};
-	const forget = has && h('button.link', { type: 'button', onclick: () => send(null) }, t`Forget the key`);
-	if (has && !offer.problem) {
-		return h('p.dim', { key: 'key' }, t`${agents(id)} works with the API key that you gave. Only this program has it, and only until it ends. `, forget);
+	if (!found) {
+		return h('p.dim', { key: 'parts' }, h('button.link', { type: 'button', onclick: show }, t`Give agents only some folders`),
+			t` of a large project`);
 	}
-	if (app.keying === undefined && !offer.problem) {
-		return h('p.dim', { key: 'key' }, h('button.link', { type: 'button', onclick: () => {
-			app.keying = '';
-			app.schedule();
-			app.afterDraw = () => document.querySelector('.key input')?.focus();
-		} }, t`Use an API key`), t` instead of the login on this computer`);
-	}
-	const value = app.keying ?? '';
-	const use = () => value.trim() && send(value.trim());
-	return h('div.key', { key: 'key' },
-		h('label', {}, h('span', {}, t`API key from ${from}`), h('input', {
-			type: 'password', value, autocomplete: 'off', spellcheck: 'false',
-			oninput: event => {
-				app.keying = event.target.value;
-				app.schedule();
-			},
-			onkeydown: event => {
-				if (event.key === 'Enter') {
-					event.preventDefault();
-					use();
-				}
-			},
-		})),
-		h('button', { type: 'button', disabled: !value.trim(), onclick: use }, t`Use this key`),
-		h('p.dim', {}, t`It is kept in memory until Aixlarity ends, is written nowhere, and goes only to ${from}. You pay ${from}'s API prices for what the agents use. `, forget));
+	const turn = (path, on) => {
+		wish.folders = found.map(folder => folder.path).filter(other => other === path ? on : wish.folders.includes(other));
+		app.schedule();
+	};
+	const all = () => {
+		wish.folders = [];
+		app.parts = undefined;
+		app.schedule();
+	};
+	return h('fieldset.parts', { key: 'parts' },
+		h('legend', {}, wish.folders.length > 0
+			? t`Agents get ${count(wish.folders.length, 'folder')} and the files at the top`
+			: t`Agents get the whole project. Choose the folders that matter:`),
+		found.length === 0 && h('p.dim', { key: 'none' }, app.busyWith === 'goals/folders' ? t`Reading…` : t`This project has no folders.`),
+		h('ul', {}, found.map(({ path, files }) => h('li', { key: path }, h('label', {},
+			h('input', { type: 'checkbox', checked: wish.folders.includes(path), onchange: event => turn(path, event.target.checked) }),
+			h('span.mono', {}, path), ' ', h('span.dim', {}, count(files, 'file')))))),
+		h('button.link', { type: 'button', onclick: all }, t`Give them all of it`));
 }
 
 function trust(app) {
@@ -271,9 +303,16 @@ function entry(app, goal) {
 	return h('li', { key: goal.id },
 		h('button', { type: 'button', onclick: () => app.open(goal.id) },
 			h('b', {}, goal.title),
-			h('span.dim', {}, `${STATES[goal.state]} · ${done} · ${day(goal.updated_at)}`),
+			h('span.dim', {}, `${STATES[goal.state]} · ${done} · ${day(goal.updated_at)}${app.sizes[goal.id] ? ` · ${bytes(app.sizes[goal.id])}` : ''}`),
 			h('i.share', {}, h('i', { style: { width: share } }))),
 		goal.needs.length > 0 && !goal.accepted && h('b.number', { title: t`Needs you` }, goal.needs.length));
+}
+
+/** Agents leave more behind than one would think. */
+function onDisk({ sizes }) {
+	const all = Object.values(sizes).reduce((sum, size) => sum + size, 0);
+	return all > 0 && h('p.dim', { key: 'disk' },
+		t`Together they take ${bytes(all)} of your disk. To delete one, open it: the button is at the bottom right.`);
 }
 
 function day(at) {
@@ -298,7 +337,7 @@ export function blank(app) {
 	const { goal } = app;
 	const { request } = goal;
 	return h('div.blank', { key: 'blank' },
-		request && h('blockquote', {}, request.text),
+		request && h('blockquote', {}, readable(request.text)),
 		isPlanning(goal)
 			? h('div', { key: 'busy', role: 'status' },
 				h('p', {}, t`An agent reads the project and cuts this into tickets.`),
@@ -306,6 +345,17 @@ export function blank(app) {
 				h('p.dim', {}, duration(Date.now() - (request.since ?? request.at)),
 					request.deadline && t` of at most ${duration(request.deadline - request.since)}`))
 			: h('p.dim', { key: 'none' }, t`No tickets yet. Say below what should be done, or write one yourself.`));
+}
+
+/** Many agents fill a small disk, and then nothing on this computer can save any more. */
+function copies({ goal, info: { room } }) {
+	if (!room) {
+		return false;
+	}
+	const { copy_bytes: copy, free_bytes: free } = room;
+	const all = copy * Math.min(goal.workers, goal.counts.total);
+	return h('p', { key: 'copies', class: all > free / 2 ? 'warn' : 'dim' },
+		t`Every agent gets a copy of the project, about ${bytes(copy)}. ${bytes(free)} are free on this disk.`);
 }
 
 export function before(app) {
@@ -326,7 +376,9 @@ export function before(app) {
 			h('div.buttons', {},
 				planning && h('button', { key: 'stop', type: 'button', onclick: () => stopPlanning(app) }, t`Stop`), away));
 	}
-	const who = [agents(goal.executor), info.model].filter(Boolean).join(', ');
+	// Theirs alone would hide that somebody else gets to see the project, too.
+	const own = [agents(goal.executor), info.model].filter(Boolean).join(', ');
+	const who = [own, ...othersHere(app).map(agents)].join(' + ');
 	const note = goal.request?.stage === 'adopted' && goal.request.note;
 	return h('aside.side', { key: 'before', 'aria-label': t`Before it starts` },
 		h('h2', {}, t`Before it starts`),
@@ -335,8 +387,10 @@ export function before(app) {
 		note && h('div.says', {}, prose(note)),
 		h('h3', {}, t`Agents at the same time`),
 		h('div.at-once', {}, moreAgents(app)),
+		copies(app),
 		goal.budget_usd !== null && [
 			h('h3', {}, t`Spending limit`),
+			likely(app),
 			h('p', {}, t`No new ticket starts when it could exceed this.`),
 			limit(app)],
 		goal.bottleneck && h('p.warn', { key: 'narrow' }, t`${fromProgram(goal.bottleneck)}.`),
@@ -356,12 +410,17 @@ export function before(app) {
 function seen(info) {
 	const paths = (what, title, list) => list.length > 0 && h('details', {},
 		h('summary', {}, title(count(list.length, what))),
-		h('ul.paths', {}, list.slice(0, 200).map(path => h('li', { key: path }, h('code', {}, path)))));
+		h('ul.paths', {}, list.slice(0, 200).map(path => h('li', { key: path }, h('code', {}, fromProgram(path))))));
 	return [
-		h('p', {}, t`Agents get your project as it is now, including changes you have not committed.`),
+		h('p', {}, info.folders.length > 0
+			? t`Agents get only the folders ${info.folders.join(', ')} and the files at the top, as they are now, including changes you have not committed.`
+			: t`Agents get your project as it is now, including changes you have not committed.`),
+		info.rules.length > 0 && h('p', { key: 'rules' }, t`Every agent is told to keep to ${info.rules.slice(0, 3).join(', ')}.`),
+		info.services.length > 0 && h('p', { key: 'services' }, t`Every check starts for itself: ${info.services.join(', ')}.`),
+		paths('submodule', number => t`And the files of ${number}, to read and to build`, info.submodules),
 		paths('file', number => t`Also ${number} that git does not track`, info.untracked),
 		paths('folder', number => t`And copies of ${number} that git ignores`, info.brought),
 		paths('file', number => t`They do not get ${number}`, info.left_out),
-		info.destination && h('p', {}, fromProgram(info.destination)),
+		info.destinations.map(text => h('p', { key: text }, fromProgram(text))),
 	];
 }

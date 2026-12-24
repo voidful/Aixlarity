@@ -4,7 +4,7 @@
 //! not something to work around, because the two bugs that matter most here are
 //! integrating a ticket twice and losing one.
 
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 
 use serde::Serialize;
 
@@ -316,13 +316,16 @@ pub struct Board {
     pub base: String,
     pub untracked: Vec<String>,
     pub left_out: Vec<String>,
+    pub submodules: Vec<String>,
+    pub rules: Vec<String>,
     /// Newest integrated state. The journal decides, the git ref only follows.
     pub head: String,
     pub mode: Mode,
     pub mode_reason: Option<String>,
     pub tickets: Vec<Ticket>,
-    /// Do not start turns before this time.
-    pub usage_limit: Option<(u64, String)>,
+    /// Kinds of agents that may not begin before a time, and why. One service that
+    /// wants a rest does not stop the agents of another.
+    pub resting: BTreeMap<String, (u64, String)>,
     pub budget_usd: Option<f64>,
     /// Agents the user wants at the same time.
     pub workers: usize,
@@ -377,6 +380,8 @@ impl Board {
             base,
             untracked,
             left_out,
+            submodules,
+            rules,
         } = &record.event
         else {
             return Err("the journal does not start with a goal".to_string());
@@ -387,6 +392,8 @@ impl Board {
             base: base.clone(),
             untracked: untracked.clone(),
             left_out: left_out.clone(),
+            submodules: submodules.clone(),
+            rules: rules.clone(),
             head: base.clone(),
             mode: Mode::Draft,
             mode_reason: None,
@@ -395,7 +402,7 @@ impl Board {
                 .iter()
                 .map(|_| Ticket::new(record.at))
                 .collect(),
-            usage_limit: None,
+            resting: BTreeMap::new(),
             budget_usd: spec.limits.budget_usd,
             workers: spec.limits.workers,
             throttle: Throttle::default(),
@@ -726,6 +733,11 @@ impl Board {
     }
 
     /// The most the ticket may have cost in the end, as things stand.
+    /// Who does this ticket.
+    pub fn executor_of(&self, index: usize) -> &str {
+        self.spec.executor_of(self.ticket_spec(index))
+    }
+
     pub fn ticket_ceiling(&self, index: usize) -> f64 {
         self.tickets[index].forgiven_usd + self.spec.ticket_budget(self.ticket_spec(index))
     }
@@ -800,7 +812,7 @@ impl Board {
                 self.mode_reason.clone_from(reason);
                 if *mode == Mode::Running {
                     // The user wants to go on now, limit or not.
-                    self.usage_limit = None;
+                    self.resting.clear();
                 }
                 self.note_command(command.as_ref());
             }
@@ -1177,13 +1189,18 @@ impl Board {
                 self.throttle = Throttle::default();
                 self.note_command(Some(command));
             }
-            Event::UsageLimit { until, reason } => {
+            Event::UsageLimit {
+                until,
+                reason,
+                executor,
+            } => {
+                let name = executor.as_ref().unwrap_or(&self.spec.executor).clone();
                 // All agents run into the same limit at nearly the same time.
-                let known = self.usage_limit.as_ref();
+                let known = self.resting.get(&name);
                 if known.is_none_or(|(until, _)| at >= *until) {
                     self.throttle.refused();
                 }
-                self.usage_limit = Some((*until, reason.clone()));
+                self.resting.insert(name, (*until, reason.clone()));
             }
             Event::Accepted { before, after, .. } => {
                 self.accepted = Some(Accepted {
@@ -1335,7 +1352,8 @@ impl Board {
 /// What is different about a ticket, as far as it matters to its agent.
 #[derive(Clone, Copy, Debug)]
 pub struct Change {
-    /// It builds on more tickets now, and the agent's files lack their work.
+    /// It builds on more tickets now, and the agent's files lack their work. Or an
+    /// agent of another maker is to do it, who cannot go on with this one's session.
     ground: bool,
     /// What to do, or how far it may go.
     task: bool,
@@ -1368,10 +1386,11 @@ impl Change {
             )
         };
         Self {
-            ground: new
-                .depends_on
-                .iter()
-                .any(|name| !old.depends_on.contains(name)),
+            ground: old.executor != new.executor
+                || new
+                    .depends_on
+                    .iter()
+                    .any(|name| !old.depends_on.contains(name)),
             task: task(old) != task(new),
             proof: old.checks != new.checks || old.allow_no_changes != new.allow_no_changes,
             means: means(old) != means(new),
@@ -1564,6 +1583,8 @@ pub(super) mod tests {
                 base: "base".into(),
                 untracked: vec![],
                 left_out: vec![],
+                submodules: vec![],
+                rules: vec![],
             },
         })
         .unwrap()

@@ -141,6 +141,12 @@ pub struct Cage<'a> {
     pub hidden: &'a [PathBuf],
     /// Allow ports on this computer, for tests that start a server.
     pub localhost: bool,
+    /// Ports of services that belong to this command. Nothing else on this computer
+    /// can be reached because of them.
+    pub ports: &'a [u16],
+    /// Folders and files that it may also write to. For a cage that holds an agent,
+    /// which keeps its session somewhere.
+    pub open: &'a [PathBuf],
 }
 
 impl Sandbox {
@@ -161,6 +167,8 @@ impl Sandbox {
             scratch: &here,
             hidden: &[],
             localhost: false,
+            ports: &[],
+            open: &[],
         };
         let status = own
             .command(&cage, "true")
@@ -262,13 +270,41 @@ fn seatbelt(cage: &Cage<'_>) -> Command {
              (allow network-outbound (remote ip \"localhost:*\"))\n",
         );
     }
+    for port in cage.ports {
+        rules.push_str(&format!(
+            "(allow network-bind (local ip \"localhost:{port}\"))\n\
+             (allow network-inbound (local ip \"localhost:{port}\"))\n\
+             (allow network-outbound (remote ip \"localhost:{port}\"))\n"
+        ));
+    }
+    if !cage.ports.is_empty() {
+        // The older kind of shared memory. PostgreSQL does not start without it.
+        rules.push_str("(allow ipc-sysv-shm)\n(allow ipc-sysv-sem)\n");
+    }
     for program in OUTSIDE_HELPERS {
         rules.push_str(&format!("(deny process-exec (literal \"{program}\"))\n"));
+    }
+    if !cage.open.is_empty() {
+        // An agent talks to a service. Programs in Go have macOS check who answers,
+        // and programs in Rust ask it how to get out. Neither service does anything
+        // for them that reaches further than an answer.
+        rules.push_str(
+            "(allow mach-lookup\n  (global-name \"com.apple.trustd.agent\")\n  \
+             (global-name \"com.apple.trustd\")\n  \
+             (global-name \"com.apple.SystemConfiguration.configd\"))\n",
+        );
     }
     for (number, path) in cage.hidden.iter().enumerate() {
         define(format!("HIDDEN{number}"), path);
         rules.push_str(&format!(
             "(deny file-read* file-write* (subpath (param \"HIDDEN{number}\")))\n"
+        ));
+    }
+    // After what is hidden: the login of the agent in the cage lies in such a folder.
+    for (number, path) in cage.open.iter().enumerate() {
+        define(format!("OPEN{number}"), path);
+        rules.push_str(&format!(
+            "(allow file-read* file-write* (subpath (param \"OPEN{number}\")))\n"
         ));
     }
     command.arg("-p").arg(rules).arg("/bin/sh");
@@ -288,7 +324,8 @@ fn bubblewrap(cage: &Cage<'_>) -> Command {
             command.args(["--ro-bind", "/dev/null"]).arg(path);
         }
     }
-    for path in [cage.dir, cage.scratch] {
+    let open = cage.open.iter().map(PathBuf::as_path);
+    for path in [cage.dir, cage.scratch].into_iter().chain(open) {
         command.arg("--bind").arg(path).arg(path);
     }
     command.arg("--chdir").arg(cage.dir).arg("--").arg("sh");
@@ -352,6 +389,8 @@ mod tests {
                 scratch: &self.root.join("scratch"),
                 hidden: &hidden,
                 localhost,
+                ports: &[],
+                open: &[],
             };
             let output = sandbox.command(&cage, script).output().unwrap();
             let text = [output.stdout, output.stderr].concat();

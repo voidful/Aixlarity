@@ -92,6 +92,17 @@ impl Scope {
         })
     }
 
+    /// Whether it may change something in `folder`, as far as one can tell from the
+    /// beginning of its patterns.
+    pub fn reaches(&self, folder: &str) -> bool {
+        let folder = folder.to_lowercase();
+        let within = |inner: &str, outer: &str| {
+            outer.is_empty() || format!("{inner}/").starts_with(&format!("{outer}/"))
+        };
+        let places = &mut self.places.iter();
+        places.any(|place| within(place, &folder) || within(&folder, place))
+    }
+
     /// The fixed beginning of the first glob the ticket may write, as written.
     pub fn home(&self) -> &str {
         self.write.first().map_or("", |glob| fixed_beginning(glob))
@@ -171,6 +182,27 @@ impl Occupied {
         scope.places.iter().any(|place| {
             held(&self.within, place) || ways_up(place).any(|outer| held(&self.at, outer))
         })
+    }
+}
+
+#[cfg(test)]
+mod reach_tests {
+    use super::*;
+
+    #[test]
+    fn reaches_what_lies_in_it_or_around_it() {
+        let scope = Scope::new(&["packages/web/src/*.ts".into()], &[], &[]).unwrap();
+        for folder in [
+            "packages",
+            "packages/web",
+            "packages/web/src",
+            "packages/web/src/deep",
+        ] {
+            assert!(scope.reaches(folder), "{folder}");
+        }
+        assert!(!scope.reaches("packages/we") && !scope.reaches("docs"));
+        let all = Scope::new(&["**/*.md".into()], &[], &[]).unwrap();
+        assert!(all.reaches("docs"));
     }
 }
 

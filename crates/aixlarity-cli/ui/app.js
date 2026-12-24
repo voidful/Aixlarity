@@ -1,7 +1,7 @@
 // The screen as a whole: what is open, what the user does, and when to draw.
 // Every other module turns this state into a part of the page.
 
-import { address, call, enter, follow, here, Locked, Lost, whereabouts } from './api.js';
+import { address, call, enter, follow, here, isGuest, Locked, Lost, whereabouts } from './api.js';
 import { choose, chooseOpen, toggle } from './choice.js';
 import { desk } from './desk.js';
 import { h, render } from './dom.js';
@@ -16,6 +16,7 @@ import { callAbout } from './notify.js';
 import { hearHall, nothingChosen, openFolder, projects } from './projects.js';
 import { result } from './result.js';
 import { GUTTER, pointed, score, TOP } from './score.js';
+import { looksOn, nothingToSee } from './share.js';
 import { before, blank, locked, start } from './start.js';
 import { ticket } from './ticket.js';
 import { standing } from './words.js';
@@ -36,11 +37,17 @@ const app = {
 	executors: undefined,
 	/** What is open on GitHub, once somebody asked, and the request that is not answered yet. */
 	issues: undefined, busyWith: undefined,
+	/** The parts of the project, once somebody wants to give agents only some of them. */
+	parts: undefined,
+	/** For the page about other devices, once it was opened. */
+	sharing: undefined,
+	/** What each goal takes from the disk. */
+	sizes: {},
 	size: undefined,
 	/** For the page where a project is chosen. */
 	hall: nothingChosen(),
 	/** What the user is about to ask for, on the first page. */
-	wish: { text: '', executor: 'claude', model: '', planning_model: '', usd: '' },
+	wish: { text: '', executor: 'claude', model: '', planning_model: '', usd: '', folders: [] },
 	...nothingOpen(),
 
 	schedule, go, open, close, select, closeTicket, focusDesk, tell, act, load, look, read, report, show, see,
@@ -54,7 +61,8 @@ const app = {
 		const index = app.places.get(id);
 		return app.rows[index]?.id === id ? index : -1;
 	},
-	models: () => app.executors?.find(({ id }) => id === app.goal.executor)?.models ?? [],
+	/** What is known about a kind of agent; without a name, about the goal's own. */
+	offer: name => app.executors?.find(({ id }) => id === (name || app.goal.executor)),
 	/** Whether a ticket is what the user is looking for. */
 	matches(row) {
 		const words = app.filter.trim().toLowerCase();
@@ -86,6 +94,8 @@ function nothingOpen() {
 		selected: undefined, cursor: undefined, hover: undefined,
 		/** What the user is writing: for the planner, for agents, and as a ticket. */
 		words: { plan: '', tell: '' }, verb: undefined, form: undefined,
+		/** Pictures that go along, by the box they are at. */
+		pictures: {},
 		/** What the user has said about tickets of a plan and not sent yet. */
 		remarks: [],
 		/** A new ticket that should open as soon as it is on the list. */
@@ -120,6 +130,11 @@ async function load() {
 				return;
 			}
 			Object.assign(app, { workspace, files });
+			// Counting many files takes a while, and nobody has to wait for it.
+			workspace.goals.length > 0 && call('goals/sizes').then(({ sizes }) => {
+				Object.assign(app, project === app.project && { sizes });
+				schedule();
+			}, () => {});
 		}
 		app.lost = undefined;
 	} catch (error) {
@@ -156,6 +171,9 @@ async function arrive() {
 		return fail(error);
 	}
 	route();
+	if (isGuest()) {
+		return;
+	}
 	call('goals/executors').then(({ executors }) => {
 		app.executors = executors;
 		schedule();
@@ -166,7 +184,7 @@ function route() {
 	const { project, id } = whereabouts();
 	watching?.abort();
 	if (project !== app.project) {
-		Object.assign(app, { workspace: undefined, files: undefined, issues: undefined, hall: nothingChosen() });
+		Object.assign(app, { workspace: undefined, files: undefined, issues: undefined, sizes: {}, hall: nothingChosen() });
 	}
 	Object.assign(app, nothingOpen(), { project, id });
 	document.title = project?.split(/[\\/]/).filter(Boolean).at(-1) ?? 'Aixlarity';
@@ -177,7 +195,7 @@ function route() {
 			app.info = info;
 			schedule();
 		}, fail);
-	} else {
+	} else if (!isGuest()) {
 		load();
 	}
 	app.afterRoute?.();
@@ -476,6 +494,9 @@ function screen() {
 	if (app.locked) {
 		return locked();
 	}
+	if (isGuest() && !app.goal) {
+		return [nothingToSee(app), app.toast && toast()];
+	}
 	if (!app.goal) {
 		return [app.project ? start(app) : projects(app), app.toast && toast()];
 	}
@@ -484,8 +505,8 @@ function screen() {
 		header(app),
 		h('main', {},
 			h('div.stage', {}, view(app), (app.form || app.selected !== undefined) && ticket(app), app.toast && toast()),
-			app.view !== 'result' && !app.form && desk(app)),
-		app.goal.mode === 'draft' ? before(app) : needs(app));
+			app.view !== 'result' && !app.form && !isGuest() && desk(app)),
+		isGuest() ? looksOn(app) : app.goal.mode === 'draft' ? before(app) : needs(app));
 }
 
 function toast() {

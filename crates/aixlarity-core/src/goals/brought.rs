@@ -82,7 +82,7 @@ fn is_or_ends_with(path: &str, name: &str) -> bool {
 }
 
 /// Whether the folder that `path` lies in is checked out at all.
-fn has_a_place(path: &str, checkout: &[String]) -> bool {
+pub fn has_a_place(path: &str, checkout: &[String]) -> bool {
     let Some((parent, _)) = path.rsplit_once('/') else {
         return true;
     };

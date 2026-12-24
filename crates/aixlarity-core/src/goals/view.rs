@@ -14,7 +14,7 @@ use super::journal::{Cause, CheckResult, Evidence, Mode};
 use super::launch;
 use super::repo::opening;
 use super::scheduler::plan;
-use super::spec::Edit;
+use super::spec::{Edit, MAX_WORKERS};
 use super::store::Store;
 use super::throttle::{room, Brake, Room};
 
@@ -311,7 +311,7 @@ pub fn goal(board: &Board, running: bool, now: u64) -> GoalView {
         workers: agents(board),
         room: room(board, agents(board)),
         exactly: board.spec.limits.exactly,
-        most_workers: launch::most_workers(&board.spec.executor),
+        most_workers: most_workers(board),
         spent_usd: board.spent_usd(),
         estimated: board.tickets.iter().any(|ticket| ticket.estimated),
         budget_usd: board.budget_usd,
@@ -346,9 +346,14 @@ pub fn goal(board: &Board, running: bool, now: u64) -> GoalView {
 /// How many agents may work at the same time: what the user wants, as far as this
 /// kind of agent allows it.
 pub fn agents(board: &Board) -> usize {
-    board
-        .workers
-        .min(launch::most_workers(&board.spec.executor))
+    board.workers.min(most_workers(board))
+}
+
+/// Together, if several kinds work on this goal.
+fn most_workers(board: &Board) -> usize {
+    let kinds = board.spec.executors();
+    let all: usize = kinds.into_iter().map(launch::most_workers).sum();
+    all.min(MAX_WORKERS)
 }
 
 fn request(board: &Board) -> Option<RequestView> {
@@ -656,9 +661,13 @@ fn bottleneck(board: &Board, counts: &Counts, now: u64) -> Option<String> {
             )
         });
     }
-    if let Some((until, reason)) = board.usage_limit.as_ref().filter(|(until, _)| now < *until) {
+    let resting = board.resting.iter().filter(|(_, (until, _))| now < *until);
+    if let Some((name, (until, reason))) = resting.min_by_key(|(_, (until, _))| *until) {
         let minutes = (until - now).div_ceil(60_000);
-        return Some(format!("Usage limit, {minutes} min left: {reason}"));
+        return Some(match board.spec.executors().len() {
+            1 => format!("Usage limit, {minutes} min left: {reason}"),
+            _ => format!("Usage limit of {name}, {minutes} min left: {reason}"),
+        });
     }
     let checkers = board.spec.limits.checkers;
     let ready = ready(board).count();

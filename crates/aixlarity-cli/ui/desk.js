@@ -5,11 +5,12 @@
 
 import { change, choose, give, remove } from './choice.js';
 import { h } from './dom.js';
-import { edit } from './form.js';
+import { aboutThem, edit, others } from './form.js';
 import { t } from './i18n.js';
 import { hasBegun, isOpen, withDependents } from './layout.js';
+import { forServer, pictures, readable, takes, waiting } from './pictures.js';
 import { listRemarks, sendRemarks } from './remarks.js';
-import { ACTS, count, digits, duration } from './words.js';
+import { ACTS, agents, count, digits, duration } from './words.js';
 
 const ids = (app, indexes) => indexes.map(index => app.rows[index].id);
 
@@ -42,7 +43,10 @@ function selection(app) {
 	const of = list => list.length === all.length ? '' : ` ${digits(list.length)}`;
 	const button = (name, list, onclick, title) => list.length > 0
 		&& h('button', { key: name, type: 'button', title, onclick }, name, of(list));
-	const models = app.models();
+	// Their models only if they are all of one kind.
+	const kinds = new Set(open.map(index => rows[index].executor ?? ''));
+	const models = kinds.size === 1 ? app.offer([...kinds][0])?.models ?? [] : [];
+	const makers = others(app);
 	return h('div.acts', { key: 'acts', role: 'toolbar', 'aria-label': t`Selected tickets` },
 		h('span.who', {},
 			h('b', {}, all.length === 1 ? rows[all[0]].title : count(all.length, 'ticket')),
@@ -53,6 +57,7 @@ function selection(app) {
 		button(t`Let go on`, held, () => give(app, 'hold', held, { on: false })),
 		begun.length > 0 && above(app, 'over', [t`Start over`, of(begun)], () => startOver(app, begun)),
 		open.length > 0 && models.length > 0 && above(app, 'model', [t`Model`, of(open)], () => chooseModel(app, open, models)),
+		open.length > 0 && makers.length > 0 && above(app, 'who', [t`Agent`, of(open)], () => chooseAgent(app, open, makers)),
 		open.length > 0 && takeAway(app, open, of(open)),
 		all.length === 1 && open.length === 1 && h('button', { key: 'edit', type: 'button', onclick: () => edit(app, open[0]) }, t`Edit`));
 }
@@ -90,6 +95,29 @@ function chooseModel(app, open, models) {
 			key: model, type: 'button', class: now.size === 1 && now.has(model) && 'on', onclick: pick(model),
 		}, model || t`As the goal${app.info?.model ? ` (${app.info.model})` : ''}`))),
 		h('p.dim', {}, t`An agent at work keeps the model it has until it stops.`),
+	];
+}
+
+/** Several makers can work on one goal, for example so that both plans of the user are of use. */
+function chooseAgent(app, open, makers) {
+	const now = new Set(open.map(index => app.rows[index].executor ?? ''));
+	const { giving = [...now].at(-1) } = app;
+	const pick = name => () => {
+		app.giving = name;
+		app.schedule();
+	};
+	const give = () => {
+		app.popover = undefined;
+		app.giving = undefined;
+		change(app, open, spec => ({ ...spec, executor: giving || undefined, model: undefined }));
+	};
+	return [
+		h('div.models', {}, ['', ...makers].map(name => h('button', {
+			key: name, type: 'button', class: giving === name && 'on', 'aria-pressed': String(giving === name), onclick: pick(name),
+		}, name ? agents(name) : t`As the goal${` (${agents(app.goal.executor)})`}`))),
+		aboutThem(app, giving),
+		open.some(index => hasBegun(app.rows[index])) && h('p.dim', { key: 'over' }, t`The new agent begins with the newest code. What the last one changed is dropped.`),
+		h('button.primary', { type: 'button', disabled: now.size === 1 && now.has(giving), onclick: give }, t`Give ${count(open.length, 'ticket')} to ${agents(giving || app.goal.executor)}`),
 	];
 }
 
@@ -142,15 +170,16 @@ function box(app, verb, placeholder, ...acts) {
 		event.preventDefault();
 		// Not what was drawn: Enter can come before the last letter is.
 		const act = event.submitter ? acts[event.submitter.value] : acts.find(isReady);
-		if (act && isReady(act) && await act.does(app.words[verb].trim())) {
+		if (act && isReady(act) && await act.does(app.words[verb].trim(), waiting(app, verb))) {
 			app.words[verb] = '';
+			app.pictures[verb] = [];
 			app.schedule();
 		}
 	};
 	const first = acts.find(isReady) ?? acts[0];
 	return h('form.box', { key: verb, onsubmit: submit },
 		h('textarea', {
-			rows: Math.min(8, text.split('\n').length), placeholder, 'aria-label': placeholder, value: text,
+			rows: Math.min(8, text.split('\n').length), placeholder, 'aria-label': placeholder, value: text, ...takes(app, verb),
 			oninput: event => {
 				app.words[verb] = event.target.value;
 				app.schedule();
@@ -164,7 +193,8 @@ function box(app, verb, placeholder, ...acts) {
 		}),
 		acts.map((act, i) => h('button', {
 			key: i, type: 'submit', value: i, class: act === first && 'primary', disabled: !isReady(act),
-		}, act.name)));
+		}, act.name)),
+		(text.trim() || waiting(app, verb).length > 0) && pictures(app, verb));
 }
 
 function plan(app) {
@@ -182,7 +212,7 @@ function plan(app) {
 				h('p.dim', {}, t`Your remarks go to the planner together:`), listRemarks(app)]),
 			write];
 	}
-	const does = text => app.tell({ do: 'request', text, about: names });
+	const does = (text, shown) => app.tell({ do: 'request', text, about: names }, { pictures: forServer(shown) });
 	const what = names.length === 1 ? t`What should change about this ticket, or come after it?`
 		: names.length > 1 ? t`What should change about these tickets, or come after them?`
 			: goal.mode === 'draft' ? t`What should be done?` : t`What else should be done?`;
@@ -194,14 +224,14 @@ function review(app, names) {
 	const { remarks } = app;
 	const again = {
 		name: remarks.length > 0 ? t`Plan again with ${count(remarks.length, 'remark')}` : t`Plan again`,
-		does: text => sendRemarks(app, names, text),
+		does: (text, shown) => sendRemarks(app, names, text, shown),
 		alone: remarks.length > 0,
 	};
 	if (names.length === 0) {
 		return box(app, 'plan', t`What should be different about this plan, or what is missing?`, again);
 	}
-	const add = text => {
-		app.remarks = [...remarks, { tickets: names, text }];
+	const add = (text, shown) => {
+		app.remarks = [...remarks, { tickets: names, text, pictures: shown }];
 		return true;
 	};
 	return box(app, 'plan', t`What should be different about ${names.length === 1 ? t`this ticket` : t`these tickets`}?`,
@@ -250,7 +280,7 @@ export function plannerDoes({ doing }) {
 
 function planning(app, request) {
 	return h('div.busy', { key: 'busy', role: 'status' },
-		h('span.text', { title: request.text },
+		h('span.text', { title: readable(request.text) },
 			request.revises ? t`An agent changes its suggestion: ` : t`An agent writes tickets for: `, request.text.split('\n')[0]),
 		h('span.doing', {}, plannerDoes(request)),
 		h('time', {}, duration(Date.now() - (request.since ?? request.at))),
@@ -268,9 +298,9 @@ function say(app) {
 			? t`It is integrated, so no agent works on it any more. Plan work that comes after it instead.`
 			: t`They are integrated, so no agent works on them any more. Plan work that comes after them instead.`);
 	}
-	const send = async text => {
+	const send = async (text, shown) => {
 		const meant = open.length > 0 ? open : rows.map((_, index) => index).filter(index => isOpen(rows[index]));
-		const told = await app.tell({ do: 'say', tickets: ids(app, open), text });
+		const told = await app.tell({ do: 'say', tickets: ids(app, open), text }, { pictures: forServer(shown) });
 		if (told) {
 			app.report(whenHeard(meant.map(index => rows[index])));
 		}
@@ -288,7 +318,7 @@ function say(app) {
 		guidance.length > 0 && above(app, 'guidance', t`Said so far: ${guidance.length}`, () => [
 			h('p.dim', {}, t`Every agent of this goal is told:`),
 			h('ul.words', {}, guidance.map(note => h('li', { key: note.id },
-				h('p', {}, note.text), h('span.dim', {}, whoHasRead(goal, note)), unsay(app, note)))),
+				h('p', {}, readable(note.text)), h('span.dim', {}, whoHasRead(goal, note)), unsay(app, note)))),
 		]),
 	];
 }

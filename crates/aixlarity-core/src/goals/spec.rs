@@ -10,7 +10,9 @@ use std::collections::{HashMap, HashSet, VecDeque};
 
 use serde::{Deserialize, Serialize};
 
+use super::launch::EXECUTORS;
 use super::scope::Scope;
+use super::services::Services;
 
 /// Hard ceiling on agents working at once. Beyond this no public result shows a
 /// benefit on a shared codebase (docs/research/large-scale-agents.md).
@@ -22,7 +24,8 @@ const MAX_TICKETS: usize = 5_000;
 #[serde(deny_unknown_fields)]
 pub struct GoalSpec {
     pub title: String,
-    /// Which agent does the work: `claude`, or `fake` for offline runs.
+    /// Which agent does the work, such as `claude` or `codex`, or `fake` for offline
+    /// runs. A ticket may name another one.
     #[serde(default = "default_executor")]
     pub executor: String,
     /// Model name passed to the agent. Empty means the agent's own default.
@@ -60,6 +63,10 @@ pub struct GoalSpec {
     /// where none is available and every ticket is trusted.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub allow_unsandboxed_checks: bool,
+    /// What runs next to every check, such as a database. Not given: what the
+    /// project says in `.aixlarity/services.json`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub services: Option<Services>,
     pub tickets: Vec<TicketSpec>,
 }
 
@@ -111,6 +118,10 @@ pub struct TicketSpec {
     pub id: String,
     pub title: String,
     pub instructions: String,
+    /// Which agent does it, if not the goal's. Agents of several makers can work on
+    /// one goal: they get the same rules, and the same checks judge what they did.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub executor: Option<String>,
     /// Tickets whose files it needs to begin.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub depends_on: Vec<String>,
@@ -241,6 +252,10 @@ impl GoalSpec {
         )
     }
 
+    pub fn agents_use_ports(&self) -> bool {
+        self.services.as_ref().is_some_and(|it| it.agents_too)
+    }
+
     /// Checks for the merged result of `ticket`.
     pub fn merged_checks<'a>(&'a self, ticket: &'a TicketSpec) -> &'a [Check] {
         if self.integration_checks.is_empty() {
@@ -291,7 +306,52 @@ impl GoalSpec {
         for check in &self.integration_checks {
             validate_check(check, "integration_checks")?;
         }
+        if let Some(services) = &self.services {
+            services.validate()?;
+        }
         Ok(())
+    }
+
+    /// A place that the ticket may change and that nobody has. What an agent writes
+    /// there would be collected, but the checks could never see it.
+    fn not_checked_out<'a>(&self, ticket: &'a TicketSpec) -> Option<&'a String> {
+        if self.checkout.is_empty() {
+            return None;
+        }
+        let is_here = |path: &&String| {
+            // Files at the top are always there.
+            let is_at_the_top = !path.trim_start_matches("./").contains('/');
+            let one = std::slice::from_ref(*path);
+            is_at_the_top
+                || Scope::new(one, &[], &[]).is_ok_and(|scope| {
+                    let mut folders = self.checkout.iter();
+                    folders.any(|folder| scope.reaches(folder.trim_matches('/')))
+                })
+        };
+        ticket.mandate.write.iter().find(|path| !is_here(path))
+    }
+
+    /// Who does this ticket.
+    pub fn executor_of<'a>(&'a self, ticket: &'a TicketSpec) -> &'a str {
+        ticket.executor.as_deref().unwrap_or(&self.executor)
+    }
+
+    /// Everybody who works on this goal, the goal's own first: it also plans.
+    pub fn executors(&self) -> Vec<&str> {
+        let mut names = vec![self.executor.as_str()];
+        for name in self.tickets.iter().filter_map(|it| it.executor.as_deref()) {
+            if !names.contains(&name) {
+                names.push(name);
+            }
+        }
+        names
+    }
+
+    /// The goal's model is a name that only the goal's own kind of agent knows.
+    pub fn model_of(&self, ticket: &TicketSpec) -> Option<String> {
+        let same = self.executor_of(ticket) == self.executor;
+        let common = self.model.as_ref().filter(|_| same);
+        ticket.model.as_ref().or(common).cloned()
     }
 
     fn validate_limits(&self) -> Result<(), String> {
@@ -310,7 +370,7 @@ impl GoalSpec {
             Some(budget) => positive(budget, "limits.budget_usd"),
             // No default on purpose. How much to spend is the user's decision,
             // and dozens of agents can spend it quickly.
-            None if self.executor != "fake" => {
+            None if self.executors().iter().any(|name| *name != "fake") => {
                 Err("set limits.budget_usd: the most this goal may cost, in US dollars".to_string())
             }
             None => Ok(()),
@@ -330,6 +390,14 @@ impl GoalSpec {
         }
         if ticket.title.trim().is_empty() || ticket.instructions.trim().is_empty() {
             return fail("needs a title and instructions");
+        }
+        if let Some(name) = ticket.executor.as_deref() {
+            if !EXECUTORS.contains(&name) {
+                return fail(&format!(
+                    "'{name}' cannot work on tickets; available: {}",
+                    EXECUTORS.join(", ")
+                ));
+            }
         }
         if ticket.checks.is_empty() {
             return fail("needs at least one check, or nothing can prove it is done");
@@ -352,6 +420,12 @@ impl GoalSpec {
         }
         self.scope(ticket)
             .map_err(|error| format!("ticket '{id}': {error}"))?;
+        if let Some(path) = self.not_checked_out(ticket) {
+            return fail(&format!(
+                "it may change '{path}', but agents get only these folders: {}",
+                self.checkout.join(", ")
+            ));
+        }
         for host in &ticket.mandate.network {
             let plain = !host.is_empty()
                 && host

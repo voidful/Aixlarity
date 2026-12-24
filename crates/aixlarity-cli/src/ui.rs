@@ -24,12 +24,15 @@ use std::ffi::OsString;
 use std::io::{self, Write as _};
 use std::net::{Ipv4Addr, SocketAddr};
 use std::path::{Path, PathBuf};
+use std::process::Stdio;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use aixlarity_core::goals::follow::Follower;
 use aixlarity_core::goals::picture::Memory;
+use aixlarity_core::goals::store::Store;
 use aixlarity_core::goals::Goals;
+use aixlarity_core::notify::Address;
 use aixlarity_core::App;
 use serde_json::{json, Value};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
@@ -40,6 +43,7 @@ use crate::door::{self, random, Door, Entrance};
 use crate::goal_service::GoalService;
 use crate::http::{self, Request};
 use crate::project_service::{self, ProjectService};
+use crate::share::{Guest, Outside, Patience, Reason, Settings, Visitor};
 
 /// Fast enough to feel live, slow enough to be cheap with a hundred agents.
 const LOOK: Duration = Duration::from_millis(300);
@@ -47,6 +51,8 @@ const LOOK: Duration = Duration::from_millis(300);
 const QUIET: u32 = 30;
 /// The same for a page that has no goal open.
 const QUIET_LOBBY: Duration = Duration::from_secs(10);
+/// How often to see whether the user has to be called.
+const NEWS: Duration = Duration::from_secs(5);
 /// Tried first, and not taken by anything well known. With the same address every
 /// time the browser remembers how somebody likes this screen, and a page that is
 /// still open from yesterday can say that it needs a new link.
@@ -77,6 +83,7 @@ const ASSETS: &[(&str, &str, &str, &str)] = assets![
     "/desk.js", JS, "desk.js";
     "/diff.js", JS, "diff.js";
     "/dom.js", JS, "dom.js";
+    "/editor.js", JS, "editor.js";
     "/form.js", JS, "form.js";
     "/header.js", JS, "header.js";
     "/help.js", JS, "help.js";
@@ -86,11 +93,15 @@ const ASSETS: &[(&str, &str, &str, &str)] = assets![
     "/needs.js", JS, "needs.js";
     "/news.js", JS, "news.js";
     "/notify.js", JS, "notify.js";
+    "/offer.js", JS, "offer.js";
+    "/pictures.js", JS, "pictures.js";
     "/projects.js", JS, "projects.js";
     "/prose.js", JS, "prose.js";
+    "/qr.js", JS, "qr.js";
     "/remarks.js", JS, "remarks.js";
     "/result.js", JS, "result.js";
     "/score.js", JS, "score.js";
+    "/share.js", JS, "share.js";
     "/start.js", JS, "start.js";
     "/ticket.js", JS, "ticket.js";
     "/words.js", JS, "words.js";
@@ -118,6 +129,9 @@ pub struct Site {
     key: String,
     /// Codes that were handed out and not used yet, and when.
     codes: Mutex<HashMap<String, Instant>>,
+    /// Those who may look at one goal, by the code in their link and by their key.
+    guests: Mutex<Vec<(String, String, Guest)>>,
+    settings: Mutex<Settings>,
     /// Where things are in the picture of each goal, by its folder, so that they
     /// are still there after the page was loaded again.
     places: Mutex<HashMap<PathBuf, Arc<Mutex<Memory>>>>,
@@ -146,6 +160,15 @@ pub fn link(origin: &str, code: &str, project: Option<&Path>) -> String {
     link
 }
 
+/// The part of an address that names what is open.
+fn page_of(project: Option<&str>, goal: Option<&str>) -> String {
+    let part = |(name, value): (&str, Option<&str>)| Some(format!("&{name}={}", encode(value?)));
+    [("project", project), ("goal", goal)]
+        .into_iter()
+        .filter_map(part)
+        .collect()
+}
+
 impl Site {
     /// `port`: this one or none.
     pub async fn open(
@@ -168,6 +191,8 @@ impl Site {
             codespace,
             key: random(),
             codes: Mutex::default(),
+            guests: Mutex::default(),
+            settings: Mutex::default(),
             places: Mutex::default(),
             heard: Arc::new(Mutex::new(Instant::now())),
         });
@@ -197,10 +222,16 @@ impl Site {
         link
     }
 
-    /// Let in whoever starts this program again.
-    pub async fn attend(self: Arc<Self>, door: Door) {
+    /// Let in whoever starts this program again. Returns when one of them wants it to
+    /// end.
+    pub async fn attend(self: Arc<Self>, door: Door) -> Door {
         loop {
+            if door.should_end() {
+                return door;
+            }
             for code in door.answer(&self.origin(), self.is_busy()) {
+                // It may have been started with another address.
+                self.remember(Settings::read());
                 *self.heard.lock().unwrap() = Instant::now();
                 self.codes.lock().unwrap().insert(code, Instant::now());
             }
@@ -230,6 +261,139 @@ impl Site {
         self.goals.close().await;
     }
 
+    /// Go by what the user has set up before.
+    pub fn remember(&self, settings: Settings) {
+        *self.settings.lock().unwrap() = settings;
+    }
+
+    /// Where the user's other devices find this program.
+    fn outside(&self) -> Option<String> {
+        let settings = self.settings.lock().unwrap();
+        let own = settings.outside().map(|outside| outside.origin());
+        own.or_else(|| self.codespace.as_ref().map(|_| self.origin()))
+    }
+
+    fn visitor(&self, request: &Request) -> Option<Visitor> {
+        let key = request.header("authorization")?.strip_prefix("Bearer ")?;
+        if key == self.key {
+            return Some(Visitor::Owner);
+        }
+        let guests = self.guests.lock().unwrap();
+        let guest = guests.iter().find(|(_, theirs, _)| theirs == key);
+        guest.map(|(_, _, guest)| Visitor::Guest(guest.clone()))
+    }
+
+    /// What the settings of the page for sharing are about.
+    async fn share(&self, method: &str, call: &Value) -> io::Result<Value> {
+        let params = &call["params"];
+        let mut made = None;
+        let change = |change: &dyn Fn(&mut Settings)| {
+            let mut settings = self.settings.lock().unwrap();
+            change(&mut settings);
+            settings.save()
+        };
+        match method {
+            "share/state" => {}
+            "share/address" => {
+                let address = params["address"].as_str().filter(|text| !text.is_empty());
+                let address = address.map(Outside::parse).transpose();
+                let address = address.map_err(io::Error::other)?.map(|it| it.origin());
+                change(&|settings| settings.address = address.clone())?;
+            }
+            "share/messages" => {
+                let address = params["address"].as_str().filter(|text| !text.is_empty());
+                let address = address.map(Address::parse).transpose();
+                let address = address.map_err(io::Error::other)?;
+                let language = params["language"].as_str().map(str::to_string);
+                change(&|settings| {
+                    settings.messages = address.as_ref().map(|it| it.as_str().to_string());
+                    settings.language = language.clone();
+                })?;
+                if address.is_some() {
+                    self.send(Reason::Try, None).await?;
+                }
+            }
+            "share/link" => {
+                let origin = self.outside().ok_or_else(|| {
+                    io::Error::other("Say first under which address other devices get here")
+                })?;
+                let text = |value: &Value| value.as_str().map(str::to_string);
+                let (project, goal) = (text(&call["project"]), text(&params["goal"]));
+                let code = random();
+                let place = page_of(project.as_deref(), goal.as_deref());
+                made = Some(match (params["guest"] == true, project, goal) {
+                    (true, Some(project), Some(goal)) => {
+                        let guest = Guest { project, goal };
+                        let mut guests = self.guests.lock().unwrap();
+                        guests.push((code.clone(), random(), guest));
+                        format!("{origin}/#enter={code}{place}")
+                    }
+                    (true, ..) => return Err(io::Error::other("A guest needs a goal to look at")),
+                    _ => {
+                        let mut codes = self.codes.lock().unwrap();
+                        codes.insert(code.clone(), Instant::now());
+                        // The user's own device keeps its key when the tab is closed, so
+                        // that a message can open the page again.
+                        format!("{origin}/#enter={code}&keep=yes{place}")
+                    }
+                });
+            }
+            "share/end" => self.guests.lock().unwrap().clear(),
+            _ => return Err(io::Error::other("method not found")),
+        }
+        let settings = self.settings.lock().unwrap().clone();
+        Ok(json!({
+            "link": made,
+            "address": self.outside(),
+            "is_codespace": self.codespace.is_some(),
+            "messages": settings.messages().map(|address| address.host().to_string()),
+            "guests": self.guests.lock().unwrap().len(),
+        }))
+    }
+
+    async fn send(&self, reason: Reason, page: Option<&str>) -> io::Result<()> {
+        let settings = self.settings.lock().unwrap().clone();
+        match settings.messages() {
+            Some(address) => address.send(settings.say(reason), page).await,
+            None => Ok(()),
+        }
+    }
+
+    /// Call the user when something has waited for a while.
+    pub async fn call_the_user(self: Arc<Self>) {
+        let mut patience = Patience::default();
+        let mut goals: HashMap<PathBuf, PathBuf> = HashMap::new();
+        loop {
+            tokio::time::sleep(NEWS).await;
+            let begun = self.goals.begun();
+            if self.settings.lock().unwrap().messages.is_none() {
+                patience = Patience::default();
+                continue;
+            }
+            goals.retain(|goal, _| patience.waits_for(goal));
+            let at_work = self.goals.at_work().into_iter();
+            goals.extend(at_work.map(|(store, project)| (store.dir, project)));
+            goals.extend(begun);
+            for (dir, project) in &goals {
+                let store = Store { dir: dir.clone() };
+                let at_work = self.goals.is_at_work(&store);
+                // A goal that was deleted has nothing to say.
+                let why = self
+                    .goals
+                    .look(&store)
+                    .ok()
+                    .and_then(|view| Reason::to_look_at(&view));
+                if let Some(reason) = patience.hear(&store.dir, why, at_work, Instant::now()) {
+                    let place = page_of(project.to_str(), Some(&store.id()));
+                    let page = self.outside().map(|it| format!("{it}/#{}", &place[1..]));
+                    if let Err(error) = self.send(reason, page.as_deref()).await {
+                        say(&format!("No message was sent: {error}"));
+                    }
+                }
+            }
+        }
+    }
+
     fn take(&self, code: &str) -> bool {
         let made = self.codes.lock().unwrap().remove(code);
         made.is_some_and(|made| made.elapsed() < CODE_LASTS)
@@ -247,11 +411,8 @@ impl Site {
         if !self.is_for_us(request) {
             return http::respond(stream, 403, "text/plain", b"Not from here.").await;
         }
-        let known = request
-            .header("authorization")
-            .and_then(|value| value.strip_prefix("Bearer "))
-            .is_some_and(|key| key == self.key);
-        if known {
+        let visitor = self.visitor(request);
+        if visitor.is_some() {
             *self.heard.lock().unwrap() = Instant::now();
         }
         match (request.method.as_str(), request.path.as_str()) {
@@ -261,13 +422,24 @@ impl Site {
                     let answer = json!({"key": self.key}).to_string();
                     return http::respond(stream, 200, JSON, answer.as_bytes()).await;
                 }
+                let guests = self.guests.lock().unwrap().clone();
+                if let Some((_, key, _)) = guests.iter().find(|(theirs, ..)| theirs == code.trim())
+                {
+                    let answer = json!({"key": key, "guest": true}).to_string();
+                    return http::respond(stream, 200, JSON, answer.as_bytes()).await;
+                }
                 http::respond(stream, 401, JSON, b"{}").await
             }
-            (_, path) if path.starts_with("/api/") && !known => {
+            (_, path) if path.starts_with("/api/") && visitor.is_none() => {
                 http::respond(stream, 401, JSON, b"{}").await
             }
             ("POST", "/api/call") => {
                 let call: Value = serde_json::from_slice(&request.body).unwrap_or_default();
+                if !visitor.is_some_and(|visitor| visitor.may(&call)) {
+                    let error = "You can look at this goal, but not change it";
+                    let answer = json!({"error": error}).to_string();
+                    return http::respond(stream, 200, JSON, answer.as_bytes()).await;
+                }
                 http::respond_when_ready(stream, JSON, self.call(&call)).await
             }
             // From a page that nobody looks at right now.
@@ -275,6 +447,10 @@ impl Site {
             ("POST", "/api/follow") => {
                 let _here = Arc::clone(&self.heard);
                 let what: Value = serde_json::from_slice(&request.body).unwrap_or_default();
+                let may = |it: Visitor| it.may_follow(&what["project"], &what["goal"]);
+                if !visitor.is_some_and(may) {
+                    return http::respond(stream, 401, JSON, b"{}").await;
+                }
                 http::begin_stream(stream, "application/x-ndjson").await?;
                 let result = match (what["project"].as_str(), what["goal"].as_str()) {
                     (Some(project), Some(goal)) => self.follow(stream, project, goal).await,
@@ -299,16 +475,20 @@ impl Site {
         let port = self.address.port();
         let mut hosts = vec![format!("127.0.0.1:{port}"), format!("localhost:{port}")];
         hosts.extend(self.codespace.iter().map(|codespace| codespace.host(port)));
+        // Some proxies pass on the name that was asked for, others name us.
+        let outside = self.settings.lock().unwrap().outside();
+        hosts.extend(outside.iter().map(|outside| outside.host().to_string()));
         let Some(host) = request
             .header("host")
             .filter(|h| hosts.contains(&h.to_string()))
         else {
             return false;
         };
-        let origins = match &self.codespace {
+        let mut origins = match &self.codespace {
             Some(codespace) => codespace.origins(port).to_vec(),
             None => vec![format!("http://{host}")],
         };
+        origins.extend(outside.map(|outside| outside.origin()));
         let same_origin = request
             .header("origin")
             .is_none_or(|origin| origins.contains(&origin.to_string()));
@@ -322,7 +502,9 @@ impl Site {
     async fn call(&self, call: &Value) -> String {
         let method = call["method"].as_str().unwrap_or("");
         let params = &call["params"];
-        let answer = if method.starts_with("projects/") {
+        let answer = if method.starts_with("share/") {
+            self.share(method, call).await
+        } else if method.starts_with("projects/") {
             self.projects.answer(method, params).await
         } else {
             let project = call["project"].as_str().map(PathBuf::from);
@@ -402,7 +584,115 @@ impl Site {
     }
 }
 
-pub async fn run(folder: &Path, port: Option<u16>, open: bool) -> anyhow::Result<()> {
+/// What `aixlarity ui` was started with.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Options {
+    pub port: Option<u16>,
+    pub open: bool,
+    /// The one that `--background` leaves behind.
+    pub detached: bool,
+}
+
+/// End the one that runs, wherever it was started.
+pub async fn stop() -> anyhow::Result<()> {
+    match door::end().await? {
+        true => {
+            say("Aixlarity has ended. Agents that were at work go on when you resume their goal.")
+        }
+        false => say("Aixlarity does not run, neither in a terminal nor in the background."),
+    }
+    Ok(())
+}
+
+/// Go on when the terminal closes. The new program has no terminal to say its link in,
+/// so this one asks for it at the door, like any second start.
+pub async fn run_in_background(folder: &Path, open: bool) -> anyhow::Result<()> {
+    let log = App::new(PathBuf::new()).config_home().join("ui.log");
+    if let Entrance::First(door) = Entrance::find().await? {
+        drop(door);
+        std::fs::create_dir_all(log.parent().unwrap_or(folder))?;
+        let output = std::fs::File::create(&log)?;
+        let mut command = std::process::Command::new(std::env::current_exe()?);
+        command
+            .args(["ui", "--no-open", "--detached"])
+            .current_dir(folder)
+            .stdin(Stdio::null())
+            .stdout(output.try_clone()?)
+            .stderr(output);
+        crate::desktop::in_own_session(&mut command);
+        let mut child = command.spawn()?;
+        // Until it has taken the door, a knock would make us the first one again.
+        let mut waited = 0;
+        while !door::is_taken()? {
+            if waited > 50 || child.try_wait()?.is_some() {
+                let said = std::fs::read_to_string(&log).unwrap_or_default();
+                anyhow::bail!("Aixlarity did not start. {}", said.trim());
+            }
+            waited += 1;
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        }
+    }
+    let Entrance::Second { code, origin, busy } = Entrance::find().await? else {
+        anyhow::bail!(
+            "Aixlarity ended right after it had started. See {}",
+            log.display()
+        );
+    };
+    let project = project_service::around(folder).await;
+    let link = link(&origin, &code, project.as_deref());
+    say(&format!("Aixlarity runs in the background:\n  {link}"));
+    say_how_to_get_here(&origin, &link);
+    say("  You can close this terminal. To get a new link: aixlarity ui. To end it: aixlarity ui --stop");
+    if open && !busy {
+        open_in_browser(&link);
+    }
+    Ok(())
+}
+
+/// Over SSH, the address in the link means the wrong computer. A tunnel makes it the
+/// right one, and nothing has to be open to the network.
+fn say_how_to_get_here(origin: &str, link: &str) {
+    if let Some(outside) = Settings::read().outside() {
+        let link = link.replacen(origin, &outside.origin(), 1);
+        say(&format!("  Or instead, on another device: {link}&keep=yes"));
+        return;
+    }
+    let Some(port) = origin.strip_prefix("http://127.0.0.1:") else {
+        return;
+    };
+    let connection = std::env::var("SSH_CONNECTION").unwrap_or_default();
+    let user = std::env::var("USER").unwrap_or_default();
+    if let Some(tunnel) = tunnel(&connection, &user, port) {
+        say(&format!(
+            "  You are here over SSH. First run this on your own computer and leave it open:\n    {tunnel}"
+        ));
+    }
+}
+
+/// `connection` is what `sshd` says: the address and port of the user, then ours.
+fn tunnel(connection: &str, user: &str, port: &str) -> Option<String> {
+    let parts: Vec<&str> = connection.split(' ').collect();
+    let [_, _, here, ssh_port] = parts[..] else {
+        return None;
+    };
+    let ssh_port = match ssh_port {
+        "22" => String::new(),
+        other => format!("-p {other} "),
+    };
+    let at = if user.is_empty() { "" } else { "@" };
+    Some(format!(
+        "ssh -N -L {port}:127.0.0.1:{port} {ssh_port}{user}{at}{here}"
+    ))
+}
+
+pub async fn run(folder: &Path, options: Options) -> anyhow::Result<()> {
+    let Options {
+        port,
+        open,
+        detached,
+    } = options;
+    // There is no browser at the other end of an SSH connection.
+    let open = open && std::env::var_os("SSH_CONNECTION").is_none();
     let project = project_service::around(folder).await;
     let door = match port {
         // Somebody who names a port wants a program there.
@@ -411,9 +701,8 @@ pub async fn run(folder: &Path, port: Option<u16>, open: bool) -> anyhow::Result
             Entrance::First(door) => Some(door),
             Entrance::Second { code, origin, busy } => {
                 let link = link(&origin, &code, project.as_deref());
-                say(&format!(
-                    "Aixlarity runs in another terminal already. This opens it:\n  {link}"
-                ));
+                say(&format!("Aixlarity runs already. This opens it:\n  {link}"));
+                say_how_to_get_here(&origin, &link);
                 if open && !busy {
                     open_in_browser(&link);
                 }
@@ -424,9 +713,15 @@ pub async fn run(folder: &Path, port: Option<u16>, open: bool) -> anyhow::Result
     let codespace = Codespace::here();
     let in_codespace = codespace.is_some();
     let (site, listener) = Site::open(port, codespace).await?;
+    site.remember(Settings::read());
+    tokio::spawn(site.clone().call_the_user());
     tokio::spawn(site.clone().listen(listener));
+    // Kept until this program ends, so that nobody becomes the first one too early.
+    let (told, mut end) = tokio::sync::oneshot::channel();
+    let mut has_door = door.is_some();
     if let Some(door) = door {
-        tokio::spawn(site.clone().attend(door));
+        let site = site.clone();
+        tokio::spawn(async move { told.send(site.attend(door).await) });
     }
     match &project {
         Some(project) => say(&format!("Aixlarity for {}", project.display())),
@@ -435,14 +730,18 @@ pub async fn run(folder: &Path, port: Option<u16>, open: bool) -> anyhow::Result
     let show = |site: &Site| {
         let link = site.link(project.as_deref());
         say(&format!("  {link}"));
+        say_how_to_get_here(&site.origin(), &link);
         // For a moment the list of processes shows what is opened. While agents
         // are at work, that is one reader too many.
         if open && !site.is_busy() {
             open_in_browser(&link);
         }
     };
-    show(&site);
-    say("  The link works once, for ten minutes. Enter gives you a new one, Ctrl-C ends all.");
+    if !detached {
+        show(&site);
+        say("  The link works once, for ten minutes. Enter gives you a new one, Ctrl-C ends all.");
+    }
+    let mut kept = None;
     if in_codespace {
         say("  Keep this tab open while agents work, or GitHub stops the codespace after a while.");
     }
@@ -472,9 +771,17 @@ pub async fn run(folder: &Path, port: Option<u16>, open: bool) -> anyhow::Result
                 say("\nAgents are at work. Ctrl-C again stops them; they can go on later.");
             }
             _ = &mut terminated => break,
+            door = &mut end, if has_door => {
+                has_door = false;
+                if let Ok(door) = door {
+                    kept = Some(door);
+                    break;
+                }
+            }
         }
     }
     site.close().await;
+    drop(kept);
     // Returning would wait for the next line on stdin.
     std::process::exit(0)
 }
@@ -490,9 +797,12 @@ pub fn open_in_browser(link: &str) {
     let mut ways: Vec<(OsString, &[&str])> = Vec::new();
     if cfg!(target_os = "macos") {
         ways.push(("open".into(), &[]));
-    } else if cfg!(windows) {
-        ways.push(("rundll32".into(), &["url.dll,FileProtocolHandler"]));
     } else {
+        // Linux inside of Windows: the user's browser is outside. This way asks no shell
+        // there, which would read parts of a link as commands.
+        if std::env::var_os("WSL_DISTRO_NAME").is_some() {
+            ways.push(("rundll32.exe".into(), &["url.dll,FileProtocolHandler"]));
+        }
         ways.push(("xdg-open".into(), &[]));
         // In the terminal of a codespace, this one opens the browser of the user.
         ways.extend(std::env::var_os("BROWSER").map(|own| (own, &[] as &[&str])));
@@ -658,6 +968,72 @@ mod tests {
         }
     }
 
+    #[tokio::test]
+    async fn a_guest_looks_at_one_goal_from_outside() {
+        let site = site().await;
+        let ours = format!("Host: {}", site.address);
+        let outside = "Host: mac.example.net\r\nOrigin: https://mac.example.net";
+        assert_eq!(ask(&site, "POST /api/enter", outside, "x").await.0, 403);
+        let link = |guest| json!({"method": "share/link", "project": "/a b", "params": {"goal": "g-1", "guest": guest}});
+        assert!(site.share("share/link", &link(true)).await.is_err());
+
+        site.remember(Settings {
+            address: Some("https://mac.example.net".into()),
+            ..Settings::default()
+        });
+        let made = site.share("share/link", &link(true)).await.unwrap();
+        let made = made["link"].as_str().unwrap();
+        let (origin, rest) = made.split_once("/#enter=").unwrap();
+        let (code, place) = rest.split_once('&').unwrap();
+        assert_eq!(
+            (origin, place),
+            ("https://mac.example.net", "project=/a%20b&goal=g-1")
+        );
+        let mut keys = Vec::new();
+        for _ in 0..2 {
+            let (status, answer) = ask(&site, "POST /api/enter", outside, code).await;
+            let answer: Value = serde_json::from_str(&answer).unwrap();
+            assert_eq!((status, &answer["guest"]), (200, &json!(true)));
+            keys.push(answer["key"].as_str().unwrap().to_string());
+        }
+        assert_ne!(keys[0], site.key);
+
+        let guest = format!("{outside}\r\nAuthorization: Bearer {}", keys[0]);
+        let refused = "You can look at this goal, but not change it";
+        for (method, goal, is_refused) in [
+            ("goals/view", "g-1", false),
+            ("goals/view", "g-2", true),
+            ("goals/command", "g-1", true),
+            ("share/link", "g-1", true),
+        ] {
+            let call = json!({"method": method, "project": "/a b", "params": {"goal": goal}});
+            let answer = ask(&site, "POST /api/call", &guest, &call.to_string())
+                .await
+                .1;
+            assert_eq!(answer.contains(refused), is_refused, "{method} {goal}");
+        }
+        for what in ["{}", r#"{"project": "/a b", "goal": "g-2"}"#] {
+            assert_eq!(ask(&site, "POST /api/follow", &guest, what).await.0, 401);
+        }
+        // A proxy that names us instead of itself, and somebody who has no such name.
+        let through = format!("{ours}\r\nOrigin: https://mac.example.net");
+        assert_eq!(ask(&site, "POST /api/enter", &through, code).await.0, 200);
+        let evil = "Host: mac.example.net\r\nOrigin: https://evil.example";
+        assert_eq!(ask(&site, "POST /api/enter", evil, code).await.0, 403);
+
+        site.share("share/end", &json!({})).await.unwrap();
+        assert_eq!(ask(&site, "POST /api/enter", outside, code).await.0, 401);
+        assert_eq!(ask(&site, "POST /api/call", &guest, "{}").await.0, 401);
+
+        let own = site.share("share/link", &link(false)).await.unwrap();
+        let own = own["link"].as_str().unwrap().to_string();
+        assert!(own.ends_with("&keep=yes&project=/a%20b&goal=g-1"), "{own}");
+        let code = own.split(['=', '&']).nth(1).unwrap();
+        let answer = ask(&site, "POST /api/enter", outside, code).await.1;
+        assert!(answer.contains(&site.key));
+        assert_eq!(ask(&site, "POST /api/enter", outside, code).await.0, 401);
+    }
+
     #[test]
     fn a_link_can_name_any_folder() {
         assert_eq!(
@@ -702,7 +1078,17 @@ mod tests {
         for (path, ..) in ASSETS {
             let (status, text) = ask(&site, &format!("GET {path}"), &host, "").await;
             assert_eq!(status, 200, "{path}");
-            for outside in ["https://", "//cdn", "@import"] {
+            // Addresses may be named, as examples, but nothing is fetched from one.
+            for outside in [
+                "src=\"http",
+                "href=\"http",
+                "from 'http",
+                "import('http",
+                "fetch('http",
+                "url(http",
+                "//cdn",
+                "@import",
+            ] {
                 assert!(!text.contains(outside), "{path} mentions {outside}");
             }
         }

@@ -29,6 +29,7 @@ mod brought;
 pub mod checks;
 pub mod claude;
 pub mod commands;
+pub mod disk;
 pub mod engine;
 pub mod executor;
 pub mod fake;
@@ -40,7 +41,9 @@ pub mod launch;
 mod mail;
 pub mod measure;
 pub mod picture;
+pub mod pictures;
 mod planner;
+pub mod price;
 pub mod probe;
 pub mod process;
 mod prompts;
@@ -50,10 +53,12 @@ pub mod repo;
 pub mod sandbox;
 pub mod scheduler;
 pub mod scope;
+pub mod services;
 pub mod spec;
 pub mod store;
 pub mod throttle;
 pub mod timeline;
+mod vendors;
 pub mod view;
 
 use std::collections::BTreeMap;
@@ -72,9 +77,12 @@ use activity::Activity;
 use awake::Awake;
 use board::{Board, Phase, Request};
 use commands::Command;
+use disk::Room;
 use engine::{Engine, Outcome};
 use journal::{now_ms, Published};
-use launch::{Launch, Means};
+use launch::{Kit, Launch, Means};
+use pictures::Picture;
+use price::Price;
 use repo::{failed, Hub, Project};
 use sandbox::Sandbox;
 use spec::{GoalSpec, TicketSpec};
@@ -119,11 +127,17 @@ pub struct Wish {
     /// Required for agents that cost money. There is no default on purpose.
     #[serde(default)]
     pub budget_usd: Option<f64>,
+    /// Agents get only these folders of a large project, and the files at the top.
+    /// Empty: all of it.
+    #[serde(default)]
+    pub folders: Vec<String>,
+    #[serde(default)]
+    pub pictures: Vec<Picture>,
 }
 
 /// How to start agents.
 pub struct Start<'a> {
-    pub means: Means,
+    pub kit: Kit,
     /// Go on although the sandbox test failed, because the user watches.
     pub watched: bool,
     /// Tells the user about steps that take a while.
@@ -180,6 +194,7 @@ impl Goals {
             "planning_model": wish.planning_model,
             // The pretend planner's checks only look whether a file is there.
             "allow_unsandboxed_checks": wish.executor == "fake",
+            "checkout": self.folders(&wish.folders)?,
             "tickets": [],
         }))?;
         let limits = &mut spec.limits;
@@ -191,9 +206,39 @@ impl Goals {
         launch::executor(&spec.executor, Means::default()).map_err(failed)?;
         spec.validate_frame().map_err(failed)?;
         let store = engine::create(&self.state, &self.project, spec).await?;
+        let text = match pictures::attach(&store.pictures(), &text, &wish.pictures) {
+            Ok(text) => text,
+            Err(error) => {
+                self.remove(&store).await?;
+                return Err(error);
+            }
+        };
         let about = Vec::new();
         self.tell(&store, &Command::Request { text, about }).await?;
         Ok(store)
+    }
+
+    /// As the goal keeps them. A name with a slip in it would leave agents with an
+    /// almost empty directory, and them wondering where the project is.
+    fn folders(&self, names: &[String]) -> io::Result<Vec<String>> {
+        let clean = |name: &String| {
+            let name = name.trim().trim_start_matches("./").trim_matches('/');
+            let is_inside = name.split('/').all(|part| !matches!(part, "" | "." | ".."));
+            match is_inside && self.project.root.join(name).is_dir() {
+                true => Ok(name.to_string()),
+                false => Err(failed(format!("'{name}' is not a folder of this project"))),
+            }
+        };
+        names.iter().map(clean).collect()
+    }
+
+    /// Whether a check works here, before an agent is paid to make it pass.
+    pub async fn try_check(&self, run: &str) -> io::Result<journal::CheckResult> {
+        self.check_trust()?;
+        let sandbox = Sandbox::detect().ok_or_else(|| failed(Sandbox::cure()))?;
+        let check: spec::Check =
+            serde_json::from_value(serde_json::json!({"name": "try", "run": run}))?;
+        engine::try_check(&self.state, &self.project, sandbox, &check).await
     }
 
     /// Newest first.
@@ -231,6 +276,29 @@ impl Goals {
             1 => Ok(stores.swap_remove(0)),
             _ => Err(failed(format!("several goals begin with '{name}'"))),
         }
+    }
+
+    /// What tickets have cost in this project so far, for one agent.
+    pub fn price(&self, executor: &str) -> Option<Price> {
+        // A goal that cannot be read any more has nothing to say here.
+        let boards = self.stores().into_iter().map(|store| self.board(&store));
+        let boards: Vec<Board> = boards.filter_map(Result::ok).collect();
+        price::price(executor, &boards)
+    }
+
+    /// The same for the tickets of a goal. Nobody knows it for several makers at once.
+    pub fn price_of(&self, spec: &GoalSpec) -> Option<Price> {
+        match spec.executors()[..] {
+            [only] => self.price(only),
+            _ => None,
+        }
+    }
+
+    /// How much the copies for the agents will take, and what the disk has.
+    pub async fn room(&self, store: &Store) -> Option<Room> {
+        let board = self.board(store).ok()?;
+        let hub = Hub::open(store.hub());
+        Room::look(&hub, &board.base, &board.spec.checkout, &store.dir).await
     }
 
     pub fn board(&self, store: &Store) -> io::Result<Board> {
@@ -348,6 +416,22 @@ impl Goals {
     /// none is, the command is entered here, and nothing starts from it. An error
     /// says why it makes no sense.
     pub async fn tell(&self, store: &Store, command: &Command) -> io::Result<bool> {
+        self.tell_and_show(store, command, &[]).await
+    }
+
+    /// The same with pictures, which only words can have.
+    pub async fn tell_and_show(
+        &self,
+        store: &Store,
+        command: &Command,
+        pictures: &[Picture],
+    ) -> io::Result<bool> {
+        let mut command = command.clone();
+        if let Command::Request { text, .. } | Command::Say { text, .. } = &mut command {
+            commands::checked(text).map_err(failed)?;
+            *text = pictures::attach(&store.pictures(), text, pictures)?;
+        }
+        let command = &command;
         let board = self.board(store)?;
         command.clone().fit(&board).map_err(failed)?;
         store.send(command)?;
@@ -378,10 +462,10 @@ impl Goals {
             _ = &mut close => return Ok(Outcome::Closed),
         };
         // Pretend agents are done before any computer falls asleep.
-        let _awake = (launch.executor.id() != "fake").then(Awake::keep);
+        let _awake = launch.crew.is_real().then(Awake::keep);
         loop {
-            let (executor, sandbox) = (launch.executor.clone(), launch.sandbox);
-            let mut engine = Engine::open(store.clone(), executor, sandbox).await?;
+            let (crew, sandbox) = (launch.crew.clone(), launch.sandbox);
+            let mut engine = Engine::open(store.clone(), crew, sandbox).await?;
             let mut views = engine.views();
             let outcome = {
                 let run = engine.run();
@@ -438,7 +522,7 @@ impl Goals {
         let spec = self.board(store)?.spec;
         launch::prepare(
             &spec,
-            start.means,
+            &start.kit,
             &self.config_home,
             start.watched,
             start.say,
@@ -465,6 +549,26 @@ impl Goals {
     /// it is.
     pub async fn publish(&self, store: &Store, partial: bool) -> io::Result<Published> {
         publish::publish(store, &self.project, &GitHub::default(), partial).await
+    }
+
+    /// Where the user's editor finds the result: in the project once it is there, and
+    /// before that in a copy, whose `git status` shows what is different from the
+    /// project as the agents got it.
+    pub async fn result_folder(&self, store: &Store) -> io::Result<PathBuf> {
+        let board = self.board(store)?;
+        if board.accepted.is_some() {
+            return Ok(self.project.root.clone());
+        }
+        // Each result has a folder of its own, so nothing is taken away from under an
+        // open editor.
+        let name = board.head.get(..12).unwrap_or(&board.head);
+        let dir = store.dir.join("results").join(name);
+        if !dir.is_dir() {
+            let hub = Hub::open(store.hub());
+            hub.make_tree(&dir, &board.base).await?;
+            hub.fill_tree(&dir, &board.head, &board.base).await?;
+        }
+        Ok(dir)
     }
 
     /// Delete a goal with everything its agents made. What was accepted stays in
@@ -530,7 +634,7 @@ mod tests {
 
     async fn work(goals: &Goals, store: &Store) -> Outcome {
         let start = Start {
-            means: Means::default(),
+            kit: Kit::default(),
             watched: false,
             say: &|_| {},
         };
@@ -629,6 +733,8 @@ mod tests {
             planning_model: None,
             workers: Some(7),
             budget_usd,
+            folders: Vec::new(),
+            pictures: Vec::new(),
         };
         let error = goals.plan(wish("Do it", "claude", None)).await;
         assert!(error.unwrap_err().to_string().contains("budget_usd"));
@@ -688,6 +794,99 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn pictures_go_along_with_words() {
+        let (_sample, goals) = goals().await;
+        let picture = |name: &str, data: &[u8]| Picture {
+            name: name.into(),
+            data: data.to_vec(),
+        };
+        let wish = |pictures: Vec<Picture>| Wish {
+            text: "The button is cut off".into(),
+            executor: "fake".into(),
+            model: None,
+            planning_model: None,
+            workers: None,
+            budget_usd: None,
+            folders: Vec::new(),
+            pictures,
+        };
+        let error = goals.plan(wish(vec![picture("a.png", b"text")])).await;
+        assert!(error.unwrap_err().to_string().contains("not a picture"));
+        assert!(goals.stores().is_empty(), "nothing is left of a mistake");
+
+        let png = b"\x89PNG and so on";
+        let store = goals.plan(wish(vec![picture("a.png", png)])).await.unwrap();
+        work(&goals, &store).await;
+        // The picture is no line of the wish, but every ticket could be about it.
+        let board = goals.board(&store).unwrap();
+        assert_eq!(board.tickets.len(), 1);
+        let said = &board.ticket_spec(0).instructions;
+        let (_, file) = said.split_once(pictures::MARK).unwrap();
+        let file = Path::new(file.split(']').next().unwrap());
+        assert_eq!(fs::read(file).unwrap(), png);
+
+        // Also later, to the agents themselves.
+        let text = "Like this".to_string();
+        let tickets = Vec::new();
+        let command = Command::Say { tickets, text };
+        let shown = [picture("b.gif", b"GIF89a")];
+        goals.tell_and_show(&store, &command, &shown).await.unwrap();
+        let guidance = &goals.board(&store).unwrap().guidance[0].text;
+        assert!(guidance.contains("2-b.gif]"), "{guidance}");
+        goals.remove(&store).await.unwrap();
+        assert!(!file.exists());
+    }
+
+    #[tokio::test]
+    async fn agents_can_get_a_part_of_a_large_project() {
+        let (sample, goals) = goals().await;
+        let wish = |folders: &[&str]| Wish {
+            text: "Tidy up".into(),
+            executor: "fake".into(),
+            model: None,
+            planning_model: None,
+            workers: None,
+            budget_usd: None,
+            pictures: Vec::new(),
+            folders: folders.iter().map(|name| name.to_string()).collect(),
+        };
+        for wrong in ["srcs", "../user", "/", "src/a.txt"] {
+            let error = goals.plan(wish(&[wrong])).await.unwrap_err().to_string();
+            assert!(error.contains("is not a folder of this project"), "{error}");
+        }
+
+        let store = goals.plan(wish(&["./src/"])).await.unwrap();
+        work(&goals, &store).await;
+        let board = goals.board(&store).unwrap();
+        assert_eq!(board.spec.checkout, ["src"]);
+        let mut ticket = board.ticket_spec(0).clone();
+        assert!(ticket.mandate.write[0].starts_with("src/notes/"));
+
+        // Nobody has `tests`, so no check could ever see what is written there.
+        ticket.mandate.write = vec!["tests/new.txt".into()];
+        let edit = Box::new(spec::Edit {
+            change: vec![ticket],
+            ..Default::default()
+        });
+        let error = goals.tell(&store, &Command::Edit { edit }).await;
+        let error = error.unwrap_err().to_string();
+        assert!(
+            error.contains("agents get only these folders: src"),
+            "{error}"
+        );
+
+        let running = Command::Mode {
+            mode: Mode::Running,
+        };
+        goals.tell(&store, &running).await.unwrap();
+        assert_eq!(work(&goals, &store).await, Outcome::Done);
+        goals.accept(&store, false).await.unwrap();
+        let notes = std::fs::read_dir(sample.project.root.join("src/notes"));
+        assert_eq!(notes.unwrap().count(), 1);
+        assert!(sample.project.root.join("tests/t.txt").exists());
+    }
+
+    #[tokio::test]
     async fn closing_keeps_the_goal_going_for_the_next_time() {
         let (_sample, goals) = goals().await;
         let store = goals.create(&goal("[1] hang\nwrite a 1")).await.unwrap();
@@ -696,7 +895,7 @@ mod tests {
         };
         goals.tell(&store, &running).await.unwrap();
         let start = Start {
-            means: Means::default(),
+            kit: Kit::default(),
             watched: false,
             say: &|_| {},
         };
@@ -717,7 +916,7 @@ mod tests {
         goals.trust.trust_enabled = true;
         let store = goals.create(&goal("write a 1")).await.unwrap();
         let start = Start {
-            means: Means::default(),
+            kit: Kit::default(),
             watched: true,
             say: &|_| {},
         };

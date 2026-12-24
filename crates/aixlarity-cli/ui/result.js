@@ -2,6 +2,7 @@
 
 import { h } from './dom.js';
 import { headline, lines, parse } from './diff.js';
+import { editor } from './editor.js';
 import { t } from './i18n.js';
 import { count, digits } from './words.js';
 
@@ -29,6 +30,7 @@ export function result(app) {
 			added > 0 && h('span.plus', {}, `+${digits(added)}`),
 			removed > 0 && h('span.minus', {}, `−${digits(removed)}`),
 			!done && h('span.dim', {}, t`What is integrated so far`),
+			editor(app, file?.name),
 			h('button', { type: 'button', onclick: back }, t`Back`)),
 		h('nav', { 'aria-label': t`Changed files` }, files.map((file, i) =>
 			h('button', { key: file.name, type: 'button', class: i === app.file && 'on', onclick: show(i) }, headline(file)))),

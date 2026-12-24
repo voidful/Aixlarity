@@ -6,11 +6,13 @@
 
 import { above, forgetPlan, planAgain } from './desk.js';
 import { h } from './dom.js';
+import { editor } from './editor.js';
 import { edit } from './form.js';
 import { limit } from './header.js';
 import { calling } from './help.js';
 import { fromProgram, t } from './i18n.js';
 import { willCall } from './notify.js';
+import { readable } from './pictures.js';
 import { prose } from './prose.js';
 import { CAUSES, count, digits, duration, money } from './words.js';
 
@@ -281,7 +283,7 @@ function suggestion(app, need) {
 	const what = { new: undefined, changed: t`would change`, removed: t`would be removed` };
 	return [
 		h('h3', {}, t`${fromProgram(need.title)}?`),
-		h('p.cause.lines', {}, t`For “`, request.text, t`”`),
+		h('p.cause.lines', {}, t`For “`, readable(request.text), t`”`),
 		costs && h('p', {}, costs[0].toUpperCase() + costs.slice(1), t`.`),
 		request.note && h('div.says', {}, prose(request.note)),
 		tickets(app, need, item => what[item.detail] && h('span.dim', {}, what[item.detail])),
@@ -308,7 +310,7 @@ function no_plan(app, need) {
 	return [
 		h('h3', {}, t`Your words did not become tickets`),
 		h('p.cause', {}, fromProgram(request.why ?? need.title)),
-		h('p.says', {}, request.text),
+		h('p.says', {}, readable(request.text)),
 		h('div.buttons', {},
 			h('button.primary', { type: 'button', onclick: () => planAgain(app) }, t`Try again`),
 			h('button', { type: 'button', onclick: () => forgetPlan(app) },
@@ -354,7 +356,8 @@ function accept(app, need) {
 			app.view !== 'result' && h('button.primary', { key: 'look', type: 'button', onclick: app.look }, t`Look at the result`),
 			h('button', {
 				key: 'put', type: 'button', class: app.view === 'result' && 'primary', onclick: () => putIn(app),
-			}, t`Put into my project`)),
+			}, t`Put into my project`),
+			editor(app)),
 		branch(app),
 	];
 }
@@ -396,7 +399,8 @@ function accepted(app) {
 	return h('div', { key: 'accepted' },
 		h('div.buttons', {},
 			app.view !== 'result' && h('button', { key: 'look', type: 'button', onclick: app.look }, t`Look at the result`),
-			h('button', { key: 'undo', type: 'button', onclick: undo }, t`Take it out again`)),
+			h('button', { key: 'undo', type: 'button', onclick: undo }, t`Take it out again`),
+			editor(app)),
 		branch(app));
 }
 

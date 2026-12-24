@@ -120,6 +120,12 @@ impl ClaudeExecutor {
         secrets.extend(self.means.key.iter().map(|_| KEY.to_string()));
         secrets.sort();
         secrets.dedup();
+        let mut network = json!({
+            "strictAllowlist": true, "allowedDomains": turn.mandate.network,
+        });
+        if turn.local_ports {
+            network["allowLocalBinding"] = json!(true);
+        }
         json!({
             "hooks": {"PreToolUse": [{"matcher": "*", "hooks": [{
                 "type": "command", "command": program, "args": arguments, "timeout": 60,
@@ -132,7 +138,7 @@ impl ClaudeExecutor {
                 "allowUnsandboxedCommands": false,
                 // Every command goes through the gate, also a harmless one.
                 "autoAllowBashIfSandboxed": false,
-                "network": {"strictAllowlist": true, "allowedDomains": turn.mandate.network},
+                "network": network,
                 "filesystem": {"denyRead": credential_paths()},
                 "credentials": {"envVars": secrets.iter()
                     .map(|name| json!({"name": name, "mode": "deny"}))
@@ -307,6 +313,7 @@ impl Executor for ClaudeExecutor {
                 timeout_seconds: None,
             },
             protected: Vec::new(),
+            local_ports: false,
             cap_usd: 0.0,
             deadline: 0,
             records: PathBuf::new(),

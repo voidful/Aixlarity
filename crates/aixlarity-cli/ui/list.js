@@ -8,7 +8,7 @@ import { choose, toggle } from './choice.js';
 import { h } from './dom.js';
 import { t } from './i18n.js';
 import { isWanted, linesAt } from './layout.js';
-import { area, count, digits, doing, duration, missing, money, standing } from './words.js';
+import { agents, area, count, digits, doing, duration, missing, money, standing } from './words.js';
 
 /** Height of a line, of the title above some of them, and of the names of the columns. */
 const LINE = 32;
@@ -174,7 +174,8 @@ function line(app, index) {
 			number && h('b.number', {}, number),
 			row.unread && h('i.unread', { title: t`Has not read your message yet` }),
 			row.first && h('i.first', { title: t`Comes first` }, '↑'),
-			h('button.link', { type: 'button', title: row.title }, row.title)),
+			h('button.link', { type: 'button', title: row.title }, row.title),
+			row.executor && h('span.dim.maker', {}, agents(row.executor))),
 		cell('doing', now(app, row, index)),
 		cell('where', area(row.area)),
 		cell('figure time', time > 0 && duration(time)),

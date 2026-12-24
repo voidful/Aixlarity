@@ -1,28 +1,31 @@
 // The top of the screen: what this goal is, how it goes, and how to steer it.
 // Whatever waits for the user is not here but in the column on the right.
 
-import { call, isAway } from './api.js';
+import { call, isAtGitHub, isAway, isGuest } from './api.js';
 import { choose } from './choice.js';
 import { h } from './dom.js';
 import { help } from './help.js';
 import { fromProgram, t } from './i18n.js';
 import { enoughAgents } from './layout.js';
 import { zoom } from './score.js';
+import { share } from './share.js';
 import { BRAKES, count, digits, duration, money, STATES } from './words.js';
 
 export function header(app) {
 	const { goal } = app;
+	const mine = !isGuest();
 	return h('header.head', {},
-		h('button.back', { type: 'button', onclick: app.close, title: t`All goals` }, t`Goals`),
+		mine && h('button.back', { type: 'button', onclick: app.close, title: t`All goals` }, t`Goals`),
 		h('div.name', {},
 			h('h1', { title: goal.title }, goal.title),
 			h('p', { role: 'status' }, sentence(goal))),
 		h('div.dials', {},
-			goal.counts.integrated < goal.counts.total && agents(app),
-			goal.findings > 0 && findings(app),
-			goal.budget_usd !== null && spending(app),
+			mine && goal.counts.integrated < goal.counts.total && agents(app),
+			mine && goal.findings > 0 && findings(app),
+			mine && goal.budget_usd !== null && spending(app),
 			timeLeft(app),
-			steer(app),
+			mine && steer(app),
+			mine && dial(app, 'share', t`Share`, '', () => share(app), t`On another device`),
 			dial(app, 'help', '?', '', () => help(app), t`Keys and settings`)),
 		h('div.tools', {}, legend(app), views(app)),
 		strip(app));
@@ -38,7 +41,8 @@ function sentence(goal) {
 			: t`Aixlarity ended in the middle. Resume goes on from here`,
 		planning: t`An agent reads the project and writes tickets`,
 	}[goal.state];
-	return [STATES[goal.state], more].filter(Boolean).join(t`. `);
+	const state = isGuest() && goal.state === 'needs_you' ? t`Waits for an answer` : STATES[goal.state];
+	return [state, more].filter(Boolean).join(t`. `);
 }
 
 /** While a plan is made, the program runs, but nobody works on tickets. */
@@ -251,7 +255,7 @@ function legend(app) {
 		};
 		return h('li', { key: name },
 			h('button', { type: 'button', class: on && 'on', 'aria-pressed': String(on), onclick: toggle },
-				h(`i.swatch.${stages[0]}`, {}), h('b', {}, digits(number)), ` ${number === 1 ? one : many}`));
+				h(`i.swatch.${stages[0]}`, {}), h('b', {}, digits(number)), ` ${name === 'blocked' && isGuest() ? t`wait for an answer` : number === 1 ? one : many}`));
 	}));
 }
 
@@ -295,7 +299,7 @@ export function strip(app) {
 		return h('div.strip.bad', { key: 'lost', role: 'alert' },
 			h('p', {},
 				app.unheard && t`That did not get through, so nothing was done. `,
-				isAway()
+				isAway() && !isAtGitHub() ? t`Aixlarity does not answer. The computer it runs on may sleep, or the way there is closed. Trying again…` : isAway()
 					? t`GitHub may want you to sign in again: reload this page. If the codespace has stopped, open it again on GitHub.`
 					: app.lost ? t`Aixlarity does not answer any more. Is it still running? Trying again…` : t`Try it once more.`),
 			isAway() && h('button', { type: 'button', onclick: () => location.reload() }, t`Reload`),

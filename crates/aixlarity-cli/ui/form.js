@@ -3,8 +3,10 @@
 // touch it.
 
 import { h } from './dom.js';
-import { t } from './i18n.js';
+import { fromProgram, t } from './i18n.js';
 import { hasBegun, isOpen, isWanted } from './layout.js';
+import { key, obstacle } from './offer.js';
+import { agents } from './words.js';
 
 /** `index`: which ticket; none for a new one. */
 export async function edit(app, index) {
@@ -30,6 +32,7 @@ export async function edit(app, index) {
 		network: network.join('\n'),
 		checks: base?.checks ?? [{ name: '', run: '' }],
 		look_at: (base?.look_at ?? []).join('\n'),
+		executor: base?.executor ?? '',
 		model: base?.model ?? '',
 		usd: budget_usd ?? '',
 		minutes: timeout_seconds ? timeout_seconds / 60 : '',
@@ -63,7 +66,7 @@ export function nameFor(title, rows) {
 }
 
 function specOf(app) {
-	const { base, title, instructions, depends_on, relies_on, promise, write, network, checks, look_at, model, usd, minutes } = app.form;
+	const { base, title, instructions, depends_on, relies_on, promise, write, network, checks, look_at, executor, model, usd, minutes } = app.form;
 	return {
 		...base,
 		id: base?.id ?? nameFor(title, app.rows),
@@ -72,6 +75,7 @@ function specOf(app) {
 		depends_on,
 		relies_on,
 		promise: promise.trim() || undefined,
+		executor: executor || undefined,
 		model: model || undefined,
 		mandate: {
 			...base?.mandate,
@@ -135,6 +139,7 @@ export function form(app) {
 			h('div.part-3', {},
 				checks(app),
 				text('look_at', t`What no command can judge, one per line`, { rows: 2, spellcheck: 'true', placeholder: t`Is the page easy to read on a phone?` }),
+				who(app),
 				models(app),
 				limits(app, set))),
 		h('footer', {},
@@ -237,15 +242,51 @@ function checks(app) {
 		} }, t`Add a command`));
 }
 
+/** Kinds of agents that can take a ticket of this goal. Pretended ones do no real work. */
+export function others(app) {
+	const isReal = app.goal.executor !== 'fake';
+	return (app.executors ?? []).map(({ id }) => id).filter(id => id !== app.goal.executor && isReal && id !== 'fake');
+}
+
+/** What the user has to know about agents of another maker before they get a ticket. */
+export function aboutThem(app, name) {
+	const offer = name && app.offer(name);
+	return offer && [
+		offer.problem && obstacle(app, offer.problem, h('p.dim', {}, t`Until then the goal does not go on.`)),
+		offer.key_from && (offer.problem || offer.has_key) && key(app, offer),
+		offer.destination && h('p.dim', { key: 'goes-to' }, fromProgram(offer.destination))];
+}
+
+function who(app) {
+	const { form, goal } = app;
+	const choice = others(app);
+	return choice.length > 0 && h('div', { key: 'who' },
+		h('label', {}, h('span', {}, t`Who does it`),
+			h('select', { value: form.executor, onchange: event => {
+				// A name that only the other ones know.
+				Object.assign(form, { executor: event.target.value, model: '' });
+				app.schedule();
+			} },
+				h('option', { value: '' }, t`as the goal${` (${agents(goal.executor)})`}`),
+				choice.map(name => h('option', { key: name, value: name }, agents(name))))),
+		aboutThem(app, form.executor));
+}
+
 function models(app) {
-	const known = app.models();
 	const { form, info } = app;
-	return known.length > 0 && h('label', { key: 'model' }, h('span', {}, t`Model`),
-		h('select', { value: form.model, onchange: event => {
-			form.model = event.target.value;
-			app.schedule();
-		} },
-			h('option', { value: '' }, t`as the goal${info?.model ? ` (${info.model})` : ''}`),
+	const known = app.offer(form.executor)?.models ?? [];
+	const usual = form.executor ? t`its default` : t`as the goal${info?.model ? ` (${info.model})` : ''}`;
+	const set = event => {
+		form.model = event.target.value;
+		app.schedule();
+	};
+	if (known.length === 0) {
+		return app.goal.executor !== 'fake' && h('label', { key: 'model-name' }, h('span', {}, t`Model`),
+			h('input', { value: form.model, placeholder: usual, spellcheck: 'false', autocomplete: 'off', oninput: set }));
+	}
+	return h('label', { key: 'model' }, h('span', {}, t`Model`),
+		h('select', { value: form.model, onchange: set },
+			h('option', { value: '' }, usual),
 			[...new Set([...known, form.model])].filter(Boolean).map(model => h('option', { key: model, value: model }, model))));
 }
 

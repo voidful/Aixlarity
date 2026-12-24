@@ -2,14 +2,16 @@
 // changed, and what proves that it works. This is where the words are; the
 // picture above does without them.
 
+import { isGuest } from './api.js';
 import { unsay } from './desk.js';
 import { h } from './dom.js';
 import { headline, lines, parse } from './diff.js';
 import { form } from './form.js';
 import { t } from './i18n.js';
 import { hasBegun, isOpen } from './layout.js';
+import { readable } from './pictures.js';
 import { prose } from './prose.js';
-import { ACTS, count, doing, money, STAGES, standing } from './words.js';
+import { ACTS, agents, count, doing, money, STAGES, standing } from './words.js';
 
 const LONGEST = 400;
 
@@ -23,6 +25,7 @@ export function ticket(app) {
 	const facts = known && [
 		known.data.ticket.attempt > 0 && t`try ${known.data.ticket.failures + 1} of ${known.data.ticket.tries}`,
 		app.goal.budget_usd !== null && t`${money(row.spent_usd)} of ${money(known.data.ticket.budget_usd)}`,
+		row.executor && agents(row.executor),
 		row.model,
 		row.id,
 	].filter(Boolean).join(' · ');
@@ -57,8 +60,8 @@ function told(app, { spec, ticket }, more) {
 	const said = (title, notes, more) => notes.length > 0 && [
 		h('h4', {}, title),
 		// What an agent hears about a change is the whole ticket, which is above already.
-		h('ul.said', {}, notes.map(note => h('li', { key: note.id }, note.about === 'change' ? t`You changed the ticket.` : note.text,
-			unread.has(note.id) && h('span.dim', {}, t` (not read yet)`), more?.(note)))),
+		h('ul.said', {}, notes.map(note => h('li', { key: note.id }, note.about === 'change' ? t`You changed the ticket.` : readable(note.text),
+			unread.has(note.id) && h('span.dim', {}, t` (not read yet)`), !isGuest() && more?.(note)))),
 	];
 	return column('told', t`Told`, h('div.body', {},
 		goal.executor === 'fake' && h('p.dim', {}, t`A script, because this agent is pretended:`),
@@ -133,7 +136,7 @@ function did({ story, activities }) {
 		return h('li', { key: i, class: entry.main ? `main ${entry.what}` : entry.act },
 			h('time', {}, since(start, entry.at)),
 			h('div', {}, h('b', {}, what), ' ', entry.text && (isSaid(entry)
-				? h('div.prose', {}, prose(entry.text)) : h('span.text', {}, entry.text))));
+				? h('div.prose', {}, prose(entry.text)) : h('span.text', {}, readable(entry.text)))));
 	};
 	const hidden = Math.max(0, all.length - LONGEST);
 	return column('did', t`Did`, all.length === 0

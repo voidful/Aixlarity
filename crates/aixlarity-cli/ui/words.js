@@ -142,6 +142,11 @@ export function money(usd) {
 	return `$${usd.toFixed(2)}`;
 }
 
+/** `1.2 GB`, in powers of ten like the system says it. */
+export function bytes(number) {
+	return number >= 1e9 ? `${(number / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(number / 1e6))} MB`;
+}
+
 /** `1,000` */
 export function digits(number) {
 	return number.toLocaleString('en');
@@ -155,11 +160,19 @@ export function clock(ms) {
 	return new Date(ms).toLocaleTimeString(place, { hour: '2-digit', minute: '2-digit' });
 }
 
+/** Kinds of agents that have tickets of this goal, apart from the goal's own. */
+export function othersHere(app) {
+	return [...new Set(app.rows.filter(row => row.stage !== 'dropped').map(row => row.executor).filter(Boolean))];
+}
+
 /** The name of a part of the project. */
 export function area(path) {
 	return { '': t`top level`, '**': t`anywhere` }[path] ?? path;
 }
 
 export function agents(executor) {
-	return { claude: 'Claude', fake: t`pretend agents` }[executor] ?? executor;
+	return {
+		claude: 'Claude', codex: 'Codex', gemini: 'Gemini CLI', antigravity: 'Antigravity', copilot: 'Copilot CLI',
+		fake: t`pretend agents`,
+	}[executor] ?? executor;
 }

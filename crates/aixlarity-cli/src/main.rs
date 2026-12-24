@@ -5,6 +5,7 @@ mod goal;
 mod goal_service;
 mod http;
 mod project_service;
+mod share;
 mod ui;
 
 use std::env;
@@ -134,6 +135,18 @@ enum Commands {
         /// Only print the link
         #[arg(long)]
         no_open: bool,
+        /// Go on when this terminal is closed
+        #[arg(long, conflicts_with = "port")]
+        background: bool,
+        /// End it, wherever it was started
+        #[arg(long, conflicts_with_all = ["port", "background"])]
+        stop: bool,
+        /// The address under which your own tunnel shows it to your other devices, for
+        /// example of `tailscale serve`. Kept for the next time
+        #[arg(long, value_name = "https://…", conflicts_with = "stop")]
+        at: Option<String>,
+        #[arg(long, hide = true)]
+        detached: bool,
     },
 
     /// The same screen in a window of its own, for an icon on the desktop
@@ -232,12 +245,37 @@ async fn run(cli: Cli) -> anyhow::Result<()> {
     );
     if cfg!(windows) && needs_cages {
         anyhow::bail!(
-            "Many agents on one project work on macOS and Linux only, because their commands \
-             need a sandbox. On Windows, use it inside of WSL2 or in a GitHub codespace."
+            "Commands of agents need a sandbox, and Windows has none that fits. So Aixlarity \
+             works in the Linux that comes with Windows (WSL2). This line, typed into \
+             PowerShell, sets it up and puts it into the start menu:\n\n  \
+             irm https://aixlarity.com/install.ps1 | iex\n\nWithout WSL2, use a GitHub codespace."
         );
     }
-    if let Commands::Ui { port, no_open } = command {
-        return ui::run(app.current_dir(), port, !no_open).await;
+    if let Commands::Ui {
+        port,
+        no_open,
+        background,
+        stop,
+        at,
+        detached,
+    } = command
+    {
+        if let Some(address) = at {
+            share::arrives_at(&address)?;
+        }
+        let open = !no_open;
+        return match (stop, background) {
+            (true, _) => ui::stop().await,
+            (_, true) => ui::run_in_background(app.current_dir(), open).await,
+            _ => {
+                let options = ui::Options {
+                    port,
+                    open,
+                    detached,
+                };
+                ui::run(app.current_dir(), options).await
+            }
+        };
     }
     if let Commands::App { shell } = command {
         return desktop::run(shell).await;

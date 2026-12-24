@@ -39,8 +39,9 @@ test('the program still says what we translate', () => {
 			.filter(name => name.endsWith('.rs')).map(name => readFileSync(join(core, folder, name), 'utf8')))
 		// A sentence over several lines, and signs that are written differently there.
 		.join('\n').replace(/\\\n\s*/g, '').replace(/\\"/g, '"').replace(/\\n/g, '\n');
-	// These are put together from words, see `describe_edit` and `held_back`.
-	const isBuilt = sentence => /^(Add|Change|Remove) |agents? works?|agent is busy|agents are busy/.test(sentence);
+	// These are put together from words, see `describe_edit`, `held_back`,
+	// `reason_to_leave_out` and `has_room`.
+	const isBuilt = sentence => /^(Add|Change|Remove) |agents? works?|agent is busy|agents are busy|^\{\} \((looks|larger|another)|^ticket '\{\}': it may|^no working directory: only/.test(sentence);
 	for (const sentence of Object.keys(program).filter(sentence => !isBuilt(sentence))) {
 		for (const piece of sentence.split('{}').map(piece => piece.replace(/^, /, '')).filter(piece => piece.length > 3)) {
 			assert.ok(rust.includes(piece), `${sentence}\n  nobody says: ${piece}`);

@@ -227,6 +227,8 @@ mod tests {
                 base: "base".into(),
                 untracked: vec![],
                 left_out: vec![],
+                submodules: vec![],
+                rules: vec![],
             })
             .unwrap();
 

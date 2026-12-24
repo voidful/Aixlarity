@@ -8,6 +8,7 @@ use super::board::{About, Board, Note};
 use super::mail::Letter;
 use super::remarks;
 use super::repo::shorten;
+use super::services::PROGRAM;
 
 /// Everything an agent needs that has never heard of the ticket.
 pub fn start(board: &Board, index: usize, hint: Option<&str>) -> String {
@@ -112,6 +113,12 @@ fn contents(board: &Board, index: usize) -> String {
             board.spec.protected.join(", ")
         ));
     }
+    text.push_str(&surroundings(board));
+    text.push_str(&services(board));
+    let rules = rules_for(board, index);
+    if !rules.is_empty() {
+        text.push_str(&follow_rules(&rules));
+    }
     let builds_on = promises(board, index);
     if !builds_on.is_empty() {
         text.push_str(&format!(
@@ -192,6 +199,78 @@ pub fn promise_changed(board: &Board, index: usize) -> String {
         ticket.title,
         quoted(ticket.promise.as_deref().unwrap_or_default())
     )
+}
+
+/// The pretend planner looks for these words.
+pub const ONLY_HERE: &str = "only this is here: ";
+
+/// What is different about an agent's directory from the whole project.
+pub fn surroundings(board: &Board) -> String {
+    let named = |list: &[String]| -> Vec<String> {
+        list.iter()
+            .map(|path| format!("`{}`", path.trim_matches('/')))
+            .collect()
+    };
+    let mut text = String::new();
+    if !board.spec.checkout.is_empty() {
+        text.push_str(&format!(
+            "- Of a larger project, {ONLY_HERE}{}, and the files at the top. Do not look for the \
+             rest, and make no other folders at the top; if the work cannot be done without \
+             them, say so.\n",
+            named(&board.spec.checkout).join(", ")
+        ));
+    }
+    if !board.submodules.is_empty() {
+        text.push_str(&format!(
+            "- Submodules, which are repositories of their own: {}. Read and build them, but \
+             change nothing there: it would be refused.\n",
+            named(&board.submodules).join(", ")
+        ));
+    }
+    text
+}
+
+/// What runs next to the checks.
+pub fn services(board: &Board) -> String {
+    let Some(services) = &board.spec.services else {
+        return String::new();
+    };
+    let own = match services.agents_too {
+        true => format!(
+            "To have them while you try something: `{PROGRAM} <command>`. If that does not work \
+             in your sandbox, leave it to the checks."
+        ),
+        false => "You cannot start them yourself; the checks tell you what is wrong.".to_string(),
+    };
+    format!(
+        "- Every check has these services, started anew and empty: {}. It finds them through {}. \
+         {own}\n",
+        services.names().join(", "),
+        services.variables().join(", "),
+    )
+}
+
+/// Each vendor's agent reads a file with a name of its own by itself. `AGENTS.md` is
+/// the one that a team writes for all of them, so everybody is pointed to it.
+pub fn follow_rules(files: &[&str]) -> String {
+    let files: Vec<String> = files.iter().map(|path| format!("`{path}`")).collect();
+    format!(
+        "\n# Rules of this project\n\nRead {} before you begin, and keep to it. Where two of \
+         them disagree, the one closer to the file counts. This ticket goes first.\n",
+        files.join(", ")
+    )
+}
+
+/// Those that speak about files which the ticket may change.
+fn rules_for(board: &Board, index: usize) -> Vec<&str> {
+    let scope = board.scope(index);
+    let rules = board.rules.iter().map(String::as_str);
+    rules
+        .filter(|path| {
+            let folder = path.rsplit_once('/').map_or("", |(folder, _)| folder);
+            folder.is_empty() || scope.reaches(folder)
+        })
+        .collect()
 }
 
 /// The folders everybody has a copy of although git ignores them.
@@ -287,6 +366,31 @@ pub fn taken_back(text: &str) -> String {
         "I take this back. It does not count any more, so undo what you did only because of \
          it:\n\n{}",
         quoted(text)
+    )
+}
+
+/// For agents that forget a call once it was left waiting. The yes covers this command
+/// and nothing else, so they have to repeat it exactly.
+pub fn decided(command: &str, allowed: bool, note: Option<&str>) -> String {
+    let verdict = match allowed {
+        true => "The user allows this command. It runs if you repeat it exactly, once:",
+        false => "The user does not allow this command. Find another way:",
+    };
+    let mut text = format!("{verdict}\n\n```\n{command}\n```");
+    if let Some(note) = note.filter(|note| !note.trim().is_empty()) {
+        text.push_str(&format!("\n\nThe user says:\n\n{}", quoted(note)));
+    }
+    text.push_str("\n\nThen go on with your ticket.");
+    text
+}
+
+/// For agents whose protocol has no room for the reason of a refusal.
+pub fn refused(reasons: &[String]) -> String {
+    let reasons: Vec<String> = reasons.iter().map(|why| format!("- {why}")).collect();
+    format!(
+        "The system that runs the tickets refused this, and why:\n\n{}\n\nIf the ticket is not \
+         done, go on in another way. If it cannot be done like this, say so.",
+        reasons.join("\n")
     )
 }
 
@@ -442,5 +546,23 @@ mod tests {
         let company = start(&board(&[("a", &[], "a.txt"), ("b", &[], "b.txt")]), 0, None);
         assert!(company.starts_with("You are one of several agents"));
         assert!(company.contains("Found ["));
+    }
+
+    #[test]
+    fn everybody_hears_of_the_rules_for_their_files() {
+        let mut goal = board(&[("a", &[], "web/a.ts"), ("b", &[], "api/b.rs")]);
+        goal.rules = ["AGENTS.md", "web/AGENTS.md", "docs/AGENTS.md"]
+            .map(String::from)
+            .to_vec();
+        let (web, api) = (start(&goal, 0, None), start(&goal, 1, None));
+        assert!(web.contains("Read `AGENTS.md`, `web/AGENTS.md` before you begin"));
+        assert!(api.contains("Read `AGENTS.md` before you begin"));
+
+        assert!(!web.contains("submodule") && !web.contains(ONLY_HERE));
+        goal.submodules = vec!["vendor/x".into()];
+        goal.spec.checkout = vec!["web".into()];
+        let text = start(&goal, 0, None);
+        assert!(text.contains("only this is here: `web`, and the files at the top"));
+        assert!(text.contains("repositories of their own: `vendor/x`"));
     }
 }

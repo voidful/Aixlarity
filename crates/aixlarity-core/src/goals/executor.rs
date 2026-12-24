@@ -107,6 +107,8 @@ pub struct Turn {
     pub mandate: Mandate,
     /// The goal's additions to the protected files.
     pub protected: Vec<String>,
+    /// Its commands may use ports on this computer, for services that it starts.
+    pub local_ports: bool,
     /// The most this turn may cost.
     pub cap_usd: f64,
     /// Milliseconds since 1970. The engine enforces it; the agent is told, so

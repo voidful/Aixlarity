@@ -91,14 +91,14 @@ button:disabled { opacity: 0.5; cursor: default; }
 button.primary { background: var(--ink); border-color: var(--ink); color: var(--paper); }
 button.primary:hover:not(:disabled) { background: var(--dim); }
 
-button.link {
+button.link, .pictures label {
 	padding: 0;
 	border: 0;
 	text-align: left;
 	overflow-wrap: anywhere;
 }
 
-button.link:hover:not(:disabled), button.path:hover:not(:disabled) { background: none; text-decoration: underline; }
+button.link:hover:not(:disabled), button.path:hover:not(:disabled), .pictures label:hover { background: none; text-decoration: underline; }
 
 button.close { padding: 0 6px; border-color: transparent; line-height: 20px; }
 
@@ -521,6 +521,7 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .list .line .pick { display: flex; }
 .list .line .what { display: flex; align-items: center; }
 .list .what > * { flex: none; }
+.list .what .maker { margin-left: 0.6em; }
 .list .what .link { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .list .line .doing, .list .line .where, .list .line .figure { color: var(--dim); }
 .list .asking .doing { color: var(--ask-text); font: 12px var(--mono); }
@@ -547,9 +548,23 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .speak > .above > button { margin: -3px -6px; padding: 3px 6px; border: 0; }
 .speak > .dim { flex: 1; padding: 7px 0; }
 
-.box { display: flex; flex: 1; align-items: flex-end; gap: 8px; min-width: 0; }
+.box { display: flex; flex: 1; flex-wrap: wrap; align-items: flex-end; gap: 8px; min-width: 0; }
 .box textarea { flex: 1; min-width: 0; max-height: 180px; padding: 6px 10px; resize: none; field-sizing: content; }
 .box button { flex: none; padding: 6px 14px; }
+.box .pictures { flex: 1 0 100%; order: -1; }
+
+.editor { display: inline-flex; gap: 4px; }
+.editor select { width: 3.4em; }
+
+/* ---- pictures that go along with words ---- */
+
+.pictures { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; min-height: 22px; font-size: 13px; }
+.pictures .picture { position: relative; }
+.pictures img, .words img { display: block; max-width: 120px; height: 44px; border: 1px solid var(--line); border-radius: 3px; object-fit: cover; }
+.pictures .close { position: absolute; top: -8px; right: -8px; width: 20px; height: 20px; padding: 0; border-radius: 50%; background: var(--paper); line-height: 1; }
+.pictures label { cursor: pointer; text-decoration: underline; }
+.pictures .unseen { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.pictures label:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 .busy { display: flex; flex: 1; align-items: center; gap: 14px; min-width: 0; }
 .busy .text, .busy .doing { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -568,7 +583,8 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .away { margin-top: 22px; }
 .away > .above > button:not(:hover) { border-color: transparent; color: var(--dim); }
 .models { display: flex; flex-wrap: wrap; gap: 6px; }
-.models .on { background: var(--ink); color: var(--paper); }
+.models .on, .models .on:hover:not(:disabled) { background: var(--ink); color: var(--paper); }
+.models ~ button { margin-top: 10px; }
 .words { max-height: 280px; overflow: auto; }
 .words li { padding: 8px 0; border-top: 1px solid var(--line); }
 .words .dim { display: block; font-size: 12px; }
@@ -789,6 +805,13 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .copy .primary { padding: 6px 22px; }
 .key p { flex-basis: 100%; }
 
+.parts { margin: 12px 0 0; padding: 0; border: 0; }
+.parts legend { padding: 0; color: var(--dim); font-size: 12px; }
+.parts ul { max-height: 220px; margin: 6px 0 8px; overflow: auto; columns: 3 230px; }
+.parts li { padding: 3px 0; break-inside: avoid; overflow-wrap: anywhere; }
+.parts input { width: auto; height: auto; margin: 0 6px 0 0; vertical-align: -1px; }
+.wish .parts label > span { display: inline; margin: 0; font-size: inherit; }
+
 .found { margin-top: 10px; columns: 2 260px; }
 .found li { display: flex; gap: 8px; padding: 4px 0; break-inside: avoid; }
 .copy ~ p { margin-top: 10px; }
@@ -835,6 +858,18 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .keys dt { display: flex; align-items: flex-start; gap: 3px; }
 .keys kbd { margin: 2px 0 0; }
 .keys dd { margin: 0; }
+.dial.share > button { padding: 5px 10px; border-color: var(--edge); }
+.dial.share strong { font-size: 13px; }
+.dial.share .popover { width: 380px; max-height: calc(100vh - 110px); overflow-y: auto; }
+.dial.share h3 { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; }
+.dial.share code { overflow-wrap: anywhere; user-select: all; }
+.dial.share input { width: 100%; }
+.dial.share label { flex: 1 1 100%; }
+.dial.share .limit { flex-wrap: wrap; }
+.dial.share .copied { display: flex; align-items: center; gap: 8px; }
+.dial.share .copied code { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+/* White around it is part of the picture: a camera needs it. */
+.qr { display: block; width: 200px; margin: 14px auto; image-rendering: pixelated; }
 .languages { display: flex; gap: 14px; margin-top: 14px; }
 .start .languages { max-width: none; margin-top: 48px; padding-top: 14px; border-top: 1px solid var(--line); }
 .languages [aria-pressed=true] { color: var(--dim); text-decoration: none; cursor: default; opacity: 1; }

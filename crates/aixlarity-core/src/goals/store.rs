@@ -109,6 +109,11 @@ impl Store {
             .join(format!("{ticket}-{attempt}"))
     }
 
+    /// What the user shows to agents.
+    pub fn pictures(&self) -> PathBuf {
+        self.dir.join("pictures")
+    }
+
     pub fn checks(&self) -> PathBuf {
         self.dir.join("checks")
     }
