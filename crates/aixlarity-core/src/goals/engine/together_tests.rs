@@ -529,7 +529,9 @@ async fn early_starters_survive_being_cut_off() {
     let mut cuts = 0;
     loop {
         let mut engine = world.open().await;
-        let time = Duration::from_millis(350 + 83 * cuts);
+        // The first cut comes before any computer can be done: eight agents have
+        // more than a second of sleep to share.
+        let time = Duration::from_millis(100 + 83 * cuts);
         match tokio::time::timeout(time, engine.run()).await {
             Err(_) => cuts += 1,
             Ok(outcome) => {

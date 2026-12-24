@@ -805,8 +805,10 @@ async fn nothing_is_lost_or_doubled_when_the_engine_is_cut_off() {
     let mut cuts = 0;
     loop {
         let mut engine = world.open().await;
-        // Different every round, so that the cut hits different steps.
-        let time = Duration::from_millis(400 + 97 * cuts);
+        // Different every round, so that the cut hits different steps. The first
+        // comes before any computer can be done: four tickets that wait for each
+        // other sleep for 160 ms.
+        let time = Duration::from_millis(100 + 97 * cuts);
         match tokio::time::timeout(time, engine.run()).await {
             Err(_) => cuts += 1,
             Ok(outcome) => {
