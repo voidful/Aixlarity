@@ -218,10 +218,10 @@ function approve(app, need) {
 						app.schedule();
 					} }, t`Back`)))
 			: h('div.buttons', { key: 'answer' },
-				h('button.primary', { type: 'button', 'data-key': 'y', disabled: none, onclick: () => send(true) },
-					forHowMany(t`Allow`, some, open), h('kbd', {}, 'Y')),
-				h('button', { type: 'button', 'data-key': 'n', disabled: none, onclick: askInstead },
-					t`No, do this instead…`, h('kbd', {}, 'N'))),
+				h('button.primary', { type: 'button', 'data-key': 'y', 'aria-keyshortcuts': 'Y', disabled: none, onclick: () => send(true) },
+					forHowMany(t`Allow`, some, open), h('kbd', { 'aria-hidden': 'true' }, 'Y')),
+				h('button', { type: 'button', 'data-key': 'n', 'aria-keyshortcuts': 'N', disabled: none, onclick: askInstead },
+					t`No, do this instead…`, h('kbd', { 'aria-hidden': 'true' }, 'N'))),
 	];
 }
 
@@ -291,8 +291,8 @@ function suggestion(app, need) {
 		h('div.buttons', {},
 			request.why
 				? h('button.primary', { key: 'again', type: 'button', onclick: () => planAgain(app) }, t`Plan again`)
-				: h('button.primary', { key: 'adopt', type: 'button', 'data-key': 'y', onclick: () => app.tell({ do: 'adopt' }) },
-					adoptIt(request), h('kbd', {}, 'Y')),
+				: h('button.primary', { key: 'adopt', type: 'button', 'data-key': 'y', 'aria-keyshortcuts': 'Y', onclick: () => app.tell({ do: 'adopt' }) },
+					adoptIt(request), h('kbd', { 'aria-hidden': 'true' }, 'Y')),
 			h('button', { type: 'button', onclick: () => {
 				app.verb = 'plan';
 				app.focusDesk();

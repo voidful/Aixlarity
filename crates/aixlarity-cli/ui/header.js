@@ -57,7 +57,8 @@ function dial(app, name, value, label, content, title) {
 		app.schedule();
 	};
 	return h(`div.dial.${name}`, { key: name },
-		h('button.opens', { type: 'button', title, onclick: toggle, 'aria-expanded': String(open) },
+		// A sign without words, like the one for help, needs a name that can be heard.
+		h('button.opens', { type: 'button', title, 'aria-label': /\p{L}|\d/u.test(value) ? undefined : title, onclick: toggle, 'aria-expanded': String(open) },
 			h('strong', {}, value), h('span', {}, label)),
 		open && h('div.popover', {}, content()));
 }
@@ -276,9 +277,9 @@ function views(app) {
 			? h('button.link', { key: 'found', type: 'button', onclick: () => choose(app, found) }, t`Select ${count(found.length, 'ticket')}`)
 			: h('span.dim', { key: 'found' }, t`None found`)),
 		app.view === 'timeline' && h('span.group', { role: 'group', 'aria-label': t`Zoom` },
-			h('button', { type: 'button', onclick: () => zoom(app, 0.5), disabled: app.zoom <= 1, title: t`See more` }, '−'),
+			h('button', { type: 'button', onclick: () => zoom(app, 0.5), disabled: app.zoom <= 1, title: t`See more`, 'aria-label': t`See more` }, '−'),
 			h('button', { type: 'button', onclick: () => zoom(app, 0), disabled: app.zoom <= 1, title: t`See everything` }, t`Fit`),
-			h('button', { type: 'button', onclick: () => zoom(app, 2), title: t`See less, but larger` }, '+')),
+			h('button', { type: 'button', onclick: () => zoom(app, 2), title: t`See less, but larger`, 'aria-label': t`See less, but larger` }, '+')),
 		h('span.group', { role: 'group', 'aria-label': t`View` },
 			h('button', { type: 'button', class: app.view === 'timeline' && 'on', onclick: show('timeline') }, t`Timeline`),
 			h('button', { type: 'button', class: app.view === 'list' && 'on', onclick: show('list') }, t`List`)));

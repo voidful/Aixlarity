@@ -16,7 +16,7 @@ const aixlarity = path.resolve(process.env.AIXLARITY);
 const goal = {
 	title: 'A question', executor: 'fake',
 	tickets: [{
-		id: 'one', title: 'Colour', instructions: 'sleep 15000\nask Which colour?\nwrite one.md one',
+		id: 'one', title: 'Colour', instructions: 'sleep 15000\nask Which colour?\nsleep 10000\nwrite one.md one',
 		mandate: { write: ['one.md'] }, checks: [{ name: 'there', run: 'test -f one.md' }],
 	}],
 };
@@ -81,15 +81,14 @@ test('what the agents do can be heard, and answered', async ({ page, voiceOver }
 	}
 	console.log('On the way to the button:', JSON.stringify(heard, null, 1));
 	const all = heard.join('\n');
-	for (const part of ['A question', 'Waiting for you', 'May it run this?', 'Which colour?', 'Allow']) {
+	for (const part of ['A question', 'Waiting for you', 'May it run this?', 'Which colour?', 'Allow button', 'Keys and settings']) {
 		expect(all).toContain(part);
 	}
 
-	const done = await voiceOver.capture(async () => {
-		await voiceOver.act();
-		await expect(status).toContainText('All integrated', { timeout: 60_000 });
-	}, { capture: true });
-	console.log('After the answer:', done.spokenPhrase, JSON.stringify((await voiceOver.spokenPhraseLog()).slice(-8)));
+	// One after the other: within what is captured, VoiceOver takes no commands.
+	await voiceOver.act();
+	const done = await voiceOver.capture(() => expect(status).toContainText('All integrated', { timeout: 60_000 }), { capture: true });
+	console.log('After the answer:', done.spokenPhrase);
 	expect(existsSync(path.join(project, 'one.md')), 'nothing gets into the project by itself').toBe(false);
-	expect((await voiceOver.spokenPhraseLog()).slice(-8).join('\n')).toContain('All integrated');
+	expect(done.spokenPhrase).toContain('All integrated');
 });

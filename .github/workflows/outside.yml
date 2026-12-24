@@ -93,8 +93,13 @@ jobs:
           chmod +x cloudflared
           ./cloudflared tunnel --no-autoupdate --url http://127.0.0.1:4767 >tunnel 2>&1 &
           trap "kill $!" EXIT
-          for try in $(seq 30); do grep -q trycloudflare.com tunnel && break; sleep 1; done
-          address=$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' tunnel | head -n 1)
+          # It names the service first, and the address some seconds later.
+          for try in $(seq 60); do
+            address=$(grep -o 'https://[a-z0-9-]*-[a-z0-9-]*\.trycloudflare\.com' tunnel | head -n 1)
+            [ -z "$address" ] || break
+            sleep 1
+          done
+          [ -n "$address" ] || { cat tunnel; exit 1; }
           .github/scripts/from-afar.sh dist/aixlarity "$address"
 
       - name: Open it from the menu of a desktop
@@ -239,8 +244,13 @@ jobs:
           cat said
           grep -q 'It should find ingredients.' said
           branch=$(sed -n 's/^branch=//p' said)
-          ask -d "source_branch=$branch" -d target_branch=main -d title=Notes \
-            "http://localhost:8929/api/v4/projects/$id/merge_requests" | jq -e '.state == "opened"'
+          # GitLab takes note of a push in the background, some moments later.
+          for try in $(seq 30); do
+            ask -o request --fail-with-body -d "source_branch=$branch" -d target_branch=main -d title=Notes \
+              "http://localhost:8929/api/v4/projects/$id/merge_requests" && break
+            cat request; sleep 2
+          done
+          jq -e '.state == "opened"' request
 
   # A branch in this repository, for less than a minute. Not for changes from forks:
   # they may not write here.
