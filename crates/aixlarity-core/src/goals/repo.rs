@@ -39,6 +39,8 @@ const BROUGHT: &str = "brought";
 const PROGRAMS: &str = "programs";
 /// Untracked files above this are more likely data than source.
 const MAX_UNTRACKED_BYTES: u64 = 20 * 1024 * 1024;
+/// The remote that exists only while a result is being sent; see `Project::push`.
+const SENDS_TO: &str = "aixlarity-goal";
 
 #[derive(Clone, Debug)]
 pub struct Hub {
@@ -198,8 +200,13 @@ impl Project {
     }
 
     /// Send a commit of the hub to `address`, under a new name. This runs with the
-    /// user's own settings, so whatever lets them push in a terminal works here. An
-    /// address in place of a remote's name keeps git from noting anything down.
+    /// user's own settings, so whatever lets them push in a terminal works here.
+    ///
+    /// The address gets a name of its own for this one command, a remote without a
+    /// fetch rule, so git has nowhere to note down what it sent. The bare address is
+    /// not enough: since 2.56, git looks for a remote with the same address and moves
+    /// its `refs/remotes/origin/…`. That would point to a commit that only the hub has,
+    /// and the user's next `git gc` would stop at a missing object.
     pub async fn push(
         &self,
         hub: &Hub,
@@ -214,8 +221,10 @@ impl Project {
                 hub.git_dir.join("objects"),
             )
             .args(&lent.options)
+            .arg("-c")
+            .arg(format!("remote.{SENDS_TO}.url={address}"))
             .args(["push", "--quiet", "--no-follow-tags"])
-            .args(["--recurse-submodules=no", "--", address])
+            .args(["--recurse-submodules=no", "--", SENDS_TO])
             .arg(format!("{commit}:refs/heads/{branch}"));
         git.without = lent.without.clone();
         for (name, value) in silent_questions(&self.root).await {

@@ -92,11 +92,8 @@ pub fn parse_persona_allowed_tools(raw: &str) -> Option<Vec<String>> {
     }
 
     let after_open = &trimmed[3..];
-    let closing = after_open.find("\n---");
-    let yaml_block = match closing {
-        Some(pos) => &after_open[..pos],
-        None => return None,
-    };
+    let closing = after_open.find("\n---")?;
+    let yaml_block = &after_open[..closing];
 
     let mut kv: HashMap<String, String> = HashMap::new();
     for line in yaml_block.lines() {

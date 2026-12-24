@@ -149,8 +149,8 @@ pub async fn run_agent(
                         // this exact LLM turn so we can attach them to the
                         // assistant message (required by every provider).
                         let mut tool_calls_for_turn = Vec::new();
-                        for j in (i + 1)..session_turn.events.len() {
-                            match &session_turn.events[j] {
+                        for later in &session_turn.events[i + 1..] {
+                            match later {
                                 AgentEvent::ToolCallRequested {
                                     call_id,
                                     tool_name,
