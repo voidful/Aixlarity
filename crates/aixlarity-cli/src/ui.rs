@@ -474,6 +474,13 @@ impl Site {
     fn is_for_us(&self, request: &Request) -> bool {
         let port = self.address.port();
         let mut hosts = vec![format!("127.0.0.1:{port}"), format!("localhost:{port}")];
+        // A tunnel may begin at another port, because this one is taken over there. Such
+        // a name still means the computer that the user sits at, never a stranger's page,
+        // and whatever else is served there names its own port as the origin.
+        let named = request.header("host").filter(|host| is_local(host));
+        if self.codespace.is_none() {
+            hosts.extend(named.map(str::to_string));
+        }
         hosts.extend(self.codespace.iter().map(|codespace| codespace.host(port)));
         // Some proxies pass on the name that was asked for, others name us.
         let outside = self.settings.lock().unwrap().outside();
@@ -647,6 +654,13 @@ pub async fn run_in_background(folder: &Path, open: bool) -> anyhow::Result<()> 
         open_in_browser(&link);
     }
     Ok(())
+}
+
+/// `127.0.0.1` or `localhost`, with a port.
+fn is_local(host: &str) -> bool {
+    host.split_once(':').is_some_and(|(name, port)| {
+        matches!(name, "127.0.0.1" | "localhost") && port.parse::<u16>().is_ok()
+    })
 }
 
 /// Over SSH, the address in the link means the wrong computer. A tunnel makes it the
@@ -879,6 +893,14 @@ mod tests {
                 format!("{host}\r\nOrigin: http://127.0.0.1:1"),
             ),
             (
+                "another server there, through a tunnel",
+                "Host: localhost:4800\r\nOrigin: http://localhost:3000".to_string(),
+            ),
+            (
+                "a name that begins like ours",
+                "Host: localhost.evil.example:4767".to_string(),
+            ),
+            (
                 "a page behind another port",
                 format!("{host}\r\nSec-Fetch-Site: same-site"),
             ),
@@ -899,6 +921,8 @@ mod tests {
             401,
             "it works once"
         );
+        let tunnel = "Host: localhost:4800\r\nOrigin: http://localhost:4800";
+        assert_eq!(ask(&site, enter, tunnel, &code(&site)).await.0, 200);
         let old = Instant::now() - CODE_LASTS;
         site.codes.lock().unwrap().insert("old".into(), old);
         assert_eq!(ask(&site, enter, &own, "old").await.0, 401);

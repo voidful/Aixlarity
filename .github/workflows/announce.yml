@@ -1,0 +1,24 @@
+name: Tell search engines
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - docs/sitemap.xml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  announce:
+    if: github.repository == 'voidful/Aixlarity'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - run: node docs/announce.mjs

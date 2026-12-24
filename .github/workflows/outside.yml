@@ -128,7 +128,12 @@ jobs:
         shell: pwsh
         run: |
           wsl.exe --update
-          wsl.exe --install --distribution Ubuntu-24.04 --no-launch
+          # The list of systems to install sometimes does not answer.
+          foreach ($try in 1..6) {
+            wsl.exe --install --distribution Ubuntu-24.04 --no-launch
+            if ($LASTEXITCODE -eq 0) { break }
+            Start-Sleep 20
+          }
           wsl.exe --set-default Ubuntu-24.04
           wsl.exe --list --verbose
 
