@@ -520,22 +520,34 @@ fn args_carry_destructive_rm(arguments: &serde_json::Value) -> bool {
         for token in part.to_lowercase().split_whitespace() {
             if leaf_name(token) == "rm" {
                 rm = true;
-            } else if token == "--recursive" {
-                recursive = true;
-            } else if token == "--force" {
-                force = true;
-            } else if token.starts_with('-') && !token.starts_with("--") {
-                for ch in token.chars().skip(1) {
-                    match ch {
-                        'r' => recursive = true,
-                        'f' => force = true,
-                        _ => {}
-                    }
-                }
+            } else {
+                note_rm_flags(token, &mut recursive, &mut force);
             }
         }
     }
     rm && recursive && force
+}
+
+/// Accumulate recursive/force intent from a single argument token in any flag
+/// arrangement the shell accepts (`--recursive`/`--force` long forms and glued
+/// or split short flags like `-rf`, `-fr`, `-r`, `-f`). The `R`/`F` arms are a
+/// strict no-op on the already-lowercased input both call sites pass, keeping
+/// the detector wide should a caller ever feed mixed case.
+fn note_rm_flags(token: &str, recursive: &mut bool, force: &mut bool) {
+    if token == "--recursive" {
+        *recursive = true;
+    } else if token == "--force" {
+        *force = true;
+    } else if token.starts_with('-') && !token.starts_with("--") {
+        // Glued or single short flags: -rf, -fr, -r, -f, -Rf, ...
+        for ch in token.chars().skip(1) {
+            match ch {
+                'r' | 'R' => *recursive = true,
+                'f' | 'F' => *force = true,
+                _ => {}
+            }
+        }
+    }
 }
 
 fn is_destructive_command(command: &str) -> bool {
@@ -579,21 +591,8 @@ fn segment_has_destructive_rm(segment: &str) -> bool {
         None => return false,
     };
     let (mut recursive, mut force) = (false, false);
-    for token in &tokens[rm_at + 1..] {
-        if *token == "--recursive" {
-            recursive = true;
-        } else if *token == "--force" {
-            force = true;
-        } else if token.starts_with('-') && !token.starts_with("--") {
-            // Glued or single short flags: -rf, -fr, -r, -f, -Rf, ...
-            for ch in token.chars().skip(1) {
-                match ch {
-                    'r' | 'R' => recursive = true,
-                    'f' | 'F' => force = true,
-                    _ => {}
-                }
-            }
-        }
+    for &token in &tokens[rm_at + 1..] {
+        note_rm_flags(token, &mut recursive, &mut force);
     }
     recursive && force
 }

@@ -242,80 +242,11 @@ impl ToolContext {
     }
 }
 
-pub(crate) fn embed_tool_events(mut result: Value, events: Vec<crate::agent::AgentEvent>) -> Value {
-    if events.is_empty() {
-        return result;
-    }
-
-    if let Value::Object(object) = &mut result {
-        object.insert(
-            TOOL_EVENTS_KEY.to_string(),
-            serde_json::to_value(events).unwrap_or_else(|_| Value::Array(Vec::new())),
-        );
-    }
-
-    result
-}
-
-pub(crate) fn take_embedded_tool_events(result: &mut Value) -> Vec<crate::agent::AgentEvent> {
-    let Value::Object(object) = result else {
-        return Vec::new();
-    };
-
-    let Some(raw_events) = object.remove(TOOL_EVENTS_KEY) else {
-        return Vec::new();
-    };
-
-    serde_json::from_value(raw_events).unwrap_or_default()
-}
-
-pub(crate) fn embed_tool_attachments(
-    mut result: Value,
-    attachments: Vec<crate::agent::AgentAttachment>,
-) -> Value {
-    if attachments.is_empty() {
-        return result;
-    }
-
-    if let Value::Object(object) = &mut result {
-        object.insert(
-            TOOL_ATTACHMENTS_KEY.to_string(),
-            serde_json::to_value(attachments).unwrap_or_else(|_| Value::Array(Vec::new())),
-        );
-    }
-
-    result
-}
-
-pub(crate) fn take_embedded_tool_attachments(
-    result: &mut Value,
-) -> Vec<crate::agent::AgentAttachment> {
-    let Value::Object(object) = result else {
-        return Vec::new();
-    };
-
-    let Some(raw_attachments) = object.remove(TOOL_ATTACHMENTS_KEY) else {
-        return Vec::new();
-    };
-
-    serde_json::from_value(raw_attachments).unwrap_or_default()
-}
-
 #[cfg(test)]
-mod tests {
-    use super::{embed_tool_events, take_embedded_tool_events, ToolContext};
-    use crate::agent::AgentEvent;
-    use crate::config::SandboxPolicy;
-    use std::fs;
-    use std::path::PathBuf;
-    use std::time::{SystemTime, UNIX_EPOCH};
-
-    #[test]
-    fn workspace_path_allows_new_files_inside_workspace() {
-        let root = unique_dir("workspace-path");
-        fs::create_dir_all(root.join("nested")).unwrap();
-        let ctx = ToolContext {
-            workspace_root: root.clone(),
+impl ToolContext {
+    pub(crate) fn for_test(workspace_root: PathBuf) -> Self {
+        Self {
+            workspace_root,
             sandbox: SandboxPolicy::WorkspaceWrite,
             coordinator_provider: None,
             coordinator_api_key: None,
@@ -329,7 +260,71 @@ mod tests {
             hooks: crate::hooks::HooksConfig::default(),
             allowed_write_paths: None,
             forbidden_write_paths: None,
-        };
+        }
+    }
+}
+
+fn embed_values<T: serde::Serialize>(mut result: Value, key: &str, items: Vec<T>) -> Value {
+    if items.is_empty() {
+        return result;
+    }
+
+    if let Value::Object(object) = &mut result {
+        object.insert(
+            key.to_string(),
+            serde_json::to_value(items).unwrap_or_else(|_| Value::Array(Vec::new())),
+        );
+    }
+
+    result
+}
+
+fn take_values<T: serde::de::DeserializeOwned>(result: &mut Value, key: &str) -> Vec<T> {
+    let Value::Object(object) = result else {
+        return Vec::new();
+    };
+
+    let Some(raw) = object.remove(key) else {
+        return Vec::new();
+    };
+
+    serde_json::from_value(raw).unwrap_or_default()
+}
+
+pub(crate) fn embed_tool_events(result: Value, events: Vec<crate::agent::AgentEvent>) -> Value {
+    embed_values(result, TOOL_EVENTS_KEY, events)
+}
+
+pub(crate) fn take_embedded_tool_events(result: &mut Value) -> Vec<crate::agent::AgentEvent> {
+    take_values(result, TOOL_EVENTS_KEY)
+}
+
+pub(crate) fn embed_tool_attachments(
+    result: Value,
+    attachments: Vec<crate::agent::AgentAttachment>,
+) -> Value {
+    embed_values(result, TOOL_ATTACHMENTS_KEY, attachments)
+}
+
+pub(crate) fn take_embedded_tool_attachments(
+    result: &mut Value,
+) -> Vec<crate::agent::AgentAttachment> {
+    take_values(result, TOOL_ATTACHMENTS_KEY)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{embed_tool_events, take_embedded_tool_events, ToolContext};
+    use crate::agent::AgentEvent;
+    use std::fs;
+    use std::path::PathBuf;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[test]
+    fn workspace_path_allows_new_files_inside_workspace() {
+        let root = unique_dir("workspace-path");
+        fs::create_dir_all(root.join("nested")).unwrap();
+        let ctx = ToolContext::for_test(root.clone());
 
         let resolved = ctx
             .workspace_path(&root.join("nested").join("new-file.txt"))
@@ -342,22 +337,7 @@ mod tests {
         let root = unique_dir("workspace-escape");
         fs::create_dir_all(&root).unwrap();
         let outside = root.parent().unwrap().join("outside.txt");
-        let ctx = ToolContext {
-            workspace_root: root.clone(),
-            sandbox: SandboxPolicy::WorkspaceWrite,
-            coordinator_provider: None,
-            coordinator_api_key: None,
-            coordinator_permission: None,
-            coordinator_fallback_providers: Vec::new(),
-            coordinator_plugin_definitions: Vec::new(),
-            coordinator_tool_rules: Vec::new(),
-            coordinator_approval_handler: None,
-            coordinator_depth: 0,
-            coordinator_prompt_context: None,
-            hooks: crate::hooks::HooksConfig::default(),
-            allowed_write_paths: None,
-            forbidden_write_paths: None,
-        };
+        let ctx = ToolContext::for_test(root.clone());
 
         let error = ctx.workspace_path(&outside).unwrap_err().to_string();
         assert!(error.contains("outside the workspace"));
@@ -370,21 +350,11 @@ mod tests {
         // reject out-of-scope writes in-loop instead of dropping them at merge.
         let root = unique_dir("write-acl");
         fs::create_dir_all(&root).unwrap();
-        let ctx_with = |allowed: Option<Vec<String>>, forbidden: Option<Vec<String>>| ToolContext {
-            workspace_root: root.clone(),
-            sandbox: SandboxPolicy::WorkspaceWrite,
-            coordinator_provider: None,
-            coordinator_api_key: None,
-            coordinator_permission: None,
-            coordinator_fallback_providers: Vec::new(),
-            coordinator_plugin_definitions: Vec::new(),
-            coordinator_tool_rules: Vec::new(),
-            coordinator_approval_handler: None,
-            coordinator_depth: 0,
-            coordinator_prompt_context: None,
-            hooks: crate::hooks::HooksConfig::default(),
-            allowed_write_paths: allowed,
-            forbidden_write_paths: forbidden,
+        let ctx_with = |allowed: Option<Vec<String>>, forbidden: Option<Vec<String>>| {
+            let mut ctx = ToolContext::for_test(root.clone());
+            ctx.allowed_write_paths = allowed;
+            ctx.forbidden_write_paths = forbidden;
+            ctx
         };
 
         // No ACL → unrestricted (the top-level agent; backward compatible).

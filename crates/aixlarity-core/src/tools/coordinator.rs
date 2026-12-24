@@ -169,6 +169,25 @@ struct DelegatedTaskResult {
     scope_validated: bool,
 }
 
+impl DelegatedTaskResult {
+    fn unrun(task: &CoordinatorTaskSpec, status: &str, error: String) -> Self {
+        DelegatedTaskResult {
+            name: task.name.clone(),
+            task: task.task.clone(),
+            status: status.to_string(),
+            depends_on: task.depends_on.clone(),
+            response: String::new(),
+            error: Some(error),
+            turns_used: 0,
+            tool_calls: Vec::new(),
+            token_usage: TokenUsage::default(),
+            changed_files: Vec::new(),
+            unified_diff: None,
+            scope_validated: false,
+        }
+    }
+}
+
 pub struct CoordinatorTool;
 
 #[async_trait::async_trait]
@@ -310,17 +329,13 @@ impl Tool for CoordinatorTool {
                     continue;
                 }
 
-                let result = blocked_result(task, blockers);
                 emitted_events.push(AgentEvent::CoordinatorTaskBlocked {
                     depth: runtime.next_depth,
                     batch: batch_number,
                     task_name: task.name.clone(),
-                    blocked_by: result
-                        .error
-                        .as_deref()
-                        .map(parse_blocked_dependencies)
-                        .unwrap_or_default(),
+                    blocked_by: blockers.clone(),
                 });
+                let result = blocked_result(task, blockers);
                 unavailable_tasks.insert(task.name.clone());
                 completed_results.insert(task.name.clone(), result.clone());
                 ordered_results.push(result);
@@ -921,20 +936,7 @@ async fn run_delegated_task(
                 let _ = wt.remove(&runtime.workspace_root);
             }
 
-            DelegatedTaskResult {
-                name: task.name,
-                task: task.task,
-                status: "failed".to_string(),
-                depends_on: task.depends_on,
-                response: String::new(),
-                error: Some(error.to_string()),
-                turns_used: 0,
-                tool_calls: Vec::new(),
-                token_usage: TokenUsage::default(),
-                changed_files: Vec::new(),
-                unified_diff: None,
-                scope_validated: false,
-            }
+            DelegatedTaskResult::unrun(&task, "failed", error.to_string())
         }
     }
 }
@@ -1023,37 +1025,11 @@ fn build_dependency_context(
 }
 
 fn blocked_result(task: &CoordinatorTaskSpec, blockers: Vec<String>) -> DelegatedTaskResult {
-    DelegatedTaskResult {
-        name: task.name.clone(),
-        task: task.task.clone(),
-        status: "blocked".to_string(),
-        depends_on: task.depends_on.clone(),
-        response: String::new(),
-        error: Some(format!(
-            "Blocked by failed dependency: {}",
-            blockers.join(", ")
-        )),
-        turns_used: 0,
-        tool_calls: Vec::new(),
-        token_usage: TokenUsage::default(),
-        changed_files: Vec::new(),
-        unified_diff: None,
-        scope_validated: false,
-    }
-}
-
-fn parse_blocked_dependencies(error: &str) -> Vec<String> {
-    error
-        .strip_prefix("Blocked by failed dependency: ")
-        .map(|suffix| {
-            suffix
-                .split(',')
-                .map(str::trim)
-                .filter(|value| !value.is_empty())
-                .map(ToOwned::to_owned)
-                .collect()
-        })
-        .unwrap_or_default()
+    DelegatedTaskResult::unrun(
+        task,
+        "blocked",
+        format!("Blocked by failed dependency: {}", blockers.join(", ")),
+    )
 }
 
 fn tool_call_summary(result: &crate::agent::AgentRunResult) -> Vec<String> {
@@ -1152,22 +1128,11 @@ mod tests {
         }
 
         let provider = crate::providers::builtin_provider("openai-codex").unwrap();
-        let ctx = ToolContext {
-            workspace_root: std::env::temp_dir(),
-            sandbox: crate::config::SandboxPolicy::WorkspaceWrite,
-            coordinator_provider: Some(provider),
-            coordinator_api_key: Some("test-key".to_string()),
-            coordinator_permission: Some(PermissionLevel::FullAuto),
-            coordinator_fallback_providers: Vec::new(),
-            coordinator_plugin_definitions: Vec::new(),
-            coordinator_tool_rules: Vec::new(),
-            coordinator_approval_handler: Some(std::sync::Arc::new(DummyHandler)),
-            coordinator_depth: 0,
-            coordinator_prompt_context: None,
-            hooks: crate::hooks::HooksConfig::default(),
-            allowed_write_paths: None,
-            forbidden_write_paths: None,
-        };
+        let mut ctx = ToolContext::for_test(std::env::temp_dir());
+        ctx.coordinator_provider = Some(provider);
+        ctx.coordinator_api_key = Some("test-key".to_string());
+        ctx.coordinator_permission = Some(PermissionLevel::FullAuto);
+        ctx.coordinator_approval_handler = Some(std::sync::Arc::new(DummyHandler));
 
         let runtime = DelegationRuntime::from_context(&ctx).expect("runtime builds");
         assert!(

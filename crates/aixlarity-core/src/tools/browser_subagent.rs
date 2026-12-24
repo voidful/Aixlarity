@@ -457,28 +457,23 @@ impl Tool for BrowserSubagentTool {
         })
         .await?;
 
-        match capture {
-            Ok((result, screenshot_bytes)) => {
-                let attachments = vec![AgentAttachment {
-                    mime_type: "image/png".to_string(),
-                    data_base64: base64.encode(&screenshot_bytes),
-                }];
-                Ok(embed_tool_attachments(result, attachments))
-            }
+        let (result, screenshot_bytes) = match capture {
+            Ok(pair) => pair,
             Err(playwright_error) => {
-                let (result, screenshot_bytes) = tokio::task::spawn_blocking({
+                tokio::task::spawn_blocking({
                     let task = task.to_string();
                     let url = url.to_string();
                     move || capture_screenshot_fallback(&task, &url, &playwright_error)
                 })
-                .await??;
-                let attachments = vec![AgentAttachment {
-                    mime_type: "image/png".to_string(),
-                    data_base64: base64.encode(&screenshot_bytes),
-                }];
-                Ok(embed_tool_attachments(result, attachments))
+                .await??
             }
-        }
+        };
+
+        let attachments = vec![AgentAttachment {
+            mime_type: "image/png".to_string(),
+            data_base64: base64.encode(&screenshot_bytes),
+        }];
+        Ok(embed_tool_attachments(result, attachments))
     }
 }
 

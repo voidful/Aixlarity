@@ -241,6 +241,18 @@ pub struct AgentMessage {
     pub attachments: Option<Vec<AgentAttachment>>,
 }
 
+impl AgentMessage {
+    pub(crate) fn tool(call_id: String, content: String) -> Self {
+        Self {
+            role: "tool".to_string(),
+            content,
+            tool_calls: None,
+            tool_call_id: Some(call_id),
+            attachments: None,
+        }
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ToolCall {
     pub id: String,

@@ -95,7 +95,7 @@ export function stableId(...parts: string[]): string {
     return parts.join(':').replace(/[^a-zA-Z0-9_.:-]+/g, '-').slice(0, 180);
 }
 
-export function stableTextHash(text: string): string {
+function stableTextHash(text: string): string {
     let hash = 2166136261;
     for (let index = 0; index < text.length; index++) {
         hash ^= text.charCodeAt(index);
@@ -552,7 +552,7 @@ export function createSnapshotCompareDiff(
     return diff.join('\n');
 }
 
-export function appendSnapshotCompareHunk(diff: string[], before: string, after: string): void {
+function appendSnapshotCompareHunk(diff: string[], before: string, after: string): void {
     const beforeLines = splitSnapshotLines(before);
     const afterLines = splitSnapshotLines(after);
     let prefix = 0;
@@ -590,7 +590,7 @@ export function appendSnapshotCompareHunk(diff: string[], before: string, after:
     }
 }
 
-export function splitSnapshotLines(text: string): string[] {
+function splitSnapshotLines(text: string): string[] {
     if (!text) {
         return [];
     }
@@ -601,6 +601,6 @@ export function splitSnapshotLines(text: string): string[] {
     return lines;
 }
 
-export function defaultDiffPathForPatch(path: string): string {
+function defaultDiffPathForPatch(path: string): string {
     return (String(path || 'changes').replace(/\\/g, '/').replace(/^\/+/, '').replace(/\s+/g, '_') || 'changes');
 }

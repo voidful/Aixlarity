@@ -350,7 +350,7 @@ pub(crate) struct ExecResultJson {
     /// Lightweight summaries only — full arguments/results are stripped to
     /// prevent multi-MB payloads from accumulating in IDE renderer memory.
     pub tool_invocations: Vec<ToolInvocationJson>,
-    pub token_usage: TokenUsageJson,
+    pub token_usage: TokenUsage,
     // NOTE: events are NOT duplicated here — they already exist at ExecJson.events.
     // The previous duplication was a major memory leak source.
 }
@@ -374,25 +374,6 @@ impl From<&ToolInvocationRecord> for ToolInvocationJson {
             tool_name: value.tool_name.clone(),
             arguments_summary: truncate_text(&args_str, 200),
             result_summary: truncate_text(&result_str, 200),
-        }
-    }
-}
-
-#[derive(Serialize)]
-pub(crate) struct TokenUsageJson {
-    pub prompt_tokens: usize,
-    pub completion_tokens: usize,
-    pub total_tokens: usize,
-    pub api_calls: usize,
-}
-
-impl From<&TokenUsage> for TokenUsageJson {
-    fn from(value: &TokenUsage) -> Self {
-        Self {
-            prompt_tokens: value.prompt_tokens,
-            completion_tokens: value.completion_tokens,
-            total_tokens: value.total_tokens,
-            api_calls: value.api_calls,
         }
     }
 }
@@ -506,71 +487,32 @@ pub(crate) fn render_exec_output(
         }),
         events: execution_events
             .iter()
-            .map(|e| match e {
-                AgentEvent::ExecutionPrepared {
-                    mode,
-                    workspace,
-                    provider_id,
-                    provider_label,
-                    protocol,
-                    sandbox,
-                    trust,
-                    active_command,
-                    active_skill,
-                    prompt,
-                    attachment_count,
-                    pending_shell_command_count,
-                    source_session_id,
-                    source_mode,
-                } => AgentEvent::ExecutionPrepared {
-                    mode: mode.clone(),
-                    workspace: workspace.clone(),
-                    provider_id: provider_id.clone(),
-                    provider_label: provider_label.clone(),
-                    protocol: protocol.clone(),
-                    sandbox: sandbox.clone(),
-                    trust: trust.clone(),
-                    active_command: active_command.clone(),
-                    active_skill: active_skill.clone(),
-                    prompt: truncate_text(prompt, 500),
-                    attachment_count: *attachment_count,
-                    pending_shell_command_count: *pending_shell_command_count,
-                    source_session_id: source_session_id.clone(),
-                    source_mode: source_mode.clone(),
-                },
-                AgentEvent::ToolCallRequested {
-                    turn,
-                    call_id,
-                    tool_name,
-                    arguments,
-                } => {
-                    let args_str =
-                        truncate_text(&serde_json::to_string(arguments).unwrap_or_default(), 500);
-                    AgentEvent::ToolCallRequested {
-                        turn: *turn,
-                        call_id: call_id.clone(),
-                        tool_name: tool_name.clone(),
-                        arguments: serde_json::Value::String(args_str),
+            .map(|e| {
+                let mut ev = e.clone();
+                match &mut ev {
+                    AgentEvent::ExecutionPrepared { prompt, .. } => {
+                        *prompt = truncate_text(prompt, 500);
                     }
-                }
-                AgentEvent::ToolCallCompleted {
-                    turn,
-                    call_id,
-                    tool_name,
-                    result,
-                    attachments: _,
-                } => {
-                    let res_str =
-                        truncate_text(&serde_json::to_string(result).unwrap_or_default(), 500);
+                    AgentEvent::ToolCallRequested { arguments, .. } => {
+                        *arguments = serde_json::Value::String(truncate_text(
+                            &serde_json::to_string(&*arguments).unwrap_or_default(),
+                            500,
+                        ));
+                    }
                     AgentEvent::ToolCallCompleted {
-                        turn: *turn,
-                        call_id: call_id.clone(),
-                        tool_name: tool_name.clone(),
-                        result: serde_json::Value::String(res_str),
-                        attachments: None,
+                        result,
+                        attachments,
+                        ..
+                    } => {
+                        *result = serde_json::Value::String(truncate_text(
+                            &serde_json::to_string(&*result).unwrap_or_default(),
+                            500,
+                        ));
+                        *attachments = None;
                     }
+                    _ => {}
                 }
-                other => other.clone(),
+                ev
             })
             .collect(),
         result: agent_result.map(|result| ExecResultJson {
@@ -583,7 +525,7 @@ pub(crate) fn render_exec_output(
                 .iter()
                 .map(ToolInvocationJson::from)
                 .collect(),
-            token_usage: TokenUsageJson::from(&result.token_usage),
+            token_usage: result.token_usage.clone(),
         }),
     };
 
@@ -623,18 +565,6 @@ pub(crate) fn render_provider_output(
     };
 
     AppOutput::new(lines, &json)
-}
-
-/// Inserts `section` before the `# Task` marker in a prompt string.
-/// Currently unused after the Antigravity Request Mapper replaced legacy
-/// text injection, but retained for potential future prompt manipulation.
-#[allow(dead_code)]
-pub(crate) fn inject_section_before_task(prompt: &str, section: &str) -> String {
-    if let Some((head, tail)) = prompt.split_once("\n\n# Task\n") {
-        format!("{}\n\n{}\n\n# Task\n{}", head, section, tail)
-    } else {
-        format!("{}\n\n{}", prompt, section)
-    }
 }
 
 pub(crate) fn truncate_text(value: &str, limit: usize) -> String {

@@ -188,7 +188,6 @@ mod tests {
 
     use super::{call_provider_api, execute_tool_call, openai};
     use crate::agent::{AgentEvent, AgentMessage, AgentRunOptions, ToolCall};
-    use crate::config::SandboxPolicy;
     use crate::providers::{ProviderFamily, ProviderProfile, ProviderProtocol, ProviderSource};
     use crate::tools::{Tool, ToolContext};
 
@@ -236,13 +235,10 @@ mod tests {
                 tool_call_id: None,
                 attachments: None,
             },
-            AgentMessage {
-                role: "tool".to_string(),
-                content: json!({ "content": "fn main() {}" }).to_string(),
-                tool_calls: None,
-                tool_call_id: Some("call_1".to_string()),
-                attachments: None,
-            },
+            AgentMessage::tool(
+                "call_1".to_string(),
+                json!({ "content": "fn main() {}" }).to_string(),
+            ),
         ];
 
         let input = openai::openai_response_input(&messages, Some("resp_123"));
@@ -533,22 +529,7 @@ mod tests {
             name: "event_tool".to_string(),
             arguments: json!({}),
         };
-        let ctx = ToolContext {
-            workspace_root: std::env::temp_dir(),
-            sandbox: SandboxPolicy::WorkspaceWrite,
-            coordinator_provider: None,
-            coordinator_api_key: None,
-            coordinator_permission: None,
-            coordinator_fallback_providers: Vec::new(),
-            coordinator_plugin_definitions: Vec::new(),
-            coordinator_tool_rules: Vec::new(),
-            coordinator_approval_handler: None,
-            coordinator_depth: 0,
-            coordinator_prompt_context: None,
-            hooks: crate::hooks::HooksConfig::default(),
-            allowed_write_paths: None,
-            forbidden_write_paths: None,
-        };
+        let ctx = ToolContext::for_test(std::env::temp_dir());
         let tools: Vec<Box<dyn Tool>> = vec![Box::new(EventTool)];
 
         let outcome = execute_tool_call(&tool_call, &tools, &ctx).await;

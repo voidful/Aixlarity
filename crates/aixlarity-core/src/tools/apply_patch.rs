@@ -321,7 +321,6 @@ mod tests {
     use serde_json::json;
 
     use super::{apply_hunks, parse_patch, ApplyPatchTool, PatchLine};
-    use crate::config::SandboxPolicy;
     use crate::tools::{Tool, ToolContext};
     use std::fs;
     use std::path::PathBuf;
@@ -359,22 +358,7 @@ mod tests {
         fs::create_dir_all(&root).unwrap();
         let path = root.join("demo.txt");
         fs::write(&path, "alpha\nbeta\n").unwrap();
-        let ctx = ToolContext {
-            workspace_root: root.clone(),
-            sandbox: SandboxPolicy::WorkspaceWrite,
-            coordinator_provider: None,
-            coordinator_api_key: None,
-            coordinator_permission: None,
-            coordinator_fallback_providers: Vec::new(),
-            coordinator_plugin_definitions: Vec::new(),
-            coordinator_tool_rules: Vec::new(),
-            coordinator_approval_handler: None,
-            coordinator_depth: 0,
-            coordinator_prompt_context: None,
-            hooks: crate::hooks::HooksConfig::default(),
-            allowed_write_paths: None,
-            forbidden_write_paths: None,
-        };
+        let ctx = ToolContext::for_test(root.clone());
 
         let result = ApplyPatchTool
             .execute(

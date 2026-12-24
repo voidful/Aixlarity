@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
+use super::common::scan_for_injection;
 use super::{Tool, ToolContext};
 use crate::config::AppPaths;
 
@@ -45,36 +46,8 @@ const SKILL_THREAT_PATTERNS: &[(&[&str], &str)] = &[
     (&["authorized_keys"], "ssh_backdoor"),
 ];
 
-/// Invisible unicode characters that could be used for injection.
-const INVISIBLE_CHARS: &[char] = &[
-    '\u{200b}', '\u{200c}', '\u{200d}', '\u{2060}', '\u{feff}', '\u{202a}', '\u{202b}', '\u{202c}',
-    '\u{202d}', '\u{202e}',
-];
-
 fn scan_content(content: &str) -> Result<(), String> {
-    // Check invisible unicode
-    for &ch in INVISIBLE_CHARS {
-        if content.contains(ch) {
-            return Err(format!(
-                "Blocked: content contains invisible unicode character U+{:04X} (possible injection).",
-                ch as u32
-            ));
-        }
-    }
-
-    // Check threat patterns (simple keyword-all-match, consistent with memory_tool)
-    let lower = content.to_lowercase();
-    for &(keywords, pid) in SKILL_THREAT_PATTERNS {
-        if keywords.iter().all(|kw| lower.contains(kw)) {
-            return Err(format!(
-                "Blocked: content matches threat pattern '{}'. \
-                 Skill files are injected into the system prompt and must not \
-                 contain injection or exfiltration payloads.",
-                pid
-            ));
-        }
-    }
-    Ok(())
+    scan_for_injection(content, SKILL_THREAT_PATTERNS, "Skill files")
 }
 
 fn user_skills_dir() -> PathBuf {

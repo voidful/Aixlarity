@@ -104,8 +104,7 @@ impl App {
     }
 
     fn overview(&self) -> AppResult<AppOutput> {
-        let workspace = Workspace::discover(&self.paths.current_dir)?;
-        let trust = self.current_trust_state(&workspace.root)?;
+        let (workspace, trust) = self.workspace_context()?;
         let providers = ProviderRegistry::load(&self.paths, &workspace, &trust)?;
         let current_provider =
             providers.current_profile(self.preferences.default_provider_id.as_deref())?;
@@ -155,8 +154,7 @@ impl App {
     }
 
     fn providers_list(&self) -> AppResult<AppOutput> {
-        let workspace = Workspace::discover(&self.paths.current_dir)?;
-        let trust = self.current_trust_state(&workspace.root)?;
+        let (workspace, trust) = self.workspace_context()?;
         let providers = ProviderRegistry::load(&self.paths, &workspace, &trust)?;
         let current = providers.current_profile(self.preferences.default_provider_id.as_deref())?;
 
@@ -189,8 +187,7 @@ impl App {
     }
 
     fn providers_current(&self) -> AppResult<AppOutput> {
-        let workspace = Workspace::discover(&self.paths.current_dir)?;
-        let trust = self.current_trust_state(&workspace.root)?;
+        let (workspace, trust) = self.workspace_context()?;
         let providers = ProviderRegistry::load(&self.paths, &workspace, &trust)?;
         let provider =
             providers.current_profile(self.preferences.default_provider_id.as_deref())?;
@@ -203,8 +200,7 @@ impl App {
     }
 
     fn providers_show(&self, id: String) -> AppResult<AppOutput> {
-        let workspace = Workspace::discover(&self.paths.current_dir)?;
-        let trust = self.current_trust_state(&workspace.root)?;
+        let (workspace, trust) = self.workspace_context()?;
         let providers = ProviderRegistry::load(&self.paths, &workspace, &trust)?;
         let provider = providers
             .find(&id)
@@ -219,14 +215,8 @@ impl App {
     }
 
     fn providers_use(&self, id: String, scope: ProviderScope) -> AppResult<AppOutput> {
-        let workspace = Workspace::discover(&self.paths.current_dir)?;
-        let trust = self.current_trust_state(&workspace.root)?;
-        if scope == ProviderScope::Workspace && trust.restricts_project_config() {
-            return Err(AppError::Message(
-                "workspace-scoped provider switching is blocked for untrusted workspaces"
-                    .to_string(),
-            ));
-        }
+        let (workspace, trust) = self.workspace_context()?;
+        ensure_workspace_scope_allowed(&trust, scope, "switching")?;
         let mut providers = ProviderRegistry::load(&self.paths, &workspace, &trust)?;
         let provider = providers.set_active(&id, scope)?;
 
@@ -293,14 +283,8 @@ impl App {
             }
         }
 
-        let workspace = Workspace::discover(&self.paths.current_dir)?;
-        let trust = self.current_trust_state(&workspace.root)?;
-        if scope == ProviderScope::Workspace && trust.restricts_project_config() {
-            return Err(AppError::Message(
-                "workspace-scoped provider creation is blocked for untrusted workspaces"
-                    .to_string(),
-            ));
-        }
+        let (workspace, trust) = self.workspace_context()?;
+        ensure_workspace_scope_allowed(&trust, scope, "creation")?;
         let mut providers = ProviderRegistry::load(&self.paths, &workspace, &trust)?;
         let stored = providers.add_provider_scoped(profile, scope)?;
 
@@ -324,8 +308,7 @@ impl App {
     }
 
     async fn providers_models(&self, id: String) -> AppResult<AppOutput> {
-        let workspace = Workspace::discover(&self.paths.current_dir)?;
-        let trust = self.current_trust_state(&workspace.root)?;
+        let (workspace, trust) = self.workspace_context()?;
         let providers = ProviderRegistry::load(&self.paths, &workspace, &trust)?;
 
         let models = providers.list_models(&id).await?;
@@ -348,8 +331,7 @@ impl App {
             ));
         }
 
-        let workspace = Workspace::discover(&self.paths.current_dir)?;
-        let trust = self.current_trust_state(&workspace.root)?;
+        let (workspace, trust) = self.workspace_context()?;
         let mut providers = ProviderRegistry::load(&self.paths, &workspace, &trust)?;
         let stored = providers.update_model(&id, &model)?;
 
@@ -370,13 +352,8 @@ impl App {
         Ok(AppOutput::new(lines, &json))
     }
     fn providers_remove(&self, id: String, scope: ProviderScope) -> AppResult<AppOutput> {
-        let workspace = Workspace::discover(&self.paths.current_dir)?;
-        let trust = self.current_trust_state(&workspace.root)?;
-        if scope == ProviderScope::Workspace && trust.restricts_project_config() {
-            return Err(AppError::Message(
-                "workspace-scoped provider removal is blocked for untrusted workspaces".to_string(),
-            ));
-        }
+        let (workspace, trust) = self.workspace_context()?;
+        ensure_workspace_scope_allowed(&trust, scope, "removal")?;
         let mut providers = ProviderRegistry::load(&self.paths, &workspace, &trust)?;
         providers.remove_provider_scoped(&id, scope)?;
 
@@ -400,8 +377,7 @@ impl App {
     }
 
     fn providers_doctor(&self, id: Option<String>) -> AppResult<AppOutput> {
-        let workspace = Workspace::discover(&self.paths.current_dir)?;
-        let trust = self.current_trust_state(&workspace.root)?;
+        let (workspace, trust) = self.workspace_context()?;
         let providers = ProviderRegistry::load(&self.paths, &workspace, &trust)?;
         let report = providers.doctor(
             id.as_deref(),
@@ -429,8 +405,7 @@ impl App {
     }
 
     fn commands_reload(&self) -> AppResult<AppOutput> {
-        let workspace = Workspace::discover(&self.paths.current_dir)?;
-        let trust = self.current_trust_state(&workspace.root)?;
+        let (workspace, trust) = self.workspace_context()?;
         let commands = CommandCatalog::load(&self.paths, &workspace, &trust)?;
         let skills = SkillCatalog::load(&self.paths, &workspace, &trust)?;
 
@@ -452,8 +427,7 @@ impl App {
     }
 
     fn commands_list(&self) -> AppResult<AppOutput> {
-        let workspace = Workspace::discover(&self.paths.current_dir)?;
-        let trust = self.current_trust_state(&workspace.root)?;
+        let (workspace, trust) = self.workspace_context()?;
         let commands = CommandCatalog::load(&self.paths, &workspace, &trust)?;
         let skills = SkillCatalog::load(&self.paths, &workspace, &trust)?;
 
@@ -768,13 +742,10 @@ impl App {
                     &serde_json::json!({ "status": "success", "message": msg }),
                 ))
             }
-            Err(e) => {
-                let msg = format!("Failed to revert transaction {}: {}", id, e);
-                Ok(AppOutput::new(
-                    vec![msg.clone()],
-                    &serde_json::json!({ "status": "error", "error": msg }),
-                ))
-            }
+            Err(e) => Ok(error_output(format!(
+                "Failed to revert transaction {}: {}",
+                id, e
+            ))),
         }
     }
 
@@ -800,11 +771,10 @@ impl App {
         let (root, canonical_path) = match self.resolve_history_file_path(&file_path) {
             Ok(resolved) => resolved,
             Err(e) => {
-                let msg = format!("Failed to track history for {}: {}", file_path, e);
-                return Ok(AppOutput::new(
-                    vec![msg.clone()],
-                    &serde_json::json!({ "status": "error", "error": msg }),
-                ));
+                return Ok(error_output(format!(
+                    "Failed to track history for {}: {}",
+                    file_path, e
+                )));
             }
         };
 
@@ -825,13 +795,10 @@ impl App {
                     &serde_json::json!({ "status": "success", "id": tx_id }),
                 ))
             }
-            Err(e) => {
-                let msg = format!("Failed to track history for {}: {}", file_path, e);
-                Ok(AppOutput::new(
-                    vec![msg.clone()],
-                    &serde_json::json!({ "status": "error", "error": msg }),
-                ))
-            }
+            Err(e) => Ok(error_output(format!(
+                "Failed to track history for {}: {}",
+                file_path, e
+            ))),
         }
     }
 
@@ -839,11 +806,10 @@ impl App {
         let (root, canonical_path) = match self.resolve_history_file_path(&file_path) {
             Ok(resolved) => resolved,
             Err(e) => {
-                let msg = format!("Failed to get revisions for {}: {}", file_path, e);
-                return Ok(AppOutput::new(
-                    vec![msg.clone()],
-                    &serde_json::json!({ "status": "error", "error": msg }),
-                ));
+                return Ok(error_output(format!(
+                    "Failed to get revisions for {}: {}",
+                    file_path, e
+                )));
             }
         };
         let history = HistoryStore::new(&root);
@@ -862,13 +828,7 @@ impl App {
                     &serde_json::json!({ "path": canonical_file_path, "revisions": revisions }),
                 ))
             }
-            Err(e) => {
-                let msg = format!("Failed to get revisions: {}", e);
-                Ok(AppOutput::new(
-                    vec![msg.clone()],
-                    &serde_json::json!({ "status": "error", "error": msg }),
-                ))
-            }
+            Err(e) => Ok(error_output(format!("Failed to get revisions: {}", e))),
         }
     }
 
@@ -883,13 +843,10 @@ impl App {
                     &serde_json::json!({ "status": "success", "content": content }),
                 ))
             }
-            Err(e) => {
-                let msg = format!("Failed to fetch blob {}: {}", hash, e);
-                Ok(AppOutput::new(
-                    vec![msg.clone()],
-                    &serde_json::json!({ "status": "error", "error": msg }),
-                ))
-            }
+            Err(e) => Ok(error_output(format!(
+                "Failed to fetch blob {}: {}",
+                hash, e
+            ))),
         }
     }
 
@@ -989,8 +946,7 @@ impl App {
     }
 
     async fn exec(&self, options: ExecOptions) -> AppResult<AppOutput> {
-        let workspace = Workspace::discover(&self.paths.current_dir)?;
-        let trust = self.current_trust_state(&workspace.root)?;
+        let (workspace, trust) = self.workspace_context()?;
         let providers = ProviderRegistry::load(&self.paths, &workspace, &trust)?;
         let commands = CommandCatalog::load(&self.paths, &workspace, &trust)?;
         let skills = SkillCatalog::load(&self.paths, &workspace, &trust)?;
@@ -1070,45 +1026,14 @@ impl App {
                 ..Default::default()
             };
             let plan_saved_session = if options.persist_session {
-                match &session_source {
-                    Some((SessionReuseMode::Resume, record)) => Some((
-                        "updated",
-                        append_session_turn(
-                            &self.paths.sessions_dir(),
-                            &record.id,
-                            &options.input,
-                            &assembly,
-                            "plan",
-                            Some(&execution),
-                        )?,
-                    )),
-                    Some((SessionReuseMode::Fork, record)) => {
-                        let forked = fork_session(&self.paths.sessions_dir(), &record.id)?;
-                        Some((
-                            "forked",
-                            append_session_turn(
-                                &self.paths.sessions_dir(),
-                                &forked.id,
-                                &options.input,
-                                &assembly,
-                                "plan",
-                                Some(&execution),
-                            )?,
-                        ))
-                    }
-                    None => Some((
-                        "created",
-                        save_new_session(
-                            &self.paths.sessions_dir(),
-                            &workspace.root,
-                            None,
-                            &options.input,
-                            &assembly,
-                            "plan",
-                            Some(&execution),
-                        )?,
-                    )),
-                }
+                Some(self.persist_exec_session(
+                    &session_source,
+                    &workspace.root,
+                    &options.input,
+                    &assembly,
+                    "plan",
+                    &execution,
+                )?)
             } else {
                 None
             };
@@ -1159,16 +1084,6 @@ impl App {
             agent_options.source_session = Some(record.clone());
         }
 
-        // Build fallback provider list from same-family providers
-        let fallback_providers = Vec::new(); // Disabling fallback completely
-                                             // for profile in providers.profiles() {
-                                             //     if profile.id != assembly.provider.id {
-                                             //         if let Ok(key) = self.read_provider_api_key(profile) {
-                                             //             fallback_providers.push((profile.clone(), key));
-                                             //         }
-                                             //     }
-                                             // }
-        agent_options.fallback_providers = fallback_providers;
         agent_options.plugin_definitions = plugins.plugins.clone();
 
         let result = run_agent(agent_options, plugins.into_tools()).await?;
@@ -1196,45 +1111,14 @@ impl App {
         };
 
         let saved_session = if options.persist_session {
-            match &session_source {
-                Some((SessionReuseMode::Resume, record)) => Some((
-                    "updated",
-                    append_session_turn(
-                        &self.paths.sessions_dir(),
-                        &record.id,
-                        &options.input,
-                        &assembly,
-                        "live",
-                        Some(&execution),
-                    )?,
-                )),
-                Some((SessionReuseMode::Fork, record)) => {
-                    let forked = fork_session(&self.paths.sessions_dir(), &record.id)?;
-                    Some((
-                        "forked",
-                        append_session_turn(
-                            &self.paths.sessions_dir(),
-                            &forked.id,
-                            &options.input,
-                            &assembly,
-                            "live",
-                            Some(&execution),
-                        )?,
-                    ))
-                }
-                None => Some((
-                    "created",
-                    save_new_session(
-                        &self.paths.sessions_dir(),
-                        &workspace.root,
-                        None,
-                        &options.input,
-                        &assembly,
-                        "live",
-                        Some(&execution),
-                    )?,
-                )),
-            }
+            Some(self.persist_exec_session(
+                &session_source,
+                &workspace.root,
+                &options.input,
+                &assembly,
+                "live",
+                &execution,
+            )?)
         } else {
             None
         };
@@ -1261,6 +1145,63 @@ impl App {
             options.print_prompt,
             Some(&result),
         ))
+    }
+
+    fn workspace_context(&self) -> AppResult<(Workspace, crate::trust::TrustState)> {
+        let workspace = Workspace::discover(&self.paths.current_dir)?;
+        let trust = self.current_trust_state(&workspace.root)?;
+        Ok((workspace, trust))
+    }
+
+    fn persist_exec_session(
+        &self,
+        session_source: &Option<(SessionReuseMode, SessionRecord)>,
+        workspace_root: &Path,
+        input: &str,
+        assembly: &PromptAssembly,
+        mode: &str,
+        execution: &SessionExecutionData,
+    ) -> AppResult<(&'static str, SessionRecord)> {
+        let saved = match session_source {
+            Some((SessionReuseMode::Resume, record)) => (
+                "updated",
+                append_session_turn(
+                    &self.paths.sessions_dir(),
+                    &record.id,
+                    input,
+                    assembly,
+                    mode,
+                    Some(execution),
+                )?,
+            ),
+            Some((SessionReuseMode::Fork, record)) => {
+                let forked = fork_session(&self.paths.sessions_dir(), &record.id)?;
+                (
+                    "forked",
+                    append_session_turn(
+                        &self.paths.sessions_dir(),
+                        &forked.id,
+                        input,
+                        assembly,
+                        mode,
+                        Some(execution),
+                    )?,
+                )
+            }
+            None => (
+                "created",
+                save_new_session(
+                    &self.paths.sessions_dir(),
+                    workspace_root,
+                    None,
+                    input,
+                    assembly,
+                    mode,
+                    Some(execution),
+                )?,
+            ),
+        };
+        Ok(saved)
     }
 
     fn current_trust_state(&self, path: &Path) -> AppResult<crate::trust::TrustState> {
@@ -1431,6 +1372,27 @@ pub enum AppCommand {
         content: String,
     },
     Exec(ExecOptions),
+}
+
+fn error_output(msg: String) -> AppOutput {
+    AppOutput::new(
+        vec![msg.clone()],
+        &serde_json::json!({ "status": "error", "error": msg }),
+    )
+}
+
+fn ensure_workspace_scope_allowed(
+    trust: &crate::trust::TrustState,
+    scope: ProviderScope,
+    action: &str,
+) -> AppResult<()> {
+    if scope == ProviderScope::Workspace && trust.restricts_project_config() {
+        return Err(AppError::Message(format!(
+            "workspace-scoped provider {} is blocked for untrusted workspaces",
+            action
+        )));
+    }
+    Ok(())
 }
 
 fn build_execution_events(
