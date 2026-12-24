@@ -1,0 +1,228 @@
+//! What the page can ask for before it has a project, GitHub included.
+//!
+//! - `projects/list`: those opened before
+//! - `projects/browse {path}`: the folders in a folder
+//! - `projects/open {path}` finds the repository around a folder and remembers it,
+//!   `projects/begin {path}` makes one, `projects/forget {path}`
+//! - `projects/example`: something to try things in
+//! - `projects/repositories`: the user's own on GitHub
+//! - `projects/copy {from, into}`, `projects/copy_stop`, `projects/sign_in`: these
+//!   take a while. How far they are is in [`News`], which every open page follows.
+
+use std::io;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use aixlarity_core::app::AppCommand;
+use aixlarity_core::github::{Account, GitHub, Source, SIGN_IN_PAGE};
+use aixlarity_core::goals::repo::Project;
+use aixlarity_core::goals::view::GoalView;
+use aixlarity_core::goals::Goals;
+use aixlarity_core::projects::{self, Recent};
+use aixlarity_core::trust::TrustRuleKind;
+use aixlarity_core::App;
+use serde::Serialize;
+use serde_json::{json, Value};
+use tokio::sync::{watch, Notify};
+
+use crate::goal_service::GoalService;
+
+/// Older goals of a project are not looked at to say what goes on in it.
+const LOOKED_AT: usize = 5;
+
+/// What takes its time, and what nobody should have to wait for.
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+pub struct News {
+    /// Whether the user is signed in to GitHub, as soon as somebody knows.
+    github: Option<Account>,
+    /// What is copied from GitHub, and how far it is, in git's own words.
+    copying: Option<(String, String)>,
+    /// What the user has to type on GitHub's page to sign in.
+    code: Option<String>,
+}
+
+#[derive(Clone)]
+pub struct ProjectService {
+    goals: GoalService,
+    news: Arc<watch::Sender<News>>,
+    /// Tells the copy that is being made to stop.
+    stop: Arc<Notify>,
+}
+
+impl ProjectService {
+    pub fn new(goals: GoalService) -> Self {
+        Self {
+            goals,
+            news: Arc::new(watch::channel(News::default()).0),
+            stop: Arc::default(),
+        }
+    }
+
+    pub fn news(&self) -> watch::Receiver<News> {
+        if self.news.borrow().github.is_none() {
+            tokio::spawn(self.clone().look_for_account());
+        }
+        self.news.subscribe()
+    }
+
+    async fn look_for_account(self) {
+        let account = Some(GitHub::default().account().await);
+        self.news.send_if_modified(|news| {
+            let is_new = news.github != account;
+            news.github = account;
+            is_new
+        });
+    }
+
+    pub async fn answer(&self, method: &str, params: &Value) -> io::Result<Value> {
+        let folder = || {
+            let path = params["path"].as_str().map(PathBuf::from);
+            path.ok_or_else(|| io::Error::other("params.path is missing"))
+        };
+        match method {
+            "projects/list" => self.list().await,
+            "projects/browse" => {
+                let path = params["path"].as_str().map(PathBuf::from);
+                // A folder on another computer can take its time.
+                let listing = move || projects::browse(path.as_deref());
+                let listing = tokio::task::spawn_blocking(listing).await;
+                Ok(json!(listing.map_err(io::Error::other)??))
+            }
+            "projects/open" => open(&folder()?).await,
+            "projects/begin" => {
+                projects::begin(&folder()?).await?;
+                open(&folder()?).await
+            }
+            "projects/forget" => {
+                recent().remove(&folder()?)?;
+                self.list().await
+            }
+            "projects/example" => {
+                let (path, is_new) = projects::example().await?;
+                if is_new {
+                    // It contains nothing but what this program has just written.
+                    let app = App::new(path.clone());
+                    let (path, kind) = (path.clone(), TrustRuleKind::Trusted);
+                    app.handle(AppCommand::TrustSet { path, kind })
+                        .await
+                        .map_err(|error| io::Error::other(error.to_string()))?;
+                }
+                open(&path).await
+            }
+            "projects/repositories" => {
+                let list = GitHub::default().repositories().await?;
+                Ok(json!({"repositories": list}))
+            }
+            "projects/copy" => {
+                let from = params["from"].as_str().unwrap_or("");
+                let into = params["into"].as_str().map(PathBuf::from);
+                self.copy(from, into).await
+            }
+            "projects/copy_stop" => {
+                self.stop.notify_waiters();
+                Ok(json!({}))
+            }
+            "projects/sign_in" => self.sign_in().await,
+            _ => Err(io::Error::other("method not found")),
+        }
+    }
+
+    async fn list(&self) -> io::Result<Value> {
+        let service = self.goals.clone();
+        let read = move || {
+            let paths = recent().list().into_iter();
+            paths.map(|path| describe(&service, &path)).collect()
+        };
+        let projects: Vec<Value> = tokio::task::spawn_blocking(read)
+            .await
+            .map_err(io::Error::other)?;
+        Ok(json!({
+            "projects": projects, "shelf": projects::shelf(), "sign_in_page": SIGN_IN_PAGE,
+        }))
+    }
+
+    async fn copy(&self, from: &str, into: Option<PathBuf>) -> io::Result<Value> {
+        let source = Source::parse(from).map_err(io::Error::other)?;
+        let name = source.name.clone();
+        let first = self.news.send_if_modified(|news| {
+            let free = news.copying.is_none();
+            if free {
+                news.copying = Some((name.clone(), String::new()));
+            }
+            free
+        });
+        if !first {
+            return Err(io::Error::other(
+                "Another copy is being made. Wait, or stop it.",
+            ));
+        }
+        let say = |line: &str| {
+            let now = Some((name.clone(), line.to_string()));
+            self.news.send_modify(|news| news.copying = now);
+        };
+        let into = into.unwrap_or_else(projects::shelf);
+        let copy = GitHub::default()
+            .copy(&source, &into, say, self.stop.notified())
+            .await;
+        self.news.send_modify(|news| news.copying = None);
+        open(&copy?).await
+    }
+
+    async fn sign_in(&self) -> io::Result<Value> {
+        let sign_in = GitHub::default().sign_in().await?;
+        let code = Some(sign_in.code.clone());
+        self.news.send_modify(|news| news.code = code.clone());
+        let result = sign_in.wait().await;
+        // Somebody may have asked for another code since.
+        self.news.send_if_modified(|news| {
+            let ours = news.code == code;
+            if ours {
+                news.code = None;
+            }
+            ours
+        });
+        self.clone().look_for_account().await;
+        result.map(|()| json!({}))
+    }
+}
+
+fn recent() -> Recent {
+    Recent::new(App::new(PathBuf::new()).config_home())
+}
+
+/// The project that a folder belongs to, if there is one. It is remembered.
+pub async fn around(folder: &Path) -> Option<PathBuf> {
+    let project = Project::find(folder).await.ok()?;
+    // Not worth a complaint: it only means that the list is shorter.
+    let _ = recent().add(&project.root);
+    Some(project.root)
+}
+
+/// The page asks for this before anything else about a project.
+async fn open(path: &Path) -> io::Result<Value> {
+    if !path.is_dir() {
+        let gone = format!("{} is not here any more", path.display());
+        return Err(io::Error::other(gone));
+    }
+    let project = around(path).await;
+    let repository = project.is_some();
+    let path = project.unwrap_or_else(|| path.to_path_buf());
+    let name = projects::name(&path);
+    Ok(json!({"path": path, "name": name, "repository": repository}))
+}
+
+fn describe(service: &GoalService, project: &Path) -> Value {
+    let stores = Goals::stores_of(project);
+    let views: Vec<GoalView> = stores
+        .iter()
+        .take(LOOKED_AT)
+        .filter_map(|store| service.look(store).ok())
+        .collect();
+    json!({
+        "path": project,
+        "name": projects::name(project),
+        "goals": stores.len(),
+        "running": views.iter().any(|view| view.running),
+        "needs": views.iter().filter(|view| !view.accepted).map(|view| view.needs.len()).sum::<usize>(),
+    })
+}

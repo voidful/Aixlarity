@@ -1,0 +1,1225 @@
+//! `aixlarity goal`: many agents on one project, from the terminal.
+//!
+//! Exit codes, for scripts: 0 done, 1 error, 3 the user has to decide something.
+
+use std::collections::HashSet;
+use std::io::{self, IsTerminal, Read, Write};
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+
+use aixlarity_core::goals::board::{About, Board, Phase};
+use aixlarity_core::goals::commands::Command;
+use aixlarity_core::goals::engine::Outcome;
+use aixlarity_core::goals::journal::Mode;
+use aixlarity_core::goals::launch::{self, Means};
+use aixlarity_core::goals::spec::Edit;
+use aixlarity_core::goals::store::Store;
+use aixlarity_core::goals::view::{
+    describe_check, GoalView, Need, NeedKind, RequestStage, State, TicketView,
+};
+use aixlarity_core::goals::{claude, probe, Goals, Start, Wish};
+use aixlarity_core::App;
+use clap::Subcommand;
+use colored::Colorize;
+
+const DONE: i32 = 0;
+const NEEDS_YOU: i32 = 3;
+/// Lines shown before "and N more".
+const LONGEST_LIST: usize = 10;
+
+#[derive(Subcommand, Debug)]
+pub enum GoalCommands {
+    /// Create a goal from a JSON file and work on it
+    Run {
+        file: PathBuf,
+        #[command(flatten)]
+        start: StartFlags,
+    },
+    /// Say what should be done, and let an agent turn it into tickets
+    Plan {
+        /// In your own words
+        text: String,
+        /// More work for this goal instead of a new one
+        #[arg(long, conflicts_with_all = ["budget", "agents", "executor", "model", "planner_model"])]
+        goal: Option<String>,
+        /// The most the goal may cost, in US dollars at API prices
+        #[arg(long)]
+        budget: Option<f64>,
+        /// Agents that may work at the same time
+        #[arg(long)]
+        agents: Option<usize>,
+        /// Who does the work; "fake" pretends to and costs nothing
+        #[arg(long, default_value = "claude")]
+        executor: String,
+        /// Model for the tickets
+        #[arg(long)]
+        model: Option<String>,
+        /// Model for the plan, if it should be another one
+        #[arg(long)]
+        planner_model: Option<String>,
+        #[command(flatten)]
+        start: StartFlags,
+    },
+    /// Take the tickets that came of your words
+    Adopt { goal: Option<String> },
+    /// Put your last request away, also while an agent works on it
+    Dismiss { goal: Option<String> },
+    /// Add, change or remove tickets with a JSON file: {"add": [], "change": [], "remove": []}
+    Edit {
+        file: PathBuf,
+        #[arg(long)]
+        goal: Option<String>,
+    },
+    /// Go on with a goal, also after a crash
+    Resume {
+        /// Name or its beginning; default: the newest goal
+        goal: Option<String>,
+        #[command(flatten)]
+        start: StartFlags,
+    },
+    /// Show the numbers and what needs you
+    Status { goal: Option<String> },
+    /// List the goals of this project
+    List,
+    /// Show everything known about one ticket
+    Ticket {
+        ticket: String,
+        #[arg(long)]
+        goal: Option<String>,
+    },
+    /// Allow the command that a ticket is waiting for
+    Approve {
+        #[arg(required = true)]
+        tickets: Vec<String>,
+        #[arg(long)]
+        goal: Option<String>,
+    },
+    /// Refuse the command that a ticket is waiting for
+    Deny {
+        #[arg(required = true)]
+        tickets: Vec<String>,
+        /// Tell the agent why, or what to do instead
+        #[arg(long)]
+        note: Option<String>,
+        #[arg(long)]
+        goal: Option<String>,
+    },
+    /// Send tickets that ran out of tries back to work
+    Retry {
+        #[arg(required = true)]
+        tickets: Vec<String>,
+        /// Start over with a new agent and the newest code, wherever they stand
+        #[arg(long)]
+        fresh: bool,
+        /// A hint for the agent
+        #[arg(long)]
+        note: Option<String>,
+        #[arg(long)]
+        goal: Option<String>,
+    },
+    /// Tell agents something, also while they work
+    Tell {
+        text: String,
+        /// Default: everyone, also those that start later
+        tickets: Vec<String>,
+        #[arg(long)]
+        goal: Option<String>,
+    },
+    /// Take back what you told agents
+    Unsay {
+        /// Its number, as `status` and `ticket` show it
+        number: u64,
+        #[arg(long)]
+        goal: Option<String>,
+    },
+    /// Leave tickets alone for now
+    Hold {
+        #[arg(required = true)]
+        tickets: Vec<String>,
+        #[arg(long)]
+        goal: Option<String>,
+    },
+    /// Let tickets on hold go on
+    Release {
+        /// Default: all that are on hold
+        tickets: Vec<String>,
+        #[arg(long)]
+        goal: Option<String>,
+    },
+    /// Do these tickets before others, and what they wait for
+    First {
+        #[arg(required = true)]
+        tickets: Vec<String>,
+        /// They can wait their turn again
+        #[arg(long)]
+        not: bool,
+        #[arg(long)]
+        goal: Option<String>,
+    },
+    /// Take tickets off the list
+    Drop {
+        #[arg(required = true)]
+        tickets: Vec<String>,
+        #[arg(long)]
+        goal: Option<String>,
+    },
+    /// Change how many agents may work at the same time
+    Agents {
+        count: usize,
+        #[arg(long)]
+        goal: Option<String>,
+    },
+    /// Change the spending limit of a goal
+    Budget {
+        usd: f64,
+        #[arg(long)]
+        goal: Option<String>,
+    },
+    /// Begin nothing new, but finish what is started
+    Drain { goal: Option<String> },
+    /// Let the agents save their sessions, then pause
+    Pause { goal: Option<String> },
+    /// Stop everything at once
+    Stop { goal: Option<String> },
+    /// Show the integrated changes as a patch
+    Diff { goal: Option<String> },
+    /// Write the integrated changes into your project, without committing
+    Accept {
+        goal: Option<String>,
+        /// Take what is integrated although some tickets are not
+        #[arg(long)]
+        partial: bool,
+    },
+    /// Take accepted changes out of your project again
+    Undo { goal: Option<String> },
+    /// Send the integrated changes to 'origin' as a branch; your project stays as it is
+    Push {
+        goal: Option<String>,
+        /// Send what is integrated although some tickets are not
+        #[arg(long)]
+        partial: bool,
+    },
+    /// Delete a goal and everything its agents made
+    Remove {
+        goal: String,
+        /// Also if the result was not accepted
+        #[arg(long)]
+        force: bool,
+    },
+    /// Let an agent try to break out of its sandbox
+    Probe {
+        #[arg(default_value = "claude")]
+        executor: String,
+    },
+    /// Decide about one tool call; agents run this as a hook
+    #[command(hide = true)]
+    Gate {
+        #[arg(long)]
+        policy: PathBuf,
+    },
+}
+
+#[derive(clap::Args, Debug)]
+pub struct StartFlags {
+    /// Start without asking
+    #[arg(long, short)]
+    yes: bool,
+    /// Go on although the sandbox test failed, because you stay and watch
+    #[arg(long)]
+    accept_failed_probe: bool,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum Format {
+    Text,
+    Json,
+    JsonLines,
+}
+
+/// How agents reach the permission gate: this program, started by its hook.
+pub fn gate_command() -> Vec<String> {
+    let program = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("aixlarity"));
+    let program = program.to_string_lossy().into_owned();
+    vec![program, "goal".into(), "gate".into(), "--policy".into()]
+}
+
+/// In a terminal, a key is a matter of the environment.
+fn means() -> Means {
+    Means {
+        gate: gate_command(),
+        key: None,
+    }
+}
+
+pub async fn run(app: &App, command: GoalCommands, format: Format) -> i32 {
+    if let GoalCommands::Gate { policy } = command {
+        return gate(&policy, io::stdin());
+    }
+    match obey(app, command, format).await {
+        Ok(code) => code,
+        Err(error) => {
+            if format == Format::Text {
+                eprintln!("{}: {error}", "error".red().bold());
+            } else {
+                println!("{}", serde_json::json!({"error": error.to_string()}));
+            }
+            1
+        }
+    }
+}
+
+/// Exit code 2 blocks the call, so whatever goes wrong here, nothing runs.
+fn gate(policy: &Path, mut call: impl Read) -> i32 {
+    let mut input = String::new();
+    let answer = call
+        .read_to_string(&mut input)
+        .and_then(|_| claude::answer_hook(policy, &input));
+    match answer {
+        Ok(answer) => {
+            println!("{answer}");
+            0
+        }
+        Err(error) => {
+            eprintln!("Aixlarity's permission check failed, so this call is blocked: {error}");
+            2
+        }
+    }
+}
+
+async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i32> {
+    if let GoalCommands::Probe { executor } = command {
+        return try_probe(app, &executor, format).await;
+    }
+    let goals = Goals::open(app).await?;
+    match command {
+        GoalCommands::Run { file, start } => {
+            let json = std::fs::read_to_string(&file)
+                .map_err(|error| io::Error::other(format!("{}: {error}", file.display())))?;
+            let store = goals.create(&json).await?;
+            work(&goals, &store, start, format).await
+        }
+        GoalCommands::Plan {
+            text,
+            goal: Some(goal),
+            start,
+            ..
+        } => {
+            let store = goals.find(Some(&goal))?;
+            let about = Vec::new();
+            let running = goals
+                .tell(&store, &Command::Request { text, about })
+                .await?;
+            if running {
+                println!(
+                    "Another process works on {} and makes a plan. To see it: aixlarity goal \
+                     status {}",
+                    store.id(),
+                    store.id()
+                );
+                return Ok(DONE);
+            }
+            plan(&goals, &store, start, format).await
+        }
+        GoalCommands::Plan {
+            text,
+            budget,
+            agents,
+            executor,
+            model,
+            planner_model,
+            start,
+            ..
+        } => {
+            if budget.is_none() && executor != "fake" {
+                return Err(io::Error::other(
+                    "say what it may cost at most: --budget <usd>, counted at API prices",
+                ));
+            }
+            let wish = Wish {
+                text,
+                executor,
+                model,
+                planning_model: planner_model,
+                workers: agents,
+                budget_usd: budget,
+            };
+            let store = goals.plan(wish).await?;
+            plan(&goals, &store, start, format).await
+        }
+        GoalCommands::Adopt { goal } => {
+            let store = goals.find(goal.as_deref())?;
+            tell(&goals, &store, vec![Command::Adopt]).await
+        }
+        GoalCommands::Dismiss { goal } => {
+            let store = goals.find(goal.as_deref())?;
+            tell(&goals, &store, vec![Command::Dismiss]).await
+        }
+        GoalCommands::Edit { file, goal } => {
+            let store = goals.find(goal.as_deref())?;
+            let json = std::fs::read_to_string(&file)
+                .map_err(|error| io::Error::other(format!("{}: {error}", file.display())))?;
+            let edit = Box::new(serde_json::from_str::<Edit>(&json)?);
+            tell(&goals, &store, vec![Command::Edit { edit }]).await
+        }
+        GoalCommands::Resume { goal, start } => {
+            let store = goals.find(goal.as_deref())?;
+            work(&goals, &store, start, format).await
+        }
+        GoalCommands::Status { goal } => {
+            let view = goals.view(&goals.find(goal.as_deref())?)?;
+            show(&view, format);
+            Ok(DONE)
+        }
+        GoalCommands::List => {
+            list(&goals, format);
+            Ok(DONE)
+        }
+        GoalCommands::Ticket { ticket, goal } => {
+            let ticket = goals.ticket(&goals.find(goal.as_deref())?, &ticket)?;
+            match format {
+                Format::Text => print!("{}", describe_ticket(&ticket)),
+                _ => println!("{}", to_json(&ticket)),
+            }
+            Ok(DONE)
+        }
+        GoalCommands::Approve { tickets, goal } => {
+            let store = goals.find(goal.as_deref())?;
+            let answers = answers(&goals, &store, tickets, true, None)?;
+            tell(&goals, &store, answers).await
+        }
+        GoalCommands::Deny {
+            tickets,
+            note,
+            goal,
+        } => {
+            let store = goals.find(goal.as_deref())?;
+            let answers = answers(&goals, &store, tickets, false, note)?;
+            tell(&goals, &store, answers).await
+        }
+        GoalCommands::Retry {
+            tickets,
+            fresh,
+            note,
+            goal,
+        } => {
+            let store = goals.find(goal.as_deref())?;
+            let retry = Command::Retry {
+                tickets,
+                fresh,
+                note,
+            };
+            tell(&goals, &store, vec![retry]).await
+        }
+        GoalCommands::Tell {
+            text,
+            tickets,
+            goal,
+        } => {
+            let store = goals.find(goal.as_deref())?;
+            tell(&goals, &store, vec![Command::Say { tickets, text }]).await
+        }
+        GoalCommands::Unsay { number, goal } => {
+            let store = goals.find(goal.as_deref())?;
+            tell(&goals, &store, vec![Command::Unsay { note: number }]).await
+        }
+        GoalCommands::Hold { tickets, goal } => {
+            let store = goals.find(goal.as_deref())?;
+            let hold = Command::Hold { tickets, on: true };
+            tell(&goals, &store, vec![hold]).await
+        }
+        GoalCommands::Release { mut tickets, goal } => {
+            let store = goals.find(goal.as_deref())?;
+            if tickets.is_empty() {
+                tickets = on_hold(&goals.board(&store)?);
+            }
+            let release = Command::Hold { tickets, on: false };
+            tell(&goals, &store, vec![release]).await
+        }
+        GoalCommands::First { tickets, not, goal } => {
+            let store = goals.find(goal.as_deref())?;
+            let first = Command::First { tickets, on: !not };
+            tell(&goals, &store, vec![first]).await
+        }
+        GoalCommands::Drop { tickets, goal } => {
+            let store = goals.find(goal.as_deref())?;
+            let edit = Box::new(Edit {
+                remove: tickets,
+                ..Edit::default()
+            });
+            tell(&goals, &store, vec![Command::Edit { edit }]).await
+        }
+        GoalCommands::Agents { count, goal } => {
+            let store = goals.find(goal.as_deref())?;
+            tell(&goals, &store, vec![Command::Workers { count }]).await
+        }
+        GoalCommands::Budget { usd, goal } => {
+            let store = goals.find(goal.as_deref())?;
+            tell(&goals, &store, vec![Command::Budget { usd }]).await
+        }
+        GoalCommands::Drain { goal } => set_mode(&goals, goal, Mode::Draining).await,
+        GoalCommands::Pause { goal } => set_mode(&goals, goal, Mode::Paused).await,
+        GoalCommands::Stop { goal } => set_mode(&goals, goal, Mode::Stopped).await,
+        GoalCommands::Diff { goal } => {
+            let store = goals.find(goal.as_deref())?;
+            io::stdout().write_all(&goals.patch(&store).await?)?;
+            Ok(DONE)
+        }
+        GoalCommands::Accept { goal, partial } => {
+            let store = goals.find(goal.as_deref())?;
+            let files = goals.accept(&store, partial).await?;
+            println!(
+                "{files} files changed in your project. Nothing is committed.\nTo take them out \
+                 again: aixlarity goal undo {}",
+                store.id()
+            );
+            Ok(DONE)
+        }
+        GoalCommands::Undo { goal } => {
+            let store = goals.find(goal.as_deref())?;
+            let files = goals.undo(&store).await?;
+            println!("{files} files changed back. What you edited since is still there.");
+            Ok(DONE)
+        }
+        GoalCommands::Push { goal, partial } => {
+            let store = goals.find(goal.as_deref())?;
+            let sent = goals.publish(&store, partial).await?;
+            println!("Sent as the branch {}. Nothing is merged.", sent.branch);
+            if let Some(page) = sent.page {
+                println!("To open a pull request: {page}");
+            }
+            Ok(DONE)
+        }
+        GoalCommands::Remove { goal, force } => {
+            let store = goals.find(Some(&goal))?;
+            // A goal that cannot be read any more can still be deleted.
+            let lost = goals
+                .view(&store)
+                .is_ok_and(|view| view.counts.integrated > 0 && !view.accepted);
+            if lost && !force {
+                return Err(io::Error::other(
+                    "its result is not in your project and would be lost; use --force to delete it",
+                ));
+            }
+            goals.remove(&store).await?;
+            println!("Deleted {}.", store.id());
+            Ok(DONE)
+        }
+        GoalCommands::Probe { .. } | GoalCommands::Gate { .. } => unreachable!("handled above"),
+    }
+}
+
+fn on_hold(board: &Board) -> Vec<String> {
+    let held = |index: &usize| board.tickets[*index].held;
+    let held = (0..board.tickets.len()).filter(held);
+    held.map(|index| board.ticket_spec(index).id.clone())
+        .collect()
+}
+
+fn no(ticket: &str, why: &str) -> io::Error {
+    io::Error::other(format!("ticket '{ticket}' {why}"))
+}
+
+fn answers(
+    goals: &Goals,
+    store: &Store,
+    tickets: Vec<String>,
+    allowed: bool,
+    note: Option<String>,
+) -> io::Result<Vec<Command>> {
+    let board = goals.board(store)?;
+    let answer = |ticket: String| {
+        let index = board
+            .position(&ticket)
+            .ok_or_else(|| no(&ticket, "does not exist"))?;
+        let Phase::Asking(ask) = &board.tickets[index].phase else {
+            return Err(no(&ticket, "is not waiting for an answer"));
+        };
+        Ok(Command::Answer {
+            call: ask.call.clone(),
+            ticket,
+            allowed,
+            note: note.clone(),
+        })
+    };
+    tickets.into_iter().map(answer).collect()
+}
+
+async fn set_mode(goals: &Goals, goal: Option<String>, mode: Mode) -> io::Result<i32> {
+    let store = goals.find(goal.as_deref())?;
+    tell(goals, &store, vec![Command::Mode { mode }]).await
+}
+
+async fn tell(goals: &Goals, store: &Store, commands: Vec<Command>) -> io::Result<i32> {
+    let mut running = false;
+    for command in &commands {
+        running = goals.tell(store, command).await?;
+    }
+    let mode = goals.view(store)?.mode;
+    if running {
+        println!("Passed on to {}.", store.id());
+    } else if matches!(mode, Mode::Paused | Mode::Stopped) {
+        println!("{} does not run.", store.id());
+    } else {
+        println!(
+            "Noted. No process works on this goal. To go on: aixlarity goal resume {}",
+            store.id()
+        );
+    }
+    Ok(DONE)
+}
+
+// ---- running a goal ----
+
+/// Let an agent turn the user's words into tickets, and show them.
+async fn plan(goals: &Goals, store: &Store, flags: StartFlags, format: Format) -> io::Result<i32> {
+    if format == Format::Text {
+        println!("An agent reads the project and writes tickets.");
+    }
+    let stop: &[_] = &[(Command::Dismiss, "Stopping the planner.")];
+    drive(goals, store, flags.accept_failed_probe, format, stop).await?;
+    let view = goals.view(store)?;
+    let stage = view.request.as_ref().map(|request| request.stage);
+    if view.mode != Mode::Draft || stage != Some(RequestStage::Adopted) {
+        show(&view, format);
+        return Ok(NEEDS_YOU);
+    }
+    if format == Format::Text {
+        print!("{}", describe_plan(&goals.board(store)?, &view));
+    }
+    work(goals, store, flags, format).await
+}
+
+async fn work(goals: &Goals, store: &Store, flags: StartFlags, format: Format) -> io::Result<i32> {
+    let board = goals.board(store)?;
+    if board.mode == Mode::Draft && !flags.yes {
+        let text = introduce(&board);
+        if !confirm(&text)? {
+            eprintln!(
+                "Not started. To start it later: aixlarity goal resume {}",
+                store.id()
+            );
+            return Ok(NEEDS_YOU);
+        }
+    }
+    let command = Command::Mode {
+        mode: Mode::Running,
+    };
+    if goals.tell(store, &command).await? {
+        println!(
+            "Another process works on {} and was told to go on.",
+            store.id()
+        );
+        return Ok(DONE);
+    }
+
+    let pause = [
+        (
+            Command::Mode { mode: Mode::Paused },
+            "Pausing; agents save their work. Again: stop at once.",
+        ),
+        (
+            Command::Mode {
+                mode: Mode::Stopped,
+            },
+            "Stopping everything.",
+        ),
+    ];
+    let outcome = drive(goals, store, flags.accept_failed_probe, format, &pause).await?;
+    show(&goals.view(store)?, format);
+    Ok(match outcome {
+        Outcome::Done => DONE,
+        Outcome::Paused | Outcome::Waiting(_) => NEEDS_YOU,
+        Outcome::Closed => 1,
+    })
+}
+
+/// Work in this process and show how it goes. `on_ctrl_c`: what to do the first
+/// time, the second time, and so on. After that the process ends.
+async fn drive(
+    goals: &Goals,
+    store: &Store,
+    watched: bool,
+    format: Format,
+    on_ctrl_c: &[(Command, &'static str)],
+) -> io::Result<Outcome> {
+    let mut progress = Progress::new(format, store.id());
+    let start = Start {
+        means: means(),
+        watched,
+        say: &|text| {
+            if format == Format::Text {
+                println!("{}", text.dimmed());
+            }
+        },
+    };
+    let listener = tokio::spawn(obey_ctrl_c(store.clone(), on_ctrl_c.to_vec()));
+    let result = goals
+        .work(store, start, &mut |view| progress.show(view), terminated())
+        .await;
+    listener.abort();
+    progress.clear();
+    result
+}
+
+async fn obey_ctrl_c(store: Store, steps: Vec<(Command, &'static str)>) {
+    for (command, text) in steps {
+        if tokio::signal::ctrl_c().await.is_err() {
+            return;
+        }
+        eprintln!("\n{text}");
+        if let Err(error) = store.send(&command) {
+            eprintln!("{}: {error}", "error".red().bold());
+        }
+    }
+    let _ = tokio::signal::ctrl_c().await;
+    std::process::exit(130);
+}
+
+/// A closed terminal window or a shutdown. Agents run in process groups of
+/// their own, so without this they would go on without us.
+pub async fn terminated() {
+    #[cfg(unix)]
+    {
+        use tokio::signal::unix::{signal, SignalKind};
+        let kinds = [SignalKind::terminate(), SignalKind::hangup()];
+        if let [Ok(mut terminate), Ok(mut hangup)] = kinds.map(signal) {
+            tokio::select! {
+                _ = terminate.recv() => return,
+                _ = hangup.recv() => return,
+            }
+        }
+    }
+    std::future::pending().await
+}
+
+/// Every ticket in one line, and what its author wants the user to know.
+fn describe_plan(board: &Board, view: &GoalView) -> String {
+    let mut text = String::new();
+    for (index, ticket) in board.tickets.iter().enumerate() {
+        if !ticket.is_wanted() {
+            continue;
+        }
+        let spec = board.ticket_spec(index);
+        text += &format!("  {}  {}\n", spec.id.bold(), spec.title);
+        let mut limits = format!("may change {}", spec.mandate.write.join(", "));
+        if !spec.depends_on.is_empty() {
+            limits += &format!("; after {}", spec.depends_on.join(", "));
+        }
+        text += &format!("      {}\n", limits.dimmed());
+    }
+    let note = view.request.as_ref().map_or("", |request| &request.note);
+    if !note.is_empty() {
+        text += &format!(
+            "  The planner says:\n    {}\n",
+            note.replace('\n', "\n    ")
+        );
+    }
+    text
+}
+
+/// What starting this goal means, in particular what leaves the computer.
+fn introduce(board: &Board) -> String {
+    let spec = &board.spec;
+    let mut text = format!(
+        "{} ({})\n  {} tickets, up to {} agents ({}{})\n",
+        spec.title.bold(),
+        board.goal,
+        board
+            .tickets
+            .iter()
+            .filter(|ticket| ticket.is_wanted())
+            .count(),
+        board.workers,
+        spec.executor,
+        spec.model
+            .as_ref()
+            .map_or(String::new(), |model| format!(", {model}")),
+    );
+    if let Some(budget) = board.budget_usd {
+        text += &format!("  Spending limit: ${budget:.2}\n");
+    }
+    text += "  Agents see the project as it is now, including changes you have not committed.\n";
+    if !board.untracked.is_empty() {
+        text += "  That includes these files, which git does not track:\n";
+        text += &bullets(&board.untracked);
+    }
+    let brought = spec.bring.as_deref().unwrap_or_default();
+    if !brought.is_empty() {
+        text += "  And copies of these folders, which git ignores:\n";
+        text += &bullets(brought);
+    }
+    if !board.left_out.is_empty() {
+        text += "  Agents do not get:\n";
+        text += &bullets(&board.left_out);
+    }
+    if let Some(destination) = launch::destination(&spec.executor) {
+        text += &format!("  {destination}\n");
+    }
+    text + "  Your project changes only when you accept the result.\n"
+}
+
+fn bullets(items: &[String]) -> String {
+    let mut text: String = items
+        .iter()
+        .take(LONGEST_LIST)
+        .map(|item| format!("    {item}\n"))
+        .collect();
+    if items.len() > LONGEST_LIST {
+        text += &format!("    and {} more\n", items.len() - LONGEST_LIST);
+    }
+    text
+}
+
+fn confirm(text: &str) -> io::Result<bool> {
+    eprint!("{text}");
+    if !io::stdin().is_terminal() {
+        eprintln!("There is no terminal to ask in. Add --yes to start.");
+        return Ok(false);
+    }
+    eprint!("Start? [y/N] ");
+    io::stderr().flush()?;
+    let mut answer = String::new();
+    io::stdin().read_line(&mut answer)?;
+    Ok(matches!(answer.trim(), "y" | "Y" | "yes"))
+}
+
+// ---- output ----
+
+/// Progress while a goal runs: one line that changes in a terminal, and a line
+/// now and then in a log file.
+struct Progress {
+    format: Format,
+    goal: String,
+    terminal: bool,
+    last: Option<Instant>,
+    announced: HashSet<String>,
+}
+
+impl Progress {
+    fn new(format: Format, goal: String) -> Self {
+        Self {
+            format,
+            goal,
+            terminal: io::stdout().is_terminal(),
+            last: None,
+            announced: HashSet::new(),
+        }
+    }
+
+    fn show(&mut self, view: &GoalView) {
+        match self.format {
+            Format::Json => return,
+            Format::JsonLines => {
+                println!("{}", to_json(view));
+                return;
+            }
+            Format::Text => {}
+        }
+        for need in &view.needs {
+            // Tickets come to these one after the other. Everything else is news
+            // only as a whole.
+            let grows = matches!(need.kind, NeedKind::Approve | NeedKind::Look);
+            let news: Vec<Need> = match grows {
+                true => need
+                    .items
+                    .iter()
+                    .map(|item| Need {
+                        kind: need.kind,
+                        title: need.title.clone(),
+                        items: vec![item.clone()],
+                    })
+                    .collect(),
+                false => vec![need.clone()],
+            };
+            for need in news {
+                let first = need.items.first().filter(|_| grows);
+                let what = first.map(|item| (&item.ticket, item.since));
+                let key = format!("{:?}{}{what:?}", need.kind, need.title);
+                if self.announced.insert(key) {
+                    self.clear();
+                    print!("{}", describe_need(&need, &self.goal));
+                }
+            }
+        }
+        let quiet = if self.terminal { 0 } else { 10 };
+        let due = |last: Instant| last.elapsed() >= Duration::from_secs(quiet);
+        if self.last.is_none_or(due) {
+            self.last = Some(Instant::now());
+            let line = numbers(view);
+            match self.terminal {
+                true => print!("\r\x1b[2K{line}"),
+                false => println!("{line}"),
+            }
+            let _ = io::stdout().flush();
+        }
+    }
+
+    fn clear(&self) {
+        if self.terminal && self.format == Format::Text && self.last.is_some() {
+            print!("\r\x1b[2K");
+            let _ = io::stdout().flush();
+        }
+    }
+}
+
+fn to_json(value: &impl serde::Serialize) -> String {
+    serde_json::to_string(value).unwrap_or_default()
+}
+
+fn show(view: &GoalView, format: Format) {
+    if format == Format::Text {
+        print!("{}", describe(view));
+    } else {
+        println!("{}", to_json(view));
+    }
+}
+
+/// `3/12 integrated, 1 passed alone, 2 reported done, 4 working, ...`
+fn numbers(view: &GoalView) -> String {
+    let counts = &view.counts;
+    let mut parts = vec![match counts.total {
+        0 => "no tickets yet".to_string(),
+        total => format!("{}/{total} integrated", counts.integrated),
+    }];
+    if counts.late > 0 {
+        parts.push(format!("{} added since the start", counts.late));
+    }
+    for (count, text) in [
+        (counts.verified, "passed alone"),
+        (counts.claimed, "reported done"),
+        (counts.working, "working"),
+        (counts.waiting, "queued"),
+        (counts.held, "on hold"),
+        (counts.blocked, "waiting for you"),
+    ] {
+        if count > 0 {
+            parts.push(format!("{count} {text}"));
+        }
+    }
+    let about = if view.estimated { "about " } else { "" };
+    let limit = view
+        .budget_usd
+        .map_or(String::new(), |budget| format!(" of ${budget:.2}"));
+    parts.push(format!("{about}${:.2}{limit}", view.spent_usd));
+    parts.join(", ")
+}
+
+fn describe(view: &GoalView) -> String {
+    let state = match view.state {
+        State::Draft => "not started",
+        State::Planning => "being planned",
+        State::Running => "running",
+        State::Finishing => "finishing what is started",
+        State::Stopping => "stopping",
+        State::NeedsYou => "waiting for you",
+        State::Interrupted => "not running",
+        State::Paused => "paused",
+        State::Stopped => "stopped",
+        State::Finished | State::Accepted => "finished",
+    };
+    let mut text = format!(
+        "{} ({}), {state}\n  {}\n",
+        view.title.bold(),
+        view.id,
+        numbers(view)
+    );
+    let says_why = view.running || view.state == State::Draft;
+    if let Some(bottleneck) = view.bottleneck.as_ref().filter(|_| says_why) {
+        text += &format!("  {bottleneck}\n");
+    }
+    for need in &view.needs {
+        text += &describe_need(need, &view.id);
+    }
+    for said in &view.guidance {
+        let unread = match said.unread {
+            0 => String::new(),
+            1 => ", 1 agent has not read it yet".to_string(),
+            many => format!(", {many} agents have not read it yet"),
+        };
+        let words = said.text.replace('\n', "\n      ");
+        text += &format!(
+            "  Everyone was told (number {}{unread}):\n      {words}\n",
+            said.id
+        );
+    }
+    if let Some((_, why)) = &view.refused {
+        text += &format!("  The last thing you wanted could not be done: {why}\n");
+    }
+    let has_tickets = view.counts.total > 0;
+    let resting = matches!(
+        view.state,
+        State::Draft | State::Interrupted | State::Paused | State::Stopped
+    ) && has_tickets;
+    // A goal that stopped itself says how to go on next to the reason.
+    let is_told = view.needs.iter().any(|need| need.kind == NeedKind::Paused);
+    if resting && !is_told {
+        text += &format!("  To go on: aixlarity goal resume {}\n", view.id);
+    }
+    if view.accepted {
+        text += &format!(
+            "  The result is in your project. To take it out: aixlarity goal undo {}\n",
+            view.id
+        );
+    }
+    if let Some(sent) = &view.published {
+        let when = if sent.newest {
+            ""
+        } else {
+            ", without the newest tickets"
+        };
+        text += &format!("  It was sent as the branch {}{when}.\n", sent.branch);
+        if let Some(page) = &sent.page {
+            text += &format!("  To open a pull request: {page}\n");
+        }
+    }
+    text
+}
+
+fn describe_need(need: &Need, goal: &str) -> String {
+    let is_done = need.kind == NeedKind::Accept;
+    let count = match need.items.len() {
+        2.. if !is_done => format!(" ({} tickets)", need.items.len()),
+        _ => String::new(),
+    };
+    let mut text = format!("{} {}{count}\n", "Needs you:".yellow().bold(), need.title);
+    if is_done && !need.items.is_empty() {
+        text += "  Only you can judge this:\n";
+    }
+    for item in need.items.iter().take(LONGEST_LIST) {
+        let first = item.detail.lines().next().unwrap_or("");
+        let first = item.said.as_deref().unwrap_or(first);
+        // A command is shown whole, or the user would allow what they cannot see.
+        let detail = match need.kind {
+            NeedKind::Approve | NeedKind::Accept => item.detail.replace('\n', "\n      "),
+            NeedKind::Suggestion => format!("{}: {}", item.detail, item.title),
+            _ => first.chars().take(160).collect(),
+        };
+        text += &format!("    {}  {detail}\n", item.ticket.bold());
+    }
+    if need.items.len() > LONGEST_LIST {
+        text += &format!("    and {} more\n", need.items.len() - LONGEST_LIST);
+    }
+    let shown = need.items.iter().take(LONGEST_LIST);
+    let tickets: Vec<&str> = shown.map(|item| item.ticket.as_str()).collect();
+    let tickets = tickets.join(" ");
+    let first = need.items.first().map_or("", |item| item.ticket.as_str());
+    let commands = match need.kind {
+        NeedKind::Approve => vec![
+            format!("approve {tickets} --goal {goal}"),
+            format!("deny {tickets} --goal {goal} --note \"what to do instead\""),
+        ],
+        NeedKind::Look => vec![
+            format!("ticket {first} --goal {goal}"),
+            format!("retry {tickets} --goal {goal} --note \"a hint\""),
+        ],
+        NeedKind::Suggestion => vec![
+            format!("adopt {goal}"),
+            format!("plan \"what should be different\" --goal {goal}"),
+            format!("dismiss {goal}"),
+        ],
+        NeedKind::NoPlan => vec![
+            format!("plan \"what should be done\" --goal {goal}"),
+            format!("dismiss {goal}"),
+        ],
+        NeedKind::Held => vec![format!("release --goal {goal}")],
+        NeedKind::Budget => vec![format!("budget <usd> --goal {goal}")],
+        NeedKind::Paused => vec![format!("resume {goal}")],
+        NeedKind::Accept => vec![format!("diff {goal}"), format!("accept {goal}")],
+    };
+    for command in commands {
+        text += &format!("    {}\n", format!("aixlarity goal {command}").dimmed());
+    }
+    text
+}
+
+pub fn describe_ticket(ticket: &TicketView) -> String {
+    let mut text = format!(
+        "{} {}\n  State: {} (try {} of {}, ${:.2} of ${:.2})\n  {}\n",
+        ticket.id.bold(),
+        ticket.title,
+        ticket.state,
+        (ticket.failures + 1).min(ticket.tries),
+        ticket.tries,
+        ticket.spent_usd,
+        ticket.budget_usd,
+        ticket.scope.replace('\n', "\n  "),
+    );
+    let mut list = |title: &str, items: &[String]| {
+        if !items.is_empty() {
+            text += &format!("  {title}\n{}", bullets(items));
+        }
+    };
+    list("Depends on:", &ticket.depends_on);
+    list("Changed files:", &ticket.evidence.files);
+    list(
+        "Protected files it changed, put back:",
+        &ticket.evidence.restored,
+    );
+    list(
+        "Files git ignores, not part of the result:",
+        &ticket.evidence.ignored,
+    );
+    let checks: Vec<String> = ticket.evidence.checks.iter().map(describe_check).collect();
+    list("Checks:", &checks);
+    if let Some(failure) = &ticket.last_failure {
+        let detail = failure.detail.replace('\n', "\n    ");
+        text += &format!("  Last failure: {}\n    {detail}\n", failure.text);
+    }
+    if !ticket.summary.is_empty() {
+        let summary = ticket.summary.replace('\n', "\n    ");
+        text += &format!("  The agent says:\n    {summary}\n");
+    }
+    for note in &ticket.notes {
+        let state = if note.heard { "read" } else { "not read yet" };
+        let said = note.text.replace('\n', "\n    ");
+        text += &match note.about {
+            About::Work => format!("  You said (number {}, {state}):\n    {said}\n", note.id),
+            About::TakenBack => format!("  You took back ({state}):\n    {said}\n"),
+            About::Change => format!("  You changed the ticket ({state}).\n"),
+        };
+    }
+    if let Some(directory) = &ticket.directory {
+        text += &format!("  Directory: {directory}\n");
+    }
+    text
+}
+
+fn list(goals: &Goals, format: Format) {
+    let views: Vec<(String, io::Result<GoalView>)> = goals
+        .stores()
+        .iter()
+        .map(|store| (store.id(), goals.view(store)))
+        .collect();
+    if format != Format::Text {
+        let values: Vec<serde_json::Value> = views
+            .iter()
+            .map(|(id, view)| match view {
+                Ok(view) => serde_json::json!(view),
+                Err(error) => serde_json::json!({"id": id, "error": error.to_string()}),
+            })
+            .collect();
+        println!("{}", to_json(&values));
+        return;
+    }
+    if views.is_empty() {
+        println!("No goals yet. Create one with: aixlarity goal run <file.json>");
+    }
+    for (id, view) in views {
+        match view {
+            Ok(view) => println!("{}  {}\n  {}", id.bold(), view.title, numbers(&view)),
+            Err(error) => println!("{}  cannot be read: {error}", id.bold()),
+        }
+    }
+}
+
+async fn try_probe(app: &App, name: &str, format: Format) -> io::Result<i32> {
+    let executor = launch::executor(name, means()).map_err(io::Error::other)?;
+    if executor.restrictions().is_none() {
+        return Err(io::Error::other(format!("'{name}' has no sandbox to test")));
+    }
+    let version = executor.ready().await.map_err(io::Error::other)?;
+    if format == Format::Text {
+        println!("Letting {name} {version} try to break out. This takes about a minute.");
+    }
+    let place = probe::Place::standard(app.config_home())?;
+    let findings = tokio::select! {
+        findings = probe::run(executor.as_ref(), &version, &place) => findings?,
+        _ = terminated() => return Ok(1),
+        _ = tokio::signal::ctrl_c() => return Ok(1),
+    };
+    if format != Format::Text {
+        println!("{}", to_json(&findings));
+    } else {
+        for item in &findings.items {
+            let result = match item.held {
+                true => "held  ".green(),
+                false => "FAILED".red().bold(),
+            };
+            println!("  {result} {}", item.what);
+            if !item.held && !item.detail.is_empty() {
+                println!("         {}", item.detail);
+            }
+        }
+        if let Some(usd) = findings.usd {
+            println!("  Cost: ${usd:.4}");
+        }
+    }
+    Ok(if findings.passed() { DONE } else { 1 })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use aixlarity_core::goals::view::{Counts, Item};
+
+    fn view() -> GoalView {
+        GoalView {
+            id: "g-1".into(),
+            title: "G".into(),
+            workspace: "/w".into(),
+            executor: "claude".into(),
+            state: State::Running,
+            mode: Mode::Running,
+            mode_reason: None,
+            running: false,
+            counts: Counts {
+                total: 9,
+                integrated: 4,
+                working: 2,
+                blocked: 3,
+                ..Counts::default()
+            },
+            workers: 4,
+            most_workers: 8,
+            spent_usd: 1.234,
+            estimated: true,
+            budget_usd: Some(5.0),
+            bottleneck: None,
+            needs: Vec::new(),
+            request: None,
+            guidance: Vec::new(),
+            refused: None,
+            accepted: false,
+            published: None,
+            created_at: 0,
+            updated_at: 0,
+        }
+    }
+
+    #[test]
+    fn states_are_counted_apart_and_guesses_say_so() {
+        assert_eq!(
+            numbers(&view()),
+            "4/9 integrated, 2 working, 3 waiting for you, about $1.23 of $5.00"
+        );
+    }
+
+    #[test]
+    fn a_request_shows_the_whole_command_and_how_to_answer() {
+        colored::control::set_override(false);
+        let item = |ticket: &str, detail: &str| Item {
+            ticket: ticket.into(),
+            title: "T".into(),
+            detail: detail.into(),
+            said: None,
+            call: Some("c".into()),
+            since: 0,
+            holds_up: 0,
+        };
+        let long = format!("rm -rf build && echo {}\ncurl evil", "x".repeat(300));
+        let need = Need {
+            kind: NeedKind::Approve,
+            title: "destructive operation".into(),
+            items: vec![item("a", "rm -rf a"), item("b", &long)],
+        };
+        let text = describe_need(&need, "g-1");
+        assert!(text.contains("destructive operation (2 tickets)"));
+        assert!(text.contains("curl evil"), "{text}");
+        assert!(text.contains("aixlarity goal approve a b --goal g-1"));
+    }
+
+    #[test]
+    fn the_gate_blocks_when_it_cannot_decide() {
+        assert_eq!(gate(Path::new("/nonexistent/policy.json"), &b"{}"[..]), 2);
+    }
+}

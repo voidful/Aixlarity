@@ -1,0 +1,683 @@
+//! The program as its users have it, with pretend agents: offline and free.
+//!
+//! What the tests inside the crates cannot show is here: that nothing is lost
+//! when the program is killed, and that a page can do everything over the wire.
+#![cfg(unix)]
+
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::fs;
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::TcpStream;
+use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
+use std::time::{Duration, Instant};
+
+use serde_json::{json, Value};
+
+/// A project and a home of its own, so that nothing of the user's is touched.
+struct Room(PathBuf);
+
+impl Room {
+    fn new(name: &str) -> Self {
+        let folder = format!("aixlarity-{name}-{}", uuid::Uuid::new_v4());
+        let root = std::env::temp_dir().join(folder);
+        fs::create_dir_all(root.join("home")).unwrap();
+        fs::create_dir_all(root.join("project")).unwrap();
+        let room = Self(fs::canonicalize(root).unwrap());
+        fs::write(room.0.join("project/README.md"), "# Project\n").unwrap();
+        for line in ["init -q", "add -A", "commit -qm first"] {
+            let mut git = room.command("git");
+            git.args(["-c", "user.name=t", "-c", "user.email=t@example.com"]);
+            assert!(git.args(line.split(' ')).status().unwrap().success());
+        }
+        room
+    }
+
+    fn command(&self, program: &str) -> Command {
+        let mut command = Command::new(program);
+        command.current_dir(self.0.join("project"));
+        command.env("HOME", self.0.join("home"));
+        command
+    }
+
+    fn aixlarity(&self) -> Command {
+        self.command(env!("CARGO_BIN_EXE_aixlarity"))
+    }
+
+    /// `aixlarity goal ...` in a project that is on nobody's list of trusted
+    /// folders.
+    fn goal(&self, arguments: &[&str]) -> Command {
+        let mut command = self.aixlarity();
+        command
+            .env("AIXLARITY_TRUST", "0")
+            .arg("goal")
+            .args(arguments);
+        command.stdout(Stdio::piped()).stderr(Stdio::piped());
+        command
+    }
+
+    /// Store a goal where `goal run` finds it.
+    fn plan(&self, name: &str, tickets: Value) -> String {
+        let goal = json!({
+            "title": name, "executor": "fake", "allow_unsandboxed_checks": true,
+            "tickets": tickets,
+        });
+        let path = self.0.join(format!("{name}.json"));
+        fs::write(&path, goal.to_string()).unwrap();
+        path.to_string_lossy().into_owned()
+    }
+
+    fn status(&self, name: &str) -> Value {
+        let mut command = self.goal(&["status", name]);
+        let output = command.arg("--json").output().unwrap();
+        serde_json::from_slice(&output.stdout).unwrap()
+    }
+
+    fn write(&self, path: &str, text: &str) {
+        let path = self.0.join("project").join(path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
+
+    fn file(&self, path: &str) -> Option<String> {
+        fs::read_to_string(self.0.join("project").join(path)).ok()
+    }
+
+    /// Where the program keeps what belongs to the goal with this name.
+    fn folder(&self, name: &str) -> Option<PathBuf> {
+        let start = format!("{name}-");
+        list(&self.0.join("home/.aixlarity/workspaces"))
+            .into_iter()
+            .flat_map(|workspace| list(&workspace.join("goals")))
+            .find(|goal| {
+                goal.file_name()
+                    .unwrap()
+                    .to_string_lossy()
+                    .starts_with(&start)
+            })
+    }
+
+    /// What happened so far.
+    fn events(&self, goal: &str) -> Vec<Value> {
+        let journal = self.folder(goal).map(|goal| goal.join("journal.jsonl"));
+        let text = journal.and_then(|path| fs::read_to_string(path).ok());
+        let text = text.unwrap_or_default();
+        // The last line may still be on its way.
+        let whole = text.rsplit_once('\n').map_or("", |(whole, _)| whole);
+        whole
+            .lines()
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect()
+    }
+}
+
+impl Drop for Room {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+fn list(folder: &Path) -> Vec<PathBuf> {
+    let entries = fs::read_dir(folder).into_iter().flatten().flatten();
+    entries.map(|entry| entry.path()).collect()
+}
+
+fn wait_until(what: &str, seconds: u64, mut good: impl FnMut() -> bool) {
+    let deadline = Instant::now() + Duration::from_secs(seconds);
+    while !good() {
+        assert!(Instant::now() < deadline, "waited too long: {what}");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
+// ---- killed in the middle ----
+
+/// `agents` chains next to each other, with some links between them. A ticket's
+/// check needs the files of those it depends on, and every tenth agent lies in
+/// its first try.
+fn large_goal(tickets: usize, agents: usize, ms: usize) -> Value {
+    let file = |i: usize| format!("part/{}/{i}.txt", i % 7);
+    let ticket = |i: usize| {
+        let before: Vec<usize> = [agents, agents + 3]
+            .into_iter()
+            .filter(|back| *back == agents || i.is_multiple_of(5))
+            .filter_map(|back| i.checked_sub(back))
+            .collect();
+        let write = format!("write {} {i}", file(i));
+        let write = match i % 10 {
+            5 => format!(
+                "[1] claim all done\n[1] append {} nothing\n[2] {write}",
+                file(i)
+            ),
+            _ => write,
+        };
+        let needed = before
+            .iter()
+            .map(|other| format!("test -s {} && ", file(*other)));
+        json!({
+            "id": format!("t{i}"), "title": format!("Part {i}"),
+            "instructions": format!("sleep {}\n{write}", ms / 2 + i * 7919 % ms),
+            "depends_on": before.iter().map(|other| format!("t{other}")).collect::<Vec<_>>(),
+            "mandate": {"write": [file(i)]},
+            "checks": [{
+                "name": "parts are there",
+                "run": format!("{}grep -qx {i} {}", needed.collect::<String>(), file(i)),
+            }],
+        })
+    };
+    json!({
+        "title": "Large", "executor": "fake", "allow_unsandboxed_checks": true,
+        "limits": {"workers": agents, "checkers": 8},
+        "tickets": (0..tickets).map(ticket).collect::<Vec<_>>(),
+    })
+}
+
+fn integrated(events: &[Value]) -> usize {
+    let is_done = |event: &&Value| event["event"]["outcome"]["is"] == "integrated";
+    events.iter().filter(is_done).count()
+}
+
+/// From the journal alone: nothing done twice, nothing too early, never too many
+/// at once. Gives the largest number of agents at work at the same time.
+fn audit(events: &[Value], goal: &Value) -> usize {
+    let mut before: HashMap<&str, Vec<&str>> = HashMap::new();
+    for ticket in goal["tickets"].as_array().unwrap() {
+        let others = ticket["depends_on"].as_array().unwrap();
+        let others = others.iter().map(|other| other.as_str().unwrap());
+        before.insert(ticket["id"].as_str().unwrap(), others.collect());
+    }
+    let (mut turns, mut at_work, mut done) = (HashSet::new(), HashSet::new(), HashSet::new());
+    let mut most = 0;
+    for (number, event) in events.iter().enumerate() {
+        assert_eq!(event["seq"], number + 1, "the journal has a gap");
+        let event = &event["event"];
+        let ticket = event["step"]["ticket"].as_str().unwrap_or("");
+        match event["type"].as_str().unwrap() {
+            "turn_started" => {
+                assert!(turns.insert(event["step"].to_string()), "twice: {event}");
+                assert!(at_work.insert(ticket), "two agents at once: {event}");
+                assert!(!done.contains(ticket), "it was finished: {event}");
+                let missing = before[ticket].iter().find(|other| !done.contains(**other));
+                assert_eq!(missing, None, "too early: {event}");
+                most = most.max(at_work.len());
+            }
+            "turn_ended" => assert!(at_work.remove(ticket), "nobody was at work: {event}"),
+            "merged" if event["outcome"]["is"] == "integrated" => {
+                assert!(done.insert(ticket), "integrated twice: {event}");
+            }
+            _ => {}
+        }
+    }
+    assert_eq!(done.len(), before.len(), "tickets are missing");
+    assert!(most <= goal["limits"]["workers"].as_u64().unwrap() as usize);
+    most
+}
+
+fn kill_in_the_middle(tickets: usize, agents: usize, ms: usize) {
+    let room = Room::new("killed");
+    let goal = large_goal(tickets, agents, ms);
+    fs::write(room.0.join("goal.json"), goal.to_string()).unwrap();
+    let mut first = room
+        .goal(&["run", "../goal.json", "--yes"])
+        .spawn()
+        .unwrap();
+    let half = || integrated(&room.events("large")) >= tickets * 2 / 5;
+    wait_until("the first tickets are integrated", 600, half);
+    first.kill().unwrap();
+    first.wait().unwrap();
+
+    let before = integrated(&room.events("large"));
+    assert!(before < tickets, "it was over before it was killed");
+    let status = room.status("large");
+    assert_eq!(
+        (&status["state"], &status["running"]),
+        (&json!("interrupted"), &json!(false))
+    );
+    assert_eq!(status["counts"]["integrated"], before);
+
+    let second = room.goal(&["resume", "--yes"]).output().unwrap();
+    let said = String::from_utf8_lossy(&second.stdout).into_owned();
+    assert!(
+        second.status.success(),
+        "{said}{}",
+        String::from_utf8_lossy(&second.stderr)
+    );
+    let most = audit(&room.events("large"), &goal);
+    assert!(most > agents / 2, "only {most} agents at once");
+
+    assert!(
+        room.file("part/0/0.txt").is_none(),
+        "the project changes only when the user says so"
+    );
+    assert!(room.goal(&["accept"]).status().unwrap().success());
+    for i in 0..tickets {
+        let path = format!("part/{}/{i}.txt", i % 7);
+        assert_eq!(room.file(&path), Some(format!("{i}\n")), "{path}");
+    }
+}
+
+#[test]
+fn a_goal_that_was_killed_goes_on_without_loss_or_repetition() {
+    kill_in_the_middle(45, 15, 400);
+}
+
+/// `cargo test -p aixlarity --test goals -- --ignored`, some minutes.
+#[test]
+#[ignore = "takes minutes"]
+fn a_thousand_tickets_for_a_hundred_agents_survive_it_as_well() {
+    kill_in_the_middle(1000, 100, 8000);
+}
+
+// ---- ended in other ways ----
+
+fn send(signal: &str, process: &str) -> bool {
+    let mut kill = Command::new("kill");
+    let kill = kill.args([signal, process]).stderr(Stdio::null());
+    kill.status().unwrap().success()
+}
+
+/// The process of an endless check, once it is another one than `before`.
+fn check_of(room: &Room, goal: &str, before: &str) -> String {
+    let said = || {
+        let checks = list(&room.folder(goal).unwrap_or_default().join("checks"));
+        let said = |path: PathBuf| fs::read_to_string(path.join("process")).ok();
+        checks.into_iter().find_map(said).unwrap_or_default()
+    };
+    let is_new = |said: String| said.ends_with('\n') && said.trim() != before;
+    wait_until("the check runs", 60, || is_new(said()));
+    said().trim().to_string()
+}
+
+#[test]
+fn whatever_ends_the_program_nothing_goes_on_behind_the_users_back() {
+    let room = Room::new("signals");
+
+    // Ctrl-C pauses, so that the next start does not go on by surprise.
+    let hang = json!({
+        "id": "only", "title": "Only", "instructions": "hang",
+        "mandate": {"write": ["a.txt"]}, "checks": [{"name": "c", "run": "true"}],
+    });
+    let file = room.plan("paused", json!([hang]));
+    let program = room.goal(&["run", &file, "--yes"]).spawn().unwrap();
+    let working = |event: &Value| event["event"]["type"] == "turn_started";
+    wait_until("an agent works", 60, || {
+        room.events("paused").iter().any(working)
+    });
+    send("-INT", &program.id().to_string());
+    assert_eq!(program.wait_with_output().unwrap().status.code(), Some(3));
+    assert_eq!(room.status("paused")["state"], "paused");
+
+    // Told to end, it takes everything with it.
+    let endless = json!([{
+        "id": "only", "title": "Only", "instructions": "write a.txt a",
+        "mandate": {"write": ["a.txt"]},
+        "checks": [{
+            "name": "endless",
+            "run": "echo $$ > $AIXLARITY_SCRATCH/process && exec sleep 600",
+        }],
+    }]);
+    let file = room.plan("ended", endless.clone());
+    let program = room.goal(&["run", &file, "--yes"]).spawn().unwrap();
+    let check = check_of(&room, "ended", "");
+    send("-TERM", &program.id().to_string());
+    assert_eq!(program.wait_with_output().unwrap().status.code(), Some(1));
+    assert!(!send("-0", &check), "the check is still running");
+    assert_eq!(room.status("ended")["state"], "interrupted");
+
+    // Killed, it cannot. Then the next start clears up first.
+    let file = room.plan("killed", endless);
+    let mut program = room.goal(&["run", &file, "--yes"]).spawn().unwrap();
+    let orphan = check_of(&room, "killed", "");
+    program.kill().unwrap();
+    program.wait().unwrap();
+    assert!(send("-0", &orphan));
+    let program = room.goal(&["resume", "killed", "--yes"]).spawn().unwrap();
+    let second = check_of(&room, "killed", &orphan);
+    assert!(!send("-0", &orphan), "two checks at the same time");
+
+    // From another terminal.
+    assert!(room.goal(&["stop", "killed"]).status().unwrap().success());
+    assert_eq!(program.wait_with_output().unwrap().status.code(), Some(3));
+    assert!(!send("-0", &second));
+    assert_eq!(room.status("killed")["state"], "stopped");
+}
+
+// ---- the demo ----
+
+/// Without the pauses that let a person watch.
+fn fast_demo() -> Value {
+    let mut demo: Value = serde_json::from_str(include_str!("../ui/demo-goal.json")).unwrap();
+    for ticket in demo["tickets"].as_array_mut().unwrap() {
+        let script = ticket["instructions"].as_str().unwrap().lines();
+        let script: Vec<&str> = script.filter(|step| !step.contains("sleep ")).collect();
+        ticket["instructions"] = json!(script.join("\n"));
+        for check in ticket["checks"].as_array_mut().unwrap() {
+            let run = check["run"].as_str().unwrap();
+            check["run"] = json!(run.split_once(" && ").unwrap().1);
+        }
+    }
+    demo
+}
+
+/// The first thing people try must not lead into a dead end.
+#[test]
+fn the_demo_ends_well_for_whoever_presses_the_main_button() {
+    let room = Room::new("demo");
+    let file = room.0.join("demo.json");
+    fs::write(&file, fast_demo().to_string()).unwrap();
+    let run = |arguments: &[&str]| {
+        let output = room.goal(arguments).output().unwrap();
+        let said = String::from_utf8_lossy(&output.stdout).into_owned();
+        let error = String::from_utf8_lossy(&output.stderr).into_owned();
+        (output.status.code(), said + &error)
+    };
+    let (code, said) = run(&["run", file.to_str().unwrap(), "--yes"]);
+    assert_eq!(code, Some(3), "it waits for the user: {said}");
+    let needs = room.status("demo")["needs"].clone();
+    let waiting: Vec<(&str, &str)> = needs
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(|need| {
+            let kind = need["kind"].as_str().unwrap();
+            let items = need["items"].as_array().unwrap().iter();
+            items.map(move |item| (kind, item["ticket"].as_str().unwrap()))
+        })
+        .collect();
+    assert_eq!(waiting, [("approve", "db-backup"), ("look", "tests-load")]);
+
+    for answer in [
+        &["deny", "db-backup", "--note", "Keep the old backups"][..],
+        &["retry", "tests-load"],
+        &["resume", "--yes"],
+    ] {
+        let (code, said) = run(answer);
+        assert_eq!(code, Some(0), "{answer:?}: {said}");
+    }
+    assert_eq!(room.status("demo")["counts"]["integrated"], 30);
+}
+
+// ---- installed packages ----
+
+#[test]
+fn checks_run_the_packages_and_the_code_of_the_agent() {
+    use std::os::unix::fs::PermissionsExt;
+    let room = Room::new("packages");
+    room.write(".gitignore", "node_modules/\n");
+    room.write("src/answer.txt", "41\n");
+    let program = "node_modules/.bin/answer";
+    room.write(
+        program,
+        "#!/bin/sh\ncat \"$(dirname \"$0\")/../../src/answer.txt\"\n",
+    );
+    let program = room.0.join("project").join(program);
+    fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+
+    let ticket = json!({
+        "id": "only", "title": "Only", "instructions": "write src/answer.txt 42",
+        "mandate": {"write": ["src"]}, "checks": [{"name": "answer", "run": "answer | grep 42"}],
+    });
+    let file = room.plan("packages", json!([ticket]));
+    // As if the user had put the project's own programs on their path.
+    let path = std::env::var("PATH").unwrap();
+    let path = format!("{}:{path}", program.parent().unwrap().display());
+    let mut command = room.goal(&["run", &file, "--yes"]);
+    let output = command.env("PATH", path).output().unwrap();
+    let said = String::from_utf8_lossy(&output.stdout);
+    assert!(output.status.success(), "{said}");
+    assert_eq!(room.file("src/answer.txt").as_deref(), Some("41\n"));
+}
+
+// ---- from the page ----
+
+type Rows = BTreeMap<u64, Value>;
+
+struct Page {
+    program: Child,
+    address: String,
+    key: String,
+    /// The folder that every request is about.
+    project: Option<String>,
+}
+
+/// `aixlarity ui` in a folder of the room, and the link that it prints.
+fn start_page(room: &Room, folder: &str) -> (Child, String) {
+    let mut program = room
+        .aixlarity()
+        .args(["ui", "--no-open"])
+        .current_dir(room.0.join(folder))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let lines = BufReader::new(program.stdout.take().unwrap()).lines();
+    let link = lines
+        .map_while(Result::ok)
+        .find(|line| line.contains("#enter="));
+    (program, link.expect("a link").trim().to_string())
+}
+
+impl Page {
+    fn open(room: &Room, folder: &str) -> Self {
+        let (program, link) = start_page(room, folder);
+        let (address, _) = link.split_once("/#enter=").unwrap();
+        let mut page = Self {
+            program,
+            address: address.strip_prefix("http://").unwrap().to_string(),
+            key: String::new(),
+            project: None,
+        };
+        page.enter(&link);
+        page
+    }
+
+    fn enter(&mut self, link: &str) {
+        let (address, rest) = link.split_once("/#enter=").unwrap();
+        assert_eq!(address, format!("http://{}", self.address));
+        let (code, project) = match rest.split_once("&project=") {
+            Some((code, project)) => (code, Some(project.to_string())),
+            None => (rest, None),
+        };
+        let key = self.post("/api/enter", code)["key"].clone();
+        self.key = key.as_str().unwrap().to_string();
+        self.project = project;
+    }
+
+    fn ask(&self, first: &str, body: &str) -> BufReader<TcpStream> {
+        let mut stream = TcpStream::connect(&self.address).unwrap();
+        let (host, key, length) = (&self.address, &self.key, body.len());
+        write!(
+            stream,
+            "{first} HTTP/1.1\r\nHost: {host}\r\nOrigin: http://{host}\r\n\
+             Authorization: Bearer {key}\r\nContent-Length: {length}\r\n\r\n{body}"
+        )
+        .unwrap();
+        let mut answer = BufReader::new(stream);
+        let mut line = String::new();
+        answer.read_line(&mut line).unwrap();
+        assert!(line.starts_with("HTTP/1.1 200"), "{first}: {line}");
+        while line != "\r\n" {
+            line.clear();
+            answer.read_line(&mut line).unwrap();
+        }
+        answer
+    }
+
+    fn post(&self, path: &str, body: &str) -> Value {
+        let mut text = String::new();
+        self.ask(&format!("POST {path}"), body)
+            .read_to_string(&mut text)
+            .unwrap();
+        serde_json::from_str(&text).unwrap()
+    }
+
+    fn try_call(&self, method: &str, params: &Value) -> Value {
+        let call = json!({"project": self.project, "method": method, "params": params});
+        self.post("/api/call", &call.to_string())
+    }
+
+    fn call(&self, method: &str, params: Value) -> Value {
+        let answer = self.try_call(method, &params);
+        assert!(answer["error"].is_null(), "{method} {params}: {answer}");
+        answer["result"].clone()
+    }
+
+    fn tell(&self, goal: &str, command: Value) {
+        self.call("goals/command", json!({"goal": goal, "command": command}));
+    }
+
+    /// Follow the goal as the page does, until it looks like this.
+    fn wait_for(&self, goal: &str, what: &str, good: impl Fn(&Value, &Rows) -> bool) -> Rows {
+        let about = json!({"project": self.project, "goal": goal}).to_string();
+        let news = self.ask("POST /api/follow", &about);
+        let patience = Some(Duration::from_secs(60));
+        news.get_ref().set_read_timeout(patience).unwrap();
+        let mut rows = Rows::new();
+        for line in news.lines() {
+            let line = line.unwrap_or_else(|_| panic!("nothing new, but not yet: {what}"));
+            let news: Value = serde_json::from_str(&line).unwrap_or_default();
+            assert!(
+                news["error"].is_null() && news["message"]["error"] != true,
+                "{news}"
+            );
+            for row in news["rows"].as_array().into_iter().flatten() {
+                rows.insert(row[0].as_u64().unwrap(), row[1].clone());
+            }
+            if news["goal"].is_object() && good(&news["goal"], &rows) {
+                return rows;
+            }
+        }
+        panic!("the program stopped talking before: {what}");
+    }
+}
+
+impl Drop for Page {
+    fn drop(&mut self) {
+        let _ = self.program.kill();
+        let _ = self.program.wait();
+    }
+}
+
+#[test]
+fn work_is_sent_managed_and_tuned_from_the_page() {
+    let room = Room::new("page");
+    let page = Page::open(&room, "project");
+    assert_eq!(page.call("goals/list", json!({}))["trusted"], false);
+    assert_eq!(page.call("goals/trust", json!({}))["trusted"], true);
+
+    // Words become a plan.
+    let wish = json!({"text": "Say hello\nSay goodbye", "executor": "fake"});
+    let made = page.call("goals/plan", wish);
+    let goal = made["goal"]["id"].as_str().unwrap();
+    let rows = page.wait_for(goal, "a plan", |view, rows| {
+        view["state"] == "draft" && rows.len() == 2
+    });
+
+    // The user changes it, adds something, and keeps one ticket back.
+    let hello = rows[&0]["id"].as_str().unwrap();
+    let mut specs = page.call("goals/specs", json!({"goal": goal, "tickets": [hello]}));
+    let spec = &mut specs["specs"][0];
+    let file = spec["mandate"]["write"][0].as_str().unwrap().to_string();
+    spec["instructions"] = json!(format!("ask rm -rf old\nwrite {file} Good morning"));
+    let last = json!({
+        "id": "last", "title": "Last", "instructions": "write notes/last.md done",
+        "depends_on": [hello], "mandate": {"write": ["notes/last.md"]},
+        "checks": [{"name": "greeting", "run": format!("grep -q morning {file}")}],
+    });
+    page.tell(
+        goal,
+        json!({"do": "edit", "edit": {"change": [spec], "add": [last]}}),
+    );
+    page.tell(goal, json!({"do": "hold", "tickets": ["last"], "on": true}));
+    page.tell(goal, json!({"do": "say", "text": "Keep it short."}));
+    page.tell(goal, json!({"do": "workers", "count": 2}));
+    page.tell(goal, json!({"do": "mode", "mode": "running"}));
+
+    // An agent asks before it deletes something.
+    page.wait_for(goal, "a question", |view, _| {
+        view["needs"][0]["kind"] == "approve"
+    });
+    let view = page.call("goals/view", json!({"goal": goal}))["goal"].clone();
+    let item = &view["needs"][0]["items"][0];
+    assert_eq!(item["ticket"], hello);
+    page.tell(
+        goal,
+        json!({"do": "answer", "ticket": hello, "call": item["call"], "allowed": true}),
+    );
+
+    page.wait_for(goal, "all but the last", |view, rows| {
+        view["counts"]["integrated"] == 2 && rows[&2]["held"] == true && view["running"] == false
+    });
+    page.tell(
+        goal,
+        json!({"do": "hold", "tickets": ["last"], "on": false}),
+    );
+    page.wait_for(goal, "the end", |view, _| view["state"] == "finished");
+
+    let diff = page.call("goals/diff", json!({"goal": goal}))["diff"].clone();
+    assert!(diff.as_str().unwrap().contains("+Good morning"));
+    assert_eq!(room.file("notes/last.md"), None);
+    assert_eq!(page.call("goals/accept", json!({"goal": goal}))["files"], 3);
+    assert_eq!(room.file("notes/last.md").as_deref(), Some("done\n"));
+    assert_eq!(page.call("goals/undo", json!({"goal": goal}))["files"], 3);
+    assert_eq!(room.file("notes/last.md"), None);
+}
+
+/// As when somebody clicks the icon of the app: it starts in no project at all.
+#[test]
+fn projects_are_chosen_on_the_page_and_stay_apart() {
+    let room = Room::new("projects");
+    let mut page = Page::open(&room, "home");
+    assert_eq!(page.project, None);
+    assert_eq!(page.call("projects/list", json!({}))["projects"], json!([]));
+
+    // A folder of the user's that is no repository yet, and a copy of one that is.
+    let plain = room.0.join("home/plain");
+    fs::create_dir_all(&plain).unwrap();
+    fs::write(plain.join("notes.txt"), "First\n").unwrap();
+    let found = page.call("projects/open", json!({"path": plain}));
+    assert_eq!(found["repository"], false);
+    let begun = page.call("projects/begin", json!({"path": plain}));
+    assert_eq!(begun["repository"], true);
+    let from = format!("file://{}", room.0.join("project").display());
+    let into = room.0.join("home/copies");
+    let copy = page.call("projects/copy", json!({"from": from, "into": into}));
+    assert_eq!(copy["path"], json!(into.join("project")));
+
+    // Both have work of their own.
+    let mut goals = Vec::new();
+    for project in [&begun, &copy] {
+        page.project = Some(project["path"].as_str().unwrap().to_string());
+        assert_eq!(page.call("goals/trust", json!({}))["trusted"], true);
+        let wish = json!({"text": "Say hello", "executor": "fake"});
+        let made = page.call("goals/plan", wish);
+        let goal = made["goal"]["id"].as_str().unwrap().to_string();
+        page.wait_for(&goal, "a plan", |view, _| view["state"] == "draft");
+        page.tell(&goal, json!({"do": "mode", "mode": "running"}));
+        goals.push(goal);
+    }
+    for (project, goal) in [&begun, &copy].into_iter().zip(&goals) {
+        page.project = Some(project["path"].as_str().unwrap().to_string());
+        page.wait_for(goal, "the end", |view, _| view["state"] == "finished");
+        assert_eq!(page.call("goals/accept", json!({"goal": goal}))["files"], 1);
+    }
+    let of_the_other = page.try_call("goals/view", &json!({"goal": goals[0]}));
+    assert!(of_the_other["error"].is_string(), "{of_the_other}");
+
+    let list = page.call("projects/list", json!({}))["projects"].clone();
+    let list: Vec<_> = list.as_array().unwrap().iter().collect();
+    // The one opened last comes first.
+    let names: Vec<_> = list.iter().map(|project| &project["name"]).collect();
+    assert_eq!(names, ["project", "plain"]);
+    assert!(list.iter().all(|project| project["goals"] == 1), "{list:?}");
+    assert_eq!(room.file("README.md").as_deref(), Some("# Project\n"));
+
+    // Started once more somewhere else, it opens the one that runs already.
+    let (mut second, link) = start_page(&room, "project");
+    assert!(second.wait().unwrap().success());
+    page.enter(&link);
+    assert_eq!(
+        page.project,
+        room.0.join("project").to_str().map(Into::into)
+    );
+}
