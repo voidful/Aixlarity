@@ -16,6 +16,7 @@
 //! gave the ticket.
 
 pub(super) mod acp;
+mod bill;
 pub(super) mod codex;
 mod gateway;
 mod rpc;
@@ -107,11 +108,15 @@ async fn start(turn: &Turn, outfit: Outfit<'_>) -> io::Result<Caged> {
     open.extend(gateway.socket.clone());
     let hidden = credential_paths();
     let ports: Vec<u16> = gateway.port.into_iter().collect();
+    let taken = match turn.local_ports || turn.own_ports {
+        true => Some(sandbox.taken_ports().await?),
+        false => None,
+    };
     let cage = Cage {
         dir: &dir,
         scratch: &scratch,
         hidden: &hidden,
-        localhost: turn.local_ports,
+        localhost: taken.as_deref(),
         ports: &ports,
         open: &open,
     };
@@ -387,7 +392,7 @@ fn rules(name: &str, words: &[String]) -> String {
         dir: nowhere,
         scratch: nowhere,
         hidden: &[],
-        localhost: false,
+        localhost: None,
         ports: &[],
         open: &open,
     };

@@ -99,6 +99,8 @@ function terms(app, spec) {
 		h('h4', {}, t`Done when these pass`),
 		h('ul.paths', {}, spec.checks.map((check, i) => h('li', { key: i },
 			check.name !== check.run && `${check.name}: `, h('code', {}, check.run)))),
+		spec.checks.some(check => check.localhost) && h('p', { key: 'ports' },
+			t`They may open ports on this computer, for a server that they start. Your programs that already use one stay out of reach.`),
 	];
 }
 

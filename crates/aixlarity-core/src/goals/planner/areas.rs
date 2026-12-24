@@ -17,8 +17,8 @@ use tokio::sync::watch;
 use super::super::board::Board;
 use super::super::scope::{Occupied, Scope};
 use super::super::spec::{Edit, TicketSpec};
-use super::{conditions, in_full_spec, new_ticket, schema, Bill, Cut, Draft, Job, Trouble};
-use super::{FIELDS, HOW_TO_CUT};
+use super::{conditions, in_full_spec, needs, new_ticket, schema, Bill, Cut, Draft, Job, Review};
+use super::{Trouble, FIELDS, HOW_TO_CUT};
 
 pub const MOST: usize = 12;
 /// In one area.
@@ -198,7 +198,15 @@ async fn plan_one(
     turn.cap_usd = share;
     let mut bill = Bill::default();
     let read = |text: &str| read(&job.board, area, shared, text);
-    let result = job.ask(turn, read, stop, &mut bill).await;
+    let review = |(tickets, _): &(Vec<TicketSpec>, String)| {
+        let mut edit = shared.clone();
+        edit.add.extend(tickets.iter().cloned());
+        Review {
+            needs: needs(&job.board, &edit, tickets),
+            doubt: None,
+        }
+    };
+    let result = job.ask(turn, read, review, stop, &mut bill).await;
     (result, bill)
 }
 

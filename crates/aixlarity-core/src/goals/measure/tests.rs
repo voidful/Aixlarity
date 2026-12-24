@@ -97,6 +97,23 @@ fn never() -> std::future::Pending<()> {
     std::future::pending()
 }
 
+#[test]
+fn a_team_has_as_many_agents_as_its_name_says() {
+    let with = |executor: &str, size: usize| {
+        let mut all = serde_json::to_value(experiment(serde_json::json!({}))).unwrap();
+        all["executor"] = executor.into();
+        all["agents"] = serde_json::json!([size]);
+        Experiment::parse(&all.to_string())
+    };
+    let most = most_workers("codex");
+    assert!(with("codex", most).is_ok());
+    let error = with("codex", most + 1).unwrap_err();
+    assert!(
+        error.contains(&format!("at most {most} agents of 'codex'")),
+        "{error}"
+    );
+}
+
 #[tokio::test]
 async fn a_question_does_not_end_the_run_of_who_works_alone() {
     let bench = bench();
@@ -127,6 +144,15 @@ async fn everybody_does_the_same_task_and_is_judged_by_tests_they_never_saw() {
             (&team.passed[..], &team.missed[..]),
             (&["a".into()][..], &["b".into()][..])
         );
+        let kept = |end: &str| {
+            let Arm::Team(size) = team.arm else {
+                unreachable!()
+            };
+            let name = format!("{}-team-{size}-1.{end}", team.task);
+            fs::read_to_string(bench.dir.0.join("out/journals").join(name)).unwrap()
+        };
+        assert!(kept("patch").contains("+++ b/a/x"), "what came out");
+        assert!(kept("missed.txt").starts_with("# b\n"), "and what is wrong");
         assert_eq!(team.questions, 1, "refused without anybody there");
         assert!(!team.peeked);
     }
@@ -138,7 +164,10 @@ async fn everybody_does_the_same_task_and_is_judged_by_tests_they_never_saw() {
     assert!(plan.tickets.len() == 2 && runs[1].ms > plan.ms + 100);
     // Only what somebody needs to check the results is kept.
     assert!(!lab.place().exists());
-    assert_eq!(fs::read_dir(lab.out.join("journals")).unwrap().count(), 4);
+    let kept = fs::read_dir(lab.out.join("journals")).unwrap();
+    let mut kept: Vec<_> = kept.map(|it| it.unwrap().path()).collect();
+    kept.retain(|path| path.extension().is_some_and(|end| end == "jsonl"));
+    assert_eq!(kept.len(), 4);
 
     // Nothing is done twice, and what was cut off while it was written is done again.
     let path = lab.out.join(RESULTS);
@@ -234,8 +263,9 @@ fn only_a_team_that_always_wins_is_called_faster() {
         end: End::Done,
         tickets: 1,
         integrated: 1,
-        passed: Vec::new(),
-        missed: if right { vec![] } else { vec!["x".into()] },
+        // Nobody gets everything right.
+        passed: vec!["y".into(); if right { 8 } else { 7 }],
+        missed: vec!["x".into(); if right { 1 } else { 2 }],
         questions: 0,
         lost: BTreeMap::new(),
         limited: false,
@@ -258,6 +288,10 @@ fn only_a_team_that_always_wins_is_called_faster() {
     limited.limited = true;
     let unfair = verdict(&[&good, &good, &limited], &[&slow; 3]);
     assert_eq!(unfair, Verdict::TooFew, "its time says nothing");
+    let mut given_up = run(10, true);
+    given_up.end = End::Unfinished;
+    let unfair = verdict(&[&good, &good, &given_up], &[&slow; 3]);
+    assert_eq!(unfair, Verdict::TooFew, "to give up is quick");
 }
 
 /// Whoever changes a task must keep it fair: nothing is right before anybody did

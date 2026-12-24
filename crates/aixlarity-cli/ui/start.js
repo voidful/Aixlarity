@@ -18,7 +18,7 @@ export function locked() {
 		const text = new FormData(event.target).get('link').trim();
 		event.target.reset();
 		// The page looks at its address again. This part never goes to a server.
-		location.hash = text.includes('#') ? text.slice(text.indexOf('#')) : `enter=${text}`;
+		location.hash = text.match(/enter=.*/)?.[0] ?? `enter=${text}`;
 	};
 	return h('main.start', {},
 		h('h1', {}, t`This page needs a new link`),

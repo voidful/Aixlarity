@@ -6,9 +6,13 @@
 
 use super::board::{About, Board, Note};
 use super::mail::Letter;
+use super::pictures::MARK;
 use super::remarks;
 use super::repo::shorten;
 use super::services::PROGRAM;
+
+/// Some users paste a whole specification. The ticket and the files say the rest.
+const LONGEST_WISH: usize = 6000;
 
 /// Everything an agent needs that has never heard of the ticket.
 pub fn start(board: &Board, index: usize, hint: Option<&str>) -> String {
@@ -23,8 +27,9 @@ pub fn start(board: &Board, index: usize, hint: Option<&str>) -> String {
          \n\
          Overall goal: {goal}\n\
          \n\
-         {contents}\n",
+         {wish}{contents}\n",
         goal = board.spec.title,
+        wish = wish(board, index),
         contents = contents(board, index),
     );
 
@@ -69,12 +74,43 @@ pub fn start(board: &Board, index: usize, hint: Option<&str>) -> String {
     text
 }
 
-/// The ticket itself.
+/// What the user said, for a ticket that a planner has made of it.
+fn wish(board: &Board, index: usize) -> String {
+    let Some(wish) = &board.tickets[index].wish else {
+        return String::new();
+    };
+    // The planner gives a picture to those who need it. The others would pay for
+    // looking at it.
+    let wish: Vec<&str> = wish
+        .lines()
+        .filter(|line| !line.starts_with(MARK))
+        .collect();
+    format!(
+        "# What the user asked for\n\
+         \n\
+         {words}\n\
+         \n\
+         {part}If these words, or a description in the project that they or your ticket name, say \
+         how your part has to behave, read that before you begin and keep to it in every detail. \
+         Your ticket may have left something out.\n\
+         \n",
+        words = quoted(&shorten(wish.join("\n").trim(), LONGEST_WISH)),
+        part = match is_alone(board) {
+            true => "",
+            false => {
+                "Other agents do the rest of it. Yours is the ticket below, within its limits, and \
+                 nothing else.\n"
+            }
+        },
+    )
+}
+
 /// Whether the whole goal is one ticket. Nobody should look out for others then.
 fn is_alone(board: &Board) -> bool {
     board.tickets.len() == 1
 }
 
+/// The ticket itself.
 fn contents(board: &Board, index: usize) -> String {
     let ticket = board.ticket_spec(index);
     let mandate = &ticket.mandate;
@@ -101,6 +137,20 @@ fn contents(board: &Board, index: usize) -> String {
         scope = board.scope(index).describe(),
         minutes = board.spec.ticket_timeout_ms(ticket).div_ceil(60_000),
     );
+    if ticket.opens_ports() {
+        text.push_str(
+            "- The checks may open ports on this computer, so let the tests talk to a real \
+             server, at a port that the system chooses. Do not pretend the connection.",
+        );
+        // See `Turn::own_ports`.
+        text.push_str(match board.spec.executor_of(ticket) {
+            "claude" => {
+                " Your own commands may not open any: such a test is refused when you run it, and \
+                 works in the checks.\n"
+            }
+            _ => " Your own commands may open them too.\n",
+        });
+    }
     if let Some(folders) = installed(board) {
         text.push_str(&format!(
             "- Already installed: {folders}. The checks use fresh copies, so nothing that you \
@@ -394,7 +444,7 @@ pub fn refused(reasons: &[String]) -> String {
     )
 }
 
-fn quoted(text: &str) -> String {
+pub fn quoted(text: &str) -> String {
     let lines: Vec<String> = text
         .trim()
         .lines()
@@ -546,6 +596,18 @@ mod tests {
         let company = start(&board(&[("a", &[], "a.txt"), ("b", &[], "b.txt")]), 0, None);
         assert!(company.starts_with("You are one of several agents"));
         assert!(company.contains("Found ["));
+    }
+
+    #[test]
+    fn who_does_a_part_of_a_wish_sees_all_of_it() {
+        let mut goal = board(&[("a", &[], "a.txt"), ("b", &[], "b.txt")]);
+        assert!(!start(&goal, 0, None).contains("What the user asked for"));
+        goal.tickets[0].wish = Some(format!("Exactly as docs/x.md says\n\n{MARK}/tmp/a.png]"));
+        let text = start(&goal, 0, None);
+        assert!(text.contains("# What the user asked for\n\n> Exactly as docs/x.md says\n"));
+        assert!(text.contains("Other agents do the rest of it."), "{text}");
+        assert!(!text.contains("a.png"), "its ticket says so if it needs it");
+        assert!(!start(&goal, 1, None).contains("docs/x.md"));
     }
 
     #[test]

@@ -17,7 +17,7 @@ use tokio::sync::watch;
 use super::super::journal::now_ms;
 use super::super::remarks::is_inside;
 use super::super::repo::shorten;
-use super::{Bill, Job, Trouble};
+use super::{Bill, Job, Review, Trouble};
 
 /// What to look up: a short name, and the question.
 const QUESTIONS: &[(&str, &str)] = &[
@@ -164,7 +164,9 @@ async fn look(
         Ok(seen.found.into_iter().take(MOST).map(line).collect())
     };
     let mut bill = Bill::default();
-    let seen = job.ask(turn, read, stop, &mut bill).await;
+    let seen = job
+        .ask(turn, read, |_| Review::default(), stop, &mut bill)
+        .await;
     (seen.unwrap_or_default(), bill)
 }
 

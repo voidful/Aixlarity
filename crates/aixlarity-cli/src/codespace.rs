@@ -11,6 +11,11 @@
 //! `localhost:<port>`, and so does an `Origin` that was the page's own, sometimes with
 //! `http` and sometimes with `https`. GitHub does not document this; projects that run
 //! there have measured it. Another page's `Origin` arrives unchanged.
+//!
+//! The first visit to a port takes a detour: GitHub sends the browser to its own
+//! sign-in and back. The path and what follows `?` survive that, and what follows `#`
+//! does not. So here, and only here, the one-time code of a link stands behind `?`.
+//! We measured this in a codespace on 2026-12-25.
 
 /// Both come from variables that GitHub sets in every codespace:
 /// https://docs.github.com/en/codespaces/developing-in-a-codespace/default-environment-variables-for-your-codespace

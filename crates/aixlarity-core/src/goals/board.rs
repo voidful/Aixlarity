@@ -8,13 +8,14 @@ use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 
 use serde::Serialize;
 
+use super::checks::needs::Need;
 use super::journal::{
     Ask, Cause, CheckOutcome, Event, Evidence, Failure, MergeOutcome, Mode, Next, PlanOutcome,
     Published, Record, Step, TurnOutcome,
 };
 use super::prompts;
 use super::remarks::Known;
-use super::scope::{Occupied, Scope};
+use super::scope::{Occupied, Scope, Verdict};
 use super::spec::{links, Edit, GoalSpec, TicketSpec};
 use super::throttle::Throttle;
 
@@ -171,6 +172,9 @@ pub struct Ticket {
     pub first: u64,
     /// It came after the agents had begun.
     pub late: bool,
+    /// The user's own words, if a planner made this ticket of them. Its agent gets to
+    /// see them: a planner that retells a description leaves something out.
+    pub wish: Option<String>,
     /// What the user told its agents, oldest first.
     pub notes: Vec<Note>,
     /// What the current turn began with, in case the agent never got to read it.
@@ -211,6 +215,7 @@ impl Ticket {
             held: false,
             first: 0,
             late: false,
+            wish: None,
             notes: Vec::new(),
             brief: Next::Fresh { hint: None },
             base: String::new(),
@@ -400,7 +405,10 @@ impl Board {
             tickets: spec
                 .tickets
                 .iter()
-                .map(|_| Ticket::new(record.at))
+                .map(|_| Ticket {
+                    wish: spec.wish.clone(),
+                    ..Ticket::new(record.at)
+                })
                 .collect(),
             resting: BTreeMap::new(),
             budget_usd: spec.limits.budget_usd,
@@ -585,6 +593,34 @@ impl Board {
 
     pub fn ticket_spec(&self, index: usize) -> &TicketSpec {
         &self.spec.tickets[index]
+    }
+
+    /// Programs that the checks of a ticket need and that no ticket could make, with
+    /// the name of the check.
+    pub fn needs(&self, index: usize) -> Vec<(String, Need)> {
+        let checks = self.ticket_spec(index).checks.iter();
+        self.not_made(checks.map(|check| (&check.name, &check.run)))
+    }
+
+    /// The same for the services that all checks have next to them.
+    pub fn needs_of_services(&self) -> Vec<(String, Need)> {
+        let services = self.spec.services.iter();
+        let services = services.flat_map(|it| &it.services);
+        self.not_made(services.map(|service| (&service.name, &service.run)))
+    }
+
+    fn not_made<'a>(
+        &self,
+        commands: impl Iterator<Item = (&'a String, &'a String)>,
+    ) -> Vec<(String, Need)> {
+        let could_be_made = |file: &String| {
+            let made = |other| self.scope(other).judge(file) == Verdict::Allowed;
+            (0..self.tickets.len()).any(made)
+        };
+        commands
+            .filter_map(|(name, run)| Some((name.clone(), Need::of(run)?)))
+            .filter(|(_, need)| !need.could_be().iter().any(could_be_made))
+            .collect()
     }
 
     pub fn scope(&self, index: usize) -> &Scope {
@@ -1135,7 +1171,7 @@ impl Board {
                     // Nothing starts from a draft before the user says so, and
                     // the whole picture is easier to judge than a list of changes.
                     PlanOutcome::Ready { edit, note } if self.mode == Mode::Draft => {
-                        self.edit(edit, record.seq, at)?;
+                        self.adopt(edit, record.seq, at)?;
                         Planning::Adopted { note: note.clone() }
                     }
                     PlanOutcome::Ready { edit, note } => Planning::Ready {
@@ -1158,7 +1194,7 @@ impl Board {
                     let Planning::Ready { edit, note } = state.clone() else {
                         return Err("there is no suggestion".to_string());
                     };
-                    self.edit(&edit, record.seq, at)?;
+                    self.adopt(&edit, record.seq, at)?;
                     *self.request_in(|_| true)? = Planning::Adopted { note };
                 } else {
                     self.request = self.request.take().and_then(|last| last.before).map(|b| *b);
@@ -1243,6 +1279,19 @@ impl Board {
             .map(|request| &mut request.state)
             .filter(|state| wanted(state))
             .ok_or_else(|| "no request is in that state".to_string())
+    }
+
+    /// Take what a planner made of the request, and note for each ticket whose words
+    /// are behind it.
+    fn adopt(&mut self, edit: &Edit, id: u64, at: u64) -> Result<(), String> {
+        self.edit(edit, id, at)?;
+        let wish = self.request.as_ref().map(Request::wish);
+        for ticket in &edit.add {
+            if let Some(index) = self.position(&ticket.id) {
+                self.tickets[index].wish.clone_from(&wish);
+            }
+        }
+        Ok(())
     }
 
     /// `id`: number of the record that says so. An error can leave half of the
@@ -1757,6 +1806,45 @@ pub(super) mod tests {
         let unread = goal.unread(0);
         assert_eq!(unread.len(), 2);
         assert!(unread[0].text.contains("> use tabs") && unread[1].text.contains("use two spaces"));
+    }
+
+    #[test]
+    fn a_planned_ticket_keeps_the_words_behind_it() {
+        let mut goal = board(&[("a", &[], "a")]);
+        let requested = Event::Requested {
+            command: "x".into(),
+            text: "exactly as docs/x.md says".into(),
+            about: vec![],
+        };
+        let started = Event::PlanStarted {
+            session: "s".into(),
+            deadline: 9,
+            reserved_usd: 1.0,
+        };
+        let new = TicketSpec {
+            id: "b".into(),
+            ..goal.ticket_spec(0).clone()
+        };
+        let edit = Edit {
+            add: vec![new],
+            ..Edit::default()
+        };
+        let ended = Event::PlanEnded {
+            outcome: PlanOutcome::Ready {
+                edit,
+                note: String::new(),
+            },
+            session_usd: 0.1,
+            estimated: false,
+        };
+        for event in [requested, started, ended] {
+            put(&mut goal, event).unwrap();
+        }
+        let wish = |index: usize| goal.tickets[index].wish.as_deref();
+        assert_eq!(
+            (wish(0), wish(1)),
+            (None, Some("exactly as docs/x.md says"))
+        );
     }
 
     #[test]

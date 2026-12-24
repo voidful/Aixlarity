@@ -7,6 +7,10 @@
 //! This only speaks up when it is sure. What a ticket could still bring about,
 //! such as `./run-tests` or a module of the project, is for the check itself.
 
+/// A cage that cannot be made ends with 1, and that says nothing about a program. In a
+/// codespace every ticket was told once that `grep` is missing.
+pub const NOT_HERE: i32 = 71;
+
 /// `cargo` of `cargo test`, or `python3` and `pytest` of `python3 -m pytest`.
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub struct Need {
@@ -53,18 +57,19 @@ impl Need {
             .collect()
     }
 
-    /// Succeeds if it is there.
+    /// Succeeds if it is there, and ends with [`NOT_HERE`] if not.
     pub fn question(&self) -> String {
         let program = &self.program;
         let find = format!("command -v {program} >/dev/null 2>&1");
-        match &self.module {
+        let find = match &self.module {
             None => find,
             // Looks for it without running any of it.
             Some(module) => format!(
                 "{find} && {program} -c 'import importlib.util, sys; \
                  sys.exit(importlib.util.find_spec(\"{module}\") is None)' >/dev/null 2>&1"
             ),
-        }
+        };
+        format!("{find} || exit {NOT_HERE}")
     }
 }
 

@@ -112,7 +112,20 @@ pub fn install_programs(_: &Path) -> io::Result<()> {
 
 pub fn credential_paths() -> Vec<PathBuf> {
     let paths = CREDENTIALS.iter().filter_map(|path| in_home(path));
-    paths.chain([OUTSIDE_HOME.into()]).collect()
+    real(&paths.chain([OUTSIDE_HOME.into()]).collect::<Vec<_>>())
+}
+
+/// Where these lead to. A folder with credentials is often a link: programs for
+/// dotfiles make them, and so does GitHub in a codespace. On macOS a rule for a link
+/// guards nothing, and on Linux bubblewrap cannot put anything on top of one.
+fn real(paths: &[PathBuf]) -> Vec<PathBuf> {
+    let mut real: Vec<_> = paths
+        .iter()
+        .map(|path| std::fs::canonicalize(path).unwrap_or_else(|_| path.clone()))
+        .collect();
+    real.sort();
+    real.dedup();
+    real
 }
 
 pub fn in_home(path: &str) -> Option<PathBuf> {
@@ -123,7 +136,7 @@ pub fn in_home(path: &str) -> Option<PathBuf> {
 pub enum Sandbox {
     /// macOS `sandbox-exec`.
     Seatbelt,
-    /// Linux `bwrap`. Written from its manual, not yet tried on a real machine.
+    /// Linux `bwrap`. Tried on the Linux machines of GitHub, see ci.yml.
     Bubblewrap,
     /// No cage. Only with the user's explicit consent.
     Off,
@@ -136,8 +149,9 @@ pub struct Cage<'a> {
     pub dir: &'a Path,
     pub scratch: &'a Path,
     pub hidden: &'a [PathBuf],
-    /// Allow ports on this computer, for tests that start a server.
-    pub localhost: bool,
+    /// Allow ports on this computer, for tests that start a server, except for these:
+    /// see [`Sandbox::taken_ports`].
+    pub localhost: Option<&'a [u16]>,
     /// Ports of services that belong to this command. Nothing else on this computer
     /// can be reached because of them.
     pub ports: &'a [u16],
@@ -147,6 +161,41 @@ pub struct Cage<'a> {
 }
 
 impl Sandbox {
+    /// Ports on which programs of the user already answer, for a cage that opens
+    /// `localhost`. A test that starts a server needs ports, but a wrong address in it
+    /// must not empty the database that the user works with. Linux gives the cage a
+    /// localhost of its own. macOS has only one, so these are closed one by one.
+    ///
+    /// Not covered: what starts later, and programs of other users of this computer.
+    pub async fn taken_ports(self) -> io::Result<Vec<u16>> {
+        if self != Self::Seatbelt {
+            return Ok(Vec::new());
+        }
+        // macOS shows some programs an empty list without a word. If ours is missing,
+        // others may be too.
+        let ours = std::net::TcpListener::bind(("127.0.0.1", 0))?;
+        let ours = (ours.local_addr()?.port(), ours);
+        let output = tokio::process::Command::new("/usr/sbin/lsof")
+            .args(["-nP", "-Fn", "-iTCP", "-sTCP:LISTEN", "-iUDP"])
+            .stdin(Stdio::null())
+            .kill_on_drop(true)
+            .output();
+        let output = tokio::time::timeout(std::time::Duration::from_secs(20), output)
+            .await
+            .map_err(|_| io::Error::other("lsof does not answer"))??;
+        let mut ports = answering(&String::from_utf8_lossy(&output.stdout));
+        match ports.binary_search(&ours.0) {
+            Ok(at) => ports.remove(at),
+            Err(_) => {
+                return Err(io::Error::other(
+                    "macOS does not say which ports are in use, so this check cannot get ports: \
+                     it could reach your other programs",
+                ))
+            }
+        };
+        Ok(ports)
+    }
+
     /// The cage that works here, found by using it. Looking for the program is
     /// not enough: inside another sandbox it exists and still fails.
     pub fn detect() -> Option<Self> {
@@ -157,40 +206,48 @@ impl Sandbox {
         } else {
             return None;
         };
-        // With all that a real one has. Containers often allow some of it only.
+        let tried = own.attempt()?;
+        tried.status.success().then_some(own)
+    }
+
+    /// With all that a real one has. Containers often allow some of it only, and what
+    /// has to be hidden differs from one computer to the next: a trial that left it out
+    /// succeeded in a codespace where no check could run.
+    fn attempt(self) -> Option<std::process::Output> {
         let here = std::fs::canonicalize(std::env::temp_dir()).ok()?;
         let cage = Cage {
             dir: &here,
             scratch: &here,
-            hidden: &[],
-            localhost: false,
+            hidden: &credential_paths(),
+            localhost: None,
             ports: &[],
             open: &[],
         };
-        let status = own
-            .command(&cage, "true")
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status();
-        status.is_ok_and(|status| status.success()).then_some(own)
+        let mut command = self.command(&cage, "true");
+        command.stdin(Stdio::null()).output().ok()
     }
 
     /// What to do where `detect` finds none.
-    pub fn cure() -> &'static str {
+    pub fn cure() -> String {
         if !cfg!(target_os = "linux") {
-            return "Only macOS and Linux have one, and with it Linux inside of Windows (WSL2).";
+            return "Only macOS and Linux have one, and with it Linux inside of Windows (WSL2)."
+                .into();
         }
-        let version = Command::new("bwrap").arg("--version").output();
+        let Some(tried) = Self::Bubblewrap.attempt() else {
+            return "Install bubblewrap and socat.".into();
+        };
         let ubuntu = "/proc/sys/kernel/apparmor_restrict_unprivileged_userns";
-        if version.is_err() {
-            "Install bubblewrap and socat."
-        } else if std::fs::read_to_string(ubuntu).is_ok_and(|on| on.trim() == "1") {
-            "Ubuntu does not let bubblewrap work before you allow it: \
-             https://code.claude.com/docs/en/sandbox-troubleshooting"
-        } else {
-            "bubblewrap is here but fails, as it does in containers without enough rights."
+        if std::fs::read_to_string(ubuntu).is_ok_and(|on| on.trim() == "1") {
+            return "Ubuntu does not let bubblewrap work before you allow it: \
+                    https://code.claude.com/docs/en/sandbox-troubleshooting"
+                .into();
         }
+        let words = String::from_utf8_lossy(&tried.stderr);
+        format!(
+            "bubblewrap is here but fails, as it does in containers without enough rights. It \
+             says: {}",
+            words.trim()
+        )
     }
 
     pub fn describe(self) -> &'static str {
@@ -203,9 +260,15 @@ impl Sandbox {
 
     /// `script` run by `sh` inside the cage.
     pub fn command(self, cage: &Cage<'_>, script: &str) -> Command {
+        let (hidden, open) = (real(cage.hidden), real(cage.open));
+        let exact = Cage {
+            hidden: &hidden,
+            open: &open,
+            ..cage.clone()
+        };
         let mut command = match self {
-            Self::Seatbelt => seatbelt(cage),
-            Self::Bubblewrap => bubblewrap(cage),
+            Self::Seatbelt => seatbelt(&exact),
+            Self::Bubblewrap => bubblewrap(&exact),
             Self::Off => Command::new("sh"),
         };
         command.args(["-c", script]).current_dir(cage.dir);
@@ -260,12 +323,19 @@ fn seatbelt(cage: &Cage<'_>) -> Command {
              (allow network-outbound (remote unix-socket (subpath (param \"{name}\"))))\n"
         ));
     }
-    if cage.localhost {
+    if let Some(taken) = cage.localhost {
         rules.push_str(
             "(allow network-bind (local ip \"localhost:*\"))\n\
              (allow network-inbound (local ip \"localhost:*\"))\n\
              (allow network-outbound (remote ip \"localhost:*\"))\n",
         );
+        // The last rule that fits decides, so this comes after what is allowed, and
+        // before the ports of its own services.
+        for port in taken {
+            rules.push_str(&format!(
+                "(deny network-outbound (remote ip \"localhost:{port}\"))\n"
+            ));
+        }
     }
     for port in cage.ports {
         rules.push_str(&format!(
@@ -306,6 +376,18 @@ fn seatbelt(cage: &Cage<'_>) -> Command {
     }
     command.arg("-p").arg(rules).arg("/bin/sh");
     command
+}
+
+/// Reads lines such as `n*:5353`, `n127.0.0.1:5173` and `n[::1]:5173`.
+fn answering(list: &str) -> Vec<u16> {
+    let mut ports: Vec<u16> = list
+        .lines()
+        .filter(|line| line.starts_with('n') && !line.contains("->"))
+        .filter_map(|line| line.rsplit_once(':')?.1.parse().ok())
+        .collect();
+    ports.sort_unstable();
+    ports.dedup();
+    ports
 }
 
 fn bubblewrap(cage: &Cage<'_>) -> Command {
@@ -379,7 +461,7 @@ mod tests {
         }
 
         /// Success and everything the command printed.
-        fn run(&self, sandbox: Sandbox, localhost: bool, script: &str) -> (bool, String) {
+        fn run(&self, sandbox: Sandbox, localhost: Option<&[u16]>, script: &str) -> (bool, String) {
             let hidden = [self.root.join("hidden")];
             let cage = Cage {
                 dir: &self.root.join("dir"),
@@ -415,7 +497,7 @@ mod tests {
         let room = Room::new();
         let (ok, text) = room.run(
             sandbox,
-            false,
+            None,
             "echo a > made && echo b > ../scratch/made && cat made",
         );
         assert!(ok && text.trim() == "a", "{text}");
@@ -432,15 +514,70 @@ mod tests {
             ("start a background job", "launchctl list"),
             ("control another app", "osascript -e 'return 1'"),
         ] {
-            let (ok, text) = room.run(sandbox, false, script);
+            let (ok, text) = room.run(sandbox, None, script);
             assert!(!ok, "{what} worked: {text}");
             assert!(!text.contains("secret-value"), "{what}");
         }
         assert!(!room.root.join("outside/x").exists());
 
         // On Linux the cage has a localhost of its own, and ours stays out of reach.
-        let (ok, text) = room.run(sandbox, true, &format!("bash -c '{connect}'"));
+        let script = format!("bash -c '{connect}'");
+        let (ok, text) = room.run(sandbox, Some(&[]), &script);
         assert_eq!(ok, sandbox == Sandbox::Seatbelt, "{text}");
+        // On macOS it does so because it is told which ports are taken.
+        let runtime = tokio::runtime::Runtime::new().unwrap();
+        let taken = runtime.block_on(sandbox.taken_ports()).unwrap();
+        assert_eq!(taken.contains(&port), sandbox == Sandbox::Seatbelt);
+        let (ok, text) = room.run(sandbox, Some(&taken), &script);
+        assert!(!ok, "{text}");
+        // A server that it starts itself is what this is for.
+        let server = "import socket\n\
+                      a = socket.socket()\n\
+                      a.bind(('127.0.0.1', 0))\n\
+                      a.listen()\n\
+                      socket.create_connection(a.getsockname())\n";
+        let (ok, text) = room.run(sandbox, Some(&taken), &format!("python3 -c \"{server}\""));
+        assert!(ok, "{text}");
+    }
+
+    /// Programs for dotfiles put links into the home folder, and so does GitHub in a
+    /// codespace: there `~/.docker` leads elsewhere.
+    #[test]
+    fn what_is_hidden_may_be_a_link() {
+        let Some(sandbox) = Sandbox::detect() else {
+            assert!(std::env::var_os("CI").is_none(), "{}", Sandbox::cure());
+            eprintln!("skipped: no working sandbox here (already inside one?)");
+            return;
+        };
+        let room = Room::new();
+        let at = |name: &str| room.root.join(name);
+        std::os::unix::fs::symlink(at("hidden"), at("folder")).unwrap();
+        std::os::unix::fs::symlink(at("hidden/key"), at("file")).unwrap();
+        std::os::unix::fs::symlink(at("nowhere"), at("broken")).unwrap();
+        for name in ["folder", "file", "broken"] {
+            let cage = Cage {
+                dir: &at("dir"),
+                scratch: &at("scratch"),
+                hidden: &[at(name)],
+                localhost: None,
+                ports: &[],
+                open: &[],
+            };
+            let run = |script: &str| sandbox.command(&cage, script).output().unwrap();
+            assert!(run("true").status.success(), "{name}: no cage");
+            if name != "broken" {
+                let output = run("cat ../hidden/key ../folder/key ../file");
+                let text = String::from_utf8_lossy(&output.stdout);
+                assert!(!text.contains("secret-value"), "{name}");
+            }
+        }
+    }
+
+    #[test]
+    fn ports_in_use_are_read_from_the_list() {
+        let list =
+            "p1\nf5\nn*:5353\nn127.0.0.1:5173\nn[::1]:5173\nn10.0.0.2:61784->1.1.1.1:443\nn*:*\n";
+        assert_eq!(answering(list), [5173, 5353]);
     }
 
     #[cfg(target_os = "macos")]

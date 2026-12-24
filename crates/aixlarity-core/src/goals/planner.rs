@@ -29,6 +29,8 @@ use tokio::sync::watch;
 use super::activity::{self, Act};
 use super::board::{Board, Phase, Planning, Request, Ticket};
 use super::brought::remove_tree;
+use super::checks::needs::Need;
+use super::checks::CheckRunner;
 use super::engine::{run_in_time, share_of_time};
 use super::executor::{End, Executor, Input, Report, Turn};
 use super::journal::{now_ms, Cause, PlanOutcome, Step};
@@ -36,6 +38,7 @@ use super::pictures;
 use super::prompts;
 use super::remarks;
 use super::repo::{headline, shorten, Hub};
+use super::scope::{Scope, Verdict};
 use super::services::FILE;
 use super::spec::{Check, Edit, HighRisk, Mandate, TicketSpec};
 use super::store::Store;
@@ -54,11 +57,15 @@ const DESCRIPTION: usize = 300;
 /// cannot change it, and adds another one that reworks its result instead.
 const IN_FULL: usize = 60_000;
 const PART_OF_BUDGET: f64 = 0.1;
+/// Bytes of the files that a change goes through. One agent has read them in no time.
+/// Measured with half as much, see [`HOW_TO_CUT`].
+const SMALL: u64 = 30_000;
 
 /// Everything needed to plan apart from the engine.
 pub struct Job {
     store: Store,
     hub: Hub,
+    checks: Arc<CheckRunner>,
     executor: Arc<dyn Executor>,
     /// The goal when the work on the plan began.
     board: Board,
@@ -90,9 +97,11 @@ impl std::ops::AddAssign for Bill {
 }
 
 impl Job {
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         store: &Store,
         hub: Hub,
+        checks: Arc<CheckRunner>,
         executor: Arc<dyn Executor>,
         board: &Board,
         request: &Request,
@@ -102,6 +111,7 @@ impl Job {
         Self {
             store: store.clone(),
             hub,
+            checks,
             executor,
             board: board.clone(),
             request: request.clone(),
@@ -133,8 +143,27 @@ impl Job {
         );
         turn.session.clone_from(&self.session);
         turn.cap_usd = self.cap_usd - bill.usd;
+        let files = self.hub.sizes(&self.board.head).await;
+        let files = files.map_err(|error| error.to_string())?;
         let cut = self
-            .ask(turn, |text| read(&self.board, text), stop, bill)
+            .ask(
+                turn,
+                |text| read(&self.board, text),
+                |cut| Review {
+                    needs: needs(
+                        &self.board,
+                        &cut.edit,
+                        cut.edit.add.iter().chain(&cut.edit.change),
+                    ),
+                    // What the user has seen and agrees with stays as it is.
+                    doubt: match self.request.before {
+                        Some(_) => None,
+                        None => divided_for_nothing(&self.board, &self.request.text, cut, &files),
+                    },
+                },
+                stop,
+                bill,
+            )
             .await?;
         if cut.areas.is_empty() {
             return Ok((cut.edit, cut.note));
@@ -175,6 +204,8 @@ impl Job {
             },
             protected: spec.protected.clone(),
             local_ports: spec.agents_use_ports(),
+            // To try what it wants to use in a check. Nobody has agreed to more yet.
+            own_ports: false,
             cap_usd: self.cap_usd,
             deadline: self.deadline,
             records: self.store.records(name, step.attempt),
@@ -185,11 +216,13 @@ impl Job {
     }
 
     /// Let an agent answer until the answer can be used, in a copy of the project
-    /// of its own: it may run whatever helps it to understand.
+    /// of its own: it may run whatever helps it to understand. `review`: what to look
+    /// at in an answer that can be read.
     async fn ask<T>(
         &self,
         turn: Turn,
         read: impl Fn(&str) -> Result<T, Trouble>,
+        review: impl Fn(&T) -> Review,
         stop: &watch::Receiver<bool>,
         bill: &mut Bill,
     ) -> Result<T, String> {
@@ -202,7 +235,7 @@ impl Job {
             self.hub.make_tree(&dir, &self.board.head).await
         };
         let result = match prepare.await {
-            Ok(()) => self.converse(turn, read, stop, bill).await,
+            Ok(()) => self.converse(turn, read, review, stop, bill).await,
             Err(error) => Err(format!("no working directory: {error}")),
         };
         remove_tree(dir).await;
@@ -213,11 +246,13 @@ impl Job {
         &self,
         mut turn: Turn,
         read: impl Fn(&str) -> Result<T, Trouble>,
+        review: impl Fn(&T) -> Review,
         stop: &watch::Receiver<bool>,
         bill: &mut Bill,
     ) -> Result<T, String> {
         let all = turn.cap_usd;
         let mut stop = stop.clone();
+        let mut has_doubted = false;
         let mut spent = 0.0;
         loop {
             let began = now_ms();
@@ -231,13 +266,37 @@ impl Job {
                 estimated: report.session_usd.is_none(),
             };
             spent = so_far;
+            let left = all - spent;
+            let is_over = turn.step.turn > REPAIRS || left < all * 0.05;
             let problem = match answer(&report).and_then(|text| read(&text)) {
-                Ok(answer) => return Ok(answer),
+                Ok(answer) if is_over => return Ok(answer),
+                Ok(answer) => {
+                    let Review { needs, doubt } = review(&answer);
+                    // Agents bring programs of their own along: Codex has an `rg` that
+                    // works for its planner, but for no check. If it keeps to that, the
+                    // user hears of it when the ticket is due.
+                    let missing = self.checks.what_is_missing(&turn.dir, &needs).await;
+                    let missing = (!missing.is_empty()).then(|| {
+                        format!(
+                            "{} Checks do not have every program that you have. Use another one, \
+                             and if there is none, leave that part out and say in the note what \
+                             the user has to install",
+                            missing.join(" ")
+                        )
+                    });
+                    // Whoever answers the same again has a reason.
+                    let doubt = doubt.filter(|_| !has_doubted);
+                    has_doubted |= doubt.is_some();
+                    let problems: Vec<String> = missing.into_iter().chain(doubt).collect();
+                    if problems.is_empty() {
+                        return Ok(answer);
+                    }
+                    problems.join(". ")
+                }
                 Err(Trouble::Plan(problem)) => problem,
                 Err(Trouble::End(why)) => return Err(why),
             };
-            let left = all - spent;
-            if turn.step.turn > REPAIRS || left < all * 0.05 {
+            if is_over {
                 return Err(format!("the plan cannot be used: {problem}"));
             }
             turn.cap_usd = left;
@@ -265,6 +324,15 @@ fn number(request: &Request) -> u32 {
 /// Where files about the work on a request go.
 pub fn records(store: &Store, request: &Request) -> PathBuf {
     store.records(STEP, number(request))
+}
+
+/// What there is to say about an answer that can be read.
+#[derive(Default)]
+struct Review {
+    /// Programs that have to be here for it, with the names of the checks.
+    needs: Vec<(String, Need)>,
+    /// Said once: the answer could be better, but the planner may know why it is not.
+    doubt: Option<String>,
 }
 
 enum Trouble {
@@ -311,7 +379,7 @@ struct Answer {
     areas: Vec<Area>,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Draft {
     id: String,
@@ -341,7 +409,7 @@ struct Cut {
 }
 
 /// `whole`: for the planner that sees everything, and not only an area.
-fn schema(whole: bool) -> Value {
+pub(super) fn schema(whole: bool) -> Value {
     let texts = json!({"type": "array", "items": {"type": "string"}});
     let ticket = json!({
         "type": "object",
@@ -365,6 +433,7 @@ fn schema(whole: bool) -> Value {
                     "name": {"type": "string"},
                     "run": {"type": "string"},
                     "timeout_seconds": {"type": "integer", "minimum": 1},
+                    "localhost": {"type": "boolean"},
                 },
             }},
             "look_at": texts,
@@ -458,6 +527,87 @@ fn read(board: &Board, text: &str) -> Result<Cut, Trouble> {
     })
 }
 
+/// One change to a few small files that was cut into tickets which build on the first
+/// one. The rules of the planner say what to do then, but a cheap model that is
+/// told to plan the work of several agents finds work for several agents. Asked how
+/// long one agent would need, it said an hour for what takes two minutes. So nobody
+/// asks it: the engine looks at the plan and at the files.
+fn divided_for_nothing(
+    board: &Board,
+    wish: &str,
+    cut: &Cut,
+    files: &[(String, u64)],
+) -> Option<String> {
+    let tickets = &cut.edit.add;
+    if tickets.len() < 3 || !cut.areas.is_empty() {
+        return None;
+    }
+    let builds_on = |first: &TicketSpec| {
+        let mut known = vec![first.id.as_str()];
+        // Each round finds one more, or there is none.
+        while let Some(next) = tickets.iter().find(|ticket| {
+            let mut before = ticket.depends_on.iter().chain(&ticket.relies_on);
+            !known.contains(&ticket.id.as_str()) && before.any(|id| known.contains(&id.as_str()))
+        }) {
+            known.push(&next.id);
+        }
+        known.len()
+    };
+    let first = tickets
+        .iter()
+        // One that only tidies up a text stands beside the others in many plans.
+        .find(|ticket| builds_on(ticket) * 4 >= tickets.len() * 3)?;
+
+    // Something new says nothing about its size, so this is only about what is there.
+    let mut touched = vec![false; files.len()];
+    let mut changing = 0;
+    for ticket in tickets {
+        let scope = Scope::new(&ticket.mandate.write, &[], &board.spec.protected).ok()?;
+        let mut changes = false;
+        for ((path, _), touched) in files.iter().zip(&mut touched) {
+            if scope.judge(path) == Verdict::Allowed {
+                (*touched, changes) = (true, true);
+            }
+        }
+        changing += usize::from(changes);
+    }
+    let sizes = files.iter().zip(touched).filter(|(_, touched)| *touched);
+    let bytes: u64 = sizes.map(|((_, bytes), _)| bytes).sum();
+    (changing * 2 > tickets.len() && bytes <= SMALL).then(|| {
+        // The words of the user come first, also in the order of the sentences: with the
+        // exception at the end, a cheap model made one ticket for whoever had asked for
+        // several agents.
+        format!(
+            "it may be divided for nothing. Read again what the user wants:\n\n{}\n\nIf these words \
+             ask for several agents, or for work in parts, then that decides it: answer with the \
+             same tickets again, whatever follows here. If they do not: the other tickets build \
+             on '{}', and the files that they change have only {} kB together. One agent does \
+             such a change in a few minutes. A team is no sooner done, gets no more of it right, \
+             and costs more than twice as much, because each of its agents first has to \
+             understand the same thing. So make ONE ticket of it, with the tests and documents, \
+             unless it is far more work than that",
+            prompts::quoted(wish.trim()),
+            first.id,
+            bytes.div_ceil(1000),
+        )
+    })
+}
+
+/// What the checks of `tickets` need, once `edit` is on the list.
+fn needs<'a>(
+    board: &Board,
+    edit: &Edit,
+    tickets: impl IntoIterator<Item = &'a TicketSpec>,
+) -> Vec<(String, Need)> {
+    let Ok(board) = board.with(edit) else {
+        return Vec::new();
+    };
+    let found = tickets
+        .into_iter()
+        .filter_map(|ticket| board.position(&ticket.id));
+    found.flat_map(|index| board.needs(index)).collect()
+}
+
 fn new_ticket(draft: Draft) -> TicketSpec {
     TicketSpec {
         id: draft.id,
@@ -493,7 +643,7 @@ fn changed_ticket(board: &Board, draft: Draft) -> Result<TicketSpec, String> {
     let mut new = new_ticket(draft);
     for check in &mut new.checks {
         let known = old.checks.iter().find(|known| known.name == check.name);
-        check.localhost = known.is_some_and(|known| known.localhost);
+        check.localhost |= known.is_some_and(|known| known.localhost);
     }
     Ok(TicketSpec {
         executor: old.executor,
@@ -539,9 +689,9 @@ fn prompt(board: &Board, request: &Request, seen: &str) -> String {
         .any(|it| it.text.contains(pictures::MARK))
     {
         text.push_str(
-            "\nLook at every picture before you plan. The agents of your tickets do not get these \
-             words, so copy the line about a picture into the instructions of each ticket whose \
-             agent has to see it.\n",
+            "\nLook at every picture before you plan. An agent hears of a picture only from its \
+             ticket, so copy the line about it into the instructions of each ticket whose agent \
+             has to see it.\n",
         );
     }
     let suggested = request.suggestion();
@@ -606,7 +756,8 @@ fn prompt(board: &Board, request: &Request, seen: &str) -> String {
          assumed, what you left out, what they have to do themselves. If nothing, leave it \
          empty.\n\
          \n\
-         Write titles, `look_at` and the note in the language of the user's wish.\n",
+         Write all of it in the language in which the user wrote the wish at the top, and in no \
+         other one.\n",
         areas = areas::explain(),
     ));
 
@@ -688,6 +839,9 @@ fn conditions(board: &Board) -> String {
          - Two tickets that may write the same file never run at the same time.\n\
          - The system runs a ticket's checks on a clean copy and without a network. {ignored} A \
          check passes if its command exits with 0. Try commands you are not sure about.\n\
+         - If a check opens a port on this computer, for example because its tests start a \
+         server, set `localhost` to true for it, or it will be refused. The user sees that and \
+         agrees to it with the plan. Programs that already run on this computer stay out of reach.\n\
          - Nothing can be installed. If the work needs a package that is not there, leave that part \
          out and say in the note what the user has to install before you can plan it.\n\
          - An agent has {minutes} minutes for a ticket.\n\
@@ -714,6 +868,15 @@ fn conditions(board: &Board) -> String {
     )
 }
 
+/// Rules 4 and 8 come from trials with a real, cheap model (experiments/speed-openai.json
+/// and docs/chapters/tickets.html). Of forty modules that have nothing to do with each
+/// other, sixteen agents made more right than one, 2.7 times as fast. A change all
+/// through a small program was the opposite: in tickets it was no sooner done and cost
+/// twice as much, and the plan came on top. An agent that was asked to compare a result
+/// with its description said that nothing differed when eight of nine parts were wrong,
+/// so the last one has to write tests. After a single ticket, it took 70% more time and
+/// money, and sixteen runs did not show that this is worth it. Without the last sentence
+/// of rule 8, forty independent modules got up to twenty-two of such looks.
 const HOW_TO_CUT: &str = "\n# How to cut the work\n\
          \n\
          1. If tickets have to agree on something, such as an interface, a data format or a file \
@@ -725,16 +888,39 @@ const HOW_TO_CUT: &str = "\n# How to cut the work\n\
          there are.\n\
          3. Give every ticket its own files. Where many tickets would have to touch the same \
          file, such as an index or a list of routes, let one last ticket do that.\n\
-         4. A ticket should take an agent 5 to 20 minutes and be easy to judge. Agents are faster \
-         than you may think: a small module with its tests takes them less than a minute, and every \
-         ticket costs as much as several of those before its first line is written. So put small \
-         things into one ticket until it is worth it, also if they have nothing to do with each \
-         other, and do not split what belongs together: a small wish is one ticket.\n\
+         4. First decide whether to divide the work at all. What counts is how much its parts \
+         need one another.\n\
+         \u{20}  - One change that goes through the files of a small program, or parts that all need \
+         the same new thing: if one good agent could do it in about ten minutes, make ONE ticket of \
+         all of it, tests and documents included. You see it in your draft: most tickets rely on \
+         the first one, and a last one has to make everything fit. One agent that knows \
+         everything is done as soon as such a team, for half the cost or less.\n\
+         \u{20}  - Parts that can be built and tried without knowing each other, such as separate \
+         modules or pages: divide them, also if one agent could do all of them in a few minutes. \
+         Make one or two tickets for each agent that can work at the same time, if there are \
+         that many parts, and put the smallest parts together: with fewer, agents have nothing \
+         to do, and cut finer, it gets no faster, but every ticket costs something before its \
+         first line is written.\n\
+         \u{20}  - Larger work: tickets that take an agent 5 to 20 minutes and are easy to judge. \
+         Agents are faster than you may think: a small module with its tests takes them less than \
+         a minute.\n\
+         \u{20}  If the user wants it done in parts, or by several agents, do that.\n\
          5. Every check must fail before the work and pass after it. Prefer tests that the ticket \
          adds, and add the project's own tests or linter if they run without a network.\n\
          6. Run every kind of command that you use in a check once yourself, on something that \
          exists already, such as one of the project's tests. Agents cannot change their checks, so \
-         one that never works here stops everybody who has it.\n";
+         one that never works here stops everybody who has it.\n\
+         7. If the user or a file of the project describes how something has to behave, do not \
+         retell it. Name the file and the part of it that the ticket is about, and say that it \
+         counts. What you leave out in your own words is lost, and nobody notices.\n\
+         8. If several tickets together have to fit one description, let a last ticket that may \
+         change all their files turn it into tests. Its instructions: before reading the code, go \
+         through the description from top to bottom and write a test for every sentence that says \
+         how something behaves; use the result as its users do, and work out what has to come out \
+         from the sentence, never from what the code does; then repair the code where a test that \
+         is right fails. Its check runs these tests. A single ticket needs no such ticket after \
+         it. Nor do independent parts that each have a description of their own: nobody looks \
+         over all of it again.\n";
 
 /// What the parts of a ticket are for.
 const FIELDS: &str = "\u{20}   - `id`: short, lower case, says what it is about, such as `login-form`.\n\
@@ -766,11 +952,6 @@ fn in_full_spec(spec: &TicketSpec) -> String {
 
 fn draft_of(spec: &TicketSpec) -> Draft {
     let spec = spec.clone();
-    let mut checks = spec.checks;
-    for check in &mut checks {
-        // Not the planner's to give, see `changed_ticket`.
-        check.localhost = false;
-    }
     Draft {
         id: spec.id,
         title: spec.title,
@@ -779,7 +960,7 @@ fn draft_of(spec: &TicketSpec) -> Draft {
         relies_on: spec.relies_on,
         promise: spec.promise.unwrap_or_default(),
         write: spec.mandate.write,
-        checks,
+        checks: spec.checks,
         look_at: spec.look_at,
         model: spec.model,
     }
@@ -850,6 +1031,36 @@ mod tests {
     }
 
     #[test]
+    fn only_a_small_change_is_better_with_one_agent() {
+        let rows = [
+            ("a", &[][..], "a"),
+            ("b", &["a"][..], "b"),
+            ("c", &["a"][..], "c"),
+        ];
+        let board = board(&rows);
+        let cut = Cut {
+            edit: Edit {
+                add: board.spec.tickets.clone(),
+                ..Edit::default()
+            },
+            note: String::new(),
+            areas: Vec::new(),
+            after: Vec::new(),
+        };
+        let files = |bytes: u64| [("a/x", bytes), ("b/x", bytes), ("z/x", 9 * SMALL)];
+        let doubt = |bytes: u64| {
+            let files = files(bytes).map(|(path, bytes)| (path.to_string(), bytes));
+            divided_for_nothing(&board, "Do it", &cut, &files)
+        };
+        let words = doubt(SMALL / 2).unwrap();
+        assert!(
+            words.contains("build on 'a'") && words.contains("only 30 kB"),
+            "{words}"
+        );
+        assert_eq!(doubt(SMALL / 2 + 1), None);
+    }
+
+    #[test]
     fn a_ticket_can_be_given_back_as_it_was_shown() {
         let mut goal = board(&[("a", &[], "a"), ("b", &["a"], "b"), ("c", &[], "c")]);
         let mut spec = goal.ticket_spec(1).clone();
@@ -857,7 +1068,8 @@ mod tests {
         spec.model = Some("haiku".into());
         spec.look_at = vec!["Is it easy to read?".into()];
         spec.promise = Some("load(path) -> Store".into());
-        // The planner does not see these, so it cannot take them away either.
+        // What the user has allowed stays: the planner sees the first of these and
+        // cannot take it away, and does not see the others.
         spec.checks[0].localhost = true;
         spec.mandate.network = vec!["example.org".into()];
         spec.mandate.budget_usd = Some(0.5);
@@ -873,9 +1085,12 @@ mod tests {
         let text = asked(&mut goal, &["b"]);
         assert!(text.contains("described below: `b`"), "{text}");
         let line = shown(&text, "b");
-        assert!(!line.contains("localhost") && !line.contains("example.org"));
+        assert!(line.contains("localhost") && !line.contains("example.org"));
         let json = line.strip_prefix("- `b` (not started): ").unwrap();
         let draft: Draft = serde_json::from_str(json).unwrap();
+        let mut forgets = draft.clone();
+        forgets.checks[0].localhost = false;
+        assert_eq!(changed_ticket(&goal, forgets).unwrap(), spec);
         assert_eq!(changed_ticket(&goal, draft).unwrap(), spec);
         // Nobody can change this one any more.
         assert!(shown(&text, "a").starts_with("- `a` (started): "));

@@ -26,7 +26,7 @@ use super::sandbox::{is_secret_variable, Cage, Sandbox};
 use super::services::{quoted, Services, FILE, LAST_WORDS, PORTS, PROGRAM};
 use super::spec::Check;
 use super::store::Running;
-use needs::Need;
+use needs::{Need, NOT_HERE};
 
 const FAILED_OUTPUT: usize = 4_000;
 const PASSED_OUTPUT: usize = 300;
@@ -134,8 +134,25 @@ impl CheckRunner {
         Ok(())
     }
 
+    /// One sentence for each check whose program is not here. `needs`: with the
+    /// name of the check.
+    pub async fn what_is_missing(&self, dir: &Path, needs: &[(String, Need)]) -> Vec<String> {
+        let mut wanted: Vec<Need> = Vec::new();
+        for (_, need) in needs {
+            if !wanted.contains(need) {
+                wanted.push(need.clone());
+            }
+        }
+        // If one cannot even ask, the checks will say what is wrong.
+        let missing = self.missing(dir, &wanted).await.unwrap_or_default();
+        let lacking = needs.iter().filter(|(_, need)| missing.contains(need));
+        lacking
+            .map(|(check, need)| format!("The check \"{check}\" needs {need}, which is not here."))
+            .collect()
+    }
+
     /// Those of `needs` that this computer does not have, as seen from `dir`.
-    pub async fn missing(&self, dir: &Path, needs: &[Need]) -> io::Result<Vec<Need>> {
+    async fn missing(&self, dir: &Path, needs: &[Need]) -> io::Result<Vec<Need>> {
         let mut missing = Vec::new();
         for need in needs {
             // Whether a module is there depends on the directory.
@@ -147,7 +164,7 @@ impl CheckRunner {
                 dir,
                 scratch: dir,
                 hidden: &self.hidden,
-                localhost: false,
+                localhost: None,
                 ports: &[],
                 open: &[],
             };
@@ -163,7 +180,7 @@ impl CheckRunner {
                 Ok(Ok(status)) if status.success() => {
                     self.found.lock().unwrap().insert(need.program.clone());
                 }
-                Ok(Ok(status)) if matches!(status.code(), Some(1 | 127)) => {
+                Ok(Ok(status)) if status.code() == Some(NOT_HERE) => {
                     missing.push(need.clone());
                 }
                 _ => {}
@@ -220,11 +237,15 @@ impl CheckRunner {
         }
         let ports = self.services.as_ref().map(Services::free_ports);
         let ports = ports.transpose()?.unwrap_or_default();
+        let taken = match check.localhost {
+            true => Some(self.sandbox.taken_ports().await?),
+            false => None,
+        };
         let cage = Cage {
             dir,
             scratch: &scratch,
             hidden: &self.hidden,
-            localhost: check.localhost,
+            localhost: taken.as_deref(),
             ports: &ports,
             open: &[],
         };
@@ -280,7 +301,8 @@ impl CheckRunner {
                 output.push_str(&format!(
                     "\n[Checks run without network and can only write inside the project. A \
                      server or database that the tests need belongs in {FILE}. If the tests open \
-                     ports themselves, the goal file must say \"localhost\": true for this check.]"
+                     ports themselves, only the user can allow it, in the ticket: say that they \
+                     have to. Do not make such a test pass by pretending the connection.]"
                 ));
             }
         }

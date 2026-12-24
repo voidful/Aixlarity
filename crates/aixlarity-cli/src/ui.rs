@@ -151,9 +151,23 @@ fn encode(text: &str) -> String {
         .collect()
 }
 
+/// The start of a link that opens the screen once.
+///
+/// What stands behind `#` stays in the browser, so nobody on the way can write it down.
+/// GitHub is the exception: the first visit to a codespace makes a detour for a sign-in,
+/// which loses that part and keeps what stands behind `?`. It sees all that the page
+/// says anyway, and the code is of no use after its first.
+fn entrance(origin: &str, code: &str) -> String {
+    let mark = match origin.ends_with(".github.dev") {
+        true => '?',
+        false => '#',
+    };
+    format!("{origin}/{mark}enter={code}")
+}
+
 /// Opens the screen once, at a project or at the list of them.
 pub fn link(origin: &str, code: &str, project: Option<&Path>) -> String {
-    let mut link = format!("{origin}/#enter={code}");
+    let mut link = entrance(origin, code);
     if let Some(project) = project {
         link += &format!("&project={}", encode(&project.to_string_lossy()));
     }
@@ -326,7 +340,7 @@ impl Site {
                         let guest = Guest { project, goal };
                         let mut guests = self.guests.lock().unwrap();
                         guests.push((code.clone(), random(), guest));
-                        format!("{origin}/#enter={code}{place}")
+                        entrance(&origin, &code) + &place
                     }
                     (true, ..) => return Err(io::Error::other("A guest needs a goal to look at")),
                     _ => {
@@ -334,7 +348,7 @@ impl Site {
                         codes.insert(code.clone(), Instant::now());
                         // The user's own device keeps its key when the tab is closed, so
                         // that a message can open the page again.
-                        format!("{origin}/#enter={code}&keep=yes{place}")
+                        entrance(&origin, &code) + "&keep=yes" + &place
                     }
                 });
             }
@@ -873,7 +887,7 @@ mod tests {
     }
 
     fn code(site: &Site) -> String {
-        site.link(None).split_once("#enter=").unwrap().1.to_string()
+        site.link(None).split_once("enter=").unwrap().1.to_string()
     }
 
     #[tokio::test]
@@ -955,7 +969,7 @@ mod tests {
         let port = site.address.port();
         let public = format!("fluffy-tribble-x7-{port}.app.github.dev");
         let link = site.link(Some(Path::new("/workspaces/recipes")));
-        let start = format!("https://{public}/#enter=");
+        let start = format!("https://{public}/?enter=");
         assert!(link.starts_with(&start), "{link}");
         assert!(link.ends_with("&project=/workspaces/recipes"), "{link}");
 

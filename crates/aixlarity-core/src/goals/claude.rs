@@ -316,6 +316,7 @@ impl Executor for ClaudeExecutor {
             },
             protected: Vec::new(),
             local_ports: false,
+            own_ports: false,
             cap_usd: 0.0,
             deadline: 0,
             records: PathBuf::new(),

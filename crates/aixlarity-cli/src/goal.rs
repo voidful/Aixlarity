@@ -25,7 +25,7 @@ use aixlarity_core::goals::view::{
     describe_check, findings, FindingView, GoalView, Need, NeedKind, RequestStage, State,
     TicketView,
 };
-use aixlarity_core::goals::{claude, probe, Goals, Start, Wish};
+use aixlarity_core::goals::{claude, not_trusted, probe, Goals, Start, Wish};
 use aixlarity_core::App;
 use clap::Subcommand;
 use colored::Colorize;
@@ -278,6 +278,9 @@ pub enum GoalCommands {
     Try {
         /// Such as 'npm test'
         command: String,
+        /// Let it open ports on this computer, for a server that it starts
+        #[arg(long)]
+        ports: bool,
     },
     /// Let an agent try to break out of its sandbox
     Probe {
@@ -643,8 +646,8 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
             println!("Deleted {}.", store.id());
             Ok(DONE)
         }
-        GoalCommands::Try { command } => {
-            let result = goals.try_check(&command).await?;
+        GoalCommands::Try { command, ports } => {
+            let result = goals.try_check(&command, ports).await?;
             if matches!(format, Format::Json) {
                 println!("{}", serde_json::to_string_pretty(&result)?);
             } else {
@@ -929,6 +932,9 @@ fn describe_plan(board: &Board, view: &GoalView) -> String {
             let others = spec.relies_on.join(", ");
             limits += &format!("; at the same time as {others}, going by what they promise");
         }
+        if spec.opens_ports() {
+            limits += "; may open ports on this computer, for the server that its tests start";
+        }
         text += &format!("      {}\n", limits.dimmed());
         if let Some(promise) = &spec.promise {
             let promise = promise.replace('\n', "\n                ");
@@ -1086,6 +1092,16 @@ impl Progress {
                     }
                     print!("{}", describe_need(&need, &self.goal));
                 }
+            }
+        }
+        // Nobody works: then the numbers alone look as if it had stopped.
+        let idle = view.running && view.counts.working == 0;
+        if let Some(why) = view.bottleneck.as_ref().filter(|_| idle) {
+            // Not again for every minute that has passed.
+            let what = why.split_once(": ").map_or(why.as_str(), |(_, what)| what);
+            if self.announced.insert(what.to_string()) {
+                self.clear();
+                println!("  {why}");
             }
         }
         let quiet = if self.terminal { 0 } else { 10 };
@@ -1436,6 +1452,11 @@ async fn measure(
     let out = out.unwrap_or_else(|| home.join("results").join(name));
     let mut finish = Finish::Complete;
     if !only_report {
+        // Said now, about the folder that the user knows. The agents work in copies.
+        let trust = app.trust_state(&home).map_err(io::Error::other)?;
+        if trust.restricts_project_config() {
+            return Err(not_trusted(&trust, &home));
+        }
         let lines = measure::results(&out)?;
         let done = lines.iter().filter(|line| line.is_run()).count();
         let text = format!(
@@ -1454,7 +1475,7 @@ async fn measure(
         }
         let lab = Lab {
             experiment: experiment.clone(),
-            trust: app.trust_state(&home).map_err(io::Error::other)?,
+            trust,
             home,
             config_home: app.config_home().to_path_buf(),
             out: out.clone(),
