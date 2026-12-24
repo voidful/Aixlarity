@@ -157,6 +157,61 @@ mod tests {
         assert_eq!(turn.events.len(), 1);
     }
 
+    #[test]
+    fn vendor_session_survives_reload_but_not_a_fork_or_another_provider() {
+        let root = unique_dir("session-external");
+        let workspace = root.join("workspace");
+        fs::create_dir_all(&workspace).unwrap();
+
+        let bound = SessionExecutionData {
+            events: vec![AgentEvent::ExternalSessionBound {
+                turn: 1,
+                engine: "claude".to_string(),
+                session_id: "vendor-1".to_string(),
+            }],
+            ..Default::default()
+        };
+        let assembly = sample_assembly(&workspace, "prompt");
+        let record = save_new_session(
+            &root,
+            &workspace,
+            None,
+            "one",
+            &assembly,
+            "live",
+            Some(&bound),
+        )
+        .unwrap();
+
+        let resumable = |id: &str| {
+            load_session(&root, id)
+                .unwrap()
+                .resumable_external_session()
+                .map(|session| (session.engine, session.session_id))
+        };
+        assert_eq!(
+            resumable(&record.id),
+            Some(("claude".to_string(), "vendor-1".to_string()))
+        );
+
+        let forked = fork_session(&root, &record.id).unwrap();
+        assert_eq!(resumable(&forked.id), None);
+
+        // Another provider answers the next turn; the Claude conversation is
+        // now missing that turn and must not be resumed.
+        append_session_turn(
+            &root,
+            &record.id,
+            "two",
+            &assembly,
+            "live",
+            Some(&SessionExecutionData::default()),
+        )
+        .unwrap();
+        assert_eq!(resumable(&record.id), None);
+        fs::remove_dir_all(&root).unwrap();
+    }
+
     fn sample_assembly(workspace_root: &Path, prompt: &str) -> PromptAssembly {
         PromptAssembly {
             provider: builtin_provider("openai-codex").unwrap(),

@@ -1080,8 +1080,13 @@ impl App {
         agent_options.ide_context = options.ide_context.clone();
         agent_options.initial_attachments = options.attachments.clone();
         agent_options.approval_handler = options.approval_handler;
-        if let Some((_, record)) = &session_source {
+        if let Some((mode, record)) = &session_source {
             agent_options.source_session = Some(record.clone());
+            // A fork must not write into the original's vendor conversation, so
+            // it starts a new one and receives the history as a handoff.
+            if matches!(mode, SessionReuseMode::Resume) {
+                agent_options.external_session = record.resumable_external_session();
+            }
         }
 
         agent_options.plugin_definitions = plugins.plugins.clone();

@@ -50,7 +50,7 @@ pub(super) async fn call_provider_api(
     let result = call_provider_api_inner(options, messages, tools, previous_response_id).await;
 
     match &result {
-        Ok(_) => result,
+        Ok(_) => result.map(|r| bind_external_session(options, turn, r, events)),
         Err(err) => {
             let err_str = err.to_string();
             // Only fallback on retryable errors (rate limit, server error, timeout)
@@ -88,7 +88,7 @@ pub(super) async fn call_provider_api(
                 )
                 .await
                 {
-                    Ok(r) => return Ok(r),
+                    Ok(r) => return Ok(bind_external_session(&fallback_options, turn, r, events)),
                     Err(fallback_err) => {
                         eprintln!(
                             "\x1b[33m⚠️  Fallback '{}' also failed: {}\x1b[0m",
@@ -102,6 +102,33 @@ pub(super) async fn call_provider_api(
             result
         }
     }
+}
+
+/// Record which vendor conversation an external agent used.
+///
+/// This happens here rather than in the agent loop because only this layer
+/// knows which provider actually answered: after a fallback, the loop would
+/// file one vendor's id under another vendor's name. The id is taken out of the
+/// result so the loop cannot send it to OpenAI as a `previous_response_id`.
+fn bind_external_session(
+    used: &AgentRunOptions,
+    turn: usize,
+    (message, usage, id): (AgentMessage, (usize, usize), Option<String>),
+    events: &mut Vec<AgentEvent>,
+) -> (AgentMessage, (usize, usize), Option<String>) {
+    if used.provider.protocol != ProviderProtocol::ExternalCliStream {
+        return (message, usage, id);
+    }
+    if let Some(session_id) = id {
+        events.push(AgentEvent::ExternalSessionBound {
+            turn,
+            engine: external_cli::parse_engine(&used.provider.model)
+                .0
+                .to_string(),
+            session_id,
+        });
+    }
+    (message, usage, None)
 }
 
 fn is_retryable_error(error: &str) -> bool {
@@ -186,10 +213,46 @@ mod tests {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::TcpListener;
 
-    use super::{call_provider_api, execute_tool_call, openai};
+    use super::{bind_external_session, call_provider_api, execute_tool_call, openai};
     use crate::agent::{AgentEvent, AgentMessage, AgentRunOptions, ToolCall};
     use crate::providers::{ProviderFamily, ProviderProfile, ProviderProtocol, ProviderSource};
     use crate::tools::{Tool, ToolContext};
+
+    #[test]
+    fn external_session_is_filed_under_the_engine_that_answered() {
+        let reply = || AgentMessage {
+            role: "assistant".to_string(),
+            content: "done".to_string(),
+            tool_calls: None,
+            tool_call_id: None,
+            attachments: None,
+        };
+        let run = |protocol, model: &str| {
+            let mut provider = crate::providers::builtin_provider("engine-claude-code").unwrap();
+            provider.protocol = protocol;
+            provider.model = model.to_string();
+            let options =
+                AgentRunOptions::with_defaults(provider, ".".into(), String::new(), String::new());
+            let mut events = Vec::new();
+            let id = Some("id-1".to_string());
+            let (_, _, id) = bind_external_session(&options, 1, (reply(), (0, 0), id), &mut events);
+            (id, events)
+        };
+
+        // A vendor session must not leak out as an OpenAI response id...
+        let (id, events) = run(ProviderProtocol::ExternalCliStream, "claude:opus");
+        assert_eq!(id, None);
+        assert!(matches!(
+            events.as_slice(),
+            [AgentEvent::ExternalSessionBound { engine, session_id, .. }]
+                if engine == "claude" && session_id == "id-1"
+        ));
+
+        // ...and an OpenAI response id must not be stored as a vendor session.
+        let (id, events) = run(ProviderProtocol::OpenAiResponses, "gpt");
+        assert_eq!(id.as_deref(), Some("id-1"));
+        assert!(events.is_empty());
+    }
 
     #[test]
     fn openai_response_input_uses_messages_on_initial_turn() {

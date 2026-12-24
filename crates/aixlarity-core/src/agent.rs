@@ -26,8 +26,8 @@ use runtime_support::{
 
 pub use types::{
     AgentAttachment, AgentEvent, AgentMessage, AgentRunOptions, AgentRunResult, ApprovalDecision,
-    ApprovalHandler, EventCallback, IdeContext, PermissionLevel, StreamCallback, TokenUsage,
-    ToolCall, ToolInvocationRecord, ToolPermissionRule, ToolRuleAction,
+    ApprovalHandler, EventCallback, ExternalSession, IdeContext, PermissionLevel, StreamCallback,
+    TokenUsage, ToolCall, ToolInvocationRecord, ToolPermissionRule, ToolRuleAction,
 };
 
 /// Run the agent loop to completion.

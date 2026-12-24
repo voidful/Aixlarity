@@ -185,6 +185,16 @@ pub struct AgentRunOptions {
     pub event_handler: Option<EventCallback>,
     /// Source session history for Antigravity request mapping
     pub source_session: Option<crate::session::SessionRecord>,
+    /// Exact vendor conversation to resume when the provider is an external
+    /// CLI. `None` starts a new one.
+    pub external_session: Option<ExternalSession>,
+}
+
+/// A conversation owned by an external agent CLI, identified by its own id.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ExternalSession {
+    pub engine: String,
+    pub session_id: String,
 }
 
 impl AgentRunOptions {
@@ -219,6 +229,7 @@ impl AgentRunOptions {
             stream_handler: None,
             event_handler: None,
             source_session: None,
+            external_session: None,
         }
     }
 }
@@ -312,6 +323,13 @@ pub enum AgentEvent {
         turn: usize,
         content: String,
         tool_call_count: usize,
+    },
+    /// An external agent CLI finished a turn in this vendor conversation.
+    /// Persisted with the session so the next turn resumes exactly this one.
+    ExternalSessionBound {
+        turn: usize,
+        engine: String,
+        session_id: String,
     },
     ToolCallRequested {
         turn: usize,

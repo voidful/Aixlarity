@@ -10,6 +10,7 @@ pub mod mcp;
 pub mod mission_control;
 pub mod output;
 pub mod plugins;
+mod programs;
 pub mod prompt;
 pub mod providers;
 pub mod session;
