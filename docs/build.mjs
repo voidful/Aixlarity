@@ -276,7 +276,7 @@ function whole(page, day) {
     ${rail(page, body, day)}
     `}<main class="main-content" id="mainContent" tabindex="-1">
         <${isHome ? 'div' : 'article'} class="chapter${isHome ? ' home' : ''}">
-${body}
+${isLikeAnEmail.test(body) ? `<!--email_off-->\n${body}\n<!--/email_off-->` : body}
 ${isHome ? '' : `        ${steps(page)}\n`}        </${isHome ? 'div' : 'article'}>
     </main>
     ${isHome ? `<script defer src="${asset('score.js')}"></script>` : `<button class="back-to-top" id="backToTop" aria-label="${words.top}">↑</button>`}
@@ -285,6 +285,12 @@ ${isHome ? '' : `        ${steps(page)}\n`}        </${isHome ? 'div' : 'article
 </html>
 `;
 }
+
+/**
+ * Cloudflare, which delivers the site, hides what it takes for an email address. It did
+ * that to `postgres://app@127.0.0.1` in an example, which nobody could copy any more.
+ */
+const isLikeAnEmail = /[\w.+-]+@[\w-]+\.[\w.-]+/;
 
 /** Enough Markdown for the few kinds of blocks that the chapters use. */
 function markdown(html) {

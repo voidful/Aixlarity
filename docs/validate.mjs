@@ -102,6 +102,10 @@ for (const [name, text] of built) {
     seen[what].set(words, name);
   }
   if (count(text, /<h1[ >]/g) !== 1) fail(`docs/${name} must have exactly one <h1>`);
+  // See `isLikeAnEmail` in build.mjs.
+  if (/[\w.+-]+@[\w-]+\.[\w.-]+/.test(text.replace(/<!--email_off-->[\s\S]*?<!--\/email_off-->/g, ''))) {
+    fail(`docs/${name} has something like an email address, which Cloudflare would replace`);
+  }
   try {
     JSON.parse(text.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
   } catch (error) {
