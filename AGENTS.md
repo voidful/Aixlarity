@@ -56,11 +56,12 @@ Aixlarity/
 │   └── src/vs/workbench/contrib/aixlarity/browser/
 │       ├── aixlarity.contribution.ts  # ViewContainer + ContextTracker registration
 │       └── aixlarityView.ts           # Agent chat UI, provider/persona dropdowns, approval cards, Local History
-├── docs/                   # Interactive teaching website
-│   ├── index.html          # SPA entry point
-│   ├── chapters/           # HTML chapter files
-│   ├── style.css           # Full CSS
-│   └── script.js           # Navigation + animations
+├── docs/                   # Website: the product, the guide, and the course
+│   ├── index.html          # Product page, and the frame with the tabs
+│   ├── chapters/           # Pages of the other tabs; manifest.json lists them
+│   ├── style.css           # Full CSS; its header explains the look
+│   ├── script.js           # Tabs, chapters, search
+│   └── score.js            # The moving timeline on the product page
 ├── .aixlarity/                   # Aixlarity's own harness configuration (self-referential example)
 │   ├── skills/             # Reusable agent skills
 │   ├── commands/           # Custom slash commands (/review, /ship, /spec, /audit)
@@ -135,7 +136,7 @@ cargo fmt --check             # Format check
 
 ## Documentation Website
 
-The `docs/` directory is a single-page app. To preview locally:
+The `docs/` directory is a single-page app with three tabs: the product (產品), the guide (使用說明), and the course (教學). The product comes first; teaching and instructions stay in their tabs. To preview locally:
 
 ```bash
 # Any static server works
@@ -143,6 +144,8 @@ python3 -m http.server 8000 --directory docs
 # Then open http://localhost:8000
 ```
 
-The website covers two subjects: how to build a harness for many agents that work together, and tool use. Leave other subjects out. Examples show output of real runs, not made-up output.
+The course covers two subjects: how to build a harness for many agents that work together, and tool use. Leave other subjects out. Examples show output of real runs, not made-up output.
 
-Chapter files are in `docs/chapters/`. The chapter order is defined in `docs/chapters/manifest.json`. When adding a new chapter, always update the manifest. `node docs/validate.mjs` follows every link to a chapter, an exercise, a source file, or a picture.
+The look comes from the icon: midnight, white, and a teal ring that a line goes through. A bar on a line is always a ticket, and orange always means "this waits for the user". The product page names what has been tried and what has not; keep both lists true.
+
+Chapter files are in `docs/chapters/`. Their tabs and order are defined in `docs/chapters/manifest.json`. When adding a new chapter, always update the manifest. `node docs/validate.mjs` follows every link to a chapter, an exercise, a source file, or a picture.

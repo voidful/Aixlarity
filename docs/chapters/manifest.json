@@ -1,40 +1,69 @@
 {
-  "nav": [
+  "tabs": [
     {
-      "title": "開始",
-      "items": [
-        { "id": "home", "icon": "00", "label": "首頁" },
-        { "id": "many-agents", "icon": "01", "label": "使用說明：指揮很多代理" },
-        { "id": "web-version", "icon": "02", "label": "網頁版：用 GitHub 執行" }
+      "id": "product",
+      "label": "產品",
+      "nav": [
+        {
+          "title": "產品",
+          "items": [
+            { "id": "home", "icon": "", "label": "產品" }
+          ]
+        }
       ]
     },
     {
-      "title": "做一個多代理 harness",
-      "items": [
-        { "id": "harness", "icon": "H1", "label": "全貌：一個變成很多個" },
-        { "id": "tickets", "icon": "H2", "label": "切工單" },
-        { "id": "scheduling", "icon": "H3", "label": "派工" },
-        { "id": "judging", "icon": "H4", "label": "驗收與整合" },
-        { "id": "teamwork", "icon": "H5", "label": "代理怎麼合作" },
-        { "id": "recovery", "icon": "H6", "label": "中斷與接續" },
-        { "id": "steering", "icon": "H7", "label": "人怎麼管" },
-        { "id": "scale", "icon": "H8", "label": "會比較快嗎" }
+      "id": "guide",
+      "label": "使用說明",
+      "nav": [
+        {
+          "title": "使用說明",
+          "items": [
+            { "id": "many-agents", "icon": "01", "label": "指揮很多代理" },
+            { "id": "web-version", "icon": "02", "label": "網頁版：用 GitHub 執行" },
+            { "id": "roadmap", "icon": "03", "label": "開發計畫" }
+          ]
+        }
       ]
     },
     {
-      "title": "工具使用",
-      "items": [
-        { "id": "tools", "icon": "T1", "label": "工具與閘門" },
-        { "id": "sandbox", "icon": "T2", "label": "沙箱" },
-        { "id": "executors", "icon": "T3", "label": "接上一家代理" },
-        { "id": "subagents", "icon": "T4", "label": "由代理呼叫子代理" }
-      ]
-    },
-    {
-      "title": "專案",
-      "items": [
-        { "id": "roadmap", "icon": "P1", "label": "開發計畫" },
-        { "id": "refs", "icon": "P2", "label": "參考來源與原始碼" }
+      "id": "learn",
+      "label": "教學",
+      "nav": [
+        {
+          "title": "教學",
+          "items": [
+            { "id": "learn", "icon": "", "label": "課程總覽" }
+          ]
+        },
+        {
+          "title": "做一個多代理 harness",
+          "items": [
+            { "id": "harness", "icon": "H1", "label": "全貌：一個變成很多個" },
+            { "id": "tickets", "icon": "H2", "label": "切工單" },
+            { "id": "scheduling", "icon": "H3", "label": "派工" },
+            { "id": "judging", "icon": "H4", "label": "驗收與整合" },
+            { "id": "teamwork", "icon": "H5", "label": "代理怎麼合作" },
+            { "id": "recovery", "icon": "H6", "label": "中斷與接續" },
+            { "id": "steering", "icon": "H7", "label": "人怎麼管" },
+            { "id": "scale", "icon": "H8", "label": "會比較快嗎" }
+          ]
+        },
+        {
+          "title": "工具使用",
+          "items": [
+            { "id": "tools", "icon": "T1", "label": "工具與閘門" },
+            { "id": "sandbox", "icon": "T2", "label": "沙箱" },
+            { "id": "executors", "icon": "T3", "label": "接上一家代理" },
+            { "id": "subagents", "icon": "T4", "label": "由代理呼叫子代理" }
+          ]
+        },
+        {
+          "title": "參考",
+          "items": [
+            { "id": "refs", "icon": "R", "label": "參考來源與原始碼" }
+          ]
+        }
       ]
     }
   ]
