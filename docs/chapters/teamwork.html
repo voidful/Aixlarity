@@ -7,7 +7,7 @@
 <div class="content-body">
     <h2>為什麼不讓它們互相傳訊息</h2>
     <p>訊息要花錢、會過時，也沒有人驗證。一個代理說「API 已經改好了」，另一個照著寫，結果可能兩邊都錯。程式碼不一樣：它通過檢查、已經整合，大家看到的是同一份。</p>
-    <p>所以這裡只有四條傳遞資訊的管道，每一條都有明確的來源：</p>
+    <p>所以這裡只有幾條固定的管道，每一條都有明確的來源：</p>
     <div class="comparison-table" data-plain>
         <table>
             <thead>
@@ -22,6 +22,16 @@
                 <tr>
                     <td><strong>相依工單的摘要</strong></td>
                     <td>做完那張工單的代理，最多 300 字</td>
+                    <td>開始工作時</td>
+                </tr>
+                <tr>
+                    <td><strong>約定</strong></td>
+                    <td>規劃代理寫在工單裡，由做那張工單的代理負責</td>
+                    <td>開始工作時；約定改變時會再通知一次</td>
+                </tr>
+                <tr>
+                    <td><strong>別人的發現</strong></td>
+                    <td>做完工單的代理，每張最多三條，要指出檔案</td>
                     <td>開始工作時</td>
                 </tr>
                 <tr>
@@ -77,7 +87,58 @@ If the ticket cannot be done within these limits, change nothing and say why.
         <li><strong>可以只對幾張工單說，也可以對所有代理說。</strong> 對所有代理說的話，後來才開始的也會看到。</li>
         <li><strong>改工單比說話更明確。</strong> 改了說明或檢查，正在工作的代理會先停下來，再收到新的內容。</li>
     </ul>
-    <p>一項實驗在程式介面改變時主動通知受影響的代理，救回了 82% 原本會失敗的執行（<a href="https://arxiv.org/abs/2609.25396">2609.25396</a>）。目前 Aixlarity 只有你能發通知，由系統自動通知排在第 2 階段。</p>
+
+    <h2>先約定，就不必等</h2>
+    <p>等前一張工單做完才開始，隊伍就會很長。所以工單可以帶一段<strong>約定</strong>：寫明做完後別人能用什麼，例如函式的名稱、參數和錯誤。依賴它的工單改用 <code>relies_on</code>，不等它做完就開工。開工時會看到這段話：</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">還沒做好的東西，開工時這樣說</span></div>
+        <div class="window-body"><pre class="prose"><code># Being made right now by other agents
+
+Your ticket builds on this, and it is not in your files yet. Do not wait for it, do
+not write it yourself, and do not put anything in its place. Write your part as if
+it were there, exactly as promised: …</code></pre></div>
+    </div>
+    <p>提早開工不代表提早算完成。這種工單做好後會先放著，等約定的那一份整合了，才把兩邊放在一起檢查。</p>
+    <p><strong>約定可能守不住。</strong> 負責的代理發現做不到時，在摘要最後寫一行 <code>Promise:</code>，說明實際變成什麼。系統會把它交給所有依照舊約定開工的代理，已經做完的也會重新打開。</p>
+    <p>一項實驗在程式介面改變時主動通知受影響的代理，救回了 82% 原本會失敗的執行（<a href="https://arxiv.org/abs/2609.25396">2609.25396</a>）。通知只送給依賴它的工單，因為不相干的消息只會讓代理分心。</p>
+
+    <h2>一個人踩過的坑，別人不必再踩</h2>
+    <p>代理做完時可以多寫幾行，每張工單最多三條：</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">代理寫在摘要最後的發現</span></div>
+        <div class="window-body"><pre><code>Found [src/store.rs]: rows are sorted by key already
+Tried [package.json]: fake timers, but the runner ignores them</code></pre></div>
+    </div>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>規則</th><th>理由</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>一定要指出檔案，而且檔案要存在</td>
+                    <td>後來的代理可以自己去看，不必相信</td>
+                </tr>
+                <tr>
+                    <td>開頭註明「沒有人確認過」</td>
+                    <td>這只是一個代理的說法</td>
+                </tr>
+                <tr>
+                    <td>指出的檔案被別人改過，就不再轉達</td>
+                    <td>過時的提示比沒有提示更糟</td>
+                </tr>
+                <tr>
+                    <td>只轉達和自己的檔案有關的，外加少數幾條</td>
+                    <td>一百個代理的筆記全部讀完，就沒有時間工作了</td>
+                </tr>
+                <tr>
+                    <td>你可以隨時刪掉一條</td>
+                    <td>錯誤的說法會一直傳下去</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>在畫面上方的 findings 可以看到全部的發現；終端機用 <code>aixlarity goal findings</code>。</p>
 
     <h2>工作交接時留下什麼</h2>
     <p>代理會換人：次數用完、逾時、對話遺失，或發生文字衝突。新代理拿到的是工單和<strong>舊的差異</strong>，不是舊的對話。</p>
@@ -112,7 +173,7 @@ If the ticket cannot be done within these limits, change nothing and say why.
     <p>確定沒問題時，可以在目標裡設 <code>allow_overlap</code>。衝突仍然會在整合時被抓到，只是要重做的機會變多。</p>
     <div class="callout callout-info">
         <div class="callout-title">對應的程式碼</div>
-        <p>代理收到的每一句話都在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/prompts.rs"><code>goals/prompts.rs</code></a>，傳話的方式在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/mail.rs"><code>goals/mail.rs</code></a>。把文字集中在一個檔案，才看得出規則前後有沒有矛盾。</p>
+        <p>代理收到的每一句話都在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/prompts.rs"><code>goals/prompts.rs</code></a>，傳話的方式在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/mail.rs"><code>goals/mail.rs</code></a>，發現的規則在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/remarks.rs"><code>goals/remarks.rs</code></a>。把文字集中在一個檔案，才看得出規則前後有沒有矛盾。</p>
     </div>
 </div>
 

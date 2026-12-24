@@ -38,7 +38,7 @@ Aixlarity/
 │   │   │   ├── github.rs          # GitHub through the user's own `gh` and `git`
 │   │   │   ├── programs.rs        # Finds the programs that the user installed
 │   │   │   ├── goals.rs           # Many agents on one project; its header lists the modules
-│   │   │   ├── goals/             # Planner, scheduler, gate, checks, integration, timeline layout
+│   │   │   ├── goals/             # Planner, scheduler, gate, checks, integration, timeline layout, measuring
 │   │   │   ├── output.rs          # Output rendering
 │   │   │   └── app.rs             # Command routing facade
 │   │   └── Cargo.toml
@@ -68,6 +68,7 @@ Aixlarity/
 │   ├── providers.conf      # Provider configuration
 │   └── active-provider.txt # Current active provider
 ├── exercises/              # Two exercises with pretend agents; a test runs the goal of the second
+├── experiments/            # Is a team faster than one agent, for the same money? Tasks, hidden tests
 ├── AGENTS.md               # This file
 └── README.md
 ```

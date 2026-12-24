@@ -39,6 +39,16 @@
                     <td>寫太多，大家排成一長列；寫太少，後面的工單少了需要的程式碼</td>
                 </tr>
                 <tr>
+                    <td><code>relies_on</code></td>
+                    <td>只要對方的約定就能開工的工單</td>
+                    <td>該用卻沒用，就會白白等待；約定太含糊，兩邊接不起來</td>
+                </tr>
+                <tr>
+                    <td><code>promise</code></td>
+                    <td>做完後別人能用什麼：名稱、參數、錯誤。有人用 <code>relies_on</code> 指向它時必填</td>
+                    <td>後面的代理各猜各的</td>
+                </tr>
+                <tr>
                     <td><code>mandate.write</code></td>
                     <td>可以改的檔案</td>
                     <td>太寬，會擋住其他工單；太窄，代理一直被退回</td>
@@ -61,7 +71,7 @@
     <h2>切工單的五條規則</h2>
     <p>這些規則也寫在規劃代理的指示裡。</p>
     <ol>
-        <li><strong>大家要遵守的約定，自己一張工單，排最前面。</strong> 例如介面、資料格式、檔案放哪裡。要寫成真正的程式碼或型別，後面的工單依賴它，不必互相依賴。</li>
+        <li><strong>大家要遵守的約定，自己一張工單，排最前面。</strong> 例如介面、資料格式、檔案放哪裡。要寫成真正的程式碼或型別，後面的工單依賴它，不必互相依賴。能用幾句話講清楚的，就寫成 <code>promise</code>，後面的工單不必等。</li>
         <li><strong>沒有它就無法開始，才寫相依。</strong> 相依越長，開再多代理也沒有用。</li>
         <li><strong>每張工單有自己的檔案。</strong> 路由表、索引這種大家都想改的檔案，留給最後一張工單統一處理。</li>
         <li><strong>一張大約 5 到 20 分鐘，而且容易判斷。</strong> 本來就在一起的事不要硬拆。小小的願望就是一張工單。</li>
@@ -142,6 +152,8 @@
         <li><strong>它沒有寫檔的工具。</strong> 只能讀專案、執行查詢用的指令，最後交出一份工單清單。</li>
         <li><strong>清單要通過和目標檔一樣的檢查。</strong> 有循環、缺檢查、範圍寫錯時，把問題退回給同一個代理修正，最多兩次。</li>
         <li><strong>一次最多 60 張。</strong> 再多就會寫得很淺。先做完第一批，再依結果規劃下一批。</li>
+        <li><strong>大一點的專案先分頭探索。</strong> 超過 80 個檔案時，先派 2 到 4 個只能讀的代理各查一個問題：該改哪裡、怎麼測試、哪些東西大家共用。規劃代理從它們的回答開始。</li>
+        <li><strong>太大的目標分區規劃。</strong> 規劃代理可以把工作切成最多 12 個不共用檔案的區域，自己只寫共用的部分，每一區再由另一個規劃代理同時處理。有一區失敗時，其他區照常，計畫旁邊會寫明少了哪一區。</li>
         <li><strong>它要寫下自己的假設。</strong> 省略了什麼、你要先安裝什麼，都列在計畫旁邊。</li>
     </ul>
     <p>看計畫時，用說的比自己改快。一項 16 人的研究中，參與者留了 56 則評語，只直接改了 2 次計畫（<a href="https://arxiv.org/abs/2611.36197">2611.36197</a>）。所以在畫面上可以對任何一張工單留意見，累積幾則後一次重新規劃。</p>
@@ -178,7 +190,7 @@
     </div>
     <div class="callout callout-info">
         <div class="callout-title">對應的程式碼</div>
-        <p>工單的格式和全部檢查在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/spec.rs"><code>goals/spec.rs</code></a>，規劃代理的指示在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/planner.rs"><code>goals/planner.rs</code></a> 的 <code>prompt</code>。</p>
+        <p>工單的格式和全部檢查在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/spec.rs"><code>goals/spec.rs</code></a>，規劃代理的指示在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/planner.rs"><code>goals/planner.rs</code></a> 的 <code>prompt</code>，探索和分區在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/planner/explore.rs"><code>goals/planner/explore.rs</code></a> 與 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/planner/areas.rs"><code>goals/planner/areas.rs</code></a>。</p>
     </div>
 </div>
 

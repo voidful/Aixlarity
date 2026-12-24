@@ -72,7 +72,7 @@ A page opens in your browser that only this computer can reach. To look around f
 | Part | Status |
 |------|--------|
 | Planning, scheduling, checks, integration, recovery after a crash | Implemented |
-| The Claude Code you signed in to, as the agent | Implemented, up to 8 at once; tried with 5 on macOS |
+| The Claude Code you signed in to, as the agent | Implemented, up to 20 at once; tried with 5 on macOS |
 | An Anthropic API key instead | Implemented, not yet tried with a real key |
 | Getting a project from GitHub and sending the result back as a new branch | Implemented, not yet tried with the real GitHub |
 | Codex and Antigravity as agents | Planned |

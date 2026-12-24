@@ -19,6 +19,21 @@ steering their work, in the browser, as an app, or in your own GitHub codespace.
   each agent a clone of its own, checks every result in a clean copy, and integrates
   one ticket at a time. Your project changes only when you accept, and
   you can take the result out again. A goal goes on where it was after a crash.
+- **Working together** (phase 2; tried with pretend agents and in small runs with four real
+  ones, and not yet shown to be faster than one agent):
+  - A ticket can promise something, such as an interface. Tickets that rely on it begin at
+    once instead of waiting until it is integrated.
+  - Agents are told when something they build on has changed.
+  - What an agent found out the hard way goes to the others, marked as unchecked.
+    `aixlarity goal findings` lists it, and you can remove an entry.
+  - The number of agents adjusts itself: it grows while results are good and shrinks when
+    checks fail, the service refuses, or too much waits for you. `--exactly` turns that off.
+  - In larger projects a few agents look around before the plan is made, and a large wish is
+    divided into areas first.
+  - Up to 20 Claude agents at a time.
+- **`aixlarity goal measure`**: compares one agent with teams of several sizes, for the same
+  money, and judges them by tests that no agent has seen. `experiments/` has the tasks. The
+  full comparison with real agents has not been run yet.
 - **App**: `packaging/macos/build.sh` builds `Aixlarity.app` with its own window and a
   disk image; `packaging/linux/build.sh` builds a deb. `aixlarity app` opens the
   screen without a terminal.

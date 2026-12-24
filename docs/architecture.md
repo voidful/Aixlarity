@@ -154,13 +154,14 @@ Owns the graphical harness workbench:
 
 A goal is a list of tickets with dependencies. One loop in `goals/engine.rs` changes its state; everything slow runs beside it.
 
-1. A read-only planner turns the user's words into tickets: which files each may change, which tickets it waits for, and how the system checks it. The user edits the plan before anything starts.
+1. A read-only planner turns the user's words into tickets: which files each may change, which tickets it waits for, and how the system checks it. In a project with more than 80 files, two to four cheap agents look around first, each with one question. A planner may divide a large goal into areas that share no files, each with a planner of its own. The user edits the plan before anything starts.
 2. The project is copied as it is, including changes that are not committed. The user sees which files that includes.
-3. The scheduler starts every ticket whose dependencies are integrated and whose files nobody else is changing. A free place is filled at once.
+3. The scheduler starts every ticket whose dependencies are integrated and whose files nobody else is changing. A ticket that only relies on what another one promises (`relies_on`, `promise`) starts at once and is judged when the promised part is integrated. A free place is filled at once. How many places there are follows from the results: four at first, more while results hold up, half when they do not (`goals/throttle.rs`).
 4. Each agent works in its own small clone of the newest integrated state. Before every tool call a gate asks: is this file part of the ticket, is this host allowed, does this command have high impact?
 5. "Done" is only a claim. The system applies the change to a clean copy, restores protected files, checks the scope, and runs the checks in a sandbox.
-6. Changes that passed are integrated one at a time, each tested together with everything before it. If it fails, the ticket goes back with the reason.
-7. The user accepts the whole result into the project, uncommitted, and can take it back.
+6. An agent may leave up to three findings for the others, each with a file that shows it. They are passed on until somebody else changes that file. If an agent cannot keep its promise it says what holds instead, and those who relied on it are told or reopened.
+7. Changes that passed are integrated one at a time, each tested together with everything before it. If it fails, the ticket goes back with the reason.
+8. The user accepts the whole result into the project, uncommitted, and can take it back.
 
 Rules that hold everywhere:
 
@@ -175,7 +176,8 @@ Status:
 | Part | Status |
 |---|---|
 | Planning, scheduling, checks, integration, recovery, `aixlarity ui` | Implemented |
-| Claude Code as executor, up to 8 agents at once | Implemented; tried with 5 on macOS |
+| Claude Code as executor, up to 20 agents at once | Implemented; tried with 5 on macOS |
+| Promises, early start, change notices, findings, exploration, areas, automatic number of agents | Implemented, tested with pretend agents; not yet shown to help |
 | Pretend agents, up to 100 at once | Implemented |
 | Sandbox for checks on Linux (`bwrap`) | Implemented, not tried on a real machine |
 | Windows | Planned. There is no sandbox to run agents and checks in, so `ui`, `app`, and `goal` say so and stop. WSL2 should work like Linux and has not been tried |

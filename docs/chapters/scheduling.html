@@ -8,7 +8,7 @@
     <h2>哪些工單可以開始</h2>
     <p>一張工單要同時符合四個條件：</p>
     <ul>
-        <li>它依賴的工單都已經<strong>整合</strong>。只通過自己的驗收還不夠。</li>
+        <li>它依賴的工單都已經<strong>整合</strong>。只通過自己的驗收還不夠。只依賴<a href="#teamwork">約定</a>的，不必等。</li>
         <li>沒有人正在改它要改的檔案。</li>
         <li>剩下的預算夠做這一輪。</li>
         <li>你沒有把它暫緩。</li>
@@ -59,7 +59,40 @@
     <p>等模型回答的代理很輕，跑測試的很重。一項測量中，代理平時大約用 185 MB 記憶體，跑測試或安裝套件時會衝到 2 到 4 GB（<a href="https://arxiv.org/abs/2602.09345">2602.09345</a>）。</p>
     <p>如果只有一種名額，要嘛代理開太少，要嘛測試一起跑把電腦塞滿。所以 <code>workers</code> 和 <code>checkers</code> 是兩個數字，預設是 4 和 2。</p>
 
-    <h2>開幾個才夠</h2>
+    <h2>開幾個，由結果決定</h2>
+    <p>你設的數字是上限。真正同時工作的人數由系統一邊做一邊調整，做法和 TCP 控制網路流量一樣：先開 4 個，結果好就增加，出問題就減半。</p>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>看到什麼</th><th>怎麼做</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>所有空位都用上，而且結果通過檢查</td>
+                    <td>加人。第一次出問題以前每輪加倍，之後每輪加一個</td>
+                </tr>
+                <tr>
+                    <td>最近 6 個結果有一半不合格</td>
+                    <td>減半</td>
+                </tr>
+                <tr>
+                    <td>服務要求放慢</td>
+                    <td>減半</td>
+                </tr>
+                <tr>
+                    <td>做好的工單在排隊等檢查和整合</td>
+                    <td>不再加人，因為放越久越容易過時</td>
+                </tr>
+                <tr>
+                    <td>等你處理的超過 5 件</td>
+                    <td>每多一件就少一個人，因為你也來不及看</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>畫面會寫出現在幾個，以及為什麼不是你要的數字。想固定人數，就勾選 Always this many，或用 <code>aixlarity goal agents 8 --exactly</code>。</p>
+
+    <h2>多開有沒有用</h2>
     <p>畫面右欄會比較不同數量要花多久。它的算法是把剩下的工單，用真正的派工規則從頭演練一次：誰等誰、誰和誰搶檔案、檢查同時能跑幾個、整合一次一張。只有每張工單要多久是猜的，依據是已經整合的工單。</p>
     <div class="comparison-table" data-plain>
         <table>
@@ -86,10 +119,10 @@
             </tbody>
         </table>
     </div>
-    <p>目前的上限是 Claude 8 個、假代理 100 個。我們用真實的 Claude 只試過同時 5 個。</p>
+    <p>目前的上限是 Claude 20 個、假代理 100 個。我們用真實的 Claude 只試過同時 5 個。</p>
     <div class="callout callout-info">
         <div class="callout-title">對應的程式碼</div>
-        <p><a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/scheduler.rs"><code>goals/scheduler.rs</code></a> 是一組沒有副作用的函式，測試直接把這些規則寫成例子。演練在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/forecast.rs"><code>goals/forecast.rs</code></a>。</p>
+        <p><a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/scheduler.rs"><code>goals/scheduler.rs</code></a> 是一組沒有副作用的函式，測試直接把這些規則寫成例子。演練在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/forecast.rs"><code>goals/forecast.rs</code></a>，人數的調整在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/throttle.rs"><code>goals/throttle.rs</code></a>。</p>
     </div>
 </div>
 

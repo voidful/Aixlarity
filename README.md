@@ -72,7 +72,7 @@ aixlarity ui
 | 項目 | 狀態 |
 |------|------|
 | 規劃、派工、驗收、整合、中斷後接續 | Implemented |
-| 用你登入的 Claude Code 當代理 | Implemented，最多同時 8 個，在 macOS 上實際跑過 5 個 |
+| 用你登入的 Claude Code 當代理 | Implemented，最多同時 20 個，在 macOS 上實際跑過 5 個 |
 | 改用 Anthropic API key | Implemented，還沒有用真實的金鑰測過 |
 | 從 GitHub 取得專案，把結果送回成新分支 | Implemented，還沒有對真正的 GitHub 測過 |
 | 用 Codex、Antigravity 當代理 | Planned |
