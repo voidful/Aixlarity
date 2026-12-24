@@ -6,6 +6,7 @@
 
 import { choose, toggle } from './choice.js';
 import { h } from './dom.js';
+import { t } from './i18n.js';
 import { isWanted, linesAt } from './layout.js';
 import { area, count, digits, doing, duration, missing, money, standing } from './words.js';
 
@@ -17,15 +18,15 @@ const HEADS = 31;
 const STILL_MS = 4000;
 
 const GROUPS = {
-	asking: 'Need your answer',
-	parked: 'Need a look',
-	suggested: 'Suggested',
-	working: 'Agents work on these',
-	proving: 'Being checked and integrated',
-	next: 'Start next',
-	later: 'Wait for other tickets',
-	held: 'On hold',
-	integrated: 'Integrated',
+	asking: t`Need your answer`,
+	parked: t`Need a look`,
+	suggested: t`Suggested`,
+	working: t`Agents work on these`,
+	proving: t`Being checked and integrated`,
+	next: t`Start next`,
+	later: t`Wait for other tickets`,
+	held: t`On hold`,
+	integrated: t`Integrated`,
 };
 
 /** Whose turn it is. */
@@ -100,7 +101,7 @@ export function list(app) {
 	};
 	let y = HEADS;
 	return h('div.list', {
-		key: 'list', role: 'table', 'aria-label': 'Tickets', class: app.goal.budget_usd === null && 'free',
+		key: 'list', role: 'table', 'aria-label': t`Tickets`, class: app.goal.budget_usd === null && 'free',
 		'aria-rowcount': groups.reduce((sum, { indexes }) => sum + indexes.length, 1),
 		ref: measure, onpointermove: use, onwheel: use, onkeydown: use, onclick: event => click(app, event),
 		// Shift means more tickets here, not more text.
@@ -108,7 +109,7 @@ export function list(app) {
 		onscroll: () => Math.abs(layers.list.scrollTop - app.window.top) > 150 && app.schedule(),
 	},
 		heads(app),
-		groups.length === 0 && h('p.dim', { key: 'none' }, 'No ticket matches.'),
+		groups.length === 0 && h('p.dim', { key: 'none' }, t`No ticket matches.`),
 		groups.map(({ name, indexes }) => {
 			const isOpen = !app.folds.has(name);
 			const tall = isOpen ? indexes.length * LINE : 0;
@@ -126,7 +127,7 @@ function heads(app) {
 	const sortable = (name, text) => h('span.figure', {
 		role: 'columnheader', class: name, 'aria-sort': app.sort === name ? 'descending' : 'none',
 	}, h('button.link', {
-		type: 'button', class: app.sort === name && 'on', title: 'The most on top, in every group',
+		type: 'button', class: app.sort === name && 'on', title: t`The most on top, in every group`,
 		onclick: () => {
 			app.sort = app.sort === name ? undefined : name;
 			app.schedule();
@@ -134,8 +135,8 @@ function heads(app) {
 	}, text, app.sort === name && ' ↓'));
 	const plain = (name, text) => h('span', { role: 'columnheader', class: name }, text);
 	return h('div.heads', { key: 'heads', role: 'row' },
-		h('span', {}), plain('what', 'Ticket'), plain('doing', 'Now'), plain('where', 'Where'),
-		sortable('time', 'Time'), sortable('cost', 'Cost'), sortable('tries', 'Failed'));
+		h('span', {}), plain('what', t`Ticket`), plain('doing', t`Now`), plain('where', t`Where`),
+		sortable('time', t`Time`), sortable('cost', t`Cost`), sortable('tries', t`Failed`));
 }
 
 function title(app, name, indexes, isOpen) {
@@ -147,7 +148,7 @@ function title(app, name, indexes, isOpen) {
 	const pick = () => choose(app, all
 		? [...app.chosen].filter(index => !indexes.includes(index)) : [...app.chosen, ...indexes]);
 	return h('header', {},
-		h('input', { type: 'checkbox', 'aria-label': `Select all: ${GROUPS[name]}`, checked: all, onchange: pick }),
+		h('input', { type: 'checkbox', 'aria-label': t`Select all: ${GROUPS[name]}`, checked: all, onchange: pick }),
 		h('button.fold', { type: 'button', 'aria-expanded': String(isOpen), onclick: fold },
 			h('i', {}, isOpen ? '▾' : '▸'), GROUPS[name], h('b', {}, digits(indexes.length))));
 }
@@ -165,14 +166,14 @@ function line(app, index) {
 		].filter(Boolean).join(' '),
 	},
 		cell('pick', h('input', {
-			type: 'checkbox', 'aria-label': `Select ${row.title}`, checked: app.chosen.has(index),
+			type: 'checkbox', 'aria-label': t`Select ${row.title}`, checked: app.chosen.has(index),
 			onchange: () => toggle(app, index),
 		})),
 		cell('what',
 			h(`i.swatch.${standing(row)}`, {}),
 			number && h('b.number', {}, number),
-			row.unread && h('i.unread', { title: 'Has not read your message yet' }),
-			row.first && h('i.first', { title: 'Comes first' }, '↑'),
+			row.unread && h('i.unread', { title: t`Has not read your message yet` }),
+			row.first && h('i.first', { title: t`Comes first` }, '↑'),
 			h('button.link', { type: 'button', title: row.title }, row.title)),
 		cell('doing', now(app, row, index)),
 		cell('where', area(row.area)),
@@ -184,24 +185,24 @@ function line(app, index) {
 /** What the state alone does not say. */
 function now(app, row, index) {
 	if (row.suggested === 'change' || row.suggested === 'remove') {
-		return `the suggestion would ${row.suggested} it`;
+		return row.suggested === 'change' ? t`the suggestion would change it` : t`the suggestion would remove it`;
 	}
 	switch (groupOf(row)) {
 		case 'later': {
 			const { before: waits } = missing(app.rows, row);
-			const more = waits.length > 1 ? ` and ${count(waits.length - 1, 'other')}` : '';
-			return `after ${app.rows[waits[0]]?.title ?? '…'}${more}`;
+			const more = waits.length > 1 ? t` and ${count(waits.length - 1, 'other')}` : '';
+			return t`after ${app.rows[waits[0]]?.title ?? '…'}${more}`;
 		}
 		case 'next': {
 			const clip = app.clips[index];
 			const isKnown = app.forecast?.pace.basis > 0 && app.scene.runs && clip && !clip.beyond;
-			return doing(app, row) ?? (isKnown ? `in about ${duration(clip.from - app.present())}`
-				: clip?.beyond && 'the spending limit does not reach this far');
+			return doing(app, row) ?? (isKnown ? t`in about ${duration(clip.from - app.present())}`
+				: clip?.beyond && t`the spending limit does not reach this far`);
 		}
 		case 'integrated':
-			return `${duration(app.now() - row.since)} ago`;
+			return t`${duration(app.now() - row.since)} ago`;
 		case 'held':
-			return row.began !== undefined && 'its work is kept';
+			return row.began !== undefined && t`its work is kept`;
 		case 'suggested':
 			return undefined;
 		default:

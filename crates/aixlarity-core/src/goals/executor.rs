@@ -7,6 +7,7 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
+use serde::Serialize;
 use tokio::sync::watch;
 
 use super::activity::{self, Act};
@@ -26,7 +27,7 @@ pub trait Executor: Send + Sync {
     fn survives_restart(&self) -> bool;
 
     /// Whether it is installed and signed in: its version, or what is missing.
-    async fn ready(&self) -> Result<String, String>;
+    async fn ready(&self) -> Result<String, Obstacle>;
 
     /// The restrictions it is started with, as text. `None` if it cannot do
     /// harm. The sandbox test is repeated whenever this or the version changes.
@@ -56,6 +57,39 @@ pub trait Executor: Send + Sync {
     /// Work until the agent stops by itself. When `stop` becomes true, finish
     /// quickly but cleanly. Dropping the future must end everything at once.
     async fn run_turn(&self, turn: Turn, stop: watch::Receiver<bool>) -> Report;
+}
+
+/// Why no agent of a kind can work here, and what the user can do about it. "It is
+/// not installed" alone ends the first visit of everybody who came to try this.
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+pub struct Obstacle {
+    pub says: String,
+    /// To be typed into a terminal.
+    pub command: Option<&'static str>,
+    /// Where the maker of the agent explains it.
+    pub page: Option<&'static str>,
+}
+
+impl From<String> for Obstacle {
+    fn from(says: String) -> Self {
+        Self {
+            says,
+            ..Self::default()
+        }
+    }
+}
+
+impl std::fmt::Display for Obstacle {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.says)?;
+        if let Some(command) = self.command {
+            write!(f, "\nIn a terminal: {command}")?;
+        }
+        if let Some(page) = self.page {
+            write!(f, "\nMore about it: {page}")?;
+        }
+        Ok(())
+    }
 }
 
 /// Everything one turn needs.

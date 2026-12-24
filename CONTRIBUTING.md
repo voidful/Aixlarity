@@ -18,7 +18,7 @@
 
 ### 🔴 需要 Rust 經驗
 
-- **接上另一家代理**：在 `crates/aixlarity-core/src/goals/` 實作 `Executor`，做法見[接上一家代理](https://aixlarity.com/#executors)。
+- **接上另一家代理**：在 `crates/aixlarity-core/src/goals/` 實作 `Executor`，做法見[接上一家代理](https://aixlarity.com/executors/)。
 - **改善派工、驗收或沙箱**：同一個資料夾，先讀 `goals.rs` 開頭的模組說明。
 - **內建代理的工具**：在 `crates/aixlarity-core/src/tools/` 實作 `Tool`。
 - **寫測試**：為現有功能補充單元測試。
@@ -80,14 +80,14 @@ metadata:
 新增章節時：
 
 1. 在 `docs/chapters/` 建立 `your-chapter-id.html`。
-2. 使用現有章節的 HTML 結構（`chapter-header` → `content-body` → `chapter-nav`）。
-3. 在 `docs/chapters/manifest.json` 的適當位置新增導航項。
+2. 使用現有章節的 HTML 結構（`chapter-header` → `content-body`）。上一頁、下一頁和本章內容會自動產生。
+3. 在 `docs/chapters/manifest.json` 的適當位置加上一項，包含給搜尋結果看的標題和說明。
 4. 章節最後註明對應的原始碼。例子要用實際執行過的輸出。
-5. 執行 `node docs/validate.mjs`，它會檢查章節、練習、原始碼和圖片的連結。
+5. 網站的內容改在 `docs/chapters/`，改完執行 `node docs/build.mjs` 產生網頁，兩邊一起 commit。再執行 `node docs/validate.mjs`，它會檢查網頁是不是最新的，以及章節、練習、原始碼和圖片的連結。
 
 ## 編輯器版（VS Code fork）
 
-[開發計畫](https://aixlarity.com/#roadmap)裡目前沒有 `aixlarity-ide/` 的新功能，以修正問題為主。修改後執行：
+[開發計畫](https://aixlarity.com/roadmap/)裡目前沒有 `aixlarity-ide/` 的新功能，以修正問題為主。修改後執行：
 
 ```bash
 cd aixlarity-ide

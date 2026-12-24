@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<!-- Made by docs/build.mjs from docs/chapters/en/many-agents.html. Change that file, not this one. -->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guide: run many Claude Code agents in parallel | Aixlarity</title>
+    <meta name="description" content="Install Aixlarity, run the free demo, connect Claude Code, plan work, answer agents, and put the result into your project.">
+    <meta name="robots" content="index,follow,max-image-preview:large">
+    <meta name="theme-color" content="#131924">
+    <link rel="canonical" href="https://aixlarity.com/en/many-agents/">
+    <link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/many-agents/">
+    <link rel="alternate" hreflang="en" href="https://aixlarity.com/en/many-agents/">
+    <link rel="alternate" hreflang="x-default" href="https://aixlarity.com/en/many-agents/">
+    <meta property="og:type" content="article">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:site_name" content="Aixlarity">
+    <meta property="og:title" content="Guide: run many Claude Code agents in parallel">
+    <meta property="og:description" content="Install Aixlarity, run the free demo, connect Claude Code, plan work, answer agents, and put the result into your project.">
+    <meta property="og:url" content="https://aixlarity.com/en/many-agents/">
+    <meta property="og:image" content="https://aixlarity.com/assets/aixlarity-card-en.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Aixlarity: one project, many agents at once.">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="stylesheet" href="/style.css?v=b805d729cd2f">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "@id": "https://aixlarity.com/en/many-agents/",
+      "url": "https://aixlarity.com/en/many-agents/",
+      "headline": "Guide: run many Claude Code agents in parallel",
+      "author": {
+        "@type": "Person",
+        "name": "voidful",
+        "url": "https://github.com/voidful"
+      },
+      "image": "https://aixlarity.com/assets/aixlarity-card-en.png",
+      "description": "Install Aixlarity, run the free demo, connect Claude Code, plan work, answer agents, and put the result into your project.",
+      "inLanguage": "en",
+      "dateModified": "2026-12-24",
+      "isPartOf": {
+        "@type": "WebSite",
+        "@id": "https://aixlarity.com/#site",
+        "name": "Aixlarity",
+        "url": "https://aixlarity.com/",
+        "inLanguage": [
+          "zh-Hant",
+          "en"
+        ]
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Product",
+          "item": "https://aixlarity.com/en/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Direct many agents",
+          "item": "https://aixlarity.com/en/many-agents/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+</head>
+<body data-tab="guide">
+    <a class="skip-link" href="#mainContent">Skip to the text</a>
+    <svg class="drawings" width="0" height="0" aria-hidden="true" focusable="false">
+        <symbol id="wordmark" viewBox="0 -338 1664 426">
+            <g fill="currentColor">
+                <path d="M0 0 153-335H206L360 0H310L180-278 48 0Z"/>
+                <path d="M69-54 86-89H122V-54ZM291-54 274-89H238V-54Z"/>
+                <path d="M400-240H446V0H400ZM534-240H476L618 0H676ZM676-240H618L476 0H534ZM706-335H752V0H706ZM981-240H1027V0H981ZM1068-240H1114V0H1068ZM1242-240H1288V0H1242ZM1312-240H1440V-198H1312Z"/>
+                <path d="M1504-240H1452L1560 14 1585-46ZM1664-240H1612L1476 86H1528Z"/>
+                <circle cx="423" cy="-305" r="29"/><circle cx="1265" cy="-305" r="29"/>
+            </g>
+            <g fill="none" stroke="currentColor" stroke-width="45">
+                <circle cx="904" cy="-120" r="100"/>
+                <path d="M1091-112A106 106 0 0 1 1197-218H1212M1359-316V-76A53 53 0 0 0 1412-22.500H1440"/>
+            </g>
+            <circle class="wordmark-ring" cx="180" cy="-67" r="65" fill="none" stroke-width="21"/>
+        </symbol>
+    </svg>
+    <header class="site-bar">
+        <button class="menu-btn" id="mobileMenuBtn" aria-label="Pages" aria-controls="sidebar" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+        <a class="wordmark" href="/en/" aria-label="Aixlarity, front page"><svg aria-hidden="true"><use href="#wordmark"/></svg></a>
+        <nav class="tabs" aria-label="Parts of this site">
+            <a href="/en/">Product</a>
+            <a href="/en/many-agents/" aria-current="page">Guide</a>
+            <a href="/en/harness/">Learn</a>
+        </nav>
+        <a class="bar-link language" href="/many-agents/" hreflang="zh-Hant" lang="zh-Hant">中文</a>
+        <a class="bar-link" href="https://github.com/voidful/Aixlarity" rel="noreferrer">GitHub</a>
+    </header>
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-search">
+            <input type="text" id="searchInput" placeholder="Find a page (press /)" aria-label="Find a page" autocomplete="off">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav" aria-label="Pages">
+            <div class="nav-group" data-tab="guide">
+                <div class="nav-group-title">Guide</div>
+                <a href="/en/many-agents/" class="nav-item active" aria-current="page"><span class="nav-icon">01</span><span>Direct many agents</span></a>
+                <a href="/en/compare/" class="nav-item"><span class="nav-icon">02</span><span>Compare with other tools</span></a>
+                <a href="/en/faq/" class="nav-item"><span class="nav-icon">03</span><span>Questions and answers</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">How it works</div>
+                <a href="/en/harness/" class="nav-item"><span class="nav-icon"></span><span>A harness for many agents</span></a>
+            </div>
+        </nav>
+    </aside>
+    <aside class="chapter-rail" aria-label="On this page">
+        <div class="rail-label">On this page</div>
+        <nav class="chapter-toc" id="chapterToc">
+            <a class="toc-item toc-h2" href="#section-1">Open it</a>
+            <a class="toc-item toc-h2" href="#section-2">Run the demo first</a>
+            <a class="toc-item toc-h2" href="#section-3">Connect Claude</a>
+            <a class="toc-item toc-h2" href="#section-4">Send work</a>
+            <a class="toc-item toc-h2" href="#section-5">Manage and adjust</a>
+            <a class="toc-item toc-h2" href="#section-6">Take the result</a>
+            <a class="toc-item toc-h2" href="#section-7">Only the terminal</a>
+        </nav>
+        <p class="rail-meta">3 min to read<br>Updated <time datetime="2026-12-24">2026-12-24</time></p>
+    </aside>
+    <main class="main-content" id="mainContent" tabindex="-1">
+        <article class="chapter">
+<div class="chapter-header">
+    <span class="chapter-number">Guide</span>
+    <h1>Direct many agents at once</h1>
+    <p class="chapter-desc">From installing it to putting the result into your project. Begin with the free demo, which needs no account.</p>
+</div>
+
+<div class="content-body">
+    <figure class="screen-picture">
+        <picture>
+            <source
+                type="image/webp"
+                srcset="/assets/aixlarity-ui-timeline-960.webp 960w, /assets/aixlarity-ui-timeline-1440.webp 1440w, /assets/aixlarity-ui-timeline.webp 2880w"
+                sizes="(max-width: 920px) calc(100vw - 2.6rem), 840px">
+            <img src="/assets/aixlarity-ui-timeline.webp" alt="The timeline: folders on the left, tickets in the middle, what you have to decide on the right, and a field for new work at the bottom." width="2880" height="1800" decoding="async">
+        </picture>
+        <figcaption>Send work at the bottom, see the progress in the middle, decide on the right.</figcaption>
+    </figure>
+
+    <h2 id="section-1">Open it</h2>
+    <p>Installers will come with the next release. Until then you need <code>git</code>, a C compiler, and <a class="external-link" href="https://rustup.rs" rel="noreferrer">Rust</a>:</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">Install</span></div>
+        <div class="window-body"><pre><code class="language-bash">git clone https://github.com/voidful/Aixlarity.git
+cd Aixlarity
+cargo install --locked --path crates/aixlarity-cli</code></pre></div>
+    </div>
+    <p>Then, in the folder of your project:</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">Start</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity ui</code></pre></div>
+    </div>
+    <p>Your browser opens a page that only this computer can reach. The link works once and for ten minutes. For a new one, press Enter in the terminal.</p>
+
+    <div class="comparison-table">
+        <table>
+            <thead>
+                <tr><th>System</th><th>How to open it</th><th>Tried?</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>macOS</strong></td>
+                    <td><code>aixlarity ui</code>, or an app that you build with <code>packaging/macos/build.sh ~/.cargo/bin/aixlarity dist</code></td>
+                    <td>Yes, the whole way in Chrome, Firefox, and WebKit</td>
+                </tr>
+                <tr>
+                    <td><strong>Linux</strong></td>
+                    <td><code>aixlarity ui</code>, or <code>aixlarity app</code> for a window of its own. Install <code>bubblewrap</code> and <code>socat</code> first</td>
+                    <td>Automatic tests pass. Not yet on a real desktop</td>
+                </tr>
+                <tr>
+                    <td><strong>Windows</strong></td>
+                    <td>In WSL2, as on Linux: <code>aixlarity ui --no-open</code>, then paste the link into a browser</td>
+                    <td>Not yet. Without WSL2 there is no sandbox to use, so it says why and stops</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="section-2">Run the demo first</h2>
+    <p>Press <strong>Try the demo</strong>, or <strong>Open the demo</strong> if you are in a project already. It has 30 tickets and 10 pretend agents that follow a script. After about a minute you will have seen three things that always come up: an agent that wants to run <code>rm -rf</code>, one that changed a file that was not its own, and one that said “done” although its check fails.</p>
+
+    <h2 id="section-3">Connect Claude</h2>
+    <p>Claude Code is the only real agent for now. There are two ways:</p>
+    <ul>
+        <li><strong>The Claude Code you signed in to.</strong> Install it and sign in once by running <code>claude</code>. Aixlarity only starts it and never handles your account. Meant for ordinary personal use.</li>
+        <li><strong>An API key.</strong> Claude Code has to be installed as well. Press <strong>Use an API key</strong>. The better choice for many agents at once, billed at API prices.</li>
+    </ul>
+    <div class="callout callout-info">
+        <div class="callout-title">Where your key and your code go</div>
+        <p>The key stays in memory, is written to no file, and is sent only to Anthropic. The code that agents read is sent to Anthropic, too, or to the cloud service that your Claude Code is set up for.</p>
+    </div>
+
+    <h2 id="section-4">Send work</h2>
+    <ol>
+        <li><strong>Choose a project</strong> from GitHub or from this computer.</li>
+        <li><strong>Say that you trust it.</strong> Agents load its settings, and the checks run its code.</li>
+        <li><strong>Write what should be done</strong>, and how one can tell that it is. For example: “Add a search to the recipe pages. It should find ingredients too, and work without JavaScript.” For a project from GitHub, you can also take an issue, read it, and send that.</li>
+        <li><strong>Set “At most US$”.</strong> It covers the whole goal. No new ticket starts when the limit is near. As a first idea: 8 small tickets cost us $0.42 together.</li>
+        <li><strong>Read the plan.</strong> Click a ticket to see which files it may change and how it will be checked. Leave remarks, and press <strong>Plan again</strong>.</li>
+        <li><strong>Start.</strong> The right side compares how long it takes with more or fewer agents.</li>
+    </ol>
+
+    <h2 id="section-5">Manage and adjust</h2>
+    <p>Press Space to go to what waits for you next, <kbd>Y</kbd> to allow it, <kbd>N</kbd> to say no and what to do instead, and <kbd>?</kbd> for all keys.</p>
+    <div class="comparison-table">
+        <table>
+            <thead>
+                <tr><th>You want to</th><th>Do this</th></tr>
+            </thead>
+            <tbody>
+                <tr><td><strong>Help a stuck ticket</strong></td><td><strong>Try again</strong> with a hint, <strong>Start over</strong> with a new agent, or <strong>Edit…</strong> it. If the problem was not in the code, <strong>Check again</strong> costs nothing</td></tr>
+                <tr><td><strong>Tell agents something</strong></td><td><strong>Tell agents</strong>. They read it the next time they use a tool and do not have to stop</td></tr>
+                <tr><td><strong>Add work</strong></td><td><strong>Plan work</strong> and one sentence, or <strong>Write a ticket yourself</strong></td></tr>
+                <tr><td><strong>Change the order</strong></td><td>Select tickets, then <strong>Do first</strong>, <strong>Hold</strong>, or <strong>Remove</strong></td></tr>
+                <tr><td><strong>Spend less, or go faster</strong></td><td>Click the number of agents or the money at the top. It starts with 4 agents and takes more when results hold up</td></tr>
+                <tr><td><strong>Stop, or go on after a crash</strong></td><td><strong>Pause</strong> and <strong>Resume</strong>. Merged tickets are not done again</td></tr>
+                <tr><td><strong>Look away</strong></td><td>Press <kbd>?</kbd> and choose <strong>Call me when I am needed or everything is done</strong></td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="section-6">Take the result</h2>
+    <p>When everything is merged, press <strong>Look at the result</strong>. Every file links back to the ticket that changed it. What no test can judge, such as how a text sounds, is listed for you to look at. Then choose:</p>
+    <ul>
+        <li><strong>Put into my project</strong> writes the changes and commits nothing. <strong>Take it out again</strong> undoes it.</li>
+        <li><strong>Send to …</strong> makes a new branch on GitHub or another remote, and gives you the link to open a pull request.</li>
+    </ul>
+
+    <h2 id="section-7">Only the terminal</h2>
+    <p><code>aixlarity goal --help</code> lists every command. It works on the same data as the page:</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">From an issue to tickets</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity goal plan "$(gh issue view 12)" --budget 5</code></pre></div>
+    </div>
+</div>
+        <nav class="chapter-nav">
+            <span></span>
+            <a class="btn btn-primary" rel="next" href="/en/compare/">Next: Compare with other tools →</a>
+        </nav>
+        </article>
+    </main>
+    <button class="back-to-top" id="backToTop" aria-label="Back to the top">↑</button>
+    <script defer src="/script.js?v=91ac59221f42"></script>
+</body>
+</html>

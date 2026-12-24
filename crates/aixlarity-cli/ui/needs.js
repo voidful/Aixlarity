@@ -8,6 +8,9 @@ import { above, forgetPlan, planAgain } from './desk.js';
 import { h } from './dom.js';
 import { edit } from './form.js';
 import { limit } from './header.js';
+import { calling } from './help.js';
+import { fromProgram, t } from './i18n.js';
+import { willCall } from './notify.js';
 import { prose } from './prose.js';
 import { CAUSES, count, digits, duration, money } from './words.js';
 
@@ -46,11 +49,12 @@ export function needs(app) {
 	const { goal } = app;
 	const urgent = app.needs.filter(isUrgent);
 	const others = app.needs.filter(need => !isUrgent(need));
-	return h('aside.side', { key: 'needs', 'aria-label': 'Needs you' },
-		h('h2', {}, 'Needs you', app.needs.length > 0 && h('b.number', {}, app.needs.length)),
+	return h('aside.side', { key: 'needs', 'aria-label': t`Needs you` },
+		h('h2', {}, t`Needs you`, app.needs.length > 0 && h('b.number', {}, app.needs.length)),
 		app.needs.length === 0 && h('p.calm', {}, calm(goal)),
+		app.needs.length === 0 && goal.running && !willCall() && calling(app),
 		urgent.map(need => decision(app, need)),
-		urgent.length > 0 && others.length > 0 && h('h2.later', { key: 'later' }, 'When it suits you'),
+		urgent.length > 0 && others.length > 0 && h('h2.later', { key: 'later' }, t`When it suits you`),
 		others.map(need => decision(app, need)),
 		goal.accepted && accepted(app),
 		lately(app),
@@ -64,21 +68,22 @@ export function deletion(app, what) {
 			app.close();
 		}
 	};
-	return above(app, 'delete', `Delete this ${what}…`, () => [
+	const name = what === 'plan' ? t`plan` : t`goal`;
+	return above(app, 'delete', t`Delete this ${name}…`, () => [
 		h('p', {}, what === 'plan'
-			? 'This deletes its tickets for good. Your project stays as it is.'
-			: `This deletes ${app.goal.accepted ? 'its tickets and what the agents did' : 'its tickets, what the agents did and the result'} for good. Your project stays as it is.`),
-		h('button.primary', { type: 'button', onclick: remove }, `Delete this ${what}`),
+			? t`This deletes its tickets for good. Your project stays as it is.`
+			: t`This deletes ${app.goal.accepted ? t`its tickets and what the agents did` : t`its tickets, what the agents did and the result`} for good. Your project stays as it is.`),
+		h('button.primary', { type: 'button', onclick: remove }, t`Delete this ${name}`),
 	]);
 }
 
 function calm(goal) {
 	switch (goal.state) {
-		case 'running': return 'Nothing. The agents go on by themselves.';
-		case 'finishing': return 'Nothing. The tickets that are started will be finished.';
-		case 'stopping': return 'Nothing. The agents are being stopped.';
-		case 'accepted': return 'Nothing. The result is in your project, not committed.';
-		default: return 'Nothing happens until you resume.';
+		case 'running': return t`Nothing. The agents go on by themselves.`;
+		case 'finishing': return t`Nothing. The tickets that are started will be finished.`;
+		case 'stopping': return t`Nothing. The agents are being stopped.`;
+		case 'accepted': return t`Nothing. The result is in your project, not committed.`;
+		default: return t`Nothing happens until you resume.`;
 	}
 }
 
@@ -88,7 +93,7 @@ export function decision(app, need) {
 	return h('section.decision', {
 		key: `${need.kind} ${need.title}`, class: need.kind, tabindex: -1,
 		'data-tickets': need.items?.map(item => item.ticket).join(' '),
-		'aria-label': need.title,
+		'aria-label': fromProgram(need.title),
 	}, body(app, need, first));
 }
 
@@ -110,7 +115,7 @@ function tickets(app, need, content, canDiffer = false) {
 	const [{ holds_up }] = items;
 	const alike = items.length > 1 && items.every(item => item.holds_up === holds_up);
 	const tick = item => h('input', {
-		type: 'checkbox', 'aria-label': `Include ${item.title}`, checked: !app.spared.has(item.ticket),
+		type: 'checkbox', 'aria-label': t`Include ${item.title}`, checked: !app.spared.has(item.ticket),
 		onchange: event => {
 			app.spared[event.target.checked ? 'delete' : 'add'](item.ticket);
 			app.schedule();
@@ -122,16 +127,16 @@ function tickets(app, need, content, canDiffer = false) {
 				canDiffer && items.length > 1 && tick(item),
 				h('button.link', { type: 'button', onclick: () => app.select(rowOf(app, item)) },
 					app.asks.has(item.ticket) && h('b.number', {}, app.asks.get(item.ticket).number), item.title),
-				isUrgent(need) && h('time', { title: 'It has waited for so long' }, duration(now - item.since))),
+				isUrgent(need) && h('time', { title: t`It has waited for so long` }, duration(now - item.since))),
 			content(item),
-			!alike && item.holds_up > 0 && h('span.dim', {}, `Holds up ${count(item.holds_up, 'ticket')}`))),
+			!alike && item.holds_up > 0 && h('span.dim', {}, t`Holds up ${count(item.holds_up, 'ticket')}`))),
 		items.length > shown.length && h('li', { key: 'more' }, h('button', {
 			type: 'button', onclick: () => {
 				app.unfolded.add(need.title);
 				app.schedule();
 			},
-		}, `Show ${digits(items.length - shown.length)} more`))),
-	alike && holds_up > 0 && h('p.dim', {}, `Each holds up ${count(holds_up, 'ticket')}.`)];
+		}, t`Show ${digits(items.length - shown.length)} more`))),
+	alike && holds_up > 0 && h('p.dim', {}, t`Each holds up ${count(holds_up, 'ticket')}.`)];
 }
 
 /** Those that the user did not take out. One alone is always meant. */
@@ -150,7 +155,7 @@ function ask(app, items, answered) {
 /** "Allow", "Allow all 3" or "Allow 2 of 3" */
 function forHowMany(verb, some, all) {
 	return all.length < 2 || some.length === 0 ? verb
-		: some.length === all.length ? `${verb} all ${all.length}` : `${verb} ${some.length} of ${all.length}`;
+		: some.length === all.length ? t`${verb} all ${all.length}` : t`${verb} ${some.length} of ${all.length}`;
 }
 
 // ---- may it run this command ----
@@ -187,17 +192,17 @@ function approve(app, need) {
 	};
 	// Hardly anybody refuses because of danger alone. They want it done another way.
 	const refusal = app.instead.trim()
-		? `${forHowMany('Refuse', some, open)} and tell ${some.length > 1 ? 'them' : 'it'}`
-		: forHowMany('Just refuse', some, open);
+		? t`${forHowMany(t`Refuse`, some, open)} and tell ${some.length > 1 ? 'them' : 'it'}`
+		: forHowMany(t`Just refuse`, some, open);
 	return [
-		h('h3', {}, open.length > 1 ? 'May they run these?' : 'May it run this?'),
-		h('p.cause', {}, need.title),
+		h('h3', {}, open.length > 1 ? t`May they run these?` : t`May it run this?`),
+		h('p.cause', {}, fromProgram(need.title)),
 		tickets(app, need, item => h('pre', {}, item.detail), true),
 		app.refusing === need.title
 			? h('form', { key: 'refuse', onsubmit: refuse },
 				h('div.note', {}, h('input', {
-					name: 'note', 'aria-label': 'What to do instead',
-					placeholder: some.length > 1 ? 'What should they do instead?' : 'What should it do instead?',
+					name: 'note', 'aria-label': t`What to do instead`,
+					placeholder: some.length > 1 ? t`What should they do instead?` : t`What should it do instead?`,
 					value: app.instead,
 					oninput: event => {
 						app.instead = event.target.value;
@@ -209,12 +214,12 @@ function approve(app, need) {
 					h('button', { type: 'button', onclick: () => {
 						app.refusing = undefined;
 						app.schedule();
-					} }, 'Back')))
+					} }, t`Back`)))
 			: h('div.buttons', { key: 'answer' },
 				h('button.primary', { type: 'button', 'data-key': 'y', disabled: none, onclick: () => send(true) },
-					forHowMany('Allow', some, open), h('kbd', {}, 'Y')),
+					forHowMany(t`Allow`, some, open), h('kbd', {}, 'Y')),
 				h('button', { type: 'button', 'data-key': 'n', disabled: none, onclick: askInstead },
-					'No, do this instead…', h('kbd', {}, 'N'))),
+					t`No, do this instead…`, h('kbd', {}, 'N'))),
 	];
 }
 
@@ -241,24 +246,24 @@ function look(app, need) {
 		ask(app, need.items, checkable);
 	};
 	return [
-		h('h3', {}, several ? `${need.items.length} tickets are stuck` : 'A ticket is stuck'),
-		h('p.cause', {}, need.title),
+		h('h3', {}, several ? t`${need.items.length} tickets are stuck` : t`A ticket is stuck`),
+		h('p.cause', {}, fromProgram(need.title)),
 		tickets(app, need, item => [
 			item.said && h('div.says', {}, prose(item.said)),
 			item.detail && h('pre.short', {}, item.detail),
 		], true),
 		h('form', { onsubmit: again },
-			h('div.note', {}, h('input', { name: 'note', 'aria-label': 'A hint for the agent', placeholder: 'A hint for the agent (optional)' })),
+			h('div.note', {}, h('input', { name: 'note', 'aria-label': t`A hint for the agent`, placeholder: t`A hint for the agent (optional)` })),
 			h('div.buttons', {},
-				h('button.primary', { type: 'submit', disabled: some.length === 0, title: 'It goes on where it stopped' },
-					!several || some.length === 0 ? 'Try again'
-						: some.length === need.items.length ? 'Try all again' : `Try ${some.length} again`),
-				h('button', { type: 'submit', disabled: some.length === 0, name: 'over', title: 'A new agent begins with the newest code' },
-					'Start over'),
-				checkable.length > 0 && h('button', { key: 'recheck', type: 'button', onclick: recheck, title: 'Without an agent, so it costs nothing' },
-					checkable.length > 1 ? `Check ${checkable.length} again` : 'Check again'),
+				h('button.primary', { type: 'submit', disabled: some.length === 0, title: t`It goes on where it stopped` },
+					!several || some.length === 0 ? t`Try again`
+						: some.length === need.items.length ? t`Try all again` : t`Try ${some.length} again`),
+				h('button', { type: 'submit', disabled: some.length === 0, name: 'over', title: t`A new agent begins with the newest code` },
+					t`Start over`),
+				checkable.length > 0 && h('button', { key: 'recheck', type: 'button', onclick: recheck, title: t`Without an agent, so it costs nothing` },
+					checkable.length > 1 ? t`Check ${checkable.length} again` : t`Check again`),
 				// Not every ticket can be done as it is written.
-				!several && h('button', { type: 'button', onclick: () => edit(app, rowOf(app, need.items[0])) }, 'Edit…'))),
+				!several && h('button', { type: 'button', onclick: () => edit(app, rowOf(app, need.items[0])) }, t`Edit…`))),
 	];
 }
 
@@ -270,86 +275,86 @@ function suggestion(app, need) {
 	const longer = forecast?.without === undefined || forecast.pace.basis === 0 || !running
 		? undefined : forecast.finish - forecast.without;
 	const costs = [
-		longer !== undefined && (longer > 1000 ? `about ${duration(longer)} longer` : 'no longer than now'),
-		budget_usd !== null && request.most_usd > 0 && `at most ${money(request.most_usd)} more`,
-	].filter(Boolean).join(', ');
-	const what = { new: undefined, changed: 'would change', removed: 'would be removed' };
+		longer !== undefined && (longer > 1000 ? t`about ${duration(longer)} longer` : t`no longer than now`),
+		budget_usd !== null && request.most_usd > 0 && t`at most ${money(request.most_usd)} more`,
+	].filter(Boolean).join(t`, `);
+	const what = { new: undefined, changed: t`would change`, removed: t`would be removed` };
 	return [
-		h('h3', {}, `${need.title}?`),
-		h('p.cause.lines', {}, 'For “', request.text, '”'),
-		costs && h('p', {}, costs[0].toUpperCase() + costs.slice(1), '.'),
+		h('h3', {}, t`${fromProgram(need.title)}?`),
+		h('p.cause.lines', {}, t`For “`, request.text, t`”`),
+		costs && h('p', {}, costs[0].toUpperCase() + costs.slice(1), t`.`),
 		request.note && h('div.says', {}, prose(request.note)),
 		tickets(app, need, item => what[item.detail] && h('span.dim', {}, what[item.detail])),
-		request.why && h('p.warn', {}, `It does not fit any more: ${request.why}.`),
+		request.why && h('p.warn', {}, t`It does not fit any more: ${fromProgram(request.why)}.`),
 		h('div.buttons', {},
 			request.why
-				? h('button.primary', { key: 'again', type: 'button', onclick: () => planAgain(app) }, 'Plan again')
+				? h('button.primary', { key: 'again', type: 'button', onclick: () => planAgain(app) }, t`Plan again`)
 				: h('button.primary', { key: 'adopt', type: 'button', 'data-key': 'y', onclick: () => app.tell({ do: 'adopt' }) },
 					adoptIt(request), h('kbd', {}, 'Y')),
 			h('button', { type: 'button', onclick: () => {
 				app.verb = 'plan';
 				app.focusDesk();
-			} }, 'Change…'),
-			h('button', { type: 'button', onclick: () => app.tell({ do: 'dismiss' }) }, 'Discard')),
+			} }, t`Change…`),
+			h('button', { type: 'button', onclick: () => app.tell({ do: 'dismiss' }) }, t`Discard`)),
 	];
 }
 
 function adoptIt({ add, change, remove }) {
-	return change.length + remove.length > 0 ? 'Do it' : add.length === 1 ? 'Add it' : 'Add them';
+	return change.length + remove.length > 0 ? t`Do it` : add.length === 1 ? t`Add it` : t`Add them`;
 }
 
 function no_plan(app, need) {
 	const { request } = app.goal;
 	return [
-		h('h3', {}, 'Your words did not become tickets'),
-		h('p.cause', {}, request.why ?? need.title),
+		h('h3', {}, t`Your words did not become tickets`),
+		h('p.cause', {}, fromProgram(request.why ?? need.title)),
 		h('p.says', {}, request.text),
 		h('div.buttons', {},
-			h('button.primary', { type: 'button', onclick: () => planAgain(app) }, 'Try again'),
+			h('button.primary', { type: 'button', onclick: () => planAgain(app) }, t`Try again`),
 			h('button', { type: 'button', onclick: () => forgetPlan(app) },
-				request.revises ? 'Keep the last suggestion' : 'Forget it')),
+				request.revises ? t`Keep the last suggestion` : t`Forget it`)),
 	];
 }
 
 function held(app, need) {
 	const all = app.rows.filter(row => row.held).map(row => row.id);
 	return [
-		h('h3', {}, 'Tickets are on hold'),
-		h('p', {}, `${need.title}.`),
+		h('h3', {}, t`Tickets are on hold`),
+		h('p', {}, t`${fromProgram(need.title)}.`),
 		h('button.primary', { type: 'button', onclick: () => app.tell({ do: 'hold', tickets: all, on: false }) },
-			all.length === 1 ? 'Let it go on' : 'Let them go on'),
+			all.length === 1 ? t`Let it go on` : t`Let them go on`),
 	];
 }
 
 // ---- the goal as a whole ----
 
 function budget(app, need) {
-	return [h('h3', {}, 'The spending limit is reached'), h('p', {}, need.title), limit(app)];
+	return [h('h3', {}, t`The spending limit is reached`), h('p', {}, fromProgram(need.title)), limit(app)];
 }
 
 function paused(app, need) {
 	return [
-		h('h3', {}, 'It paused itself'),
-		h('p', {}, need.title),
-		h('button.primary', { type: 'button', onclick: () => app.tell({ do: 'mode', mode: 'running' }) }, 'Resume'),
+		h('h3', {}, t`It paused itself`),
+		h('p', {}, fromProgram(need.title)),
+		h('button.primary', { type: 'button', onclick: () => app.tell({ do: 'mode', mode: 'running' }) }, t`Resume`),
 	];
 }
 
 function accept(app, need) {
 	const toLookAt = need.items ?? [];
 	return [
-		h('h3', {}, 'All tickets are integrated'),
-		h('p', {}, 'Your project has not changed yet. Look at the result, then put it in. Nothing will be committed.'),
+		h('h3', {}, t`All tickets are integrated`),
+		h('p', {}, t`Your project has not changed yet. Look at the result, then put it in. Nothing will be committed.`),
 		// Passed checks make people look less closely, also at what no check covers.
 		toLookAt.length > 0 && [
-			h('p.cause', {}, 'No check can judge this, only you:'),
+			h('p.cause', {}, t`No check can judge this, only you:`),
 			tickets(app, need, item => h('p.lines', {}, item.detail)),
 		],
 		h('div.buttons', {},
-			app.view !== 'result' && h('button.primary', { key: 'look', type: 'button', onclick: app.look }, 'Look at the result'),
+			app.view !== 'result' && h('button.primary', { key: 'look', type: 'button', onclick: app.look }, t`Look at the result`),
 			h('button', {
 				key: 'put', type: 'button', class: app.view === 'result' && 'primary', onclick: () => putIn(app),
-			}, 'Put into my project')),
+			}, t`Put into my project`)),
 		branch(app),
 	];
 }
@@ -362,21 +367,22 @@ function branch(app) {
 	}
 	const send = async () => {
 		if (await app.act('goals/publish')) {
-			app.report(`Sent to ${info.origin}. Nothing is merged.`);
+			app.report(t`Sent to ${info.origin}. Nothing is merged.`);
 		}
 	};
 	return h('div.branch', { key: 'branch' },
-		published && h('p', {}, `${info.origin} has it as the branch `, h('code', {}, published.branch),
-			published.newest ? '. ' : ', without the newest tickets. ',
-			published.page && h('a', { href: published.page, target: '_blank', rel: 'noreferrer' }, 'Open a pull request')),
-		!published && h('p', {}, 'Or leave your project as it is, and send the result as a new branch. Whoever sees that repository sees the branch.'),
-		!published?.newest && h('button', { type: 'button', onclick: send }, `Send ${published ? 'them ' : ''}to ${info.origin}`));
+		published && h('p', {}, t`${info.origin} has it as the branch `, h('code', {}, published.branch),
+			published.newest ? t`. ` : t`, without the newest tickets. `,
+			published.page && h('a', { href: published.page, target: '_blank', rel: 'noreferrer' },
+				published.page.includes('/merge_requests/') ? t`Open a merge request` : t`Open a pull request`)),
+		!published && h('p', {}, t`Or leave your project as it is, and send the result as a new branch. Whoever sees that repository sees the branch.`),
+		!published?.newest && h('button', { type: 'button', onclick: send }, t`Send ${published ? t`them ` : ''}to ${info.origin}`));
 }
 
 async function putIn(app) {
 	const answer = await app.act('goals/accept');
 	if (answer) {
-		app.report(`${count(answer.files, 'file')} changed in your project. Nothing is committed.`);
+		app.report(t`${count(answer.files, 'file')} changed in your project. Nothing is committed.`);
 	}
 }
 
@@ -384,13 +390,13 @@ function accepted(app) {
 	const undo = async () => {
 		const answer = await app.act('goals/undo');
 		if (answer) {
-			app.report(`${count(answer.files, 'file')} put back. What you changed since then stays.`);
+			app.report(t`${count(answer.files, 'file')} put back. What you changed since then stays.`);
 		}
 	};
 	return h('div', { key: 'accepted' },
 		h('div.buttons', {},
-			app.view !== 'result' && h('button', { key: 'look', type: 'button', onclick: app.look }, 'Look at the result'),
-			h('button', { key: 'undo', type: 'button', onclick: undo }, 'Take it out again')),
+			app.view !== 'result' && h('button', { key: 'look', type: 'button', onclick: app.look }, t`Look at the result`),
+			h('button', { key: 'undo', type: 'button', onclick: undo }, t`Take it out again`)),
 		branch(app));
 }
 
@@ -399,10 +405,10 @@ function accepted(app) {
 function lately(app) {
 	const now = Date.now();
 	return app.lately.length > 0 && h('section.lately', { key: 'lately' },
-		h('h2', {}, 'Lately'),
+		h('h2', {}, t`Lately`),
 		h('ol', {}, app.lately.map(({ ticket, at, cause, again }) =>
 			h('li', { key: `${ticket} ${at}`, class: cause ? 'failed' : 'done' },
 				h('button.link', { type: 'button', onclick: () => app.select(ticket) }, app.rows[ticket].title),
-				h('span.dim', {}, cause ? CAUSES[cause] : 'integrated', again && ', tries again',
-					` · ${duration(now - at)} ago`)))));
+				h('span.dim', {}, cause ? CAUSES[cause] : t`integrated`, again && t`, tries again`,
+					t` · ${duration(now - at)} ago`)))));
 }

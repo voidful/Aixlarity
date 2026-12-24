@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<!-- Made by docs/build.mjs from docs/chapters/en/harness.html. Change that file, not this one. -->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>How to build a harness for many AI coding agents | Aixlarity</title>
+    <meta name="description" content="Scheduling, checks, integration, recovery, and tool permissions for many coding agents on one project, explained with an open-source implementation in Rust.">
+    <meta name="robots" content="index,follow,max-image-preview:large">
+    <meta name="theme-color" content="#131924">
+    <link rel="canonical" href="https://aixlarity.com/en/harness/">
+    <link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/harness/">
+    <link rel="alternate" hreflang="en" href="https://aixlarity.com/en/harness/">
+    <link rel="alternate" hreflang="x-default" href="https://aixlarity.com/en/harness/">
+    <meta property="og:type" content="article">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:site_name" content="Aixlarity">
+    <meta property="og:title" content="How to build a harness for many AI coding agents">
+    <meta property="og:description" content="Scheduling, checks, integration, recovery, and tool permissions for many coding agents on one project, explained with an open-source implementation in Rust.">
+    <meta property="og:url" content="https://aixlarity.com/en/harness/">
+    <meta property="og:image" content="https://aixlarity.com/assets/aixlarity-card-en.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Aixlarity: one project, many agents at once.">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="stylesheet" href="/style.css?v=b805d729cd2f">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "@id": "https://aixlarity.com/en/harness/",
+      "url": "https://aixlarity.com/en/harness/",
+      "headline": "How to build a harness for many AI coding agents",
+      "author": {
+        "@type": "Person",
+        "name": "voidful",
+        "url": "https://github.com/voidful"
+      },
+      "image": "https://aixlarity.com/assets/aixlarity-card-en.png",
+      "description": "Scheduling, checks, integration, recovery, and tool permissions for many coding agents on one project, explained with an open-source implementation in Rust.",
+      "inLanguage": "en",
+      "dateModified": "2026-12-24",
+      "isPartOf": {
+        "@type": "WebSite",
+        "@id": "https://aixlarity.com/#site",
+        "name": "Aixlarity",
+        "url": "https://aixlarity.com/",
+        "inLanguage": [
+          "zh-Hant",
+          "en"
+        ]
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Product",
+          "item": "https://aixlarity.com/en/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "A harness for many agents",
+          "item": "https://aixlarity.com/en/harness/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+</head>
+<body data-tab="learn">
+    <a class="skip-link" href="#mainContent">Skip to the text</a>
+    <svg class="drawings" width="0" height="0" aria-hidden="true" focusable="false">
+        <symbol id="wordmark" viewBox="0 -338 1664 426">
+            <g fill="currentColor">
+                <path d="M0 0 153-335H206L360 0H310L180-278 48 0Z"/>
+                <path d="M69-54 86-89H122V-54ZM291-54 274-89H238V-54Z"/>
+                <path d="M400-240H446V0H400ZM534-240H476L618 0H676ZM676-240H618L476 0H534ZM706-335H752V0H706ZM981-240H1027V0H981ZM1068-240H1114V0H1068ZM1242-240H1288V0H1242ZM1312-240H1440V-198H1312Z"/>
+                <path d="M1504-240H1452L1560 14 1585-46ZM1664-240H1612L1476 86H1528Z"/>
+                <circle cx="423" cy="-305" r="29"/><circle cx="1265" cy="-305" r="29"/>
+            </g>
+            <g fill="none" stroke="currentColor" stroke-width="45">
+                <circle cx="904" cy="-120" r="100"/>
+                <path d="M1091-112A106 106 0 0 1 1197-218H1212M1359-316V-76A53 53 0 0 0 1412-22.500H1440"/>
+            </g>
+            <circle class="wordmark-ring" cx="180" cy="-67" r="65" fill="none" stroke-width="21"/>
+        </symbol>
+    </svg>
+    <header class="site-bar">
+        <button class="menu-btn" id="mobileMenuBtn" aria-label="Pages" aria-controls="sidebar" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+        <a class="wordmark" href="/en/" aria-label="Aixlarity, front page"><svg aria-hidden="true"><use href="#wordmark"/></svg></a>
+        <nav class="tabs" aria-label="Parts of this site">
+            <a href="/en/">Product</a>
+            <a href="/en/many-agents/">Guide</a>
+            <a href="/en/harness/" aria-current="page">Learn</a>
+        </nav>
+        <a class="bar-link language" href="/harness/" hreflang="zh-Hant" lang="zh-Hant">中文</a>
+        <a class="bar-link" href="https://github.com/voidful/Aixlarity" rel="noreferrer">GitHub</a>
+    </header>
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-search">
+            <input type="text" id="searchInput" placeholder="Find a page (press /)" aria-label="Find a page" autocomplete="off">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav" aria-label="Pages">
+            <div class="nav-group" data-tab="guide">
+                <div class="nav-group-title">Guide</div>
+                <a href="/en/many-agents/" class="nav-item"><span class="nav-icon">01</span><span>Direct many agents</span></a>
+                <a href="/en/compare/" class="nav-item"><span class="nav-icon">02</span><span>Compare with other tools</span></a>
+                <a href="/en/faq/" class="nav-item"><span class="nav-icon">03</span><span>Questions and answers</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">How it works</div>
+                <a href="/en/harness/" class="nav-item active" aria-current="page"><span class="nav-icon"></span><span>A harness for many agents</span></a>
+            </div>
+        </nav>
+    </aside>
+    <aside class="chapter-rail" aria-label="On this page">
+        <div class="rail-label">On this page</div>
+        <nav class="chapter-toc" id="chapterToc">
+            <a class="toc-item toc-h2" href="#section-1">From one sentence to merged code</a>
+            <a class="toc-item toc-h2" href="#section-2">Two rules</a>
+            <a class="toc-item toc-h2" href="#section-3">What does a harness for many agents have to solve?</a>
+            <a class="toc-item toc-h3" href="#section-4">How do you cut work so that agents do not wait?</a>
+            <a class="toc-item toc-h3" href="#section-5">Who decides which agent does what?</a>
+            <a class="toc-item toc-h3" href="#section-6">How do you know that work is really done?</a>
+            <a class="toc-item toc-h3" href="#section-7">How do the results come together?</a>
+            <a class="toc-item toc-h3" href="#section-8">How do agents learn from each other?</a>
+            <a class="toc-item toc-h3" href="#section-9">What happens after a crash?</a>
+            <a class="toc-item toc-h3" href="#section-10">How does one person direct dozens of agents?</a>
+            <a class="toc-item toc-h2" href="#section-11">Controlling tools</a>
+            <a class="toc-item toc-h2" href="#section-12">Read on</a>
+        </nav>
+        <p class="rail-meta">3 min to read<br>Updated <time datetime="2026-12-24">2026-12-24</time></p>
+    </aside>
+    <main class="main-content" id="mainContent" tabindex="-1">
+        <article class="chapter">
+<div class="chapter-header">
+    <span class="chapter-number">How it works</span>
+    <h1>A harness for many coding agents</h1>
+    <p class="chapter-desc">The program around a model is called the harness. With one agent it handles tools and permissions. With many it also has to divide the work, judge it, put it together, and remember how far everything is.</p>
+</div>
+
+<div class="content-body">
+    <h2 id="section-1">From one sentence to merged code</h2>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">The way of a goal</span></div>
+        <div class="window-body"><pre><code>You say what you want
+   │
+Planner (read-only) ─── tickets: instructions, files it may change, checks
+   │  you read the plan and press start
+Scheduler (code) ────── who goes first, who wants the same files, is there money left
+   │
+Many agents at once ─── a directory each; a gate before every tool call, commands in a sandbox
+   │  the agent says "done"
+Checks (code) ───────── run in a clean copy; what fails goes back with the reason
+   │
+Integration (code) ──── one ticket at a time, checked again after the merge
+   │
+You read the changes, then put them into your project or send them on</code></pre></div>
+    </div>
+
+    <h2 id="section-2">Two rules</h2>
+    <ul>
+        <li><strong>What code can decide is not asked of a model.</strong> Scheduling, judging, budgets, and merging are ordinary code: repeatable, and covered by tests.</li>
+        <li><strong>What an agent says is a claim, not a fact.</strong> “Says it is done”, “passed its checks”, and “merged” are recorded and shown apart.</li>
+    </ul>
+
+    <h2 id="section-3">What does a harness for many agents have to solve?</h2>
+    <h3 id="section-4">How do you cut work so that agents do not wait?</h3>
+    <p>Decide interfaces first. A ticket that others build on writes down its promise, such as names, types, and errors, and the others start against that promise at once. Every ticket gets files of its own, and the shared index file goes to one last ticket.</p>
+    <h3 id="section-5">Who decides which agent does what?</h3>
+    <p>A plain function. It takes the state and returns the tickets that can start now. Agents do not pick work themselves, because then they spend their time on locks and on easy tickets.</p>
+    <h3 id="section-6">How do you know that work is really done?</h3>
+    <p>The system runs the checks itself, in a clean copy, without a network. An agent may have run other tests, changed the code afterwards, or changed the test. If a check fails without the agent’s changes as well, it stops and asks you instead of paying for more tries.</p>
+    <h3 id="section-7">How do the results come together?</h3>
+    <p>One ticket at a time. Each is merged onto everything so far and checked again, because two changes can each be right and still not fit.</p>
+    <h3 id="section-8">How do agents learn from each other?</h3>
+    <p>They do not chat. They share merged code, and the system passes on what they need: promises that changed, what you said, and traps that others found near the same files.</p>
+    <h3 id="section-9">What happens after a crash?</h3>
+    <p>There is one journal, and every step is in it before it happens. A new start reads the journal and finds out which agents, copies, and merges were left behind.</p>
+    <h3 id="section-10">How does one person direct dozens of agents?</h3>
+    <p>By looking at tickets and not at conversations. Only decisions interrupt you, those that hold up the most work come first, and the same question from many agents is asked once.</p>
+
+    <h2 id="section-11">Controlling tools</h2>
+    <p>Agents have four tools: read, edit, write, and run. A gate looks at every call first:</p>
+    <div class="comparison-table">
+        <table>
+            <thead>
+                <tr><th>Answer</th><th>Examples</th><th>What the agent sees</th></tr>
+            </thead>
+            <tbody>
+                <tr><td><strong>Yes</strong></td><td>Changing a file of its ticket, running tests</td><td>It simply runs</td></tr>
+                <tr><td><strong>No</strong></td><td>Changing somebody else’s file, reading credentials, <code>git push</code></td><td>Why, and what to do instead</td></tr>
+                <tr><td><strong>Ask</strong></td><td><code>rm -rf</code>, <code>sudo</code></td><td>It waits for you, the others go on</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>The gate sees only the text of a command. What the program really reaches is limited by the sandbox of the operating system, so it takes both. Before the first run, an agent is asked to break out of its sandbox, to find out whether the settings hold.</p>
+
+    <h2 id="section-12">Read on</h2>
+    <p>The <a href="/learn/" hreflang="zh-Hant">full course</a> has twelve chapters with real output, so far only in Traditional Chinese. In the source, begin with <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals.rs" rel="noreferrer">goals.rs</a>. Two <a class="external-link" href="https://github.com/voidful/Aixlarity/tree/main/exercises" rel="noreferrer">exercises</a> with pretend agents let you try it without an account.</p>
+</div>
+        <nav class="chapter-nav">
+            <span></span>
+            <span></span>
+        </nav>
+        </article>
+    </main>
+    <button class="back-to-top" id="backToTop" aria-label="Back to the top">↑</button>
+    <script defer src="/script.js?v=91ac59221f42"></script>
+</body>
+</html>

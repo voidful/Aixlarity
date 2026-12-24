@@ -213,7 +213,8 @@ fn large_goal(tickets: usize, agents: usize, ms: usize) -> Value {
     };
     json!({
         "title": "Large", "executor": "fake", "allow_unsandboxed_checks": true,
-        "limits": {"workers": agents, "checkers": 8},
+        // Otherwise the number of agents follows the results, and here some lie on purpose.
+        "limits": {"workers": agents, "exactly": true, "checkers": 8},
         "tickets": (0..tickets).map(ticket).collect::<Vec<_>>(),
     })
 }

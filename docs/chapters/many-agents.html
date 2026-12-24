@@ -9,11 +9,11 @@
         <picture>
             <source
                 type="image/webp"
-                srcset="assets/aixlarity-ui-timeline-960.webp 960w, assets/aixlarity-ui-timeline-1440.webp 1440w, assets/aixlarity-ui-timeline.webp 2880w"
+                srcset="/assets/aixlarity-ui-zh-timeline-960.webp 960w, /assets/aixlarity-ui-zh-timeline-1440.webp 1440w, /assets/aixlarity-ui-zh-timeline.webp 2880w"
                 sizes="(max-width: 920px) calc(100vw - 2.6rem), 840px">
-            <img src="assets/aixlarity-ui-timeline.webp" alt="時間軸檢視：左邊是資料夾，中間是工單，右欄是需要你決定的事，底部是發任務的輸入框。" width="2880" height="1800" decoding="async">
+            <img src="/assets/aixlarity-ui-zh-timeline.webp" alt="時間軸檢視：左邊是資料夾，中間是工單，右欄是需要你決定的事，底部是發任務的輸入框。" width="2880" height="1800" decoding="async">
         </picture>
-        <figcaption>底部發任務，中間看進度，右欄做決定。畫面文字目前只有英文，所以下面的按鈕名稱都照畫面寫。</figcaption>
+        <figcaption>底部發任務，中間看進度，右欄做決定。畫面有繁體中文和英文，會跟著瀏覽器的語言，也可以按右上角的 <strong>?</strong> 切換。</figcaption>
     </figure>
 
     <h2>打開畫面</h2>
@@ -54,7 +54,7 @@ cargo install --locked --path crates/aixlarity-cli</code></pre></div>
                 </tr>
                 <tr>
                     <td><strong>不想安裝</strong></td>
-                    <td><a href="#web-version">網頁版</a>，在你自己的 GitHub Codespace 裡執行</td>
+                    <td><a href="/web-version/">網頁版</a>，在你自己的 GitHub Codespace 裡執行</td>
                     <td>還沒有在真正的 Codespace 測過</td>
                 </tr>
             </tbody>
@@ -76,8 +76,8 @@ sudo apt install ./dist/*.deb</code></pre></div>
     </div>
 
     <h2>先跑一次示範</h2>
-    <p>還沒選專案時按 <strong>Try the demo</strong>，已經在專案裡就按頁面下方的 <strong>Open the demo</strong>。示範有 30 張工單和 10 個照腳本走的假代理，不用 AI、不用登入，也不花錢，一分鐘左右跑完。</p>
-    <p>按 <strong>Start 10 agents</strong> 之後，會遇到三件事：</p>
+    <p>還沒選專案時按 <strong>試試示範</strong>，已經在專案裡就按頁面下方的 <strong>打開示範</strong>。示範有 30 張工單和 10 個照腳本走的假代理，不用 AI、不用登入，也不花錢，一分鐘左右跑完。</p>
+    <p>按 <strong>開始，派 10 個代理</strong> 之後，會遇到三件事：</p>
     <ul>
         <li>有代理想執行 <code>rm -rf</code>，停下來問你。</li>
         <li>有代理改了不屬於它的檔案，被系統退回去重做。</li>
@@ -100,7 +100,7 @@ sudo apt install ./dist/*.deb</code></pre></div>
                 </tr>
                 <tr>
                     <td><strong>API key</strong></td>
-                    <td>電腦上同樣要有 Claude Code。在頁面按 <strong>Use an API key</strong> 貼上，Aixlarity 會先向 Anthropic 確認能不能用</td>
+                    <td>電腦上同樣要有 Claude Code。在頁面按 <strong>使用 API 金鑰</strong> 貼上，Aixlarity 會先向 Anthropic 確認能不能用</td>
                     <td>同時開很多代理。依 API 價格計費</td>
                 </tr>
             </tbody>
@@ -113,17 +113,17 @@ sudo apt install ./dist/*.deb</code></pre></div>
 
     <h2>發任務</h2>
     <ol>
-        <li><strong>選專案。</strong>在 <strong>From GitHub</strong> 輸入 <code>owner/name</code>，或按 <strong>Choose a folder…</strong>。</li>
-        <li><strong>確認你信任它。</strong>代理會載入專案的設定，驗收會執行專案的程式碼。知道來源才按 <strong>I trust this project</strong>。</li>
-        <li><strong>寫下要做什麼。</strong>說清楚怎樣算完成，例如「在食譜頁加上搜尋，要能找食材，沒有 JavaScript 也能用」。</li>
-        <li><strong>填 At most US$。</strong>這是整個目標的費用上限，快超過時不會再開始新的工單。接著按 <strong>Plan it</strong>。</li>
+        <li><strong>選專案。</strong>在 <strong>從 GitHub</strong> 輸入 <code>owner/name</code>，或按 <strong>選擇資料夾…</strong>。</li>
+        <li><strong>確認你信任它。</strong>代理會載入專案的設定，驗收會執行專案的程式碼。知道來源才按 <strong>我信任這個專案</strong>。</li>
+        <li><strong>寫下要做什麼。</strong>說清楚怎樣算完成，例如「在食譜頁加上搜尋，要能找食材，沒有 JavaScript 也能用」。專案來自 GitHub 的話，也可以直接挑一則 issue，讀過再送出。</li>
+        <li><strong>填「最多花 US$」。</strong>這是整個目標的費用上限，快超過時不會再開始新的工單。不知道填多少的話，我們試跑 8 張小工單共花 0.42 美元。接著按 <strong>開始規劃</strong>。</li>
         <li><strong>看計畫。</strong>實線的工單可以馬上開始，虛線的在等別人。點開一張，可以看到它能改哪些檔案、怎樣算通過。</li>
-        <li><strong>不滿意就寫意見。</strong>點選工單、寫一句話、按 <strong>Add remark</strong>。累積幾則後按 <strong>Plan again</strong>，一次改好。</li>
-        <li><strong>選代理數。</strong>右欄會比較開幾個要多久。選好後按 <strong>Start</strong>。</li>
+        <li><strong>不滿意就寫意見。</strong>點選工單、寫一句話、按 <strong>加入意見</strong>。累積幾則後按 <strong>重新規劃</strong>，一次改好。</li>
+        <li><strong>選代理數。</strong>右欄會比較開幾個要多久。選好後按 <strong>開始</strong>。</li>
     </ol>
 
     <h2>管理</h2>
-    <p>需要你的事都在右欄的 <strong>Needs you</strong>，先列會卡住工作的。按空白鍵跳到下一件，按 <kbd>Y</kbd> 同意，按 <kbd>N</kbd> 拒絕並告訴它該怎麼做。</p>
+    <p>需要你的事都在右欄的 <strong>等你處理</strong>，先列會卡住工作的。按空白鍵跳到下一件，按 <kbd>Y</kbd> 同意，按 <kbd>N</kbd> 拒絕並告訴它該怎麼做。按 <kbd>?</kbd> 會列出全部按鍵。</p>
     <div class="comparison-table" data-plain>
         <table>
             <thead>
@@ -132,37 +132,40 @@ sudo apt install ./dist/*.deb</code></pre></div>
             <tbody>
                 <tr>
                     <td><strong>代理想執行高風險指令</strong></td>
-                    <td><strong>Allow</strong>，或按 <strong>No, do this instead…</strong> 寫下替代做法。這類指令每次都會問，沒有「以後都同意」</td>
+                    <td><strong>允許</strong>，或按 <strong>不要，改成…</strong> 寫下替代做法。這類指令每次都會問，沒有「以後都同意」</td>
                 </tr>
                 <tr>
                     <td><strong>工單卡住</strong></td>
-                    <td><strong>Try again</strong> 帶著你的提示繼續；<strong>Start over</strong> 換一個代理，從最新的程式碼重做；<strong>Edit…</strong> 修改工單或驗收。如果問題不在程式，例如伺服器沒開，修好後按 <strong>Check again</strong>，只重新驗收，不花錢</td>
+                    <td><strong>再試一次</strong> 帶著你的提示繼續；<strong>重新開始</strong> 換一個代理，從最新的程式碼重做；<strong>編輯…</strong> 修改工單或驗收。如果問題不在程式，例如伺服器沒開，修好後按 <strong>重新檢查</strong>，只重新驗收，不花錢</td>
                 </tr>
                 <tr>
                     <td><strong>太慢或太花錢</strong></td>
-                    <td>點上方的代理數或費用，直接修改。你設的是上限：系統先開 4 個，結果好才增加，並在旁邊寫明原因。要固定人數就勾選 <strong>Always this many</strong></td>
+                    <td>點上方的代理數或費用，直接修改。你設的是上限：系統先開 4 個，結果好才增加，並在旁邊寫明原因。要固定人數就勾選 <strong>固定這個數量</strong></td>
                 </tr>
                 <tr>
                     <td><strong>想停下來</strong></td>
-                    <td><strong>Pause</strong> 會保留進度。旁邊的選單還有「做完手上的就好」和「立刻停止」</td>
+                    <td><strong>暫停</strong> 會保留進度。旁邊的選單還有 <strong>做完手上的就停</strong> 和 <strong>立刻停止</strong></td>
                 </tr>
                 <tr>
                     <td><strong>程式關掉了或當機</strong></td>
-                    <td>重新打開同一個目標，按 <strong>Resume</strong>。已整合的工單不會重做</td>
+                    <td>重新打開同一個目標，按 <strong>繼續</strong>。已整合的工單不會重做</td>
                 </tr>
             </tbody>
         </table>
     </div>
 
+    <h3>離開畫面時也叫得到你</h3>
+    <p>在 <strong>?</strong> 裡勾選 <strong>需要我或全部完成時通知我</strong>，頁面不在眼前時，瀏覽器會跳出通知。app 會在 Dock 圖示上標出來，只用終端機時則會響一聲。代理工作時，電腦不會因為閒置而睡著；蓋上筆電的螢幕還是會。</p>
+
     <h3>換成清單來看</h3>
-    <p>右上角可以在 <strong>Timeline</strong> 和 <strong>List</strong> 之間切換。清單依「接下來輪到誰」分組，需要你看的排在最前面，<strong>Now</strong> 欄寫著每個代理此刻在做什麼。兩種檢視能做的事相同，畫面會記住你上次用哪一種。</p>
+    <p>右上角可以在 <strong>時間軸</strong> 和 <strong>清單</strong> 之間切換。清單依「接下來輪到誰」分組，需要你看的排在最前面，<strong>現況</strong> 欄寫著每個代理此刻在做什麼。兩種檢視能做的事相同，畫面會記住你上次用哪一種。</p>
     <figure class="screen-picture">
         <picture>
             <source
                 type="image/webp"
-                srcset="assets/aixlarity-ui-list-960.webp 960w, assets/aixlarity-ui-list-1440.webp 1440w, assets/aixlarity-ui-list.webp 2880w"
+                srcset="/assets/aixlarity-ui-zh-list-960.webp 960w, /assets/aixlarity-ui-zh-list-1440.webp 1440w, /assets/aixlarity-ui-zh-list.webp 2880w"
                 sizes="(max-width: 920px) calc(100vw - 2.6rem), 840px">
-            <img src="assets/aixlarity-ui-list.webp" alt="清單檢視：工單分成需要你看的、代理正在做的、驗收與整合中的、還在等的、已整合的五組，每一列寫著現在的動作、所在資料夾、花了多久和失敗幾次。" width="2880" height="1800" loading="lazy" decoding="async">
+            <img src="/assets/aixlarity-ui-zh-list.webp" alt="清單檢視：工單分成需要你看的、代理正在做的、驗收與整合中的、還在等的、已整合的五組，每一列寫著現在的動作、所在資料夾、花了多久和失敗幾次。" width="2880" height="1800" loading="lazy" decoding="async">
         </picture>
         <figcaption>同一個目標的清單檢視。</figcaption>
     </figure>
@@ -177,47 +180,47 @@ sudo apt install ./dist/*.deb</code></pre></div>
             <tbody>
                 <tr>
                     <td><strong>對代理說話</strong></td>
-                    <td>切到 <strong>Tell agents</strong>。代理下次使用工具時就會讀到，不必停下來。還沒讀到的可以按 <strong>Take back</strong> 收回</td>
+                    <td>切到 <strong>告訴代理</strong>。代理下次使用工具時就會讀到，不必停下來。還沒讀到的可以按 <strong>收回</strong> 收回</td>
                 </tr>
                 <tr>
                     <td><strong>加工作</strong></td>
-                    <td>切到 <strong>Plan work</strong> 寫一句話。規劃代理先提出建議，你同意後才加入。也可以按 <strong>Write a ticket yourself</strong> 自己寫</td>
+                    <td>切到 <strong>規劃工作</strong> 寫一句話。規劃代理先提出建議，你同意後才加入。也可以按 <strong>自己寫一張工單</strong></td>
                 </tr>
                 <tr>
                     <td><strong>改一張工單</strong></td>
-                    <td><strong>Edit</strong>：說明、可以改的檔案、驗收、模型和上限。正在做的代理會先停下來，再得知改了什麼</td>
+                    <td><strong>編輯</strong>：說明、可以改的檔案、驗收、模型和上限。正在做的代理會先停下來，再得知改了什麼</td>
                 </tr>
                 <tr>
                     <td><strong>調整順序</strong></td>
-                    <td><strong>Do first</strong> 先做，<strong>Hold</strong> 暫緩，<strong>Remove</strong> 移除</td>
+                    <td><strong>優先做</strong>、<strong>暫緩</strong>，或 <strong>移除</strong></td>
                 </tr>
                 <tr>
                     <td><strong>讓後面的工單早點開工</strong></td>
-                    <td>在 <strong>Edit</strong> 裡，把相依的工單從 <strong>waits</strong> 改成 <strong>does not wait</strong>，並請對方的工單寫下約定：做完後別人能用什麼</td>
+                    <td>在 <strong>編輯</strong> 裡，把相依的工單從 <strong>要等</strong> 改成 <strong>不用等</strong>，並請對方的工單寫下約定：做完後別人能用什麼</td>
                 </tr>
                 <tr>
                     <td><strong>刪掉錯誤的發現</strong></td>
-                    <td>點上方的 <strong>findings</strong>，在那一條按 <strong>This is wrong</strong>。代理會互相轉達踩過的坑，但沒有人替它們確認</td>
+                    <td>點上方的 <strong>項發現</strong>，在那一條按 <strong>這是錯的</strong>。代理會互相轉達踩過的坑，但沒有人替它們確認</td>
                 </tr>
                 <tr>
                     <td><strong>換模型</strong></td>
-                    <td><strong>Model</strong>：困難的工單用強的，簡單的用便宜的</td>
+                    <td><strong>模型</strong>：困難的工單用強的，簡單的用便宜的</td>
                 </tr>
             </tbody>
         </table>
     </div>
 
     <h2>拿回結果</h2>
-    <p>全部整合後，按 <strong>Look at the result</strong> 看差異，每個檔案都能連回修改它的工單。沒有測試能判斷的事，例如文字順不順，畫面會另外列出來，請你親自看過。接著選一種：</p>
+    <p>全部整合後，按 <strong>查看成果</strong> 看差異，每個檔案都能連回修改它的工單。沒有測試能判斷的事，例如文字順不順，畫面會另外列出來，請你親自看過。接著選一種：</p>
     <ul>
-        <li><strong>Put into my project</strong>：寫進你的專案，但不 commit。反悔時按 <strong>Take it out again</strong>。</li>
-        <li><strong>Send to …</strong>：送成 GitHub 上的新分支，你的專案不變。之後可以在 GitHub 上開 pull request。</li>
+        <li><strong>放進我的專案</strong>：寫進你的專案，但不 commit。反悔時按 <strong>從專案拿掉</strong>。</li>
+        <li><strong>送到 …</strong>：送成 GitHub 上的新分支，你的專案不變，畫面會給你開 pull request 的連結。遠端是 GitLab 之類的服務時，連結由它提供。</li>
     </ul>
 
     <h2>常見問題</h2>
-    <h3>頁面顯示 “This page needs a new link”</h3>
+    <h3>頁面顯示「這一頁需要新的連結」怎麼辦？</h3>
     <p>連結用過了、超過十分鐘，或 Aixlarity 重新啟動過。在終端機按 Enter 拿新的連結；用 app 的話，再點一次圖示。</p>
-    <h3>顯示 “no sandbox works on this computer”</h3>
+    <h3>顯示「這台電腦沒有可用的沙箱」怎麼辦？</h3>
     <p>Linux 要先執行 <code>sudo apt install bubblewrap socat</code>。Ubuntu 預設還會擋下 <code>bubblewrap</code>，做法見 <a href="https://code.claude.com/docs/en/sandbox-troubleshooting">Claude Code 的說明</a>。</p>
     <h3>關掉瀏覽器會怎樣？</h3>
     <p>代理會繼續工作，因為它們由終端機裡的程式管理。在終端機按 <kbd>Ctrl</kbd>+<kbd>C</kbd>，第一次只會提醒你代理還在工作，第二次才結束。</p>
@@ -226,7 +229,9 @@ sudo apt install ./dist/*.deb</code></pre></div>
     <h3>資料放在哪裡？</h3>
     <p>目標、紀錄和代理的工作目錄都在 <code>~/.aixlarity/workspaces/</code>。在畫面上刪除目標，會一起清掉它的檔案。</p>
     <h3>可以只用終端機嗎？</h3>
-    <p>可以。<code>aixlarity goal --help</code> 會列出全部指令，和畫面操作的是同一份資料。</p>
+    <p>可以。<code>aixlarity goal --help</code> 會列出全部指令，和畫面操作的是同一份資料。要從 issue 開始，可以寫 <code>aixlarity goal plan "$(gh issue view 12)" --budget 5</code>。</p>
+    <h3>代理在遠端機器上跑，可以從自己的電腦看嗎？</h3>
+    <p>可以用 SSH 轉送。在遠端執行 <code>aixlarity ui --port 4767 --no-open</code>，在自己的電腦執行 <code>ssh -L 4767:127.0.0.1:4767 你@遠端</code>，再打開印出的連結。兩邊的埠號要一樣。這個做法還沒有在真正的遠端機器上試過。</p>
 
     <h2>還沒做到的事</h2>
     <ul>
@@ -234,10 +239,5 @@ sudo apt install ./dist/*.deb</code></pre></div>
         <li>還沒證明比一個代理快。下一階段會用相同的費用比較，再公布結果，包含失敗的部分。</li>
         <li>沒有連續執行過好幾個小時。</li>
     </ul>
-    <p>為什麼這樣設計，寫在<a href="https://github.com/voidful/Aixlarity/blob/main/docs/project-definition.md">專案定義</a>、<a href="https://github.com/voidful/Aixlarity/blob/main/docs/research/large-scale-agents.md">大規模協作的調查</a>和<a href="https://github.com/voidful/Aixlarity/blob/main/docs/research/multi-agent-interfaces.md">介面的調查</a>。</p>
-</div>
-
-<div class="chapter-nav">
-    <button class="btn btn-outline" onclick="navigateTo('home')">← 產品</button>
-    <button class="btn btn-primary" onclick="navigateTo('web-version')">下一章：網頁版 →</button>
+    <p>費用、隱私和支援的系統，整理在<a href="/faq/">常見問題</a>；和其他工具的差別見<a href="/compare/">該用哪一個</a>。為什麼這樣設計，寫在<a href="https://github.com/voidful/Aixlarity/blob/main/docs/project-definition.md">專案定義</a>、<a href="https://github.com/voidful/Aixlarity/blob/main/docs/research/large-scale-agents.md">大規模協作的調查</a>和<a href="https://github.com/voidful/Aixlarity/blob/main/docs/research/multi-agent-interfaces.md">介面的調查</a>。</p>
 </div>

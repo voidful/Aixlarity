@@ -18,10 +18,12 @@
 //!   screen shows it, `forecast` when the rest could be done, and `picture` where
 //!   all of that goes. `follow` keeps a screen up to date.
 //! - `accept` puts the result into the project, `publish` sends it to GitHub.
+//! - `awake` keeps the computer from falling asleep while agents work.
 //! - `measure` compares teams of different sizes with a single agent.
 
 pub mod accept;
 pub mod activity;
+mod awake;
 pub mod board;
 mod brought;
 pub mod checks;
@@ -67,6 +69,7 @@ use crate::workspace::Workspace;
 use crate::App;
 
 use activity::Activity;
+use awake::Awake;
 use board::{Board, Phase, Request};
 use commands::Command;
 use engine::{Engine, Outcome};
@@ -374,6 +377,8 @@ impl Goals {
             launch = self.prepare(store, start) => launch?,
             _ = &mut close => return Ok(Outcome::Closed),
         };
+        // Pretend agents are done before any computer falls asleep.
+        let _awake = (launch.executor.id() != "fake").then(Awake::keep);
         loop {
             let (executor, sandbox) = (launch.executor.clone(), launch.sandbox);
             let mut engine = Engine::open(store.clone(), executor, sandbox).await?;
@@ -415,15 +420,21 @@ impl Goals {
         }
     }
 
-    async fn prepare(&self, store: &Store, start: Start<'_>) -> io::Result<Launch> {
-        if !self.is_trusted() {
-            return Err(failed(format!(
-                "This project is not trusted (status: {}). Agents would load its settings and \
-                 the checks run its code. If you trust it: aixlarity trust set trusted {}",
-                self.trust.status_label(),
-                self.project.root.display()
-            )));
+    /// An error if agents may not work here, with what to do if they should.
+    pub fn check_trust(&self) -> io::Result<()> {
+        if self.is_trusted() {
+            return Ok(());
         }
+        Err(failed(format!(
+            "This project is not trusted (status: {}). Agents would load its settings and \
+             the checks run its code. If you trust it: aixlarity trust set trusted {}",
+            self.trust.status_label(),
+            crate::programs::quoted(&self.project.root.to_string_lossy())
+        )))
+    }
+
+    async fn prepare(&self, store: &Store, start: Start<'_>) -> io::Result<Launch> {
+        self.check_trust()?;
         let spec = self.board(store)?.spec;
         launch::prepare(
             &spec,

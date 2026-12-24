@@ -79,10 +79,13 @@ const ASSETS: &[(&str, &str, &str, &str)] = assets![
     "/dom.js", JS, "dom.js";
     "/form.js", JS, "form.js";
     "/header.js", JS, "header.js";
+    "/help.js", JS, "help.js";
+    "/i18n.js", JS, "i18n.js";
     "/layout.js", JS, "layout.js";
     "/list.js", JS, "list.js";
     "/needs.js", JS, "needs.js";
     "/news.js", JS, "news.js";
+    "/notify.js", JS, "notify.js";
     "/projects.js", JS, "projects.js";
     "/prose.js", JS, "prose.js";
     "/remarks.js", JS, "remarks.js";
@@ -91,6 +94,7 @@ const ASSETS: &[(&str, &str, &str, &str)] = assets![
     "/start.js", JS, "start.js";
     "/ticket.js", JS, "ticket.js";
     "/words.js", JS, "words.js";
+    "/zh.js", JS, "zh.js";
 ];
 
 /// While developing, files are read fresh, so that a reload shows a change.

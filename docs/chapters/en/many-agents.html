@@ -1,0 +1,115 @@
+<div class="chapter-header">
+    <span class="chapter-number">Guide</span>
+    <h1>Direct many agents at once</h1>
+    <p class="chapter-desc">From installing it to putting the result into your project. Begin with the free demo, which needs no account.</p>
+</div>
+
+<div class="content-body">
+    <figure class="screen-picture">
+        <picture>
+            <source
+                type="image/webp"
+                srcset="/assets/aixlarity-ui-timeline-960.webp 960w, /assets/aixlarity-ui-timeline-1440.webp 1440w, /assets/aixlarity-ui-timeline.webp 2880w"
+                sizes="(max-width: 920px) calc(100vw - 2.6rem), 840px">
+            <img src="/assets/aixlarity-ui-timeline.webp" alt="The timeline: folders on the left, tickets in the middle, what you have to decide on the right, and a field for new work at the bottom." width="2880" height="1800" decoding="async">
+        </picture>
+        <figcaption>Send work at the bottom, see the progress in the middle, decide on the right.</figcaption>
+    </figure>
+
+    <h2>Open it</h2>
+    <p>Installers will come with the next release. Until then you need <code>git</code>, a C compiler, and <a href="https://rustup.rs">Rust</a>:</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">Install</span></div>
+        <div class="window-body"><pre><code class="language-bash">git clone https://github.com/voidful/Aixlarity.git
+cd Aixlarity
+cargo install --locked --path crates/aixlarity-cli</code></pre></div>
+    </div>
+    <p>Then, in the folder of your project:</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">Start</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity ui</code></pre></div>
+    </div>
+    <p>Your browser opens a page that only this computer can reach. The link works once and for ten minutes. For a new one, press Enter in the terminal.</p>
+
+    <div class="comparison-table">
+        <table>
+            <thead>
+                <tr><th>System</th><th>How to open it</th><th>Tried?</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>macOS</strong></td>
+                    <td><code>aixlarity ui</code>, or an app that you build with <code>packaging/macos/build.sh ~/.cargo/bin/aixlarity dist</code></td>
+                    <td>Yes, the whole way in Chrome, Firefox, and WebKit</td>
+                </tr>
+                <tr>
+                    <td><strong>Linux</strong></td>
+                    <td><code>aixlarity ui</code>, or <code>aixlarity app</code> for a window of its own. Install <code>bubblewrap</code> and <code>socat</code> first</td>
+                    <td>Automatic tests pass. Not yet on a real desktop</td>
+                </tr>
+                <tr>
+                    <td><strong>Windows</strong></td>
+                    <td>In WSL2, as on Linux: <code>aixlarity ui --no-open</code>, then paste the link into a browser</td>
+                    <td>Not yet. Without WSL2 there is no sandbox to use, so it says why and stops</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2>Run the demo first</h2>
+    <p>Press <strong>Try the demo</strong>, or <strong>Open the demo</strong> if you are in a project already. It has 30 tickets and 10 pretend agents that follow a script. After about a minute you will have seen three things that always come up: an agent that wants to run <code>rm -rf</code>, one that changed a file that was not its own, and one that said “done” although its check fails.</p>
+
+    <h2>Connect Claude</h2>
+    <p>Claude Code is the only real agent for now. There are two ways:</p>
+    <ul>
+        <li><strong>The Claude Code you signed in to.</strong> Install it and sign in once by running <code>claude</code>. Aixlarity only starts it and never handles your account. Meant for ordinary personal use.</li>
+        <li><strong>An API key.</strong> Claude Code has to be installed as well. Press <strong>Use an API key</strong>. The better choice for many agents at once, billed at API prices.</li>
+    </ul>
+    <div class="callout callout-info">
+        <div class="callout-title">Where your key and your code go</div>
+        <p>The key stays in memory, is written to no file, and is sent only to Anthropic. The code that agents read is sent to Anthropic, too, or to the cloud service that your Claude Code is set up for.</p>
+    </div>
+
+    <h2>Send work</h2>
+    <ol>
+        <li><strong>Choose a project</strong> from GitHub or from this computer.</li>
+        <li><strong>Say that you trust it.</strong> Agents load its settings, and the checks run its code.</li>
+        <li><strong>Write what should be done</strong>, and how one can tell that it is. For example: “Add a search to the recipe pages. It should find ingredients too, and work without JavaScript.” For a project from GitHub, you can also take an issue, read it, and send that.</li>
+        <li><strong>Set “At most US$”.</strong> It covers the whole goal. No new ticket starts when the limit is near. As a first idea: 8 small tickets cost us $0.42 together.</li>
+        <li><strong>Read the plan.</strong> Click a ticket to see which files it may change and how it will be checked. Leave remarks, and press <strong>Plan again</strong>.</li>
+        <li><strong>Start.</strong> The right side compares how long it takes with more or fewer agents.</li>
+    </ol>
+
+    <h2>Manage and adjust</h2>
+    <p>Press Space to go to what waits for you next, <kbd>Y</kbd> to allow it, <kbd>N</kbd> to say no and what to do instead, and <kbd>?</kbd> for all keys.</p>
+    <div class="comparison-table">
+        <table>
+            <thead>
+                <tr><th>You want to</th><th>Do this</th></tr>
+            </thead>
+            <tbody>
+                <tr><td><strong>Help a stuck ticket</strong></td><td><strong>Try again</strong> with a hint, <strong>Start over</strong> with a new agent, or <strong>Edit…</strong> it. If the problem was not in the code, <strong>Check again</strong> costs nothing</td></tr>
+                <tr><td><strong>Tell agents something</strong></td><td><strong>Tell agents</strong>. They read it the next time they use a tool and do not have to stop</td></tr>
+                <tr><td><strong>Add work</strong></td><td><strong>Plan work</strong> and one sentence, or <strong>Write a ticket yourself</strong></td></tr>
+                <tr><td><strong>Change the order</strong></td><td>Select tickets, then <strong>Do first</strong>, <strong>Hold</strong>, or <strong>Remove</strong></td></tr>
+                <tr><td><strong>Spend less, or go faster</strong></td><td>Click the number of agents or the money at the top. It starts with 4 agents and takes more when results hold up</td></tr>
+                <tr><td><strong>Stop, or go on after a crash</strong></td><td><strong>Pause</strong> and <strong>Resume</strong>. Merged tickets are not done again</td></tr>
+                <tr><td><strong>Look away</strong></td><td>Press <kbd>?</kbd> and choose <strong>Call me when I am needed or everything is done</strong></td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2>Take the result</h2>
+    <p>When everything is merged, press <strong>Look at the result</strong>. Every file links back to the ticket that changed it. What no test can judge, such as how a text sounds, is listed for you to look at. Then choose:</p>
+    <ul>
+        <li><strong>Put into my project</strong> writes the changes and commits nothing. <strong>Take it out again</strong> undoes it.</li>
+        <li><strong>Send to …</strong> makes a new branch on GitHub or another remote, and gives you the link to open a pull request.</li>
+    </ul>
+
+    <h2>Only the terminal</h2>
+    <p><code>aixlarity goal --help</code> lists every command. It works on the same data as the page:</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">From an issue to tickets</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity goal plan "$(gh issue view 12)" --budget 5</code></pre></div>
+    </div>
+</div>

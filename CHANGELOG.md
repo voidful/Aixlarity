@@ -49,6 +49,21 @@ steering their work, in the browser, as an app, or in your own GitHub codespace.
 - Website: a page about the product, with the guide and the course in tabs of their own. The
   course has eight chapters on building a harness for many agents, and four on tool use, with
   output of real runs. Two research reports.
+- **`aixlarity ui` in Traditional Chinese**, demo included. It follows the browser, and `?`
+  switches the language and lists all keys.
+- **Called when needed**: a notification in the browser if you ask for it, a bell in the
+  terminal. The computer does not fall asleep while agents work.
+- **Start from a GitHub issue**: read it first, then plan it. Needs `gh` with a login.
+- What to do next when Claude Code is missing or not signed in, examples of what to write,
+  and what a real goal has cost, beside the spending limit.
+- A link to open a merge request when the result goes to GitLab and others like it.
+- Repositories that use SHA-256 work.
+- Website: every page has an address, a title, and a description of its own and can be read
+  without JavaScript, also by search engines and AI assistants (`sitemap.xml`, `llms.txt`).
+  New pages compare similar tools and answer common questions, and the product page and the
+  guide are in English, too. Old `/#chapter` links lead to the new addresses.
+- `LICENSE`: the text of Apache-2.0, which the packages already named.
+- `experiments/scenarios`: 200 scenarios of 20 kinds of users, and what stands in their way.
 - Exercises 01 and 02 with pretend agents. A test runs the goal of the second one.
 - `node docs/validate.mjs` follows every link to a chapter, an exercise, a source file, or
   a picture.

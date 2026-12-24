@@ -280,13 +280,15 @@ mod processes {
             .ready()
             .await
             .unwrap_err()
-            .contains("not installed"));
+            .to_string()
+            .contains("In a terminal: curl"));
         let answer = r#"case $1 in --version) echo 9.9.9;; *) echo '{"loggedIn":false}';; esac"#;
         let (_lab, executor) = Lab::new(answer);
         assert!(executor
             .ready()
             .await
             .unwrap_err()
+            .says
             .contains("not signed in"));
         let answer = r#"case $1 in --version) echo 9.9.9;; *) echo '{"loggedIn":true}';; esac"#;
         let (_lab, executor) = Lab::new(answer);

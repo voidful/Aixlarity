@@ -1,0 +1,86 @@
+<div class="chapter-header">
+    <span class="chapter-number">Guide</span>
+    <h1>Which tool for running many coding agents?</h1>
+    <p class="chapter-desc">Many tools run several coding agents in parallel. They differ in who divides the work, who checks the results, and whether you look at conversations or at tickets.</p>
+</div>
+
+<div class="content-body">
+    <h2>Begin with what you want</h2>
+    <div class="comparison-table">
+        <table>
+            <thead>
+                <tr><th>You want</th><th>Look at</th><th>Because</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>A few conversations of your own, each about something else</td>
+                    <td>Conductor, Paradev, Paseo, Emdash, Claude Squad</td>
+                    <td>Each agent gets its own directory. You divide the work, read the changes, and merge</td>
+                </tr>
+                <tr>
+                    <td>Claude Code and nothing else</td>
+                    <td>Its own agent view or agent teams</td>
+                    <td>The first manages many separate sessions, the second lets agents talk to each other. Anthropic calls agent teams experimental</td>
+                </tr>
+                <tr>
+                    <td>To hand over one big goal, without dividing and merging it yourself</td>
+                    <td><strong>Aixlarity</strong></td>
+                    <td>A planner cuts it into tickets. The system hands them out, checks them, and merges them one by one</td>
+                </tr>
+                <tr>
+                    <td>To change a few lines</td>
+                    <td>One agent</td>
+                    <td>In our small trial, a team was not faster and cost about twice as much</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2>How do the approaches differ?</h2>
+    <div class="comparison-table">
+        <table>
+            <thead>
+                <tr><th></th><th>Tools for parallel sessions</th><th>Claude Code agent teams</th><th>Aixlarity</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>You look at</td><td>Conversations or workspaces</td><td>The lead’s conversation, and teammates if you like</td><td>All tickets on one timeline</td></tr>
+                <tr><td>Who divides the work</td><td>Usually you. In some, agents can start agents</td><td>The lead agent</td><td>A planner proposes, you read it before it starts</td></tr>
+                <tr><td>How agents work together</td><td>Usually each for itself</td><td>They send messages and share a task list</td><td>No messages. They agree on interfaces first, and the system passes on what is merged</td></tr>
+                <tr><td>What “done” means</td><td>The agent says so, then you read the changes</td><td>Agents decide, with your hooks if you add some</td><td>The system’s checks pass in a clean copy, or the ticket goes back</td></tr>
+                <tr><td>How it comes together</td><td>You merge the branches</td><td>In one directory, so teammates have to stay out of each other’s files</td><td>One ticket at a time, checked again with everything so far</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2>When should you not take Aixlarity?</h2>
+    <ul>
+        <li><strong>You need Codex, Gemini, or Copilot.</strong> Claude Code is the only real agent for now. Most tools below run several.</li>
+        <li><strong>You work on Windows without WSL2, or from a phone.</strong> Neither works yet.</li>
+        <li><strong>You want an installer.</strong> The version for many agents is not released yet, so you build it yourself.</li>
+        <li><strong>Your team wants to watch together.</strong> Only your own computer can open the page. Results can be sent as a branch.</li>
+        <li><strong>You want proof that it is faster.</strong> There is none yet. <a href="/en/faq/">What we measured</a></li>
+    </ul>
+
+    <h2>The other tools in short</h2>
+    <p>Read on December 24, 2026, in each project’s own site or README. They change quickly, so look there before you choose.</p>
+    <div class="comparison-table">
+        <table>
+            <thead>
+                <tr><th>Tool</th><th>Where it runs</th><th>Good to know</th></tr>
+            </thead>
+            <tbody>
+                <tr><td><a href="https://www.conductor.build/">Conductor</a></td><td>macOS, iOS, cloud</td><td>Several people can share a workspace. Runs Claude Code, Codex, Cursor, Antigravity, and others</td></tr>
+                <tr><td><a href="https://github.com/ParadevAI/Paradev">Paradev</a></td><td>macOS, iOS, Android; Linux is experimental</td><td>Formerly Superset. Takes any agent for the terminal. MIT license</td></tr>
+                <tr><td><a href="https://github.com/getpaseo/paseo">Paseo</a></td><td>Desktop, iOS, Android, web, terminal</td><td>Agents can start other agents and talk to them. Has voice input</td></tr>
+                <tr><td><a href="https://github.com/generalaction/emdash">Emdash Classic</a></td><td>macOS, Windows, Linux; remote computers over SSH</td><td>Brings in issues from Linear, GitHub, Jira, GitLab, and more. Apache-2.0 license</td></tr>
+                <tr><td><a href="https://github.com/smtg-ai/claude-squad">Claude Squad</a></td><td>Terminal, with tmux</td><td>Runs Claude Code, Codex, Gemini, and Aider. AGPL-3.0 license</td></tr>
+                <tr><td><a href="https://github.com/BloopAI/vibe-kanban">Vibe Kanban</a></td><td>Browser, started with <code>npx</code></td><td>Plans work on a board. Its README announces the shutdown, so read that first</td></tr>
+                <tr><td><a href="https://code.claude.com/docs/en/agent-view">Claude Code agent view</a></td><td>Terminal</td><td>Lists background sessions and which of them need you. A research preview</td></tr>
+                <tr><td><a href="https://code.claude.com/docs/en/agent-teams">Claude Code agent teams</a></td><td>Terminal</td><td>Teammates message each other. Made for research, review, and hunting causes</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2>Not sure?</h2>
+    <p>Run the <a href="/en/many-agents/">free demo</a>: 10 pretend agents and 30 tickets, done in about a minute. Then you know whether this way of working is for you.</p>
+</div>

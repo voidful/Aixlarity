@@ -1,0 +1,1722 @@
+[
+	{
+		"who": "個人開發者",
+		"about": "macOS，每天用 Claude Code，想同時做更多事",
+		"scenarios": [
+			{
+				"does": "第一次聽說，想不花錢先看它在做什麼",
+				"must": [
+					"demo",
+					"mac"
+				],
+				"nice": [
+					"find"
+				]
+			},
+			{
+				"does": "用已經登入的 Claude 開始第一個目標",
+				"must": [
+					"claude",
+					"plan"
+				],
+				"nice": [
+					"budget_hint"
+				]
+			},
+			{
+				"does": "不想先裝 Rust 才能試",
+				"must": [
+					"install"
+				],
+				"nice": []
+			},
+			{
+				"does": "開了 8 個代理後去寫別的程式",
+				"must": [
+					"notify"
+				],
+				"nice": [
+					"answer"
+				]
+			},
+			{
+				"does": "中途發現需求寫錯，要改兩張工單",
+				"must": [
+					"edit",
+					"tell"
+				],
+				"nice": []
+			},
+			{
+				"does": "放回結果時，自己正好也改了同一個檔案",
+				"must": [
+					"keep",
+					"undo"
+				],
+				"nice": [
+					"result"
+				]
+			},
+			{
+				"does": "把筆電闔上前想知道會怎樣",
+				"must": [
+					"resume"
+				],
+				"nice": [
+					"awake"
+				]
+			},
+			{
+				"does": "晚上讓它跑一小時，早上看結果",
+				"must": [
+					"awake",
+					"resume"
+				],
+				"nice": [
+					"notify"
+				]
+			},
+			{
+				"does": "Claude 用量到頂",
+				"must": [
+					"limit"
+				],
+				"nice": [
+					"notify"
+				]
+			},
+			{
+				"does": "想知道同時開幾個代理才划算",
+				"must": [
+					"agents"
+				],
+				"nice": [
+					"faster"
+				]
+			}
+		]
+	},
+	{
+		"who": "第一次用 AI 代理的初學者",
+		"about": "會一點程式，沒用過 Claude Code",
+		"scenarios": [
+			{
+				"does": "在搜尋引擎找「多個 AI 代理一起寫程式」",
+				"must": [
+					"find"
+				],
+				"nice": []
+			},
+			{
+				"does": "打開畫面，不知道該寫什麼",
+				"must": [
+					"ask_help"
+				],
+				"nice": [
+					"demo"
+				]
+			},
+			{
+				"does": "電腦上沒有 Claude Code",
+				"must": [
+					"claude_help"
+				],
+				"nice": []
+			},
+			{
+				"does": "裝好 Claude Code，但還沒登入",
+				"must": [
+					"claude_help"
+				],
+				"nice": []
+			},
+			{
+				"does": "看不懂英文按鈕",
+				"must": [
+					"zh_ui"
+				],
+				"nice": []
+			},
+			{
+				"does": "不知道費用上限該填多少",
+				"must": [
+					"budget_hint",
+					"stopmoney"
+				],
+				"nice": []
+			},
+			{
+				"does": "專案資料夾還不是 git",
+				"must": [
+					"norepo"
+				],
+				"nice": [
+					"zh_ui"
+				]
+			},
+			{
+				"does": "代理問能不能執行一串看不懂的指令",
+				"must": [
+					"danger",
+					"zh_ui"
+				],
+				"nice": [
+					"tell"
+				]
+			},
+			{
+				"does": "做完後不知道檔案去哪了",
+				"must": [
+					"result",
+					"undo"
+				],
+				"nice": [
+					"zh_ui"
+				]
+			},
+			{
+				"does": "想把一切恢復原狀",
+				"must": [
+					"undo"
+				],
+				"nice": [
+					"zh_ui"
+				]
+			}
+		]
+	},
+	{
+		"who": "台灣的大學生",
+		"about": "沒有預算，用學校或自己的筆電",
+		"scenarios": [
+			{
+				"does": "只想免費體驗",
+				"must": [
+					"demo"
+				],
+				"nice": [
+					"zh_ui"
+				]
+			},
+			{
+				"does": "期末專題，四個人分工同一個 repo",
+				"must": [
+					"team"
+				],
+				"nice": [
+					"pr"
+				]
+			},
+			{
+				"does": "用中文寫需求",
+				"must": [
+					"zh_words"
+				],
+				"nice": [
+					"zh_ui"
+				]
+			},
+			{
+				"does": "資料夾名稱有中文和空格",
+				"must": [
+					"shapes",
+					"copy_cmd"
+				],
+				"nice": []
+			},
+			{
+				"does": "只有 Windows 筆電",
+				"must": [
+					"windows"
+				],
+				"nice": [
+					"browser"
+				]
+			},
+			{
+				"does": "想用 Gemini 的免費額度",
+				"must": [
+					"other_vendor"
+				],
+				"nice": []
+			},
+			{
+				"does": "怕不小心花太多錢",
+				"must": [
+					"stopmoney",
+					"budget_hint"
+				],
+				"nice": [
+					"zh_ui"
+				]
+			},
+			{
+				"does": "學校網路不能用 GitHub 登入",
+				"must": [
+					"norepo",
+					"claude"
+				],
+				"nice": []
+			},
+			{
+				"does": "想看教學，了解多代理怎麼運作",
+				"must": [
+					"learn",
+					"find"
+				],
+				"nice": []
+			},
+			{
+				"does": "做到一半筆電沒電",
+				"must": [
+					"resume"
+				],
+				"nice": []
+			}
+		]
+	},
+	{
+		"who": "前端工程師",
+		"about": "React 專案，node_modules 很大",
+		"scenarios": [
+			{
+				"does": "同時改十個元件的樣式",
+				"must": [
+					"plan",
+					"verify"
+				],
+				"nice": [
+					"many"
+				]
+			},
+			{
+				"does": "驗收要跑 npm test，需要已安裝的套件",
+				"must": [
+					"packages",
+					"verify"
+				],
+				"nice": []
+			},
+			{
+				"does": "給代理一張設計稿截圖",
+				"must": [
+					"image"
+				],
+				"nice": []
+			},
+			{
+				"does": "想在自己的編輯器裡看改動",
+				"must": [
+					"editor"
+				],
+				"nice": [
+					"result"
+				]
+			},
+			{
+				"does": "測試需要本機開發伺服器",
+				"must": [
+					"services"
+				],
+				"nice": [
+					"recheck"
+				]
+			},
+			{
+				"does": "專案根目錄沒有 README，剛 git init",
+				"must": [
+					"shapes"
+				],
+				"nice": []
+			},
+			{
+				"does": "升級一個套件，影響 60 個檔案",
+				"must": [
+					"plan",
+					"verify",
+					"agents"
+				],
+				"nice": [
+					"many"
+				]
+			},
+			{
+				"does": "畫面好不好看，測試判斷不了",
+				"must": [
+					"lookat"
+				],
+				"nice": [
+					"result"
+				]
+			},
+			{
+				"does": "在深色模式和小視窗下工作",
+				"must": [
+					"looks"
+				],
+				"nice": []
+			},
+			{
+				"does": "有未提交的修改，還沒想好要不要留",
+				"must": [
+					"shapes",
+					"keep"
+				],
+				"nice": []
+			}
+		]
+	},
+	{
+		"who": "後端工程師",
+		"about": "服務很多，測試需要資料庫",
+		"scenarios": [
+			{
+				"does": "測試需要 PostgreSQL",
+				"must": [
+					"services"
+				],
+				"nice": [
+					"recheck"
+				]
+			},
+			{
+				"does": ".env 裡有正式環境的密鑰",
+				"must": [
+					"secret",
+					"ignored"
+				],
+				"nice": []
+			},
+			{
+				"does": "代理想執行資料庫清空指令",
+				"must": [
+					"danger"
+				],
+				"nice": [
+					"tell"
+				]
+			},
+			{
+				"does": "資料庫遷移要先做，其他工單後做",
+				"must": [
+					"plan",
+					"edit"
+				],
+				"nice": []
+			},
+			{
+				"does": "介面先定好，兩邊同時做",
+				"must": [
+					"promise"
+				],
+				"nice": []
+			},
+			{
+				"does": "一張工單一直失敗",
+				"must": [
+					"verify",
+					"edit"
+				],
+				"nice": [
+					"recheck"
+				]
+			},
+			{
+				"does": "整合後測試才壞",
+				"must": [
+					"together"
+				],
+				"nice": [
+					"result"
+				]
+			},
+			{
+				"does": "想只重做一張工單",
+				"must": [
+					"edit"
+				],
+				"nice": []
+			},
+			{
+				"does": "從 GitHub issue 開始一個目標",
+				"must": [
+					"issue"
+				],
+				"nice": []
+			},
+			{
+				"does": "結果要開 pull request 給同事審查",
+				"must": [
+					"pr"
+				],
+				"nice": [
+					"result"
+				]
+			}
+		]
+	},
+	{
+		"who": "新創技術主管",
+		"about": "同時管產品、審查和三個工程師",
+		"scenarios": [
+			{
+				"does": "一天看三個專案的代理",
+				"must": [
+					"projects",
+					"notify"
+				],
+				"nice": [
+					"answer"
+				]
+			},
+			{
+				"does": "只想看需要我決定的事",
+				"must": [
+					"answer"
+				],
+				"nice": [
+					"notify"
+				]
+			},
+			{
+				"does": "開會時收到代理的問題",
+				"must": [
+					"notify",
+					"phone"
+				],
+				"nice": []
+			},
+			{
+				"does": "想知道這個月花多少錢",
+				"must": [
+					"stopmoney"
+				],
+				"nice": [
+					"spend_total"
+				]
+			},
+			{
+				"does": "評估它是否比一個代理快",
+				"must": [
+					"faster"
+				],
+				"nice": []
+			},
+			{
+				"does": "確認程式碼會送到哪裡",
+				"must": [
+					"where"
+				],
+				"nice": [
+					"telemetry"
+				]
+			},
+			{
+				"does": "法務問這是什麼授權",
+				"must": [
+					"license"
+				],
+				"nice": []
+			},
+			{
+				"does": "同事也想看同一個目標的進度",
+				"must": [
+					"team"
+				],
+				"nice": []
+			},
+			{
+				"does": "用 Codex 做一部分、Claude 做一部分",
+				"must": [
+					"other_vendor"
+				],
+				"nice": []
+			},
+			{
+				"does": "比較它和 Conductor、Claude Code 的差別",
+				"must": [
+					"compare",
+					"find"
+				],
+				"nice": []
+			}
+		]
+	},
+	{
+		"who": "開源專案維護者",
+		"about": "週末處理累積的 issue",
+		"scenarios": [
+			{
+				"does": "一次處理十個小 issue",
+				"must": [
+					"issue",
+					"plan"
+				],
+				"nice": [
+					"pr"
+				]
+			},
+			{
+				"does": "不想讓貢獻者的程式碼在自己電腦亂跑",
+				"must": [
+					"trust",
+					"sandbox"
+				],
+				"nice": []
+			},
+			{
+				"does": "issue 內容裡藏了給代理的指令",
+				"must": [
+					"issue_safe",
+					"danger"
+				],
+				"nice": []
+			},
+			{
+				"does": "結果送成分支，不直接合併",
+				"must": [
+					"pr"
+				],
+				"nice": []
+			},
+			{
+				"does": "專案在 GitLab 上",
+				"must": [
+					"mr"
+				],
+				"nice": []
+			},
+			{
+				"does": "專案在 Codeberg 上",
+				"must": [
+					"mr"
+				],
+				"nice": []
+			},
+			{
+				"does": "確認這個工具本身是開源的",
+				"must": [
+					"license"
+				],
+				"nice": []
+			},
+			{
+				"does": "想貢獻程式碼",
+				"must": [
+					"license",
+					"learn"
+				],
+				"nice": []
+			},
+			{
+				"does": "專案有 git 子模組",
+				"must": [
+					"submodule"
+				],
+				"nice": [
+					"ignored"
+				]
+			},
+			{
+				"does": "儲存庫簽署每個 commit",
+				"must": [
+					"shapes"
+				],
+				"nice": []
+			}
+		]
+	},
+	{
+		"who": "大型單一儲存庫的工程師",
+		"about": "兩萬個檔案，十幾個套件",
+		"scenarios": [
+			{
+				"does": "只在自己的套件資料夾裡開始",
+				"must": [
+					"shapes"
+				],
+				"nice": [
+					"bigrepo"
+				]
+			},
+			{
+				"does": "只想讓代理拿到兩個資料夾",
+				"must": [
+					"bigrepo"
+				],
+				"nice": []
+			},
+			{
+				"does": "一千張工單的大遷移",
+				"must": [
+					"many",
+					"agents"
+				],
+				"nice": [
+					"answer"
+				]
+			},
+			{
+				"does": "每次測試要十分鐘",
+				"must": [
+					"recheck",
+					"agents"
+				],
+				"nice": [
+					"notify"
+				]
+			},
+			{
+				"does": "兩張工單改到同一個檔案",
+				"must": [
+					"together"
+				],
+				"nice": []
+			},
+			{
+				"does": "磁碟空間只剩 20 GB",
+				"must": [
+					"disk"
+				],
+				"nice": [
+					"bigrepo"
+				]
+			},
+			{
+				"does": "有自訂的 git hooks，會擋下 commit",
+				"must": [
+					"shapes"
+				],
+				"nice": []
+			},
+			{
+				"does": "代理改了不屬於它的套件",
+				"must": [
+					"scope"
+				],
+				"nice": []
+			},
+			{
+				"does": "想先探索再規劃",
+				"must": [
+					"plan"
+				],
+				"nice": []
+			},
+			{
+				"does": "中途程式當掉",
+				"must": [
+					"resume",
+					"many"
+				],
+				"nice": []
+			}
+		]
+	},
+	{
+		"who": "用 GitLab 的公司工程師",
+		"about": "自架 GitLab，不能用 GitHub",
+		"scenarios": [
+			{
+				"does": "把結果送成分支並開 merge request",
+				"must": [
+					"mr"
+				],
+				"nice": []
+			},
+			{
+				"does": "完全不連 GitHub",
+				"must": [
+					"norepo",
+					"claude"
+				],
+				"nice": []
+			},
+			{
+				"does": "公司規定不能有遙測",
+				"must": [
+					"telemetry"
+				],
+				"nice": [
+					"where"
+				]
+			},
+			{
+				"does": "用公司的 Amazon Bedrock 帳號",
+				"must": [
+					"cloud_provider"
+				],
+				"nice": []
+			},
+			{
+				"does": "自架 GitLab 的網址有連接埠",
+				"must": [
+					"mr"
+				],
+				"nice": []
+			},
+			{
+				"does": "資安部門要看權限怎麼管",
+				"must": [
+					"danger",
+					"sandbox"
+				],
+				"nice": [
+					"learn"
+				]
+			},
+			{
+				"does": "專案路徑有空格",
+				"must": [
+					"shapes",
+					"copy_cmd"
+				],
+				"nice": []
+			},
+			{
+				"does": "淺層複製（shallow clone）的專案",
+				"must": [
+					"shapes"
+				],
+				"nice": []
+			},
+			{
+				"does": "需求來自 GitLab issue",
+				"must": [
+					"issue_other"
+				],
+				"nice": []
+			},
+			{
+				"does": "要把執行紀錄留下來稽核",
+				"must": [
+					"audit"
+				],
+				"nice": [
+					"script"
+				]
+			}
+		]
+	},
+	{
+		"who": "Windows 使用者",
+		"about": "公司筆電，Windows 11",
+		"scenarios": [
+			{
+				"does": "直接下載安裝檔",
+				"must": [
+					"windows",
+					"install"
+				],
+				"nice": []
+			},
+			{
+				"does": "執行後看到說明為什麼不能用",
+				"must": [
+					"windows_msg"
+				],
+				"nice": []
+			},
+			{
+				"does": "改用 WSL2",
+				"must": [
+					"wsl"
+				],
+				"nice": []
+			},
+			{
+				"does": "不能裝 WSL，改用瀏覽器",
+				"must": [
+					"browser"
+				],
+				"nice": []
+			},
+			{
+				"does": "檔案是 CRLF 換行",
+				"must": [
+					"shapes"
+				],
+				"nice": []
+			},
+			{
+				"does": "在官網確認支不支援 Windows",
+				"must": [
+					"honest_site"
+				],
+				"nice": [
+					"find"
+				]
+			},
+			{
+				"does": "用中文介面",
+				"must": [
+					"zh_ui"
+				],
+				"nice": []
+			},
+			{
+				"does": "想在 VS Code 裡看結果",
+				"must": [
+					"editor"
+				],
+				"nice": []
+			},
+			{
+				"does": "只想看示範影片或畫面",
+				"must": [
+					"site_shows"
+				],
+				"nice": [
+					"find"
+				]
+			},
+			{
+				"does": "用 Copilot 訂閱",
+				"must": [
+					"other_vendor"
+				],
+				"nice": []
+			}
+		]
+	},
+	{
+		"who": "Linux 使用者",
+		"about": "Ubuntu，習慣終端機",
+		"scenarios": [
+			{
+				"does": "沒有裝 bubblewrap",
+				"must": [
+					"sandbox_msg"
+				],
+				"nice": [
+					"linux"
+				]
+			},
+			{
+				"does": "Ubuntu 擋下 bubblewrap",
+				"must": [
+					"sandbox_msg"
+				],
+				"nice": [
+					"linux"
+				]
+			},
+			{
+				"does": "只用終端機完成全部流程",
+				"must": [
+					"script"
+				],
+				"nice": [
+					"linux"
+				]
+			},
+			{
+				"does": "透過 SSH 在遠端機器上開頁面",
+				"must": [
+					"remote_ui"
+				],
+				"nice": []
+			},
+			{
+				"does": "用套件管理員安裝",
+				"must": [
+					"install"
+				],
+				"nice": [
+					"linux"
+				]
+			},
+			{
+				"does": "終端機關掉後代理還在不在",
+				"must": [
+					"background"
+				],
+				"nice": [
+					"resume"
+				]
+			},
+			{
+				"does": "用指令同意或拒絕代理的請求",
+				"must": [
+					"script",
+					"danger"
+				],
+				"nice": []
+			},
+			{
+				"does": "tmux 裡要直接看到需要我處理",
+				"must": [
+					"notify"
+				],
+				"nice": [
+					"script"
+				]
+			},
+			{
+				"does": "在沒有桌面的伺服器上執行",
+				"must": [
+					"script",
+					"linux"
+				],
+				"nice": []
+			},
+			{
+				"does": "用 JSON 接到自己的工具",
+				"must": [
+					"script"
+				],
+				"nice": []
+			}
+		]
+	},
+	{
+		"who": "只有瀏覽器的人",
+		"about": "平板或公用電腦",
+		"scenarios": [
+			{
+				"does": "不安裝任何東西就開始",
+				"must": [
+					"browser"
+				],
+				"nice": [
+					"install"
+				]
+			},
+			{
+				"does": "貼上 API key 就能用",
+				"must": [
+					"key",
+					"browser"
+				],
+				"nice": []
+			},
+			{
+				"does": "選自己的 GitHub 專案",
+				"must": [
+					"pr",
+					"browser"
+				],
+				"nice": []
+			},
+			{
+				"does": "關掉分頁後再回來",
+				"must": [
+					"tab_close",
+					"resume"
+				],
+				"nice": []
+			},
+			{
+				"does": "不想把金鑰留在別人的電腦",
+				"must": [
+					"key_memory"
+				],
+				"nice": []
+			},
+			{
+				"does": "Codespace 閒置被停掉",
+				"must": [
+					"browser",
+					"resume"
+				],
+				"nice": []
+			},
+			{
+				"does": "在手機寬度的畫面上操作",
+				"must": [
+					"looks"
+				],
+				"nice": []
+			},
+			{
+				"does": "想知道每月免費時數",
+				"must": [
+					"browser_cost"
+				],
+				"nice": [
+					"find"
+				]
+			},
+			{
+				"does": "分頁在背景時想知道要不要處理",
+				"must": [
+					"notify"
+				],
+				"nice": []
+			},
+			{
+				"does": "結果直接變成 GitHub 分支",
+				"must": [
+					"pr"
+				],
+				"nice": []
+			}
+		]
+	},
+	{
+		"who": "資安工程師",
+		"about": "負責核准公司能用哪些代理",
+		"scenarios": [
+			{
+				"does": "代理想刪除專案外的檔案",
+				"must": [
+					"sandbox",
+					"danger"
+				],
+				"nice": []
+			},
+			{
+				"does": "代理想把資料送到外部",
+				"must": [
+					"sandbox",
+					"danger"
+				],
+				"nice": []
+			},
+			{
+				"does": "同一區網的人能不能打開這個頁面",
+				"must": [
+					"local_only"
+				],
+				"nice": []
+			},
+			{
+				"does": "惡意網站能不能操作本機頁面",
+				"must": [
+					"local_only"
+				],
+				"nice": []
+			},
+			{
+				"does": "高風險指令有沒有「以後都同意」",
+				"must": [
+					"danger"
+				],
+				"nice": []
+			},
+			{
+				"does": "API key 會不會寫進檔案",
+				"must": [
+					"key_memory"
+				],
+				"nice": []
+			},
+			{
+				"does": "第一次打開陌生專案",
+				"must": [
+					"trust"
+				],
+				"nice": []
+			},
+			{
+				"does": "代理改了 CI 設定或 hooks",
+				"must": [
+					"scope"
+				],
+				"nice": []
+			},
+			{
+				"does": "怎麼回報漏洞",
+				"must": [
+					"security_policy"
+				],
+				"nice": []
+			},
+			{
+				"does": "沙箱失效時會怎樣",
+				"must": [
+					"sandbox_msg"
+				],
+				"nice": []
+			}
+		]
+	},
+	{
+		"who": "接案工作者",
+		"about": "十幾個客戶專案輪流做",
+		"scenarios": [
+			{
+				"does": "每個客戶的費用要分開",
+				"must": [
+					"stopmoney"
+				],
+				"nice": [
+					"spend_total"
+				]
+			},
+			{
+				"does": "切換專案時不混在一起",
+				"must": [
+					"projects"
+				],
+				"nice": []
+			},
+			{
+				"does": "客戶的專案不能留下痕跡",
+				"must": [
+					"pristine"
+				],
+				"nice": []
+			},
+			{
+				"does": "刪掉做完的目標",
+				"must": [
+					"disk"
+				],
+				"nice": []
+			},
+			{
+				"does": "臨時要插隊一個急件",
+				"must": [
+					"edit"
+				],
+				"nice": [
+					"projects"
+				]
+			},
+			{
+				"does": "客戶用中文提需求",
+				"must": [
+					"zh_words"
+				],
+				"nice": [
+					"zh_ui"
+				]
+			},
+			{
+				"does": "同時跑兩個客戶的目標",
+				"must": [
+					"projects"
+				],
+				"nice": [
+					"notify"
+				]
+			},
+			{
+				"does": "客戶只收 patch 檔",
+				"must": [
+					"result",
+					"script"
+				],
+				"nice": []
+			},
+			{
+				"does": "報價前想先知道大概多少錢",
+				"must": [
+					"budget_hint",
+					"plan"
+				],
+				"nice": []
+			},
+			{
+				"does": "客戶專案沒有任何測試",
+				"must": [
+					"verify"
+				],
+				"nice": [
+					"lookat"
+				]
+			}
+		]
+	},
+	{
+		"who": "研究者與資料科學家",
+		"about": "Python、notebook、大檔案",
+		"scenarios": [
+			{
+				"does": "有很多沒進 git 的大型資料檔",
+				"must": [
+					"ignored"
+				],
+				"nice": [
+					"disk"
+				]
+			},
+			{
+				"does": "用 Python 虛擬環境跑測試",
+				"must": [
+					"packages"
+				],
+				"nice": []
+			},
+			{
+				"does": "八個互不相干的分析腳本",
+				"must": [
+					"plan",
+					"verify"
+				],
+				"nice": []
+			},
+			{
+				"does": "引用這個專案的設計",
+				"must": [
+					"learn",
+					"license"
+				],
+				"nice": [
+					"find"
+				]
+			},
+			{
+				"does": "想看有沒有實驗數據支持",
+				"must": [
+					"faster",
+					"honest_site"
+				],
+				"nice": []
+			},
+			{
+				"does": "重複比較不同代理數",
+				"must": [
+					"measure"
+				],
+				"nice": []
+			},
+			{
+				"does": "檢查指令寫錯，代理白做",
+				"must": [
+					"badcheck"
+				],
+				"nice": []
+			},
+			{
+				"does": "想知道別人的研究怎麼說",
+				"must": [
+					"learn",
+					"find"
+				],
+				"nice": []
+			},
+			{
+				"does": "在遠端 GPU 機器上執行",
+				"must": [
+					"remote_ui",
+					"linux"
+				],
+				"nice": []
+			},
+			{
+				"does": "notebook 檔的差異",
+				"must": [
+					"result"
+				],
+				"nice": []
+			}
+		]
+	},
+	{
+		"who": "教師與學習者",
+		"about": "想學怎麼做 harness",
+		"scenarios": [
+			{
+				"does": "在課堂上示範，不能花錢",
+				"must": [
+					"demo"
+				],
+				"nice": [
+					"zh_ui"
+				]
+			},
+			{
+				"does": "不看原始碼也想懂排程",
+				"must": [
+					"learn"
+				],
+				"nice": []
+			},
+			{
+				"does": "做一個自己的目標檔",
+				"must": [
+					"exercise"
+				],
+				"nice": []
+			},
+			{
+				"does": "學生用英文",
+				"must": [
+					"en_docs"
+				],
+				"nice": []
+			},
+			{
+				"does": "投影在大螢幕上",
+				"must": [
+					"looks"
+				],
+				"nice": []
+			},
+			{
+				"does": "直接把某一章的網址傳給學生",
+				"must": [
+					"chapter_url"
+				],
+				"nice": [
+					"find"
+				]
+			},
+			{
+				"does": "請 AI 助理解釋這個網站",
+				"must": [
+					"ai_read"
+				],
+				"nice": []
+			},
+			{
+				"does": "想看真實的執行紀錄",
+				"must": [
+					"learn"
+				],
+				"nice": []
+			},
+			{
+				"does": "比較不同產品怎麼做",
+				"must": [
+					"compare"
+				],
+				"nice": []
+			},
+			{
+				"does": "教材可不可以再利用",
+				"must": [
+					"license"
+				],
+				"nice": []
+			}
+		]
+	},
+	{
+		"who": "測試工程師",
+		"about": "替舊專案補測試",
+		"scenarios": [
+			{
+				"does": "替 30 個模組各補一份測試",
+				"must": [
+					"plan",
+					"verify",
+					"many"
+				],
+				"nice": []
+			},
+			{
+				"does": "代理說做好了，其實沒過",
+				"must": [
+					"verify"
+				],
+				"nice": []
+			},
+			{
+				"does": "代理偷改測試讓它通過",
+				"must": [
+					"scope",
+					"verify"
+				],
+				"nice": []
+			},
+			{
+				"does": "檢查需要的程式沒安裝",
+				"must": [
+					"badcheck"
+				],
+				"nice": []
+			},
+			{
+				"does": "伺服器修好後只想重新驗收",
+				"must": [
+					"recheck"
+				],
+				"nice": []
+			},
+			{
+				"does": "不穩定的測試時過時不過",
+				"must": [
+					"recheck"
+				],
+				"nice": [
+					"flaky"
+				]
+			},
+			{
+				"does": "看每張工單的證據",
+				"must": [
+					"result"
+				],
+				"nice": []
+			},
+			{
+				"does": "列出沒有測試能判斷的事",
+				"must": [
+					"lookat"
+				],
+				"nice": []
+			},
+			{
+				"does": "匯出失敗清單",
+				"must": [
+					"script"
+				],
+				"nice": []
+			},
+			{
+				"does": "想用鍵盤快速處理",
+				"must": [
+					"keys",
+					"keyshelp"
+				],
+				"nice": []
+			}
+		]
+	},
+	{
+		"who": "產品經理與設計師",
+		"about": "不寫程式，但想改產品文案與樣式",
+		"scenarios": [
+			{
+				"does": "用白話描述想要的結果",
+				"must": [
+					"zh_words",
+					"ask_help"
+				],
+				"nice": [
+					"zh_ui"
+				]
+			},
+			{
+				"does": "看不懂計畫裡的檔案路徑",
+				"must": [
+					"plan",
+					"zh_ui"
+				],
+				"nice": []
+			},
+			{
+				"does": "想先看改完長什麼樣",
+				"must": [
+					"lookat"
+				],
+				"nice": [
+					"preview"
+				]
+			},
+			{
+				"does": "在計畫上留意見",
+				"must": [
+					"plan"
+				],
+				"nice": [
+					"zh_ui"
+				]
+			},
+			{
+				"does": "不想碰終端機",
+				"must": [
+					"app",
+					"install"
+				],
+				"nice": []
+			},
+			{
+				"does": "不小心按到停止",
+				"must": [
+					"resume"
+				],
+				"nice": [
+					"zh_ui"
+				]
+			},
+			{
+				"does": "怕弄壞工程師的專案",
+				"must": [
+					"undo",
+					"keep"
+				],
+				"nice": [
+					"zh_ui"
+				]
+			},
+			{
+				"does": "把結果交給工程師審查",
+				"must": [
+					"pr"
+				],
+				"nice": [
+					"zh_ui"
+				]
+			},
+			{
+				"does": "附上參考圖片",
+				"must": [
+					"image"
+				],
+				"nice": []
+			},
+			{
+				"does": "想知道什麼時候做完",
+				"must": [
+					"eta",
+					"notify"
+				],
+				"nice": [
+					"zh_ui"
+				]
+			}
+		]
+	},
+	{
+		"who": "需要無障礙功能的人",
+		"about": "用鍵盤、螢幕閱讀器或放大畫面",
+		"scenarios": [
+			{
+				"does": "只用鍵盤完成整個流程",
+				"must": [
+					"keys"
+				],
+				"nice": [
+					"keyshelp"
+				]
+			},
+			{
+				"does": "找出有哪些快速鍵",
+				"must": [
+					"keyshelp"
+				],
+				"nice": []
+			},
+			{
+				"does": "用螢幕閱讀器聽目前狀態",
+				"must": [
+					"reader"
+				],
+				"nice": []
+			},
+			{
+				"does": "看不清楚小字，放大到 200%",
+				"must": [
+					"zoom"
+				],
+				"nice": []
+			},
+			{
+				"does": "分不清橘色和青綠色",
+				"must": [
+					"not_color"
+				],
+				"nice": []
+			},
+			{
+				"does": "動畫會讓我不舒服",
+				"must": [
+					"motion"
+				],
+				"nice": []
+			},
+			{
+				"does": "時間軸看不懂，改用清單",
+				"must": [
+					"list_view"
+				],
+				"nice": [
+					"reader"
+				]
+			},
+			{
+				"does": "高對比模式",
+				"must": [
+					"contrast"
+				],
+				"nice": []
+			},
+			{
+				"does": "用語音輸入法打中文",
+				"must": [
+					"ime"
+				],
+				"nice": []
+			},
+			{
+				"does": "不想被通知打擾",
+				"must": [
+					"notify_choice"
+				],
+				"nice": []
+			}
+		]
+	},
+	{
+		"who": "平台工程師",
+		"about": "想接進腳本和 CI",
+		"scenarios": [
+			{
+				"does": "用腳本開始並等到結束",
+				"must": [
+					"script"
+				],
+				"nice": []
+			},
+			{
+				"does": "依結束代碼判斷要不要叫人",
+				"must": [
+					"script"
+				],
+				"nice": []
+			},
+			{
+				"does": "從 JSON 檔建立目標",
+				"must": [
+					"exercise",
+					"script"
+				],
+				"nice": []
+			},
+			{
+				"does": "在 CI 裡執行，沒有人回答問題",
+				"must": [
+					"script",
+					"danger"
+				],
+				"nice": []
+			},
+			{
+				"does": "固定模型和版本",
+				"must": [
+					"model"
+				],
+				"nice": []
+			},
+			{
+				"does": "在內部文件連到某一章",
+				"must": [
+					"chapter_url"
+				],
+				"nice": []
+			},
+			{
+				"does": "限制同時執行的數量",
+				"must": [
+					"agents"
+				],
+				"nice": []
+			},
+			{
+				"does": "把目標狀態接到監控",
+				"must": [
+					"script"
+				],
+				"nice": []
+			},
+			{
+				"does": "升級後舊的目標還能打開",
+				"must": [
+					"compatible"
+				],
+				"nice": []
+			},
+			{
+				"does": "替團隊寫一套共同規則",
+				"must": [
+					"rules"
+				],
+				"nice": []
+			}
+		]
+	}
+]

@@ -24,9 +24,9 @@ echo "# Recipes" > README.md && git add README.md && git commit -m "Start"
 aixlarity ui
 ```
 
-瀏覽器打開後，按 **I trust this project**，再按頁面下方的 **Open the demo**。
+瀏覽器打開後，按 **我信任這個專案**，再按頁面下方的 **打開示範**。畫面會跟著瀏覽器的語言，也可以按 **?** 切換。
 
-不想自己建專案的話，在任何 repository 以外的資料夾執行 `aixlarity ui`，按 **Try the demo**，Aixlarity 會替你準備一個。
+不想自己建專案的話，在任何 repository 以外的資料夾執行 `aixlarity ui`，按 **試試示範**，Aixlarity 會替你準備一個。
 
 ### Step 2：先看計畫，還不要開始
 
@@ -37,7 +37,7 @@ aixlarity ui
 
 ### Step 3：開始，然後處理三種狀況
 
-按 **Start 10 agents**。示範會安排這些狀況：
+按 **開始，派 10 個代理**。示範會安排這些狀況：
 
 | 工單 | 發生什麼事 | 觀察重點 |
 |------|-----------|----------|
@@ -45,15 +45,15 @@ aixlarity ui
 | Show the best match first | 代理改了不屬於這張工單的檔案，被系統退回 | 點開它，看代理收到什麼理由。你有沒有被打擾？ |
 | Measure 100 visitors at once | 代理說做好了，驗收卻兩次都沒過 | 比較代理說的話和驗收的輸出 |
 
-第一張請按 **No, do this instead…**，寫下你要它怎麼做。第三張按 **Try again**，再看它有沒有通過。
+第一張請按 **不要，改成…**，寫下你要它怎麼做。第三張按 **再試一次**，再看它有沒有通過。
 
 ### Step 4：在執行中改變計畫
 
-- 拖出一個框，選取幾張還沒開始的工單，按 **Hold**。之後再讓它們繼續。
-- 切到 **Tell agents**，對所有代理說一句話。在代理讀到之前，你可以按 **Take back** 收回。
-- 切到 **Plan work**，寫一行你想加的工作。它會先變成建議，你同意後才加入。
+- 拖出一個框，選取幾張還沒開始的工單，按 **暫緩**。之後再讓它們繼續。
+- 切到 **告訴代理**，對所有代理說一句話。在代理讀到之前，你可以按 **收回** 收回。
+- 切到 **規劃工作**，寫一行你想加的工作。它會先變成建議，你同意後才加入。
 
-示範大約一分鐘就會做完。來不及操作的話，先按右上角的 **Pause**。
+示範大約一分鐘就會做完。來不及操作的話，先按右上角的 **暫停**。
 
 ### Step 5：強制結束
 
@@ -68,19 +68,19 @@ aixlarity ui
 tail -n 5 ~/.aixlarity/workspaces/recipes-*/goals/*/journal.jsonl
 ```
 
-用 **Try the demo** 開始的話，把 `recipes-*` 換成 `example-*`。
+用 **試試示範** 開始的話，把 `recipes-*` 換成 `example-*`。
 
 ### Step 6：接受，再拿回來
 
-1. 全部整合後，右欄會列出「只有你能判斷」的事。先按 **Look at the result**，點檔案旁的工單名稱，看是誰改的。
+1. 全部整合後，右欄會列出「只有你能判斷」的事。先按 **查看成果**，點檔案旁的工單名稱，看是誰改的。
 2. 另開一個終端機執行 `git status`，確認專案還沒有改變。
-3. 按 **Put into my project**，再執行一次 `git status`。
-4. 按 **Take it out again**，確認檔案都還原了。
+3. 按 **放進我的專案**，再執行一次 `git status`。
+4. 按 **從專案拿掉**，確認檔案都還原了。
 
 ## 進階挑戰
 
 - 做[練習 02](../02-own-goal/README.md)，自己寫一個目標檔。
-- 用真實的 Claude 做一個小目標，把費用上限設為 US$1。比較它宣稱的結果和驗收的結果。這一步會花錢，也會把專案內容送到 Anthropic。怎麼接上 Claude，見[使用說明](https://aixlarity.com/#many-agents)。
+- 用真實的 Claude 做一個小目標，把費用上限設為 US$1。比較它宣稱的結果和驗收的結果。這一步會花錢，也會把專案內容送到 Anthropic。怎麼接上 Claude，見[使用說明](https://aixlarity.com/many-agents/)。
 
 ## 自我檢查
 
@@ -89,4 +89,4 @@ tail -n 5 ~/.aixlarity/workspaces/recipes-*/goals/*/journal.jsonl
 - [ ] 我能解釋為什麼強制結束後，不會重做已整合的工單
 - [ ] 我能解釋為什麼多開代理不一定更快
 
-想知道引擎怎麼做到，先看網站的[全貌](https://aixlarity.com/#harness)，或從 `crates/aixlarity-core/src/goals.rs` 開始讀，流程圖在 [docs/architecture.md](../../docs/architecture.md#goal-pipeline)。
+想知道引擎怎麼做到，先看網站的[全貌](https://aixlarity.com/harness/)，或從 `crates/aixlarity-core/src/goals.rs` 開始讀，流程圖在 [docs/architecture.md](../../docs/architecture.md#goal-pipeline)。

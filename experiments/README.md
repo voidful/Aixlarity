@@ -42,3 +42,13 @@ aixlarity goal measure experiments/speed.json
 ## 自己加一個任務
 
 一個任務是三個資料夾：`start` 是代理看到的專案，`hidden` 是最後才放進去的測試，`solution` 是參考答案。`cargo test -p aixlarity-core goals::measure` 會確認：什麼都不做時每個部分都是錯的，放進參考答案後全部都對。
+
+## 另一個問題：誰會卡在哪裡
+
+`scenarios/` 不量速度，也不花錢。它列出 20 種使用者、200 個情境，以及每個情境需要什麼：
+
+```bash
+node experiments/scenarios/count.mjs --open
+```
+
+分數是我們自己打的，不是真人的評價。加了新功能或試過新環境之後，改 `needs.json` 裡的 `after` 和 `why_after`，再重新計算。做法和結果寫在[使用情境的報告](../docs/research/user-scenarios.md)。

@@ -2,12 +2,13 @@
 
 import { h } from './dom.js';
 import { headline, lines, parse } from './diff.js';
+import { t } from './i18n.js';
 import { count, digits } from './words.js';
 
 export function result(app) {
 	const back = () => app.see(localStorage.getItem('aixlarity-view') ?? 'timeline');
 	if (app.patch === undefined) {
-		return h('div.result', { key: 'result' }, h('p.dim', {}, 'Reading…'));
+		return h('div.result', { key: 'result' }, h('p.dim', {}, t`Reading…`));
 	}
 	if (app.files_of !== app.patch) {
 		app.files_of = app.patch;
@@ -27,17 +28,17 @@ export function result(app) {
 			h('h2', {}, count(files.length, 'file')),
 			added > 0 && h('span.plus', {}, `+${digits(added)}`),
 			removed > 0 && h('span.minus', {}, `−${digits(removed)}`),
-			!done && h('span.dim', {}, 'What is integrated so far'),
-			h('button', { type: 'button', onclick: back }, 'Back')),
-		h('nav', { 'aria-label': 'Changed files' }, files.map((file, i) =>
+			!done && h('span.dim', {}, t`What is integrated so far`),
+			h('button', { type: 'button', onclick: back }, t`Back`)),
+		h('nav', { 'aria-label': t`Changed files` }, files.map((file, i) =>
 			h('button', { key: file.name, type: 'button', class: i === app.file && 'on', onclick: show(i) }, headline(file)))),
-		h('div.file-body', { key: app.file }, file ? [authors(app, file), lines(file)] : h('p.dim', {}, 'Nothing changed.')));
+		h('div.file-body', { key: app.file }, file ? [authors(app, file), lines(file)] : h('p.dim', {}, t`Nothing changed.`)));
 }
 
 /** Why a file is the way it is stands in the tickets that changed it. */
 function authors(app, file) {
 	const tickets = (app.authors[file.name] ?? []).filter(index => app.rows[index]);
-	return tickets.length > 0 && h('p.authors', {}, h('span.dim', {}, 'Changed by '),
+	return tickets.length > 0 && h('p.authors', {}, h('span.dim', {}, t`Changed by `),
 		tickets.map((index, i) => [i > 0 && ', ', h('button.link', {
 			key: index, type: 'button', onclick: () => app.select(index),
 		}, app.rows[index].title)]));

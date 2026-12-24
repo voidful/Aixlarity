@@ -68,9 +68,11 @@ pub async fn publish(
     let branch = format!("aixlarity/{}", board.goal);
     let lent = github.lend().await;
     let sent = project.push(&desk.hub, &origin, &commit, &branch, &lent);
-    sent.await?;
+    let says = sent.await?;
     let page = github::repository_of(&origin)
-        .map(|repository| format!("https://github.com/{repository}/compare/{branch}?expand=1"));
+        .map(|repository| format!("https://github.com/{repository}/compare/{branch}?expand=1"))
+        .or_else(|| offered(&origin, &says))
+        .or_else(|| board.published.as_ref()?.page.clone());
     let published = Published {
         branch,
         commit,
@@ -81,6 +83,39 @@ pub async fn publish(
         published: published.clone(),
     })?;
     Ok(published)
+}
+
+/// GitLab, Gitea, Forgejo and Bitbucket answer a new branch with the address where one
+/// can ask for a merge. So there is no need to know how each of them builds it, or
+/// which of them runs on a company's own server.
+///
+/// Only an address on the computer that the user sends their work to is shown. Whatever
+/// else a server says is not a reason to click.
+fn offered(origin: &str, says: &str) -> Option<String> {
+    let home = host_of(origin)?;
+    let asks = [
+        "/merge_requests/",
+        "/pull-requests/",
+        "/compare/",
+        "/pulls/",
+        "/pull/",
+    ];
+    says.lines()
+        .filter_map(|line| line.strip_prefix("remote:"))
+        .flat_map(str::split_whitespace)
+        .filter(|word| word.starts_with("https://") || word.starts_with("http://"))
+        .filter(|address| asks.iter().any(|part| address.contains(part)))
+        .find(|address| host_of(address) == Some(home))
+        .map(str::to_string)
+}
+
+/// `gitlab.example` in `https://gitlab.example:8443/a/b` and `git@gitlab.example:a/b`.
+fn host_of(address: &str) -> Option<&str> {
+    let rest = address.split_once("://").map_or(address, |(_, rest)| rest);
+    let place = rest.split('/').next()?;
+    let place = place.rsplit_once('@').map_or(place, |(_, place)| place);
+    let host = place.split(':').next()?;
+    (host.contains('.') || host == "localhost").then_some(host)
 }
 
 /// GitHub proposes it as the text of the pull request.
@@ -103,6 +138,7 @@ fn message(board: &Board) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::github::Lent;
     use crate::goals::accept::tests::finished;
     use crate::goals::repo::tests::{user_git, Sample};
     use std::fs;
@@ -155,6 +191,46 @@ mod tests {
         assert!(again.unwrap_err().to_string().contains("nothing new"));
         let board = Board::replay(&store.read().unwrap()).unwrap();
         assert_eq!(board.published, Some(sent));
+    }
+
+    #[test]
+    fn takes_the_link_that_the_server_offers() {
+        // Word for word what GitLab and Codeberg print.
+        let gitlab = "remote: \nremote: To create a merge request for aixlarity/x, visit:\nremote:   \
+             https://gitlab.example/ann/recipes/-/merge_requests/new?merge_request%5Bsource_branch%5D=x\nremote: \n";
+        let found = offered("git@gitlab.example:ann/recipes.git", gitlab).unwrap();
+        assert!(found.ends_with("source_branch%5D=x"));
+        let with_port = "ssh://git@gitlab.example:2222/ann/recipes.git";
+        assert_eq!(offered(with_port, gitlab), Some(found));
+        let codeberg = "remote: \nremote: Create a new pull request for 'x':\nremote:   \
+             https://codeberg.org/ann/recipes/compare/main...x\nremote: \n";
+        assert!(offered("https://codeberg.org/ann/recipes.git", codeberg).is_some());
+
+        // Neither another computer, nor something else on this one.
+        assert_eq!(offered("https://codeberg.org/ann/recipes", gitlab), None);
+        let evil = "remote: https://gitlab.example@evil.example/-/merge_requests/new";
+        assert_eq!(offered("https://gitlab.example/a/b", evil), None);
+        let banner = "remote: Maintenance on Sunday: https://gitlab.example/help";
+        assert_eq!(offered("https://gitlab.example/a/b", banner), None);
+        assert_eq!(offered("/srv/git/recipes.git", gitlab), None);
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn hears_what_the_server_says() {
+        use std::os::unix::fs::PermissionsExt;
+        let (sample, store) = finished("write new/file.txt hi").await;
+        let origin = with_origin(&sample);
+        let hook = origin.join("hooks/post-receive");
+        fs::create_dir_all(origin.join("hooks")).unwrap();
+        fs::write(&hook, "#!/bin/sh\necho 'https://git.example/a/compare/x'\n").unwrap();
+        fs::set_permissions(&hook, fs::Permissions::from_mode(0o755)).unwrap();
+        let desk = Desk::open(&store).await.unwrap();
+        let (head, to) = (desk.board.head.clone(), origin.to_string_lossy());
+        let nobody = Lent::default();
+        let says = sample.project.push(&desk.hub, &to, &head, "x", &nobody);
+        let says = says.await.unwrap();
+        assert!(offered("git@git.example:a", &says).is_some(), "{says}");
     }
 
     #[tokio::test]

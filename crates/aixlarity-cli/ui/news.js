@@ -5,6 +5,7 @@
 // what is open, or where the keyboard is. What is worth a look says so, and the user
 // decides when (tests/news.test.js).
 
+import { t } from './i18n.js';
 import { isWanted } from './layout.js';
 import { forgetGone } from './remarks.js';
 
@@ -49,7 +50,7 @@ function notice(app, before) {
 		app.words.plan ||= request.text;
 	}
 	if (request?.stage === 'ready' && was === 'busy') {
-		app.report('The suggested tickets are ready.', 'Show', () => app.show('suggestion'));
+		app.report(t`The suggested tickets are ready.`, t`Show`, () => app.show('suggestion'));
 	}
 	if (before && refused && refused[0] !== before.refused?.[0]) {
 		app.problem = refused[1];

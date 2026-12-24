@@ -11,13 +11,13 @@
 <p align="center">
   <a href="README.md">繁體中文版 README</a>
   ·
-  <a href="https://aixlarity.com">Website</a>
+  <a href="https://aixlarity.com/en/">Website</a>
   ·
-  <a href="https://aixlarity.com/#many-agents">Guide (Chinese)</a>
+  <a href="https://aixlarity.com/en/many-agents/">Guide</a>
   ·
-  <a href="https://aixlarity.com/#harness">How the harness works (Chinese)</a>
+  <a href="https://aixlarity.com/en/compare/">Compared with other tools</a>
   ·
-  <a href="https://aixlarity.com/#web-version">Web version (Chinese)</a>
+  <a href="https://aixlarity.com/en/faq/">Questions and answers</a>
 </p>
 
 <p align="center">
@@ -31,7 +31,7 @@
 
 You write what should be done. Aixlarity splits it into tickets and gives them to many AI agents at the same time. Each agent has a directory of its own, and only what passes the checks is integrated. Your project does not change until you accept the result.
 
-It is teaching material as well: the [website](https://aixlarity.com/#harness) (in Traditional Chinese) explains, with real output and source code, how to build a harness for many agents and how to control their tool use.
+It is teaching material as well: the website explains [how to build a harness for many agents](https://aixlarity.com/en/harness/) and how to control their tool use. The [full course](https://aixlarity.com/learn/), with real output and source code, is in Traditional Chinese.
 
 ## Quick Start
 
@@ -64,7 +64,7 @@ A page opens in your browser that only this computer can reach. To look around f
 |-------|----------------|--------|
 | macOS | `aixlarity ui`, or an app with its own window, built with `packaging/macos/build.sh` | Implemented and tried |
 | Linux | `aixlarity ui`, `aixlarity app`, or a deb built with `packaging/linux/build.sh` | Implemented, not yet tried on a real machine |
-| [Web](https://aixlarity.com/#web-version) | In your own GitHub Codespace, with your API key | Implemented, not yet tried in a real codespace |
+| [Web](https://aixlarity.com/web-version/) | In your own GitHub Codespace, with your API key | Implemented, not yet tried in a real codespace |
 | Windows | Use WSL2 or the web version. Started directly, it says why it cannot run and stops, because there is no sandbox | Planned. WSL2 has not been tried either |
 
 ### How Far It Is
@@ -78,7 +78,7 @@ A page opens in your browser that only this computer can reach. To look around f
 | Codex and Antigravity as agents | Planned |
 | How much faster than one agent | Not measured yet. The tool for a comparison at equal cost is there, but running it costs money and is not planned right now |
 
-The reasons behind the design are in the [project definition](docs/project-definition.md), the [report on scale](docs/research/large-scale-agents.md), and the [report on the screen](docs/research/multi-agent-interfaces.md) (all in Traditional Chinese).
+The reasons behind the design are in the [project definition](docs/project-definition.md), the [report on scale](docs/research/large-scale-agents.md), the [report on the screen](docs/research/multi-agent-interfaces.md), and [200 ways to use it](docs/research/user-scenarios.md) (all in Traditional Chinese).
 
 ## How the Harness for Many Agents Works
 
@@ -107,13 +107,13 @@ Two rules run through all of it:
 
 | Question | Chapter (in Traditional Chinese) |
 |----------|----------------------------------|
-| What belongs in a ticket, and how to cut the work so that nobody waits | [Tickets](https://aixlarity.com/#tickets) |
-| Who goes first, how many at once, how the money is shared | [Scheduling](https://aixlarity.com/#scheduling) |
-| Is it really done, and does it still work together with the rest | [Judging and integrating](https://aixlarity.com/#judging) |
-| How agents learn what others did and what you said | [Working together](https://aixlarity.com/#teamwork) |
-| How to go on after a crash | [Recovery](https://aixlarity.com/#recovery) |
-| How one person steers dozens of agents | [Steering](https://aixlarity.com/#steering) |
-| Whether more agents are faster | [Scale](https://aixlarity.com/#scale) |
+| What belongs in a ticket, and how to cut the work so that nobody waits | [Tickets](https://aixlarity.com/tickets/) |
+| Who goes first, how many at once, how the money is shared | [Scheduling](https://aixlarity.com/scheduling/) |
+| Is it really done, and does it still work together with the rest | [Judging and integrating](https://aixlarity.com/judging/) |
+| How agents learn what others did and what you said | [Working together](https://aixlarity.com/teamwork/) |
+| How to go on after a crash | [Recovery](https://aixlarity.com/recovery/) |
+| How one person steers dozens of agents | [Steering](https://aixlarity.com/steering/) |
+| Whether more agents are faster | [Scale](https://aixlarity.com/scale/) |
 
 ### People Need a Harness Too
 
@@ -138,10 +138,10 @@ Agents have `Read`, `Edit`, `Write`, and `Bash`. A gate looks at every call firs
 
 The gate sees only the text of a command. What the program can really reach is limited by the sandbox of the operating system. It takes both:
 
-- [Tools and the gate](https://aixlarity.com/#tools): the rules, and real answers of the gate.
-- [The sandbox](https://aixlarity.com/#sandbox): what commands can reach, and how an agent is asked to break out.
-- [Connecting an agent](https://aixlarity.com/#executors): why Claude Code is an executor here and not a model.
-- [Agents that call sub-agents](https://aixlarity.com/#subagents): the other way to divide work, with personas, hooks, and permission rules.
+- [Tools and the gate](https://aixlarity.com/tools/): the rules, and real answers of the gate.
+- [The sandbox](https://aixlarity.com/sandbox/): what commands can reach, and how an agent is asked to break out.
+- [Connecting an agent](https://aixlarity.com/executors/): why Claude Code is an executor here and not a model.
+- [Agents that call sub-agents](https://aixlarity.com/subagents/): the other way to divide work, with personas, hooks, and permission rules.
 
 ## Try It
 
@@ -185,7 +185,7 @@ packaging/              # macOS app, Linux package, GitHub Codespaces
 
 ## Where the Design Comes From
 
-Keeping tickets, mandates, and dispatch apart comes from [DeepSeek's dsh-superagent](https://github.com/deepseek-ai/dsh-superagent-prototype); asking before a tool is used, from the hooks of [Claude Code](https://code.claude.com/docs/en/hooks); keeping sandbox and approval apart, from [OpenAI Codex](https://github.com/openai/codex); the format of skills, from [Hermes Agent](https://github.com/NousResearch/hermes-agent); and limiting personas by taking tools away, from [agent-skills](https://github.com/addyosmani/agent-skills). Papers and other sources are on the [reference page](https://aixlarity.com/#refs).
+Keeping tickets, mandates, and dispatch apart comes from [DeepSeek's dsh-superagent](https://github.com/deepseek-ai/dsh-superagent-prototype); asking before a tool is used, from the hooks of [Claude Code](https://code.claude.com/docs/en/hooks); keeping sandbox and approval apart, from [OpenAI Codex](https://github.com/openai/codex); the format of skills, from [Hermes Agent](https://github.com/NousResearch/hermes-agent); and limiting personas by taking tools away, from [agent-skills](https://github.com/addyosmani/agent-skills). Papers and other sources are on the [reference page](https://aixlarity.com/refs/).
 
 ## License
 

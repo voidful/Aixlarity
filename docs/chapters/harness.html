@@ -80,47 +80,47 @@
                 <tr>
                     <td><strong>工單</strong></td>
                     <td>每個代理該做什麼、能改哪些檔案、怎樣算完成</td>
-                    <td><a href="#tickets">切工單</a></td>
+                    <td><a href="/tickets/">切工單</a></td>
                 </tr>
                 <tr>
                     <td><strong>排程</strong></td>
                     <td>現在輪到誰，同時開幾個</td>
-                    <td><a href="#scheduling">派工</a></td>
+                    <td><a href="/scheduling/">派工</a></td>
                 </tr>
                 <tr>
                     <td><strong>驗收與整合</strong></td>
                     <td>真的做好了嗎，和別人的修改放在一起還對嗎</td>
-                    <td><a href="#judging">驗收與整合</a></td>
+                    <td><a href="/judging/">驗收與整合</a></td>
                 </tr>
                 <tr>
                     <td><strong>共用資訊</strong></td>
                     <td>代理怎麼知道別人做了什麼、你說了什麼</td>
-                    <td><a href="#teamwork">代理怎麼合作</a></td>
+                    <td><a href="/teamwork/">代理怎麼合作</a></td>
                 </tr>
                 <tr>
                     <td><strong>紀錄</strong></td>
                     <td>中斷之後從哪裡接續</td>
-                    <td><a href="#recovery">中斷與接續</a></td>
+                    <td><a href="/recovery/">中斷與接續</a></td>
                 </tr>
                 <tr>
                     <td><strong>人的操作</strong></td>
                     <td>你怎麼發任務、回答、改計畫</td>
-                    <td><a href="#steering">人怎麼管</a></td>
+                    <td><a href="/steering/">人怎麼管</a></td>
                 </tr>
                 <tr>
                     <td><strong>工具閘門</strong></td>
                     <td>這次工具呼叫可以做、不能做，還是要問人</td>
-                    <td><a href="#tools">代理的工具</a></td>
+                    <td><a href="/tools/">代理的工具</a></td>
                 </tr>
                 <tr>
                     <td><strong>沙箱</strong></td>
                     <td>閘門看不到的事，由誰擋</td>
-                    <td><a href="#sandbox">沙箱</a></td>
+                    <td><a href="/sandbox/">沙箱</a></td>
                 </tr>
                 <tr>
                     <td><strong>執行者</strong></td>
                     <td>怎麼接上 Claude Code，或下一家代理</td>
-                    <td><a href="#executors">接上一家代理</a></td>
+                    <td><a href="/executors/">接上一家代理</a></td>
                 </tr>
             </tbody>
         </table>
@@ -140,9 +140,4 @@
         <div class="callout-title">對應的程式碼</div>
         <p>模組的說明在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals.rs"><code>goals.rs</code></a> 開頭。所有狀態只由 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/engine.rs"><code>goals/engine.rs</code></a> 裡的一個迴圈改變，從它的檔頭註解開始讀最快。</p>
     </div>
-</div>
-
-<div class="chapter-nav">
-    <button class="btn btn-outline" onclick="navigateTo('learn')">← 課程總覽</button>
-    <button class="btn btn-primary" onclick="navigateTo('tickets')">下一章：切工單 →</button>
 </div>

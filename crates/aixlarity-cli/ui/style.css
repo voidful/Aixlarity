@@ -826,6 +826,26 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .goals .share { height: 4px; margin-top: 4px; background: var(--sunk); }
 .goals .share i { display: block; height: 100%; background: var(--dim); }
 
+/* ---- what a page says about itself: keys, language, a way out of an obstacle ---- */
+
+.dial.help > button { padding: 5px 10px; border-color: var(--edge); }
+.dial.help strong { font-size: 13px; }
+.dial.help .popover { right: 0; left: auto; width: 340px; }
+.keys { display: grid; grid-template-columns: auto 1fr; gap: 7px 12px; margin: 0; }
+.keys dt { display: flex; align-items: flex-start; gap: 3px; }
+.keys kbd { margin: 2px 0 0; }
+.keys dd { margin: 0; }
+.languages { display: flex; gap: 14px; margin-top: 14px; }
+.start .languages { max-width: none; margin-top: 48px; padding-top: 14px; border-top: 1px solid var(--line); }
+.languages [aria-pressed=true] { color: var(--dim); text-decoration: none; cursor: default; opacity: 1; }
+
+.examples { margin: 8px 0 14px; }
+.examples li { padding: 2px 0; }
+.examples .link { text-align: left; text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px; }
+.obstacle { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--line); border-left: 3px solid var(--ask); }
+.obstacle p + p { margin-top: 8px; }
+.obstacle code { padding: 5px 8px; background: var(--sunk); user-select: all; overflow-wrap: anywhere; }
+
 /* ---- less room ---- */
 
 @media (max-width: 1240px) {
@@ -846,8 +866,9 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 	.lately { display: none; }
 	.head { display: flex; flex-wrap: wrap; }
 	.name { flex: 1 1 280px; min-width: 0; }
-	.dials { position: relative; flex-wrap: wrap; margin-left: auto; }
+	.dials { position: relative; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 	.dial { position: static; }
+	.goals span { overflow-wrap: anywhere; }
 	.head > :not(.dials, .name, button) { flex-basis: 100%; }
 	.list > .heads, .list .line, .list.free > .heads, .list.free .line { grid-template-columns: 16px minmax(0, 1.2fr) minmax(0, 1fr) 60px; }
 	.list .where, .list .cost, .list .tries { display: none; }

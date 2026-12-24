@@ -8,7 +8,7 @@
     <h2>哪些工單可以開始</h2>
     <p>一張工單要同時符合四個條件：</p>
     <ul>
-        <li>它依賴的工單都已經<strong>整合</strong>。只通過自己的驗收還不夠。只依賴<a href="#teamwork">約定</a>的，不必等。</li>
+        <li>它依賴的工單都已經<strong>整合</strong>。只通過自己的驗收還不夠。只依賴<a href="/teamwork/">約定</a>的，不必等。</li>
         <li>沒有人正在改它要改的檔案。</li>
         <li>剩下的預算夠做這一輪。</li>
         <li>你沒有把它暫緩。</li>
@@ -124,9 +124,4 @@
         <div class="callout-title">對應的程式碼</div>
         <p><a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/scheduler.rs"><code>goals/scheduler.rs</code></a> 是一組沒有副作用的函式，測試直接把這些規則寫成例子。演練在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/forecast.rs"><code>goals/forecast.rs</code></a>，人數的調整在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/throttle.rs"><code>goals/throttle.rs</code></a>。</p>
     </div>
-</div>
-
-<div class="chapter-nav">
-    <button class="btn btn-outline" onclick="navigateTo('tickets')">← 切工單</button>
-    <button class="btn btn-primary" onclick="navigateTo('judging')">下一章：驗收與整合 →</button>
 </div>

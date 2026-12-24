@@ -9,7 +9,7 @@ use std::sync::Arc;
 use serde::Serialize;
 
 use super::claude::ClaudeExecutor;
-use super::executor::Executor;
+use super::executor::{Executor, Obstacle};
 use super::fake::FakeExecutor;
 use super::probe::{self, Findings, Place};
 use super::sandbox::Sandbox;
@@ -95,7 +95,7 @@ pub struct Offer {
     pub has_key: bool,
     /// Installed and signed in, or what is missing.
     pub version: Option<String>,
-    pub problem: Option<String>,
+    pub problem: Option<Obstacle>,
 }
 
 /// `key` finds what the user gave for one kind of agent.
@@ -149,7 +149,7 @@ pub async fn prepare(
         }
     };
     let executor = executor(&spec.executor, means)?;
-    let version = executor.ready().await?;
+    let version = executor.ready().await.map_err(|why| why.to_string())?;
     if executor.restrictions().is_some() {
         let place = Place::standard(config_home).map_err(|error| error.to_string())?;
         let findings = match probe::last(executor.as_ref(), &version, &place) {

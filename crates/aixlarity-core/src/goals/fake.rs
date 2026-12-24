@@ -33,7 +33,7 @@ use std::time::Duration;
 use tokio::sync::watch;
 
 use super::activity::Act;
-use super::executor::{told_to_stop, End, Executor, Input, Report, Turn};
+use super::executor::{told_to_stop, End, Executor, Input, Obstacle, Report, Turn};
 use super::gate::high_impact;
 use super::journal::{Ask, Cause};
 use super::mail;
@@ -73,7 +73,7 @@ impl Executor for FakeExecutor {
         false
     }
 
-    async fn ready(&self) -> Result<String, String> {
+    async fn ready(&self) -> Result<String, Obstacle> {
         Ok("built in".to_string())
     }
 

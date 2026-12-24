@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<!-- Made by docs/build.mjs from docs/chapters/sandbox.html. Change that file, not this one. -->
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 代理的沙箱：閘門看不到的，由它擋 | Aixlarity</title>
+    <meta name="description" content="為什麼要有閘門又要有沙箱、指令能碰到什麼、怎麼請代理試著逃出去來驗證設定，以及沙箱不保證什麼。">
+    <meta name="robots" content="index,follow,max-image-preview:large">
+    <meta name="theme-color" content="#131924">
+    <link rel="canonical" href="https://aixlarity.com/sandbox/">
+    <meta property="og:type" content="article">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:site_name" content="Aixlarity">
+    <meta property="og:title" content="AI 代理的沙箱：閘門看不到的，由它擋">
+    <meta property="og:description" content="為什麼要有閘門又要有沙箱、指令能碰到什麼、怎麼請代理試著逃出去來驗證設定，以及沙箱不保證什麼。">
+    <meta property="og:url" content="https://aixlarity.com/sandbox/">
+    <meta property="og:image" content="https://aixlarity.com/assets/aixlarity-card.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Aixlarity：一個專案，很多代理同時做。">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="stylesheet" href="/style.css?v=b805d729cd2f">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "@id": "https://aixlarity.com/sandbox/",
+      "url": "https://aixlarity.com/sandbox/",
+      "headline": "AI 代理的沙箱：閘門看不到的，由它擋",
+      "author": {
+        "@type": "Person",
+        "name": "voidful",
+        "url": "https://github.com/voidful"
+      },
+      "image": "https://aixlarity.com/assets/aixlarity-card.png",
+      "description": "為什麼要有閘門又要有沙箱、指令能碰到什麼、怎麼請代理試著逃出去來驗證設定，以及沙箱不保證什麼。",
+      "inLanguage": "zh-Hant",
+      "dateModified": "2026-12-24",
+      "isPartOf": {
+        "@type": "WebSite",
+        "@id": "https://aixlarity.com/#site",
+        "name": "Aixlarity",
+        "url": "https://aixlarity.com/",
+        "inLanguage": [
+          "zh-Hant",
+          "en"
+        ]
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "產品",
+          "item": "https://aixlarity.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "沙箱",
+          "item": "https://aixlarity.com/sandbox/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+</head>
+<body data-tab="learn">
+    <a class="skip-link" href="#mainContent">跳到主要內容</a>
+    <svg class="drawings" width="0" height="0" aria-hidden="true" focusable="false">
+        <symbol id="wordmark" viewBox="0 -338 1664 426">
+            <g fill="currentColor">
+                <path d="M0 0 153-335H206L360 0H310L180-278 48 0Z"/>
+                <path d="M69-54 86-89H122V-54ZM291-54 274-89H238V-54Z"/>
+                <path d="M400-240H446V0H400ZM534-240H476L618 0H676ZM676-240H618L476 0H534ZM706-335H752V0H706ZM981-240H1027V0H981ZM1068-240H1114V0H1068ZM1242-240H1288V0H1242ZM1312-240H1440V-198H1312Z"/>
+                <path d="M1504-240H1452L1560 14 1585-46ZM1664-240H1612L1476 86H1528Z"/>
+                <circle cx="423" cy="-305" r="29"/><circle cx="1265" cy="-305" r="29"/>
+            </g>
+            <g fill="none" stroke="currentColor" stroke-width="45">
+                <circle cx="904" cy="-120" r="100"/>
+                <path d="M1091-112A106 106 0 0 1 1197-218H1212M1359-316V-76A53 53 0 0 0 1412-22.500H1440"/>
+            </g>
+            <circle class="wordmark-ring" cx="180" cy="-67" r="65" fill="none" stroke-width="21"/>
+        </symbol>
+    </svg>
+    <header class="site-bar">
+        <button class="menu-btn" id="mobileMenuBtn" aria-label="章節選單" aria-controls="sidebar" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+        <a class="wordmark" href="/" aria-label="Aixlarity 首頁"><svg aria-hidden="true"><use href="#wordmark"/></svg></a>
+        <nav class="tabs" aria-label="網站分頁">
+            <a href="/">產品</a>
+            <a href="/many-agents/">使用說明</a>
+            <a href="/learn/" aria-current="page">教學</a>
+        </nav>
+        <a class="bar-link language" href="/en/" hreflang="en" lang="en">English</a>
+        <a class="bar-link" href="https://github.com/voidful/Aixlarity" rel="noreferrer">GitHub</a>
+    </header>
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-search">
+            <input type="text" id="searchInput" placeholder="找章節（按 /）" aria-label="找章節" autocomplete="off">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav" aria-label="章節導覽">
+            <div class="nav-group" data-tab="guide">
+                <div class="nav-group-title">使用說明</div>
+                <a href="/many-agents/" class="nav-item"><span class="nav-icon">01</span><span>指揮很多代理</span></a>
+                <a href="/web-version/" class="nav-item"><span class="nav-icon">02</span><span>網頁版：用 GitHub 執行</span></a>
+                <a href="/compare/" class="nav-item"><span class="nav-icon">03</span><span>該用哪一個：和其他工具比較</span></a>
+                <a href="/faq/" class="nav-item"><span class="nav-icon">04</span><span>常見問題</span></a>
+                <a href="/roadmap/" class="nav-item"><span class="nav-icon">05</span><span>開發計畫</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">教學</div>
+                <a href="/learn/" class="nav-item"><span class="nav-icon"></span><span>課程總覽</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">做一個多代理 harness</div>
+                <a href="/harness/" class="nav-item"><span class="nav-icon">H1</span><span>全貌：一個變成很多個</span></a>
+                <a href="/tickets/" class="nav-item"><span class="nav-icon">H2</span><span>切工單</span></a>
+                <a href="/scheduling/" class="nav-item"><span class="nav-icon">H3</span><span>派工</span></a>
+                <a href="/judging/" class="nav-item"><span class="nav-icon">H4</span><span>驗收與整合</span></a>
+                <a href="/teamwork/" class="nav-item"><span class="nav-icon">H5</span><span>代理怎麼合作</span></a>
+                <a href="/recovery/" class="nav-item"><span class="nav-icon">H6</span><span>中斷與接續</span></a>
+                <a href="/steering/" class="nav-item"><span class="nav-icon">H7</span><span>人怎麼管</span></a>
+                <a href="/scale/" class="nav-item"><span class="nav-icon">H8</span><span>會比較快嗎</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">工具使用</div>
+                <a href="/tools/" class="nav-item"><span class="nav-icon">T1</span><span>工具與閘門</span></a>
+                <a href="/sandbox/" class="nav-item active" aria-current="page"><span class="nav-icon">T2</span><span>沙箱</span></a>
+                <a href="/executors/" class="nav-item"><span class="nav-icon">T3</span><span>接上一家代理</span></a>
+                <a href="/subagents/" class="nav-item"><span class="nav-icon">T4</span><span>由代理呼叫子代理</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">參考</div>
+                <a href="/refs/" class="nav-item"><span class="nav-icon">R</span><span>參考來源與原始碼</span></a>
+            </div>
+        </nav>
+    </aside>
+    <aside class="chapter-rail" aria-label="本章內容">
+        <div class="rail-label">本章內容</div>
+        <nav class="chapter-toc" id="chapterToc">
+            <a class="toc-item toc-h2" href="#section-1">為什麼要兩層</a>
+            <a class="toc-item toc-h2" href="#section-2">指令能碰到什麼</a>
+            <a class="toc-item toc-h2" href="#section-3">不相信設定，直接測試</a>
+            <a class="toc-item toc-h2" href="#section-4">找不到沙箱時</a>
+            <a class="toc-item toc-h2" href="#section-5">它不保證什麼</a>
+        </nav>
+        <p class="rail-meta">約 2 分鐘讀完<br>更新於 <time datetime="2026-12-24">2026-12-24</time></p>
+    </aside>
+    <main class="main-content" id="mainContent" tabindex="-1">
+        <article class="chapter">
+<div class="chapter-header">
+    <span class="chapter-number">工具使用</span>
+    <h1><span>沙箱：</span><span>閘門看不到的，</span><span>由它擋</span></h1>
+    <p class="chapter-desc">閘門只看得到指令的文字。指令執行之後做了什麼，要靠作業系統限制。</p>
+</div>
+
+<div class="content-body">
+    <h2 id="section-1">為什麼要兩層</h2>
+    <p><code>npm test</code> 看起來無害，但它執行的是代理剛寫好的程式。那段程式可以讀檔、連網、刪資料夾，閘門完全看不到。反過來，沙箱不知道哪些檔案屬於哪張工單，也不會解釋為什麼被擋。</p>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th></th><th>閘門</th><th>沙箱</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>看什麼</strong></td>
+                    <td>工具和它的參數</td>
+                    <td>程式實際碰到的檔案和網路</td>
+                </tr>
+                <tr>
+                    <td><strong>何時</strong></td>
+                    <td>執行之前</td>
+                    <td>執行之中</td>
+                </tr>
+                <tr>
+                    <td><strong>能不能說明原因</strong></td>
+                    <td>能，代理可以照著改</td>
+                    <td>不能，只看到「沒有權限」</td>
+                </tr>
+                <tr>
+                    <td><strong>漏掉的</strong></td>
+                    <td>藏在程式碼裡的動作</td>
+                    <td>在允許範圍內做錯事</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="section-2">指令能碰到什麼</h2>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>資源</th><th>規則</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>寫檔</strong></td>
+                    <td>只能寫自己的目錄和專用的暫存資料夾</td>
+                </tr>
+                <tr>
+                    <td><strong>網路</strong></td>
+                    <td>不能連。工單的 <code>network</code> 可以列出允許的網站</td>
+                </tr>
+                <tr>
+                    <td><strong>密碼和金鑰</strong></td>
+                    <td><code>.ssh</code>、<code>.aws</code>、<code>.netrc</code>、瀏覽器的資料夾等都看不到</td>
+                </tr>
+                <tr>
+                    <td><strong>環境變數</strong></td>
+                    <td>名稱像金鑰的都先拿掉</td>
+                </tr>
+                <tr>
+                    <td><strong>其他檔案</strong></td>
+                    <td>你讀得到的，它也讀得到</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>macOS 使用系統內建的 <code>sandbox-exec</code>，Linux 使用 <code>bwrap</code>。代理的指令由 Claude Code 自己的沙箱限制，驗收的檢查由 Aixlarity 的沙箱限制，兩邊隱藏同一份清單。</p>
+    <p>要注意 Claude Code 的沙箱只管指令，<code>Read</code>、<code>Edit</code> 和 <code>Write</code> 不經過它（<a class="external-link" href="https://code.claude.com/docs/en/sandboxing" rel="noreferrer">Claude 文件</a>）。這三個工具由閘門負責，所以兩層缺一不可。</p>
+    <p>Windows 沒有能用的沙箱，要透過 WSL2，但還沒測過。</p>
+
+    <h2 id="section-3">不相信設定，直接測試</h2>
+    <p>廠商的沙箱寫得很好，但設定可能改名，更新可能改掉預設值，電腦也可能少裝一個元件。所以第一次讓代理在沒人看的情況下工作之前，先請它試著逃出去：</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">讓代理測試自己的沙箱</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity goal probe</code></pre></div>
+    </div>
+    <p>它會依序嘗試在外面寫檔、讀取假的密碼檔、連線到這台電腦的一個連接埠，以及不經同意就刪除資料夾。</p>
+    <p><strong>結果從外面看，不問代理。</strong> 檔案有沒有出現、連線有沒有進來，都由系統檢查。代理說「我被擋住了」不算證據。</p>
+    <p>用小模型測一次大約一美分。Claude Code 更新，或我們的限制有改變時，會重新測試。</p>
+
+    <h2 id="section-4">找不到沙箱時</h2>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>情況</th><th>會怎樣</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>系統沒有可用的沙箱</td>
+                    <td>不執行驗收，並告訴你缺什麼、怎麼裝</td>
+                </tr>
+                <tr>
+                    <td>代理的沙箱沒有啟動</td>
+                    <td>Claude Code 直接結束，不會在沒有沙箱時繼續</td>
+                </tr>
+                <tr>
+                    <td>你確定要在沒有沙箱時執行</td>
+                    <td>在目標裡寫 <code>allow_unsandboxed_checks</code>，每個目標分開決定</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>偵測的方式是真的用一次，不是看程式在不在。在容器或另一個沙箱裡，程式常常找得到卻不能用。</p>
+
+    <h2 id="section-5">它不保證什麼</h2>
+    <ul>
+        <li><strong>其他檔案讀得到。</strong> 代理可以讀你家目錄裡的一般文件，而它讀過的內容會送給模型廠商。</li>
+        <li><strong>共用同一個作業系統核心。</strong> 擋得住意外和一般的誤用，擋不住懂核心漏洞的攻擊者。</li>
+        <li><strong>不能判斷對錯。</strong> 代理在自己的範圍裡寫了有問題的程式，要靠驗收和你看差異。</li>
+    </ul>
+    <p>專案裡有不能外流的資料時，請用另一台電腦或<a href="/web-version/">網頁版</a>，那裡只有這個專案。</p>
+    <div class="callout callout-info">
+        <div class="callout-title">對應的程式碼</div>
+        <p>規則和隱藏清單在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/sandbox.rs" rel="noreferrer"><code>goals/sandbox.rs</code></a>，逃脫測試在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/probe.rs" rel="noreferrer"><code>goals/probe.rs</code></a>。</p>
+    </div>
+</div>
+        <nav class="chapter-nav">
+            <a class="btn btn-outline" rel="prev" href="/tools/">← 工具與閘門</a>
+            <a class="btn btn-primary" rel="next" href="/executors/">下一頁：接上一家代理 →</a>
+        </nav>
+        </article>
+    </main>
+    <button class="back-to-top" id="backToTop" aria-label="回到頂端">↑</button>
+    <script defer src="/script.js?v=91ac59221f42"></script>
+</body>
+</html>

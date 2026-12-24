@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<!-- Made by docs/build.mjs from docs/chapters/faq.html. Change that file, not this one. -->
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>常見問題：費用、隱私、支援的系統和代理 | Aixlarity</title>
+    <meta name="description" content="Aixlarity 要付費嗎？會比一個代理快嗎？程式碼和金鑰會傳到哪裡？支援 Windows 嗎？可以用自己的 Claude 訂閱嗎？直接回答。">
+    <meta name="robots" content="index,follow,max-image-preview:large">
+    <meta name="theme-color" content="#131924">
+    <link rel="canonical" href="https://aixlarity.com/faq/">
+    <link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/faq/">
+    <link rel="alternate" hreflang="en" href="https://aixlarity.com/en/faq/">
+    <link rel="alternate" hreflang="x-default" href="https://aixlarity.com/en/faq/">
+    <meta property="og:type" content="article">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:site_name" content="Aixlarity">
+    <meta property="og:title" content="常見問題：費用、隱私、支援的系統和代理">
+    <meta property="og:description" content="Aixlarity 要付費嗎？會比一個代理快嗎？程式碼和金鑰會傳到哪裡？支援 Windows 嗎？可以用自己的 Claude 訂閱嗎？直接回答。">
+    <meta property="og:url" content="https://aixlarity.com/faq/">
+    <meta property="og:image" content="https://aixlarity.com/assets/aixlarity-card.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Aixlarity：一個專案，很多代理同時做。">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="stylesheet" href="/style.css?v=b805d729cd2f">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "FAQPage",
+      "@id": "https://aixlarity.com/faq/",
+      "url": "https://aixlarity.com/faq/",
+      "name": "常見問題：費用、隱私、支援的系統和代理",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Aixlarity 是什麼？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Aixlarity 是一個開源的 IDE，讓很多 AI 代理同時開發同一個專案。你寫下目標，它拆成工單、派給代理、在乾淨的複本裡驗收，再一張一張整合。你同意之前，專案不會改變。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "和自己開好幾個 Claude Code 有什麼不同？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "自己開的話，分工、避免互相衝突、確認做完、合併分支都由你負責。Aixlarity 把這些交給系統，你只處理需要決定的事。要做的事彼此無關、數量又少時，自己開比較簡單。各種工具的差別見該用哪一個。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "會比只用一個代理快嗎？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "還沒有證據。我們用 16 個小模組各試跑一次：一個代理花 1.8 分鐘、0.31 美元，4 個代理花 1.7 分鐘、0.64 美元，兩邊都全部答對。工作更大時會怎樣，我們還沒有量過。細節見會比較快嗎。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "介面有中文嗎？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "有繁體中文和英文，會跟著瀏覽器的語言，也可以自己切換。終端機的指令只有英文。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "要付費嗎？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Aixlarity 免費，以 Apache-2.0 授權開源。代理用的是你自己的 Claude 方案或 API 金鑰，費用付給 Anthropic，不經過我們。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "一個目標大概要花多少錢？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "看工作大小和模型。我們試跑 8 張小工單共花 0.42 美元。開始前要先填費用上限，快超過時不會再開始新的工單。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "不花錢可以試用嗎？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "可以。內建的示範用 10 個照腳本走的假代理做 30 張工單，不用 AI，也不用登入。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "可以用哪些代理和模型？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "目前是 Claude Code，和它提供的 Claude 模型。你可以替規劃和每張工單選不同的模型。Codex 和 Google Antigravity 還在開發計畫裡。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "可以用自己的 Claude 訂閱嗎？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "可以用你已經登入的 Claude Code，Aixlarity 只負責啟動它，不經手帳號。訂閱的額度以一般個人使用為前提，要同時開很多代理時，請改用 API 金鑰。以 Anthropic 的規定為準。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "支援哪些作業系統？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "macOS 完整試過。Linux 通過自動測試，還沒有在真正的桌面上走完一次。Windows 沒有我們能用的沙箱，請用 WSL2 或網頁版，這兩種也還沒有實際走完一次。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "專案一定要放在 GitHub 嗎？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不用，是 git repository 就可以。成果可以放進本機的專案，也可以送成分支到 GitHub、GitLab 或其他遠端。專案來自 GitHub 時，還能直接從 issue 開始。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "我的程式碼和金鑰會傳到哪裡？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "代理讀到的程式碼會傳給 Anthropic，或你的 Claude Code 所設定的雲端服務。金鑰只留在記憶體裡，只傳給 Anthropic。我們沒有伺服器，也沒有遙測。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "代理會弄壞我的專案嗎？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "每個代理都在自己的複本裡工作。全部完成後，你看過差異，按下 放進我的專案 才會寫入，不會自動 commit，之後也能整批拿掉。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "代理想執行危險的指令怎麼辦？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "刪除檔案、使用特殊權限、改動遠端這類指令，每次都會停下來問你，沒有「以後都允許」。其他指令關在沙箱裡執行。判斷的方式見工具與閘門。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "兩個代理改到同一個檔案會怎樣？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "每張工單都寫明可以改哪些檔案。可能改到同一個檔案的工單不會同時進行，改了範圍外的檔案會被退回。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "電腦當掉或程式被關掉怎麼辦？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "每一步都先寫進磁碟。重新打開後按 繼續，已整合的工單不會重做。我們試過 1,000 張工單、100 個假代理，中途強制結束再接續，沒有遺漏或重複。"
+          }
+        }
+      ],
+      "description": "Aixlarity 要付費嗎？會比一個代理快嗎？程式碼和金鑰會傳到哪裡？支援 Windows 嗎？可以用自己的 Claude 訂閱嗎？直接回答。",
+      "inLanguage": "zh-Hant",
+      "dateModified": "2026-12-24",
+      "isPartOf": {
+        "@type": "WebSite",
+        "@id": "https://aixlarity.com/#site",
+        "name": "Aixlarity",
+        "url": "https://aixlarity.com/",
+        "inLanguage": [
+          "zh-Hant",
+          "en"
+        ]
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "產品",
+          "item": "https://aixlarity.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "常見問題",
+          "item": "https://aixlarity.com/faq/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+</head>
+<body data-tab="guide">
+    <a class="skip-link" href="#mainContent">跳到主要內容</a>
+    <svg class="drawings" width="0" height="0" aria-hidden="true" focusable="false">
+        <symbol id="wordmark" viewBox="0 -338 1664 426">
+            <g fill="currentColor">
+                <path d="M0 0 153-335H206L360 0H310L180-278 48 0Z"/>
+                <path d="M69-54 86-89H122V-54ZM291-54 274-89H238V-54Z"/>
+                <path d="M400-240H446V0H400ZM534-240H476L618 0H676ZM676-240H618L476 0H534ZM706-335H752V0H706ZM981-240H1027V0H981ZM1068-240H1114V0H1068ZM1242-240H1288V0H1242ZM1312-240H1440V-198H1312Z"/>
+                <path d="M1504-240H1452L1560 14 1585-46ZM1664-240H1612L1476 86H1528Z"/>
+                <circle cx="423" cy="-305" r="29"/><circle cx="1265" cy="-305" r="29"/>
+            </g>
+            <g fill="none" stroke="currentColor" stroke-width="45">
+                <circle cx="904" cy="-120" r="100"/>
+                <path d="M1091-112A106 106 0 0 1 1197-218H1212M1359-316V-76A53 53 0 0 0 1412-22.500H1440"/>
+            </g>
+            <circle class="wordmark-ring" cx="180" cy="-67" r="65" fill="none" stroke-width="21"/>
+        </symbol>
+    </svg>
+    <header class="site-bar">
+        <button class="menu-btn" id="mobileMenuBtn" aria-label="章節選單" aria-controls="sidebar" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+        <a class="wordmark" href="/" aria-label="Aixlarity 首頁"><svg aria-hidden="true"><use href="#wordmark"/></svg></a>
+        <nav class="tabs" aria-label="網站分頁">
+            <a href="/">產品</a>
+            <a href="/many-agents/" aria-current="page">使用說明</a>
+            <a href="/learn/">教學</a>
+        </nav>
+        <a class="bar-link language" href="/en/faq/" hreflang="en" lang="en">English</a>
+        <a class="bar-link" href="https://github.com/voidful/Aixlarity" rel="noreferrer">GitHub</a>
+    </header>
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-search">
+            <input type="text" id="searchInput" placeholder="找章節（按 /）" aria-label="找章節" autocomplete="off">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav" aria-label="章節導覽">
+            <div class="nav-group" data-tab="guide">
+                <div class="nav-group-title">使用說明</div>
+                <a href="/many-agents/" class="nav-item"><span class="nav-icon">01</span><span>指揮很多代理</span></a>
+                <a href="/web-version/" class="nav-item"><span class="nav-icon">02</span><span>網頁版：用 GitHub 執行</span></a>
+                <a href="/compare/" class="nav-item"><span class="nav-icon">03</span><span>該用哪一個：和其他工具比較</span></a>
+                <a href="/faq/" class="nav-item active" aria-current="page"><span class="nav-icon">04</span><span>常見問題</span></a>
+                <a href="/roadmap/" class="nav-item"><span class="nav-icon">05</span><span>開發計畫</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">教學</div>
+                <a href="/learn/" class="nav-item"><span class="nav-icon"></span><span>課程總覽</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">做一個多代理 harness</div>
+                <a href="/harness/" class="nav-item"><span class="nav-icon">H1</span><span>全貌：一個變成很多個</span></a>
+                <a href="/tickets/" class="nav-item"><span class="nav-icon">H2</span><span>切工單</span></a>
+                <a href="/scheduling/" class="nav-item"><span class="nav-icon">H3</span><span>派工</span></a>
+                <a href="/judging/" class="nav-item"><span class="nav-icon">H4</span><span>驗收與整合</span></a>
+                <a href="/teamwork/" class="nav-item"><span class="nav-icon">H5</span><span>代理怎麼合作</span></a>
+                <a href="/recovery/" class="nav-item"><span class="nav-icon">H6</span><span>中斷與接續</span></a>
+                <a href="/steering/" class="nav-item"><span class="nav-icon">H7</span><span>人怎麼管</span></a>
+                <a href="/scale/" class="nav-item"><span class="nav-icon">H8</span><span>會比較快嗎</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">工具使用</div>
+                <a href="/tools/" class="nav-item"><span class="nav-icon">T1</span><span>工具與閘門</span></a>
+                <a href="/sandbox/" class="nav-item"><span class="nav-icon">T2</span><span>沙箱</span></a>
+                <a href="/executors/" class="nav-item"><span class="nav-icon">T3</span><span>接上一家代理</span></a>
+                <a href="/subagents/" class="nav-item"><span class="nav-icon">T4</span><span>由代理呼叫子代理</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">參考</div>
+                <a href="/refs/" class="nav-item"><span class="nav-icon">R</span><span>參考來源與原始碼</span></a>
+            </div>
+        </nav>
+    </aside>
+    <aside class="chapter-rail" aria-label="本章內容">
+        <div class="rail-label">本章內容</div>
+        <nav class="chapter-toc" id="chapterToc">
+            <a class="toc-item toc-h2" href="#section-1">這是什麼</a>
+            <a class="toc-item toc-h3" href="#section-2">Aixlarity 是什麼？</a>
+            <a class="toc-item toc-h3" href="#section-3">和自己開好幾個 Claude Code 有什麼不同？</a>
+            <a class="toc-item toc-h3" href="#section-4">會比只用一個代理快嗎？</a>
+            <a class="toc-item toc-h3" href="#section-5">介面有中文嗎？</a>
+            <a class="toc-item toc-h2" href="#section-6">費用</a>
+            <a class="toc-item toc-h3" href="#section-7">要付費嗎？</a>
+            <a class="toc-item toc-h3" href="#section-8">一個目標大概要花多少錢？</a>
+            <a class="toc-item toc-h3" href="#section-9">不花錢可以試用嗎？</a>
+            <a class="toc-item toc-h2" href="#section-10">代理和系統</a>
+            <a class="toc-item toc-h3" href="#section-11">可以用哪些代理和模型？</a>
+            <a class="toc-item toc-h3" href="#section-12">可以用自己的 Claude 訂閱嗎？</a>
+            <a class="toc-item toc-h3" href="#section-13">支援哪些作業系統？</a>
+            <a class="toc-item toc-h3" href="#section-14">專案一定要放在 GitHub 嗎？</a>
+            <a class="toc-item toc-h2" href="#section-15">安全和隱私</a>
+            <a class="toc-item toc-h3" href="#section-16">我的程式碼和金鑰會傳到哪裡？</a>
+            <a class="toc-item toc-h3" href="#section-17">代理會弄壞我的專案嗎？</a>
+            <a class="toc-item toc-h3" href="#section-18">代理想執行危險的指令怎麼辦？</a>
+            <a class="toc-item toc-h3" href="#section-19">兩個代理改到同一個檔案會怎樣？</a>
+            <a class="toc-item toc-h3" href="#section-20">電腦當掉或程式被關掉怎麼辦？</a>
+        </nav>
+        <p class="rail-meta">約 3 分鐘讀完<br>更新於 <time datetime="2026-12-24">2026-12-24</time></p>
+    </aside>
+    <main class="main-content" id="mainContent" tabindex="-1">
+        <article class="chapter">
+<div class="chapter-header">
+    <span class="chapter-number">使用說明</span>
+    <h1>常見問題</h1>
+    <p class="chapter-desc">費用、隱私、支援的系統和代理，以及開始之前常想知道的事。操作上的問題寫在<a href="/many-agents/">使用說明</a>。</p>
+</div>
+
+<div class="content-body">
+    <h2 id="section-1">這是什麼</h2>
+    <h3 id="section-2">Aixlarity 是什麼？</h3>
+    <p>Aixlarity 是一個開源的 IDE，讓很多 AI 代理同時開發同一個專案。你寫下目標，它拆成工單、派給代理、在乾淨的複本裡驗收，再一張一張整合。你同意之前，專案不會改變。</p>
+    <h3 id="section-3">和自己開好幾個 Claude Code 有什麼不同？</h3>
+    <p>自己開的話，分工、避免互相衝突、確認做完、合併分支都由你負責。Aixlarity 把這些交給系統，你只處理需要決定的事。要做的事彼此無關、數量又少時，自己開比較簡單。各種工具的差別見<a href="/compare/">該用哪一個</a>。</p>
+    <h3 id="section-4">會比只用一個代理快嗎？</h3>
+    <p>還沒有證據。我們用 16 個小模組各試跑一次：一個代理花 1.8 分鐘、0.31 美元，4 個代理花 1.7 分鐘、0.64 美元，兩邊都全部答對。工作更大時會怎樣，我們還沒有量過。細節見<a href="/scale/">會比較快嗎</a>。</p>
+    <h3 id="section-5">介面有中文嗎？</h3>
+    <p>有繁體中文和英文，會跟著瀏覽器的語言，也可以自己切換。終端機的指令只有英文。</p>
+
+    <h2 id="section-6">費用</h2>
+    <h3 id="section-7">要付費嗎？</h3>
+    <p>Aixlarity 免費，以 Apache-2.0 授權開源。代理用的是你自己的 Claude 方案或 API 金鑰，費用付給 Anthropic，不經過我們。</p>
+    <h3 id="section-8">一個目標大概要花多少錢？</h3>
+    <p>看工作大小和模型。我們試跑 8 張小工單共花 0.42 美元。開始前要先填費用上限，快超過時不會再開始新的工單。</p>
+    <h3 id="section-9">不花錢可以試用嗎？</h3>
+    <p>可以。內建的示範用 10 個照腳本走的假代理做 30 張工單，不用 AI，也不用登入。</p>
+
+    <h2 id="section-10">代理和系統</h2>
+    <h3 id="section-11">可以用哪些代理和模型？</h3>
+    <p>目前是 Claude Code，和它提供的 Claude 模型。你可以替規劃和每張工單選不同的模型。Codex 和 Google Antigravity 還在<a href="/roadmap/">開發計畫</a>裡。</p>
+    <h3 id="section-12">可以用自己的 Claude 訂閱嗎？</h3>
+    <p>可以用你已經登入的 Claude Code，Aixlarity 只負責啟動它，不經手帳號。訂閱的額度以一般個人使用為前提，要同時開很多代理時，請改用 API 金鑰。以 <a class="external-link" href="https://code.claude.com/docs/en/legal-and-compliance" rel="noreferrer">Anthropic 的規定</a>為準。</p>
+    <h3 id="section-13">支援哪些作業系統？</h3>
+    <p>macOS 完整試過。Linux 通過自動測試，還沒有在真正的桌面上走完一次。Windows 沒有我們能用的沙箱，請用 WSL2 或<a href="/web-version/">網頁版</a>，這兩種也還沒有實際走完一次。</p>
+    <h3 id="section-14">專案一定要放在 GitHub 嗎？</h3>
+    <p>不用，是 git repository 就可以。成果可以放進本機的專案，也可以送成分支到 GitHub、GitLab 或其他遠端。專案來自 GitHub 時，還能直接從 issue 開始。</p>
+
+    <h2 id="section-15">安全和隱私</h2>
+    <h3 id="section-16">我的程式碼和金鑰會傳到哪裡？</h3>
+    <p>代理讀到的程式碼會傳給 Anthropic，或你的 Claude Code 所設定的雲端服務。金鑰只留在記憶體裡，只傳給 Anthropic。我們沒有伺服器，也沒有遙測。</p>
+    <h3 id="section-17">代理會弄壞我的專案嗎？</h3>
+    <p>每個代理都在自己的複本裡工作。全部完成後，你看過差異，按下 <strong>放進我的專案</strong> 才會寫入，不會自動 commit，之後也能整批拿掉。</p>
+    <h3 id="section-18">代理想執行危險的指令怎麼辦？</h3>
+    <p>刪除檔案、使用特殊權限、改動遠端這類指令，每次都會停下來問你，沒有「以後都允許」。其他指令關在沙箱裡執行。判斷的方式見<a href="/tools/">工具與閘門</a>。</p>
+    <h3 id="section-19">兩個代理改到同一個檔案會怎樣？</h3>
+    <p>每張工單都寫明可以改哪些檔案。可能改到同一個檔案的工單不會同時進行，改了範圍外的檔案會被退回。</p>
+    <h3 id="section-20">電腦當掉或程式被關掉怎麼辦？</h3>
+    <p>每一步都先寫進磁碟。重新打開後按 <strong>繼續</strong>，已整合的工單不會重做。我們試過 1,000 張工單、100 個假代理，中途強制結束再接續，沒有遺漏或重複。</p>
+</div>
+        <nav class="chapter-nav">
+            <a class="btn btn-outline" rel="prev" href="/compare/">← 該用哪一個：和其他工具比較</a>
+            <a class="btn btn-primary" rel="next" href="/roadmap/">下一頁：開發計畫 →</a>
+        </nav>
+        </article>
+    </main>
+    <button class="back-to-top" id="backToTop" aria-label="回到頂端">↑</button>
+    <script defer src="/script.js?v=91ac59221f42"></script>
+</body>
+</html>

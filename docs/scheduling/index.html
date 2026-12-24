@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<!-- Made by docs/build.mjs from docs/chapters/scheduling.html. Change that file, not this one. -->
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多代理排程：誰先做、同時開幾個、錢怎麼分 | Aixlarity</title>
+    <meta name="description" content="哪些工單可以開始、為什麼不讓代理自己搶工作、期限與晚到的結果、費用怎麼預留，以及怎麼由結果決定代理數。">
+    <meta name="robots" content="index,follow,max-image-preview:large">
+    <meta name="theme-color" content="#131924">
+    <link rel="canonical" href="https://aixlarity.com/scheduling/">
+    <meta property="og:type" content="article">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:site_name" content="Aixlarity">
+    <meta property="og:title" content="多代理排程：誰先做、同時開幾個、錢怎麼分">
+    <meta property="og:description" content="哪些工單可以開始、為什麼不讓代理自己搶工作、期限與晚到的結果、費用怎麼預留，以及怎麼由結果決定代理數。">
+    <meta property="og:url" content="https://aixlarity.com/scheduling/">
+    <meta property="og:image" content="https://aixlarity.com/assets/aixlarity-card.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Aixlarity：一個專案，很多代理同時做。">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="stylesheet" href="/style.css?v=b805d729cd2f">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "@id": "https://aixlarity.com/scheduling/",
+      "url": "https://aixlarity.com/scheduling/",
+      "headline": "多代理排程：誰先做、同時開幾個、錢怎麼分",
+      "author": {
+        "@type": "Person",
+        "name": "voidful",
+        "url": "https://github.com/voidful"
+      },
+      "image": "https://aixlarity.com/assets/aixlarity-card.png",
+      "description": "哪些工單可以開始、為什麼不讓代理自己搶工作、期限與晚到的結果、費用怎麼預留，以及怎麼由結果決定代理數。",
+      "inLanguage": "zh-Hant",
+      "dateModified": "2026-12-24",
+      "isPartOf": {
+        "@type": "WebSite",
+        "@id": "https://aixlarity.com/#site",
+        "name": "Aixlarity",
+        "url": "https://aixlarity.com/",
+        "inLanguage": [
+          "zh-Hant",
+          "en"
+        ]
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "產品",
+          "item": "https://aixlarity.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "派工",
+          "item": "https://aixlarity.com/scheduling/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+</head>
+<body data-tab="learn">
+    <a class="skip-link" href="#mainContent">跳到主要內容</a>
+    <svg class="drawings" width="0" height="0" aria-hidden="true" focusable="false">
+        <symbol id="wordmark" viewBox="0 -338 1664 426">
+            <g fill="currentColor">
+                <path d="M0 0 153-335H206L360 0H310L180-278 48 0Z"/>
+                <path d="M69-54 86-89H122V-54ZM291-54 274-89H238V-54Z"/>
+                <path d="M400-240H446V0H400ZM534-240H476L618 0H676ZM676-240H618L476 0H534ZM706-335H752V0H706ZM981-240H1027V0H981ZM1068-240H1114V0H1068ZM1242-240H1288V0H1242ZM1312-240H1440V-198H1312Z"/>
+                <path d="M1504-240H1452L1560 14 1585-46ZM1664-240H1612L1476 86H1528Z"/>
+                <circle cx="423" cy="-305" r="29"/><circle cx="1265" cy="-305" r="29"/>
+            </g>
+            <g fill="none" stroke="currentColor" stroke-width="45">
+                <circle cx="904" cy="-120" r="100"/>
+                <path d="M1091-112A106 106 0 0 1 1197-218H1212M1359-316V-76A53 53 0 0 0 1412-22.500H1440"/>
+            </g>
+            <circle class="wordmark-ring" cx="180" cy="-67" r="65" fill="none" stroke-width="21"/>
+        </symbol>
+    </svg>
+    <header class="site-bar">
+        <button class="menu-btn" id="mobileMenuBtn" aria-label="章節選單" aria-controls="sidebar" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+        <a class="wordmark" href="/" aria-label="Aixlarity 首頁"><svg aria-hidden="true"><use href="#wordmark"/></svg></a>
+        <nav class="tabs" aria-label="網站分頁">
+            <a href="/">產品</a>
+            <a href="/many-agents/">使用說明</a>
+            <a href="/learn/" aria-current="page">教學</a>
+        </nav>
+        <a class="bar-link language" href="/en/" hreflang="en" lang="en">English</a>
+        <a class="bar-link" href="https://github.com/voidful/Aixlarity" rel="noreferrer">GitHub</a>
+    </header>
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-search">
+            <input type="text" id="searchInput" placeholder="找章節（按 /）" aria-label="找章節" autocomplete="off">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav" aria-label="章節導覽">
+            <div class="nav-group" data-tab="guide">
+                <div class="nav-group-title">使用說明</div>
+                <a href="/many-agents/" class="nav-item"><span class="nav-icon">01</span><span>指揮很多代理</span></a>
+                <a href="/web-version/" class="nav-item"><span class="nav-icon">02</span><span>網頁版：用 GitHub 執行</span></a>
+                <a href="/compare/" class="nav-item"><span class="nav-icon">03</span><span>該用哪一個：和其他工具比較</span></a>
+                <a href="/faq/" class="nav-item"><span class="nav-icon">04</span><span>常見問題</span></a>
+                <a href="/roadmap/" class="nav-item"><span class="nav-icon">05</span><span>開發計畫</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">教學</div>
+                <a href="/learn/" class="nav-item"><span class="nav-icon"></span><span>課程總覽</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">做一個多代理 harness</div>
+                <a href="/harness/" class="nav-item"><span class="nav-icon">H1</span><span>全貌：一個變成很多個</span></a>
+                <a href="/tickets/" class="nav-item"><span class="nav-icon">H2</span><span>切工單</span></a>
+                <a href="/scheduling/" class="nav-item active" aria-current="page"><span class="nav-icon">H3</span><span>派工</span></a>
+                <a href="/judging/" class="nav-item"><span class="nav-icon">H4</span><span>驗收與整合</span></a>
+                <a href="/teamwork/" class="nav-item"><span class="nav-icon">H5</span><span>代理怎麼合作</span></a>
+                <a href="/recovery/" class="nav-item"><span class="nav-icon">H6</span><span>中斷與接續</span></a>
+                <a href="/steering/" class="nav-item"><span class="nav-icon">H7</span><span>人怎麼管</span></a>
+                <a href="/scale/" class="nav-item"><span class="nav-icon">H8</span><span>會比較快嗎</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">工具使用</div>
+                <a href="/tools/" class="nav-item"><span class="nav-icon">T1</span><span>工具與閘門</span></a>
+                <a href="/sandbox/" class="nav-item"><span class="nav-icon">T2</span><span>沙箱</span></a>
+                <a href="/executors/" class="nav-item"><span class="nav-icon">T3</span><span>接上一家代理</span></a>
+                <a href="/subagents/" class="nav-item"><span class="nav-icon">T4</span><span>由代理呼叫子代理</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">參考</div>
+                <a href="/refs/" class="nav-item"><span class="nav-icon">R</span><span>參考來源與原始碼</span></a>
+            </div>
+        </nav>
+    </aside>
+    <aside class="chapter-rail" aria-label="本章內容">
+        <div class="rail-label">本章內容</div>
+        <nav class="chapter-toc" id="chapterToc">
+            <a class="toc-item toc-h2" href="#section-1">哪些工單可以開始</a>
+            <a class="toc-item toc-h2" href="#section-2">為什麼不讓代理自己搶工作</a>
+            <a class="toc-item toc-h2" href="#section-3">期限，以及晚到的結果</a>
+            <a class="toc-item toc-h2" href="#section-4">錢怎麼分</a>
+            <a class="toc-item toc-h2" href="#section-5">代理和測試要分開算名額</a>
+            <a class="toc-item toc-h2" href="#section-6">開幾個，由結果決定</a>
+            <a class="toc-item toc-h2" href="#section-7">多開有沒有用</a>
+        </nav>
+        <p class="rail-meta">約 3 分鐘讀完<br>更新於 <time datetime="2026-12-24">2026-12-24</time></p>
+    </aside>
+    <main class="main-content" id="mainContent" tabindex="-1">
+        <article class="chapter">
+<div class="chapter-header">
+    <span class="chapter-number">做一個多代理 harness</span>
+    <h1><span>派工：</span><span>誰先做，</span><span>開幾個</span></h1>
+    <p class="chapter-desc">派工是一段一般的程式。輸入是目前的狀態，輸出是現在可以開始的工單，中間沒有模型。</p>
+</div>
+
+<div class="content-body">
+    <h2 id="section-1">哪些工單可以開始</h2>
+    <p>一張工單要同時符合四個條件：</p>
+    <ul>
+        <li>它依賴的工單都已經<strong>整合</strong>。只通過自己的驗收還不夠。只依賴<a href="/teamwork/">約定</a>的，不必等。</li>
+        <li>沒有人正在改它要改的檔案。</li>
+        <li>剩下的預算夠做這一輪。</li>
+        <li>你沒有把它暫緩。</li>
+    </ul>
+    <p>符合的工單比空位多時，依這個順序決定誰先：</p>
+    <ol>
+        <li>你指定要先做的，以及它們在等的工單。</li>
+        <li>做到一半的。它占著檔案，別人可能在等。</li>
+        <li>後面排了最長一列的。</li>
+        <li>清單上比較前面的。</li>
+    </ol>
+    <p>有空位就立刻補一張，不等同一批全部做完。等整批的話，速度會被最慢的代理決定。</p>
+
+    <h2 id="section-2">為什麼不讓代理自己搶工作</h2>
+    <p>看起來最簡單的做法，是把工單放在共用的檔案裡，讓代理自己拿。實際上會遇到兩個問題：</p>
+    <ul>
+        <li><strong>代理會抱著鎖不放。</strong> Cursor 試過讓代理自己上鎖，20 個代理大部分時間在等，產出只剩 1 到 3 個的量（<a class="external-link" href="https://cursor.com/blog/self-driving-codebases" rel="noreferrer">Cursor</a>，自述）。</li>
+        <li><strong>鎖過期不代表原來的人停手。</strong> 被判定逾時的代理可能只是比較慢，之後照樣把結果寫進來（<a class="external-link" href="https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html" rel="noreferrer">Kleppmann</a>）。</li>
+    </ul>
+    <p>所以鎖不交給代理。每次派工由系統發出，並且帶著編號。</p>
+
+    <h2 id="section-3">期限，以及晚到的結果</h2>
+    <p>一次派工記成三個值：哪張工單、第幾次重新開始、第幾輪對話。</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">紀錄裡的一次派工（節錄）</span></div>
+        <div class="window-body"><pre><code class="language-json">{
+  "type": "turn_started",
+  "step": { "ticket": "prices", "attempt": 1, "turn": 1 },
+  "base": "ba2dd92e…",
+  "session": "8b3b6f0d-…",
+  "deadline": 1798094603084,
+  "reserved_usd": 2.0
+}</code></pre></div>
+    </div>
+    <ul>
+        <li><strong>逾期就收回。</strong> 時間由系統計算，不問代理做完沒。</li>
+        <li><strong>編號不是最新的，結果直接丟掉。</strong> 被換掉的代理晚交的東西，蓋不掉接手者的成果。</li>
+        <li><strong>重新開始就換一個目錄。</strong> 舊代理即使還在寫，也寫不到新代理的檔案。</li>
+    </ul>
+    <p>代理感覺不到時間經過，所以剩下不到五分之一時，系統會在它下次使用工具時告訴它還有幾分鐘。</p>
+
+    <h2 id="section-4">錢怎麼分</h2>
+    <p>很多代理一起花錢時，等帳單出來才檢查就太晚了。每一輪開始前先保留一筆，全部保留的加起來不會超過總上限。</p>
+    <p>但也不能每張都保留到上限：可以花 2 美元的工單，實際常常只花 10 美分，照上限保留會讓多數代理閒著。所以預算不夠大家都拿滿時，就依已完成工單的實際花費分配；不夠用的那張停下來，等別人把沒用完的還回來，再從停下的地方繼續。</p>
+    <p>預算不能讓代理自己決定。一項測試中，用中性的問法問代理要不要追加預算，79% 會同意（<a class="external-link" href="https://labs.ramp.com/research/coding-agents-ignore-spend/" rel="noreferrer">Ramp</a>，自述）。</p>
+
+    <h2 id="section-5">代理和測試要分開算名額</h2>
+    <p>等模型回答的代理很輕，跑測試的很重。一項測量中，代理平時大約用 185 MB 記憶體，跑測試或安裝套件時會衝到 2 到 4 GB（<a class="external-link" href="https://arxiv.org/abs/2602.09345" rel="noreferrer">2602.09345</a>）。</p>
+    <p>如果只有一種名額，要嘛代理開太少，要嘛測試一起跑把電腦塞滿。所以 <code>workers</code> 和 <code>checkers</code> 是兩個數字，預設是 4 和 2。</p>
+
+    <h2 id="section-6">開幾個，由結果決定</h2>
+    <p>你設的數字是上限。真正同時工作的人數由系統一邊做一邊調整，做法和 TCP 控制網路流量一樣：先開 4 個，結果好就增加，出問題就減半。</p>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>看到什麼</th><th>怎麼做</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>所有空位都用上，而且結果通過檢查</td>
+                    <td>加人。第一次出問題以前每輪加倍，之後每輪加一個</td>
+                </tr>
+                <tr>
+                    <td>最近 6 個結果有一半不合格</td>
+                    <td>減半</td>
+                </tr>
+                <tr>
+                    <td>服務要求放慢</td>
+                    <td>減半</td>
+                </tr>
+                <tr>
+                    <td>做好的工單在排隊等檢查和整合</td>
+                    <td>不再加人，因為放越久越容易過時</td>
+                </tr>
+                <tr>
+                    <td>等你處理的超過 5 件</td>
+                    <td>每多一件就少一個人，因為你也來不及看</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>畫面會寫出現在幾個，以及為什麼不是你要的數字。想固定人數，就勾選 Always this many，或用 <code>aixlarity goal agents 8 --exactly</code>。</p>
+
+    <h2 id="section-7">多開有沒有用</h2>
+    <p>畫面右欄會比較不同數量要花多久。它的算法是把剩下的工單，用真正的派工規則從頭演練一次：誰等誰、誰和誰搶檔案、檢查同時能跑幾個、整合一次一張。只有每張工單要多久是猜的，依據是已經整合的工單。</p>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>再多開也沒有用的情形</th><th>該做什麼</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>可以開始的工單比代理少</td>
+                    <td>重新切工單，縮短相依</td>
+                </tr>
+                <tr>
+                    <td>檢查在排隊</td>
+                    <td>讓測試變快，或增加 <code>checkers</code></td>
+                </tr>
+                <tr>
+                    <td>整合在排隊</td>
+                    <td>縮短合併後的檢查</td>
+                </tr>
+                <tr>
+                    <td>問題在等你回答</td>
+                    <td>先回答，或在工單裡把做法寫清楚</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>目前的上限是 Claude 20 個、假代理 100 個。我們用真實的 Claude 只試過同時 5 個。</p>
+    <div class="callout callout-info">
+        <div class="callout-title">對應的程式碼</div>
+        <p><a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/scheduler.rs" rel="noreferrer"><code>goals/scheduler.rs</code></a> 是一組沒有副作用的函式，測試直接把這些規則寫成例子。演練在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/forecast.rs" rel="noreferrer"><code>goals/forecast.rs</code></a>，人數的調整在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/throttle.rs" rel="noreferrer"><code>goals/throttle.rs</code></a>。</p>
+    </div>
+</div>
+        <nav class="chapter-nav">
+            <a class="btn btn-outline" rel="prev" href="/tickets/">← 切工單</a>
+            <a class="btn btn-primary" rel="next" href="/judging/">下一頁：驗收與整合 →</a>
+        </nav>
+        </article>
+    </main>
+    <button class="back-to-top" id="backToTop" aria-label="回到頂端">↑</button>
+    <script defer src="/script.js?v=91ac59221f42"></script>
+</body>
+</html>

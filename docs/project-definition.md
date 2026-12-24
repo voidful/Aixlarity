@@ -2,7 +2,7 @@
 
 狀態：第 0、1 階段已完成。第 2 階段的功能已實作，但還沒有通過驗收，因為和單一代理的比較還沒有做。第 3 階段起尚未實作。條款、介面與研究的查證日期是 2026-12-24。
 本文件寫的是要做成什麼樣子，各節會標明目前做到哪裡。
-協作與驗收的依據在[大規模協作的調查報告](research/large-scale-agents.md)，畫面的依據在[介面的調查報告](research/multi-agent-interfaces.md)。程式的實際結構見 [architecture.md](architecture.md)。
+協作與驗收的依據在[大規模協作的調查報告](research/large-scale-agents.md)，畫面的依據在[介面的調查報告](research/multi-agent-interfaces.md)。誰會在哪裡卡住，記在[使用情境的報告](research/user-scenarios.md)。程式的實際結構見 [architecture.md](architecture.md)。
 
 ## 1. 定義
 

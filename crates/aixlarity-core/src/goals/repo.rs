@@ -139,7 +139,7 @@ impl Project {
             .await
             .map_err(|error| {
                 failed(format!(
-                    "goals need a git repository, because every change goes through one ({error})"
+                    "goals need a git repository, because every change goes through one. To make this folder one: git init ({error})"
                 ))
             })?;
         let mut lines = output.lines().map(PathBuf::from);
@@ -207,6 +207,8 @@ impl Project {
     /// not enough: since 2.56, git looks for a remote with the same address and moves
     /// its `refs/remotes/origin/…`. That would point to a commit that only the hub has,
     /// and the user's next `git gc` would stop at a missing object.
+    ///
+    /// Returns what the other side said.
     pub async fn push(
         &self,
         hub: &Hub,
@@ -214,7 +216,7 @@ impl Project {
         commit: &str,
         branch: &str,
         lent: &Lent,
-    ) -> io::Result<()> {
+    ) -> io::Result<String> {
         let mut git = Git::new(&self.root)
             .env(
                 "GIT_ALTERNATE_OBJECT_DIRECTORIES",
@@ -231,13 +233,11 @@ impl Project {
             git = git.env(name, value);
         }
         let output = git.output().await?;
+        let says = String::from_utf8_lossy(&output.stderr);
         if output.status.success() {
-            return Ok(());
+            return Ok(says.into_owned());
         }
-        Err(failed(format!(
-            "it could not be sent:\n{}",
-            String::from_utf8_lossy(&output.stderr)
-        )))
+        Err(failed(format!("it could not be sent:\n{says}")))
     }
 
     pub async fn check_git_version(&self) -> io::Result<()> {
@@ -275,8 +275,14 @@ impl Hub {
         checkout: &[String],
         bring: Vec<String>,
     ) -> io::Result<Self> {
+        // It borrows the project's objects, so it has to name them in the same way.
+        let names = Git::new(&project.root)
+            .args(["rev-parse", "--show-object-format"])
+            .text()
+            .await?;
         Git::new(&project.root)
             .args(["init", "--quiet", "--bare", "--template="])
+            .arg(format!("--object-format={names}"))
             .arg(&git_dir)
             .text()
             .await?;

@@ -3,6 +3,7 @@
 // and go to the planner together, as one wish.
 
 import { h } from './dom.js';
+import { t } from './i18n.js';
 
 /** The user reads it as well, so it has titles. The planner gets the names besides. */
 export function wishOf(app, remarks) {
@@ -37,7 +38,7 @@ export function listRemarks(app) {
 	};
 	return h('ul.words', {}, app.remarks.map((remark, i) => h('li', { key: i },
 		h('span.dim', {}, remark.tickets.length > 0
-			? remark.tickets.map(id => titleOf(app, id)).join(', ') : 'The whole plan'),
+			? remark.tickets.map(id => titleOf(app, id)).join(', ') : t`The whole plan`),
 		h('p', {}, remark.text),
-		h('button.link', { type: 'button', onclick: without(remark) }, 'Remove'))));
+		h('button.link', { type: 'button', onclick: without(remark) }, t`Remove`))));
 }

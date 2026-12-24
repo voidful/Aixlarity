@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+# Parts of the pages, without their frame. The pages themselves have the same text.
+Disallow: /chapters/
 
 Sitemap: https://aixlarity.com/sitemap.xml

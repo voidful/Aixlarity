@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<!-- Made by docs/build.mjs from docs/chapters/subagents.html. Change that file, not this one. -->
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>子代理（subagent）：由代理呼叫代理的分工方式 | Aixlarity</title>
+    <meta name="description" content="兩種分工方式的差別、spawn_agent 怎麼用、用角色拿掉工具，以及怎麼加上自己的規則。">
+    <meta name="robots" content="index,follow,max-image-preview:large">
+    <meta name="theme-color" content="#131924">
+    <link rel="canonical" href="https://aixlarity.com/subagents/">
+    <meta property="og:type" content="article">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:site_name" content="Aixlarity">
+    <meta property="og:title" content="子代理（subagent）：由代理呼叫代理的分工方式">
+    <meta property="og:description" content="兩種分工方式的差別、spawn_agent 怎麼用、用角色拿掉工具，以及怎麼加上自己的規則。">
+    <meta property="og:url" content="https://aixlarity.com/subagents/">
+    <meta property="og:image" content="https://aixlarity.com/assets/aixlarity-card.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Aixlarity：一個專案，很多代理同時做。">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="stylesheet" href="/style.css?v=b805d729cd2f">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "@id": "https://aixlarity.com/subagents/",
+      "url": "https://aixlarity.com/subagents/",
+      "headline": "子代理（subagent）：由代理呼叫代理的分工方式",
+      "author": {
+        "@type": "Person",
+        "name": "voidful",
+        "url": "https://github.com/voidful"
+      },
+      "image": "https://aixlarity.com/assets/aixlarity-card.png",
+      "description": "兩種分工方式的差別、spawn_agent 怎麼用、用角色拿掉工具，以及怎麼加上自己的規則。",
+      "inLanguage": "zh-Hant",
+      "dateModified": "2026-12-24",
+      "isPartOf": {
+        "@type": "WebSite",
+        "@id": "https://aixlarity.com/#site",
+        "name": "Aixlarity",
+        "url": "https://aixlarity.com/",
+        "inLanguage": [
+          "zh-Hant",
+          "en"
+        ]
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "產品",
+          "item": "https://aixlarity.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "由代理呼叫子代理",
+          "item": "https://aixlarity.com/subagents/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+</head>
+<body data-tab="learn">
+    <a class="skip-link" href="#mainContent">跳到主要內容</a>
+    <svg class="drawings" width="0" height="0" aria-hidden="true" focusable="false">
+        <symbol id="wordmark" viewBox="0 -338 1664 426">
+            <g fill="currentColor">
+                <path d="M0 0 153-335H206L360 0H310L180-278 48 0Z"/>
+                <path d="M69-54 86-89H122V-54ZM291-54 274-89H238V-54Z"/>
+                <path d="M400-240H446V0H400ZM534-240H476L618 0H676ZM676-240H618L476 0H534ZM706-335H752V0H706ZM981-240H1027V0H981ZM1068-240H1114V0H1068ZM1242-240H1288V0H1242ZM1312-240H1440V-198H1312Z"/>
+                <path d="M1504-240H1452L1560 14 1585-46ZM1664-240H1612L1476 86H1528Z"/>
+                <circle cx="423" cy="-305" r="29"/><circle cx="1265" cy="-305" r="29"/>
+            </g>
+            <g fill="none" stroke="currentColor" stroke-width="45">
+                <circle cx="904" cy="-120" r="100"/>
+                <path d="M1091-112A106 106 0 0 1 1197-218H1212M1359-316V-76A53 53 0 0 0 1412-22.500H1440"/>
+            </g>
+            <circle class="wordmark-ring" cx="180" cy="-67" r="65" fill="none" stroke-width="21"/>
+        </symbol>
+    </svg>
+    <header class="site-bar">
+        <button class="menu-btn" id="mobileMenuBtn" aria-label="章節選單" aria-controls="sidebar" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+        <a class="wordmark" href="/" aria-label="Aixlarity 首頁"><svg aria-hidden="true"><use href="#wordmark"/></svg></a>
+        <nav class="tabs" aria-label="網站分頁">
+            <a href="/">產品</a>
+            <a href="/many-agents/">使用說明</a>
+            <a href="/learn/" aria-current="page">教學</a>
+        </nav>
+        <a class="bar-link language" href="/en/" hreflang="en" lang="en">English</a>
+        <a class="bar-link" href="https://github.com/voidful/Aixlarity" rel="noreferrer">GitHub</a>
+    </header>
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-search">
+            <input type="text" id="searchInput" placeholder="找章節（按 /）" aria-label="找章節" autocomplete="off">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav" aria-label="章節導覽">
+            <div class="nav-group" data-tab="guide">
+                <div class="nav-group-title">使用說明</div>
+                <a href="/many-agents/" class="nav-item"><span class="nav-icon">01</span><span>指揮很多代理</span></a>
+                <a href="/web-version/" class="nav-item"><span class="nav-icon">02</span><span>網頁版：用 GitHub 執行</span></a>
+                <a href="/compare/" class="nav-item"><span class="nav-icon">03</span><span>該用哪一個：和其他工具比較</span></a>
+                <a href="/faq/" class="nav-item"><span class="nav-icon">04</span><span>常見問題</span></a>
+                <a href="/roadmap/" class="nav-item"><span class="nav-icon">05</span><span>開發計畫</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">教學</div>
+                <a href="/learn/" class="nav-item"><span class="nav-icon"></span><span>課程總覽</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">做一個多代理 harness</div>
+                <a href="/harness/" class="nav-item"><span class="nav-icon">H1</span><span>全貌：一個變成很多個</span></a>
+                <a href="/tickets/" class="nav-item"><span class="nav-icon">H2</span><span>切工單</span></a>
+                <a href="/scheduling/" class="nav-item"><span class="nav-icon">H3</span><span>派工</span></a>
+                <a href="/judging/" class="nav-item"><span class="nav-icon">H4</span><span>驗收與整合</span></a>
+                <a href="/teamwork/" class="nav-item"><span class="nav-icon">H5</span><span>代理怎麼合作</span></a>
+                <a href="/recovery/" class="nav-item"><span class="nav-icon">H6</span><span>中斷與接續</span></a>
+                <a href="/steering/" class="nav-item"><span class="nav-icon">H7</span><span>人怎麼管</span></a>
+                <a href="/scale/" class="nav-item"><span class="nav-icon">H8</span><span>會比較快嗎</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">工具使用</div>
+                <a href="/tools/" class="nav-item"><span class="nav-icon">T1</span><span>工具與閘門</span></a>
+                <a href="/sandbox/" class="nav-item"><span class="nav-icon">T2</span><span>沙箱</span></a>
+                <a href="/executors/" class="nav-item"><span class="nav-icon">T3</span><span>接上一家代理</span></a>
+                <a href="/subagents/" class="nav-item active" aria-current="page"><span class="nav-icon">T4</span><span>由代理呼叫子代理</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">參考</div>
+                <a href="/refs/" class="nav-item"><span class="nav-icon">R</span><span>參考來源與原始碼</span></a>
+            </div>
+        </nav>
+    </aside>
+    <aside class="chapter-rail" aria-label="本章內容">
+        <div class="rail-label">本章內容</div>
+        <nav class="chapter-toc" id="chapterToc">
+            <a class="toc-item toc-h2" href="#section-1">兩種分工方式</a>
+            <a class="toc-item toc-h2" href="#section-2">spawn_agent 怎麼用</a>
+            <a class="toc-item toc-h2" href="#section-3">用角色拿掉工具</a>
+            <a class="toc-item toc-h2" href="#section-4">內建的工具</a>
+            <a class="toc-item toc-h2" href="#section-5">加上自己的規則</a>
+        </nav>
+        <p class="rail-meta">約 2 分鐘讀完<br>更新於 <time datetime="2026-12-24">2026-12-24</time></p>
+    </aside>
+    <main class="main-content" id="mainContent" tabindex="-1">
+        <article class="chapter">
+<div class="chapter-header">
+    <span class="chapter-number">工具使用</span>
+    <h1><span>另一種做法：</span><span>由代理呼叫子代理</span></h1>
+    <p class="chapter-desc">Aixlarity 也有一個自己寫的代理迴圈，它可以用工具呼叫子代理。適合小規模，也適合用來了解原理。</p>
+</div>
+
+<div class="content-body">
+    <h2 id="section-1">兩種分工方式</h2>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th></th><th>目標（前面各章）</th><th>子代理（<code>spawn_agent</code>）</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>誰決定派工</strong></td>
+                    <td>程式</td>
+                    <td>主代理，也就是模型</td>
+                </tr>
+                <tr>
+                    <td><strong>代理數</strong></td>
+                    <td>最多 100 個，Claude 最多 20 個</td>
+                    <td>主代理決定，最多兩層</td>
+                </tr>
+                <tr>
+                    <td><strong>能做多久</strong></td>
+                    <td>幾小時，中斷後可以接續</td>
+                    <td>一次對話之內，每個子代理最多 10 輪</td>
+                </tr>
+                <tr>
+                    <td><strong>怎樣算完成</strong></td>
+                    <td>系統執行檢查</td>
+                    <td>子代理回報，再由主代理判斷</td>
+                </tr>
+                <tr>
+                    <td><strong>適合</strong></td>
+                    <td>可以切開、能自動驗收的工作</td>
+                    <td>查資料、分頭閱讀、小範圍的平行修改</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>主代理自己派工，好處是可以邊看結果邊調整，壞處是所有結果都要讀進它的對話，代理一多就塞滿了。一項研究發現，主代理帶超過 4 個實作的子代理就沒有好處，負責查資料的子代理則到 16 個都還有幫助（<a class="external-link" href="https://arxiv.org/abs/2610.17471" rel="noreferrer">2610.17471</a>）。</p>
+
+    <h2 id="section-2"><code>spawn_agent</code> 怎麼用</h2>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">主代理送出的工具呼叫</span></div>
+        <div class="window-body"><pre><code class="language-json">{
+  "strategy": "parallel",
+  "shared_context": "Prices are whole numbers of cents",
+  "tasks": [
+    { "name": "prices", "task": "Write shop/prices.txt", "persona": "developer",
+      "allowed_paths": ["shop/prices.txt"] },
+    { "name": "review", "task": "Check that every price is a whole number", "persona": "code-reviewer",
+      "depends_on": ["prices"] }
+  ]
+}</code></pre></div>
+    </div>
+    <ul>
+        <li>專案是 git 倉庫時，每個子代理在自己的 worktree 工作。</li>
+        <li>沒有相依關係的同時執行，前一批的結果會交給下一批。</li>
+        <li>全部做完後，由<a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/tools/merge_gate.rs" rel="noreferrer">合併閘門</a>檢查範圍和衝突，再一份一份套用。</li>
+    </ul>
+
+    <h2 id="section-3">用角色拿掉工具</h2>
+    <p><code>.aixlarity/personas/</code> 裡每個檔案是一個角色，<code>allowed_tools</code> 列出它能用的工具。沒列出的，在送給模型之前就拿掉了：</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">.aixlarity/personas/Architect.md（節錄）</span></div>
+        <div class="window-body"><pre><code class="language-yaml">name: architect
+allowed_tools: [read_file, search_files, list_dir, fetch_url, spawn_agent]</code></pre></div>
+    </div>
+    <p>架構師自己不能改檔案，不是因為提示叫它別改，而是它沒有寫檔的工具。新增角色只要放一個檔案，不必改 Rust。</p>
+    <p>拿掉工具時要看清楚還剩什麼。<code>code-reviewer</code> 沒有寫檔的工具，但保留了 <code>shell</code> 來跑測試，而指令一樣可以改檔案。所以審查者的指令仍然要經過權限檢查。</p>
+
+    <h2 id="section-4">內建的工具</h2>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>種類</th><th>工具</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>讀</td>
+                    <td><code>read_file</code>、<code>list_dir</code>、<code>search_files</code>、<code>fetch_url</code></td>
+                </tr>
+                <tr>
+                    <td>寫</td>
+                    <td><code>write_file</code>、<code>apply_patch</code>、<code>revert_transaction</code></td>
+                </tr>
+                <tr>
+                    <td>執行</td>
+                    <td><code>shell</code>、<code>browser_subagent</code></td>
+                </tr>
+                <tr>
+                    <td>協作</td>
+                    <td><code>spawn_agent</code></td>
+                </tr>
+                <tr>
+                    <td>記憶</td>
+                    <td><code>memory</code>、<code>skill_manager</code>、<code>session_search</code>、<code>read_recent_history</code></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>權限有三種模式。<code>suggest</code> 遇到寫檔和指令都會問；<code>auto-edit</code> 讓 <code>write_file</code> 直接執行，<code>apply_patch</code> 和指令照問；<code>full-auto</code> 只問高風險的事。任何模式下，高風險的動作都會問。</p>
+
+    <h2 id="section-5">加上自己的規則</h2>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>檔案</th><th>用途</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>.aixlarity/permissions.json</code></td>
+                    <td>哪些工具呼叫直接允許、詢問或拒絕。第一條符合的有效，「允許」不適用於高風險的動作</td>
+                </tr>
+                <tr>
+                    <td><code>.aixlarity/hooks.json</code></td>
+                    <td>使用工具前後執行自己的程式。使用前的 hook 以結束代碼 2 擋下呼叫</td>
+                </tr>
+                <tr>
+                    <td><code>.aixlarity/skills/</code></td>
+                    <td>需要時才載入的做法說明</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="callout callout-warning">
+        <div class="callout-title">這裡的 hook 和目標的閘門不同</div>
+        <p>這裡的 hook 自己出錯時只會警告，然後照常執行。目標的閘門出錯時會擋下，因為沒有人在旁邊看。</p>
+    </div>
+    <div class="callout callout-info">
+        <div class="callout-title">對應的程式碼</div>
+        <p>迴圈在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/agent.rs" rel="noreferrer"><code>agent.rs</code></a>，子代理的派工在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/tools/coordinator.rs" rel="noreferrer"><code>tools/coordinator.rs</code></a>，權限在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/agent/permissions.rs" rel="noreferrer"><code>agent/permissions.rs</code></a>。</p>
+    </div>
+</div>
+        <nav class="chapter-nav">
+            <a class="btn btn-outline" rel="prev" href="/executors/">← 接上一家代理</a>
+            <a class="btn btn-primary" rel="next" href="/refs/">下一頁：參考來源與原始碼 →</a>
+        </nav>
+        </article>
+    </main>
+    <button class="back-to-top" id="backToTop" aria-label="回到頂端">↑</button>
+    <script defer src="/script.js?v=91ac59221f42"></script>
+</body>
+</html>

@@ -247,4 +247,4 @@ Use this order when teaching the architecture:
 5. Read `goals/gate.rs`, `goals/sandbox.rs`, and `goals/claude.rs` to see how tool use is controlled.
 6. Compare with `agent.rs` and `tools/coordinator.rs`, where a model hands out the work instead of code.
 
-The chapters on the [website](https://aixlarity.com/#harness) follow the same order. Readers should leave understanding that many agents on one project are mostly a matter of ordinary code around the models.
+The chapters on the [website](https://aixlarity.com/harness/) follow the same order. Readers should leave understanding that many agents on one project are mostly a matter of ordinary code around the models.

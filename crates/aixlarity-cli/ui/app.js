@@ -7,10 +7,12 @@ import { desk } from './desk.js';
 import { h, render } from './dom.js';
 import { isUnsaved } from './form.js';
 import { header } from './header.js';
+import { language, t } from './i18n.js';
 import { isWanted, neighbour, place } from './layout.js';
 import { besides, list, showLine } from './list.js';
 import { arrange, needs } from './needs.js';
 import { take } from './news.js';
+import { callAbout } from './notify.js';
 import { hearHall, nothingChosen, openFolder, projects } from './projects.js';
 import { result } from './result.js';
 import { GUTTER, pointed, score, TOP } from './score.js';
@@ -19,6 +21,7 @@ import { ticket } from './ticket.js';
 import { standing } from './words.js';
 
 const root = document.getElementById('app');
+document.documentElement.lang = language;
 const VIEW = 'aixlarity-view';
 
 const app = {
@@ -31,6 +34,8 @@ const app = {
 	files: undefined,
 	/** Who can do the work. */
 	executors: undefined,
+	/** What is open on GitHub, once somebody asked, and the request that is not answered yet. */
+	issues: undefined, busyWith: undefined,
 	size: undefined,
 	/** For the page where a project is chosen. */
 	hall: nothingChosen(),
@@ -161,7 +166,7 @@ function route() {
 	const { project, id } = whereabouts();
 	watching?.abort();
 	if (project !== app.project) {
-		Object.assign(app, { workspace: undefined, files: undefined, hall: nothingChosen() });
+		Object.assign(app, { workspace: undefined, files: undefined, issues: undefined, hall: nothingChosen() });
 	}
 	Object.assign(app, nothingOpen(), { project, id });
 	document.title = project?.split(/[\\/]/).filter(Boolean).at(-1) ?? 'Aixlarity';
@@ -256,8 +261,10 @@ function hear(news) {
 	schedule();
 }
 
-/** In a tab that is not in front this is all that anybody sees, and nothing is drawn. */
-function entitle({ needs, title: name } = app.goal) {
+/** In a tab that is not in front this is all that happens, and nothing is drawn. */
+function entitle(goal = app.goal) {
+	const { needs, title: name } = goal;
+	callAbout(app.id, goal);
 	const title = `${needs.length ? '● ' : ''}${name}`;
 	if (document.title !== title) {
 		document.title = title;
@@ -280,6 +287,7 @@ function fail(error) {
 async function act(method, params = {}, project = app.project) {
 	app.problem = undefined;
 	app.unheard = false;
+	app.busyWith = method;
 	try {
 		const result = await call(method, { goal: app.id, ...params }, project);
 		app.lost = undefined;
@@ -294,6 +302,7 @@ async function act(method, params = {}, project = app.project) {
 		told = {};
 		fail(error);
 	} finally {
+		app.busyWith = undefined;
 		schedule();
 	}
 }
@@ -487,7 +496,7 @@ function toast() {
 	};
 	return h('p.toast', { key: 'toast', role: 'status' }, text,
 		act && h('button', { type: 'button', onclick: act }, name),
-		h('button.close', { type: 'button', 'aria-label': 'Close', onclick: close }, '×'));
+		h('button.close', { type: 'button', 'aria-label': t`Close`, onclick: close }, '×'));
 }
 
 function closePopover(event) {
@@ -553,6 +562,10 @@ document.onkeydown = event => {
 	} else if (event.key === '/') {
 		event.preventDefault();
 		root.querySelector('.filter')?.focus();
+	} else if (event.key === '?') {
+		event.preventDefault();
+		app.popover = app.popover === 'help' ? undefined : 'help';
+		schedule();
 	} else if (event.key === 't') {
 		event.preventDefault();
 		focusDesk();

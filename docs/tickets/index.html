@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<!-- Made by docs/build.mjs from docs/chapters/tickets.html. Change that file, not this one. -->
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>怎麼切工單，讓多個 AI 代理平行開發 | Aixlarity</title>
+    <meta name="description" content="代理之間不會商量，需要知道的事都要寫在工單裡。切工單的五條規則、怎麼授權，以及開始前就算出多開代理有沒有用。">
+    <meta name="robots" content="index,follow,max-image-preview:large">
+    <meta name="theme-color" content="#131924">
+    <link rel="canonical" href="https://aixlarity.com/tickets/">
+    <meta property="og:type" content="article">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:site_name" content="Aixlarity">
+    <meta property="og:title" content="怎麼切工單，讓多個 AI 代理平行開發">
+    <meta property="og:description" content="代理之間不會商量，需要知道的事都要寫在工單裡。切工單的五條規則、怎麼授權，以及開始前就算出多開代理有沒有用。">
+    <meta property="og:url" content="https://aixlarity.com/tickets/">
+    <meta property="og:image" content="https://aixlarity.com/assets/aixlarity-card.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Aixlarity：一個專案，很多代理同時做。">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="stylesheet" href="/style.css?v=b805d729cd2f">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "@id": "https://aixlarity.com/tickets/",
+      "url": "https://aixlarity.com/tickets/",
+      "headline": "怎麼切工單，讓多個 AI 代理平行開發",
+      "author": {
+        "@type": "Person",
+        "name": "voidful",
+        "url": "https://github.com/voidful"
+      },
+      "image": "https://aixlarity.com/assets/aixlarity-card.png",
+      "description": "代理之間不會商量，需要知道的事都要寫在工單裡。切工單的五條規則、怎麼授權，以及開始前就算出多開代理有沒有用。",
+      "inLanguage": "zh-Hant",
+      "dateModified": "2026-12-24",
+      "isPartOf": {
+        "@type": "WebSite",
+        "@id": "https://aixlarity.com/#site",
+        "name": "Aixlarity",
+        "url": "https://aixlarity.com/",
+        "inLanguage": [
+          "zh-Hant",
+          "en"
+        ]
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "產品",
+          "item": "https://aixlarity.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "切工單",
+          "item": "https://aixlarity.com/tickets/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+</head>
+<body data-tab="learn">
+    <a class="skip-link" href="#mainContent">跳到主要內容</a>
+    <svg class="drawings" width="0" height="0" aria-hidden="true" focusable="false">
+        <symbol id="wordmark" viewBox="0 -338 1664 426">
+            <g fill="currentColor">
+                <path d="M0 0 153-335H206L360 0H310L180-278 48 0Z"/>
+                <path d="M69-54 86-89H122V-54ZM291-54 274-89H238V-54Z"/>
+                <path d="M400-240H446V0H400ZM534-240H476L618 0H676ZM676-240H618L476 0H534ZM706-335H752V0H706ZM981-240H1027V0H981ZM1068-240H1114V0H1068ZM1242-240H1288V0H1242ZM1312-240H1440V-198H1312Z"/>
+                <path d="M1504-240H1452L1560 14 1585-46ZM1664-240H1612L1476 86H1528Z"/>
+                <circle cx="423" cy="-305" r="29"/><circle cx="1265" cy="-305" r="29"/>
+            </g>
+            <g fill="none" stroke="currentColor" stroke-width="45">
+                <circle cx="904" cy="-120" r="100"/>
+                <path d="M1091-112A106 106 0 0 1 1197-218H1212M1359-316V-76A53 53 0 0 0 1412-22.500H1440"/>
+            </g>
+            <circle class="wordmark-ring" cx="180" cy="-67" r="65" fill="none" stroke-width="21"/>
+        </symbol>
+    </svg>
+    <header class="site-bar">
+        <button class="menu-btn" id="mobileMenuBtn" aria-label="章節選單" aria-controls="sidebar" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+        <a class="wordmark" href="/" aria-label="Aixlarity 首頁"><svg aria-hidden="true"><use href="#wordmark"/></svg></a>
+        <nav class="tabs" aria-label="網站分頁">
+            <a href="/">產品</a>
+            <a href="/many-agents/">使用說明</a>
+            <a href="/learn/" aria-current="page">教學</a>
+        </nav>
+        <a class="bar-link language" href="/en/" hreflang="en" lang="en">English</a>
+        <a class="bar-link" href="https://github.com/voidful/Aixlarity" rel="noreferrer">GitHub</a>
+    </header>
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-search">
+            <input type="text" id="searchInput" placeholder="找章節（按 /）" aria-label="找章節" autocomplete="off">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav" aria-label="章節導覽">
+            <div class="nav-group" data-tab="guide">
+                <div class="nav-group-title">使用說明</div>
+                <a href="/many-agents/" class="nav-item"><span class="nav-icon">01</span><span>指揮很多代理</span></a>
+                <a href="/web-version/" class="nav-item"><span class="nav-icon">02</span><span>網頁版：用 GitHub 執行</span></a>
+                <a href="/compare/" class="nav-item"><span class="nav-icon">03</span><span>該用哪一個：和其他工具比較</span></a>
+                <a href="/faq/" class="nav-item"><span class="nav-icon">04</span><span>常見問題</span></a>
+                <a href="/roadmap/" class="nav-item"><span class="nav-icon">05</span><span>開發計畫</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">教學</div>
+                <a href="/learn/" class="nav-item"><span class="nav-icon"></span><span>課程總覽</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">做一個多代理 harness</div>
+                <a href="/harness/" class="nav-item"><span class="nav-icon">H1</span><span>全貌：一個變成很多個</span></a>
+                <a href="/tickets/" class="nav-item active" aria-current="page"><span class="nav-icon">H2</span><span>切工單</span></a>
+                <a href="/scheduling/" class="nav-item"><span class="nav-icon">H3</span><span>派工</span></a>
+                <a href="/judging/" class="nav-item"><span class="nav-icon">H4</span><span>驗收與整合</span></a>
+                <a href="/teamwork/" class="nav-item"><span class="nav-icon">H5</span><span>代理怎麼合作</span></a>
+                <a href="/recovery/" class="nav-item"><span class="nav-icon">H6</span><span>中斷與接續</span></a>
+                <a href="/steering/" class="nav-item"><span class="nav-icon">H7</span><span>人怎麼管</span></a>
+                <a href="/scale/" class="nav-item"><span class="nav-icon">H8</span><span>會比較快嗎</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">工具使用</div>
+                <a href="/tools/" class="nav-item"><span class="nav-icon">T1</span><span>工具與閘門</span></a>
+                <a href="/sandbox/" class="nav-item"><span class="nav-icon">T2</span><span>沙箱</span></a>
+                <a href="/executors/" class="nav-item"><span class="nav-icon">T3</span><span>接上一家代理</span></a>
+                <a href="/subagents/" class="nav-item"><span class="nav-icon">T4</span><span>由代理呼叫子代理</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">參考</div>
+                <a href="/refs/" class="nav-item"><span class="nav-icon">R</span><span>參考來源與原始碼</span></a>
+            </div>
+        </nav>
+    </aside>
+    <aside class="chapter-rail" aria-label="本章內容">
+        <div class="rail-label">本章內容</div>
+        <nav class="chapter-toc" id="chapterToc">
+            <a class="toc-item toc-h2" href="#section-1">一張工單長什麼樣</a>
+            <a class="toc-item toc-h2" href="#section-2">切工單的五條規則</a>
+            <a class="toc-item toc-h2" href="#section-3">開始前就能算出上限</a>
+            <a class="toc-item toc-h2" href="#section-4">授權：這張工單可以做到哪裡</a>
+            <a class="toc-item toc-h2" href="#section-5">計畫由一個只能讀的代理來寫</a>
+            <a class="toc-item toc-h2" href="#section-6">切壞了會看到什麼</a>
+        </nav>
+        <p class="rail-meta">約 4 分鐘讀完<br>更新於 <time datetime="2026-12-24">2026-12-24</time></p>
+    </aside>
+    <main class="main-content" id="mainContent" tabindex="-1">
+        <article class="chapter">
+<div class="chapter-header">
+    <span class="chapter-number">做一個多代理 harness</span>
+    <h1><span>切工單：</span><span>讓代理不必互相等</span></h1>
+    <p class="chapter-desc">代理之間不會商量，所以它需要知道的事都要寫在工單或專案裡。工單切得好不好，決定多開代理有沒有用。</p>
+</div>
+
+<div class="content-body">
+    <h2 id="section-1">一張工單長什麼樣</h2>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">一張給真實代理的工單</span></div>
+        <div class="window-body"><pre><code class="language-json">{
+  "id": "price-list",
+  "title": "Write the price list",
+  "depends_on": ["money-format"],
+  "instructions": "Fill shop/prices.txt with one line per product: its name, a space, and the price as described in shop/money.txt. Products are listed in shop/products.txt. Do not change that file.",
+  "mandate": {
+    "write": ["shop/prices.txt", "tests/prices.sh"]
+  },
+  "checks": [
+    { "name": "every product has a price", "run": "sh tests/prices.sh" }
+  ],
+  "look_at": ["Do the prices look right to you?"]
+}</code></pre></div>
+    </div>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>欄位</th><th>意思</th><th>沒寫好會怎樣</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>instructions</code></td>
+                    <td>要做什麼、不要做什麼，寫給沒看過計畫的人</td>
+                    <td>代理自己猜，猜的方向每個都不同</td>
+                </tr>
+                <tr>
+                    <td><code>depends_on</code></td>
+                    <td>一定要先整合的工單</td>
+                    <td>寫太多，大家排成一長列；寫太少，後面的工單少了需要的程式碼</td>
+                </tr>
+                <tr>
+                    <td><code>relies_on</code></td>
+                    <td>只要對方的約定就能開工的工單</td>
+                    <td>該用卻沒用，就會白白等待；約定太含糊，兩邊接不起來</td>
+                </tr>
+                <tr>
+                    <td><code>promise</code></td>
+                    <td>做完後別人能用什麼：名稱、參數、錯誤。有人用 <code>relies_on</code> 指向它時必填</td>
+                    <td>後面的代理各猜各的</td>
+                </tr>
+                <tr>
+                    <td><code>mandate.write</code></td>
+                    <td>可以改的檔案</td>
+                    <td>太寬，會擋住其他工單；太窄，代理一直被退回</td>
+                </tr>
+                <tr>
+                    <td><code>checks</code></td>
+                    <td>決定算不算完成的指令，至少一條</td>
+                    <td>沒有檢查的話，「完成」只是代理的說法</td>
+                </tr>
+                <tr>
+                    <td><code>look_at</code></td>
+                    <td>沒有指令能判斷、要你親自看的事</td>
+                    <td>檢查全部通過時，人會看得比較不仔細</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>目標檔就是一串工單，加上標題、代理種類和上限。可以自己寫好用 <code>aixlarity goal run</code> 執行，也可以讓規劃代理產生。</p>
+
+    <h2 id="section-2">切工單的五條規則</h2>
+    <p>這些規則也寫在規劃代理的指示裡。</p>
+    <ol>
+        <li><strong>大家要遵守的約定，自己一張工單，排最前面。</strong> 例如介面、資料格式、檔案放哪裡。要寫成真正的程式碼或型別，後面的工單依賴它，不必互相依賴。能用幾句話講清楚的，就寫成 <code>promise</code>，後面的工單不必等。</li>
+        <li><strong>沒有它就無法開始，才寫相依。</strong> 相依越長，開再多代理也沒有用。</li>
+        <li><strong>每張工單有自己的檔案。</strong> 路由表、索引這種大家都想改的檔案，留給最後一張工單統一處理。</li>
+        <li><strong>一張大約 5 到 20 分鐘，而且容易判斷。</strong> 本來就在一起的事不要硬拆。小小的願望就是一張工單。</li>
+        <li><strong>檢查在動工前要失敗，做完要通過。</strong> 一開始就會過的檢查，證明不了任何事。</li>
+    </ol>
+    <p>先定好約定值得多花一張工單。一項研究讓後面的代理先依約定的草稿開工，8 個代理的速度是單一代理的 2.86 倍；沒有這樣做的系統是 1.68 倍（<a class="external-link" href="https://arxiv.org/abs/2612.30721" rel="noreferrer">2612.30721</a>，作者測自己的系統）。</p>
+
+    <h2 id="section-3">開始前就能算出上限</h2>
+    <p>把總工作量除以最長的那條相依鏈，就是多開代理最多能快幾倍。假設每張工單花一樣久：</p>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>目標</th><th>工單數</th><th>最長的鏈</th><th>最多快幾倍</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>上一章的商店</td>
+                    <td>4</td>
+                    <td>3</td>
+                    <td>1.3</td>
+                </tr>
+                <tr>
+                    <td>內建的示範</td>
+                    <td>30</td>
+                    <td>6</td>
+                    <td>5</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>商店那個目標開 100 個代理，也只比一個快三成。想更快，要改的是工單的切法，不是代理的數量。</p>
+
+    <h2 id="section-4">授權：這張工單可以做到哪裡</h2>
+    <p><code>mandate</code> 是工單的邊界，概念來自 DeepSeek 的 <a class="external-link" href="https://github.com/deepseek-ai/dsh-superagent-prototype" rel="noreferrer">dsh-superagent</a>。只有你能改，代理不能替自己加權限。</p>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>欄位</th><th>預設</th><th>說明</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>write</code></td>
+                    <td>必填</td>
+                    <td>可以改的檔案或資料夾</td>
+                </tr>
+                <tr>
+                    <td><code>unlock</code></td>
+                    <td>沒有</td>
+                    <td>特別允許這張工單改的受保護檔案，例如 <code>AGENTS.md</code> 或 CI 設定</td>
+                </tr>
+                <tr>
+                    <td><code>network</code></td>
+                    <td>不能連網</td>
+                    <td>指令可以連的網站</td>
+                </tr>
+                <tr>
+                    <td><code>high_risk</code></td>
+                    <td><code>ask</code></td>
+                    <td>遇到高風險指令時問你；改成 <code>deny</code> 就直接拒絕</td>
+                </tr>
+                <tr>
+                    <td><code>budget_usd</code></td>
+                    <td>2 美元</td>
+                    <td>這張工單所有嘗試加起來的費用上限</td>
+                </tr>
+                <tr>
+                    <td><code>timeout_seconds</code></td>
+                    <td>30 分鐘</td>
+                    <td>一次嘗試可以做多久。等你回答的時間不算</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>目標還有全部工單共用的上限：同時幾個代理（預設 4）、同時幾個檢查（預設 2）、失敗幾次後交給你（預設 3），以及總費用。</p>
+
+    <h2 id="section-5">計畫由一個只能讀的代理來寫</h2>
+    <ul>
+        <li><strong>它沒有寫檔的工具。</strong> 只能讀專案、執行查詢用的指令，最後交出一份工單清單。</li>
+        <li><strong>清單要通過和目標檔一樣的檢查。</strong> 有循環、缺檢查、範圍寫錯時，把問題退回給同一個代理修正，最多兩次。</li>
+        <li><strong>一次最多 60 張。</strong> 再多就會寫得很淺。先做完第一批，再依結果規劃下一批。</li>
+        <li><strong>大一點的專案先分頭探索。</strong> 超過 80 個檔案時，先派 2 到 4 個只能讀的代理各查一個問題：該改哪裡、怎麼測試、哪些東西大家共用。規劃代理從它們的回答開始。</li>
+        <li><strong>太大的目標分區規劃。</strong> 規劃代理可以把工作切成最多 12 個不共用檔案的區域，自己只寫共用的部分，每一區再由另一個規劃代理同時處理。有一區失敗時，其他區照常，計畫旁邊會寫明少了哪一區。</li>
+        <li><strong>它要寫下自己的假設。</strong> 省略了什麼、你要先安裝什麼，都列在計畫旁邊。</li>
+    </ul>
+    <p>看計畫時，用說的比自己改快。一項 16 人的研究中，參與者留了 56 則評語，只直接改了 2 次計畫（<a class="external-link" href="https://arxiv.org/abs/2611.36197" rel="noreferrer">2611.36197</a>）。所以在畫面上可以對任何一張工單留意見，累積幾則後一次重新規劃。</p>
+
+    <h2 id="section-6">切壞了會看到什麼</h2>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>你看到的</th><th>常見的原因</th><th>怎麼改</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>大半的工單都在等同一張</td>
+                    <td>約定那張工單做了太多事</td>
+                    <td>只留介面，實作移到後面</td>
+                </tr>
+                <tr>
+                    <td>同一張工單因為改到範圍外，一直被退回</td>
+                    <td>兩張工單其實是同一件事</td>
+                    <td>合併，或放寬範圍</td>
+                </tr>
+                <tr>
+                    <td>後面的工單常常要重做</td>
+                    <td>約定太晚才定，或寫得太含糊</td>
+                    <td>把約定寫成型別或測試</td>
+                </tr>
+                <tr>
+                    <td>檢查第一次就過，結果卻不對</td>
+                    <td>檢查沒有測到新的行為</td>
+                    <td>先確認它在動工前會失敗</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="callout callout-info">
+        <div class="callout-title">對應的程式碼</div>
+        <p>工單的格式和全部檢查在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/spec.rs" rel="noreferrer"><code>goals/spec.rs</code></a>，規劃代理的指示在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/planner.rs" rel="noreferrer"><code>goals/planner.rs</code></a> 的 <code>prompt</code>，探索和分區在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/planner/explore.rs" rel="noreferrer"><code>goals/planner/explore.rs</code></a> 與 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/planner/areas.rs" rel="noreferrer"><code>goals/planner/areas.rs</code></a>。</p>
+    </div>
+</div>
+        <nav class="chapter-nav">
+            <a class="btn btn-outline" rel="prev" href="/harness/">← 全貌：一個變成很多個</a>
+            <a class="btn btn-primary" rel="next" href="/scheduling/">下一頁：派工 →</a>
+        </nav>
+        </article>
+    </main>
+    <button class="back-to-top" id="backToTop" aria-label="回到頂端">↑</button>
+    <script defer src="/script.js?v=91ac59221f42"></script>
+</body>
+</html>

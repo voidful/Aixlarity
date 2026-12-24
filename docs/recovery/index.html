@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<!-- Made by docs/build.mjs from docs/chapters/recovery.html. Change that file, not this one. -->
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多代理系統中斷後怎麼接續，不漏也不重做 | Aixlarity</title>
+    <meta name="description" content="電腦重開、程式被強制結束或額度用完之後，怎麼從停下的地方繼續：只有一份事實、先寫再做、只有一個程式能寫。">
+    <meta name="robots" content="index,follow,max-image-preview:large">
+    <meta name="theme-color" content="#131924">
+    <link rel="canonical" href="https://aixlarity.com/recovery/">
+    <meta property="og:type" content="article">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:site_name" content="Aixlarity">
+    <meta property="og:title" content="多代理系統中斷後怎麼接續，不漏也不重做">
+    <meta property="og:description" content="電腦重開、程式被強制結束或額度用完之後，怎麼從停下的地方繼續：只有一份事實、先寫再做、只有一個程式能寫。">
+    <meta property="og:url" content="https://aixlarity.com/recovery/">
+    <meta property="og:image" content="https://aixlarity.com/assets/aixlarity-card.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Aixlarity：一個專案，很多代理同時做。">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="stylesheet" href="/style.css?v=b805d729cd2f">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "@id": "https://aixlarity.com/recovery/",
+      "url": "https://aixlarity.com/recovery/",
+      "headline": "多代理系統中斷後怎麼接續，不漏也不重做",
+      "author": {
+        "@type": "Person",
+        "name": "voidful",
+        "url": "https://github.com/voidful"
+      },
+      "image": "https://aixlarity.com/assets/aixlarity-card.png",
+      "description": "電腦重開、程式被強制結束或額度用完之後，怎麼從停下的地方繼續：只有一份事實、先寫再做、只有一個程式能寫。",
+      "inLanguage": "zh-Hant",
+      "dateModified": "2026-12-24",
+      "isPartOf": {
+        "@type": "WebSite",
+        "@id": "https://aixlarity.com/#site",
+        "name": "Aixlarity",
+        "url": "https://aixlarity.com/",
+        "inLanguage": [
+          "zh-Hant",
+          "en"
+        ]
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "產品",
+          "item": "https://aixlarity.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "中斷與接續",
+          "item": "https://aixlarity.com/recovery/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+</head>
+<body data-tab="learn">
+    <a class="skip-link" href="#mainContent">跳到主要內容</a>
+    <svg class="drawings" width="0" height="0" aria-hidden="true" focusable="false">
+        <symbol id="wordmark" viewBox="0 -338 1664 426">
+            <g fill="currentColor">
+                <path d="M0 0 153-335H206L360 0H310L180-278 48 0Z"/>
+                <path d="M69-54 86-89H122V-54ZM291-54 274-89H238V-54Z"/>
+                <path d="M400-240H446V0H400ZM534-240H476L618 0H676ZM676-240H618L476 0H534ZM706-335H752V0H706ZM981-240H1027V0H981ZM1068-240H1114V0H1068ZM1242-240H1288V0H1242ZM1312-240H1440V-198H1312Z"/>
+                <path d="M1504-240H1452L1560 14 1585-46ZM1664-240H1612L1476 86H1528Z"/>
+                <circle cx="423" cy="-305" r="29"/><circle cx="1265" cy="-305" r="29"/>
+            </g>
+            <g fill="none" stroke="currentColor" stroke-width="45">
+                <circle cx="904" cy="-120" r="100"/>
+                <path d="M1091-112A106 106 0 0 1 1197-218H1212M1359-316V-76A53 53 0 0 0 1412-22.500H1440"/>
+            </g>
+            <circle class="wordmark-ring" cx="180" cy="-67" r="65" fill="none" stroke-width="21"/>
+        </symbol>
+    </svg>
+    <header class="site-bar">
+        <button class="menu-btn" id="mobileMenuBtn" aria-label="章節選單" aria-controls="sidebar" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+        <a class="wordmark" href="/" aria-label="Aixlarity 首頁"><svg aria-hidden="true"><use href="#wordmark"/></svg></a>
+        <nav class="tabs" aria-label="網站分頁">
+            <a href="/">產品</a>
+            <a href="/many-agents/">使用說明</a>
+            <a href="/learn/" aria-current="page">教學</a>
+        </nav>
+        <a class="bar-link language" href="/en/" hreflang="en" lang="en">English</a>
+        <a class="bar-link" href="https://github.com/voidful/Aixlarity" rel="noreferrer">GitHub</a>
+    </header>
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-search">
+            <input type="text" id="searchInput" placeholder="找章節（按 /）" aria-label="找章節" autocomplete="off">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav" aria-label="章節導覽">
+            <div class="nav-group" data-tab="guide">
+                <div class="nav-group-title">使用說明</div>
+                <a href="/many-agents/" class="nav-item"><span class="nav-icon">01</span><span>指揮很多代理</span></a>
+                <a href="/web-version/" class="nav-item"><span class="nav-icon">02</span><span>網頁版：用 GitHub 執行</span></a>
+                <a href="/compare/" class="nav-item"><span class="nav-icon">03</span><span>該用哪一個：和其他工具比較</span></a>
+                <a href="/faq/" class="nav-item"><span class="nav-icon">04</span><span>常見問題</span></a>
+                <a href="/roadmap/" class="nav-item"><span class="nav-icon">05</span><span>開發計畫</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">教學</div>
+                <a href="/learn/" class="nav-item"><span class="nav-icon"></span><span>課程總覽</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">做一個多代理 harness</div>
+                <a href="/harness/" class="nav-item"><span class="nav-icon">H1</span><span>全貌：一個變成很多個</span></a>
+                <a href="/tickets/" class="nav-item"><span class="nav-icon">H2</span><span>切工單</span></a>
+                <a href="/scheduling/" class="nav-item"><span class="nav-icon">H3</span><span>派工</span></a>
+                <a href="/judging/" class="nav-item"><span class="nav-icon">H4</span><span>驗收與整合</span></a>
+                <a href="/teamwork/" class="nav-item"><span class="nav-icon">H5</span><span>代理怎麼合作</span></a>
+                <a href="/recovery/" class="nav-item active" aria-current="page"><span class="nav-icon">H6</span><span>中斷與接續</span></a>
+                <a href="/steering/" class="nav-item"><span class="nav-icon">H7</span><span>人怎麼管</span></a>
+                <a href="/scale/" class="nav-item"><span class="nav-icon">H8</span><span>會比較快嗎</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">工具使用</div>
+                <a href="/tools/" class="nav-item"><span class="nav-icon">T1</span><span>工具與閘門</span></a>
+                <a href="/sandbox/" class="nav-item"><span class="nav-icon">T2</span><span>沙箱</span></a>
+                <a href="/executors/" class="nav-item"><span class="nav-icon">T3</span><span>接上一家代理</span></a>
+                <a href="/subagents/" class="nav-item"><span class="nav-icon">T4</span><span>由代理呼叫子代理</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">參考</div>
+                <a href="/refs/" class="nav-item"><span class="nav-icon">R</span><span>參考來源與原始碼</span></a>
+            </div>
+        </nav>
+    </aside>
+    <aside class="chapter-rail" aria-label="本章內容">
+        <div class="rail-label">本章內容</div>
+        <nav class="chapter-toc" id="chapterToc">
+            <a class="toc-item toc-h2" href="#section-1">只有一份事實</a>
+            <a class="toc-item toc-h2" href="#section-2">先寫再做</a>
+            <a class="toc-item toc-h2" href="#section-3">強制結束之後</a>
+            <a class="toc-item toc-h2" href="#section-4">只有一個程式能寫</a>
+            <a class="toc-item toc-h2" href="#section-5">停止有三種</a>
+            <a class="toc-item toc-h2" href="#section-6">你的專案不受影響</a>
+        </nav>
+        <p class="rail-meta">約 3 分鐘讀完<br>更新於 <time datetime="2026-12-24">2026-12-24</time></p>
+    </aside>
+    <main class="main-content" id="mainContent" tabindex="-1">
+        <article class="chapter">
+<div class="chapter-header">
+    <span class="chapter-number">做一個多代理 harness</span>
+    <h1><span>中斷與接續：</span><span>每一步都有紀錄</span></h1>
+    <p class="chapter-desc">目標可能執行好幾個小時。電腦重開、程式被強制結束或額度用完之後，都要能從停下的地方繼續，不漏掉也不重做。</p>
+</div>
+
+<div class="content-body">
+    <h2 id="section-1">只有一份事實</h2>
+    <p>每個目標有一個只會增加、不會修改的檔案 <code>journal.jsonl</code>。發生一件事就寫一行，然後才更新畫面。目前的狀態不另外存，而是把這些行從頭算一遍得到的。</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">紀錄裡的一行：prices 沒有通過檢查（節錄）</span></div>
+        <div class="window-body"><pre><code class="language-json">{
+  "seq": 16,
+  "at": 1798092806096,
+  "event": {
+    "type": "checked",
+    "step": { "ticket": "prices", "attempt": 1, "turn": 1 },
+    "outcome": {
+      "is": "failed",
+      "failure": {
+        "cause": "checks_failed",
+        "next": { "do": "continue", "message": "The system ran the checks on a clean copy…" }
+      }
+    }
+  }
+}</code></pre></div>
+    </div>
+    <p><code>next</code> 連下一步要跟代理說什麼都寫好了。程式就算在這一行之後立刻當掉，重開後也知道該做什麼，不必再判斷一次。</p>
+
+    <h2 id="section-2">先寫再做</h2>
+    <p>順序很重要。每一件會影響外面的事，都先記錄打算做，再動手，最後記錄結果：</p>
+    <ol>
+        <li>寫下「開始做 prices，第 1 次，第 1 輪」，同時保留預算。</li>
+        <li>啟動代理。</li>
+        <li>代理結束後，寫下它說了什麼。</li>
+    </ol>
+    <p>在第 1 步和第 2 步之間當掉，重開後會看到一個沒有結果的開始，知道這一輪要重來。反過來先做再寫，就可能有一個沒人知道的代理還在跑。</p>
+    <p>寫入前還會先試算這件事放進目前的狀態合不合理。不合理就不寫，因為寫進去的錯誤會讓整個目標永遠打不開。</p>
+
+    <h2 id="section-3">強制結束之後</h2>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>停下時正在做的事</th><th>重新啟動後</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>代理正在工作</strong></td>
+                    <td>接回同一段對話，告訴它指令可能沒跑完。接不回來就換新的代理</td>
+                </tr>
+                <tr>
+                    <td><strong>檢查正在執行</strong></td>
+                    <td>先結束上次留下的程序，再重新檢查</td>
+                </tr>
+                <tr>
+                    <td><strong>正在整合</strong></td>
+                    <td>看結果有沒有寫進去，沒有就再合併一次</td>
+                </tr>
+                <tr>
+                    <td><strong>正在等你回答</strong></td>
+                    <td>問題還在，畫面上看得到</td>
+                </tr>
+                <tr>
+                    <td><strong>紀錄只寫了一半</strong></td>
+                    <td>去掉不完整的最後一行</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>第二項容易漏掉：主程式被 <code>kill -9</code> 時，它啟動的程式不會跟著結束。所以每個子程序都先留一張便條，重新啟動時照著便條清理，才不會有兩組檢查同時跑。</p>
+    <p>我們用 100 個假代理處理 1,000 張工單，整合到一半時強制結束，重新啟動後全部整合，沒有遺漏或重複。這項測試在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-cli/tests/goals.rs" rel="noreferrer">goals.rs</a>，平常執行較小的版本。</p>
+
+    <h2 id="section-4">只有一個程式能寫</h2>
+    <p>畫面和終端機可以同時打開同一個目標，但只有一個程式握有鎖，負責寫紀錄。其他的把要求放進收件匣，由它依序處理。每個要求都有編號，當掉後重做也不會執行兩次。</p>
+    <p>這也是狀態不會打架的原因：所有改變都經過同一個迴圈，一次一件。慢的事情（代理、檢查、下載）在旁邊執行，做完再回報。</p>
+
+    <h2 id="section-5">停止有三種</h2>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>指令</th><th>正在工作的代理</th><th>適合</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>aixlarity goal drain</code></td>
+                    <td>做完手上的，不再開始新的</td>
+                    <td>快下班了</td>
+                </tr>
+                <tr>
+                    <td><code>aixlarity goal pause</code></td>
+                    <td>盡快停下，保留進度</td>
+                    <td>想先看看再決定</td>
+                </tr>
+                <tr>
+                    <td><code>aixlarity goal stop</code></td>
+                    <td>立刻結束</td>
+                    <td>出事了</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>三種都能用 <code>aixlarity goal resume</code> 繼續。額度用完時系統也會自己暫停，時間到再接著做。這不算工單失敗，不會用掉重試的次數。</p>
+
+    <h2 id="section-6">你的專案不受影響</h2>
+    <p>代理在自己的小型複本裡工作，成果放在目標專屬的 git 倉庫。它借用你專案已有的內容，所以不必整份複製，也不會在你的專案裡留下分支。</p>
+    <p>不用 git worktree 是因為它和你的專案共用同一個 <code>.git</code>。代理如果改了裡面的設定或 hook，之後你自己執行 git 時就會中招。</p>
+    <div class="callout callout-info">
+        <div class="callout-title">對應的程式碼</div>
+        <p>事件的種類和寫入規則在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/journal.rs" rel="noreferrer"><code>goals/journal.rs</code></a>，由事件算出狀態的函式在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/board.rs" rel="noreferrer"><code>goals/board.rs</code></a>，它不讀檔也不看時間，所以很容易測。</p>
+    </div>
+</div>
+        <nav class="chapter-nav">
+            <a class="btn btn-outline" rel="prev" href="/teamwork/">← 代理怎麼合作</a>
+            <a class="btn btn-primary" rel="next" href="/steering/">下一頁：人怎麼管 →</a>
+        </nav>
+        </article>
+    </main>
+    <button class="back-to-top" id="backToTop" aria-label="回到頂端">↑</button>
+    <script defer src="/script.js?v=91ac59221f42"></script>
+</body>
+</html>

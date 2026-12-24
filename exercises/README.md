@@ -4,8 +4,8 @@
 
 | 練習 | 你會做什麼 | 對應的章節 | 時間 |
 |------|-----------|-----------|------|
-| [01 — 指揮很多代理](01-many-agents/README.md) | 在畫面上帶 10 個代理做完 30 張工單，處理三種狀況，再強制結束和接續 | [使用說明](https://aixlarity.com/#many-agents)、[人怎麼管](https://aixlarity.com/#steering) | 25 分鐘 |
-| [02 — 自己寫一個目標](02-own-goal/README.md) | 讀懂一個目標檔，看代理說謊和闖出範圍，再改成自己的 | [切工單](https://aixlarity.com/#tickets)、[驗收與整合](https://aixlarity.com/#judging) | 20 分鐘 |
+| [01 — 指揮很多代理](01-many-agents/README.md) | 在畫面上帶 10 個代理做完 30 張工單，處理三種狀況，再強制結束和接續 | [使用說明](https://aixlarity.com/many-agents/)、[人怎麼管](https://aixlarity.com/steering/) | 25 分鐘 |
+| [02 — 自己寫一個目標](02-own-goal/README.md) | 讀懂一個目標檔，看代理說謊和闖出範圍，再改成自己的 | [切工單](https://aixlarity.com/tickets/)、[驗收與整合](https://aixlarity.com/judging/) | 20 分鐘 |
 
 ## 開始之前
 

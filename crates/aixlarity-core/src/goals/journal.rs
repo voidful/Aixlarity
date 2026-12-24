@@ -231,7 +231,7 @@ pub enum Event {
 pub struct Published {
     pub branch: String,
     pub commit: String,
-    /// Where GitHub offers to open a pull request.
+    /// Where the other side offers to open a pull request.
     pub page: Option<String>,
     /// What was integrated then.
     pub head: String,

@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SITE, build, manifest, pages } from './build.mjs';
 
 const docsDir = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.dirname(docsDir);
@@ -29,78 +30,93 @@ function assertBalanced(file, text, tag) {
   }
 }
 
-const manifestPath = path.join(chaptersDir, 'manifest.json');
-const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-const items = manifest.tabs.flatMap((tab) => tab.nav.flatMap((section) => section.items.map((item) => ({ ...item, tab: tab.id }))));
-const ids = items.map((item) => item.id);
-// The front page is in index.html, so that it is there without a script. The rest is loaded.
-const files = new Map(ids.map((id) => [id, id === 'home' ? 'docs/index.html' : `docs/chapters/${id}.html`]));
+const addresses = new Set(pages.map(({ address }) => address));
+const chinese = pages.filter(({ language }) => language === 'zh-Hant');
 
-for (const [id, file] of files) {
-  if (!fs.existsSync(path.join(rootDir, file))) {
-    fail(`manifest references missing chapter: ${id}`);
+for (const { address, source } of pages) {
+  if (pages.filter((page) => page.address === address).length > 1) fail(`the manifest lists ${address} twice`);
+  if (!fs.existsSync(path.join(docsDir, source))) fail(`the manifest names a missing file: docs/${source}`);
+}
+
+// Pages are part of the repository, and nobody should have to remember to build them.
+const built = build();
+for (const [name, text] of built) {
+  const target = path.join(docsDir, name);
+  if (!fs.existsSync(target) || fs.readFileSync(target, 'utf8') !== text) {
+    fail(`docs/${name} is out of date: run node docs/build.mjs`);
   }
 }
 
-for (const id of ids) {
-  if (ids.indexOf(id) !== ids.lastIndexOf(id)) {
-    fail(`manifest contains duplicate chapter id: ${id}`);
-  }
-}
+const sources = fs.readdirSync(chaptersDir, { recursive: true }).filter((name) => name.endsWith('.html')).map((name) => `chapters/${name}`);
 
-for (const [id, file] of files) {
-  if (!fs.existsSync(path.join(rootDir, file))) continue;
-  const text = read(file);
-  for (const match of text.matchAll(/navigateTo\('([^']+)'\)/g)) {
-    if (!ids.includes(match[1])) {
-      fail(`${file} navigates to unknown chapter: ${match[1]}`);
-    }
-  }
-}
-
-for (const file of fs.readdirSync(chaptersDir).filter((name) => name.endsWith('.html'))) {
-  // The site opens only chapters of the manifest. A file outside it cannot be reached,
-  // so nobody notices when it goes out of date: thirty of them once did.
-  if (files.get(file.replace(/\.html$/, '')) !== `docs/chapters/${file}`) {
-    fail(`docs/chapters/${file} is not in the manifest: list it there or delete it`);
-  }
-  const text = fs.readFileSync(path.join(chaptersDir, file), 'utf8');
+for (const file of sources) {
+  // Nothing leads to a file outside the manifest, so nobody notices when it goes out of
+  // date: thirty of them once did.
+  if (!pages.some(({ source }) => source === file)) fail(`docs/${file} is not in the manifest: list it there or delete it`);
+  const text = read(`docs/${file}`);
   for (const tag of ['section', 'div', 'article', 'table', 'tbody', 'tr', 'pre']) {
     assertBalanced(file, text, tag);
   }
 }
 
+/** Is there something at this address of the website? */
+function isServed(address) {
+  const [place] = address.split(/[?#]/);
+  return addresses.has(place) || (!place.endsWith('/') && fs.existsSync(path.join(docsDir, place)));
+}
+
 // The chapters name many source files, and files move. So every link is followed: to
-// chapters, to files of this repository, and to pictures.
+// pages, to files of this repository, and to pictures.
 const ownFiles = /https:\/\/github\.com\/voidful\/Aixlarity\/(?:blob|tree)\/main\/([^"'#?)\s]+)/g;
-for (const page of ['README.md', 'README.en.md', 'exercises/README.md', ...files.values()]) {
-  if (!fs.existsSync(path.join(rootDir, page))) continue;
+for (const page of ['README.md', 'README.en.md', 'CONTRIBUTING.md', 'docs/architecture.md', 'exercises/README.md', 'exercises/01-many-agents/README.md', 'exercises/02-own-goal/README.md']) {
   const text = read(page);
-  for (const [, id] of text.matchAll(/(?:<a[^>]* href="|aixlarity\.com\/)#([\w-]+)/g)) {
-    if (id === 'mainContent') continue;
-    if (!ids.includes(id)) fail(`${page} links to unknown chapter: ${id}`);
+  for (const [, address] of text.matchAll(/https:\/\/aixlarity\.com(\/[^)"\s]*)/g)) {
+    if (address.startsWith('/#') || !isServed(address)) fail(`${page} links to a page that does not exist: ${address}`);
   }
-  // LICENSE: known to be missing, see the pull request that added this check.
-  const named = [...text.matchAll(ownFiles)].map((match) => match[1]).filter((file) => file !== 'LICENSE');
-  if (page.endsWith('.md')) {
-    const links = [...text.matchAll(/(?:\]\(|src=")(?!https?:|#|mailto:)([^)"#]+)/g)];
-    named.push(...links.map((match) => path.join(path.dirname(page), match[1])));
-  } else {
-    named.push(...[...text.matchAll(/(?:src|srcset|href)="(assets\/[^"]+)"/g)].flatMap((match) => match[1].split(',').map((part) => `docs/${part.trim().split(' ')[0]}`)));
-  }
-  for (const file of named) {
+  const links = [...text.matchAll(/(?:\]\(|src=")(?!https?:|#|mailto:)([^)"#]+)/g)].map((match) => path.join(path.dirname(page), match[1]));
+  for (const file of [...links, ...[...text.matchAll(ownFiles)].map((match) => match[1])]) {
     if (!fs.existsSync(path.join(rootDir, file))) fail(`${page} links to a missing file: ${file}`);
+  }
+}
+
+const seen = { title: new Map(), description: new Map() };
+for (const [name, text] of built) {
+  if (!name.endsWith('.html')) continue;
+  for (const [, file] of text.matchAll(ownFiles)) {
+    if (!fs.existsSync(path.join(rootDir, file))) fail(`docs/${name} links to a missing file: ${file}`);
+  }
+  const parts = [...text.matchAll(/ (?:src|href)="([^"]+)"/g)].map((match) => match[1])
+    .concat([...text.matchAll(/ srcset="([^"]+)"/g)].flatMap((match) => match[1].split(',').map((part) => part.trim().split(' ')[0])));
+  for (const link of parts) {
+    if (/^(https?:|mailto:)/.test(link)) continue;
+    // From a page in a folder, an address without the first stroke leads somewhere else.
+    if (link.startsWith('#') ? !text.includes(`id="${link.slice(1)}"`) : !link.startsWith('/') || !isServed(link)) {
+      fail(`docs/${name} has a link that leads nowhere: ${link}`);
+    }
+  }
+  // Two pages with the same words in the results of a search compete with each other.
+  for (const [what, pattern] of [['title', /<title>([^<]+)</], ['description', /<meta name="description" content="([^"]+)"/]]) {
+    const words = text.match(pattern)?.[1];
+    if (!words) fail(`docs/${name} has no ${what}`);
+    if (seen[what].has(words)) fail(`docs/${name} has the ${what} of docs/${seen[what].get(words)}`);
+    seen[what].set(words, name);
+  }
+  if (count(text, /<h1[ >]/g) !== 1) fail(`docs/${name} must have exactly one <h1>`);
+  try {
+    JSON.parse(text.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  } catch (error) {
+    fail(`docs/${name} has no readable structured data: ${error.message}`);
   }
 }
 
 const corpus = [
   'README.md',
   'README.en.md',
-  'docs/index.html',
   'docs/style.css',
   'docs/script.js',
   'docs/score.js',
-  ...fs.readdirSync(chaptersDir).filter((name) => name.endsWith('.html')).map((name) => `docs/chapters/${name}`),
+  'docs/chapters/llms.md',
+  ...sources.map((name) => `docs/${name}`),
 ].map((relativePath) => [relativePath, read(relativePath)]);
 
 const bannedPatterns = [
@@ -124,7 +140,8 @@ for (const [relativePath, text] of corpus) {
 }
 
 const indexHtml = read('docs/index.html');
-const homeHtml = indexHtml.slice(indexHtml.indexOf('id="home"'));
+const homeHtml = read('docs/chapters/home.html');
+const englishHtml = read('docs/en/index.html');
 const learnHtml = read('docs/chapters/learn.html');
 const styleCss = read('docs/style.css');
 const scriptJs = read('docs/script.js');
@@ -140,7 +157,6 @@ const devContainer = read('packaging/codespaces/devcontainer.json').trim();
 // People copy the file and the line from the page, so the page must show what we test.
 const shownText = webVersionHtml.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 const installLine = devContainer.match(/"onCreateCommand": "([^"]+)"/)?.[1];
-const pictureFiles = ['timeline', 'list'].flatMap((name) => ['', '-960', '-1440'].map((size) => `aixlarity-ui-${name}${size}.webp`));
 
 for (const [name, source] of [['script.js', scriptJs], ['score.js', scoreJs]]) {
   try {
@@ -150,19 +166,8 @@ for (const [name, source] of [['script.js', scriptJs], ['score.js', scoreJs]]) {
   }
 }
 
-const structuredDataMatch = indexHtml.match(/<script\s+type="application\/ld\+json">([\s\S]*?)<\/script>/);
-if (!structuredDataMatch) {
-  fail('docs/index.html missing SoftwareApplication JSON-LD structured data');
-} else {
-  try {
-    const structuredData = JSON.parse(structuredDataMatch[1]);
-    if (structuredData['@type'] !== 'SoftwareApplication' || structuredData.name !== 'Aixlarity IDE') {
-      fail('docs/index.html JSON-LD must describe Aixlarity IDE as SoftwareApplication');
-    }
-  } catch (error) {
-    fail(`docs/index.html JSON-LD is invalid: ${error.message}`);
-  }
-}
+const app = JSON.parse(indexHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'].find((part) => part['@type'] === 'SoftwareApplication');
+const faqs = pages.filter(({ id }) => id === 'faq').map(({ address }) => read(`docs${address}index.html`));
 
 const homepageChecks = [
   ['docs/assets/aixlarity-icon.ai source exists', fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-icon.ai'))],
@@ -172,21 +177,23 @@ const homepageChecks = [
   ['docs/site.webmanifest exists for installable site icons', fs.existsSync(path.join(docsDir, 'site.webmanifest'))],
   ['docs manifest icons exist', fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-icon-192.png')) && fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-icon-512.png'))],
   ['index uses Aixlarity icon asset', indexHtml.includes('assets/aixlarity-icon.png')],
-  ['index exposes root favicon, apple touch icon, and web manifest', indexHtml.includes('href="favicon.ico"') && indexHtml.includes('href="apple-touch-icon.png"') && indexHtml.includes('href="site.webmanifest"')],
-  ['index social preview uses the card of the product', indexHtml.includes('https://aixlarity.com/assets/aixlarity-card.png') && fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-card.png'))],
+  ['index exposes root favicon, apple touch icon, and web manifest', indexHtml.includes('href="/favicon.ico"') && indexHtml.includes('href="/apple-touch-icon.png"') && indexHtml.includes('href="/site.webmanifest"')],
+  ['each language has a card for social previews', [[indexHtml, 'aixlarity-card.png'], [englishHtml, 'aixlarity-card-en.png']].every(([html, name]) => html.includes(`${SITE}/assets/${name}`) && fs.existsSync(path.join(docsDir, 'assets', name)))],
   ['index exposes canonical, robots, Open Graph, and Twitter metadata', indexHtml.includes('rel="canonical" href="https://aixlarity.com/"') && indexHtml.includes('name="robots" content="index,follow,max-image-preview:large"') && indexHtml.includes('property="og:title"') && indexHtml.includes('name="twitter:card"')],
-  ['index exposes SoftwareApplication structured data', indexHtml.includes('"@type": "SoftwareApplication"') && indexHtml.includes('downloadUrl')],
-  ['docs exposes robots.txt and sitemap.xml for crawlers', robotsTxt.includes('Sitemap: https://aixlarity.com/sitemap.xml') && sitemapXml.includes('<loc>https://aixlarity.com/</loc>')],
-  ['script syntax is checked and avoids no-cache chapter fetches', !scriptJs.includes("cache: 'no-cache'") && !scriptJs.includes('cache: "no-cache"')],
-  ['script updates chapter SEO metadata and throttles viewport work', scriptJs.includes('updateDocumentMeta') && scriptJs.includes('prefetchNearbyChapters') && scriptJs.includes('scheduleViewportRefresh')],
-  ['the product page is in index.html, so it needs no script', homeHtml.includes('<h1>') && homeHtml.includes('cargo install') && homeHtml.includes('<noscript>')],
-  ['every page has a tab, and every tab of the manifest is in the bar', manifest.tabs.every((tab) => indexHtml.includes(`href="#${tab.id === 'product' ? 'home' : tab.nav[0].items[0].id}" data-tab="${tab.id}"`))],
-  ['the course overview links to every chapter about the harness and about tools', items.filter((item) => /^[HT]\d/.test(item.icon)).every((item) => learnHtml.includes(`href="#${item.id}"`))],
-  ['home links to the guide and to the web version', homeHtml.includes('href="#many-agents"') && homeHtml.includes('href="#web-version"') && ids.includes('many-agents') && ids.includes('web-version')],
-  ['pictures of the screen for many agents exist', pictureFiles.every((name) => fs.existsSync(path.join(docsDir, 'assets', name)))],
+  // v0.1.3 is another product. A download that does not have what the page shows misleads.
+  ['the structured data names the product, its price and license, and no download yet', app?.name === 'Aixlarity IDE' && app.offers.price === '0' && Boolean(app.license) && !app.downloadUrl && !app.aggregateRating],
+  ['the questions are in the structured data as they are on the page', faqs.length === manifest.languages.length && faqs.every((html) => html.includes('"FAQPage"') && count(html, /"@type": "Question"/g) === count(html, /<h3 id="[^"]+">[^<]*[?？]</g))],
+  ['every page names its twin in the other language', pages.every(({ id, address }) => pages.filter((page) => page.id === id).length === 1 || count(built.get(`${address.slice(1)}index.html`), /rel="alternate" hreflang/g) === 3)],
+  ['assistants find a summary and the whole text', built.get('llms.txt').startsWith('# Aixlarity\n\n> ') && pages.every(({ address }) => built.get('llms.txt').includes(`](${SITE}${address})`) && built.get('llms-full.txt').includes(`Source: ${SITE}${address}\n`))],
+  ['docs exposes robots.txt and sitemap.xml for crawlers', robotsTxt.includes('Sitemap: https://aixlarity.com/sitemap.xml') && !/^Disallow: \/$/m.test(robotsTxt) && pages.every(({ address }) => sitemapXml.includes(`<loc>${SITE}${address}</loc>`))],
+  ['links from before every page had its address still work', chinese.every(({ id }) => id === 'home' || indexHtml.match(/\/\^\(([^)]+)\)\$\//)?.[1].split('|').includes(id))],
+  ['the product page needs no script', [indexHtml, englishHtml].every((html) => html.includes('cargo install') && html.includes('<noscript>'))],
+  ['the guide shows the names of buttons as the page does', ['試試示範', '開始規劃', '放進我的專案', '重新檢查'].every((name) => read('docs/chapters/many-agents.html').includes(name) && read('crates/aixlarity-cli/ui/zh.js').includes(`'${name}'`))],
+  ['the course overview links to every chapter about the harness and about tools', chinese.filter(({ icon }) => /^[HT]\d/.test(icon)).every(({ address }) => learnHtml.includes(`href="${address}"`))],
+  ['home links to the guide and to the web version', homeHtml.includes('href="/many-agents/"') && homeHtml.includes('href="/web-version/"')],
   ['web version page shows the dev container file that we ship', shownText.includes(devContainer)],
   ['web version page shows the install line that we ship', Boolean(installLine) && shownText.includes(`${installLine} && aixlarity ui`) && fs.existsSync(path.join(rootDir, 'packaging', 'codespaces', 'install.sh'))],
-  ['pictures have a size before they are loaded', [...homeHtml.matchAll(/<img [^>]*>/g)].every(([tag]) => /width="\d+" height="\d+"/.test(tag))],
+  ['pictures have a size before they are loaded', pages.every(({ source }) => [...read(`docs/${source}`).matchAll(/<img [^>]*>/g)].every(([tag]) => /width="\d+" height="\d+"/.test(tag)))],
   // Somebody who asked for less motion, or looks elsewhere, must not get it.
   ['the moving timeline can stop', scoreJs.includes('prefers-reduced-motion') && scoreJs.includes('IntersectionObserver') && homeHtml.includes('data-pause')],
   // Text that has to finish an animation first stays unreadable on a busy computer.
@@ -214,10 +221,9 @@ const homepageChecks = [
   ['release workflow filters Copilot native prebuilds by target platform', fs.existsSync(path.join(rootDir, 'aixlarity-ide', 'extensions', 'copilot', 'script', 'postinstall.ts')) && fs.readFileSync(path.join(rootDir, 'aixlarity-ide', 'extensions', 'copilot', 'script', 'postinstall.ts'), 'utf8').includes('const platformDir = `${process.platform}-${process.arch}`')],
   ['release workflow passes GitHub token to dependency postinstall scripts', releaseWorkflow.includes('GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}')],
   ['release workflow prepares Windows updater before setup', releaseWorkflow.includes('vscode-win32-$($env:VSCODE_ARCH)-inno-updater')],
-  ['both READMEs use the product icon and show the screen for many agents', [readmeZh, readmeEn].every((text) => text.includes('docs/assets/aixlarity-icon.png') && text.includes('docs/assets/aixlarity-ui-timeline.webp'))],
+  ['both READMEs use the product icon and show the screen for many agents', [[readmeZh, 'zh-'], [readmeEn, '']].every(([text, tongue]) => text.includes('docs/assets/aixlarity-icon.png') && text.includes(`docs/assets/aixlarity-ui-${tongue}timeline.webp`))],
   ['README links the public product domain', readmeZh.includes('https://aixlarity.com') && readmeEn.includes('https://aixlarity.com')],
-  ['the product page has no sidebar', styleCss.includes('body[data-tab="product"] :is(.sidebar, .chapter-rail)')],
-  ['script exposes current chapter on body', scriptJs.includes('document.body.dataset.currentChapter = id')],
+  ['the product page has no sidebar', !indexHtml.includes('class="sidebar"')],
 ];
 
 for (const [label, ok] of homepageChecks) {
@@ -232,13 +238,13 @@ if (failures.length) {
 console.log(JSON.stringify({
   ok: true,
   checks: [
-    `${ids.length} manifest chapters exist and have valid navigation targets`,
+    `${pages.length} pages fit their sources in docs/chapters, and each has its own address, title, and description`,
     'chapter HTML container tags are balanced',
     'legacy project naming and broken text fragments are absent',
-    'every link from a page or README to a chapter, an exercise, a source file, or a picture leads somewhere',
+    'every link from a page or README to a page, an exercise, a source file, or a picture leads somewhere',
     'guide and web version are linked, and the web version page shows the files that we ship',
     'release workflow builds native macOS, Windows, and Linux artifacts with checksums and macOS package validation',
     'both READMEs show the icon, the screen, and the domain',
-    'SEO metadata, structured data, robots.txt, sitemap.xml, and chapter script performance gates are wired',
+    'metadata, structured data, robots.txt, sitemap.xml, and llms.txt fit the pages',
   ],
 }, null, 2));

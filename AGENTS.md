@@ -57,10 +57,10 @@ Aixlarity/
 │       ├── aixlarity.contribution.ts  # ViewContainer + ContextTracker registration
 │       └── aixlarityView.ts           # Agent chat UI, provider/persona dropdowns, approval cards, Local History
 ├── docs/                   # Website: the product, the guide, and the course
-│   ├── index.html          # Product page, and the frame with the tabs
-│   ├── chapters/           # Pages of the other tabs; manifest.json lists them
+│   ├── chapters/           # What the pages say; manifest.json lists them, en/ has the English ones
+│   ├── build.mjs           # Makes every page, sitemap.xml, and llms.txt from chapters/
 │   ├── style.css           # Full CSS; its header explains the look
-│   ├── script.js           # Tabs, chapters, search
+│   ├── script.js           # Search, copy buttons, keys; every page can be read without it
 │   └── score.js            # The moving timeline on the product page
 ├── .aixlarity/                   # Aixlarity's own harness configuration (self-referential example)
 │   ├── skills/             # Reusable agent skills
@@ -69,7 +69,7 @@ Aixlarity/
 │   ├── providers.conf      # Provider configuration
 │   └── active-provider.txt # Current active provider
 ├── exercises/              # Two exercises with pretend agents; a test runs the goal of the second
-├── experiments/            # Is a team faster than one agent, for the same money? Tasks, hidden tests
+├── experiments/            # Is a team faster than one agent, for the same money? And 200 scenarios of users
 ├── AGENTS.md               # This file
 └── README.md
 ```
@@ -129,17 +129,19 @@ cargo test -p aixlarity             # CLI only (the package is named after the b
 cargo test -p aixlarity --test goals -- --ignored   # 1,000 tickets, killed halfway; takes minutes
 (cd crates/aixlarity-cli/ui && npm test)            # Page of `aixlarity ui`; needs only Node
 packaging/macos/build.sh <aixlarity> <folder>       # App and disk image; packaging/linux/build.sh builds a deb
-node docs/validate.mjs        # Website; also compares it with packaging/codespaces
+node docs/build.mjs           # Makes the website after a change in docs/chapters
+node docs/validate.mjs        # Website; also compares it with its sources and with packaging/codespaces
+node experiments/scenarios/count.mjs --open         # What still stands in the way of 200 scenarios
 cargo clippy                  # Lint
 cargo fmt --check             # Format check
 ```
 
 ## Documentation Website
 
-The `docs/` directory is a single-page app with three tabs: the product (產品), the guide (使用說明), and the course (教學). The product comes first; teaching and instructions stay in their tabs. To preview locally:
+The `docs/` directory has three tabs: the product (產品), the guide (使用說明), and the course (教學). The product comes first; teaching and instructions stay in their tabs. Every page is a file of its own that can be read without JavaScript, because search engines and AI assistants read it that way. To preview locally:
 
 ```bash
-# Any static server works
+node docs/build.mjs
 python3 -m http.server 8000 --directory docs
 # Then open http://localhost:8000
 ```
@@ -148,4 +150,6 @@ The course covers two subjects: how to build a harness for many agents that work
 
 The look comes from the icon: midnight, white, and a teal ring that a line goes through. A bar on a line is always a ticket, and orange always means "this waits for the user". The product page names what has been tried and what has not; keep both lists true.
 
-Chapter files are in `docs/chapters/`. Their tabs and order are defined in `docs/chapters/manifest.json`. When adding a new chapter, always update the manifest. `node docs/validate.mjs` follows every link to a chapter, an exercise, a source file, or a picture.
+Change the files in `docs/chapters/`, never the pages that `docs/build.mjs` makes from them, and commit both. Tabs, order, titles, and descriptions are in `docs/chapters/manifest.json`; a new chapter always needs an entry there. The product page, the guide, the comparison, and the questions exist in Chinese and in English: change both. Links inside the site begin with `/`. `node docs/validate.mjs` follows every link to a page, an exercise, a source file, or a picture.
+
+Names of buttons in the guide are those of the page in that language (`crates/aixlarity-cli/ui/zh.js`). Every sentence of that page needs a Chinese translation there; `npm test` finds the missing ones.

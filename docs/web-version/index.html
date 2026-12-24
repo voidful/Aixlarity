@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<!-- Made by docs/build.mjs from docs/chapters/web-version.html. Change that file, not this one. -->
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>網頁版：在 GitHub Codespaces 同時跑很多 AI 代理 | Aixlarity</title>
+    <meta name="description" content="打開你的 repository，貼上一行指令，輸入 API key。Aixlarity 在你自己的 GitHub Codespace 裡執行，不經過我們的伺服器。">
+    <meta name="robots" content="index,follow,max-image-preview:large">
+    <meta name="theme-color" content="#131924">
+    <link rel="canonical" href="https://aixlarity.com/web-version/">
+    <meta property="og:type" content="article">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:site_name" content="Aixlarity">
+    <meta property="og:title" content="網頁版：在 GitHub Codespaces 同時跑很多 AI 代理">
+    <meta property="og:description" content="打開你的 repository，貼上一行指令，輸入 API key。Aixlarity 在你自己的 GitHub Codespace 裡執行，不經過我們的伺服器。">
+    <meta property="og:url" content="https://aixlarity.com/web-version/">
+    <meta property="og:image" content="https://aixlarity.com/assets/aixlarity-card.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Aixlarity：一個專案，很多代理同時做。">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="stylesheet" href="/style.css?v=b805d729cd2f">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "@id": "https://aixlarity.com/web-version/",
+      "url": "https://aixlarity.com/web-version/",
+      "headline": "網頁版：在 GitHub Codespaces 同時跑很多 AI 代理",
+      "author": {
+        "@type": "Person",
+        "name": "voidful",
+        "url": "https://github.com/voidful"
+      },
+      "image": "https://aixlarity.com/assets/aixlarity-card.png",
+      "description": "打開你的 repository，貼上一行指令，輸入 API key。Aixlarity 在你自己的 GitHub Codespace 裡執行，不經過我們的伺服器。",
+      "inLanguage": "zh-Hant",
+      "dateModified": "2026-12-24",
+      "isPartOf": {
+        "@type": "WebSite",
+        "@id": "https://aixlarity.com/#site",
+        "name": "Aixlarity",
+        "url": "https://aixlarity.com/",
+        "inLanguage": [
+          "zh-Hant",
+          "en"
+        ]
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "產品",
+          "item": "https://aixlarity.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "網頁版：用 GitHub 執行",
+          "item": "https://aixlarity.com/web-version/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+</head>
+<body data-tab="guide">
+    <a class="skip-link" href="#mainContent">跳到主要內容</a>
+    <svg class="drawings" width="0" height="0" aria-hidden="true" focusable="false">
+        <symbol id="wordmark" viewBox="0 -338 1664 426">
+            <g fill="currentColor">
+                <path d="M0 0 153-335H206L360 0H310L180-278 48 0Z"/>
+                <path d="M69-54 86-89H122V-54ZM291-54 274-89H238V-54Z"/>
+                <path d="M400-240H446V0H400ZM534-240H476L618 0H676ZM676-240H618L476 0H534ZM706-335H752V0H706ZM981-240H1027V0H981ZM1068-240H1114V0H1068ZM1242-240H1288V0H1242ZM1312-240H1440V-198H1312Z"/>
+                <path d="M1504-240H1452L1560 14 1585-46ZM1664-240H1612L1476 86H1528Z"/>
+                <circle cx="423" cy="-305" r="29"/><circle cx="1265" cy="-305" r="29"/>
+            </g>
+            <g fill="none" stroke="currentColor" stroke-width="45">
+                <circle cx="904" cy="-120" r="100"/>
+                <path d="M1091-112A106 106 0 0 1 1197-218H1212M1359-316V-76A53 53 0 0 0 1412-22.500H1440"/>
+            </g>
+            <circle class="wordmark-ring" cx="180" cy="-67" r="65" fill="none" stroke-width="21"/>
+        </symbol>
+    </svg>
+    <header class="site-bar">
+        <button class="menu-btn" id="mobileMenuBtn" aria-label="章節選單" aria-controls="sidebar" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+        <a class="wordmark" href="/" aria-label="Aixlarity 首頁"><svg aria-hidden="true"><use href="#wordmark"/></svg></a>
+        <nav class="tabs" aria-label="網站分頁">
+            <a href="/">產品</a>
+            <a href="/many-agents/" aria-current="page">使用說明</a>
+            <a href="/learn/">教學</a>
+        </nav>
+        <a class="bar-link language" href="/en/" hreflang="en" lang="en">English</a>
+        <a class="bar-link" href="https://github.com/voidful/Aixlarity" rel="noreferrer">GitHub</a>
+    </header>
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-search">
+            <input type="text" id="searchInput" placeholder="找章節（按 /）" aria-label="找章節" autocomplete="off">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav" aria-label="章節導覽">
+            <div class="nav-group" data-tab="guide">
+                <div class="nav-group-title">使用說明</div>
+                <a href="/many-agents/" class="nav-item"><span class="nav-icon">01</span><span>指揮很多代理</span></a>
+                <a href="/web-version/" class="nav-item active" aria-current="page"><span class="nav-icon">02</span><span>網頁版：用 GitHub 執行</span></a>
+                <a href="/compare/" class="nav-item"><span class="nav-icon">03</span><span>該用哪一個：和其他工具比較</span></a>
+                <a href="/faq/" class="nav-item"><span class="nav-icon">04</span><span>常見問題</span></a>
+                <a href="/roadmap/" class="nav-item"><span class="nav-icon">05</span><span>開發計畫</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">教學</div>
+                <a href="/learn/" class="nav-item"><span class="nav-icon"></span><span>課程總覽</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">做一個多代理 harness</div>
+                <a href="/harness/" class="nav-item"><span class="nav-icon">H1</span><span>全貌：一個變成很多個</span></a>
+                <a href="/tickets/" class="nav-item"><span class="nav-icon">H2</span><span>切工單</span></a>
+                <a href="/scheduling/" class="nav-item"><span class="nav-icon">H3</span><span>派工</span></a>
+                <a href="/judging/" class="nav-item"><span class="nav-icon">H4</span><span>驗收與整合</span></a>
+                <a href="/teamwork/" class="nav-item"><span class="nav-icon">H5</span><span>代理怎麼合作</span></a>
+                <a href="/recovery/" class="nav-item"><span class="nav-icon">H6</span><span>中斷與接續</span></a>
+                <a href="/steering/" class="nav-item"><span class="nav-icon">H7</span><span>人怎麼管</span></a>
+                <a href="/scale/" class="nav-item"><span class="nav-icon">H8</span><span>會比較快嗎</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">工具使用</div>
+                <a href="/tools/" class="nav-item"><span class="nav-icon">T1</span><span>工具與閘門</span></a>
+                <a href="/sandbox/" class="nav-item"><span class="nav-icon">T2</span><span>沙箱</span></a>
+                <a href="/executors/" class="nav-item"><span class="nav-icon">T3</span><span>接上一家代理</span></a>
+                <a href="/subagents/" class="nav-item"><span class="nav-icon">T4</span><span>由代理呼叫子代理</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">參考</div>
+                <a href="/refs/" class="nav-item"><span class="nav-icon">R</span><span>參考來源與原始碼</span></a>
+            </div>
+        </nav>
+    </aside>
+    <aside class="chapter-rail" aria-label="本章內容">
+        <div class="rail-label">本章內容</div>
+        <nav class="chapter-toc" id="chapterToc">
+            <a class="toc-item toc-h2" href="#section-1">三步開始</a>
+            <a class="toc-item toc-h3" href="#section-2">打開你的 repository</a>
+            <a class="toc-item toc-h3" href="#section-3">貼上這一行</a>
+            <a class="toc-item toc-h3" href="#section-4">輸入 API key</a>
+            <a class="toc-item toc-h2" href="#section-5">常用的話，讓它自動啟動</a>
+            <a class="toc-item toc-h2" href="#section-6">先知道這些事</a>
+            <a class="toc-item toc-h2" href="#section-7">為什麼不做成一般的網站？</a>
+            <a class="toc-item toc-h2" href="#section-8">只想看看畫面</a>
+        </nav>
+        <p class="rail-meta">約 3 分鐘讀完<br>更新於 <time datetime="2026-12-24">2026-12-24</time></p>
+    </aside>
+    <main class="main-content" id="mainContent" tabindex="-1">
+        <article class="chapter">
+<div class="chapter-header">
+    <span class="chapter-number">使用說明</span>
+    <h1>網頁版：不必安裝</h1>
+    <p class="chapter-desc">打開你的 repository，貼上一行指令，輸入 API key 就能用。它在你自己的 GitHub Codespace 裡執行，我們沒有伺服器。</p>
+</div>
+
+<div class="content-body">
+    <div class="callout callout-warning">
+        <div class="callout-title">測試狀態</div>
+        <p>整段流程在本機模擬的 GitHub 環境裡走完過，還沒有在真正的 Codespace 測過。</p>
+    </div>
+
+    <h2 id="section-1">三步開始</h2>
+    <ol class="web-steps">
+        <li>
+            <h3 id="section-2">打開你的 repository</h3>
+            <form class="repo-form" data-codespace-form method="get" action="https://codespaces.new/" target="_blank" rel="noreferrer" novalidate>
+                <input type="hidden" name="quickstart" value="1">
+                <label>
+                    <span>你的 GitHub repository</span>
+                    <input type="text" data-repository placeholder="owner/name" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="repo-hint">
+                </label>
+                <button class="btn btn-primary" type="submit">在 Codespace 打開</button>
+                <p id="repo-hint" class="repo-hint" role="status">也可以貼上網址。GitHub 會請你登入，再替你開一台雲端電腦。</p>
+            </form>
+        </li>
+        <li>
+            <h3 id="section-3">貼上這一行</h3>
+            <p>Codespace 打開後，在下方的終端機貼上。第一次要從原始碼編譯，會花好幾分鐘。</p>
+            <div class="code-window slim">
+                <div class="window-header"><span class="window-title">Codespace 的終端機</span></div>
+                <div class="window-body"><pre><code class="language-bash">curl -fsSL https://raw.githubusercontent.com/voidful/Aixlarity/main/packaging/codespaces/install.sh | sh &amp;&amp; aixlarity ui</code></pre></div>
+            </div>
+        </li>
+        <li>
+            <h3 id="section-4">輸入 API key</h3>
+            <p>點終端機印出的連結，在頁面貼上 Anthropic 的 API key。建議另外建一把<a class="external-link" href="https://platform.claude.com/docs/en/manage-claude/api-keys" rel="noreferrer">會到期的 key</a> 給它用。接下來和電腦版相同，照著<a href="/many-agents/">使用說明</a>做。GitHub 已經連好了：做完後按 <strong>Send to …</strong>，結果會變成你 repository 裡的新分支。</p>
+        </li>
+    </ol>
+
+    <h2 id="section-5">常用的話，讓它自動啟動</h2>
+    <p>在你的 repository 新增 <code>.devcontainer/aixlarity/devcontainer.json</code>，貼上下面的內容。之後建立 Codespace 時，在 GitHub 的選項裡把 dev container 換成 <strong>Aixlarity</strong>，它就會自己安裝和啟動。這個檔案不影響專案原有的開發環境。</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">.devcontainer/aixlarity/devcontainer.json</span></div>
+        <div class="window-body"><pre><code class="language-json">{
+	"name": "Aixlarity",
+	"hostRequirements": { "cpus": 2, "memory": "8gb" },
+	"securityOpt": ["seccomp=unconfined", "apparmor=unconfined", "systempaths=unconfined"],
+	"onCreateCommand": "curl -fsSL https://raw.githubusercontent.com/voidful/Aixlarity/main/packaging/codespaces/install.sh | sh",
+	"postAttachCommand": "aixlarity ui",
+	"forwardPorts": [4767],
+	"portsAttributes": { "4767": { "label": "Aixlarity", "onAutoForward": "silent" } },
+	"secrets": {
+		"ANTHROPIC_API_KEY": {
+			"description": "Your own key for Claude. You can also leave this empty and enter it in Aixlarity.",
+			"documentationUrl": "https://platform.claude.com/settings/keys"
+		}
+	}
+}</code></pre></div>
+    </div>
+    <p><code>securityOpt</code> 放寬的是容器的限制。少了它，代理和驗收用的沙箱可能無法建立。</p>
+
+    <h2 id="section-6">先知道這些事</h2>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>問題</th><th>答案</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>機器是誰的？</strong></td>
+                    <td>GitHub 提供，開在你的帳號下。Aixlarity 沒有伺服器，看不到你的金鑰和程式碼</td>
+                </tr>
+                <tr>
+                    <td><strong>要花多少錢？</strong></td>
+                    <td>GitHub 個人帳號每月有 120 核心小時免費，用 2 核心的機器約 60 小時；超過後每小時 0.18 美元。Claude 的費用由 Anthropic 另外向你收</td>
+                </tr>
+                <tr>
+                    <td><strong>誰打得開這個頁面？</strong></td>
+                    <td>只有登入 GitHub 的你，而且要用一次性連結。不要把連接埠改成公開</td>
+                </tr>
+                <tr>
+                    <td><strong>金鑰存在哪裡？</strong></td>
+                    <td>只在那台機器的記憶體裡，停止後就沒有了。不想每次輸入，可以存成你的 <a class="external-link" href="https://github.com/settings/codespaces" rel="noreferrer">Codespaces secret</a>，名稱是 <code>ANTHROPIC_API_KEY</code></td>
+                </tr>
+                <tr>
+                    <td><strong>什麼時候會停？</strong></td>
+                    <td>30 分鐘沒有動靜就停，最長 12 小時。代理工作時，Aixlarity 會定時在終端機印出進度，避免被當成閒置。停了以後重新打開，執行 <code>aixlarity ui</code> 再按 <strong>Resume</strong>，就會接著做</td>
+                </tr>
+                <tr>
+                    <td><strong>可以用在別人的專案嗎？</strong></td>
+                    <td>GitHub 規定 Codespace 要用來開發它所屬的 repository，所以請從你自己的 repository 或 fork 打開</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>GitHub 的規則查閱於 2026-12-24：<a class="external-link" href="https://docs.github.com/en/billing/concepts/product-billing/github-codespaces" rel="noreferrer">計費</a>、<a class="external-link" href="https://docs.github.com/en/codespaces/about-codespaces/understanding-the-codespace-lifecycle" rel="noreferrer">什麼時候停止</a>、<a class="external-link" href="https://docs.github.com/en/codespaces/reference/security-in-github-codespaces" rel="noreferrer">安全性</a>、<a class="external-link" href="https://docs.github.com/en/site-policy/github-terms/github-terms-for-additional-products-and-features" rel="noreferrer">使用條款</a>。</p>
+
+    <h2 id="section-7">為什麼不做成一般的網站？</h2>
+    <p>代理要改程式和跑測試，需要一台真的電腦。我們比較過四種做法：</p>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>做法</th><th>優點和限制</th><th>結論</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>全部在瀏覽器分頁裡</strong></td>
+                    <td>最簡單，但不能執行原廠的代理程式，也跑不了多數專案的測試。只靠網頁也無法完成 GitHub 登入，各家也不建議把 API key 放在網頁裡</td>
+                    <td>不採用</td>
+                </tr>
+                <tr>
+                    <td><strong>你自己的 Codespace</strong></td>
+                    <td>有真的電腦，GitHub 也已經連好。每月有免費額度，之後付費</td>
+                    <td><strong>採用</strong></td>
+                </tr>
+                <tr>
+                    <td><strong>GitHub Actions</strong></td>
+                    <td>可以在背景執行，但開始後無法即時回答代理的問題，也不能微調</td>
+                    <td>以後可能用在不需要人看的工作</td>
+                </tr>
+                <tr>
+                    <td><strong>由我們提供機器</strong></td>
+                    <td>使用最方便，但我們會經手你的金鑰和程式碼，還要重新符合各家的條款，並負擔機器的費用</td>
+                    <td>目前不做</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="section-8">只想看看畫面</h2>
+    <p>不必用自己的專案：在 <a class="external-link" href="https://codespaces.new/voidful/Aixlarity?quickstart=1" rel="noreferrer">Aixlarity 的 repository</a> 開一個 Codespace，等它編譯完，打開印出的連結，再按 <strong>試試示範</strong>。示範不需要 API key。</p>
+</div>
+        <nav class="chapter-nav">
+            <a class="btn btn-outline" rel="prev" href="/many-agents/">← 指揮很多代理</a>
+            <a class="btn btn-primary" rel="next" href="/compare/">下一頁：該用哪一個：和其他工具比較 →</a>
+        </nav>
+        </article>
+    </main>
+    <button class="back-to-top" id="backToTop" aria-label="回到頂端">↑</button>
+    <script defer src="/script.js?v=91ac59221f42"></script>
+</body>
+</html>

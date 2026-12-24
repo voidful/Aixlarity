@@ -1,0 +1,45 @@
+<div class="chapter-header">
+    <span class="chapter-number">Guide</span>
+    <h1>Questions and answers</h1>
+    <p class="chapter-desc">Cost, privacy, systems, and agents: what people want to know before they begin.</p>
+</div>
+
+<div class="content-body">
+    <h2>What it is</h2>
+    <h3>What is Aixlarity?</h3>
+    <p>Aixlarity is an open-source IDE in which many AI coding agents work on one project at the same time. You describe a goal. It cuts the goal into tickets, hands them to agents, checks the results in a clean copy, and merges them one by one. Your project does not change until you accept.</p>
+    <h3>How is it different from opening several Claude Code sessions?</h3>
+    <p>With several sessions, you divide the work, keep agents out of each other’s way, check what is done, and merge the branches. Aixlarity does that for you and asks only for decisions. For a few unrelated tasks, separate sessions are simpler. More in <a href="/en/compare/">the comparison</a>.</p>
+    <h3>Is it faster than one agent?</h3>
+    <p>There is no evidence yet. We tried 16 small modules once each way: one agent took 1.8 minutes and $0.31, four agents took 1.7 minutes and $0.64, and both got everything right. We have not measured bigger work yet.</p>
+
+    <h2>Cost</h2>
+    <h3>What does Aixlarity cost?</h3>
+    <p>Nothing. It is open source under the Apache-2.0 license. Agents use your own Claude plan or API key, and you pay Anthropic for that, not us.</p>
+    <h3>What does a goal cost?</h3>
+    <p>It depends on the work and the model. In our trial, 8 small tickets cost $0.42 together. You set a limit before it starts, and no new ticket begins when the limit is near.</p>
+    <h3>Can I try it without paying?</h3>
+    <p>Yes. The built-in demo has 30 tickets and 10 pretend agents that follow a script. It needs no AI and no account.</p>
+
+    <h2>Agents and systems</h2>
+    <h3>Which agents and models does it support?</h3>
+    <p>Claude Code, with the Claude models it offers. You can choose a model for the plan and for each ticket. Codex and Google Antigravity are planned.</p>
+    <h3>Can I use my own Claude subscription?</h3>
+    <p>You can use the Claude Code that you signed in to. Aixlarity only starts it and never handles your account. Subscriptions are meant for ordinary personal use, so take an API key for many agents at once. <a href="https://code.claude.com/docs/en/legal-and-compliance">Anthropic’s rules</a> decide.</p>
+    <h3>Does it run on Windows, macOS, and Linux?</h3>
+    <p>We tried macOS completely. On Linux the automatic tests pass, but nobody has gone the whole way on a real desktop yet. Windows has no sandbox that we can use, so take WSL2 or the web version. Both are written down but not yet tried in full.</p>
+    <h3>Does my project have to be on GitHub?</h3>
+    <p>No, any git repository will do. Results go into your local project, or as a branch to GitHub, GitLab, or another remote. With a project from GitHub you can also begin from an issue.</p>
+
+    <h2>Safety and privacy</h2>
+    <h3>Where do my code and my key go?</h3>
+    <p>Code that agents read goes to Anthropic, or to the cloud service that your Claude Code is set up for. The key stays in memory and is sent only to Anthropic. We have no server and no telemetry.</p>
+    <h3>Can agents break my project?</h3>
+    <p>Each agent works in a copy of its own. Nothing is written to your project until you have read the changes and pressed <strong>Put into my project</strong>. It does not commit, and you can take everything out again.</p>
+    <h3>What happens when an agent wants to run a dangerous command?</h3>
+    <p>Deleting files, using special rights, or changing something remote stops and asks you every time. There is no “always allow”. Other commands run in a sandbox.</p>
+    <h3>What if two agents change the same file?</h3>
+    <p>Every ticket names the files it may change. Tickets that could touch the same file never run at the same time, and changes outside of a ticket’s files are sent back.</p>
+    <h3>What happens after a crash?</h3>
+    <p>Every step is written to disk first. Open it again and press <strong>Resume</strong>: merged tickets are not done again. We killed a run of 1,000 tickets and 100 pretend agents halfway. Nothing was lost or done twice.</p>
+</div>

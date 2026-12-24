@@ -4,11 +4,12 @@
 //! where to go on. Opening the page starts nothing by itself: agents cost money,
 //! so somebody has to ask for them.
 //!
-//! Requests. The first two are about no project, and all but the first eight name a
+//! Requests. The first two are about no project, and all but the first ten name a
 //! `goal`:
 //!
 //! - `goals/executors` (who can do the work), `goals/key {executor, key}`
 //! - `goals/list`, `goals/files` (goal files in the project), `goals/trust`
+//! - `goals/issues` (open ones on GitHub), `goals/issue {number}`: one as a wish
 //! - `goals/plan {text, executor, ...}`, `goals/create {path | json}`,
 //!   `goals/demo` and `goals/view` tell what the user should know before starting
 //! - `goals/command {command}` for everything in [`Command`]
@@ -26,7 +27,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use aixlarity_core::app::AppCommand;
-use aixlarity_core::github::repository_of;
+use aixlarity_core::github::{repository_of, GitHub};
 use aixlarity_core::goals::commands::Command;
 use aixlarity_core::goals::engine::Outcome;
 use aixlarity_core::goals::journal::now_ms;
@@ -50,6 +51,33 @@ const LONGEST_DIFF: usize = 2_000_000;
 
 /// What can be tried without an AI, a login or a cost.
 const DEMO: &str = include_str!("../ui/demo-goal.json");
+/// Its titles and what its agents say, by the English words.
+const DEMO_ZH: &str = include_str!("../ui/demo-zh.json");
+
+/// The demo as somebody with this language should see it.
+fn demo(language: Option<&str>) -> io::Result<String> {
+    if language != Some("zh-Hant") {
+        return Ok(DEMO.to_string());
+    }
+    let words: HashMap<String, String> = serde_json::from_str(DEMO_ZH)?;
+    let mut goal: Value = serde_json::from_str(DEMO)?;
+    translate(&mut goal, &words);
+    Ok(goal.to_string())
+}
+
+/// Line by line, because what an agent says is one line of its script.
+fn translate(value: &mut Value, words: &HashMap<String, String>) {
+    match value {
+        Value::String(text) => {
+            let lines = text.split('\n');
+            let said = lines.map(|line| words.get(line).map_or(line, String::as_str));
+            *text = said.collect::<Vec<_>>().join("\n");
+        }
+        Value::Array(all) => all.iter_mut().for_each(|value| translate(value, words)),
+        Value::Object(all) => all.values_mut().for_each(|value| translate(value, words)),
+        _ => {}
+    }
+}
 
 /// For writing down where a hundred agents were stopped. Whatever does not get
 /// done, the next start finds out by itself.
@@ -169,6 +197,8 @@ impl GoalService {
         let project = project.ok_or_else(|| io::Error::other("project is missing"))?;
         let app = &App::new(project);
         let goals = Goals::open(app).await?;
+        let repository = || async { repository_of(&goals.project.origin().await?) };
+        let no_repository = || io::Error::other("this project does not come from GitHub");
         match method {
             "goals/list" => {
                 let read = |store: Store| match self.view(&goals, &store) {
@@ -179,8 +209,19 @@ impl GoalService {
                 return Ok(json!({
                     "workspace": goals.project.root,
                     "trusted": goals.is_trusted(),
+                    "github": repository().await,
                     "goals": list,
                 }));
+            }
+            "goals/issues" => {
+                let from = repository().await.ok_or_else(no_repository)?;
+                return Ok(json!({"issues": GitHub::default().issues(&from).await?}));
+            }
+            "goals/issue" => {
+                let from = repository().await.ok_or_else(no_repository)?;
+                let number = params["number"].as_u64().unwrap_or(0);
+                let issue = GitHub::default().issue(&from, number).await?;
+                return Ok(json!({"text": issue.as_wish()}));
             }
             "goals/files" => {
                 let read = |path: String| {
@@ -213,7 +254,7 @@ impl GoalService {
             }
             "goals/create" | "goals/demo" => {
                 let spec = if method == "goals/demo" {
-                    DEMO.to_string()
+                    demo(params["language"].as_str())?
                 } else if let Some(json) = params["json"].as_str() {
                     json.to_string()
                 } else {
@@ -363,6 +404,30 @@ impl GoalService {
             if timeout_at(deadline, &mut engine).await.is_err() {
                 engine.abort();
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_demo_is_the_same_in_another_language() {
+        let words: HashMap<String, String> = serde_json::from_str(DEMO_ZH).unwrap();
+        let read = |text: &str| serde_json::from_str::<Value>(text).unwrap();
+        let (english, chinese) = (
+            read(&demo(None).unwrap()),
+            read(&demo(Some("zh-Hant")).unwrap()),
+        );
+        let tickets = |goal: &Value| goal["tickets"].as_array().unwrap().clone();
+        for (one, other) in tickets(&english).iter().zip(tickets(&chinese)) {
+            assert_eq!(one["checks"], other["checks"]);
+            assert_eq!(words[one["title"].as_str().unwrap()], other["title"]);
+        }
+        for (word, said) in &words {
+            assert!(!chinese.to_string().contains(word), "'{word}' is left");
+            assert!(chinese.to_string().contains(said), "'{word}' is gone");
         }
     }
 }

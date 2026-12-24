@@ -316,7 +316,7 @@ mod tests {
         fn survives_restart(&self) -> bool {
             false
         }
-        async fn ready(&self) -> Result<String, String> {
+        async fn ready(&self) -> Result<String, crate::goals::executor::Obstacle> {
             Ok("1".into())
         }
         fn restrictions(&self) -> Option<String> {

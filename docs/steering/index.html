@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<!-- Made by docs/build.mjs from docs/chapters/steering.html. Change that file, not this one. -->
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>一個人怎麼管幾十個 AI 代理 | Aixlarity</title>
+    <meta name="description" content="看工單，不看對話。什麼時候才該打斷人、三種介入的成本、怎麼拒絕才有用：給多代理介面的設計原則。">
+    <meta name="robots" content="index,follow,max-image-preview:large">
+    <meta name="theme-color" content="#131924">
+    <link rel="canonical" href="https://aixlarity.com/steering/">
+    <meta property="og:type" content="article">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:site_name" content="Aixlarity">
+    <meta property="og:title" content="一個人怎麼管幾十個 AI 代理">
+    <meta property="og:description" content="看工單，不看對話。什麼時候才該打斷人、三種介入的成本、怎麼拒絕才有用：給多代理介面的設計原則。">
+    <meta property="og:url" content="https://aixlarity.com/steering/">
+    <meta property="og:image" content="https://aixlarity.com/assets/aixlarity-card.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Aixlarity：一個專案，很多代理同時做。">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="stylesheet" href="/style.css?v=b805d729cd2f">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "@id": "https://aixlarity.com/steering/",
+      "url": "https://aixlarity.com/steering/",
+      "headline": "一個人怎麼管幾十個 AI 代理",
+      "author": {
+        "@type": "Person",
+        "name": "voidful",
+        "url": "https://github.com/voidful"
+      },
+      "image": "https://aixlarity.com/assets/aixlarity-card.png",
+      "description": "看工單，不看對話。什麼時候才該打斷人、三種介入的成本、怎麼拒絕才有用：給多代理介面的設計原則。",
+      "inLanguage": "zh-Hant",
+      "dateModified": "2026-12-24",
+      "isPartOf": {
+        "@type": "WebSite",
+        "@id": "https://aixlarity.com/#site",
+        "name": "Aixlarity",
+        "url": "https://aixlarity.com/",
+        "inLanguage": [
+          "zh-Hant",
+          "en"
+        ]
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "產品",
+          "item": "https://aixlarity.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "人怎麼管",
+          "item": "https://aixlarity.com/steering/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+</head>
+<body data-tab="learn">
+    <a class="skip-link" href="#mainContent">跳到主要內容</a>
+    <svg class="drawings" width="0" height="0" aria-hidden="true" focusable="false">
+        <symbol id="wordmark" viewBox="0 -338 1664 426">
+            <g fill="currentColor">
+                <path d="M0 0 153-335H206L360 0H310L180-278 48 0Z"/>
+                <path d="M69-54 86-89H122V-54ZM291-54 274-89H238V-54Z"/>
+                <path d="M400-240H446V0H400ZM534-240H476L618 0H676ZM676-240H618L476 0H534ZM706-335H752V0H706ZM981-240H1027V0H981ZM1068-240H1114V0H1068ZM1242-240H1288V0H1242ZM1312-240H1440V-198H1312Z"/>
+                <path d="M1504-240H1452L1560 14 1585-46ZM1664-240H1612L1476 86H1528Z"/>
+                <circle cx="423" cy="-305" r="29"/><circle cx="1265" cy="-305" r="29"/>
+            </g>
+            <g fill="none" stroke="currentColor" stroke-width="45">
+                <circle cx="904" cy="-120" r="100"/>
+                <path d="M1091-112A106 106 0 0 1 1197-218H1212M1359-316V-76A53 53 0 0 0 1412-22.500H1440"/>
+            </g>
+            <circle class="wordmark-ring" cx="180" cy="-67" r="65" fill="none" stroke-width="21"/>
+        </symbol>
+    </svg>
+    <header class="site-bar">
+        <button class="menu-btn" id="mobileMenuBtn" aria-label="章節選單" aria-controls="sidebar" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+        <a class="wordmark" href="/" aria-label="Aixlarity 首頁"><svg aria-hidden="true"><use href="#wordmark"/></svg></a>
+        <nav class="tabs" aria-label="網站分頁">
+            <a href="/">產品</a>
+            <a href="/many-agents/">使用說明</a>
+            <a href="/learn/" aria-current="page">教學</a>
+        </nav>
+        <a class="bar-link language" href="/en/" hreflang="en" lang="en">English</a>
+        <a class="bar-link" href="https://github.com/voidful/Aixlarity" rel="noreferrer">GitHub</a>
+    </header>
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-search">
+            <input type="text" id="searchInput" placeholder="找章節（按 /）" aria-label="找章節" autocomplete="off">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav" aria-label="章節導覽">
+            <div class="nav-group" data-tab="guide">
+                <div class="nav-group-title">使用說明</div>
+                <a href="/many-agents/" class="nav-item"><span class="nav-icon">01</span><span>指揮很多代理</span></a>
+                <a href="/web-version/" class="nav-item"><span class="nav-icon">02</span><span>網頁版：用 GitHub 執行</span></a>
+                <a href="/compare/" class="nav-item"><span class="nav-icon">03</span><span>該用哪一個：和其他工具比較</span></a>
+                <a href="/faq/" class="nav-item"><span class="nav-icon">04</span><span>常見問題</span></a>
+                <a href="/roadmap/" class="nav-item"><span class="nav-icon">05</span><span>開發計畫</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">教學</div>
+                <a href="/learn/" class="nav-item"><span class="nav-icon"></span><span>課程總覽</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">做一個多代理 harness</div>
+                <a href="/harness/" class="nav-item"><span class="nav-icon">H1</span><span>全貌：一個變成很多個</span></a>
+                <a href="/tickets/" class="nav-item"><span class="nav-icon">H2</span><span>切工單</span></a>
+                <a href="/scheduling/" class="nav-item"><span class="nav-icon">H3</span><span>派工</span></a>
+                <a href="/judging/" class="nav-item"><span class="nav-icon">H4</span><span>驗收與整合</span></a>
+                <a href="/teamwork/" class="nav-item"><span class="nav-icon">H5</span><span>代理怎麼合作</span></a>
+                <a href="/recovery/" class="nav-item"><span class="nav-icon">H6</span><span>中斷與接續</span></a>
+                <a href="/steering/" class="nav-item active" aria-current="page"><span class="nav-icon">H7</span><span>人怎麼管</span></a>
+                <a href="/scale/" class="nav-item"><span class="nav-icon">H8</span><span>會比較快嗎</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">工具使用</div>
+                <a href="/tools/" class="nav-item"><span class="nav-icon">T1</span><span>工具與閘門</span></a>
+                <a href="/sandbox/" class="nav-item"><span class="nav-icon">T2</span><span>沙箱</span></a>
+                <a href="/executors/" class="nav-item"><span class="nav-icon">T3</span><span>接上一家代理</span></a>
+                <a href="/subagents/" class="nav-item"><span class="nav-icon">T4</span><span>由代理呼叫子代理</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">參考</div>
+                <a href="/refs/" class="nav-item"><span class="nav-icon">R</span><span>參考來源與原始碼</span></a>
+            </div>
+        </nav>
+    </aside>
+    <aside class="chapter-rail" aria-label="本章內容">
+        <div class="rail-label">本章內容</div>
+        <nav class="chapter-toc" id="chapterToc">
+            <a class="toc-item toc-h2" href="#section-1">對話視窗撐不住</a>
+            <a class="toc-item toc-h2" href="#section-2">四個原則</a>
+            <a class="toc-item toc-h2" href="#section-3">三種介入，成本不同</a>
+            <a class="toc-item toc-h2" href="#section-4">該打斷人的時候才打斷</a>
+            <a class="toc-item toc-h2" href="#section-5">拒絕時說清楚要怎麼做</a>
+            <a class="toc-item toc-h2" href="#section-6">畫面和指令做同樣的事</a>
+        </nav>
+        <p class="rail-meta">約 2 分鐘讀完<br>更新於 <time datetime="2026-12-24">2026-12-24</time></p>
+    </aside>
+    <main class="main-content" id="mainContent" tabindex="-1">
+        <article class="chapter">
+<div class="chapter-header">
+    <span class="chapter-number">做一個多代理 harness</span>
+    <h1><span>人怎麼管：</span><span>看工單，</span><span>不看對話</span></h1>
+    <p class="chapter-desc">Harness 有兩面。前面幾章約束代理，這一章幫助人：在很多代理同時工作時，仍然知道發生什麼事，並且能及時改變方向。</p>
+</div>
+
+<div class="content-body">
+    <h2 id="section-1">對話視窗撐不住</h2>
+    <p>只有一個代理時，看對話就好。開到 30 個，就不可能讀完 30 段對話。研究裡同時處理超過 5 個對話後，總分不再增加，完整做完的任務反而變少（<a class="external-link" href="https://arxiv.org/abs/2612.16094" rel="noreferrer">2612.16094</a>）。</p>
+    <p>所以畫面的主角換成工單。你看的是哪裡卡住、哪裡需要你，想知道細節才點進去。</p>
+
+    <h2 id="section-2">四個原則</h2>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>原則</th><th>它要避免什麼</th><th>在畫面上</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>脈絡</strong>（Context）</td>
+                    <td>不知道這件事為什麼發生</td>
+                    <td>點開工單，依序看到它被告知什麼、做了什麼、改了哪些檔案</td>
+                </tr>
+                <tr>
+                    <td><strong>對照</strong>（Contrast）</td>
+                    <td>只看到 AI 的說法就點頭</td>
+                    <td>「代理說完成」和「系統驗收通過」分開顯示；還沒有證明的事排在最前面</td>
+                </tr>
+                <tr>
+                    <td><strong>後果</strong>（Consequence）</td>
+                    <td>不知道按下去會怎樣</td>
+                    <td>要你核准的指令寫明為什麼危險；開始前列出費用上限和程式碼會送到哪裡</td>
+                </tr>
+                <tr>
+                    <td><strong>可反悔</strong>（Reversibility）</td>
+                    <td>一次決定錯就回不去</td>
+                    <td>結果先放在專案外面；接受後可以復原；移除的工單可以拿回來</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="section-3">三種介入，成本不同</h2>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>時機</th><th>你能做的事</th><th>為什麼選這個時機</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>開始前</strong></td>
+                    <td>看計畫、留評語、重新規劃</td>
+                    <td>最便宜。改一句話，就能省下好幾個代理的工作</td>
+                </tr>
+                <tr>
+                    <td><strong>執行中</strong></td>
+                    <td>傳話、改工單、暫緩、先做、加新的工作、改代理數和費用</td>
+                    <td>發現方向不對時，不必等全部做完</td>
+                </tr>
+                <tr>
+                    <td><strong>完成後</strong></td>
+                    <td>看差異、接受、復原</td>
+                    <td>最貴，但一定要做：有些事只有你能判斷</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>時機越早越好，不只是感覺。使用者核准了 97% 的操作請求，卻退回了 39% 的計畫（<a class="external-link" href="https://claude.com/resources/articles/auto-mode-default-in-claude-code" rel="noreferrer">Anthropic</a>，自述）。我們的解讀是：人在看計畫時才真的在判斷。</p>
+
+    <h2 id="section-4">該打斷人的時候才打斷</h2>
+    <p>需要你的事集中在畫面右欄，分成兩組：</p>
+    <ul>
+        <li><strong>先處理</strong>：不回答就有工作停著，例如高風險的指令、試了三次還失敗的工單。</li>
+        <li><strong>有空再看</strong>：不影響其他人，例如規劃代理提出的建議。</li>
+    </ul>
+    <p>代理完成一張工單不會跳出通知。整個畫面只有一種醒目的顏色，專門留給「需要你」。</p>
+    <p>相同的問題會合併成一張卡片，例如五個代理都想刪除 <code>dist</code>。但沒有「以後都同意」的按鈕，回答只對畫面上看到的那幾項有效。一項 48 人的實驗裡，沒擋住的 53 次危險動作中，有 10 次是「同類的都核准」放行的（<a class="external-link" href="https://arxiv.org/abs/2604.04918" rel="noreferrer">2604.04918</a>）。</p>
+
+    <h2 id="section-5">拒絕時說清楚要怎麼做</h2>
+    <p>拒絕只說「不行」，代理會換一種寫法再試。所以拒絕時可以附一句話，它會連同結果一起讀到：</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">拒絕並說明</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity goal deny prices --note "Keep dist. Write to a new folder instead."</code></pre></div>
+    </div>
+
+    <h2 id="section-6">畫面和指令做同樣的事</h2>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>想做的事</th><th>畫面</th><th>指令</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>發任務</td>
+                    <td>底部的輸入框</td>
+                    <td><code>aixlarity goal plan "…"</code></td>
+                </tr>
+                <tr>
+                    <td>對代理說話</td>
+                    <td>選工單再輸入</td>
+                    <td><code>aixlarity goal tell</code></td>
+                </tr>
+                <tr>
+                    <td>回答</td>
+                    <td>右欄，按 <code>Y</code> 或 <code>N</code></td>
+                    <td><code>aixlarity goal approve</code>、<code>deny</code></td>
+                </tr>
+                <tr>
+                    <td>暫緩、先做、移除</td>
+                    <td>工單的選單</td>
+                    <td><code>hold</code>、<code>first</code>、<code>drop</code></td>
+                </tr>
+                <tr>
+                    <td>改代理數、費用</td>
+                    <td>上方的數字</td>
+                    <td><code>agents</code>、<code>budget</code></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>一步一步的操作在<a href="/many-agents/">使用說明</a>，每項設計的依據在<a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/docs/research/multi-agent-interfaces.md" rel="noreferrer">介面調查報告</a>。</p>
+    <div class="callout callout-info">
+        <div class="callout-title">對應的程式碼</div>
+        <p>所有操作都是 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/commands.rs" rel="noreferrer"><code>goals/commands.rs</code></a> 裡的一個 <code>Command</code>，畫面和終端機送出的完全相同。頁面在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-cli/ui" rel="noreferrer">ui/</a>，排版由 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/picture.rs" rel="noreferrer"><code>goals/picture.rs</code></a> 計算。</p>
+    </div>
+</div>
+        <nav class="chapter-nav">
+            <a class="btn btn-outline" rel="prev" href="/recovery/">← 中斷與接續</a>
+            <a class="btn btn-primary" rel="next" href="/scale/">下一頁：會比較快嗎 →</a>
+        </nav>
+        </article>
+    </main>
+    <button class="back-to-top" id="backToTop" aria-label="回到頂端">↑</button>
+    <script defer src="/script.js?v=91ac59221f42"></script>
+</body>
+</html>

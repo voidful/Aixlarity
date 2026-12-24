@@ -623,7 +623,7 @@ impl Executor for Costly {
     fn survives_restart(&self) -> bool {
         true
     }
-    async fn ready(&self) -> Result<String, String> {
+    async fn ready(&self) -> Result<String, crate::goals::executor::Obstacle> {
         Ok(String::new())
     }
     fn restrictions(&self) -> Option<String> {
@@ -730,7 +730,7 @@ impl Executor for Limited {
     fn survives_restart(&self) -> bool {
         false
     }
-    async fn ready(&self) -> Result<String, String> {
+    async fn ready(&self) -> Result<String, crate::goals::executor::Obstacle> {
         Ok(String::new())
     }
     fn restrictions(&self) -> Option<String> {

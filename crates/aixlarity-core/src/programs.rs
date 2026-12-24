@@ -21,6 +21,15 @@ pub(crate) fn command(name: &str) -> std::process::Command {
     command
 }
 
+/// A word as a shell takes it, for commands that people copy from what we print.
+pub(crate) fn quoted(word: &str) -> String {
+    let plain = |c: char| c.is_ascii_alphanumeric() || "/._-+=:@%,".contains(c);
+    if !word.is_empty() && word.chars().all(plain) {
+        return word.to_string();
+    }
+    format!("'{}'", word.replace('\'', r"'\''"))
+}
+
 /// Resolve the actual binary path for each CLI engine.
 ///
 /// Desktop apps and GUI-spawned processes often lack shell-initialized PATH
@@ -160,4 +169,18 @@ fn resolve_node_binary(enriched_path: &str) -> String {
         }
     }
     "node".to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::quoted;
+
+    #[test]
+    fn a_path_can_be_pasted_into_a_shell() {
+        assert_eq!(quoted("/home/ann/recipes-2"), "/home/ann/recipes-2");
+        assert_eq!(quoted("/home/ann/my recipes"), "'/home/ann/my recipes'");
+        assert_eq!(quoted("食譜"), "'食譜'");
+        assert_eq!(quoted("ann's"), r"'ann'\''s'");
+        assert_eq!(quoted(""), "''");
+    }
 }

@@ -342,6 +342,8 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
         GoalCommands::Run { file, start } => {
             let json = std::fs::read_to_string(&file)
                 .map_err(|error| io::Error::other(format!("{}: {error}", file.display())))?;
+            // Not after: a goal that cannot start would stay behind.
+            goals.check_trust()?;
             let store = goals.create(&json).await?;
             work(&goals, &store, start, format).await
         }
@@ -379,9 +381,11 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
         } => {
             if budget.is_none() && executor != "fake" {
                 return Err(io::Error::other(
-                    "say what it may cost at most: --budget <usd>, counted at API prices",
+                    "say what it may cost at most: --budget <usd>, counted at API prices. As a \
+                     first idea: in our own trial, 8 small tickets cost $0.42 together",
                 ));
             }
+            goals.check_trust()?;
             let wish = Wish {
                 text,
                 executor,
@@ -539,8 +543,9 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
             let store = goals.find(goal.as_deref())?;
             let files = goals.accept(&store, partial).await?;
             println!(
-                "{files} files changed in your project. Nothing is committed.\nTo take them out \
-                 again: aixlarity goal undo {}",
+                "{} changed in your project. Nothing is committed.\nTo take it out again: \
+                 aixlarity goal undo {}",
+                how_many(files),
                 store.id()
             );
             Ok(DONE)
@@ -548,7 +553,10 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
         GoalCommands::Undo { goal } => {
             let store = goals.find(goal.as_deref())?;
             let files = goals.undo(&store).await?;
-            println!("{files} files changed back. What you edited since is still there.");
+            println!(
+                "{} changed back. What you edited since is still there.",
+                how_many(files)
+            );
             Ok(DONE)
         }
         GoalCommands::Push { goal, partial } => {
@@ -578,6 +586,13 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
         GoalCommands::Probe { .. } | GoalCommands::Measure { .. } | GoalCommands::Gate { .. } => {
             unreachable!("handled above")
         }
+    }
+}
+
+fn how_many(files: usize) -> String {
+    match files {
+        1 => "1 file".to_string(),
+        files => format!("{files} files"),
     }
 }
 
@@ -918,6 +933,11 @@ impl Progress {
                 let key = format!("{:?}{}{what:?}", need.kind, need.title);
                 if self.announced.insert(key) {
                     self.clear();
+                    // Terminals and tmux mark the window that rang. People who leave
+                    // agents alone look at another one.
+                    if self.terminal {
+                        print!("\x07");
+                    }
                     print!("{}", describe_need(&need, &self.goal));
                 }
             }
@@ -1234,7 +1254,7 @@ fn list(goals: &Goals, format: Format) {
         return;
     }
     if views.is_empty() {
-        println!("No goals yet. Create one with: aixlarity goal run <file.json>");
+        println!("No goals yet. Say what should be done: aixlarity goal plan \"…\" --budget <usd>");
     }
     for (id, view) in views {
         match view {
@@ -1324,7 +1344,8 @@ async fn try_probe(app: &App, name: &str, format: Format) -> io::Result<i32> {
     if executor.restrictions().is_none() {
         return Err(io::Error::other(format!("'{name}' has no sandbox to test")));
     }
-    let version = executor.ready().await.map_err(io::Error::other)?;
+    let ready = executor.ready().await;
+    let version = ready.map_err(|why| io::Error::other(why.to_string()))?;
     if format == Format::Text {
         println!("Letting {name} {version} try to break out. This takes about a minute.");
     }
