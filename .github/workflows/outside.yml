@@ -1,0 +1,267 @@
+name: With real servers and systems
+
+# The tests next to the code imitate everything outside of this program. This tries it
+# with the real thing: git servers, Windows, SSH, a desktop, a server without one. Only
+# pretend agents work here, so nothing is sent to anybody who makes models.
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - .github/scripts/**
+      - .github/workflows/outside.yml
+      - packaging/**
+      - crates/aixlarity-cli/src/**
+      - crates/aixlarity-core/src/*.rs
+      - crates/aixlarity-core/src/goals/repo.rs
+      - crates/aixlarity-core/src/goals/sandbox.rs
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # On the oldest system that GitHub offers, as releases are.
+  program:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: outside-${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Build and package
+        run: |
+          cargo build --release -p aixlarity
+          packaging/linux/build.sh target/release/aixlarity dist
+          cp target/release/aixlarity dist/
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: program
+          path: dist/*
+          if-no-files-found: error
+
+  linux:
+    name: Linux without a desktop, with one, and from afar
+    needs: program
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: program
+          path: dist
+
+      # Installs what cages need here, too.
+      - name: Install it as a user would
+        run: |
+          chmod +x dist/aixlarity
+          packaging/try-install.sh dist/aixlarity dist
+
+      - name: Work without a desktop
+        run: |
+          git init -q --bare "$RUNNER_TEMP/server.git"
+          git clone -q "$RUNNER_TEMP/server.git" "$RUNNER_TEMP/first"
+          cd "$RUNNER_TEMP/first"
+          echo hello > hello.txt && git add .
+          git -c user.name=test -c user.email=test@example.invalid commit -qm first
+          git push -q origin HEAD
+          env -u DISPLAY -u WAYLAND_DISPLAY "$GITHUB_WORKSPACE/.github/scripts/send-result.sh" \
+            "$GITHUB_WORKSPACE/dist/aixlarity" "$RUNNER_TEMP/server.git" ""
+
+      - name: Look at it from another machine, through SSH
+        run: .github/scripts/through-ssh.sh dist/aixlarity
+
+      # Out to the internet and back in, as from a phone in another network. The address
+      # belongs to nobody and is gone when this step ends.
+      - name: Look at it from another network, through a tunnel
+        run: |
+          curl -fsSL -o cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          chmod +x cloudflared
+          ./cloudflared tunnel --no-autoupdate --url http://127.0.0.1:4767 >tunnel 2>&1 &
+          trap "kill $!" EXIT
+          for try in $(seq 30); do grep -q trycloudflare.com tunnel && break; sleep 1; done
+          address=$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' tunnel | head -n 1)
+          .github/scripts/from-afar.sh dist/aixlarity "$address"
+
+      - name: Open it from the menu of a desktop
+        run: |
+          sudo apt-get install -y -qq ./dist/Aixlarity-app-linux-x64.deb xvfb openbox imagemagick
+          xvfb-run --auto-servernum --server-args='-screen 0 1440x900x24' .github/scripts/on-a-desktop.sh "$RUNNER_TEMP/desktop.png"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: desktop
+          path: ${{ runner.temp }}/desktop.png
+
+  windows:
+    name: Windows, in its Linux
+    needs: program
+    runs-on: windows-2025
+    timeout-minutes: 40
+    env:
+      WSL_UTF8: '1'
+      AIXLARITY_YES: '1'
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: program
+          path: dist
+
+      - name: Add a Linux, as Windows does when the installer asks for it
+        shell: pwsh
+        run: |
+          wsl.exe --update
+          wsl.exe --install --distribution Ubuntu-24.04 --no-launch
+          wsl.exe --set-default Ubuntu-24.04
+          wsl.exe --list --verbose
+
+      # The files of this change instead of those of the last release.
+      - name: Install it with the line for Windows
+        shell: pwsh
+        run: |
+          Copy-Item dist/aixlarity dist/aixlarity-cli-linux-x64
+          $here = (wsl.exe -- wslpath -a ($PWD.Path -replace '\\', '/')).Trim()
+          wsl.exe -- sh -c "cd '$here/dist' && sha256sum aixlarity-cli-linux-x64 > SHASUMS256.txt"
+          $env:AIXLARITY_INSTALLER = "file://$here/packaging/install.sh"
+          $env:AIXLARITY_FROM = "file://$here/dist"
+          $env:WSLENV = 'AIXLARITY_FROM:AIXLARITY_YES'
+          Get-Content -Raw packaging/windows/install.ps1 | Invoke-Expression
+          $entry = Join-Path ([Environment]::GetFolderPath('Programs')) 'Aixlarity.lnk'
+          if (-not (Test-Path $entry)) { throw 'It is not in the start menu.' }
+          (New-Object -ComObject WScript.Shell).CreateShortcut($entry) | Format-List TargetPath, Arguments
+
+      - name: Open the page from Windows, and let agents work in cages
+        shell: pwsh
+        run: |
+          $page = Start-Process wsl.exe -PassThru -ArgumentList '--cd ~ -- sh -c "~/.local/bin/aixlarity ui --no-open --port 4767"'
+          $answer = $null
+          foreach ($try in 1..30) {
+            try { $answer = Invoke-WebRequest -UseBasicParsing http://localhost:4767/; break } catch { Start-Sleep 1 }
+          }
+          if ("$($answer.Content)" -notmatch 'Aixlarity') { throw 'The page does not open on the Windows side.' }
+          $here = (wsl.exe -- wslpath -a ($PWD.Path -replace '\\', '/')).Trim()
+          wsl.exe --cd '~' -- sh "$here/.github/scripts/in-a-cage.sh" .local/bin/aixlarity
+          if ($LASTEXITCODE -ne 0) { throw 'Agents could not work.' }
+
+  # Codeberg runs this program.
+  forgejo:
+    name: Forgejo, as on Codeberg
+    needs: program
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: program
+          path: dist
+
+      - name: Send a result to a server of its own
+        run: |
+          .github/scripts/allow-cages.sh
+          chmod +x dist/aixlarity
+          docker run -d --name forgejo -p 3000:3000 \
+            -e FORGEJO__security__INSTALL_LOCK=true -e FORGEJO__server__ROOT_URL=http://localhost:3000/ \
+            codeberg.org/forgejo/forgejo:13
+          curl -fsS --retry 40 --retry-delay 2 --retry-all-errors -o /dev/null http://localhost:3000/api/healthz
+          password=$(openssl rand -hex 16)
+          docker exec -u git forgejo forgejo admin user create --admin --username someone \
+            --password "$password" --email someone@example.invalid --must-change-password=false
+          curl -fsS -u "someone:$password" -H 'Content-Type: application/json' -o /dev/null \
+            -d '{"name": "recipes", "auto_init": true, "default_branch": "main"}' http://localhost:3000/api/v1/user/repos
+          .github/scripts/send-result.sh dist/aixlarity "http://someone:$password@localhost:3000/someone/recipes.git" \
+            /someone/recipes/ | tee said
+          page=$(sed -n 's/^page=//p' said)
+          curl -fsSL -u "someone:$password" "$page" | grep -q aixlarity/two-notes
+
+  gitlab:
+    name: GitLab on a server with a port
+    needs: program
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: program
+          path: dist
+
+      - name: Start a GitLab
+        run: |
+          docker run -d --name gitlab -p 8929:8929 --shm-size 256m \
+            -e GITLAB_OMNIBUS_CONFIG="external_url 'http://localhost:8929'; prometheus_monitoring['enable'] = false; puma['worker_processes'] = 0" \
+            gitlab/gitlab-ce:latest
+          for try in $(seq 90); do
+            curl -fsS -o /dev/null http://localhost:8929/users/sign_in && break
+            sleep 10
+          done
+
+      - name: Take an issue from it, and send a result to it
+        run: |
+          .github/scripts/allow-cages.sh
+          chmod +x dist/aixlarity
+          token=$(openssl rand -hex 16)
+          docker exec gitlab gitlab-rails runner "
+            token = User.find_by_username('root').personal_access_tokens.create(
+              scopes: ['api', 'write_repository'], name: 'test', expires_at: 1.day.from_now)
+            token.set_token('$token')
+            token.save!"
+          ask() { curl -fsS -H "PRIVATE-TOKEN: $token" "$@"; }
+          ask -d name=recipes -d visibility=public -d initialize_with_readme=true http://localhost:8929/api/v4/projects >project
+          id=$(jq .id project)
+          ask -d title='Add a search' -d description='It should find ingredients.' "http://localhost:8929/api/v4/projects/$id/issues" >issue
+          .github/scripts/send-result.sh dist/aixlarity "http://root:$token@localhost:8929/root/recipes.git" \
+            localhost:8929/root/recipes/-/merge_requests/new "$(jq -r .web_url issue)" | tee said
+          grep -q 'It should find ingredients.' said
+          branch=$(sed -n 's/^branch=//p' said)
+          ask -d "source_branch=$branch" -d target_branch=main -d title=Notes \
+            "http://localhost:8929/api/v4/projects/$id/merge_requests" | jq -e '.state == "opened"'
+
+  # A branch in this repository, for less than a minute. Not for changes from forks:
+  # they may not write here.
+  github:
+    name: GitHub
+    needs: program
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: program
+          path: dist
+
+      - name: Send a result to GitHub, and take it away again
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          .github/scripts/allow-cages.sh
+          chmod +x dist/aixlarity
+          git config --global url."https://x-access-token:$GH_TOKEN@github.com/".insteadOf https://github.com/
+          .github/scripts/send-result.sh dist/aixlarity "https://github.com/$GITHUB_REPOSITORY.git" \
+            "github.com/$GITHUB_REPOSITORY/pull/new/" | tee said
+          branch=$(sed -n 's/^branch=//p' said)
+          trap 'gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$branch"' EXIT
+          gh api "repos/$GITHUB_REPOSITORY/compare/${{ github.event.repository.default_branch }}...$branch" \
+            -q '[.files[].filename] == ["notes/one.md", "notes/two.md"]' | grep -qx true
