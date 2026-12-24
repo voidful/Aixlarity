@@ -44,6 +44,15 @@ steering their work, in the browser, as an app, or in your own GitHub codespace.
   code made six chapters wider than a phone, and first visitors saw a blue frame
   around every chapter.
 
+### Removed
+- Website: thirty chapter files that the list of chapters no longer named (`ch1`–`ch25`,
+  `u1`–`u4`, `prompt`) and the old prompt `docs/ANALYSIS_PROMPT.md`. No page led to
+  them. A check now fails when a chapter file is not in the list.
+- Front page: the board of four names, the five-step rail, and six cards. They said
+  again what the editor's screenshots and its chapter say.
+- Roadmap chapter: the old order, which put many agents last, is replaced by the five
+  phases of `docs/project-definition.md`.
+
 ### Not Tried Yet
 - Linux and WSL2 on real machines, a real codespace, a real API key, the real GitHub,
   and more than 5 real agents at once. On Windows itself `ui`, `app`, and `goal` say

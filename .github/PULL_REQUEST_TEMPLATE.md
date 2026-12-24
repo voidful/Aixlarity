@@ -6,6 +6,8 @@ What changed, and why?
 
 - [ ] `cargo test`
 - [ ] `cargo clippy --all-targets -- -D warnings`
+- [ ] `(cd crates/aixlarity-cli/ui && npm test)` when the page of `aixlarity ui` changed
+- [ ] `node docs/validate.mjs` when the website or `packaging/codespaces` changed
 - [ ] `cd aixlarity-ide && npm run test-aixlarity-quality`
 - [ ] `cd aixlarity-ide && npm run test-aixlarity-submission` when Electron artifacts or product identity changed
 - [ ] `cd aixlarity-ide && npm run test-aixlarity-ui` when IDE interaction changed

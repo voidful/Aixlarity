@@ -58,6 +58,11 @@ for (const id of ids) {
 }
 
 for (const file of fs.readdirSync(chaptersDir).filter((name) => name.endsWith('.html'))) {
+  // The site opens only chapters of the manifest. A file outside it cannot be reached,
+  // so nobody notices when it goes out of date: thirty of them once did.
+  if (!ids.includes(file.replace(/\.html$/, ''))) {
+    fail(`docs/chapters/${file} is not in the manifest: list it there or delete it`);
+  }
   const text = fs.readFileSync(path.join(chaptersDir, file), 'utf8');
   for (const tag of ['section', 'div', 'article', 'table', 'tbody', 'tr', 'pre']) {
     assertBalanced(file, text, tag);
@@ -158,11 +163,10 @@ const homepageChecks = [
   ['home includes release download panel', homeHtml.includes('id="download-aixlarity"') && homeHtml.includes('releases/latest/download/Aixlarity-darwin-arm64.dmg')],
   ['home exposes macOS, Windows, Linux downloads', homeHtml.includes('Aixlarity-darwin-x64.dmg') && homeHtml.includes('Aixlarity-win32-x64-user-setup.exe') && homeHtml.includes('Aixlarity-linux-x64.deb')],
   ['home exposes release checksums', homeHtml.includes('SHASUMS256.txt')],
-  ['home includes visual capability board', homeHtml.includes('ide-capability-board')],
   ['home includes IDE screenshot showcase', homeHtml.includes('ide-interface-showcase') && homeHtml.includes('aixlarity-ide-mission-control.png')],
   ['home screenshots use WebP sources, lazy loading, and intrinsic dimensions', homeHtml.includes('<picture>') && homeHtml.includes('type="image/webp"') && homeHtml.includes('loading="lazy"') && homeHtml.includes('width="2880" height="1800"')],
   ['home screenshot WebP derivatives exist', fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-ide-mission-control-960.webp')) && fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-ide-mission-control-1440.webp')) && fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-ide-diff-review-960.webp')) && fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-ide-diff-review-1440.webp')) && fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-ide-knowledge-ledger-960.webp')) && fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-ide-knowledge-ledger-1440.webp'))],
-  ['home includes animated workflow rail', homeHtml.includes('ide-flow-visual')],
+  ['home names the editor once and points to its chapter', homeHtml.includes('href="#ide"') && ids.includes('ide') && !homeHtml.includes('ide-capability-board') && !homeHtml.includes('ide-flow-visual')],
   ['home styles platform download cards', styleCss.includes('.download-panel') && styleCss.includes('.download-card') && styleCss.includes('.platform-mark')],
   ['home styles screenshot cards', styleCss.includes('ide-screenshot-card')],
   ['home defers below-fold rendering with content visibility', styleCss.includes('content-visibility: auto') && styleCss.includes('contain-intrinsic-size')],
@@ -213,7 +217,7 @@ console.log(JSON.stringify({
     `${ids.length} manifest chapters exist and have valid navigation targets`,
     'chapter HTML container tags are balanced',
     'legacy project naming and broken text fragments are absent',
-    'IDE landing page icon, release downloads, screenshot showcase, visual capability board, and workflow rail are wired',
+    'IDE landing page icon, release downloads, and screenshot showcase are wired',
     'guide and web version are linked, and the web version page shows the files that we ship',
     'release workflow builds native macOS, Windows, and Linux artifacts with checksums and macOS package validation',
     'README product hero assets, Aixlarity domain, and Knowledge Ledger selling point are wired',
