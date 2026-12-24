@@ -1209,6 +1209,16 @@ impl App {
         Ok(saved)
     }
 
+    /// Where Aixlarity keeps its own files for this user.
+    pub fn config_home(&self) -> &Path {
+        &self.paths.config_home
+    }
+
+    /// Whether the user trusts this folder.
+    pub fn trust_state(&self, path: &Path) -> AppResult<crate::trust::TrustState> {
+        self.current_trust_state(path)
+    }
+
     fn current_trust_state(&self, path: &Path) -> AppResult<crate::trust::TrustState> {
         let store = TrustStore::load(&self.paths.trust_store_path())?;
         Ok(store.evaluate(path, self.preferences.trust_enabled))

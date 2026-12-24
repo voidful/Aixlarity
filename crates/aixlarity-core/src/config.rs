@@ -152,11 +152,13 @@ fn default_provider_from_env() -> Option<String> {
 }
 
 fn default_config_home() -> PathBuf {
-    let home = env::var_os("HOME")
-        .or_else(|| env::var_os("USERPROFILE"))
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("."));
+    let home = home_dir().unwrap_or_else(|| PathBuf::from("."));
     home.join(".aixlarity")
+}
+
+pub(crate) fn home_dir() -> Option<PathBuf> {
+    let home = env::var_os("HOME").or_else(|| env::var_os("USERPROFILE"));
+    home.map(PathBuf::from)
 }
 
 fn parse_env_bool(value: &str) -> bool {

@@ -1,0 +1,519 @@
+//! What runs next, and what happens after a failure.
+//!
+//! Plain functions of the board. No model decides here: Cursor and others
+//! report that agents coordinating themselves mostly wait for each other
+//! (docs/research/large-scale-agents.md, section 4).
+
+use std::cmp::Reverse;
+
+use super::board::{Board, Phase};
+use super::journal::{Cause, Failure, Mode, Next};
+use super::scope::Occupied;
+
+/// A turn may begin.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Start {
+    pub ticket: usize,
+    /// The most this turn may cost: all that its ticket still may, or a share of
+    /// what the goal has left. See [`Purse`].
+    pub cap_usd: f64,
+}
+
+/// Why nothing can move without help or time.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Stuck {
+    /// Requests or parked tickets are waiting for the user.
+    NeedsYou,
+    /// Too little is left of the goal's budget for one more turn.
+    Budget,
+    /// The agent's service asked us to wait until this time.
+    UsageLimit(u64),
+}
+
+/// What the free slots are used for, and what keeps them empty.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Plan {
+    pub starts: Vec<Start>,
+    /// Ready, but others are changing the same files.
+    pub clashing: usize,
+    /// Ready, but the rest of the goal's budget is spent or set aside for others.
+    pub unaffordable: usize,
+}
+
+/// What is left of the goal's budget, for turns that begin together.
+///
+/// Each gets all that its ticket may still cost, if the goal has that much. If not,
+/// they share. Setting aside the full amount would leave most agents idle for
+/// money that is hardly ever spent: a ticket that may cost 2 dollars often costs
+/// ten cents. Whoever needs more than its share goes on where it stopped, as soon
+/// as others have returned what they did not use.
+pub struct Purse {
+    left: f64,
+    typical_usd: Option<f64>,
+    /// The sums of what the turns need at least, and may use at most.
+    least: f64,
+    most: f64,
+}
+
+impl Purse {
+    pub fn new(left: f64, typical_usd: Option<f64>) -> Self {
+        Self {
+            left,
+            typical_usd,
+            least: 0.0,
+            most: 0.0,
+        }
+    }
+
+    /// Whether there is enough for one more turn, of a ticket that may still cost
+    /// `most`.
+    pub fn has_room(&self, most: f64) -> bool {
+        most > 0.0 && self.least + self.least_for(most) <= self.left + 1e-9
+    }
+
+    pub fn add(&mut self, most: f64) {
+        self.least += self.least_for(most);
+        self.most += most;
+    }
+
+    /// How much of `most` a turn gets, once all of them are added.
+    pub fn share(&self, most: f64) -> f64 {
+        let least = self.least_for(most);
+        let part = match self.most - self.least {
+            wanted if wanted > 0.0 => ((self.left - self.least) / wanted).clamp(0.0, 1.0),
+            _ => 1.0,
+        };
+        least + (most - least) * part
+    }
+
+    /// Being cut off costs time, so a share should be enough for most tickets.
+    fn least_for(&self, most: f64) -> f64 {
+        let enough = match self.typical_usd {
+            Some(usd) => (usd * 2.0).max(most * SLIVER),
+            // Nobody knows yet what a ticket costs here.
+            None => most * 0.25,
+        };
+        enough.min(most)
+    }
+}
+
+/// With a smaller part of its budget than this, a turn would be cut off before it
+/// gets anywhere.
+const SLIVER: f64 = 0.05;
+
+/// Pick turns for the free slots. Refills one slot at a time as agents finish,
+/// instead of waiting for a whole batch.
+pub fn turns_to_start(board: &Board, workers: usize, now: u64) -> Vec<Start> {
+    let limited = board
+        .usage_limit
+        .as_ref()
+        .is_some_and(|(until, _)| now < *until);
+    if limited || !matches!(board.mode, Mode::Running | Mode::Draining) {
+        return Vec::new();
+    }
+    plan(board, workers).starts
+}
+
+/// The same without looking at whether the goal is running, for those who want
+/// to know what would happen.
+pub fn plan(board: &Board, workers: usize) -> Plan {
+    let working = count(board, |phase| *phase == Phase::Working);
+    let mut free = workers.saturating_sub(working);
+    let mut plan = Plan::default();
+    if free == 0 {
+        return plan;
+    }
+
+    let mut candidates: Vec<usize> = (0..board.tickets.len())
+        .filter(|&index| {
+            let ticket = &board.tickets[index];
+            matches!(ticket.phase, Phase::Queued(_))
+                && ticket.waiting_for == 0
+                && !ticket.held
+                // Draining finishes what was started and begins nothing new.
+                && (board.mode != Mode::Draining || ticket.attempt > 0)
+        })
+        .collect();
+    candidates.sort_by_key(|&index| priority(board, index));
+
+    let mut occupied = Occupied::default();
+    for (index, ticket) in board.tickets.iter().enumerate() {
+        if ticket.holds_files() {
+            occupied.add(board.scope(index));
+        }
+    }
+    let mut purse = Purse::new(board.money_left(), board.typical_usd());
+    for index in candidates {
+        if free == 0 {
+            break;
+        }
+        let ticket = &board.tickets[index];
+        let most = board.ticket_money_left(index);
+        if !purse.has_room(most) {
+            plan.unaffordable += 1;
+            continue;
+        }
+        let clashes = !board.spec.allow_overlap
+            && !ticket.holds_files()
+            && occupied.clashes_with(board.scope(index));
+        if clashes {
+            plan.clashing += 1;
+            continue;
+        }
+        occupied.add(board.scope(index));
+        purse.add(most);
+        free -= 1;
+        plan.starts.push(Start {
+            ticket: index,
+            cap_usd: most,
+        });
+    }
+    for start in &mut plan.starts {
+        start.cap_usd = purse.share(start.cap_usd);
+    }
+    plan
+}
+
+/// The lowest goes first. The user's word counts most. Unfinished work holds files
+/// that others wait for. Then comes the ticket with the longest line behind it,
+/// then the order of the list.
+pub fn priority(board: &Board, index: usize) -> impl Ord {
+    (
+        Reverse(board.urgency(index)),
+        !board.tickets[index].holds_files(),
+        Reverse(board.chain(index)),
+        index,
+    )
+}
+
+/// Whose turn it is among tickets in a phase. Checks and merges go first come,
+/// first served, unless the user is in a hurry for one.
+pub fn next_in_line(board: &Board, wanted: impl Fn(usize, &Phase) -> bool) -> Option<usize> {
+    (0..board.tickets.len())
+        .filter(|&index| {
+            let ticket = &board.tickets[index];
+            !ticket.held && wanted(index, &ticket.phase)
+        })
+        .min_by_key(|&index| {
+            let since = board.tickets[index].since;
+            (Reverse(board.urgency(index)), since, index)
+        })
+}
+
+/// Call when nothing is running and nothing can start.
+pub fn why_stuck(board: &Board, now: u64) -> Stuck {
+    if let Some((until, _)) = &board.usage_limit {
+        if now < *until {
+            return Stuck::UsageLimit(*until);
+        }
+    }
+    // A ready ticket can also be held up by one that waits for an answer and
+    // keeps its files meanwhile. More money would not help there.
+    let next = plan(board, usize::MAX);
+    if next.starts.is_empty() && next.unaffordable > 0 {
+        Stuck::Budget
+    } else {
+        Stuck::NeedsYou
+    }
+}
+
+/// What a failed try taught us.
+#[derive(Clone, Debug)]
+pub struct Lesson {
+    pub cause: Cause,
+    /// For the user and the record.
+    pub detail: String,
+    /// For the agent that tries next.
+    pub message: String,
+    /// The same agent should fix it: it knows its own change best. Off when its
+    /// session is broken, or when it clashed with someone else's work, where
+    /// authors tend to overwrite the other side or give up their own.
+    pub same_session: bool,
+    /// Where the agent's files start from now, if they were moved.
+    pub base: Option<String>,
+    /// It handed in once more what had failed already.
+    pub pointless: bool,
+}
+
+/// Decide between trying again and asking the user. `spent_usd` is the ticket's
+/// cost including the turn that just failed.
+pub fn after_failure(board: &Board, index: usize, spent_usd: f64, lesson: Lesson) -> Failure {
+    let has_tries = board.tickets[index].failures + 1 < board.spec.limits.tries;
+    let has_money = may_cost_more(board, index, spent_usd);
+    let next = match lesson.same_session {
+        true => Next::Continue {
+            message: lesson.message,
+            base: lesson.base,
+        },
+        false => Next::Fresh {
+            hint: Some(lesson.message).filter(|message| !message.is_empty()),
+        },
+    };
+    let mut detail = lesson.detail;
+    if has_tries && lesson.pointless {
+        detail.push_str("\nNo further try: the agent changed nothing since the last one.");
+    } else if has_tries && !has_money {
+        detail.push_str("\nNo further try: the ticket's budget is used up.");
+    }
+    Failure {
+        cause: lesson.cause,
+        detail,
+        next,
+        gave_up: !has_tries || !has_money || lesson.pointless,
+    }
+}
+
+/// Whether a ticket that has cost `spent_usd` may go on without asking the user.
+pub fn may_cost_more(board: &Board, index: usize, spent_usd: f64) -> bool {
+    let budget = board.spec.ticket_budget(board.ticket_spec(index));
+    board.ticket_ceiling(index) - spent_usd > budget * SLIVER
+}
+
+pub fn count(board: &Board, wanted: impl Fn(&Phase) -> bool) -> usize {
+    board
+        .tickets
+        .iter()
+        .filter(|ticket| wanted(&ticket.phase))
+        .count()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::goals::board::tests::{board, claimed, end, integrate, put, start};
+    use crate::goals::journal::{Ask, Event, TurnOutcome};
+
+    fn running(rows: &[(&str, &[&str], &str)]) -> Board {
+        let mut board = board(rows);
+        set_mode(&mut board, Mode::Running);
+        board
+    }
+
+    fn set_mode(board: &mut Board, mode: Mode) {
+        let event = Event::Mode {
+            mode,
+            reason: None,
+            command: None,
+        };
+        put(board, event).unwrap();
+    }
+
+    fn names(board: &Board, workers: usize) -> Vec<String> {
+        turns_to_start(board, workers, u64::MAX)
+            .iter()
+            .map(|start| board.ticket_spec(start.ticket).id.clone())
+            .collect()
+    }
+
+    #[test]
+    fn starts_the_longest_line_first_and_only_ready_tickets() {
+        let mut board = running(&[
+            ("short", &[], "s"),
+            ("root", &[], "r"),
+            ("mid", &["root"], "m"),
+            ("leaf", &["mid"], "l"),
+        ]);
+        assert_eq!(names(&board, 1), ["root"]);
+        assert_eq!(names(&board, 9), ["root", "short"]);
+        integrate(&mut board, "root").unwrap();
+        assert_eq!(names(&board, 9), ["mid", "short"]);
+    }
+
+    #[test]
+    fn never_lets_two_tickets_change_the_same_file() {
+        let mut board = running(&[
+            ("a", &[], "src/shared.rs"),
+            ("b", &[], "src"),
+            ("c", &[], "docs"),
+        ]);
+        assert_eq!(names(&board, 9), ["a", "c"]);
+        // The claim lasts until the change is integrated, not until the agent
+        // stops working.
+        let step = start(&mut board, "a");
+        end(&mut board, &step, claimed()).unwrap();
+        assert_eq!(names(&board, 9), ["c"]);
+        let mut board = running(&[("a", &[], "src/shared.rs"), ("b", &[], "src")]);
+        integrate(&mut board, "a").unwrap();
+        assert_eq!(names(&board, 9), ["b"]);
+    }
+
+    #[test]
+    fn a_waiting_request_frees_its_slot() {
+        let mut board = running(&[("a", &[], "a"), ("b", &[], "b")]);
+        let step = start(&mut board, "a");
+        assert!(names(&board, 1).is_empty(), "the only slot is taken");
+        let ask = Ask {
+            call: "c".into(),
+            tool: "Bash".into(),
+            action: "x".into(),
+            cause: "x".into(),
+        };
+        end(&mut board, &step, TurnOutcome::Asked { ask }).unwrap();
+        assert_eq!(names(&board, 1), ["b"]);
+    }
+
+    #[test]
+    fn a_ticket_that_waits_for_an_answer_keeps_its_files() {
+        let mut board = running(&[("a", &[], "src"), ("b", &[], "src/x.rs")]);
+        let step = start(&mut board, "a");
+        let ask = Ask {
+            call: "c".into(),
+            tool: "Bash".into(),
+            action: "x".into(),
+            cause: "x".into(),
+        };
+        end(&mut board, &step, TurnOutcome::Asked { ask }).unwrap();
+        let next = plan(&board, 9);
+        assert_eq!((next.starts.len(), next.clashing), (0, 1));
+        assert_eq!(why_stuck(&board, 0), Stuck::NeedsYou);
+    }
+
+    #[test]
+    fn never_promises_more_money_than_there_is() {
+        let caps = |board: &Board| -> Vec<f64> {
+            let starts = plan(board, 9).starts;
+            starts.iter().map(|start| start.cap_usd).collect()
+        };
+        // Each ticket may cost 2.00 (the default).
+        let mut board = running(&[("a", &[], "a"), ("b", &[], "b"), ("c", &[], "c")]);
+        assert_eq!(caps(&board), [2.0, 2.0, 2.0], "no limit");
+        board.budget_usd = Some(6.0);
+        assert_eq!(caps(&board), [2.0, 2.0, 2.0]);
+        board.budget_usd = Some(4.5);
+        assert_eq!(caps(&board), [1.5, 1.5, 1.5], "they share");
+        // A quarter each is the least before anybody knows what a ticket costs.
+        board.budget_usd = Some(1.2);
+        assert_eq!(caps(&board), [0.6, 0.6]);
+        assert_eq!(plan(&board, 9).unaffordable, 1);
+        board.budget_usd = Some(0.4);
+        assert!(caps(&board).is_empty());
+        assert_eq!(why_stuck(&board, 0), Stuck::Budget);
+
+        // Then it is twice of what they do cost.
+        integrate(&mut board, "a").unwrap(); // 0.25
+        board.budget_usd = Some(1.24);
+        assert_eq!(names(&board, 9), ["b"]);
+        board.budget_usd = Some(1.25);
+        assert_eq!(caps(&board), [0.5, 0.5]);
+    }
+
+    #[test]
+    fn a_purse_gives_out_all_it_has_and_not_a_cent_more() {
+        for left in [0.3, 1.0, 2.5, 3.9, 40.0] {
+            for typical in [None, Some(0.0), Some(0.1), Some(3.0)] {
+                let mut purse = Purse::new(left, typical);
+                // One ticket has used up nearly all it may cost.
+                let wanted: Vec<f64> = [2.0, 0.01, 1.0, 2.0]
+                    .into_iter()
+                    .filter(|&most| {
+                        let room = purse.has_room(most);
+                        if room {
+                            purse.add(most);
+                        }
+                        room
+                    })
+                    .collect();
+                let shares: Vec<f64> = wanted.iter().map(|&most| purse.share(most)).collect();
+                let what = format!("{shares:?} of {wanted:?} from {left}, {typical:?}");
+                let all = wanted.iter().sum::<f64>().min(left);
+                assert!((shares.iter().sum::<f64>() - all).abs() < 1e-9, "{what}");
+                assert!(
+                    shares.iter().zip(&wanted).all(|(a, b)| *a > 0.0 && a <= b),
+                    "{what}"
+                );
+            }
+        }
+        assert!(!Purse::new(0.0, Some(0.0)).has_room(2.0), "for nothing");
+        assert!(
+            !Purse::new(9.0, None).has_room(0.0),
+            "nothing to do with it"
+        );
+    }
+
+    #[test]
+    fn stopping_modes_differ_in_what_still_starts() {
+        let mut board = running(&[("a", &[], "a"), ("b", &[], "b")]);
+        let step = start(&mut board, "a");
+        let next = Next::Continue {
+            message: "fix it".into(),
+            base: None,
+        };
+        let why = String::new();
+        end(&mut board, &step, TurnOutcome::Interrupted { next, why }).unwrap();
+        set_mode(&mut board, Mode::Draining);
+        assert_eq!(names(&board, 9), ["a"], "finish what was started");
+        for mode in [Mode::Paused, Mode::Stopped, Mode::Draft] {
+            set_mode(&mut board, mode);
+            assert!(names(&board, 9).is_empty(), "{mode:?}");
+        }
+    }
+
+    #[test]
+    fn waits_when_the_service_asks_for_it() {
+        let mut board = running(&[("a", &[], "a")]);
+        let reason = "usage limit".to_string();
+        put(&mut board, Event::UsageLimit { until: 500, reason }).unwrap();
+        assert!(turns_to_start(&board, 9, 499).is_empty());
+        assert_eq!(why_stuck(&board, 499), Stuck::UsageLimit(500));
+        assert_eq!(turns_to_start(&board, 9, 500).len(), 1);
+    }
+
+    #[test]
+    fn gives_up_after_the_last_try_or_the_last_money() {
+        let mut board = running(&[("a", &[], "a")]);
+        let lesson = |same_session| Lesson {
+            cause: Cause::ChecksFailed,
+            detail: "d".into(),
+            message: "m".into(),
+            same_session,
+            base: None,
+            pointless: false,
+        };
+        let after = |board: &Board, spent, same| after_failure(board, 0, spent, lesson(same));
+        let failure = after(&board, 0.1, true);
+        assert!(matches!(failure.next, Next::Continue { .. }) && !failure.gave_up);
+        let failure = after(&board, 0.1, false);
+        assert!(matches!(failure.next, Next::Fresh { .. }) && !failure.gave_up);
+        assert!(after(&board, 1.95, true).gave_up, "money");
+        board.tickets[0].failures = 2;
+        assert!(after(&board, 0.1, true).gave_up, "tries");
+        // What it cost before the user sent it back to work does not count.
+        board.tickets[0].failures = 0;
+        board.tickets[0].forgiven_usd = 1.9;
+        assert!(!after(&board, 1.95, true).gave_up);
+    }
+
+    #[test]
+    fn the_users_wishes_come_first() {
+        let mut board = running(&[
+            ("a", &[], "a"),
+            ("b", &["a"], "b"),
+            ("c", &[], "c"),
+            ("d", &["c"], "d"),
+            ("e", &["d"], "e"),
+            ("f", &[], "f"),
+        ]);
+        assert_eq!(names(&board, 9), ["c", "a", "f"], "longest line first");
+        let named = |tickets: &[&str]| tickets.iter().map(|name| name.to_string()).collect();
+        let first = |tickets: &[&str], on| Event::First {
+            command: "x".into(),
+            tickets: named(tickets),
+            on,
+        };
+        put(&mut board, first(&["b"], true)).unwrap();
+        // `b` cannot start yet, so what it waits for is in a hurry.
+        assert_eq!(names(&board, 9), ["a", "c", "f"]);
+        put(&mut board, first(&["b"], false)).unwrap();
+        assert_eq!(names(&board, 9), ["c", "a", "f"]);
+
+        let hold = |tickets: &[&str], on| Event::Held {
+            command: "x".into(),
+            tickets: named(tickets),
+            on,
+        };
+        put(&mut board, hold(&["c"], true)).unwrap();
+        assert_eq!(names(&board, 9), ["a", "f"]);
+        put(&mut board, hold(&["c"], false)).unwrap();
+        assert_eq!(names(&board, 9), ["c", "a", "f"]);
+    }
+}
