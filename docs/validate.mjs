@@ -69,6 +69,28 @@ for (const file of fs.readdirSync(chaptersDir).filter((name) => name.endsWith('.
   }
 }
 
+// The chapters name many source files, and files move. So every link is followed: to
+// chapters, to files of this repository, and to pictures.
+const ownFiles = /https:\/\/github\.com\/voidful\/Aixlarity\/(?:blob|tree)\/main\/([^"'#?)\s]+)/g;
+for (const page of ['README.md', 'README.en.md', 'exercises/README.md', ...ids.map((id) => `docs/chapters/${id}.html`)]) {
+  if (!fs.existsSync(path.join(rootDir, page))) continue;
+  const text = read(page);
+  for (const [, id] of text.matchAll(/(?:href="|aixlarity\.com\/)#([\w-]+)/g)) {
+    if (!ids.includes(id)) fail(`${page} links to unknown chapter: ${id}`);
+  }
+  // LICENSE: known to be missing, see the pull request that added this check.
+  const files = [...text.matchAll(ownFiles)].map((match) => match[1]).filter((file) => file !== 'LICENSE');
+  if (page.endsWith('.md')) {
+    const links = [...text.matchAll(/(?:\]\(|src=")(?!https?:|#|mailto:)([^)"#]+)/g)];
+    files.push(...links.map((match) => path.join(path.dirname(page), match[1])));
+  } else {
+    files.push(...[...text.matchAll(/src="(assets\/[^"]+)"/g)].map((match) => `docs/${match[1]}`));
+  }
+  for (const file of files) {
+    if (!fs.existsSync(path.join(rootDir, file))) fail(`${page} links to a missing file: ${file}`);
+  }
+}
+
 const corpus = [
   'README.md',
   'README.en.md',
@@ -142,36 +164,24 @@ const homepageChecks = [
   ['docs/apple-touch-icon.png exists for mobile home screen icons', fs.existsSync(path.join(docsDir, 'apple-touch-icon.png'))],
   ['docs/site.webmanifest exists for installable site icons', fs.existsSync(path.join(docsDir, 'site.webmanifest'))],
   ['docs manifest icons exist', fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-icon-192.png')) && fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-icon-512.png'))],
-  ['docs/assets/aixlarity-ide-mission-control.png exists', fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-ide-mission-control.png'))],
-  ['docs/assets/aixlarity-ide-diff-review.png exists', fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-ide-diff-review.png'))],
-  ['docs/assets/aixlarity-ide-knowledge-ledger.png exists', fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-ide-knowledge-ledger.png'))],
   ['index uses Aixlarity icon asset', indexHtml.includes('assets/aixlarity-icon.png')],
   ['index exposes root favicon, apple touch icon, and web manifest', indexHtml.includes('href="favicon.ico"') && indexHtml.includes('href="apple-touch-icon.png"') && indexHtml.includes('href="site.webmanifest"')],
   ['index social preview uses Aixlarity domain icon', indexHtml.includes('https://aixlarity.com/assets/aixlarity-icon-512.png')],
   ['index exposes canonical, robots, Open Graph, and Twitter metadata', indexHtml.includes('rel="canonical" href="https://aixlarity.com/"') && indexHtml.includes('name="robots" content="index,follow,max-image-preview:large"') && indexHtml.includes('property="og:title"') && indexHtml.includes('name="twitter:card"')],
-  ['index exposes SoftwareApplication structured data and no-JS product summary', indexHtml.includes('"@type": "SoftwareApplication"') && indexHtml.includes('downloadUrl') && indexHtml.includes('<noscript>') && indexHtml.includes('下載 Aixlarity IDE')],
+  ['index exposes SoftwareApplication structured data and no-JS product summary', indexHtml.includes('"@type": "SoftwareApplication"') && indexHtml.includes('downloadUrl') && indexHtml.includes('<noscript>')],
   ['docs exposes robots.txt and sitemap.xml for crawlers', robotsTxt.includes('Sitemap: https://aixlarity.com/sitemap.xml') && sitemapXml.includes('<loc>https://aixlarity.com/</loc>')],
   ['script syntax is checked and avoids no-cache chapter fetches', !scriptJs.includes("cache: 'no-cache'") && !scriptJs.includes('cache: "no-cache"')],
   ['script updates chapter SEO metadata and throttles viewport work', scriptJs.includes('updateDocumentMeta') && scriptJs.includes('prefetchNearbyChapters') && scriptJs.includes('scheduleViewportRefresh')],
   ['home includes IDE product hero', homeHtml.includes('ide-product-hero')],
+  ['home links to every chapter about the harness and about tools', manifest.nav.flatMap((section) => section.items).filter((item) => /^[HT]\d/.test(item.icon)).every((item) => homeHtml.includes(`href="#${item.id}"`))],
   ['home links to the guide and to the web version', homeHtml.includes('href="#many-agents"') && homeHtml.includes('href="#web-version"') && ids.includes('many-agents') && ids.includes('web-version')],
   ['pictures of the screen for many agents exist', pictureFiles.every((name) => fs.existsSync(path.join(docsDir, 'assets', name)))],
   ['web version page shows the dev container file that we ship', shownText.includes(devContainer)],
   ['web version page shows the install line that we ship', Boolean(installLine) && shownText.includes(`${installLine} && aixlarity ui`) && fs.existsSync(path.join(rootDir, 'packaging', 'codespaces', 'install.sh'))],
   ['home includes brand lockup icon', homeHtml.includes('ide-brand-lockup') && homeHtml.includes('assets/aixlarity-icon.png')],
   ['home uses intrinsic icon dimensions for fast first paint', indexHtml.includes('width="32" height="32"') && homeHtml.includes('width="44" height="44"')],
-  ['home includes release download panel', homeHtml.includes('id="download-aixlarity"') && homeHtml.includes('releases/latest/download/Aixlarity-darwin-arm64.dmg')],
-  ['home exposes macOS, Windows, Linux downloads', homeHtml.includes('Aixlarity-darwin-x64.dmg') && homeHtml.includes('Aixlarity-win32-x64-user-setup.exe') && homeHtml.includes('Aixlarity-linux-x64.deb')],
-  ['home exposes release checksums', homeHtml.includes('SHASUMS256.txt')],
-  ['home includes IDE screenshot showcase', homeHtml.includes('ide-interface-showcase') && homeHtml.includes('aixlarity-ide-mission-control.png')],
-  ['home screenshots use WebP sources, lazy loading, and intrinsic dimensions', homeHtml.includes('<picture>') && homeHtml.includes('type="image/webp"') && homeHtml.includes('loading="lazy"') && homeHtml.includes('width="2880" height="1800"')],
-  ['home screenshot WebP derivatives exist', fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-ide-mission-control-960.webp')) && fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-ide-mission-control-1440.webp')) && fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-ide-diff-review-960.webp')) && fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-ide-diff-review-1440.webp')) && fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-ide-knowledge-ledger-960.webp')) && fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-ide-knowledge-ledger-1440.webp'))],
-  ['home names the editor once and points to its chapter', homeHtml.includes('href="#ide"') && ids.includes('ide') && !homeHtml.includes('ide-capability-board') && !homeHtml.includes('ide-flow-visual')],
-  ['home styles platform download cards', styleCss.includes('.download-panel') && styleCss.includes('.download-card') && styleCss.includes('.platform-mark')],
-  ['home styles screenshot cards', styleCss.includes('ide-screenshot-card')],
-  ['home defers below-fold rendering with content visibility', styleCss.includes('content-visibility: auto') && styleCss.includes('contain-intrinsic-size')],
   ['release workflow builds native macOS, Windows, and Linux artifacts', releaseWorkflow.includes('macos-15-intel') && releaseWorkflow.includes('windows-11-arm') && releaseWorkflow.includes('ubuntu-24.04-arm')],
-  ['release workflow publishes exact homepage artifact name templates', releaseWorkflow.includes('Aixlarity-darwin-${VSCODE_ARCH}.dmg') && releaseWorkflow.includes('Aixlarity-win32-$env:VSCODE_ARCH-user-setup.exe') && releaseWorkflow.includes('Aixlarity-linux-${VSCODE_ARCH}.deb')],
+  ['release workflow keeps the names of its artifacts', releaseWorkflow.includes('Aixlarity-darwin-${VSCODE_ARCH}.dmg') && releaseWorkflow.includes('Aixlarity-win32-$env:VSCODE_ARCH-user-setup.exe') && releaseWorkflow.includes('Aixlarity-linux-${VSCODE_ARCH}.deb')],
   ['release workflow emits combined SHA-256 checksums', releaseWorkflow.includes('SHASUMS256.txt') && releaseWorkflow.includes('sha256sum Aixlarity-* aixlarity-cli-*')],
   ['release workflow archives VS Code build output from repo root', releaseWorkflow.includes('"VSCode-darwin-${VSCODE_ARCH}/Aixlarity.app"') && releaseWorkflow.includes('"VSCode-win32-$env:VSCODE_ARCH/*"') && releaseWorkflow.includes('-C . "VSCode-linux-${VSCODE_ARCH}"')],
   ['release workflow signs macOS app bundles before packaging', releaseWorkflow.includes('Sign macOS app bundle') && releaseWorkflow.includes('codesign --force --deep --sign - "$APP_PATH"') && releaseWorkflow.includes('codesign --verify --deep --strict --verbose=4 "$APP_PATH"')],
@@ -193,11 +203,8 @@ const homepageChecks = [
   ['release workflow filters Copilot native prebuilds by target platform', fs.existsSync(path.join(rootDir, 'aixlarity-ide', 'extensions', 'copilot', 'script', 'postinstall.ts')) && fs.readFileSync(path.join(rootDir, 'aixlarity-ide', 'extensions', 'copilot', 'script', 'postinstall.ts'), 'utf8').includes('const platformDir = `${process.platform}-${process.arch}`')],
   ['release workflow passes GitHub token to dependency postinstall scripts', releaseWorkflow.includes('GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}')],
   ['release workflow prepares Windows updater before setup', releaseWorkflow.includes('vscode-win32-$($env:VSCODE_ARCH)-inno-updater')],
-  ['README zh uses product icon and IDE screenshot', readmeZh.includes('docs/assets/aixlarity-icon.png') && readmeZh.includes('docs/assets/aixlarity-ide-mission-control.png')],
-  ['README en uses product icon and IDE screenshot', readmeEn.includes('docs/assets/aixlarity-icon.png') && readmeEn.includes('docs/assets/aixlarity-ide-mission-control.png')],
+  ['both READMEs use the product icon and show the screen for many agents', [readmeZh, readmeEn].every((text) => text.includes('docs/assets/aixlarity-icon.png') && text.includes('docs/assets/aixlarity-ui-timeline.webp'))],
   ['README links the public product domain', readmeZh.includes('https://aixlarity.com') && readmeEn.includes('https://aixlarity.com')],
-  ['README highlights Knowledge Ledger selling point', readmeZh.includes('Knowledge Ledger') && readmeEn.includes('Knowledge Ledger')],
-  ['home removed old text-only audience cards', !/For builders|For reviewers|For learners/.test(homeHtml)],
   ['home hides chapter rail for product landing page', styleCss.includes('body[data-current-chapter="home"] .chapter-rail')],
   ['script exposes current chapter on body', scriptJs.includes('document.body.dataset.currentChapter = id')],
 ];
@@ -217,10 +224,10 @@ console.log(JSON.stringify({
     `${ids.length} manifest chapters exist and have valid navigation targets`,
     'chapter HTML container tags are balanced',
     'legacy project naming and broken text fragments are absent',
-    'IDE landing page icon, release downloads, and screenshot showcase are wired',
+    'every link from a page or README to a chapter, an exercise, a source file, or a picture leads somewhere',
     'guide and web version are linked, and the web version page shows the files that we ship',
     'release workflow builds native macOS, Windows, and Linux artifacts with checksums and macOS package validation',
-    'README product hero assets, Aixlarity domain, and Knowledge Ledger selling point are wired',
-    'SEO metadata, structured data, robots.txt, sitemap.xml, lazy screenshots, and chapter script performance gates are wired',
+    'both READMEs show the icon, the screen, and the domain',
+    'SEO metadata, structured data, robots.txt, sitemap.xml, and chapter script performance gates are wired',
   ],
 }, null, 2));

@@ -4,7 +4,7 @@ Instructions for AI coding agents working on this codebase.
 
 ## Project Purpose
 
-Aixlarity is a **teaching project** for Harness Engineering. It is a Rust-native AI coding agent that combines design patterns from Claude Code, Gemini CLI, OpenAI Codex, and Hermes Agent. The primary audience is engineers learning how AI agent harnesses work.
+Aixlarity lets **many AI agents work on one project at the same time**, and it is a **teaching project** for the harness that this takes. It is written in Rust and combines design patterns from Claude Code, Gemini CLI, OpenAI Codex, and Hermes Agent. The primary audience is engineers learning how to build a harness for many agents and how to control their tool use.
 
 ## Project Structure
 
@@ -67,7 +67,7 @@ Aixlarity/
 │   ├── personas/           # Agent persona definitions (Markdown + YAML frontmatter)
 │   ├── providers.conf      # Provider configuration
 │   └── active-provider.txt # Current active provider
-├── exercises/              # Hands-on exercises for learners
+├── exercises/              # Two exercises with pretend agents; a test runs the goal of the second
 ├── AGENTS.md               # This file
 └── README.md
 ```
@@ -142,4 +142,6 @@ python3 -m http.server 8000 --directory docs
 # Then open http://localhost:8000
 ```
 
-Chapter files are in `docs/chapters/`. The chapter order is defined in `docs/chapters/manifest.json`. When adding a new chapter, always update the manifest.
+The website covers two subjects: how to build a harness for many agents that work together, and tool use. Leave other subjects out. Examples show output of real runs, not made-up output.
+
+Chapter files are in `docs/chapters/`. The chapter order is defined in `docs/chapters/manifest.json`. When adding a new chapter, always update the manifest. `node docs/validate.mjs` follows every link to a chapter, an exercise, a source file, or a picture.

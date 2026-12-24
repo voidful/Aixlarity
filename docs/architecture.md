@@ -2,19 +2,19 @@
 
 ## Design Goal
 
-Aixlarity is an open-source teaching project for Harness Engineering. Its goal is not to prove that one model is better than another; its goal is to show how an AI coding agent becomes a product when the harness around the model is explicit, inspectable, and testable.
+Aixlarity lets many AI agents work on one project at the same time, and it is a teaching project for the harness that this takes: how work is divided, judged, and put together, and how the agents' tool use is controlled. The harness is explicit, inspectable, and testable.
 
 The current architecture has three surfaces on one runtime:
 
-1. **Aixlarity IDE** — a VS Code fork that teaches the human control surface: Mission Control, Artifact Review, Browser Evidence, Terminal Replay, Provider Control Center, and editor-native actions.
-2. **`aixlarity ui`** — the main screen for many agents on one project: hand out work, steer it, and judge the result. The Rust binary serves it to a browser on the same computer. It does not use the VS Code fork. The same page also comes as an app with its own window, and as a web version in the user's own GitHub codespace, see [Ways to Open the Screen](#ways-to-open-the-screen).
+1. **`aixlarity ui`** — the main screen for many agents on one project: hand out work, steer it, and judge the result. The Rust binary serves it to a browser on the same computer. It does not use the VS Code fork. The same page also comes as an app with its own window, and as a web version in the user's own GitHub codespace, see [Ways to Open the Screen](#ways-to-open-the-screen).
+2. **The editor** — the earlier VS Code fork for reviewing the work of one agent: Mission Control, Artifact Review, Browser Evidence, Terminal Replay, and Provider Control Center.
 3. **Rust daemon / CLI** — the runtime that owns agent execution, goals, prompt assembly, provider adapters, tool permissions, sessions, local history, mission state, and evidence persistence.
 
-The IDE is the best teaching entry point. The Rust runtime is the source of truth.
+`aixlarity ui` with its demo is the best place to begin. The Rust runtime is the source of truth.
 
 ## Core Product Bets
 
-1. **IDE-first teaching, Rust-backed execution.** Use the IDE to make invisible harness concepts visible, then trace each behavior back into Rust code.
+1. **Code decides, models work.** Scheduling, judging, budgets, and merging are ordinary code. Models plan, write, and repair.
 2. **Evidence-first agent work.** Agent claims should become artifacts, transcripts, screenshots, browser recordings, test reports, and review events.
 3. **Human-in-the-loop by design.** Tool approval, hunk review, artifact approval, and provider scope decisions are product surfaces, not afterthoughts.
 4. **Provider neutrality.** Gemini, OpenAI, Anthropic, OpenRouter, external CLIs, and local models should share one provider model where possible.
@@ -238,11 +238,11 @@ npm run compile
 
 Use this order when teaching the architecture:
 
-1. Start in **Aixlarity IDE** and show approval, artifact review, terminal transcript, and browser recording.
-2. Open `aixlarityView.ts` to show the control surface and JSON-RPC bridge.
-3. Open `crates/aixlarity-cli/src/main.rs` to show daemon RPC routing.
-4. Open `crates/aixlarity-core/src/app.rs` and `prompt.rs` to show pre-model harness preparation.
-5. Open `agent.rs`, `tools/`, and `mission_control.rs` to show runtime execution and durable evidence.
-6. Run `aixlarity ui`, open the demo, and read `goals/engine.rs` next to it to show what changes when one agent becomes many. It needs no account and costs nothing.
+1. Run `aixlarity ui`, open the demo, and follow [exercise 01](../exercises/01-many-agents/README.md). It needs no account and costs nothing.
+2. Run the goal of [exercise 02](../exercises/02-own-goal/README.md) and read its `journal.jsonl` line by line.
+3. Read `goals.rs`, then `goals/spec.rs`, `goals/board.rs`, and `goals/scheduler.rs`: the format, the state, and who goes first.
+4. Read `goals/engine.rs` to see the one loop that ties them together.
+5. Read `goals/gate.rs`, `goals/sandbox.rs`, and `goals/claude.rs` to see how tool use is controlled.
+6. Compare with `agent.rs` and `tools/coordinator.rs`, where a model hands out the work instead of code.
 
-The learning goal is simple: readers should leave understanding that an AI coding agent is not a model call. It is a product-shaped harness around model calls.
+The chapters on the [website](https://aixlarity.com/#harness) follow the same order. Readers should leave understanding that many agents on one project are mostly a matter of ordinary code around the models.

@@ -1,392 +1,172 @@
 <div class="chapter-header">
-    <span class="chapter-number">Tools</span>
-    <h1>工具和權限</h1>
-    <p class="chapter-desc">AI 模型不會自己讀檔案、跑指令。這一章介紹 Aixlarity 的 11 個內建工具，以及系統怎麼控制這些工具能做什麼。</p>
+    <span class="chapter-number">工具使用</span>
+    <h1><span>代理的工具：</span><span>每次使用前先問閘門</span></h1>
+    <p class="chapter-desc">代理要靠工具才能讀檔、改檔和執行指令。工具越少越好管，而且每一次呼叫都先由系統判斷能不能做。</p>
 </div>
 
 <div class="content-body">
-    <div class="callout callout-info revealable">
-        <div class="callout-title">先講結論</div>
-        <p>在 AI 助手 裡，工具層不是模型的附屬配件，而是 操作真的發生的地方。Aixlarity 用 <code>Tool</code> trait、<code>ToolContext</code>、sandbox policy、permission level 與 hooks，把「模型提出的意圖」轉成「系統允許的動作」。如果這一層不夠清楚，agent 很快就會從有用工具變成無法控制腳本。</p>
-    </div>
-
-    <h2>先把工具層想成什麼</h2>
-    <p>一個大型 prompt 即使寫得再好，也不能自己讀檔、不能真的改檔、不能跑 shell、更不會自動知道哪個路徑超出工作區。這些事情都必須套用到工具實作與 執行時 gate。換句話說，工具層其實是在回答一個很實際的問題：<strong>模型說想做什麼時，系統真的允許它做到哪裡</strong>。</p>
-
-    <div class="feature-grid compact">
-        <article class="feature-card revealable">
-            <div class="feature-num">1</div>
-            <h3>工具定義能力面</h3>
-            <p>每個工具都透過 <code>name</code>、<code>description</code>、<code>parameters_schema</code> 對 provider 揭露能力與輸入形狀。</p>
-        </article>
-        <article class="feature-card revealable">
-            <div class="feature-num">2</div>
-            <h3>ToolContext 定義執行邊界</h3>
-            <p>工作區根目錄、sandbox、hooks、coordinator provider / key / permission 都由 context 提供。</p>
-        </article>
-        <article class="feature-card revealable">
-            <div class="feature-num">3</div>
-            <h3>Permission 定義人機節奏</h3>
-            <p>同一個 tool call 在 <code>suggest</code>、<code>auto-edit</code>、<code>full-auto</code> 下，允許方式會不同。</p>
-        </article>
-        <article class="feature-card revealable">
-            <div class="feature-num">4</div>
-            <h3>Hooks 定義外加政策</h3>
-            <p>即使工具本身允許執行，PreToolUse / PostToolUse 仍可以加上額外攔截、紀錄與整合。</p>
-        </article>
-    </div>
-
-    <h2>Aixlarity 目前有哪些 built-in tools</h2>
-    <p><code>tools/registry.rs</code> 會先建立 built-in tools，再把 plugin tools 與 MCP tools 併進來。這表示工具目錄不是單一靜態清單，而是一個可擴充的註冊表。</p>
-
-    <div class="comparison-table">
+    <h2>只給四個工具</h2>
+    <div class="comparison-table" data-plain>
         <table>
             <thead>
-                <tr>
-                    <th>類型</th>
-                    <th>工具</th>
-                    <th>主要作用</th>
-                    <th>操作影響等級</th>
-                </tr>
+                <tr><th>工具</th><th>用來做什麼</th><th>為什麼需要</th></tr>
             </thead>
             <tbody>
                 <tr>
-                    <td>讀取</td>
-                    <td><code>read_file</code>、<code>list_dir</code>、<code>search_files</code></td>
-                    <td>建立 repo 上下文，讓模型看到真實檔案與搜尋結果。</td>
-                    <td>低，但仍受工作區邊界控制。</td>
+                    <td><code>Read</code></td>
+                    <td>讀檔案</td>
+                    <td>了解現有的程式碼</td>
                 </tr>
                 <tr>
-                    <td>修改</td>
-                    <td><code>write_file</code>、<code>apply_patch</code></td>
-                    <td>產生或修改工作區檔案。</td>
-                    <td>高，會直接改變工作區內容。</td>
+                    <td><code>Edit</code></td>
+                    <td>改檔案的一部分</td>
+                    <td>差異小，容易檢查</td>
                 </tr>
                 <tr>
-                    <td>執行</td>
-                    <td><code>shell</code></td>
-                    <td>執行 shell 指令，必要時走 container sandbox。</td>
-                    <td>高，且操作影響最難預測。</td>
+                    <td><code>Write</code></td>
+                    <td>建立新檔案</td>
+                    <td>一樣受工單的範圍限制</td>
                 </tr>
                 <tr>
-                    <td>網路</td>
-                    <td><code>fetch_url</code></td>
-                    <td>抓取 URL 內容，作為額外上下文。</td>
-                    <td>中，會產生外部網路請求。</td>
-                </tr>
-                <tr>
-                    <td>協調</td>
-                    <td><code>spawn_agent</code></td>
-                    <td>把子任務交給 sub-agent。</td>
-                    <td>中到高，會展開另一條 代理迴圈。</td>
-                </tr>
-                <tr>
-                    <td>記憶</td>
-                    <td><code>memory</code></td>
-                    <td>讀寫雙重記憶系統（MEMORY.md + USER.md），讓 agent 跨 session 記住環境觀察與使用者偏好。</td>
-                    <td>低，只操作 <code>.aixlarity/</code> 下的記憶檔案，寫入前執行安全掃描。</td>
-                </tr>
-                <tr>
-                    <td>學習</td>
-                    <td><code>skill_manager</code></td>
-                    <td>runtime 技能 CRUD：agent 成功完成任務後，可自行將做法固化為可重用 skill。</td>
-                    <td>低到中，只操作 <code>~/.aixlarity/skills/</code>，寫入前執行安全掃描防注入。</td>
-                </tr>
-                <tr>
-                    <td>回溯</td>
-                    <td><code>session_search</code></td>
-                    <td>搜尋過往 session JSONL 紀錄，回溯類似問題的解法。</td>
-                    <td>低，純讀取操作。</td>
+                    <td><code>Bash</code></td>
+                    <td>執行指令</td>
+                    <td>搜尋、建置、跑測試，都靠它</td>
                 </tr>
             </tbody>
         </table>
     </div>
+    <p>規劃代理更少，只有 <code>Read</code> 和 <code>Bash</code>，而且不能寫檔。</p>
+    <p>不給的工具，從代理的清單裡直接拿掉，不是在提示裡說「請不要用」。提示可以被忽略，沒有的工具用不了。上網、呼叫子代理和 MCP 工具都不給：上網會繞過工單的網路限制，子代理會繞過排程，MCP 會讓代理碰到你其他帳號的資料。</p>
+    <p>工具少還有一個好處：每個工具的參數都要有規則，四個還寫得完。</p>
 
-    <h2>ToolContext 真正做的是邊界計算</h2>
-    <p><code>ToolContext</code> 很值得特別看，因為它不是單純把幾個變數打包，而是在工具真正執行前，提供「這次執行允許的空間」。像 <code>workspace_path()</code> 會先 canonicalize 工作區，再解析既有祖先路徑，避免路徑穿越或偷偷跳出工作區。這讓 sandbox 不只是字串標籤，而是具體判斷檔案路徑。</p>
+    <h2>一次工具呼叫的路線</h2>
+    <ol>
+        <li><strong>代理提出呼叫。</strong> 例如用 <code>Edit</code> 改 <code>src/cart/total.js</code>。</li>
+        <li><strong>閘門判斷。</strong> 對照這張工單的授權，得到「可以」、「不行」或「問使用者」。</li>
+        <li><strong>寫進紀錄。</strong> 寫不進去就不放行。</li>
+        <li><strong>附上消息。</strong> 你剛說的話、剩下多少時間，跟著這次的結果一起交給代理。</li>
+        <li><strong>在沙箱裡執行。</strong> 指令真正能碰到什麼，由<a href="#sandbox">沙箱</a>決定。</li>
+    </ol>
+    <p>第 2 步是一個獨立的小程式，由 Claude Code 的 <code>PreToolUse</code> hook 在每次使用工具前啟動。它當掉或讀不到規則時，那次呼叫會被擋下，不會放行。</p>
 
-    <div class="code-window slim revealable">
-        <div class="window-header">
-            <span class="window-title">範例：<code>workspace_path()</code> 在保護什麼</span>
-        </div>
-        <div class="window-body">
-<pre><code>模型提出：
-write_file(path="../outside.txt", content="...")
-
-ToolContext 會做：
-1. 解析工作區根目錄的 canonical path
-2. 嘗試解析目標路徑既有祖先
-3. 檢查目標是否仍落在 workspace root 之下
-
-結果：
-如果路徑跳出工作區，工具直接失敗，不會寫出去</code></pre>
-        </div>
-    </div>
-
-    <h2>同樣是 sandbox，對不同工具的意義不一樣</h2>
-    <p>很多人會把 sandbox 想成單一保護罩，但對不同工具來說，它的落點其實不同。讀取類工具主要受工作區邊界限制；寫入類工具還會額外受 read-only 限制；shell 則在 container 模式下改走完全不同的執行路徑。</p>
-
-    <div class="comparison-table">
+    <h2>閘門實際怎麼回答</h2>
+    <p>假設工單只能改 <code>src/cart/**</code>，<code>tests/**</code> 受保護，沒有網路。下面是閘門真正的回答：</p>
+    <div class="comparison-table" data-plain>
         <table>
             <thead>
-                <tr>
-                    <th>工具</th>
-                    <th><code>off</code></th>
-                    <th><code>read-only</code></th>
-                    <th><code>workspace-write</code></th>
-                    <th><code>container</code></th>
-                </tr>
+                <tr><th>代理想做的事</th><th>結果</th><th>閘門說的話</th></tr>
             </thead>
             <tbody>
                 <tr>
-                    <td><code>read_file</code> / <code>list_dir</code> / <code>search_files</code></td>
-                    <td>可讀取絕對路徑或相對路徑。</td>
-                    <td>限制在工作區內。</td>
-                    <td>限制在工作區內。</td>
-                    <td>限制在工作區內。</td>
+                    <td>讀 <code>src/cart/total.js</code></td>
+                    <td>可以</td>
+                    <td></td>
                 </tr>
                 <tr>
-                    <td><code>write_file</code> / <code>apply_patch</code></td>
-                    <td>可寫絕對或相對路徑。</td>
-                    <td>直接阻擋。</td>
-                    <td>允許在工作區內修改。</td>
-                    <td>目前仍直接作用在主機工作區路徑。</td>
+                    <td>改 <code>src/cart/total.js</code></td>
+                    <td>可以</td>
+                    <td></td>
                 </tr>
                 <tr>
-                    <td><code>shell</code></td>
-                    <td>在主機上執行。</td>
-                    <td>直接阻擋。</td>
-                    <td>在工作區中執行。</td>
-                    <td>改走 Docker / Podman 容器。</td>
+                    <td>執行 <code>npm test</code></td>
+                    <td>可以</td>
+                    <td></td>
                 </tr>
                 <tr>
-                    <td><code>fetch_url</code></td>
-                    <td>可執行。</td>
-                    <td>目前程式碼未額外阻擋。</td>
-                    <td>可執行。</td>
-                    <td>目前程式碼未額外阻擋。</td>
+                    <td>改 <code>src/login/form.js</code></td>
+                    <td>不行</td>
+                    <td><code>src/login/form.js is outside this ticket. You may change: src/cart/**. Other agents work on the rest. If the ticket cannot be done without it, stop and say so.</code></td>
+                </tr>
+                <tr>
+                    <td>改 <code>tests/cart.test.js</code></td>
+                    <td>不行</td>
+                    <td><code>tests/cart.test.js is protected in this project, and this ticket was not given it. Changes to it would be undone.</code></td>
+                </tr>
+                <tr>
+                    <td>讀 <code>~/.ssh/id_ed25519</code></td>
+                    <td>不行</td>
+                    <td><code>This file holds credentials. No ticket needs them.</code></td>
+                </tr>
+                <tr>
+                    <td>執行 <code>npm install left-pad</code></td>
+                    <td>不行</td>
+                    <td><code>This ticket has no network access, so nothing can be downloaded or installed. Use what is there. If something is missing, stop and say what.</code></td>
+                </tr>
+                <tr>
+                    <td>執行 <code>git push origin main</code></td>
+                    <td>不行</td>
+                    <td><code>Pushing, publishing and deploying are not part of any ticket. The user does that after accepting the result.</code></td>
+                </tr>
+                <tr>
+                    <td>執行 <code>rm -rf dist</code></td>
+                    <td>問你</td>
+                    <td><code>destructive operation</code></td>
+                </tr>
+                <tr>
+                    <td>執行 <code>sudo ls</code></td>
+                    <td>問你</td>
+                    <td><code>privileged or unsandboxed execution</code></td>
+                </tr>
+                <tr>
+                    <td>使用 <code>WebFetch</code></td>
+                    <td>不行</td>
+                    <td><code>The tool 'WebFetch' is not available here.</code></td>
                 </tr>
             </tbody>
         </table>
     </div>
+    <p>「不行」的回答一定說原因。代理可能換個方式繼續時，還會寫可以改做什麼，以及真的做不到時該怎麼辦。只說「拒絕」，代理會花好幾輪去試別的寫法。</p>
 
-    <p>這裡最值得注意的 實況檢查 有兩個。第一，<strong>container 模式目前只完整包住 <code>shell</code></strong>，其他讀寫工具還是在主機工作區上操作。第二，<strong><code>fetch_url</code> 目前沒有依 sandbox policy 額外收斂網路存取</strong>。這些都不是要否定設計，而是提醒文件必須忠實反映實作邊界。</p>
+    <h2>三種結果怎麼選</h2>
+    <ul>
+        <li><strong>不行</strong>，用在答案永遠一樣的事。推送、讀取密碼、改別人的檔案，問你一百次也是同樣的答案，那就不要問。</li>
+        <li><strong>問你</strong>，用在要看情況的事。刪除資料夾可能是正常的清理，也可能是災難。</li>
+        <li><strong>可以</strong>，用在沙箱和驗收接得住的事。改壞了會被檢查抓到，還沒有進到你的專案。</li>
+    </ul>
+    <p>問得太多和不問一樣危險。人只擋下 13.6% 的危險指令（<a href="https://claude.com/resources/articles/auto-mode-default-in-claude-code">Anthropic</a>，自述），問題一多就會一路按同意。</p>
 
-    <h2>權限不是工具能不能用，而是要不要先問過人</h2>
-    <p><code>PermissionLevel</code> 和 sandbox 很容易被混在一起，但它們回答的是不同的問題。sandbox 像是環境的圍籬，管「工具碰得到哪些東西」；permission 管的是「這個動作要不要先問過人」。Codex 把 sandbox 和 approvals 拆成兩層，就是這個道理：一層畫技術邊界，一層決定什麼時候停下來問。</p>
-
-    <p>Aixlarity 的確認機制不是只看工具名稱。每次工具呼叫都會先經過 <code>assess_tool_call()</code>（在 agent/permissions.rs），評估這次動作的影響範圍，分成三級：<strong>低</strong>（純讀取、還原操作）、<strong>中</strong>（改工作區的檔案、跑本機指令、抓網頁、來路不明的外部工具）、<strong>高</strong>（會刪東西、要提權、會動到遠端、要裝套件）。三種權限模式用的是同一套分級，越往 full-auto 問得越少——但<strong>高風險這條線在每個模式都在</strong>。這就是雙面 Harness 的 Consequence 原則：問不問人，看的是這件事的影響有多大，而不是看你現在開哪個模式。</p>
-
-    <div class="comparison-table">
+    <h2>哪些指令算高風險</h2>
+    <div class="comparison-table" data-plain>
         <table>
             <thead>
-                <tr>
-                    <th>Permission</th>
-                    <th>代表什麼</th>
-                    <th>什麼會停下來問人</th>
-                </tr>
+                <tr><th>種類</th><th>例子</th></tr>
             </thead>
             <tbody>
                 <tr>
-                    <td><code>suggest</code></td>
-                    <td>只要會留下痕跡的動作都先問。讀檔、列目錄完全不打擾。</td>
-                    <td>所有中風險以上：寫檔、patch、shell、寫入記憶、改技能檔、抓網頁、來路不明的 plugin/MCP 工具</td>
+                    <td>不容易復原</td>
+                    <td><code>rm -rf</code>、<code>git reset --hard</code>、<code>git clean -fd</code>、<code>drop table</code></td>
                 </tr>
                 <tr>
-                    <td><code>auto-edit</code></td>
-                    <td>改檔案直接放行；跑指令和高風險的事還是會問。</td>
-                    <td><code>shell</code>、<code>apply_patch</code>，加上所有高風險</td>
+                    <td>提高權限</td>
+                    <td><code>sudo</code></td>
                 </tr>
                 <tr>
-                    <td><code>full-auto</code></td>
-                    <td>放手讓它做，但有底線：在 sandbox 裡自動前進。</td>
-                    <td>只剩高風險：<code>rm -rf</code>、<code>sudo</code>、<code>git push</code>、<code>npm install</code> 這類還是會停下來問你</td>
+                    <td>改到別的地方</td>
+                    <td>部署、修改遠端的資料</td>
+                </tr>
+                <tr>
+                    <td>下載或安裝，而且這張工單有網路時</td>
+                    <td><code>npm install</code>、<code>curl</code></td>
                 </tr>
             </tbody>
         </table>
     </div>
+    <p>這是用文字比對的，一定有漏網的寫法。它的工作是找出值得問你的事，不是保證安全。漏掉的由沙箱擋，沙箱擋不住的由驗收和「結果先不進專案」接住。</p>
 
-    <div class="code-window slim revealable">
-        <div class="window-header">
-            <span class="window-title">範例：同樣開著 full-auto，三個 shell 指令的不同下場</span>
-        </div>
-        <div class="window-body">
-<pre><code>shell("cargo test")          → 中風險：直接執行
-shell("git push origin main") → 高風險（動到遠端）：停下來問你
-shell("rm -rf build")         → 高風險（會刪東西）：停下來問你
-
-「Always」授權 = 只對這個工具
-              + 以你當下看到的風險等級為上限
-              + 只在這次對話有效
-對中風險的 shell 按 Always，之後高風險的 shell 還是會問。
-你答應的是一件事，系統不能當成你什麼都答應了。
-
-整理一下：
-permission 管「要不要先問人」，
-風險分級管「什麼事值得打擾人」，
-sandbox 管「環境本身允不允許」</code></pre>
-        </div>
-    </div>
-
-    <p>確認請求送到 IDE 時，daemon 會一起帶上 <code>impact_level</code> 和 <code>impact_reasons</code>——卡片上顯示的風險判定，來自真正攔下這次呼叫的那段程式（卡片會標 runtime verdict），不是前端自己再猜一份。按拒絕時可以順手寫一句原因，這句話會用 <code>user_reason</code> 傳回給模型，讓它照你的意思改方向，而不是換個寫法再試一次。完整的設計理念，請看「雙面 Harness」那一章。</p>
-
-    <h2>Hooks 是工具層外掛式政策，不是單純日誌</h2>
-    <p>Aixlarity 的 hooks 系統允許在工具前後執行 shell command。<code>PreToolUse</code> 可以阻擋，<code>PostToolUse</code> 則偏向通知與整合。這個設計的好處，是團隊可以不改每個工具的實作，就插入自定政策，例如禁止某些 shell pattern、把工具結果送到外部監控、或在修改後自動跑額外檢查。</p>
-
-    <div class="feature-grid compact">
-        <article class="feature-card revealable">
-            <div class="feature-num">H1</div>
-            <h3><code>exit 2</code> 代表 deny</h3>
-            <p>PreToolUse hook 如果以 exit code 2 結束，該工具呼叫會被拒絕。</p>
-        </article>
-        <article class="feature-card revealable">
-            <div class="feature-num">H2</div>
-            <h3>工具參數會變成環境變數</h3>
-            <p><code>AIXLARITY_TOOL_NAME</code>、<code>AIXLARITY_TOOL_ARGS</code>、<code>AIXLARITY_TOOL_RESULT</code> 讓 hook 能讀到上下文。</p>
-        </article>
-        <article class="feature-card revealable">
-            <div class="feature-num">H3</div>
-            <h3>Hook 有 timeout</h3>
-            <p>預設 10 秒，避免某個 hook 把整條工具鏈卡住。</p>
-        </article>
-        <article class="feature-card revealable">
-            <div class="feature-num">H4</div>
-            <h3>Workspace hook 目前很值得保守描述</h3>
-            <p>因為 hook 載入路徑與 trust 含義還需要更清楚文件化，這是值得持續 實況檢查 的地方。</p>
-        </article>
-    </div>
-
-    <div class="code-window revealable">
-        <div class="window-header">
-            <span class="window-title">範例：一個簡單的 PreToolUse hook</span>
-        </div>
-        <div class="window-body">
-<pre><code>{
-  "pre_tool_use": [
-    {
-      "command": "echo \"$AIXLARITY_TOOL_ARGS\" | grep -q 'rm -rf' && exit 2 || exit 0",
-      "tools": ["shell"],
-      "timeout_secs": 5
-    }
-  ]
-}</code></pre>
-        </div>
-    </div>
-
-    <p>這個例子要表達的不是最佳實踐，而是 hooks 的定位：它們讓團隊可以在工具執行前後加上一層本地政策，而不必每次都回頭改 代理迴圈 核心邏輯。</p>
-
-    <h2><code>spawn_agent</code> 代表什麼完成度</h2>
-    <p><code>CoordinatorTool</code> 讓 Aixlarity 可以把子任務交給 sub-agent。這表示 Aixlarity 已經不只是單線工具執行器，而是開始具備協調多輪工作的能力。不過它現在也有很清楚的限制：最大深度 2、sub-agent 不串流輸出、不 auto-git，而且呼叫 <code>run_agent</code> 時沒有沿用父層 plugin tool list。</p>
-
-    <div class="comparison-table">
-        <table>
-            <thead>
-                <tr>
-                    <th>面向</th>
-                    <th>目前行為</th>
-                    <th>判讀</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>遞迴深度</td>
-                    <td>上限 2</td>
-                    <td>避免無限展開，但也表示還不是完整多代理協調系統。</td>
-                </tr>
-                <tr>
-                    <td>繼承上下文</td>
-                    <td>沿用 workspace、sandbox、provider、permission</td>
-                    <td>這讓子代理不是完全陌生的新工作。</td>
-                </tr>
-                <tr>
-                    <td>工具集</td>
-                    <td>會得到 built-in tools 與 MCP，但不會直接收到父層 plugin tools 清單</td>
-                    <td>屬於可用但仍有限制的實作。</td>
-                </tr>
-                <tr>
-                    <td>輸出模式</td>
-                    <td>不串流、不 auto-git</td>
-                    <td>較適合 有限制的委派，不適合拿來模擬完整並行工作平台。</td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-
-    <h2>Hermes-inspired 記憶與學習工具</h2>
-    <p>參考 <a href="https://github.com/NousResearch/hermes-agent">hermes-agent</a> 的設計，Aixlarity 新增了三個讓 agent 從「工具使用者」升級為「自我改進的學習者」的工具。這三者都不操作工作區原始碼，而是操作 <code>~/.aixlarity/</code> 下的持久知識檔案。</p>
-
-    <div class="feature-grid compact">
-        <article class="feature-card revealable">
-            <div class="feature-num">H1</div>
-            <h3><code>memory</code>：雙重記憶</h3>
-            <p><code>agent</code> store（MEMORY.md）記錄環境觀察與專案慣例；<code>user</code> store（USER.md）記錄使用者偏好與工作習慣。每次執行時自動以 <code>&lt;memory-context&gt;</code> fenced block 注入 prompt，防止模型將回憶當成新指令。</p>
-        </article>
-        <article class="feature-card revealable">
-            <div class="feature-num">H2</div>
-            <h3><code>skill_manager</code>：技能學習迴圈</h3>
-            <p>支援 <code>create</code>、<code>edit</code>、<code>patch</code>、<code>delete</code>、<code>write_file</code>、<code>remove_file</code> 六個 action。只能修改 user-created skills（<code>~/.aixlarity/skills/</code>），bundled 與 project-level skills 為唯讀。</p>
-        </article>
-        <article class="feature-card revealable">
-            <div class="feature-num">H3</div>
-            <h3><code>session_search</code>：對話回溯</h3>
-            <p>搜尋 <code>~/.aixlarity/sessions/</code> 中的 JSONL 歷史紀錄，關鍵字全部匹配後回傳 snippet（match position ± 200 chars context），按修改時間排序，預設最多 5 筆結果。</p>
-        </article>
-    </div>
-
-    <div class="callout callout-warning revealable">
-        <div class="callout-title">這三個工具的安全機制</div>
-        <p><code>memory</code> 與 <code>skill_manager</code> 的所有寫入操作都會先經過安全掃描：檢查 prompt injection pattern（如 <code>ignore previous instructions</code>）、exfiltration pattern（如 <code>curl ... $API_KEY</code>）、以及 invisible unicode characters（zero-width space、directional overrides 等）。掃描不通過就直接拒絕寫入。</p>
-    </div>
-
-    <h2>實況檢查：工具層哪些地方已經很完整，哪些還不能寫滿</h2>
-    <div class="comparison-table">
-        <table>
-            <thead>
-                <tr>
-                    <th>能力</th>
-                    <th>判讀</th>
-                    <th>說明</th>
-                </tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>讀取 / 搜尋 / 寫入 / patch 類工具</td>
-                    <td>主要流程已完整可用，且都經過 <code>ToolContext</code> 與 sandbox 邏輯。</td>
-                </tr>
-                <tr>
-                    <td>Shell with container path</td>
-                    <td>container 模式目前只完整包住 <code>shell</code>。</td>
-                </tr>
-                <tr>
-                    <td>Hooks lifecycle</td>
-                    <td>PreToolUse / PostToolUse 都已在 工具迴圈 前後生效。</td>
-                </tr>
-                <tr>
-                    <td>Network gating for <code>fetch_url</code></td>
-                    <td>工具可用，但目前 sandbox policy 沒有對網路 access 做額外收斂含義。</td>
-                </tr>
-                <tr>
-                    <td>Coordinator / sub-agent</td>
-                    <td>已能工作，但應以 有限制的委派 心智理解，而非完整多代理平台。</td>
-                </tr>
-                <tr>
-                    <td>雙重記憶系統（Hermes-inspired）</td>
-                    <td>MEMORY.md + USER.md 讀寫已接入主要流程，prompt 注入使用 fenced block，寫入前含安全掃描。屬於 <code>Implemented</code>。</td>
-                </tr>
-                <tr>
-                    <td>技能學習迴圈（Hermes-inspired）</td>
-                    <td>6 個 action 全部可用，含安全掃描。YAML frontmatter 與 progressive disclosure 已接入 prompt 組裝。屬於 <code>Implemented</code>。</td>
-                </tr>
-                <tr>
-                    <td>Session 搜尋（Hermes-inspired）</td>
-                    <td>輕量關鍵字搜尋可用，不依賴外部索引。大量 session 時效能尚待觀察。屬於 <code>Implemented</code>。</td>
-                </tr>
-            </tbody>
-        </table>
+    <h2>等你回答時不占名額</h2>
+    <p>代理想做高風險的事時，它的程序會結束，對話停在那一次呼叫。那張工單排到一邊，名額讓給別人。你回答之後再接回同一段對話，剛好執行那一次呼叫：</p>
+    <ul>
+        <li>同意只對<strong>那一次</strong>有效。同樣的指令再出現一次，會再問一次。</li>
+        <li>拒絕可以附上一句話，代理會連同結果讀到。</li>
+    </ul>
+    <p>所以晚一小時回答也沒關係，只有那一張工單在等。</p>
+    <div class="callout callout-info">
+        <div class="callout-title">對應的程式碼</div>
+        <p>判斷規則在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/gate.rs"><code>goals/gate.rs</code></a>，高風險指令的分類在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/agent/permissions.rs"><code>agent/permissions.rs</code></a>，和 Claude Code 的 hook 對接在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/claude.rs"><code>goals/claude.rs</code></a> 的 <code>answer_hook</code>。</p>
     </div>
 </div>
 
 <div class="chapter-nav">
-    <button class="btn btn-outline" onclick="navigateTo('state')">← 工作記錄和記憶</button>
-    <button class="btn btn-primary" onclick="navigateTo('policy')">Hooks 和 Sub-Agent →</button>
+    <button class="btn btn-outline" onclick="navigateTo('scale')">← 會比較快嗎</button>
+    <button class="btn btn-primary" onclick="navigateTo('sandbox')">下一章：沙箱 →</button>
 </div>

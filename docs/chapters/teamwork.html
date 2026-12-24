@@ -1,0 +1,122 @@
+<div class="chapter-header">
+    <span class="chapter-number">做一個多代理 harness</span>
+    <h1><span>代理怎麼合作：</span><span>不聊天，</span><span>靠檔案和系統</span></h1>
+    <p class="chapter-desc">代理之間沒有對話。它們共用的是已經整合的程式碼，其餘的消息都由系統轉達。</p>
+</div>
+
+<div class="content-body">
+    <h2>為什麼不讓它們互相傳訊息</h2>
+    <p>訊息要花錢、會過時，也沒有人驗證。一個代理說「API 已經改好了」，另一個照著寫，結果可能兩邊都錯。程式碼不一樣：它通過檢查、已經整合，大家看到的是同一份。</p>
+    <p>所以這裡只有四條傳遞資訊的管道，每一條都有明確的來源：</p>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>管道</th><th>誰寫的</th><th>代理什麼時候看到</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>已整合的檔案</strong></td>
+                    <td>通過驗收的代理</td>
+                    <td>開始工作時，直接在自己的目錄裡</td>
+                </tr>
+                <tr>
+                    <td><strong>相依工單的摘要</strong></td>
+                    <td>做完那張工單的代理，最多 300 字</td>
+                    <td>開始工作時</td>
+                </tr>
+                <tr>
+                    <td><strong>系統的退回訊息</strong></td>
+                    <td>系統，附上檢查的輸出</td>
+                    <td>檢查失敗之後</td>
+                </tr>
+                <tr>
+                    <td><strong>你說的話</strong></td>
+                    <td>你</td>
+                    <td>下一次使用工具時</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2>開始時，代理被告知什麼</h2>
+    <p>每個代理都從零開始，沒看過計畫，也不知道別人在做什麼。這段文字由程式組成，格式每次都一樣：</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">開場的內容（節錄，以 receipt 為例）</span></div>
+        <div class="window-body"><pre class="prose"><code>You are one of several agents working on the same project at the same time.
+You have your own copy of the files; nobody sees your changes until they are integrated.
+
+Overall goal: Shop: prices and discounts
+
+# Your ticket: …
+# Limits
+- Change only: …
+- Changes to agent instructions, hooks, CI settings and other protected files are undone.
+- Do not commit, push, publish or deploy. The files you leave behind are collected.
+- Network for commands: none
+- Time: 30 minutes
+
+# How your work is judged
+When you stop, the system runs these commands itself on a clean copy with your changes: …
+If the ticket cannot be done within these limits, change nothing and say why.
+
+# Already in your files, done by others
+- …</code></pre></div>
+    </div>
+    <p>這段文字有三個用意：</p>
+    <ul>
+        <li><strong>先說有別人在。</strong> 代理看到不屬於自己的改動時，才不會順手「修正」。</li>
+        <li><strong>把驗收的指令直接給它。</strong> 它可以自己先跑一次。結果不採用，但能少一輪來回。</li>
+        <li><strong>明說可以放棄。</strong> 沒有這一句，代理會想辦法讓檢查通過，而不是告訴你做不到。</li>
+    </ul>
+    <p>文字只是方便代理工作。真正的限制由閘門、沙箱和驗收執行，代理不照做也過不了。</p>
+
+    <h2>你說的話怎麼送到</h2>
+    <p>代理工作時不必停下來。你說的話先存成檔案，等它下一次使用工具，連同工具的結果一起交給它，開頭寫明 <code>Message from the user</code>。</p>
+    <ul>
+        <li><strong>看得到誰讀了。</strong> 還沒讀到的可以收回；已經讀到的，收回時會再告訴它一次「這句話不算了」。</li>
+        <li><strong>可以只對幾張工單說，也可以對所有代理說。</strong> 對所有代理說的話，後來才開始的也會看到。</li>
+        <li><strong>改工單比說話更明確。</strong> 改了說明或檢查，正在工作的代理會先停下來，再收到新的內容。</li>
+    </ul>
+    <p>一項實驗在程式介面改變時主動通知受影響的代理，救回了 82% 原本會失敗的執行（<a href="https://arxiv.org/abs/2609.25396">2609.25396</a>）。目前 Aixlarity 只有你能發通知，由系統自動通知排在第 2 階段。</p>
+
+    <h2>工作交接時留下什麼</h2>
+    <p>代理會換人：次數用完、逾時、對話遺失，或發生文字衝突。新代理拿到的是工單和<strong>舊的差異</strong>，不是舊的對話。</p>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>交接的原因</th><th>新代理的檔案</th><th>附帶的資訊</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>和別人的修改衝突</td>
+                    <td>最新的程式碼</td>
+                    <td>舊的差異、衝突的檔案，以及「保留別人的修改」</td>
+                </tr>
+                <tr>
+                    <td>逾時或當掉</td>
+                    <td>最新的程式碼</td>
+                    <td>沒做完的差異，用不用由它決定</td>
+                </tr>
+                <tr>
+                    <td>你選「重新開始」</td>
+                    <td>最新的程式碼</td>
+                    <td>只有工單和你說過的話</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>不交接對話有兩個理由：舊對話裡有很多走錯的路，而且不同廠商的代理讀不懂彼此的對話。</p>
+
+    <h2>同一個檔案，同一時間只有一個人</h2>
+    <p>一項比較中，每個檔案只由一個代理寫，成功率是 92.1%；大家都能寫時是 44.3%（<a href="https://arxiv.org/abs/2603.21489">2603.21489</a>）。所以兩張工單的範圍重疊時，預設不會同時執行。</p>
+    <p>確定沒問題時，可以在目標裡設 <code>allow_overlap</code>。衝突仍然會在整合時被抓到，只是要重做的機會變多。</p>
+    <div class="callout callout-info">
+        <div class="callout-title">對應的程式碼</div>
+        <p>代理收到的每一句話都在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/prompts.rs"><code>goals/prompts.rs</code></a>，傳話的方式在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/mail.rs"><code>goals/mail.rs</code></a>。把文字集中在一個檔案，才看得出規則前後有沒有矛盾。</p>
+    </div>
+</div>
+
+<div class="chapter-nav">
+    <button class="btn btn-outline" onclick="navigateTo('judging')">← 驗收與整合</button>
+    <button class="btn btn-primary" onclick="navigateTo('recovery')">下一章：中斷與接續 →</button>
+</div>

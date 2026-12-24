@@ -12,14 +12,15 @@
 
 ### 🟡 中等難度
 
-- **新增教學章節**：在 `docs/chapters/` 新增 HTML 章節，並更新 `manifest.json`。
+- **新增教學章節**：網站只講兩個主題：怎麼做多代理協作的 harness，以及代理的工具使用。在 `docs/chapters/` 新增 HTML 章節，並更新 `manifest.json`。
 - **改善現有章節**：補充原始碼對照、修正文實落差。
 - **英文翻譯**：目前文件以繁中為主，歡迎翻譯重要章節。
 
 ### 🔴 需要 Rust 經驗
 
-- **新增工具**：在 `crates/aixlarity-core/src/tools/` 實作新的 Tool trait。
-- **改善 Provider 適配**：在 `crates/aixlarity-core/src/agent/adapters/` 改善 API 格式處理。
+- **接上另一家代理**：在 `crates/aixlarity-core/src/goals/` 實作 `Executor`，做法見[接上一家代理](https://aixlarity.com/#executors)。
+- **改善派工、驗收或沙箱**：同一個資料夾，先讀 `goals.rs` 開頭的模組說明。
+- **內建代理的工具**：在 `crates/aixlarity-core/src/tools/` 實作 `Tool`。
 - **寫測試**：為現有功能補充單元測試。
 
 ## 開發環境設定
@@ -81,7 +82,22 @@ metadata:
 1. 在 `docs/chapters/` 建立 `your-chapter-id.html`。
 2. 使用現有章節的 HTML 結構（`chapter-header` → `content-body` → `chapter-nav`）。
 3. 在 `docs/chapters/manifest.json` 的適當位置新增導航項。
-4. 確保章節包含 `source-ref` 標註對應的原始碼路徑。
+4. 章節最後註明對應的原始碼。例子要用實際執行過的輸出。
+5. 執行 `node docs/validate.mjs`，它會檢查章節、練習、原始碼和圖片的連結。
+
+## 編輯器版（VS Code fork）
+
+[開發計畫](https://aixlarity.com/#roadmap)裡目前沒有 `aixlarity-ide/` 的新功能，以修正問題為主。修改後執行：
+
+```bash
+cd aixlarity-ide
+npm run test-aixlarity-quality     # 文件、原始碼和功能的檢查，CI 也會執行
+npm run test-aixlarity-contracts   # 各個模型的行為
+npm run test-aixlarity-ui          # 啟動 Electron 實際操作
+npm run test-aixlarity-submission  # 發布前的檢查
+```
+
+macOS 版要讓使用者下載後直接打開，維護者需要在 GitHub Actions 設定 `MACOS_CERTIFICATE_P12`、`MACOS_CERTIFICATE_PASSWORD`、`APPLE_ID`、`APPLE_APP_SPECIFIC_PASSWORD` 和 `APPLE_TEAM_ID`，發布流程才會簽章並送交 Apple 公證。
 
 ## PR 規範
 

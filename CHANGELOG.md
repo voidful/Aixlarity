@@ -26,7 +26,11 @@ steering their work, in the browser, as an app, or in your own GitHub codespace.
   no server of ours, so your key and your code never pass through us.
 - **API key on the page**: checked with Anthropic at once and kept in memory only.
 - **GitHub**: bring a project from GitHub, and send the result back as a new branch.
-- Guide and web version on the website, exercise 06, and two research reports.
+- Website: a guide, the web version, eight chapters on building a harness for many agents,
+  and four on tool use, with output of real runs. Two research reports.
+- Exercises 01 and 02 with pretend agents. A test runs the goal of the second one.
+- `node docs/validate.mjs` follows every link to a chapter, an exercise, a source file, or
+  a picture.
 
 ### Changed
 - `claude`, `codex`, and `gemini` in the chat keep their own permission checks in
@@ -35,21 +39,23 @@ steering their work, in the browser, as an app, or in your own GitHub codespace.
 - Chats with Claude go on by a recorded session ID instead of "the latest one".
 - The generic "External CLI" provider says that it needs a program instead of
   answering with made-up text.
-- The website and both READMEs begin with the screen for many agents. The VS Code
-  based app is now called the editor.
+- The website, both READMEs, and the exercises are about two subjects only: the harness
+  for many agents, and tool use. The VS Code based app is now called the editor.
 
 ### Fixed
 - The Codex settings template used two settings that Codex does not know.
-- On the website, pictures of the editor were stretched far beyond their height, long
-  code made six chapters wider than a phone, and first visitors saw a blue frame
-  around every chapter.
+- With git 2.56, sending a result to GitHub left a remote-tracking branch in your project.
+- On the website, first visitors saw a blue frame around every chapter.
 
 ### Removed
 - Website: thirty chapter files that the list of chapters no longer named (`ch1`–`ch25`,
   `u1`–`u4`, `prompt`) and the old prompt `docs/ANALYSIS_PROMPT.md`. No page led to
   them. A check now fails when a chapter file is not in the list.
-- Front page: the board of four names, the five-step rail, and six cards. They said
-  again what the editor's screenshots and its chapter say.
+- Website: thirty-three chapters about a single agent, the editor, model providers, and
+  comparisons with other products, the pictures of the editor, and its download panel. The
+  editor stays on GitHub Releases.
+- Exercises 01 to 05 about a single agent. They named chapters and answer files that did
+  not exist.
 - Roadmap chapter: the old order, which put many agents last, is replaced by the five
   phases of `docs/project-definition.md`.
 

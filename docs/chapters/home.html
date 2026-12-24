@@ -18,8 +18,8 @@
         </p>
         <div class="hero-actions">
             <a class="btn btn-primary" href="#many-agents">開始使用</a>
-            <a class="btn btn-outline" href="#web-version">網頁版</a>
-            <a class="hero-link" href="#download-aixlarity">下載編輯器版</a>
+            <a class="btn btn-outline" href="#harness">學怎麼做 harness</a>
+            <a class="hero-link" href="#web-version">網頁版</a>
         </div>
     </div>
     <figure class="screen-picture">
@@ -65,7 +65,7 @@
             <div class="ticket-lane" aria-hidden="true"><i class="ticket asking"></i></div>
             <div>
                 <h3>需要你決定</h3>
-                <p>刪檔、推送這類高風險指令每次都會問你。你還沒回答時，其他代理照常工作。</p>
+                <p>刪除資料夾這類高風險指令，每次都會問你。你還沒回答時，其他代理照常工作。</p>
             </div>
         </li>
         <li>
@@ -76,6 +76,42 @@
             </div>
         </li>
     </ol>
+</section>
+
+<section class="learn-harness revealable" aria-label="學會做多代理 harness">
+    <div class="section-heading">
+        <h2>怎麼做到的，全部攤開來講</h2>
+        <p>模型外面的程式叫做 harness。代理從一個變成很多個時，它要多做的事都寫在這裡，每一章都附上真實的輸出和原始碼。</p>
+    </div>
+    <div class="learn-columns">
+        <div>
+            <h3>做一個多代理 harness</h3>
+            <ol>
+                <li><a href="#harness">全貌</a>：一個目標從一句話到整合完成</li>
+                <li><a href="#tickets">切工單</a>：讓代理不必互相等</li>
+                <li><a href="#scheduling">派工</a>：誰先做，同時開幾個</li>
+                <li><a href="#judging">驗收與整合</a>：代理說完成不算</li>
+                <li><a href="#teamwork">代理怎麼合作</a>：不聊天，靠檔案和系統</li>
+                <li><a href="#recovery">中斷與接續</a>：強制結束也不會重做</li>
+                <li><a href="#steering">人怎麼管</a>：看工單，不看對話</li>
+                <li><a href="#scale">會比較快嗎</a>：先看證據</li>
+            </ol>
+        </div>
+        <div>
+            <h3>工具使用</h3>
+            <ol>
+                <li><a href="#tools">工具與閘門</a>：每次使用前先問能不能做</li>
+                <li><a href="#sandbox">沙箱</a>：閘門看不到的，由它擋</li>
+                <li><a href="#executors">接上一家代理</a>：把 Claude Code 當執行者</li>
+                <li><a href="#subagents">由代理呼叫子代理</a>：另一種分工方式</li>
+            </ol>
+            <h3>動手做</h3>
+            <ul>
+                <li><a href="https://github.com/voidful/Aixlarity/tree/main/exercises/01-many-agents">練習 01</a>：指揮 10 個假代理，處理三種狀況（25 分鐘）</li>
+                <li><a href="https://github.com/voidful/Aixlarity/tree/main/exercises/02-own-goal">練習 02</a>：自己寫一個目標，看代理犯錯又修好（20 分鐘）</li>
+            </ul>
+        </div>
+    </div>
 </section>
 
 <section class="start-ways revealable" aria-label="在哪裡使用 Aixlarity">
@@ -105,166 +141,9 @@
     </div>
 </section>
 
-<section id="download-aixlarity" class="download-panel revealable" aria-label="下載 Aixlarity IDE 編輯器版">
-    <div class="download-heading">
-        <div>
-            <h2>下載編輯器版</h2>
-            <p>v0.1.3 是以 VS Code 為基礎的編輯器，適合和一個代理合作、逐段審核修改。上面的多代理畫面還沒有包進這一版。macOS、Windows、Linux 都有 x64 和 arm64 版本，並附 SHA-256 checksum。</p>
-        </div>
-        <a class="btn btn-outline" href="https://github.com/voidful/Aixlarity/releases/latest">查看全部 releases</a>
-    </div>
-    <div class="download-grid">
-        <article class="download-card primary">
-            <div class="download-platform">
-                <span class="platform-mark macos-mark"></span>
-                <div>
-                    <strong>macOS</strong>
-                    <small>Apple silicon / Intel</small>
-                </div>
-            </div>
-            <div class="download-actions">
-                <a class="btn btn-primary" href="https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-darwin-arm64.dmg">Apple silicon</a>
-                <a class="btn btn-outline" href="https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-darwin-x64.dmg">Intel</a>
-            </div>
-        </article>
-        <article class="download-card">
-            <div class="download-platform">
-                <span class="platform-mark windows-mark"></span>
-                <div>
-                    <strong>Windows</strong>
-                    <small>x64 / arm64 user setup</small>
-                </div>
-            </div>
-            <div class="download-actions">
-                <a class="btn btn-primary" href="https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-win32-x64-user-setup.exe">x64</a>
-                <a class="btn btn-outline" href="https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-win32-arm64-user-setup.exe">arm64</a>
-            </div>
-        </article>
-        <article class="download-card">
-            <div class="download-platform">
-                <span class="platform-mark linux-mark"></span>
-                <div>
-                    <strong>Linux</strong>
-                    <small>deb / rpm / tar.gz</small>
-                </div>
-            </div>
-            <div class="download-actions compact">
-                <a class="btn btn-primary" href="https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-linux-x64.deb">deb x64</a>
-                <a class="btn btn-outline" href="https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-linux-arm64.deb">deb arm64</a>
-                <a class="btn btn-outline" href="https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-linux-x64.tar.gz">tar x64</a>
-                <a class="btn btn-outline" href="https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-linux-arm64.tar.gz">tar arm64</a>
-            </div>
-        </article>
-    </div>
-    <div class="download-footer">
-        <span>macOS 預覽包會通過簽章與 DMG 檢查；若尚未 notarize，第一次開啟可能需要右鍵開啟或手動信任。</span>
-        <a href="https://github.com/voidful/Aixlarity/releases/latest/download/SHASUMS256.txt">下載 SHA-256 checksums</a>
-    </div>
-</section>
-
-<section class="ide-interface-showcase revealable" aria-label="Aixlarity IDE interface screenshots">
-    <div class="section-heading compact-heading">
-        <span>Product Surface</span>
-        <h2>編輯器版：看清 agent 的每一步</h2>
-        <p>任務、審核、證據與模型切換都留在編輯器裡。你看到的不只是 AI 的回答，而是它真正做過的工作。</p>
-    </div>
-    <div class="ide-screenshot-grid">
-        <figure class="ide-screenshot-card">
-            <picture>
-                <source
-                    type="image/webp"
-                    srcset="assets/aixlarity-ide-mission-control-960.webp 960w, assets/aixlarity-ide-mission-control-1440.webp 1440w"
-                    sizes="(max-width: 920px) calc(100vw - 2.6rem), 31vw">
-                <img src="assets/aixlarity-ide-mission-control.png" alt="Aixlarity IDE Mission Control interface" width="2880" height="1800" loading="lazy" decoding="async">
-            </picture>
-            <figcaption>
-                <strong>Mission Control</strong>
-                <span>長任務、批准、工件狀態與驗收紀錄同屏管理。</span>
-            </figcaption>
-        </figure>
-        <figure class="ide-screenshot-card">
-            <picture>
-                <source
-                    type="image/webp"
-                    srcset="assets/aixlarity-ide-diff-review-960.webp 960w, assets/aixlarity-ide-diff-review-1440.webp 1440w"
-                    sizes="(max-width: 920px) calc(100vw - 2.6rem), 31vw">
-                <img src="assets/aixlarity-ide-diff-review.png" alt="Aixlarity IDE visual diff review interface" width="2880" height="1800" loading="lazy" decoding="async">
-            </picture>
-            <figcaption>
-                <strong>Visual Diff Review</strong>
-                <span>逐輪比較 AI 修改，讓每一段改動都能被確認、留言或退回。</span>
-            </figcaption>
-        </figure>
-        <figure class="ide-screenshot-card">
-            <picture>
-                <source
-                    type="image/webp"
-                    srcset="assets/aixlarity-ide-knowledge-ledger-960.webp 960w, assets/aixlarity-ide-knowledge-ledger-1440.webp 1440w"
-                    sizes="(max-width: 920px) calc(100vw - 2.6rem), 31vw">
-                <img src="assets/aixlarity-ide-knowledge-ledger.png" alt="Aixlarity IDE Knowledge Ledger settings interface" width="2880" height="1800" loading="lazy" decoding="async">
-            </picture>
-            <figcaption>
-                <strong>Knowledge Ledger</strong>
-                <span>學到的規則可審核、可匯出、可關閉，不藏在黑箱記憶裡。</span>
-            </figcaption>
-        </figure>
-    </div>
-    <p class="showcase-more">另外還有瀏覽器證據、終端機紀錄重播，以及依工作區切換模型。完整介紹在<a href="#ide">〈Aixlarity IDE 工作台〉</a>。</p>
-</section>
-
-<div class="content-body ide-home-content">
-<section class="ide-start-panel revealable">
-    <div>
-        <div class="callout-title">從原始碼啟動編輯器版</div>
-        <p>想從 source build 也可以。Release 由 CI 出包；開發者路徑則保留 Rust runtime 與 VS Code fork 的完整啟動方式。</p>
-    </div>
-    <pre><code class="language-bash">cargo build --release -p aixlarity
-cd aixlarity-ide
-npm run electron
-npm run test-aixlarity-submission</code></pre>
-</section>
-
-<h2>它也是一本可以操作的 Harness 入門課</h2>
-<div class="reading-paths">
-    <article class="path-card revealable">
-        <div class="path-duration">25 分鐘</div>
-        <h3>指揮 10 個假代理</h3>
-        <p>不用帳號，也不花錢。處理三種一定會遇到的狀況，看代理從一個變成很多個時，harness 要多做哪些事。</p>
-        <a class="btn btn-outline" href="https://github.com/voidful/Aixlarity/tree/main/exercises/06-many-agents">做練習 06</a>
-    </article>
-    <article class="path-card revealable">
-        <div class="path-duration">5 分鐘</div>
-        <h3>先看 IDE Demo</h3>
-        <p>用一個小任務看懂批准、終端機紀錄、diff 工件、瀏覽器證據怎麼串成 harness。</p>
-        <button class="btn btn-outline" onclick="navigateTo('ide-demo-workshop')">看 Demo 腳本</button>
-    </article>
-    <article class="path-card revealable">
-        <div class="path-duration">8 分鐘</div>
-        <h3>讀懂雙面 Harness 理念</h3>
-        <p>模型有執行框架，人也要有決策框架：Context、Contrast、Consequence、Reversibility 四個原則怎麼變成真的產品行為。</p>
-        <button class="btn btn-outline" onclick="navigateTo('dual-harness')">看設計理念</button>
-    </article>
-    <article class="path-card revealable">
-        <div class="path-duration">10 分鐘</div>
-        <h3>理解 IDE 工作台</h3>
-        <p>把 Mission Control、工件系統、瀏覽器 agent、終端機回放對到實際 UI。</p>
-        <button class="btn btn-outline" onclick="navigateTo('ide')">看 IDE 工作台</button>
-    </article>
-    <article class="path-card revealable">
-        <div class="path-duration">30 分鐘</div>
-        <h3>追到 Rust runtime</h3>
-        <p>從 <code>aixlarityView.ts</code>、JSON-RPC、<code>app.rs</code>、<code>agent.rs</code> 一路看懂 agent loop。</p>
-        <button class="btn btn-outline" onclick="navigateTo('learn')">從文件走到原始碼</button>
-    </article>
-</div>
-
-<div class="callout callout-tip revealable">
-    <div class="callout-title">一句話定位</div>
-    <p><strong>Aixlarity IDE 是開源 AI agent 工作台，實作雙面 Harness。</strong>模型那一側管好工具、權限、沙盒和紀錄；人這一側則把背景、比較、風險分級和反悔的路，送到每個要做決定的地方。</p>
-</div>
-</div>
+<p class="editor-note">v0.1.3 可以下載的是較早的編輯器版，以 VS Code 為基礎，適合和一個代理合作，還沒有這裡介紹的多代理畫面。需要的話到 <a href="https://github.com/voidful/Aixlarity/releases/latest">GitHub Releases</a> 下載。</p>
 
 <div class="chapter-nav">
-    <button class="btn btn-outline" onclick="navigateTo('refs')">看參考來源</button>
+    <button class="btn btn-outline" onclick="navigateTo('harness')">學怎麼做 harness</button>
     <button class="btn btn-primary" onclick="navigateTo('many-agents')">下一章：使用說明 →</button>
 </div>

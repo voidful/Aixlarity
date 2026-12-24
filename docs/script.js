@@ -191,11 +191,7 @@
         wireChapterNavigation(target);
         assignHeadingIds(target, chapterId);
         setupRevealables(target);
-        enhanceStories(target);
-        enhanceGateSimulators(target);
-        enhanceAssemblyExplorers(target);
         enhanceComparisonTables(target);
-        enhanceAtlasFilters(target);
         enhanceCodespaceForms(target);
 
         target.dataset.enhanced = '1';
@@ -294,124 +290,6 @@
         revealables.forEach((element) => observer.observe(element));
     }
 
-    function enhanceStories(target) {
-        target.querySelectorAll('[data-story]').forEach((story) => {
-            if (story.dataset.ready === '1') return;
-
-            const steps = Array.from(story.querySelectorAll('.story-step'));
-            const panels = Array.from(story.querySelectorAll('[data-step-panel]'));
-
-            const activate = (stepId) => {
-                steps.forEach((step) => {
-                    step.classList.toggle('active', step.dataset.step === stepId);
-                });
-                panels.forEach((panel) => {
-                    panel.classList.toggle('active', panel.dataset.stepPanel === stepId);
-                });
-            };
-
-            steps.forEach((step) => {
-                step.tabIndex = 0;
-                step.addEventListener('click', () => activate(step.dataset.step));
-                step.addEventListener('keydown', (event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                        event.preventDefault();
-                        activate(step.dataset.step);
-                    }
-                });
-            });
-
-            if (!reduceMotion && 'IntersectionObserver' in window) {
-                const observer = new IntersectionObserver((entries) => {
-                    const visible = entries
-                        .filter((entry) => entry.isIntersecting)
-                        .sort((left, right) => right.intersectionRatio - left.intersectionRatio)[0];
-
-                    if (visible) {
-                        activate(visible.target.dataset.step);
-                    }
-                }, {
-                    threshold: [0.3, 0.55, 0.8],
-                });
-
-                steps.forEach((step) => observer.observe(step));
-            }
-
-            if (steps[0]) {
-                activate(steps[0].dataset.step);
-            }
-
-            story.dataset.ready = '1';
-        });
-    }
-
-    function enhanceGateSimulators(target) {
-        target.querySelectorAll('[data-gate-sim]').forEach((simulator) => {
-            if (simulator.dataset.ready === '1') return;
-
-            const buttons = Array.from(simulator.querySelectorAll('.chip[data-group]'));
-            const outputList = simulator.querySelector('.gate-results');
-            if (!outputList) return;
-
-            const readState = () => {
-                const state = {};
-                buttons.forEach((button) => {
-                    if (button.classList.contains('active')) {
-                        state[button.dataset.group] = button.dataset.value;
-                    }
-                });
-                return state;
-            };
-
-            const render = () => {
-                const state = readState();
-                const items = [];
-                const trustAllowsProjectConfig = state.trust !== 'untrusted';
-
-                items.push(
-                    trustAllowsProjectConfig
-                        ? 'Repo instructions、workspace commands、skills 與 workspace provider config 會進入執行前載入。'
-                        : '因為工作區不可信，repo instructions、workspace commands、skills 與 workspace provider config 會被擋下。'
-                );
-
-                if (state.sandbox === 'read-only') {
-                    items.push('讀取型工具仍可用；write_file、apply_patch、shell 會被 sandbox 擋下。');
-                } else if (state.sandbox === 'workspace-write') {
-                    items.push('讀寫工具可在 workspace 內運作；shell 會直接在主機工作區執行。');
-                } else if (state.sandbox === 'container') {
-                    items.push('shell 會改走容器執行；其他讀寫工具仍主要依 workspace path 約束，這是目前最值得注意的文實差距。');
-                }
-
-                if (state.permission === 'suggest') {
-                    items.push('只要會留下痕跡的動作（寫檔、patch、shell、寫記憶、改技能、抓網頁、來路不明的外部工具）都會先問；純讀取完全不打擾。');
-                } else if (state.permission === 'auto-edit') {
-                    items.push('write_file 直接放行；apply_patch、shell 和所有高風險動作還是會問。');
-                } else {
-                    items.push('放手但有底線：中風險以下自動執行；高風險（rm -rf、sudo、git push、裝套件這類）就算開 full-auto 也會停下來問人。');
-                }
-
-                if (!trustAllowsProjectConfig && state.permission === 'full-auto') {
-                    items.push('即使 permission 開到 full-auto，trust gate 仍會先影響 repo config 是否能被載入。');
-                }
-
-                outputList.innerHTML = items.map((item) => `<li>${item}</li>`).join('');
-            };
-
-            buttons.forEach((button) => {
-                button.addEventListener('click', () => {
-                    buttons
-                        .filter((candidate) => candidate.dataset.group === button.dataset.group)
-                        .forEach((candidate) => candidate.classList.remove('active'));
-                    button.classList.add('active');
-                    render();
-                });
-            });
-
-            render();
-            simulator.dataset.ready = '1';
-        });
-    }
-
     /** The form itself opens the page, so nothing that is typed here goes anywhere but GitHub. */
     function enhanceCodespaceForms(target) {
         target.querySelectorAll('[data-codespace-form]').forEach((form) => {
@@ -449,33 +327,6 @@
         const repository = name.replace(/\.git$/, '');
         const valid = /^[a-z\d][a-z\d-]{0,38}$/i.test(owner) && /^(?!\.{1,2}$)[\w.-]{1,100}$/.test(repository);
         return valid ? `${owner}/${repository}` : '';
-    }
-
-    function enhanceAssemblyExplorers(target) {
-        target.querySelectorAll('[data-assembly]').forEach((explorer) => {
-            if (explorer.dataset.ready === '1') return;
-
-            const tabs = Array.from(explorer.querySelectorAll('[data-assembly-tab]'));
-            const panels = Array.from(explorer.querySelectorAll('[data-assembly-panel]'));
-            const activate = (name) => {
-                tabs.forEach((tab) => {
-                    tab.classList.toggle('active', tab.dataset.assemblyTab === name);
-                });
-                panels.forEach((panel) => {
-                    panel.classList.toggle('active', panel.dataset.assemblyPanel === name);
-                });
-            };
-
-            tabs.forEach((tab) => {
-                tab.addEventListener('click', () => activate(tab.dataset.assemblyTab));
-            });
-
-            if (tabs[0]) {
-                activate(tabs[0].dataset.assemblyTab);
-            }
-
-            explorer.dataset.ready = '1';
-        });
     }
 
     function enhanceComparisonTables(target) {
@@ -528,34 +379,6 @@
             }
 
             wrapper.dataset.ready = '1';
-        });
-    }
-
-    function enhanceAtlasFilters(target) {
-        target.querySelectorAll('[data-filter-target]').forEach((grid) => {
-            if (grid.dataset.ready === '1') return;
-
-            const filterName = grid.dataset.filterTarget;
-            const scope = grid.parentElement;
-            const controls = scope.querySelector(`[data-filter-group="${filterName}"]`);
-            const cards = Array.from(grid.querySelectorAll('[data-category]'));
-            if (!controls || !cards.length) return;
-
-            const chips = Array.from(controls.querySelectorAll('.chip[data-filter]'));
-            const apply = (value) => {
-                chips.forEach((chip) => chip.classList.toggle('active', chip.dataset.filter === value));
-                cards.forEach((card) => {
-                    const visible = value === 'all' || card.dataset.category === value;
-                    card.classList.toggle('is-hidden', !visible);
-                });
-            };
-
-            chips.forEach((chip) => {
-                chip.addEventListener('click', () => apply(chip.dataset.filter));
-            });
-
-            apply('all');
-            grid.dataset.ready = '1';
         });
     }
 

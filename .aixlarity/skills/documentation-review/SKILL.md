@@ -35,7 +35,8 @@ For every documentation page, verify:
 ## In the Aixlarity Codebase
 
 Key areas prone to doc-code drift:
-- `docs/chapters/home.html` — stats (tool count, test count)
-- `docs/chapters/u1.html` — install instructions, git clone URL
-- `README.md` — feature list, architecture diagram
-- `docs/chapters/comp.html` — comparison claims
+- `README.md`, `README.en.md` — install steps, the "Status" tables, the list of source files
+- `docs/chapters/many-agents.html`, `web-version.html` — install steps, names of buttons and commands
+- `docs/chapters/tools.html` — answers of the gate; ask it with `aixlarity goal gate --policy <file>`
+- `docs/chapters/harness.html` and `exercises/02-own-goal/` — a run that `crates/aixlarity-cli/tests/goals.rs` repeats
+- `docs/chapters/scale.html`, `roadmap.html` — what was measured and what was not

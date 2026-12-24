@@ -130,6 +130,52 @@ fn wait_until(what: &str, seconds: u64, mut good: impl FnMut() -> bool) {
     }
 }
 
+// ---- what the exercise and the website say ----
+
+/// Learners run this very file and read what should happen next to it, and the
+/// chapters quote its journal. So it has to go wrong in exactly these ways.
+#[test]
+fn the_exercise_goes_as_its_text_says() {
+    let room = Room::new("exercise");
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../exercises/02-own-goal/goal.json");
+    let mut goal: Value = serde_json::from_slice(&fs::read(file).unwrap()).unwrap();
+    // Not every machine that runs the tests has a sandbox. Learners need one.
+    goal["allow_unsandboxed_checks"] = json!(true);
+    goal["title"] = json!("shop");
+    let path = room.0.join("goal.json");
+    fs::write(&path, goal.to_string()).unwrap();
+
+    let run = room
+        .goal(&["run", path.to_str().unwrap(), "--yes"])
+        .output();
+    assert!(run.unwrap().status.success());
+
+    let mut causes = BTreeMap::new();
+    let mut integrated = Vec::new();
+    for record in room.events("shop") {
+        let event = &record["event"];
+        let ticket = event["step"]["ticket"].as_str().unwrap_or_default();
+        if let Some(cause) = event["outcome"]["failure"]["cause"].as_str() {
+            causes.insert(ticket.to_string(), cause.to_string());
+        }
+        if event["type"] == "merged" {
+            integrated.push(ticket.to_string());
+        }
+    }
+    let expected = [("discounts", "out_of_scope"), ("prices", "checks_failed")];
+    assert_eq!(causes, expected.map(|(a, b)| (a.into(), b.into())).into());
+    assert_eq!(integrated.len(), 4, "{integrated:?}");
+    assert_eq!(
+        (&*integrated[0], &*integrated[3]),
+        ("money-format", "receipt")
+    );
+    assert_eq!(
+        room.file("shop/prices.txt"),
+        None,
+        "nothing was accepted yet"
+    );
+}
+
 // ---- killed in the middle ----
 
 /// `agents` chains next to each other, with some links between them. A ticket's

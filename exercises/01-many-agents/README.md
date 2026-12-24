@@ -1,4 +1,4 @@
-# 練習 06：一次指揮很多代理
+# 練習 01：一次指揮很多代理
 
 ## 目標
 
@@ -8,7 +8,7 @@
 
 ## 前提
 
-- Aixlarity 已編譯（`cargo build --release`）
+- 已安裝 `aixlarity`（步驟在 [README](../../README.md#快速開始)）
 - 電腦上有 `git`
 - 使用 macOS 或 Linux。Windows 請在 WSL2 裡做，這個方式還沒有測試過
 
@@ -79,7 +79,7 @@ tail -n 5 ~/.aixlarity/workspaces/recipes-*/goals/*/journal.jsonl
 
 ## 進階挑戰
 
-- 自己寫一個目標檔，放兩張修改同一個檔案的工單。它們會同時執行嗎？格式可以參考 `crates/aixlarity-cli/ui/demo-goal.json`。
+- 做[練習 02](../02-own-goal/README.md)，自己寫一個目標檔。
 - 用真實的 Claude 做一個小目標，把費用上限設為 US$1。比較它宣稱的結果和驗收的結果。這一步會花錢，也會把專案內容送到 Anthropic。怎麼接上 Claude，見[使用說明](https://aixlarity.com/#many-agents)。
 
 ## 自我檢查
@@ -89,4 +89,4 @@ tail -n 5 ~/.aixlarity/workspaces/recipes-*/goals/*/journal.jsonl
 - [ ] 我能解釋為什麼強制結束後，不會重做已整合的工單
 - [ ] 我能解釋為什麼多開代理不一定更快
 
-想知道引擎怎麼做到，從 `crates/aixlarity-core/src/goals.rs` 開始讀，流程圖在 [docs/architecture.md](../../docs/architecture.md#goal-pipeline)。
+想知道引擎怎麼做到，先看網站的[全貌](https://aixlarity.com/#harness)，或從 `crates/aixlarity-core/src/goals.rs` 開始讀，流程圖在 [docs/architecture.md](../../docs/architecture.md#goal-pipeline)。

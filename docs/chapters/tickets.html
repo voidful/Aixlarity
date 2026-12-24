@@ -1,0 +1,188 @@
+<div class="chapter-header">
+    <span class="chapter-number">做一個多代理 harness</span>
+    <h1><span>切工單：</span><span>讓代理不必互相等</span></h1>
+    <p class="chapter-desc">代理之間不會商量，所以它需要知道的事都要寫在工單或專案裡。工單切得好不好，決定多開代理有沒有用。</p>
+</div>
+
+<div class="content-body">
+    <h2>一張工單長什麼樣</h2>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">一張給真實代理的工單</span></div>
+        <div class="window-body"><pre><code class="language-json">{
+  "id": "price-list",
+  "title": "Write the price list",
+  "depends_on": ["money-format"],
+  "instructions": "Fill shop/prices.txt with one line per product: its name, a space, and the price as described in shop/money.txt. Products are listed in shop/products.txt. Do not change that file.",
+  "mandate": {
+    "write": ["shop/prices.txt", "tests/prices.sh"]
+  },
+  "checks": [
+    { "name": "every product has a price", "run": "sh tests/prices.sh" }
+  ],
+  "look_at": ["Do the prices look right to you?"]
+}</code></pre></div>
+    </div>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>欄位</th><th>意思</th><th>沒寫好會怎樣</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>instructions</code></td>
+                    <td>要做什麼、不要做什麼，寫給沒看過計畫的人</td>
+                    <td>代理自己猜，猜的方向每個都不同</td>
+                </tr>
+                <tr>
+                    <td><code>depends_on</code></td>
+                    <td>一定要先整合的工單</td>
+                    <td>寫太多，大家排成一長列；寫太少，後面的工單少了需要的程式碼</td>
+                </tr>
+                <tr>
+                    <td><code>mandate.write</code></td>
+                    <td>可以改的檔案</td>
+                    <td>太寬，會擋住其他工單；太窄，代理一直被退回</td>
+                </tr>
+                <tr>
+                    <td><code>checks</code></td>
+                    <td>決定算不算完成的指令，至少一條</td>
+                    <td>沒有檢查的話，「完成」只是代理的說法</td>
+                </tr>
+                <tr>
+                    <td><code>look_at</code></td>
+                    <td>沒有指令能判斷、要你親自看的事</td>
+                    <td>檢查全部通過時，人會看得比較不仔細</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>目標檔就是一串工單，加上標題、代理種類和上限。可以自己寫好用 <code>aixlarity goal run</code> 執行，也可以讓規劃代理產生。</p>
+
+    <h2>切工單的五條規則</h2>
+    <p>這些規則也寫在規劃代理的指示裡。</p>
+    <ol>
+        <li><strong>大家要遵守的約定，自己一張工單，排最前面。</strong> 例如介面、資料格式、檔案放哪裡。要寫成真正的程式碼或型別，後面的工單依賴它，不必互相依賴。</li>
+        <li><strong>沒有它就無法開始，才寫相依。</strong> 相依越長，開再多代理也沒有用。</li>
+        <li><strong>每張工單有自己的檔案。</strong> 路由表、索引這種大家都想改的檔案，留給最後一張工單統一處理。</li>
+        <li><strong>一張大約 5 到 20 分鐘，而且容易判斷。</strong> 本來就在一起的事不要硬拆。小小的願望就是一張工單。</li>
+        <li><strong>檢查在動工前要失敗，做完要通過。</strong> 一開始就會過的檢查，證明不了任何事。</li>
+    </ol>
+    <p>先定好約定值得多花一張工單。一項研究讓後面的代理先依約定的草稿開工，8 個代理的速度是單一代理的 2.86 倍；沒有這樣做的系統是 1.68 倍（<a href="https://arxiv.org/abs/2612.30721">2612.30721</a>，作者測自己的系統）。</p>
+
+    <h2>開始前就能算出上限</h2>
+    <p>把總工作量除以最長的那條相依鏈，就是多開代理最多能快幾倍。假設每張工單花一樣久：</p>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>目標</th><th>工單數</th><th>最長的鏈</th><th>最多快幾倍</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>上一章的商店</td>
+                    <td>4</td>
+                    <td>3</td>
+                    <td>1.3</td>
+                </tr>
+                <tr>
+                    <td>內建的示範</td>
+                    <td>30</td>
+                    <td>6</td>
+                    <td>5</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>商店那個目標開 100 個代理，也只比一個快三成。想更快，要改的是工單的切法，不是代理的數量。</p>
+
+    <h2>授權：這張工單可以做到哪裡</h2>
+    <p><code>mandate</code> 是工單的邊界，概念來自 DeepSeek 的 <a href="https://github.com/deepseek-ai/dsh-superagent-prototype">dsh-superagent</a>。只有你能改，代理不能替自己加權限。</p>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>欄位</th><th>預設</th><th>說明</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>write</code></td>
+                    <td>必填</td>
+                    <td>可以改的檔案或資料夾</td>
+                </tr>
+                <tr>
+                    <td><code>unlock</code></td>
+                    <td>沒有</td>
+                    <td>特別允許這張工單改的受保護檔案，例如 <code>AGENTS.md</code> 或 CI 設定</td>
+                </tr>
+                <tr>
+                    <td><code>network</code></td>
+                    <td>不能連網</td>
+                    <td>指令可以連的網站</td>
+                </tr>
+                <tr>
+                    <td><code>high_risk</code></td>
+                    <td><code>ask</code></td>
+                    <td>遇到高風險指令時問你；改成 <code>deny</code> 就直接拒絕</td>
+                </tr>
+                <tr>
+                    <td><code>budget_usd</code></td>
+                    <td>2 美元</td>
+                    <td>這張工單所有嘗試加起來的費用上限</td>
+                </tr>
+                <tr>
+                    <td><code>timeout_seconds</code></td>
+                    <td>30 分鐘</td>
+                    <td>一次嘗試可以做多久。等你回答的時間不算</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>目標還有全部工單共用的上限：同時幾個代理（預設 4）、同時幾個檢查（預設 2）、失敗幾次後交給你（預設 3），以及總費用。</p>
+
+    <h2>計畫由一個只能讀的代理來寫</h2>
+    <ul>
+        <li><strong>它沒有寫檔的工具。</strong> 只能讀專案、執行查詢用的指令，最後交出一份工單清單。</li>
+        <li><strong>清單要通過和目標檔一樣的檢查。</strong> 有循環、缺檢查、範圍寫錯時，把問題退回給同一個代理修正，最多兩次。</li>
+        <li><strong>一次最多 60 張。</strong> 再多就會寫得很淺。先做完第一批，再依結果規劃下一批。</li>
+        <li><strong>它要寫下自己的假設。</strong> 省略了什麼、你要先安裝什麼，都列在計畫旁邊。</li>
+    </ul>
+    <p>看計畫時，用說的比自己改快。一項 16 人的研究中，參與者留了 56 則評語，只直接改了 2 次計畫（<a href="https://arxiv.org/abs/2611.36197">2611.36197</a>）。所以在畫面上可以對任何一張工單留意見，累積幾則後一次重新規劃。</p>
+
+    <h2>切壞了會看到什麼</h2>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>你看到的</th><th>常見的原因</th><th>怎麼改</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>大半的工單都在等同一張</td>
+                    <td>約定那張工單做了太多事</td>
+                    <td>只留介面，實作移到後面</td>
+                </tr>
+                <tr>
+                    <td>同一張工單因為改到範圍外，一直被退回</td>
+                    <td>兩張工單其實是同一件事</td>
+                    <td>合併，或放寬範圍</td>
+                </tr>
+                <tr>
+                    <td>後面的工單常常要重做</td>
+                    <td>約定太晚才定，或寫得太含糊</td>
+                    <td>把約定寫成型別或測試</td>
+                </tr>
+                <tr>
+                    <td>檢查第一次就過，結果卻不對</td>
+                    <td>檢查沒有測到新的行為</td>
+                    <td>先確認它在動工前會失敗</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="callout callout-info">
+        <div class="callout-title">對應的程式碼</div>
+        <p>工單的格式和全部檢查在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/spec.rs"><code>goals/spec.rs</code></a>，規劃代理的指示在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/planner.rs"><code>goals/planner.rs</code></a> 的 <code>prompt</code>。</p>
+    </div>
+</div>
+
+<div class="chapter-nav">
+    <button class="btn btn-outline" onclick="navigateTo('harness')">← 全貌</button>
+    <button class="btn btn-primary" onclick="navigateTo('scheduling')">下一章：派工 →</button>
+</div>
