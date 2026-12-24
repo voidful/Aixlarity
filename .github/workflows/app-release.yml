@@ -2,7 +2,7 @@ name: App release
 
 # The app and the program for many agents, without the older IDE, which takes hours to
 # build and has a workflow of its own (release.yml). A tag like `app-v0.2.0` publishes
-# what this builds; started by hand, it only builds.
+# what this builds. Started by hand, or by a change of how it is built, it only builds.
 #
 # https://aixlarity.com/install.sh takes its files from the latest release, so their
 # names must stay, here and in release.yml.
@@ -10,6 +10,12 @@ on:
   push:
     tags:
       - 'app-v*'
+  pull_request:
+    paths:
+      - .github/workflows/app-release.yml
+      - packaging/install.sh
+      - packaging/linux/**
+      - packaging/macos/**
   workflow_dispatch:
 
 permissions:
@@ -30,7 +36,9 @@ jobs:
 
       - name: The tag names the version of the program
         if: startsWith(github.ref, 'refs/tags/')
-        run: grep -qx "version = \"${GITHUB_REF_NAME#app-v}\"" crates/aixlarity-cli/Cargo.toml
+        run: |
+          grep -qx "version = \"${GITHUB_REF_NAME#app-v}\"" crates/aixlarity-cli/Cargo.toml
+          grep -q "^## \[${GITHUB_REF_NAME#app-v}\]" CHANGELOG.md
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -163,10 +171,22 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
+
       - uses: actions/download-artifact@v8
         with:
           path: release
           merge-multiple: true
+
+      - name: Say what is new, as the changelog does
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' crates/aixlarity-cli/Cargo.toml | head -n 1)
+          {
+            printf 'Install it with one line. macOS and Linux:\n\n```sh\ncurl -fsSL https://aixlarity.com/install.sh | sh\n```\n\n'
+            printf 'Windows, in PowerShell:\n\n```powershell\nirm https://aixlarity.com/install.ps1 | iex\n```\n\n'
+            awk -v start="## [$version]" 'index($0, "## [") == 1 { on = index($0, start) == 1; next } on' CHANGELOG.md
+          } > notes.md
+          cat notes.md
 
       - name: Sum it up
         working-directory: release
@@ -184,6 +204,6 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           name: Aixlarity ${{ github.ref_name }}
-          generate_release_notes: true
+          body_path: notes.md
           files: release/*
           fail_on_unmatched_files: true

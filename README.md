@@ -193,7 +193,7 @@ packaging/              # 安裝程式、macOS app、Linux 安裝包、Windows�
 ## 這個 repository 還有什麼
 
 - **內建的單一代理**：設定 `GEMINI_API_KEY`、`OPENAI_API_KEY` 或 `ANTHROPIC_API_KEY` 後執行 `aixlarity`，就能在終端機和一個代理對話。
-- **較早的編輯器版**（`aixlarity-ide/`）：以 VS Code 為基礎，適合逐段審核一個代理的修改，沒有上面的多代理畫面。v0.1.3 可以在 [GitHub Releases](https://github.com/voidful/Aixlarity/releases/latest) 下載。
+- **較早的編輯器版**（`aixlarity-ide/`）：以 VS Code 為基礎，適合逐段審核一個代理的修改，沒有上面的多代理畫面。v0.1.3 可以在 [GitHub Releases](https://github.com/voidful/Aixlarity/releases/tag/v0.1.3) 下載。
 
 ## 設計從哪裡來
 

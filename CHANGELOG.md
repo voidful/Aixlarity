@@ -4,7 +4,7 @@ All notable changes to Aixlarity are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.2.0] — 2026-12-24
 
 Many agents on one project: a screen of its own for sending, managing, and
 steering their work, in the browser, as an app, or in your own GitHub codespace.

@@ -191,7 +191,7 @@ packaging/              # Installers, macOS app, Linux package, Windows, GitHub 
 ## What Else Is in Here
 
 - **A built-in single agent**: set `GEMINI_API_KEY`, `OPENAI_API_KEY`, or `ANTHROPIC_API_KEY`, run `aixlarity`, and talk to one agent in the terminal.
-- **The earlier editor** (`aixlarity-ide/`): based on VS Code, for reviewing the changes of one agent piece by piece. It does not have the screen for many agents. v0.1.3 is on [GitHub Releases](https://github.com/voidful/Aixlarity/releases/latest).
+- **The earlier editor** (`aixlarity-ide/`): based on VS Code, for reviewing the changes of one agent piece by piece. It does not have the screen for many agents. v0.1.3 is on [GitHub Releases](https://github.com/voidful/Aixlarity/releases/tag/v0.1.3).
 
 ## Where the Design Comes From
 
