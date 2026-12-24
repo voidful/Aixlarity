@@ -1,1 +1,3 @@
 *.ai binary
+# A shell in the Linux of Windows does not understand the line ends of Windows.
+*.sh text eol=lf

@@ -53,12 +53,11 @@ impl Address {
             .iter()
             .find_map(|mark| path.split_once(mark));
         if let Some((project, number)) = gitlab {
-            return Some(Self::GitLab {
+            return project.contains('/').then_some(Self::GitLab {
                 origin: format!("{scheme}://{host}"),
                 project: project.to_string(),
                 number: number.parse().ok()?,
-            })
-            .filter(|_| project.contains('/'));
+            });
         }
         let (repository, number) = path.split_once("/issues/")?;
         let is_repository = repository.split('/').count() == 2;

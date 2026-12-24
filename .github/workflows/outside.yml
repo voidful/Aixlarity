@@ -187,7 +187,8 @@ jobs:
           curl -fsS -u "someone:$password" -H 'Content-Type: application/json' -o /dev/null \
             -d '{"name": "recipes", "auto_init": true, "default_branch": "main"}' http://localhost:3000/api/v1/user/repos
           .github/scripts/send-result.sh dist/aixlarity "http://someone:$password@localhost:3000/someone/recipes.git" \
-            /someone/recipes/ | tee said
+            /someone/recipes/ >said || { cat said; exit 1; }
+          cat said
           page=$(sed -n 's/^page=//p' said)
           curl -fsSL -u "someone:$password" "$page" | grep -q aixlarity/two-notes
 
@@ -229,7 +230,8 @@ jobs:
           id=$(jq .id project)
           ask -d title='Add a search' -d description='It should find ingredients.' "http://localhost:8929/api/v4/projects/$id/issues" >issue
           .github/scripts/send-result.sh dist/aixlarity "http://root:$token@localhost:8929/root/recipes.git" \
-            localhost:8929/root/recipes/-/merge_requests/new "$(jq -r .web_url issue)" | tee said
+            localhost:8929/root/recipes/-/merge_requests/new "$(jq -r .web_url issue)" >said || { cat said; exit 1; }
+          cat said
           grep -q 'It should find ingredients.' said
           branch=$(sed -n 's/^branch=//p' said)
           ask -d "source_branch=$branch" -d target_branch=main -d title=Notes \
@@ -259,9 +261,55 @@ jobs:
           .github/scripts/allow-cages.sh
           chmod +x dist/aixlarity
           git config --global url."https://x-access-token:$GH_TOKEN@github.com/".insteadOf https://github.com/
+          take_away() {
+            branch=$(sed -n 's/^branch=//p' said)
+            [ -z "$branch" ] || gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$branch"
+          }
+          trap take_away EXIT
           .github/scripts/send-result.sh dist/aixlarity "https://github.com/$GITHUB_REPOSITORY.git" \
-            "github.com/$GITHUB_REPOSITORY/pull/new/" | tee said
+            "github.com/$GITHUB_REPOSITORY/compare/" >said || { cat said; exit 1; }
+          cat said
           branch=$(sed -n 's/^branch=//p' said)
-          trap 'gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$branch"' EXIT
           gh api "repos/$GITHUB_REPOSITORY/compare/${{ github.event.repository.default_branch }}...$branch" \
             -q '[.files[].filename] == ["notes/one.md", "notes/two.md"]' | grep -qx true
+
+  # On a Mac, because VoiceOver is the reader that comes with the system there.
+  by-ear:
+    name: VoiceOver on a Mac
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: ${{ runner.os }}-by-ear-${{ hashFiles('**/Cargo.lock') }}
+
+      - run: cargo build --bin aixlarity
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install what drives VoiceOver
+        working-directory: .github/scripts/by-ear
+        run: |
+          npm install --no-audit --no-fund
+          npx --yes @guidepup/setup@0.30.0 setup --ci
+          npx --yes @guidepup/setup@0.30.0 install
+          npx playwright install webkit
+
+      - name: Use the page without seeing it
+        working-directory: .github/scripts/by-ear
+        env:
+          AIXLARITY: ${{ github.workspace }}/target/debug/aixlarity
+        run: npx playwright test

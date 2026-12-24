@@ -13,9 +13,10 @@ command -v sshd >/dev/null || sudo apt-get install -y -qq openssh-server
 ssh-keygen -q -t ed25519 -N '' -f "$place/host"
 ssh-keygen -q -t ed25519 -N '' -f "$place/key"
 cp "$place/key.pub" "$place/allowed"
+: >"$place/settings"
 chmod 700 "$place"
 sudo mkdir -p /run/sshd
-"$(command -v sshd)" -p 2222 -h "$place/host" -o "AuthorizedKeysFile=$place/allowed" \
+"$(command -v sshd)" -f "$place/settings" -p 2222 -h "$place/host" -o "AuthorizedKeysFile=$place/allowed" \
 	-o "PidFile=$place/sshd.pid" -o StrictModes=no -o UsePAM=no -E "$place/sshd.log"
 far() { ssh -q -i "$place/key" -p 2222 -o StrictHostKeyChecking=accept-new -o "UserKnownHostsFile=$place/known" "$@"; }
 

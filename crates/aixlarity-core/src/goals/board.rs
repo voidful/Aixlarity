@@ -729,15 +729,15 @@ impl Board {
         let (count, usd) = done.fold((0, 0.0), |(count, usd), ticket| {
             (count + 1, usd + ticket.spent_usd())
         });
-        (count > 0).then(|| usd / count as f64)
+        (count > 0).then_some(usd / count as f64)
     }
 
-    /// The most the ticket may have cost in the end, as things stand.
     /// Who does this ticket.
     pub fn executor_of(&self, index: usize) -> &str {
         self.spec.executor_of(self.ticket_spec(index))
     }
 
+    /// The most the ticket may have cost in the end, as things stand.
     pub fn ticket_ceiling(&self, index: usize) -> f64 {
         self.tickets[index].forgiven_usd + self.spec.ticket_budget(self.ticket_spec(index))
     }

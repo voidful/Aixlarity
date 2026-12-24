@@ -5,7 +5,7 @@
 #
 #   .github/scripts/send-result.sh <aixlarity> <address to clone> <part of the link> [issue]
 #
-# The last lines say `branch=…` and `page=…`.
+# It says `branch=…` and `page=…`.
 set -eu
 aixlarity=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 place=$(mktemp -d)
@@ -30,10 +30,12 @@ GOAL
 "$aixlarity" goal run --yes "$place/goal.json"
 "$aixlarity" goal push | tee "$place/said"
 branch=$(sed -n 's/^Sent as the branch \(.*\)\. Nothing is merged\.$/\1/p' "$place/said")
+# At once, so that it can be taken away again whatever comes next.
+echo "branch=$branch"
 page=$(sed -n 's/^To open a pull request: //p' "$place/said")
 git ls-remote --exit-code origin "refs/heads/$branch"
 git fetch -q origin "$branch"
 [ "$(git show FETCH_HEAD:notes/two.md)" = two ]
 [ -z "$(git status --porcelain)" ] || { echo "the project itself was changed" >&2; exit 1; }
 case $page in *"$3"*) ;; *) echo "the link should contain $3: $page" >&2; exit 1 ;; esac
-printf 'branch=%s\npage=%s\n' "$branch" "$page"
+echo "page=$page"
