@@ -1,5 +1,7 @@
-/* Paper and ink, like the screen of `aixlarity ui` that these pages explain. Two colors
-   mean something, there and here: green is work in progress, copper is waiting for you.
+/* The look comes from the icon: midnight, white, and a ring of teal that a line goes through.
+   The line is work, the ring is the check that it has to pass. So bars on a line are the
+   one ornament here, and they always mean tickets. Orange means "this waits for you", as
+   on the screen of `aixlarity ui`, and nothing else is orange.
 
    Nothing fades in, and nothing is blurred. A page that has to finish an animation
    before it can be read stays unreadable on a busy computer or in a background tab. */
@@ -10,28 +12,30 @@
 
 :root {
     color-scheme: light;
-    --paper: #f7f2e8;
-    --side: #fbf8f1;
-    --sunk: #eee7d9;
-    --ink: #1c2a33;
-    --dim: #56636b;
-    --hair: rgba(28, 42, 51, 0.1);
-    --line: rgba(28, 42, 51, 0.17);
-    --edge: rgba(28, 42, 51, 0.38);
-    --work: #007a5e;
-    --work-text: #00654e;
-    --work-done: #a3d2c7;
-    --work-ahead: #deece4;
-    --quiet: #dcd2bc;
-    --ask: #b9521f;
-    --ask-text: #a5461a;
+    --paper: #ffffff;
+    --mist: #eef5f5;
+    --side: #f5f9f9;
+    --sunk: #e8f0f0;
+    --ink: #131924;
+    --dim: #4f5a69;
+    --hair: rgba(19, 25, 36, 0.1);
+    --line: rgba(19, 25, 36, 0.17);
+    --edge: rgba(19, 25, 36, 0.42);
+    --brand: #07b8bc;
+    --brand-settled: #069fa4;
+    --link: #006d73;
+    --signal: #ff6f31;
+    --signal-text: #ad3f0c;
     --bad: #a8261c;
-    --serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, "Songti TC", "Noto Serif TC", "Noto Serif CJK TC", serif;
-    --sans: system-ui, -apple-system, "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+    --display: system-ui, -apple-system, "Segoe UI", "PingFang TC", "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei", sans-serif;
+    --sans: var(--display);
     --mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, "PingFang TC", "Noto Sans TC", monospace;
     --sidebar-w: 256px;
     --rail-w: 232px;
-    --bar-h: 0rem;
+    --bar-h: 4rem;
+    --side-space: clamp(1.25rem, 3.9vw, 3.5rem);
+    /* So that the names of chapters begin where the name of the product does. */
+    --nav-indent: calc(var(--side-space) - 1.7rem - 0.6rem);
 }
 
 html {
@@ -64,22 +68,22 @@ li::marker {
     color: var(--dim);
 }
 
-h1, h2, h3 {
+h1, h2, h3, h4 {
     margin: 0;
     /* No heading that ends with a single character on its last line. */
     text-wrap: balance;
 }
 
-h1, h2 {
-    font-family: var(--serif);
-    font-weight: 600;
+h1, h2, h3, h4 {
+    font-family: var(--display);
+    font-weight: 700;
 }
 
 a {
-    color: var(--work-text);
+    color: var(--link);
     text-decoration: underline;
     text-decoration-thickness: 1px;
-    text-decoration-color: rgba(0, 101, 78, 0.4);
+    text-decoration-color: rgba(0, 109, 115, 0.4);
     text-underline-offset: 0.24em;
 }
 
@@ -154,64 +158,119 @@ button, input {
     transform: none;
 }
 
-.noscript-home {
-    max-width: 44rem;
-    margin: 3rem auto;
-    padding: 0 1.3rem;
-}
-
-.noscript-home h1 {
-    margin-bottom: 1rem;
-    font-size: 2.2rem;
-    line-height: 1.25;
-}
-
-.noscript-home p + p {
-    margin-top: 0.8rem;
-}
-
 /* ---- the frame ---- */
+
+.drawings {
+    position: absolute;
+}
+
+.site-bar {
+    position: sticky;
+    top: 0;
+    z-index: 70;
+    display: flex;
+    align-items: stretch;
+    gap: clamp(1rem, 2.6vw, 2.4rem);
+    height: var(--bar-h);
+    padding: 0 var(--side-space);
+    background: var(--ink);
+    color: #fff;
+}
+
+.site-bar :focus-visible {
+    outline-color: #fff;
+}
+
+.wordmark {
+    display: flex;
+    align-items: center;
+    color: inherit;
+}
+
+.wordmark svg {
+    width: 7.4rem;
+    height: 1.9rem;
+    margin-top: 0.36rem;
+}
+
+.wordmark-ring {
+    stroke: var(--brand);
+}
+
+/* Real tabs: the open one has the color of the page and goes over into it. */
+.tabs {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.3rem;
+}
+
+.tabs a {
+    display: flex;
+    align-items: center;
+    height: 2.75rem;
+    padding: 0 1.15rem;
+    border-radius: 4px 4px 0 0;
+    color: rgba(255, 255, 255, 0.82);
+    font-size: 0.98rem;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.tabs a:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+}
+
+.tabs a[aria-current] {
+    background: var(--paper);
+    color: var(--ink);
+    font-weight: 700;
+}
+
+body:not([data-tab]) .tabs a[aria-current],
+body[data-tab="product"] .tabs a[aria-current] {
+    background: var(--brand);
+}
+
+.bar-link {
+    align-self: center;
+    margin-left: auto;
+    color: rgba(255, 255, 255, 0.82);
+    font-size: 0.95rem;
+    text-decoration: none;
+}
+
+.bar-link:hover {
+    color: #fff;
+    text-decoration: underline;
+}
+
+.menu-btn {
+    display: none;
+}
 
 .sidebar {
     position: fixed;
-    inset: 0 auto 0 0;
+    inset: var(--bar-h) auto 0 0;
     z-index: 60;
     display: flex;
     flex-direction: column;
     width: var(--sidebar-w);
+    padding-top: 1.3rem;
     border-right: 1px solid var(--line);
     background: var(--side);
 }
 
-.sidebar-header {
-    padding: 1.1rem 1.1rem 0.9rem;
-}
-
-.logo {
-    display: flex;
-    align-items: center;
-    gap: 0.7rem;
-    color: inherit;
-    text-decoration: none;
-}
-
-.logo img {
-    display: block;
-    width: 2rem;
-    height: 2rem;
-    border-radius: 6px;
-}
-
-.logo-title {
-    font-family: var(--serif);
-    font-size: 1.22rem;
-    font-weight: 600;
-    line-height: 1;
+/* The product has a page, not a book. */
+body:not([data-tab]) :is(.sidebar, .chapter-rail),
+body[data-tab="product"] :is(.sidebar, .chapter-rail) {
+    display: none;
 }
 
 .sidebar-search {
     position: relative;
-    padding: 0 1.1rem 0.6rem;
+    padding: 0 1.1rem 0.4rem;
 }
 
 .sidebar-search input {
@@ -247,17 +306,17 @@ button, input {
 }
 
 .nav-group-title {
-    padding: 0.95rem 0.5rem 0.3rem;
+    padding: 0.95rem 0.5rem 0.3rem calc(var(--nav-indent) + 1.7rem);
     color: var(--dim);
     font-size: 0.76rem;
 }
 
 .nav-item {
     display: grid;
-    grid-template-columns: 1.5rem minmax(0, 1fr);
-    gap: 0.4rem;
+    grid-template-columns: 1.4rem minmax(0, 1fr);
+    gap: 0.3rem;
     align-items: baseline;
-    padding: 0.26rem 0.5rem;
+    padding: 0.26rem 0.5rem 0.26rem var(--nav-indent);
     border-radius: 4px;
     color: var(--ink);
     font-size: 0.9rem;
@@ -270,12 +329,15 @@ button, input {
 }
 
 .nav-item.active {
-    background: var(--sunk);
+    background: #dcebeb;
     font-weight: 600;
 }
 
 .nav-item.search-hidden,
-.nav-group:not(:has(.nav-item:not(.search-hidden))) {
+.nav-group:not(:has(.nav-item:not(.search-hidden))),
+.nav-group[data-tab="product"],
+body[data-tab="guide"] .sidebar-nav:not(.is-searching) .nav-group:not([data-tab="guide"]),
+body[data-tab="learn"] .sidebar-nav:not(.is-searching) .nav-group:not([data-tab="learn"]) {
     display: none;
 }
 
@@ -286,38 +348,9 @@ button, input {
     font-weight: 400;
 }
 
-.sidebar-footer {
-    padding: 0.7rem 1.1rem 0.9rem;
-    border-top: 1px solid var(--hair);
-}
-
-.reading-progress {
-    height: 2px;
-    background: var(--line);
-}
-
-.progress-bar {
-    width: 0;
-    height: 100%;
-    background: var(--ink);
-}
-
-.progress-text {
-    display: block;
-    margin-top: 0.45rem;
-    color: var(--dim);
-    font-size: 0.78rem;
-    line-height: 1.4;
-}
-
-/* Only where the sidebar does not fit. */
-.top-bar {
-    display: none;
-}
-
 .chapter-rail {
     position: fixed;
-    inset: 0 0 0 auto;
+    inset: var(--bar-h) 0 0 auto;
     z-index: 35;
     width: var(--rail-w);
     padding: 2.95rem 1.3rem 2rem 0;
@@ -382,7 +415,7 @@ button, input {
 }
 
 .main-content {
-    min-height: 100vh;
+    min-height: calc(100vh - var(--bar-h));
     margin-left: var(--sidebar-w);
     margin-right: var(--rail-w);
 }
@@ -393,12 +426,13 @@ button, input {
     outline: none;
 }
 
-body[data-current-chapter="home"] .chapter-rail {
-    display: none;
+body:not([data-tab]) .main-content,
+body[data-tab="product"] .main-content {
+    margin: 0;
 }
 
-body[data-current-chapter="home"] .main-content {
-    margin-right: 0;
+.to-chapter .home {
+    display: none;
 }
 
 /* ---- a chapter ---- */
@@ -427,8 +461,8 @@ body[data-current-chapter="home"] .main-content {
 }
 
 .chapter-header h1 {
-    font-size: clamp(2.1rem, 3.4vw, 2.9rem);
-    line-height: 1.24;
+    font-size: clamp(2.1rem, 3.3vw, 2.8rem);
+    line-height: 1.28;
 }
 
 /* A title breaks between its halves and not in the middle of a word. */
@@ -464,8 +498,8 @@ body[data-current-chapter="home"] .main-content {
 /* A heading belongs to what follows it, so the space is above. */
 .content-body > h2 {
     margin-top: 2.2rem;
-    font-size: 1.62rem;
-    line-height: 1.35;
+    font-size: 1.5rem;
+    line-height: 1.4;
 }
 
 .content-body > h2:first-child {
@@ -515,7 +549,7 @@ body[data-current-chapter="home"] .main-content {
 }
 
 .btn-primary:hover {
-    background: #33444f;
+    background: #2d3648;
 }
 
 /* ---- what chapters are made of ---- */
@@ -593,11 +627,11 @@ pre code.language-bash {
 }
 
 .callout-warning {
-    border-color: rgba(185, 82, 31, 0.45);
+    border-color: rgba(255, 111, 49, 0.6);
 }
 
 .callout-warning .callout-title {
-    color: var(--ask-text);
+    color: var(--signal-text);
 }
 
 .comparison-table table {
@@ -649,7 +683,7 @@ pre code.language-bash {
 
 .roadmap-marker {
     color: var(--dim);
-    font-family: var(--serif);
+    font-family: var(--display);
     font-size: 1.5rem;
     line-height: 1.25;
 }
@@ -715,7 +749,7 @@ pre code.language-bash {
     left: 0;
     top: -0.12rem;
     color: var(--dim);
-    font-family: var(--serif);
+    font-family: var(--display);
     font-size: 1.6rem;
     line-height: 1.2;
 }
@@ -790,233 +824,641 @@ pre code.language-bash {
     visibility: visible;
 }
 
-body[data-current-chapter="home"] .back-to-top {
-    right: 1.4rem;
+body[data-tab="product"] .back-to-top {
+    display: none;
 }
 
-/* ---- the front page ---- */
-
-body[data-current-chapter="home"] .chapter#home {
-    max-width: 78rem;
-    padding: 2.8rem 3rem 5rem;
+.course {
+    padding: 0;
+    border-top: 1px solid var(--line);
+    list-style: none;
+    counter-reset: chapter;
 }
 
-.ide-product-hero {
+.course li {
     display: grid;
-    grid-template-columns: max-content minmax(0, 1fr);
-    gap: 2rem clamp(2rem, 5vw, 5rem);
-    align-items: end;
+    grid-template-columns: 2.2rem 12rem minmax(0, 1fr);
+    align-items: baseline;
+    margin: 0;
+    padding: 0.62rem 0;
+    border-bottom: 1px solid var(--hair);
+    counter-increment: chapter;
 }
 
-.ide-product-title {
-    font-size: clamp(2.5rem, 4.1vw, 3.9rem);
-    line-height: 1.2;
+.course li::before {
+    content: counter(chapter);
+    color: var(--dim);
+    font-variant-numeric: tabular-nums;
+}
+
+.course a {
+    justify-self: start;
+    font-weight: 600;
+}
+
+.course span {
+    color: var(--dim);
+}
+
+/* ---- the product ---- */
+
+.chapter.home {
+    max-width: none;
+    padding: 0;
+}
+
+/* The page is cut where the timeline has its "now": on the left what we say, on the right
+   what comes next. */
+.hero {
+    --now: 66%;
+    --lane: 2.9rem;
+    --ring: 4;
+    display: grid;
+    grid-template-columns: var(--now) minmax(0, 1fr);
+    background: var(--brand);
+    color: var(--ink);
+}
+
+.hero-words {
+    padding: clamp(2.6rem, 5.4vw, 5rem) 1rem clamp(2.4rem, 4vw, 3.8rem) var(--side-space);
+}
+
+.hero h1 {
+    font-size: clamp(3rem, 7.05vw, 8rem);
+    line-height: 1.16;
+    letter-spacing: -0.02em;
 }
 
 /* A break in the middle of a word reads badly in Chinese, so the two halves stay whole. */
-.ide-product-title span {
+.hero h1 span {
     display: block;
     white-space: nowrap;
 }
 
-.ide-product-subtitle {
-    max-width: 34rem;
-    margin-bottom: 1.2rem;
-    font-size: 1.06rem;
+.hero-next {
+    align-self: end;
+    padding: 2rem var(--side-space) clamp(2.6rem, 4.3vw, 4.1rem) 2.4rem;
+}
+
+.hero-pitch {
+    max-width: 27rem;
+    font-size: 1.08rem;
+    line-height: 1.85;
     text-wrap: pretty;
 }
 
 .hero-actions {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
     gap: 0.7rem;
+    margin-top: 1.3rem;
 }
 
-.hero-link {
-    margin-left: 0.5rem;
-    color: var(--ink);
+.hero .btn {
+    min-height: 2.9rem;
+    padding-inline: 1.4rem;
+    border-color: var(--ink);
+    font-weight: 600;
 }
 
-.ide-product-hero .screen-picture {
-    grid-column: 1 / -1;
+.hero .btn:not(.btn-primary):hover {
+    background: rgba(255, 255, 255, 0.3);
 }
 
-.ticket-states,
-.learn-harness,
-.start-ways {
-    margin-top: clamp(3.4rem, 5.4vw, 5rem);
+.hero .btn-primary {
+    color: #fff;
 }
 
-.section-heading {
-    max-width: 44rem;
-    margin-bottom: 1.4rem;
-}
-
-.section-heading h2 {
-    margin-bottom: 0.4rem;
-    font-size: clamp(1.6rem, 2.3vw, 2rem);
-    line-height: 1.35;
-}
-
-.section-heading p,
-.ticket-steps p,
-.learn-columns li,
-.way-grid p {
-    color: var(--dim);
-    text-wrap: pretty;
-}
-
-.ticket-steps {
-    padding: 0;
-    border-top: 1px solid var(--line);
-    list-style: none;
-}
-
-.ticket-steps li {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-    gap: clamp(1.4rem, 3vw, 3rem);
-    align-items: center;
-    margin: 0;
-    border-bottom: 1px solid var(--line);
-}
-
-.ticket-steps h3 {
-    margin: 0.75rem 0 0;
-    font-size: 1.04rem;
-}
-
-.ticket-steps p {
-    margin-bottom: 0.75rem;
-}
-
-/* The same shapes and colors as on the screen of `aixlarity ui`, so that this explains it. */
-.ticket-lane {
-    --now: 58%;
-    position: relative;
-    align-self: stretch;
-    min-height: 3.4rem;
-}
-
-/* The line that means "now" goes through all of them. */
-.ticket-lane::after {
-    content: "";
-    position: absolute;
-    inset: 0 auto 0 var(--now);
-    width: 1.5px;
-    background: var(--ink);
-}
-
-.ticket {
-    position: absolute;
-    top: 50%;
-    height: 1.9rem;
-    margin-top: -0.95rem;
-    border: 1.5px solid transparent;
-    border-radius: 3px;
-}
-
-.ticket.waiting {
-    left: 66%;
-    right: 4%;
-    border: 1.5px dashed var(--edge);
-}
-
-.ticket.working {
-    left: 36%;
-    right: 16%;
-    border-color: var(--work);
-    background: linear-gradient(90deg, var(--work-done) 45.8%, var(--work-ahead) 45.8%);
-}
-
-.ticket.claimed {
-    left: 30%;
-    right: 42%;
-    border-color: var(--work);
-    background: repeating-linear-gradient(-45deg, var(--work-done) 0 3px, var(--work-ahead) 3px 10px);
-}
-
-.ticket.asking {
-    left: 18%;
-    right: 42%;
-    background: var(--ask);
-}
-
-.ticket.asking::before {
-    content: "1";
-    position: absolute;
-    top: 50%;
-    left: 0.45rem;
-    display: grid;
-    place-items: center;
-    width: 1.15rem;
-    height: 1.15rem;
-    margin-top: -0.575rem;
-    border-radius: 50%;
-    background: #fff;
-    color: var(--ask);
-    font: 700 0.74rem/1 var(--sans);
-}
-
-.ticket.integrated {
-    left: 0;
-    right: 60%;
-    background: var(--quiet);
-}
-
-.learn-columns {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: clamp(1.6rem, 4vw, 4rem);
-    padding-top: 1.3rem;
-    border-top: 1px solid var(--line);
-}
-
-.learn-columns h3 {
-    margin-bottom: 0.5rem;
-    font-size: 1.04rem;
-}
-
-.learn-columns :is(ol, ul) + h3 {
-    margin-top: 1.8rem;
-}
-
-.way-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: clamp(1.4rem, 2.6vw, 2.6rem);
-    border-top: 1px solid var(--line);
-}
-
-.way-grid article {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.7rem;
-    padding-top: 1.1rem;
-}
-
-.way-grid h3 {
-    font-size: 1.12rem;
-}
-
-.way-grid .way-status {
-    font-size: 0.9rem;
-}
-
-.way-grid .btn {
-    margin-top: auto;
-}
-
-.editor-note {
-    max-width: 44rem;
-    margin-top: 3.4rem;
-    color: var(--dim);
+.hero-note {
+    margin-top: 1rem;
     font-size: 0.92rem;
 }
 
+.hero-note a {
+    color: inherit;
+}
+
+.score {
+    grid-column: 1 / -1;
+    position: relative;
+    height: calc(8 * var(--lane));
+    overflow: hidden;
+    border-top: 1.5px solid rgba(19, 25, 36, 0.28);
+}
+
+.lane {
+    position: relative;
+    height: var(--lane);
+    border-bottom: 1px solid rgba(19, 25, 36, 0.16);
+}
+
+.bar {
+    position: absolute;
+    top: 0.3rem;
+    bottom: 0.3rem;
+    left: 0;
+    overflow: hidden;
+    border: 1.5px solid transparent;
+    border-radius: 3px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: calc(var(--lane) - 0.6rem - 3px);
+    white-space: nowrap;
+}
+
+.bar i {
+    position: absolute;
+    inset: -2px auto -2px -2px;
+}
+
+.bar span {
+    position: relative;
+    display: inline-block;
+    padding: 0 0.8rem;
+}
+
+.bar.integrated {
+    background: var(--brand-settled);
+    font-weight: 400;
+}
+
+.bar.integrated i,
+.bar.waiting i {
+    display: none;
+}
+
+.bar.working,
+.bar.claimed {
+    border-color: #fff;
+    background: rgba(255, 255, 255, 0.45);
+}
+
+.bar.working i {
+    background: #fff;
+}
+
+.bar.claimed i {
+    background: repeating-linear-gradient(-45deg, #fff 0 6px, #c4ecee 6px 12px);
+}
+
+.bar.waiting {
+    border: 1.5px dashed rgba(19, 25, 36, 0.55);
+    font-weight: 400;
+}
+
+.bar.asking {
+    background: var(--signal);
+}
+
+.bar.asking i {
+    display: none;
+}
+
+/* The line of the logo, and its ring. */
+.score-now {
+    position: absolute;
+    inset: 0 auto 0 var(--now);
+    width: 3px;
+    margin-left: -1.5px;
+    background: var(--ink);
+}
+
+.score-now b {
+    position: absolute;
+    top: calc(var(--ring) * var(--lane));
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: 5.2rem;
+    height: 5.2rem;
+    margin: -2.6rem 0 0 -2.6rem;
+    border: 0.68rem solid var(--ink);
+    border-radius: 50%;
+    background: var(--brand);
+    font-size: 1.9rem;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+}
+
+.score-ask {
+    position: absolute;
+    top: calc(var(--lane) * var(--lane-number, 2));
+    left: var(--now);
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    height: var(--lane);
+    padding: 0 0.6rem 0 1.1rem;
+    border-radius: 0 4px 4px 0;
+    background: var(--ink);
+    color: #fff;
+    font-size: 0.92rem;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+.score-ask[hidden] {
+    display: none;
+}
+
+.score-ask code {
+    margin: 0 0.4rem;
+    background: rgba(255, 255, 255, 0.13);
+}
+
+.score-ask button {
+    min-height: 1.95rem;
+    padding: 0 0.85rem;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    border-radius: 3px;
+    background: none;
+    cursor: pointer;
+}
+
+.score-ask button:hover {
+    background: rgba(255, 255, 255, 0.16);
+}
+
+.score-ask [data-answer="yes"] {
+    border-color: var(--signal);
+    background: var(--signal);
+    color: var(--ink);
+    font-weight: 700;
+}
+
+.score-ask [data-answer="yes"]:hover {
+    background: #ff8a56;
+}
+
+.score-ask :focus-visible {
+    outline-color: #fff;
+}
+
+.score-note {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.2rem 2rem;
+    padding: 0.75rem var(--side-space) 0.95rem;
+    font-size: 0.9rem;
+    line-height: 1.6;
+}
+
+.score-note button {
+    padding: 0;
+    border: 0;
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: 0.24em;
+    cursor: pointer;
+}
+
+.band {
+    padding: clamp(3.6rem, 7vw, 6.6rem) var(--side-space);
+}
+
+/* Everything keeps the left edge of the name in the bar, however wide the window is. */
+.band > * {
+    max-width: 112rem;
+}
+
+.band.night,
+.site-foot {
+    background: var(--ink);
+    color: #fff;
+}
+
+.band.mist {
+    background: var(--mist);
+}
+
+.band.brand {
+    background: var(--brand);
+}
+
+.band h2 {
+    font-size: clamp(2rem, 4vw, 3.5rem);
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+}
+
+.band-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 1rem clamp(2rem, 5vw, 5rem);
+    align-items: end;
+    margin-bottom: clamp(1.8rem, 3.4vw, 3rem);
+}
+
+.band h2 span {
+    display: inline-block;
+}
+
+.band p,
+.band dd {
+    text-wrap: pretty;
+}
+
+.night :is(p, figcaption) {
+    color: #b9c2cd;
+}
+
+.night .screen-picture img {
+    border-color: #38445a;
+}
+
+.path-title {
+    margin-top: clamp(3rem, 5vw, 4.6rem);
+    font-size: 1.3rem;
+}
+
+/* One line through all of it, as through the A of the icon. */
+.path {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    margin-top: 1.2rem;
+    padding: 0;
+    list-style: none;
+}
+
+.path::before {
+    content: "";
+    position: absolute;
+    top: calc(3.25rem - 1.5px);
+    left: calc(-1 * var(--side-space));
+    right: calc(-1 * var(--side-space));
+    height: 3px;
+    background: #fff;
+}
+
+.path li {
+    margin: 0;
+    padding-right: 1.6rem;
+}
+
+.path h4 {
+    margin-bottom: 0.2rem;
+    font-size: 1.12rem;
+}
+
+.path p {
+    font-size: 0.95rem;
+    line-height: 1.75;
+}
+
+.mark {
+    position: relative;
+    display: block;
+    width: min(7.5rem, 76%);
+    height: 2.5rem;
+    margin: 2rem 0 2.6rem;
+    border: 2px solid transparent;
+    border-radius: 4px;
+    background: var(--ink);
+}
+
+.mark.waiting {
+    border: 2px dashed #8d99a8;
+}
+
+.mark.working {
+    border-color: #fff;
+    background: linear-gradient(90deg, #fff 58%, #4a566a 58%);
+}
+
+.mark.asking {
+    display: grid;
+    place-items: center;
+    background: var(--signal);
+    color: var(--ink);
+    font-style: normal;
+    font-weight: 700;
+}
+
+.mark.integrated {
+    background: var(--brand);
+}
+
+.mark.ring {
+    width: 6.5rem;
+    height: 6.5rem;
+    margin: 0 0 0.6rem;
+    border: 1.05rem solid var(--brand);
+    border-radius: 50%;
+}
+
+.hands article {
+    display: grid;
+    grid-template-columns: minmax(0, 21rem) minmax(0, 1fr);
+    gap: 1.4rem clamp(2rem, 5vw, 5rem);
+    align-items: start;
+}
+
+.hands article + article {
+    margin-top: clamp(3rem, 6vw, 5.6rem);
+    padding-top: clamp(3rem, 6vw, 5.6rem);
+    border-top: 3px solid var(--ink);
+}
+
+.hands h2 {
+    margin-bottom: 1rem;
+}
+
+.hands p + p {
+    margin-top: 0.7rem;
+}
+
+.hands img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+}
+
+.rules dl {
+    margin: clamp(1.8rem, 3.4vw, 3rem) 0 0;
+}
+
+.rules dl > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 0.4rem clamp(2rem, 5vw, 5rem);
+    align-items: baseline;
+    padding: 1.5rem 0;
+    border-top: 1px solid var(--edge);
+}
+
+.rules dt {
+    font-size: clamp(1.4rem, 2.5vw, 2.1rem);
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.rules dd {
+    margin: 0;
+}
+
+.rules dd a {
+    display: block;
+    width: fit-content;
+    margin-top: 0.2rem;
+}
+
+.tried-columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.8rem clamp(1rem, 2vw, 2rem);
+}
+
+.tried ul {
+    display: grid;
+    grid-auto-rows: 1fr;
+    gap: 0.8rem;
+    padding: 0;
+    list-style: none;
+}
+
+.tried li {
+    margin: 0;
+    padding: 1.1rem 1.4rem 1.2rem;
+    border: 2px solid var(--ink);
+    border-radius: 4px;
+    line-height: 1.75;
+}
+
+.tried .done li {
+    background: var(--ink);
+    color: #fff;
+}
+
+.tried .open li {
+    border-style: dashed;
+}
+
+.tried strong {
+    display: block;
+    font-size: 1.18rem;
+    line-height: 1.6;
+}
+
+.tried a {
+    display: inline-block;
+    margin-left: 0.4rem;
+    color: inherit;
+    text-decoration-color: currentColor;
+}
+
+.begin {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    gap: 2.6rem clamp(2rem, 6vw, 6rem);
+}
+
+.begin h2 {
+    margin-bottom: 1rem;
+}
+
+.begin .code-window {
+    margin: 1.4rem 0;
+    background: var(--ink);
+    color: #fff;
+}
+
+.begin .window-header {
+    border-color: rgba(255, 255, 255, 0.16);
+    color: #b9c2cd;
+}
+
+.begin .copy-btn {
+    color: #fff;
+}
+
+.begin-other {
+    align-self: end;
+}
+
+.begin-other h3 {
+    margin-bottom: 0.4rem;
+    padding-top: 1.1rem;
+    border-top: 3px solid var(--ink);
+    font-size: 1.2rem;
+}
+
+.begin-other p + p {
+    margin-top: 0.4rem;
+}
+
+.begin-other p + h3 {
+    margin-top: 1.8rem;
+}
+
+.site-foot {
+    padding: clamp(3rem, 5vw, 4.4rem) var(--side-space) 2rem;
+}
+
+.site-foot nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.5fr);
+    gap: 2rem clamp(1.4rem, 3vw, 3rem);
+}
+
+.site-foot h3 {
+    margin-bottom: 0.5rem;
+    font-size: 0.95rem;
+}
+
+.site-foot nav a {
+    display: block;
+    width: fit-content;
+    padding: 0.16rem 0;
+    color: #d6dce3;
+    text-decoration-color: rgba(255, 255, 255, 0.3);
+}
+
+.site-foot nav p {
+    font-size: 0.9rem;
+}
+
+.big-wordmark {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1664 / 426;
+    margin-top: clamp(3rem, 7vw, 6rem);
+}
+
 /* ---- smaller screens ---- */
+
+/* The picture has to fit into the window to be read. Its caption goes beside it. */
+@media (min-width: 1600px) {
+    .screen-picture {
+        display: grid;
+        grid-template-columns: minmax(0, 84rem) minmax(0, 1fr);
+        gap: 2rem;
+        align-items: end;
+    }
+
+    .hands article {
+        grid-template-columns: minmax(0, 26rem) minmax(0, 62rem);
+    }
+}
+
+/* Beside the line of now is no room left for the question, so it goes below its ticket. */
+@media (max-width: 1260px) {
+    .hero {
+        --ring: 6;
+    }
+
+    .score-ask {
+        top: calc(var(--lane) * (var(--lane-number, 2) + 1) - 0.3rem);
+        right: calc(100% - var(--now));
+        left: auto;
+        border-radius: 0 0 0 4px;
+    }
+}
 
 @media (max-width: 1180px) {
     .chapter-rail {
@@ -1030,93 +1472,75 @@ body[data-current-chapter="home"] .chapter#home {
     .back-to-top {
         right: 1.4rem;
     }
-
-    .ide-product-hero,
-    .learn-columns,
-    .way-grid {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .way-grid {
-        border-top: 0;
-    }
-
-    .way-grid article {
-        border-top: 1px solid var(--line);
-    }
-
-    .way-grid .btn {
-        margin-top: 0.3rem;
-    }
 }
 
 @media (max-width: 920px) {
     :root {
-        --bar-h: 3.2rem;
+        --bar-h: 3.5rem;
     }
 
-    .top-bar {
-        position: sticky;
-        top: 0;
-        z-index: 50;
-        display: flex;
-        align-items: center;
-        gap: 0.4rem;
-        height: var(--bar-h);
-        padding: 0 0.6rem;
-        border-bottom: 1px solid var(--line);
-        background: var(--side);
+    .site-bar {
+        gap: 0.9rem;
+        padding-inline: 1rem 0.6rem;
     }
 
-    .top-bar .logo {
-        gap: 0.55rem;
+    .wordmark svg {
+        width: 5.6rem;
     }
 
-    .top-bar .logo img {
-        width: 1.6rem;
-        height: 1.6rem;
-        border-radius: 5px;
+    .tabs {
+        margin-left: auto;
+        gap: 0.1rem;
     }
 
-    .top-bar .logo-title {
-        font-size: 1.1rem;
+    .tabs a {
+        height: 2.6rem;
+        padding: 0 0.75rem;
+        font-size: 0.94rem;
     }
 
-    .mobile-menu-btn {
-        display: flex;
+    .bar-link {
+        display: none;
+    }
+
+    .menu-btn {
         flex-direction: column;
         align-items: center;
         justify-content: center;
         gap: 5px;
-        width: 2.75rem;
-        height: 2.75rem;
+        width: 2.5rem;
+        margin-left: -0.6rem;
+        margin-right: -0.6rem;
         padding: 0;
         border: 0;
         background: none;
         cursor: pointer;
     }
 
-    .mobile-menu-btn span {
-        width: 1.15rem;
-        height: 1.5px;
-        background: var(--ink);
+    body:is([data-tab="guide"], [data-tab="learn"]) .menu-btn {
+        display: flex;
     }
 
-    .mobile-menu-btn.active span:nth-child(1) {
+    .menu-btn span {
+        width: 1.15rem;
+        height: 1.5px;
+        background: #fff;
+    }
+
+    .menu-btn.active span:nth-child(1) {
         transform: translateY(6.5px) rotate(45deg);
     }
 
-    .mobile-menu-btn.active span:nth-child(2) {
+    .menu-btn.active span:nth-child(2) {
         opacity: 0;
     }
 
-    .mobile-menu-btn.active span:nth-child(3) {
+    .menu-btn.active span:nth-child(3) {
         transform: translateY(-6.5px) rotate(-45deg);
     }
 
-    /* Under the bar, so that the button which opened it also closes it. */
     .sidebar {
-        top: var(--bar-h);
+        --nav-indent: 0.5rem;
         width: min(19rem, 84vw);
         visibility: hidden;
     }
@@ -1129,14 +1553,6 @@ body[data-current-chapter="home"] .chapter#home {
         opacity: 0.35;
     }
 
-    .sidebar-header {
-        padding: 0.45rem;
-    }
-
-    .sidebar-header .logo {
-        display: none;
-    }
-
     .nav-item {
         padding-block: 0.44rem;
     }
@@ -1145,9 +1561,70 @@ body[data-current-chapter="home"] .chapter#home {
         margin-left: 0;
     }
 
-    .chapter,
-    body[data-current-chapter="home"] .chapter#home {
+    .chapter:not(.home) {
         padding: 1.9rem 1.25rem 4rem;
+    }
+
+    .hero {
+        --now: 64%;
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .hero-words {
+        padding: 2.4rem var(--side-space) 1.2rem;
+    }
+
+    .hero h1 {
+        font-size: clamp(2.35rem, 11.2vw, 6.4rem);
+    }
+
+    .hero-next {
+        padding: 0 var(--side-space) 2.2rem;
+    }
+
+    .hero-pitch {
+        max-width: 34rem;
+    }
+
+    .band-head,
+    .hands article,
+    .rules dl > div,
+    .begin {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .path {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1.5rem;
+    }
+
+    /* Here the line goes down, and the ring sits on it again. */
+    .path::before {
+        inset: 0 auto 0 calc(2.6rem - 1.5px);
+        width: 3px;
+        height: auto;
+    }
+
+    .path li {
+        display: grid;
+        grid-template-columns: 5.2rem minmax(0, 1fr);
+        column-gap: 1.3rem;
+        padding: 0;
+    }
+
+    .path .mark {
+        grid-row: 1 / 3;
+        width: 5.2rem;
+        margin: 0.2rem 0 0;
+    }
+
+    .path .mark.ring {
+        height: 5.2rem;
+        border-width: 0.85rem;
+    }
+
+    .site-foot nav {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .chapter-header {
@@ -1156,14 +1633,6 @@ body[data-current-chapter="home"] .chapter#home {
 }
 
 @media (max-width: 720px) {
-    .ide-product-hero {
-        gap: 1.4rem;
-    }
-
-    .ide-product-title {
-        font-size: clamp(1.7rem, 9.4vw, 3.2rem);
-    }
-
     .chapter-header h1 {
         font-size: clamp(1.8rem, 8.2vw, 2.6rem);
     }
@@ -1173,20 +1642,50 @@ body[data-current-chapter="home"] .chapter#home {
     }
 
     .feature-grid,
-    .ticket-steps li {
+    .tried-columns {
         grid-template-columns: minmax(0, 1fr);
     }
 
-    .ticket-steps li {
-        gap: 0;
+    .hero {
+        --lane: 2.6rem;
     }
 
-    .ticket-steps h3 {
-        margin-top: 0.3rem;
+    .tried ul {
+        grid-auto-rows: auto;
     }
 
-    .ticket-lane {
-        min-height: 3rem;
+    .score-now b {
+        width: 4.2rem;
+        height: 4.2rem;
+        margin: -2.1rem 0 0 -2.1rem;
+        border-width: 0.56rem;
+        font-size: 1.5rem;
+    }
+
+    .score-ask {
+        left: 0;
+        border-radius: 0 0 4px 0;
+        right: calc(100% - var(--now) - 3.4rem);
+        height: calc(2 * var(--lane));
+        justify-content: space-between;
+        padding: 0 0.7rem 0 0.9rem;
+    }
+
+    .score-ask span {
+        display: block;
+    }
+
+    .score-ask code {
+        margin: 0;
+        font-size: 0.78rem;
+    }
+
+    .course li {
+        grid-template-columns: 1.8rem minmax(0, 1fr);
+    }
+
+    .course span {
+        grid-column: 2;
     }
 
     .roadmap-item {
@@ -1248,5 +1747,23 @@ body[data-current-chapter="home"] .chapter#home {
         color: var(--dim);
         font-size: 0.86rem;
         line-height: 1.85;
+    }
+}
+
+/* The mark alone is the brand, too, where its name would push the tabs off the screen. */
+@media (max-width: 420px) {
+    body:is([data-tab="guide"], [data-tab="learn"]) .wordmark {
+        width: 1.75rem;
+        overflow: hidden;
+    }
+
+    body:is([data-tab="guide"], [data-tab="learn"]) .wordmark svg {
+        flex: none;
+        width: 7.4rem;
+        height: 1.9rem;
+    }
+
+    .tabs a {
+        padding: 0 0.62rem;
     }
 }

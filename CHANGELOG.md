@@ -46,8 +46,9 @@ steering their work, in the browser, as an app, or in your own GitHub codespace.
   no server of ours, so your key and your code never pass through us.
 - **API key on the page**: checked with Anthropic at once and kept in memory only.
 - **GitHub**: bring a project from GitHub, and send the result back as a new branch.
-- Website: a guide, the web version, eight chapters on building a harness for many agents,
-  and four on tool use, with output of real runs. Two research reports.
+- Website: a page about the product, with the guide and the course in tabs of their own. The
+  course has eight chapters on building a harness for many agents, and four on tool use, with
+  output of real runs. Two research reports.
 - Exercises 01 and 02 with pretend agents. A test runs the goal of the second one.
 - `node docs/validate.mjs` follows every link to a chapter, an exercise, a source file, or
   a picture.

@@ -3,8 +3,7 @@
 
     const sidebarNav = document.getElementById('sidebarNav');
     const mainContent = document.getElementById('mainContent');
-    const progressBar = document.getElementById('progressBar');
-    const progressText = document.getElementById('progressText');
+    const tabs = document.getElementById('tabs');
     const searchInput = document.getElementById('searchInput');
     const mobileBtn = document.getElementById('mobileMenuBtn');
     const sidebar = document.getElementById('sidebar');
@@ -15,7 +14,7 @@
     const SITE_ORIGIN = 'https://aixlarity.com/';
     const DEFAULT_TITLE = 'Aixlarity IDE — 一個專案，很多代理同時做';
     const DEFAULT_DESCRIPTION = '寫下你要什麼，Aixlarity 把它拆成工單，交給很多 AI 代理同時進行。每張工單通過驗收才整合；你同意之前，專案不會改變。';
-    const SOCIAL_IMAGE = 'https://aixlarity.com/assets/aixlarity-icon-512.png';
+    const SOCIAL_IMAGE = 'https://aixlarity.com/assets/aixlarity-card.png';
 
     const chapterCache = {};
     const chapterIndex = new Map();
@@ -24,7 +23,6 @@
     let allChapterIds = [];
     let currentId = null;
     let currentHeadings = [];
-    let totalChapters = 0;
     let viewportFrame = null;
 
     init();
@@ -33,8 +31,9 @@
         const manifest = await loadManifest();
         if (!manifest) return;
 
-        buildSidebar(manifest.nav);
+        buildSidebar(manifest.tabs);
         bindGlobalEvents();
+        enhanceChapter(document.getElementById('home'), 'home');
 
         const hash = window.location.hash.slice(1);
         const startId = hash && allChapterIds.includes(hash) ? hash : (allChapterIds[0] || 'home');
@@ -66,15 +65,16 @@
         }
     }
 
-    function buildSidebar(groups) {
+    /** The sidebar holds the chapters of all tabs and shows those of the open one. */
+    function buildSidebar(allTabs) {
         let html = '';
 
-        groups.forEach((group) => {
-            html += `<div class="nav-group"><div class="nav-group-title">${group.title}</div>`;
+        allTabs.forEach((tab) => tab.nav.forEach((group) => {
+            html += `<div class="nav-group" data-tab="${tab.id}"><div class="nav-group-title">${group.title}</div>`;
 
             group.items.forEach((item) => {
                 allChapterIds.push(item.id);
-                chapterIndex.set(item.id, item);
+                chapterIndex.set(item.id, { ...item, tab: tab.id });
                 html += `
                     <a href="#${item.id}" class="nav-item" data-chapter="${item.id}">
                         <span class="nav-icon">${item.icon}</span>
@@ -84,10 +84,9 @@
             });
 
             html += '</div>';
-        });
+        }));
 
         sidebarNav.innerHTML = html;
-        totalChapters = allChapterIds.length;
 
         sidebarNav.querySelectorAll('.nav-item').forEach((item) => {
             item.addEventListener('click', (event) => {
@@ -95,8 +94,6 @@
                 navigateTo(item.dataset.chapter);
             });
         });
-
-        updateProgress();
     }
 
     async function loadChapter(id) {
@@ -160,10 +157,17 @@
             }
         });
 
+        const { tab } = chapterIndex.get(id);
+        tabs.querySelectorAll('[data-tab]').forEach((link) => {
+            if (link.dataset.tab === tab) link.setAttribute('aria-current', 'page');
+            else link.removeAttribute('aria-current');
+        });
+
         currentId = id;
         document.body.dataset.currentChapter = id;
+        document.body.dataset.tab = tab;
+        document.documentElement.classList.remove('to-chapter');
         currentHeadings = getHeadingsForChapter(target, id);
-        updateProgress();
         updateRail(target);
         updateDocumentMeta(target, id);
         refreshActiveHeading();
@@ -356,15 +360,13 @@
         const item = chapterIndex.get(id);
         const title = compactText(
             target.querySelector('.chapter-header h1')?.textContent
-            || target.querySelector('.hero-title')?.textContent
             || item?.label
             || 'Aixlarity IDE',
             68
         );
         const description = compactText(
             target.querySelector('.chapter-desc')?.textContent
-            || target.querySelector('.ide-product-subtitle')?.textContent
-            || target.querySelector('.content-body p')?.textContent
+            || (id !== 'home' && target.querySelector('.content-body p')?.textContent)
             || DEFAULT_DESCRIPTION,
             158
         );
@@ -457,30 +459,23 @@
         });
     }
 
-    function updateProgress() {
-        const chapterNumber = currentId ? allChapterIds.indexOf(currentId) + 1 : 0;
-        const scrollable = document.documentElement.scrollHeight - window.innerHeight;
-        const chapterProgress = scrollable > 0 ? Math.min(100, Math.max(0, Math.round((window.scrollY / scrollable) * 100))) : 0;
-
-        progressBar.style.width = `${chapterProgress}%`;
-        progressText.textContent = totalChapters
-            ? `第 ${chapterNumber || 1} / ${totalChapters} 章`
-            : '載入章節中…';
-    }
-
     function bindGlobalEvents() {
         searchInput.addEventListener('input', () => {
             const query = searchInput.value.toLowerCase().trim();
+            // Somebody who searches does not know in which tab it is.
+            sidebarNav.classList.toggle('is-searching', query !== '');
             sidebarNav.querySelectorAll('.nav-item').forEach((item) => {
                 const text = item.textContent.toLowerCase();
                 item.classList.toggle('search-hidden', query !== '' && !text.includes(query));
             });
         });
 
-        document.querySelectorAll('[data-home]').forEach((link) => {
+        document.querySelectorAll('.site-bar a[href^="#"]').forEach((link) => {
             link.addEventListener('click', (event) => {
                 event.preventDefault();
-                navigateTo(allChapterIds[0]);
+                const id = link.hash.slice(1);
+                if (id === currentId) window.scrollTo(0, 0);
+                navigateTo(id);
             });
         });
 
@@ -523,16 +518,18 @@
             // With another key, they belong to the browser: Command and left goes back.
             if (event.altKey || event.ctrlKey || event.metaKey) return;
 
-            const index = allChapterIds.indexOf(currentId);
+            const { tab } = chapterIndex.get(currentId);
+            const ids = allChapterIds.filter((id) => chapterIndex.get(id).tab === tab);
+            const index = ids.indexOf(currentId);
 
             // Up and down scroll, as everywhere.
-            if (event.key === 'ArrowRight' && index < allChapterIds.length - 1) {
+            if (event.key === 'ArrowRight' && index < ids.length - 1) {
                 event.preventDefault();
-                navigateTo(allChapterIds[index + 1]);
+                navigateTo(ids[index + 1]);
             } else if (event.key === 'ArrowLeft' && index > 0) {
                 event.preventDefault();
-                navigateTo(allChapterIds[index - 1]);
-            } else if (event.key === '/') {
+                navigateTo(ids[index - 1]);
+            } else if (event.key === '/' && currentId !== 'home') {
                 event.preventDefault();
                 searchInput.focus();
             }
@@ -544,7 +541,6 @@
 
         viewportFrame = window.requestAnimationFrame(() => {
             refreshActiveHeading();
-            updateProgress();
             viewportFrame = null;
         });
     }

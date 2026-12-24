@@ -31,11 +31,13 @@ function assertBalanced(file, text, tag) {
 
 const manifestPath = path.join(chaptersDir, 'manifest.json');
 const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-const ids = manifest.nav.flatMap((section) => section.items.map((item) => item.id));
+const items = manifest.tabs.flatMap((tab) => tab.nav.flatMap((section) => section.items.map((item) => ({ ...item, tab: tab.id }))));
+const ids = items.map((item) => item.id);
+// The front page is in index.html, so that it is there without a script. The rest is loaded.
+const files = new Map(ids.map((id) => [id, id === 'home' ? 'docs/index.html' : `docs/chapters/${id}.html`]));
 
-for (const id of ids) {
-  const chapterPath = path.join(chaptersDir, `${id}.html`);
-  if (!fs.existsSync(chapterPath)) {
+for (const [id, file] of files) {
+  if (!fs.existsSync(path.join(rootDir, file))) {
     fail(`manifest references missing chapter: ${id}`);
   }
 }
@@ -46,13 +48,12 @@ for (const id of ids) {
   }
 }
 
-for (const id of ids) {
-  const chapterPath = path.join(chaptersDir, `${id}.html`);
-  if (!fs.existsSync(chapterPath)) continue;
-  const text = fs.readFileSync(chapterPath, 'utf8');
+for (const [id, file] of files) {
+  if (!fs.existsSync(path.join(rootDir, file))) continue;
+  const text = read(file);
   for (const match of text.matchAll(/navigateTo\('([^']+)'\)/g)) {
     if (!ids.includes(match[1])) {
-      fail(`${id}.html navigates to unknown chapter: ${match[1]}`);
+      fail(`${file} navigates to unknown chapter: ${match[1]}`);
     }
   }
 }
@@ -60,7 +61,7 @@ for (const id of ids) {
 for (const file of fs.readdirSync(chaptersDir).filter((name) => name.endsWith('.html'))) {
   // The site opens only chapters of the manifest. A file outside it cannot be reached,
   // so nobody notices when it goes out of date: thirty of them once did.
-  if (!ids.includes(file.replace(/\.html$/, ''))) {
+  if (files.get(file.replace(/\.html$/, '')) !== `docs/chapters/${file}`) {
     fail(`docs/chapters/${file} is not in the manifest: list it there or delete it`);
   }
   const text = fs.readFileSync(path.join(chaptersDir, file), 'utf8');
@@ -72,21 +73,22 @@ for (const file of fs.readdirSync(chaptersDir).filter((name) => name.endsWith('.
 // The chapters name many source files, and files move. So every link is followed: to
 // chapters, to files of this repository, and to pictures.
 const ownFiles = /https:\/\/github\.com\/voidful\/Aixlarity\/(?:blob|tree)\/main\/([^"'#?)\s]+)/g;
-for (const page of ['README.md', 'README.en.md', 'exercises/README.md', ...ids.map((id) => `docs/chapters/${id}.html`)]) {
+for (const page of ['README.md', 'README.en.md', 'exercises/README.md', ...files.values()]) {
   if (!fs.existsSync(path.join(rootDir, page))) continue;
   const text = read(page);
-  for (const [, id] of text.matchAll(/(?:href="|aixlarity\.com\/)#([\w-]+)/g)) {
+  for (const [, id] of text.matchAll(/(?:<a[^>]* href="|aixlarity\.com\/)#([\w-]+)/g)) {
+    if (id === 'mainContent') continue;
     if (!ids.includes(id)) fail(`${page} links to unknown chapter: ${id}`);
   }
   // LICENSE: known to be missing, see the pull request that added this check.
-  const files = [...text.matchAll(ownFiles)].map((match) => match[1]).filter((file) => file !== 'LICENSE');
+  const named = [...text.matchAll(ownFiles)].map((match) => match[1]).filter((file) => file !== 'LICENSE');
   if (page.endsWith('.md')) {
     const links = [...text.matchAll(/(?:\]\(|src=")(?!https?:|#|mailto:)([^)"#]+)/g)];
-    files.push(...links.map((match) => path.join(path.dirname(page), match[1])));
+    named.push(...links.map((match) => path.join(path.dirname(page), match[1])));
   } else {
-    files.push(...[...text.matchAll(/src="(assets\/[^"]+)"/g)].map((match) => `docs/${match[1]}`));
+    named.push(...[...text.matchAll(/(?:src|srcset|href)="(assets\/[^"]+)"/g)].flatMap((match) => match[1].split(',').map((part) => `docs/${part.trim().split(' ')[0]}`)));
   }
-  for (const file of files) {
+  for (const file of named) {
     if (!fs.existsSync(path.join(rootDir, file))) fail(`${page} links to a missing file: ${file}`);
   }
 }
@@ -97,6 +99,7 @@ const corpus = [
   'docs/index.html',
   'docs/style.css',
   'docs/script.js',
+  'docs/score.js',
   ...fs.readdirSync(chaptersDir).filter((name) => name.endsWith('.html')).map((name) => `docs/chapters/${name}`),
 ].map((relativePath) => [relativePath, read(relativePath)]);
 
@@ -121,9 +124,11 @@ for (const [relativePath, text] of corpus) {
 }
 
 const indexHtml = read('docs/index.html');
-const homeHtml = read('docs/chapters/home.html');
+const homeHtml = indexHtml.slice(indexHtml.indexOf('id="home"'));
+const learnHtml = read('docs/chapters/learn.html');
 const styleCss = read('docs/style.css');
 const scriptJs = read('docs/script.js');
+const scoreJs = read('docs/score.js');
 const robotsTxt = read('docs/robots.txt');
 const sitemapXml = read('docs/sitemap.xml');
 const readmeZh = read('README.md');
@@ -137,10 +142,12 @@ const shownText = webVersionHtml.replace(/&lt;/g, '<').replace(/&gt;/g, '>').rep
 const installLine = devContainer.match(/"onCreateCommand": "([^"]+)"/)?.[1];
 const pictureFiles = ['timeline', 'list'].flatMap((name) => ['', '-960', '-1440'].map((size) => `aixlarity-ui-${name}${size}.webp`));
 
-try {
-  new Function(scriptJs);
-} catch (error) {
-  fail(`docs/script.js has a syntax error: ${error.message}`);
+for (const [name, source] of [['script.js', scriptJs], ['score.js', scoreJs]]) {
+  try {
+    new Function(source);
+  } catch (error) {
+    fail(`docs/${name} has a syntax error: ${error.message}`);
+  }
 }
 
 const structuredDataMatch = indexHtml.match(/<script\s+type="application\/ld\+json">([\s\S]*?)<\/script>/);
@@ -166,19 +173,22 @@ const homepageChecks = [
   ['docs manifest icons exist', fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-icon-192.png')) && fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-icon-512.png'))],
   ['index uses Aixlarity icon asset', indexHtml.includes('assets/aixlarity-icon.png')],
   ['index exposes root favicon, apple touch icon, and web manifest', indexHtml.includes('href="favicon.ico"') && indexHtml.includes('href="apple-touch-icon.png"') && indexHtml.includes('href="site.webmanifest"')],
-  ['index social preview uses Aixlarity domain icon', indexHtml.includes('https://aixlarity.com/assets/aixlarity-icon-512.png')],
+  ['index social preview uses the card of the product', indexHtml.includes('https://aixlarity.com/assets/aixlarity-card.png') && fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-card.png'))],
   ['index exposes canonical, robots, Open Graph, and Twitter metadata', indexHtml.includes('rel="canonical" href="https://aixlarity.com/"') && indexHtml.includes('name="robots" content="index,follow,max-image-preview:large"') && indexHtml.includes('property="og:title"') && indexHtml.includes('name="twitter:card"')],
-  ['index exposes SoftwareApplication structured data and no-JS product summary', indexHtml.includes('"@type": "SoftwareApplication"') && indexHtml.includes('downloadUrl') && indexHtml.includes('<noscript>')],
+  ['index exposes SoftwareApplication structured data', indexHtml.includes('"@type": "SoftwareApplication"') && indexHtml.includes('downloadUrl')],
   ['docs exposes robots.txt and sitemap.xml for crawlers', robotsTxt.includes('Sitemap: https://aixlarity.com/sitemap.xml') && sitemapXml.includes('<loc>https://aixlarity.com/</loc>')],
   ['script syntax is checked and avoids no-cache chapter fetches', !scriptJs.includes("cache: 'no-cache'") && !scriptJs.includes('cache: "no-cache"')],
   ['script updates chapter SEO metadata and throttles viewport work', scriptJs.includes('updateDocumentMeta') && scriptJs.includes('prefetchNearbyChapters') && scriptJs.includes('scheduleViewportRefresh')],
-  ['home includes IDE product hero', homeHtml.includes('ide-product-hero')],
-  ['home links to every chapter about the harness and about tools', manifest.nav.flatMap((section) => section.items).filter((item) => /^[HT]\d/.test(item.icon)).every((item) => homeHtml.includes(`href="#${item.id}"`))],
+  ['the product page is in index.html, so it needs no script', homeHtml.includes('<h1>') && homeHtml.includes('cargo install') && homeHtml.includes('<noscript>')],
+  ['every page has a tab, and every tab of the manifest is in the bar', manifest.tabs.every((tab) => indexHtml.includes(`href="#${tab.id === 'product' ? 'home' : tab.nav[0].items[0].id}" data-tab="${tab.id}"`))],
+  ['the course overview links to every chapter about the harness and about tools', items.filter((item) => /^[HT]\d/.test(item.icon)).every((item) => learnHtml.includes(`href="#${item.id}"`))],
   ['home links to the guide and to the web version', homeHtml.includes('href="#many-agents"') && homeHtml.includes('href="#web-version"') && ids.includes('many-agents') && ids.includes('web-version')],
   ['pictures of the screen for many agents exist', pictureFiles.every((name) => fs.existsSync(path.join(docsDir, 'assets', name)))],
   ['web version page shows the dev container file that we ship', shownText.includes(devContainer)],
   ['web version page shows the install line that we ship', Boolean(installLine) && shownText.includes(`${installLine} && aixlarity ui`) && fs.existsSync(path.join(rootDir, 'packaging', 'codespaces', 'install.sh'))],
-  ['icons have a size before they are loaded', indexHtml.includes('width="32" height="32"')],
+  ['pictures have a size before they are loaded', [...homeHtml.matchAll(/<img [^>]*>/g)].every(([tag]) => /width="\d+" height="\d+"/.test(tag))],
+  // Somebody who asked for less motion, or looks elsewhere, must not get it.
+  ['the moving timeline can stop', scoreJs.includes('prefers-reduced-motion') && scoreJs.includes('IntersectionObserver') && homeHtml.includes('data-pause')],
   // Text that has to finish an animation first stays unreadable on a busy computer.
   ['nothing hides the text until an animation or a script is done', !/@keyframes|opacity: 0;\s*transform|filter: blur/.test(styleCss) && !/fade-in|is-visible/.test(scriptJs)],
   ['release workflow builds native macOS, Windows, and Linux artifacts', releaseWorkflow.includes('macos-15-intel') && releaseWorkflow.includes('windows-11-arm') && releaseWorkflow.includes('ubuntu-24.04-arm')],
@@ -206,7 +216,7 @@ const homepageChecks = [
   ['release workflow prepares Windows updater before setup', releaseWorkflow.includes('vscode-win32-$($env:VSCODE_ARCH)-inno-updater')],
   ['both READMEs use the product icon and show the screen for many agents', [readmeZh, readmeEn].every((text) => text.includes('docs/assets/aixlarity-icon.png') && text.includes('docs/assets/aixlarity-ui-timeline.webp'))],
   ['README links the public product domain', readmeZh.includes('https://aixlarity.com') && readmeEn.includes('https://aixlarity.com')],
-  ['home hides chapter rail for product landing page', styleCss.includes('body[data-current-chapter="home"] .chapter-rail')],
+  ['the product page has no sidebar', styleCss.includes('body[data-tab="product"] :is(.sidebar, .chapter-rail)')],
   ['script exposes current chapter on body', scriptJs.includes('document.body.dataset.currentChapter = id')],
 ];
 
