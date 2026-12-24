@@ -18,6 +18,7 @@ use serde_json::{json, Value};
 use tokio::sync::watch;
 use tokio::time::Instant;
 
+use super::bill::Bill;
 use super::rpc::{Fault, Heard};
 use super::{home, keep_session, known_session, last_words, opening, rules, start};
 use super::{Outfit, Referee, Verdict};
@@ -27,8 +28,12 @@ use crate::goals::gate::Action;
 use crate::goals::journal::Cause;
 use crate::goals::repo::shorten;
 
-const MAX_WORKERS: usize = 8;
+/// As many as of Claude Code, for the same reason. Sixteen were tried with a real
+/// model. The engine begins with fewer and slows down when OpenAI says so.
+const MAX_WORKERS: usize = 20;
 const WIND_UP: Duration = Duration::from_secs(10);
+/// Longer than it takes to change to another network.
+const NO_ANSWER: Duration = Duration::from_secs(if cfg!(test) { 1 } else { 90 });
 const SUMMARY: usize = 4_000;
 /// Nobody answers later than this unless something is wrong.
 const GREETING: Duration = Duration::from_secs(60);
@@ -43,10 +48,14 @@ const OFF: &[&str] = &[
     "browser_use_external",
     "computer_use",
     "goals",
+    "image_generation",
     "in_app_browser",
     "memories",
+    // Until version 0.180. Now it is `agents.enabled`, and this changes nothing.
     "multi_agent",
 ];
+
+const CERTIFICATES: &str = "CODEX_CA_CERTIFICATE";
 
 #[derive(Clone, Debug)]
 pub struct CodexExecutor {
@@ -99,15 +108,35 @@ impl CodexExecutor {
             program: &self.program,
             arguments: vec!["app-server".to_string()],
             hosts: HOSTS,
-            variables: vec![("CODEX_HOME", home.to_string_lossy().into_owned())],
+            variables: [
+                Some(("CODEX_HOME", home.to_string_lossy().into_owned())),
+                certificates().map(|file| (CERTIFICATES, file.to_string())),
+            ]
+            .into_iter()
+            .flatten()
+            .collect(),
             login: vec![login, lock],
         })
     }
 }
 
+/// Codex asks the keychain service of macOS whom to trust, and our cage keeps that
+/// service away, because passwords are there as well. Without an answer Codex takes
+/// OpenAI for a stranger. So it gets the list that comes with macOS, unless the user
+/// has named one: https://developers.openai.com/codex/auth#custom-ca-bundles
+fn certificates() -> Option<&'static str> {
+    let named = [CERTIFICATES, "SSL_CERT_FILE"].map(std::env::var_os);
+    let known = "/etc/ssl/cert.pem";
+    (cfg!(target_os = "macos")
+        && named.iter().flatten().all(|file| file.is_empty())
+        && Path::new(known).exists())
+    .then_some(known)
+}
+
 /// How a session is to be, new or continued.
 fn terms(turn: &Turn) -> Value {
-    let mut config = json!({"web_search": "disabled"});
+    // Agents of its own would come on top of the number that the user allows.
+    let mut config = json!({"web_search": "disabled", "agents.enabled": false});
     for feature in OFF {
         config[format!("features.{feature}")] = json!(false);
     }
@@ -176,6 +205,20 @@ impl Executor for CodexExecutor {
         Ok(String::from_utf8_lossy(&version.stdout).trim().to_string())
     }
 
+    /// From the best to the cheapest, as in https://developers.openai.com/codex/models.
+    fn models(&self) -> &'static [&'static str] {
+        &[
+            "gpt-6.3-astra",
+            "gpt-6.2-sol",
+            "gpt-6.1-terra",
+            "gpt-6-luna",
+        ]
+    }
+
+    fn cheap_model(&self) -> Option<String> {
+        Some("gpt-6-luna".to_string())
+    }
+
     fn restrictions(&self) -> Option<String> {
         Some(rules(
             "codex",
@@ -186,8 +229,9 @@ impl Executor for CodexExecutor {
     fn destination(&self) -> Option<&'static str> {
         Some(
             "What agents read is sent to OpenAI. The settings of your ChatGPT account decide \
-             whether it may be used for training. Codex does not say what a ticket costs, so \
-             costs are estimates here, and only the time limit stops an agent.",
+             whether it may be used for training. Costs count what OpenAI asks for the same \
+             tokens through its API, also with a ChatGPT plan. For a model whose price is not \
+             known here, they are estimates, and only the time limit stops an agent.",
         )
     }
 
@@ -205,8 +249,8 @@ impl Executor for CodexExecutor {
         };
         let _note = turn.running.note(caged.line.group.id());
         let greeting = tokio::time::timeout(GREETING, greet(&mut caged.line, &turn)).await;
-        let thread = match greeting {
-            Ok(Ok(thread)) => thread,
+        let (thread, model) = match greeting {
+            Ok(Ok(session)) => session,
             Ok(Err(end)) => {
                 caged.line.close().await;
                 let end = match end {
@@ -222,14 +266,16 @@ impl Executor for CodexExecutor {
                 return Report::new(End::NotReady { detail }, Some(0.0));
             }
         };
-        let end = converse(&mut caged.line, &turn, thread, &mut stop).await;
+        let begins = matches!(turn.input, Input::Start(_));
+        let mut bill = Bill::new(&model, begins);
+        let end = converse(&mut caged.line, &turn, thread, &mut bill, &mut stop).await;
         caged.line.close().await;
-        Report::new(end, None)
+        Report::new(end, bill.session_usd())
     }
 }
 
-/// The name of the session, once Codex has agreed to our terms.
-async fn greet(line: &mut super::Line, turn: &Turn) -> Result<String, End> {
+/// The name of the session and of its model, once Codex has agreed to our terms.
+async fn greet(line: &mut super::Line, turn: &Turn) -> Result<(String, String), End> {
     let not_ready = |fault: Fault| End::NotReady { detail: fault.text };
     let us =
         json!({"name": "aixlarity", "title": "Aixlarity", "version": env!("CARGO_PKG_VERSION")});
@@ -265,7 +311,8 @@ async fn greet(line: &mut super::Line, turn: &Turn) -> Result<String, End> {
     keep_session(turn, thread).map_err(|error| End::NotReady {
         detail: format!("the name of the session cannot be kept: {error}"),
     })?;
-    Ok(thread.to_string())
+    let model = session["model"].as_str().unwrap_or_default();
+    Ok((thread.to_string(), model.to_string()))
 }
 
 /// What the loop has to remember.
@@ -282,12 +329,15 @@ struct Talk<'a> {
     /// Words that were sent while it worked, until it confirms them.
     on_the_way: HashMap<u64, String>,
     resets_at: Option<u64>,
+    /// Since when it gets no answer from its service, and why.
+    cut_off: Option<(Instant, String)>,
 }
 
 async fn converse(
     line: &mut super::Line,
     turn: &Turn,
     thread: String,
+    bill: &mut Bill,
     stop: &mut watch::Receiver<bool>,
 ) -> End {
     let mut talk = Talk {
@@ -299,9 +349,11 @@ async fn converse(
         said: String::new(),
         on_the_way: HashMap::new(),
         resets_at: None,
+        cut_off: None,
     };
     let mut begun = talk.begin(line, &opening(&turn.input)).await;
     let mut stopped = false;
+    let mut broke = false;
     let mut give_up: Option<Instant> = None;
     loop {
         let patience = async {
@@ -318,7 +370,10 @@ async fn converse(
                 give_up = Some(Instant::now() + WIND_UP);
                 continue;
             }
-            _ = patience => return talk.referee.waits().unwrap_or(End::Interrupted),
+            _ = patience => return match broke {
+                true => over_budget(),
+                false => talk.referee.waits().unwrap_or(End::Interrupted),
+            },
         };
         match heard {
             Heard::Asked { id, method, params } => {
@@ -343,6 +398,11 @@ async fn converse(
                     talk.referee.unsaid.push(text);
                 }
             }
+            // About another session, whose end is not the end of this one.
+            Heard::Told { params, .. }
+                if params["threadId"]
+                    .as_str()
+                    .is_some_and(|it| it != talk.thread) => {}
             Heard::Told { method, params } if method == "turn/completed" => {
                 if let Some(end) = talk.referee.waits() {
                     return end;
@@ -350,6 +410,7 @@ async fn converse(
                 let done = &params["turn"];
                 match done["status"].as_str() {
                     _ if stopped => return End::Interrupted,
+                    Some("interrupted") if broke => return over_budget(),
                     Some("completed") => {}
                     Some("interrupted") => {
                         return End::Failed {
@@ -368,15 +429,36 @@ async fn converse(
                     None => {
                         return End::Claimed {
                             summary: match turn.schema {
-                                Some(_) => talk.said,
+                                Some(_) => without_nulls(&talk.said),
                                 None => shorten(talk.said.trim(), SUMMARY),
                             },
                         }
                     }
                 }
             }
+            Heard::Told { method, params } if method == "thread/tokenUsage/updated" => {
+                let now = talk.now.is_some() && params["turnId"].as_str() == talk.now.as_deref();
+                bill.add(&params["tokenUsage"], now);
+                if bill.is_over(turn.cap_usd) && give_up.is_none() {
+                    broke = true;
+                    talk.interrupt(line).await;
+                    give_up = Some(Instant::now() + WIND_UP);
+                }
+            }
             Heard::Told { method, params } => {
                 talk.follow(&method, params);
+                // Only when another try has failed: silence may be a long thought.
+                match &talk.cut_off {
+                    Some((since, why))
+                        if method == "error" && since.elapsed() >= NO_ANSWER && !stopped =>
+                    {
+                        return End::RateLimited {
+                            until: None,
+                            detail: why.clone(),
+                        }
+                    }
+                    _ => {}
+                }
                 if method == "item/completed" && !stopped && give_up.is_none() {
                     talk.pass_on_news(line).await;
                 }
@@ -395,6 +477,62 @@ async fn converse(
     }
 }
 
+/// OpenAI takes a format only if every field has to be there. What may be left out
+/// becomes something that may be null:
+/// https://developers.openai.com/api/docs/guides/structured-outputs#supported-schemas
+fn strict(schema: &Value) -> Value {
+    let mut schema = schema.clone();
+    match &mut schema {
+        Value::Array(items) => items.iter_mut().for_each(|item| *item = strict(item)),
+        Value::Object(fields) => {
+            fields.values_mut().for_each(|field| *field = strict(field));
+            let required = fields.get("required").cloned().unwrap_or(json!([]));
+            let Some(Value::Object(properties)) = fields.get_mut("properties") else {
+                return schema;
+            };
+            for (name, property) in properties.iter_mut() {
+                let required = required.as_array();
+                if !required.is_some_and(|it| it.contains(&json!(name))) {
+                    *property = json!({"anyOf": [property.take(), {"type": "null"}]});
+                }
+            }
+            let names = json!(properties.keys().collect::<Vec<_>>());
+            fields.insert("required".to_string(), names);
+        }
+        _ => {}
+    }
+    schema
+}
+
+/// The way back: what is null was left out.
+fn without_nulls(answer: &str) -> String {
+    fn clean(value: &mut Value) {
+        match value {
+            Value::Array(items) => items.iter_mut().for_each(clean),
+            Value::Object(fields) => {
+                fields.retain(|_, field| !field.is_null());
+                fields.values_mut().for_each(clean);
+            }
+            _ => {}
+        }
+    }
+    match serde_json::from_str::<Value>(answer) {
+        Ok(mut value) => {
+            clean(&mut value);
+            value.to_string()
+        }
+        // Whoever asked says what is wrong with it.
+        Err(_) => answer.to_string(),
+    }
+}
+
+fn over_budget() -> End {
+    End::Failed {
+        cause: Cause::OverBudget,
+        detail: "Codex reached the cost limit of this ticket".to_string(),
+    }
+}
+
 impl Talk<'_> {
     async fn begin(&mut self, line: &mut super::Line, text: &str) -> u64 {
         let request = json!({
@@ -403,7 +541,7 @@ impl Talk<'_> {
             "approvalPolicy": "untrusted",
             // The truth: there is a cage around it that is not Codex' own.
             "sandboxPolicy": {"type": "externalSandbox", "networkAccess": "enabled"},
-            "outputSchema": self.turn.schema,
+            "outputSchema": self.turn.schema.as_ref().map(strict),
         });
         line.ask("turn/start", request).await
     }
@@ -432,7 +570,24 @@ impl Talk<'_> {
     }
 
     fn follow(&mut self, method: &str, mut params: Value) {
+        if method.starts_with("item/") {
+            self.cut_off = None;
+        }
         match method {
+            // Codex tries for as long as it takes, which without a network is forever.
+            "error" if params["willRetry"] == true => {
+                let error = &params["error"];
+                let why = [&error["additionalDetails"], &error["message"]]
+                    .into_iter()
+                    .find_map(Value::as_str)
+                    .unwrap_or("");
+                let why = format!("Codex cannot reach its service: {}", shorten(why, SUMMARY));
+                if self.cut_off.is_none() {
+                    self.referee.note(Act::Other, &why);
+                }
+                // The first reason is the best one. Later ones only say that it is over.
+                self.cut_off.get_or_insert((Instant::now(), why));
+            }
             "turn/started" => {
                 self.now = params["turn"]["id"].as_str().map(str::to_string);
             }
@@ -524,6 +679,13 @@ impl Talk<'_> {
             .or_else(|| info.as_object()?.keys().next().map(String::as_str))
             .unwrap_or("");
         match kind {
+            // OpenAI's own words name roles and scopes, but not where to change them.
+            _ if detail.contains("api.responses.write") => End::NotReady {
+                detail: "This OpenAI key may not use models. Allow it to write to \
+                         \"Responses\" (/v1/responses) at https://platform.openai.com/api-keys, or \
+                         use another key."
+                    .to_string(),
+            },
             "usageLimitExceeded" | "rateLimitExceeded" => End::RateLimited {
                 until: self.resets_at,
                 detail,
@@ -621,6 +783,49 @@ fn shell_words(text: &str) -> Option<Vec<String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::goals::planner;
+
+    /// What OpenAI refuses, by the rules it documents.
+    fn refused(schema: &Value, at: &str, found: &mut Vec<String>) {
+        if let Some(properties) = schema["properties"].as_object() {
+            if schema["additionalProperties"] != false {
+                found.push(format!("{at} is open"));
+            }
+            for (name, property) in properties {
+                let required = schema["required"].as_array();
+                if !required.is_some_and(|it| it.contains(&json!(name))) {
+                    found.push(format!("{at}/{name} may be missing"));
+                }
+                refused(property, &format!("{at}/{name}"), found);
+            }
+        }
+        refused_items(schema, at, found);
+    }
+
+    fn refused_items(schema: &Value, at: &str, found: &mut Vec<String>) {
+        let kinds = schema["anyOf"].as_array().into_iter().flatten();
+        for inner in kinds.chain(schema.get("items")) {
+            refused(inner, at, found);
+        }
+    }
+
+    #[test]
+    fn openai_takes_the_format_of_a_plan() {
+        let ours = planner::schema(true);
+        let mut found = Vec::new();
+        refused(&ours, "", &mut found);
+        assert!(found.contains(&"/add/model may be missing".to_string()));
+        found.clear();
+        refused(&strict(&ours), "", &mut found);
+        assert_eq!(found, Vec::<String>::new());
+
+        let answer = r#"{"add":[{"id":"a","model":null,"checks":[{"timeout_seconds":null}]}]}"#;
+        assert_eq!(
+            without_nulls(answer),
+            r#"{"add":[{"checks":[{}],"id":"a"}]}"#
+        );
+        assert_eq!(without_nulls("no plan"), "no plan");
+    }
 
     #[test]
     fn only_the_shell_around_a_command_is_left_out() {

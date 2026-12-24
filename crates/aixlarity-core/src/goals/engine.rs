@@ -49,7 +49,7 @@ use super::sandbox::{credential_paths, install_programs, Sandbox};
 use super::scheduler::{
     after_failure, may_cost_more, next_in_line, turns_to_start, why_stuck, Lesson, Start, Stuck,
 };
-use super::scope::{Scope, Verdict};
+use super::scope::Scope;
 use super::services::Services;
 use super::spec::{Check, GoalSpec};
 use super::store::{Lock, Store};
@@ -807,6 +807,7 @@ impl Engine {
         let job = planner::Job::new(
             &self.store,
             self.hub.clone(),
+            self.checks.clone(),
             self.crew.usual.clone(),
             &self.board,
             &request,
@@ -918,6 +919,7 @@ impl Engine {
             mandate: spec.mandate.clone(),
             protected: self.board.spec.protected.clone(),
             local_ports: self.board.spec.agents_use_ports(),
+            own_ports: spec.opens_ports(),
             cap_usd: start.cap_usd,
             deadline,
             records,
@@ -933,7 +935,7 @@ impl Engine {
             self.checks.clone(),
             // Whoever goes on has had its work judged already.
             match fresh {
-                true => self.needs(index),
+                true => [self.board.needs(index), self.board.needs_of_services()].concat(),
                 false => Vec::new(),
             },
             executor,
@@ -959,25 +961,6 @@ impl Engine {
         });
         self.turns.insert(index, Run { stop, task });
         Ok(())
-    }
-
-    /// Programs that the checks of a ticket need and that no ticket could make, with
-    /// the name of the check.
-    fn needs(&self, index: usize) -> Vec<(String, Need)> {
-        let tickets = 0..self.board.tickets.len();
-        let could_be_made = |file: &String| {
-            let made = |other| self.board.scope(other).judge(file) == Verdict::Allowed;
-            tickets.clone().any(made)
-        };
-        let checks = self.board.ticket_spec(index).checks.iter();
-        let services = self.board.spec.services.iter();
-        let services = services.flat_map(|it| &it.services);
-        checks
-            .map(|check| (check.name.clone(), &check.run))
-            .chain(services.map(|service| (service.name.clone(), &service.run)))
-            .filter_map(|(name, run)| Some((name, Need::of(run)?)))
-            .filter(|(_, need)| !need.could_be().iter().any(could_be_made))
-            .collect()
     }
 
     fn start_checks(&mut self, index: usize) -> io::Result<()> {
@@ -1536,10 +1519,14 @@ async fn work(
         fs::create_dir_all(folder)?;
     }
     let dir = turn.dir.clone();
-    if let Some(detail) = what_is_missing(&runner, &dir, &needs).await {
+    let missing = runner.what_is_missing(&dir, &needs).await;
+    if !missing.is_empty() {
         let end = End::Failed {
             cause: Cause::NoProgram,
-            detail,
+            detail: format!(
+                "{}\nNo agent was started. Install it, or change the check.",
+                missing.join("\n")
+            ),
         };
         let report = Report::new(end, Some(0.0));
         return Ok(with_leftovers(&hub, &dir, &base, &scope, report).await);
@@ -1593,33 +1580,6 @@ async fn with_leftovers(
         }
     }
     Worked { report, leftovers }
-}
-
-/// Look for the programs that a new agent's checks will need. `None`: all there.
-async fn what_is_missing(
-    runner: &CheckRunner,
-    dir: &std::path::Path,
-    needs: &[(String, Need)],
-) -> Option<String> {
-    let mut wanted: Vec<Need> = Vec::new();
-    for (_, need) in needs {
-        if !wanted.contains(need) {
-            wanted.push(need.clone());
-        }
-    }
-    // If one cannot even ask, the checks will say what is wrong.
-    let missing = runner.missing(dir, &wanted).await.unwrap_or_default();
-    let lines: Vec<String> = needs
-        .iter()
-        .filter(|(_, need)| missing.contains(need))
-        .map(|(check, need)| format!("The check \"{check}\" needs {need}, which is not here."))
-        .collect();
-    (!lines.is_empty()).then(|| {
-        format!(
-            "{}\nNo agent was started. Install it, or change the check.",
-            lines.join("\n")
-        )
-    })
 }
 
 struct CheckJob {

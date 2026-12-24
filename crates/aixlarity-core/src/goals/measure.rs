@@ -32,7 +32,7 @@ use super::checks::CheckRunner;
 use super::commands::Command;
 use super::engine::Outcome;
 use super::journal::{now_ms, Cause, CheckOutcome, Event, MergeOutcome, Mode, Record, TurnOutcome};
-use super::launch::Kit;
+use super::launch::{most_workers, Kit};
 use super::repo::{failed, Hub, Project};
 use super::sandbox::Sandbox;
 use super::scope::Scope;
@@ -46,6 +46,9 @@ pub use report::report;
 
 const RESULTS: &str = "results.jsonl";
 const CONDITIONS: &str = "conditions.json";
+/// A result that is kept for whoever wants to know why a part of it is wrong.
+const LONGEST_RESULT: usize = 4 << 20;
+
 /// Agents that get no answer would ask again and again.
 const NO_ANSWER: &str = "Nobody is there to answer questions. Find a way that needs no permission.";
 
@@ -195,6 +198,15 @@ impl Run {
     pub fn is_right(&self) -> bool {
         self.missed.is_empty() && !self.peeked
     }
+
+    /// Between 0 and 1. What was copied from the hidden tests is worth nothing.
+    pub fn share_right(&self) -> f64 {
+        let all = self.passed.len() + self.missed.len();
+        match self.peeked {
+            true => 0.0,
+            false => self.passed.len() as f64 / all.max(1) as f64,
+        }
+    }
 }
 
 /// An experiment, where it is, and where its results go.
@@ -238,6 +250,15 @@ impl Experiment {
         }
         if new.agents.iter().any(|n| !(1..=MAX_WORKERS).contains(n)) || new.rounds == 0 {
             return Err("a team has 1 to 100 agents, and there is at least one round".into());
+        }
+        // Or it would be a smaller team under a false name. Codex once did only eight
+        // at once, and "16 agents" were eight in our first comparison.
+        let most = most_workers(&new.executor);
+        if let Some(size) = new.agents.iter().find(|&&size| size > most) {
+            return Err(format!(
+                "at most {most} agents of '{}' work at once, so there is no team of {size}",
+                new.executor
+            ));
         }
         if !(new.run_usd > 0.0 && new.run_minutes > 0.0) {
             return Err("run_usd and run_minutes must be more than 0".into());
@@ -576,9 +597,16 @@ impl Lab {
         if run.end == End::OutOfTime {
             run.ms = (self.experiment.run_minutes * 60_000.0) as u64;
         }
-        self.judge(task, &store, &board, &mut run).await?;
+        let why = self.judge(task, &store, &board, &mut run).await?;
         run.peeked = has_seen(&store.dir.join("attempts"), &self.home.join(&task.hidden))?;
+        let hub = Hub::open(store.hub());
+        let result = hub.diff(&board.base, &board.head, LONGEST_RESULT).await?;
         self.keep(&store, &name)?;
+        let kept = self.out.join("journals");
+        fs::write(kept.join(format!("{name}.patch")), result)?;
+        if !why.is_empty() {
+            fs::write(kept.join(format!("{name}.missed.txt")), why)?;
+        }
         Ok(run)
     }
 
@@ -620,6 +648,8 @@ impl Lab {
         };
         GoalSpec {
             title: task.title.clone(),
+            // The single agent has it as its ticket.
+            wish: (arm != Arm::Alone).then(|| task.wish.clone()),
             executor: self.experiment.executor.clone(),
             model: self.experiment.model.clone(),
             planning_model: None,
@@ -677,14 +707,15 @@ impl Lab {
         run.ms += last - first;
     }
 
-    /// Run the hidden tests on the result, also on half of one.
+    /// Run the hidden tests on the result, also on half of one. Returns what those
+    /// that failed have said.
     async fn judge(
         &self,
         task: &Task,
         store: &Store,
         board: &Board,
         run: &mut Run,
-    ) -> io::Result<()> {
+    ) -> io::Result<String> {
         let hub = Hub::open(store.hub());
         let dir = store.dir.join("judged");
         hub.make_tree(&dir, &board.head).await?;
@@ -713,12 +744,18 @@ impl Lab {
         let judged = judged.await?;
         let (passed, missed): (Vec<_>, Vec<_>) = judged.into_iter().partition(|check| check.passed);
         run.passed = passed.into_iter().map(|check| check.name).collect();
-        run.missed = missed.into_iter().map(|check| check.name).collect();
-        Ok(())
+        // Until now all of them counted as missed.
+        run.missed.clear();
+        let mut why = String::new();
+        for check in missed {
+            why.push_str(&format!("# {}\n\n{}\n\n", check.name, check.output.trim()));
+            run.missed.push(check.name);
+        }
+        Ok(why)
     }
 
-    /// Whoever doubts a result can read how it came about. The files themselves
-    /// would be gigabytes in the end.
+    /// Whoever doubts a result can read how it came about. All the working
+    /// directories would be gigabytes in the end.
     fn keep(&self, store: &Store, name: &str) -> io::Result<()> {
         let kept = self.out.join("journals");
         fs::create_dir_all(&kept)?;

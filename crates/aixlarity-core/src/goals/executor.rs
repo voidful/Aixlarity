@@ -112,6 +112,9 @@ pub struct Turn {
     pub protected: Vec<String>,
     /// Its commands may use ports on this computer, for services that it starts.
     pub local_ports: bool,
+    /// The same for a server that the checks of its ticket start. Only for a cage that
+    /// keeps the ports of the user's other programs closed, which Claude Code's does not.
+    pub own_ports: bool,
     /// The most this turn may cost.
     pub cap_usd: f64,
     /// Milliseconds since 1970. The engine enforces it; the agent is told, so

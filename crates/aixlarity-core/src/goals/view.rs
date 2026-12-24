@@ -665,8 +665,8 @@ fn bottleneck(board: &Board, counts: &Counts, now: u64) -> Option<String> {
     if let Some((name, (until, reason))) = resting.min_by_key(|(_, (until, _))| *until) {
         let minutes = (until - now).div_ceil(60_000);
         return Some(match board.spec.executors().len() {
-            1 => format!("Usage limit, {minutes} min left: {reason}"),
-            _ => format!("Usage limit of {name}, {minutes} min left: {reason}"),
+            1 => format!("Nobody can work for {minutes} min: {reason}"),
+            _ => format!("{name} cannot work for {minutes} min: {reason}"),
         });
     }
     let checkers = board.spec.limits.checkers;

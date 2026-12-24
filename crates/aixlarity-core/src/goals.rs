@@ -92,6 +92,16 @@ use store::Store;
 use timeline::Entry;
 use view::{GoalView, TicketView};
 
+/// Why nothing starts there, and how the user can change that.
+pub fn not_trusted(trust: &TrustState, folder: &Path) -> io::Error {
+    failed(format!(
+        "This project is not trusted (status: {}). Agents would load its settings and the \
+         checks run its code. If you trust it: aixlarity trust set trusted {}",
+        trust.status_label(),
+        crate::programs::quoted(&folder.to_string_lossy())
+    ))
+}
+
 fn unknown(ticket: &str) -> io::Error {
     failed(format!("there is no ticket '{ticket}'"))
 }
@@ -235,11 +245,13 @@ impl Goals {
     }
 
     /// Whether a check works here, before an agent is paid to make it pass.
-    pub async fn try_check(&self, run: &str) -> io::Result<journal::CheckResult> {
+    /// `ports`: it starts a server.
+    pub async fn try_check(&self, run: &str, ports: bool) -> io::Result<journal::CheckResult> {
         self.check_trust()?;
         let sandbox = Sandbox::detect().ok_or_else(|| failed(Sandbox::cure()))?;
-        let check: spec::Check =
-            serde_json::from_value(serde_json::json!({"name": "try", "run": run}))?;
+        let check: spec::Check = serde_json::from_value(
+            serde_json::json!({"name": "try", "run": run, "localhost": ports}),
+        )?;
         engine::try_check(&self.state, &self.project, sandbox, &check).await
     }
 
@@ -508,15 +520,10 @@ impl Goals {
 
     /// An error if agents may not work here, with what to do if they should.
     pub fn check_trust(&self) -> io::Result<()> {
-        if self.is_trusted() {
-            return Ok(());
+        match self.is_trusted() {
+            true => Ok(()),
+            false => Err(not_trusted(&self.trust, &self.project.root)),
         }
-        Err(failed(format!(
-            "This project is not trusted (status: {}). Agents would load its settings and \
-             the checks run its code. If you trust it: aixlarity trust set trusted {}",
-            self.trust.status_label(),
-            crate::programs::quoted(&self.project.root.to_string_lossy())
-        )))
     }
 
     async fn prepare(&self, store: &Store, start: Start<'_>) -> io::Result<Launch> {

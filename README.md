@@ -73,7 +73,7 @@ aixlarity ui
 |------|----------|------|
 | macOS | `~/Applications` 裡的 app，或 `aixlarity ui` | Implemented，實測過 |
 | Linux | `aixlarity ui`，或用 `aixlarity app` 開獨立視窗 | Implemented，在 GitHub 的 Linux 機器上安裝過，也從桌面的選單打開過 |
-| [網頁版](https://aixlarity.com/web-version/) | 在你自己的 GitHub Codespace 裡執行，輸入 API key 就能用 | Implemented，還沒有在真正的 Codespace 測過 |
+| [網頁版](https://aixlarity.com/web-version/) | 在你自己的 GitHub Codespace 裡執行，輸入 API key 就能用 | Implemented，在真正的 Codespace 用假代理走完過；需要 0.2.1 或更新的版本 |
 | Windows | 開始功能表裡的 Aixlarity，在 WSL2 裡執行，因為 Windows 沒有能用的沙箱 | Implemented，在 Windows Server 2025 上安裝過，假代理也在沙箱裡做完工作 |
 | 手機、同事 | 經過 Tailscale 之類的加密通道，用連結打開同一個畫面 | Implemented，經過通道從網際網路連過，也在模擬的 iPhone 上用 Safari 操作過；還沒用真的手機 |
 
@@ -85,9 +85,10 @@ aixlarity ui
 | 用你登入的 Claude Code 當代理 | Implemented，最多同時 20 個，在 macOS 上實際跑過 5 個 |
 | 改用 Anthropic API key | Implemented，還沒有用真實的金鑰測過 |
 | 從 GitHub 取得專案，把結果送回成新分支 | Implemented，結果送到真正的 GitHub 成為分支過；從 GitHub 挑選專案只用替身測過 |
-| 用 Codex、Gemini CLI、Antigravity、Copilot CLI 當代理，也能在一個目標裡混用 | Implemented，只用替身程式測過，還沒有用真正的帳號跑過 |
+| 用 Codex 當代理 | Implemented，最多同時 20 個，用 OpenAI API 金鑰和 `gpt-6-luna` 實際跑過 16 個 |
+| 用 Gemini CLI、Antigravity、Copilot CLI 當代理，以及在一個目標裡混用幾家 | Implemented，只用替身程式測過，還沒有用真正的帳號跑過 |
 | 驗收時啟動資料庫或伺服器 | Implemented，用 PostgreSQL 測過 |
-| 比一個代理快多少 | 還沒有量過。比較用的工具已經做好，但完整比較要花錢，目前沒有排定 |
+| 比一個代理快多少 | [看工作](https://aixlarity.com/scale/)。40 個互不相干的小模組，16 個代理快 2.7 倍，費用約 2.5 倍。互相牽連的小修改，團隊比較慢。只用最便宜的模型量過 |
 
 設計的理由寫在[專案定義](docs/project-definition.md)、[規模的調查](docs/research/large-scale-agents.md)、[介面的調查](docs/research/multi-agent-interfaces.md)和 [200 種使用情境](docs/research/user-scenarios.md)。
 

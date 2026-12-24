@@ -154,6 +154,7 @@ mod processes {
                 },
                 protected: Vec::new(),
                 local_ports: false,
+                own_ports: false,
                 cap_usd: 1.5,
                 deadline: now_ms() + 60_000,
                 records: self.store.records("t", 1),

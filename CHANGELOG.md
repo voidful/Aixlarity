@@ -4,6 +4,48 @@ All notable changes to Aixlarity are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+## [0.2.1] — 2026-12-25
+
+Please update from 0.2.0: it can leave credentials readable on macOS (see Security), and
+it cannot check tickets in a GitHub codespace.
+
+### Added
+
+- Checks may start a server: tick it in the ticket, or let the planning agent do it, and the plan says so. Programs that already run on this computer stay out of reach. `aixlarity goal try --ports` tries such a command.
+- Every agent sees what you asked for, in your own words, and not only its ticket. A goal as JSON can have a `wish` for that.
+
+### Changed
+
+- The planning agent points to a specification instead of retelling it. A small team got 5 of 9 parts of a real task right before, and 7 to 9 in nine runs after.
+- It decides by how much the parts need one another. Independent parts are divided, with at most two tickets for each agent. A small change through all files of a small program becomes one ticket: if the plan cuts it up without a wish of yours, it goes back once. In 24 measured runs, teams were up to 2.7 times as fast at the first kind of work and slower at the second.
+- Where several tickets have to fit one description, the last agent writes a test for every sentence of it before it reads the code. Asked only to compare, one said that nothing differed when most of it was wrong.
+- Up to 20 Codex agents at a time, and not 8.
+- Copies of the project are made in turn, as many at once as the computer has cores. On a small computer the first agents begin much earlier: after 4 seconds instead of 39, for seven copies of a project of 216 MB.
+- `aixlarity goal measure` compares how much of the work is right, also when nobody gets all of it right. It keeps what every run has changed and what the tests said to it, and refuses a team that is larger than the agents of that kind can be.
+
+### Fixed
+
+- A plan whose checks need a program that is not there goes back to its planner. Codex brings an `rg` of its own, which no check can use, so its tickets waited for the user to install it.
+- The test of the sandbox works with agents that read files only with commands, such as Codex.
+- Codex could not reach OpenAI from the sandbox on macOS, because it could not check certificates there. It now gets the list that comes with macOS.
+- Codex counts what its tokens cost, and stops at the limit of a ticket. Before, only the time stopped it.
+- Codex can plan. OpenAI refused the format that a plan has to have, so planning with Codex never worked.
+- Codex starts no agents of its own any more. Its version 0.180 has a new name for that setting, so they came on top of the number that you allow.
+- When Codex cannot reach its service, the ticket waits, says why, and costs nothing, instead of trying forever without a word.
+- An OpenAI key without the permission to use models is explained, with the address where to change it.
+- `aixlarity goal measure` names the folder to trust, and not a copy of it.
+- `aixlarity trust set` in two windows at once loses no rule any more.
+- In a GitHub codespace no ticket could start. `~/.docker` is a link there, and bubblewrap refuses to cover one. The same happened on Linux to people whose dotfiles are links.
+- The first link into a codespace works. GitHub's sign-in lost the code in it, so the page asked for a new link.
+- A sandbox that cannot be made is found before the start, and its own words are shown. Before, tickets said that a program such as `grep` is missing.
+- Long paths no longer push the panel at the side out of the window.
+
+### Security
+
+- Credentials stay hidden when their folder is a link, such as a `~/.ssh` made by a program for dotfiles. On macOS, checks could read them, and so could agents that work in our sandbox, such as Codex. 0.2.0 has this fault. Claude Code has a sandbox of its own, which is now told the real place.
+
 ## [0.2.0] — 2026-12-24
 
 Many agents on one project: a screen of its own for sending, managing, and

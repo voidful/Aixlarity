@@ -3,7 +3,10 @@
 //! With three runs each, an average says little: the same setting differs from one
 //! run to the next more than many settings from each other. So this shows the middle
 //! run with the best and the worst one, and calls a team faster only if its slowest
-//! run beats the fastest one of the single agent.
+//! run beats the fastest one of the single agent, and if it got no less right.
+//!
+//! Only results without any mistake counted at first. Of forty parts, a cheap model
+//! never gets all right, alone or in a team, and then there was nothing to compare.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -73,7 +76,7 @@ fn ended(end: End) -> &'static str {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Verdict {
     TooFew,
-    /// Fewer of its results were right. Being fast is worth nothing then.
+    /// It got less of the work right. Being fast is worth nothing then.
     LessReliable,
     /// In the worst case, too. How many times, for the middle runs.
     Faster(f64),
@@ -94,12 +97,15 @@ impl std::fmt::Display for Verdict {
 }
 
 pub fn verdict(team: &[&Run], alone: &[&Run]) -> Verdict {
-    let right = |runs: &[&Run]| runs.iter().filter(|run| run.is_right()).count();
-    let share = |runs: &[&Run]| right(runs) as f64 / runs.len().max(1) as f64;
-    // Waiting for the service is not the team's fault, and a wrong result can be
-    // had in no time.
+    let share = |runs: &[&Run]| {
+        let all: f64 = runs.iter().map(|run| run.share_right()).sum();
+        all / runs.len().max(1) as f64
+    };
+    // Waiting for the service is not the team's fault, and work that was given up
+    // says nothing about how long it takes.
     let times = |runs: &[&Run]| -> Vec<u64> {
-        let fair = runs.iter().filter(|run| run.is_right() && !run.limited);
+        let is_fair = |run: &&&Run| run.end == End::Done && !run.limited && !run.peeked;
+        let fair = runs.iter().filter(is_fair);
         let mut times: Vec<u64> = fair.map(|run| run.ms).collect();
         times.sort_unstable();
         times

@@ -595,6 +595,70 @@ async fn a_plan_that_does_not_work_goes_back_to_its_author() {
 }
 
 #[tokio::test]
+async fn a_plan_whose_checks_cannot_run_here_goes_back_too() {
+    let world = world(json!({}), &[]).await;
+    let mut lacking = draft("a", &[]);
+    lacking["checks"][0]["run"] = json!("no-such-program a/x");
+    let (wrong, right) = (
+        plan(json!([lacking.clone()])),
+        plan(json!([draft("a", &[])])),
+    );
+    let text = format!("[1] answer {wrong}\n[2] answer {right}");
+    world.tell(request(&text));
+    let mut engine = world.open().await;
+    within(engine.run()).await;
+    assert_eq!(engine.board().ticket_spec(0).checks[0].run, "test -f a/x");
+    drop(engine);
+
+    // Who insists gets their way. The user then hears what to install.
+    lacking["id"] = json!("b");
+    world.tell(request(&format!("answer {}", plan(json!([lacking])))));
+    let mut engine = world.open().await;
+    within(engine.run()).await;
+    assert_eq!(engine.board().tickets.len(), 2);
+}
+
+#[tokio::test]
+async fn one_small_change_is_not_divided_without_a_reason() {
+    let ticket = |id: &str, depends_on: &[&str], write: &str| {
+        let mut ticket = draft(id, depends_on);
+        ticket["write"] = json!([write]);
+        ticket
+    };
+    let one = plan(json!([draft("all", &[])]));
+    let connected = plan(json!([
+        ticket("a", &[], "src/**"),
+        ticket("b", &["a"], "tests/**"),
+        ticket("c", &["b"], "new/**"),
+    ]));
+    let apart = plan(json!([
+        ticket("a", &[], "src/**"),
+        ticket("b", &[], "tests/**"),
+        ticket("c", &["b"], "notes.txt"),
+    ]));
+    // Nobody can see how much work it is.
+    let new = plan(json!([
+        draft("a", &[]),
+        draft("b", &["a"]),
+        draft("c", &["a"])
+    ]));
+    let cases = [
+        (&connected, &one, 1),
+        // Whoever insists has a reason: the user wanted it in parts, for example.
+        (&connected, &connected, 3),
+        (&apart, &one, 3),
+        (&new, &one, 3),
+    ];
+    for (first, second, tickets) in cases {
+        let world = world(json!({}), &[]).await;
+        world.tell(request(&format!("[1] answer {first}\n[2] answer {second}")));
+        let mut engine = world.open().await;
+        within(engine.run()).await;
+        assert_eq!(engine.board().tickets.len(), tickets, "{first}");
+    }
+}
+
+#[tokio::test]
 async fn suggestions_change_nothing_until_the_user_agrees() {
     let rows = [("busy", &[][..], "z", "hang", "test -f z/x")];
     let world = world(json!({}), &rows).await;

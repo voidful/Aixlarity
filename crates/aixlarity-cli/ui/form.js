@@ -239,7 +239,17 @@ function checks(app) {
 		h('button.link', { type: 'button', onclick: () => {
 			form.checks = [...form.checks, { name: '', run: '' }];
 			app.schedule();
-		} }, t`Add a command`));
+		} }, t`Add a command`),
+		h('label.agree', { title: t`Your programs that already use a port stay out of reach` },
+			h('input', {
+				type: 'checkbox', name: 'ports', checked: form.checks.some(check => check.localhost),
+				onchange: event => {
+					const localhost = event.target.checked || undefined;
+					form.checks = form.checks.map(check => ({ ...check, localhost }));
+					app.schedule();
+				},
+			}),
+			t`They start a server and may open ports on this computer`));
 }
 
 /** Kinds of agents that can take a ticket of this goal. Pretended ones do no real work. */

@@ -1,4 +1,4 @@
-use std::fs;
+use std::fs::{self, File};
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -92,11 +92,25 @@ impl TrustStore {
         Ok(Self { rules })
     }
 
-    pub fn save(&self, path: &Path) -> io::Result<()> {
+    /// Add one rule to the file. Two programs that did so at once lost each other's
+    /// rule, and a lost "untrusted" is worse than a nuisance.
+    pub fn add(path: &Path, rule: TrustRule) -> io::Result<()> {
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)?;
         }
+        // Beside the file, because the file itself is replaced. Closing it frees it.
+        let lock = File::options()
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(path.with_extension("lock"))?;
+        lock.lock()?;
+        let mut store = Self::load(path)?;
+        store.upsert(rule);
+        store.save(path)
+    }
 
+    fn save(&self, path: &Path) -> io::Result<()> {
         let mut lines = Vec::new();
         for rule in &self.rules {
             lines.push(format!(
@@ -105,7 +119,12 @@ impl TrustStore {
                 rule.path.to_string_lossy()
             ));
         }
-        fs::write(path, lines.join("\n"))
+        // Another program may read it at this moment, and half a file trusts nobody.
+        // Whoever keeps it elsewhere has a link here, which stays.
+        let path = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        let draft = path.with_extension("new");
+        fs::write(&draft, lines.join("\n"))?;
+        fs::rename(draft, path)
     }
 
     pub fn upsert(&mut self, rule: TrustRule) {
@@ -149,6 +168,26 @@ impl TrustStore {
 mod tests {
     use super::{TrustRule, TrustRuleKind, TrustStore};
     use std::path::PathBuf;
+
+    #[test]
+    fn rules_that_are_added_at_once_all_stay() {
+        let folder = std::env::temp_dir().join(format!("aixlarity-trust-{}", uuid::Uuid::new_v4()));
+        let file = folder.join("trusted-folders.txt");
+        std::thread::scope(|scope| {
+            for number in 0..16 {
+                let file = &file;
+                scope.spawn(move || {
+                    let rule = TrustRule {
+                        kind: TrustRuleKind::Untrusted,
+                        path: PathBuf::from(format!("/projects/{number}")),
+                    };
+                    TrustStore::add(file, rule).unwrap();
+                });
+            }
+        });
+        assert_eq!(TrustStore::load(&file).unwrap().rules.len(), 16);
+        std::fs::remove_dir_all(folder).unwrap();
+    }
 
     #[test]
     fn longest_matching_rule_wins() {

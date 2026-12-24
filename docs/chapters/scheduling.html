@@ -59,6 +59,21 @@
     <p>等模型回答的代理很輕，跑測試的很重。一項測量中，代理平時大約用 185 MB 記憶體，跑測試或安裝套件時會衝到 2 到 4 GB（<a href="https://arxiv.org/abs/2602.09345">2602.09345</a>）。</p>
     <p>如果只有一種名額，要嘛代理開太少，要嘛測試一起跑把電腦塞滿。所以 <code>workers</code> 和 <code>checkers</code> 是兩個數字，預設是 4 和 2。</p>
 
+    <h2>準備工作要排隊</h2>
+    <p>每張工單開工前，要先替它建一份專案副本。這一步只用到磁碟，一起做不會比較快，只會讓大家一起等。我們在 2 核心的 GitHub Codespace 量過 7 份 216 MB 的副本：</p>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>同時建幾份</th><th>第一份好了</th><th>全部好了</th><th>平均等多久</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>7 份</td><td>39 秒</td><td>46 秒</td><td>44 秒</td></tr>
+                <tr><td>2 份</td><td>4 秒</td><td>47 秒</td><td>23 秒</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>總時間幾乎一樣，但排隊時，先拿到副本的代理早就開始工作了。所以現在同時建立的份數，等於電腦的核心數。</p>
+
     <h2>開幾個，由結果決定</h2>
     <p>你設的數字是上限。真正同時工作的人數由系統一邊做一邊調整，做法和 TCP 控制網路流量一樣：先開 4 個，結果好就增加，出問題就減半。</p>
     <div class="comparison-table" data-plain>

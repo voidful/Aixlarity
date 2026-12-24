@@ -477,12 +477,11 @@ impl App {
 
     fn trust_set(&self, path: PathBuf, kind: TrustRuleKind) -> AppResult<AppOutput> {
         let path = self.resolve_current_dir_path(path)?;
-        let mut store = TrustStore::load(&self.paths.trust_store_path())?;
-        store.upsert(TrustRule {
+        let rule = TrustRule {
             kind: kind.clone(),
             path: path.clone(),
-        });
-        store.save(&self.paths.trust_store_path())?;
+        };
+        TrustStore::add(&self.paths.trust_store_path(), rule)?;
 
         let lines = vec![
             "Trust rule updated".to_string(),

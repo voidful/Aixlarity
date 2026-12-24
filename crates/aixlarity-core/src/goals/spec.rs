@@ -24,6 +24,10 @@ const MAX_TICKETS: usize = 5_000;
 #[serde(deny_unknown_fields)]
 pub struct GoalSpec {
     pub title: String,
+    /// What all of it is for, in the words of whoever wants it. Everybody who works on
+    /// one of `tickets` gets to see it, as with a plan.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wish: Option<String>,
     /// Which agent does the work, such as `claude` or `codex`, or `fake` for offline
     /// runs. A ticket may name another one.
     #[serde(default = "default_executor")]
@@ -192,8 +196,9 @@ pub struct Check {
     pub run: String,
     #[serde(default = "default_check_timeout")]
     pub timeout_seconds: u64,
-    /// Allow ports on this computer, for tests that start a server. Off by
-    /// default: on macOS it also opens the way to the user's own local servers.
+    /// Allow ports on this computer, for tests that start a server. Programs of the
+    /// user that already listen there stay out of reach, but only those that are
+    /// running when the check begins, so the user has to agree to it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub localhost: bool,
 }
@@ -449,6 +454,11 @@ impl GoalSpec {
 }
 
 impl TicketSpec {
+    /// Whether a check starts a server, so that its agent has to try that too.
+    pub fn opens_ports(&self) -> bool {
+        self.checks.iter().any(|check| check.localhost)
+    }
+
     /// Everything that has to be integrated before it.
     pub fn after(&self) -> impl Iterator<Item = &String> {
         self.depends_on.iter().chain(&self.relies_on)

@@ -19,9 +19,11 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
+use std::sync::LazyLock;
 
 use tokio::io::AsyncWriteExt;
 use tokio::process::Command;
+use tokio::sync::Semaphore;
 
 use self::submodules::{links_in, Submodules};
 use super::brought::{self, Brought};
@@ -34,7 +36,14 @@ mod submodules;
 const MIN_GIT: (u32, u32) = (2, 40);
 /// Git processes running at once. A hundred agents finishing together would
 /// otherwise start hundreds of them, and macOS allows few open files.
-static GIT_SLOTS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(32);
+static GIT_SLOTS: Semaphore = Semaphore::const_new(32);
+/// Directories filled at once. They share one disk, so side by side they take as long
+/// as in turn, but then every agent waits for the slowest. Seven copies of a project
+/// of 216 MB took 47 seconds in a codespace with two cores, either way. Side by side
+/// the first was ready after 39 of them, and two at a time after 4.
+static FILLING: LazyLock<Semaphore> = LazyLock::new(|| {
+    Semaphore::new(std::thread::available_parallelism().map_or(2, |cores| cores.get().max(2)))
+});
 /// Where the hub remembers which folders a directory gets, and the first copies
 /// of those that git ignores.
 const CHECKOUT: &str = "info/sparse-checkout";
@@ -565,10 +574,12 @@ impl Hub {
     /// `head` is what `git diff` inside the directory will compare against.
     pub async fn fill_tree(&self, dir: &Path, tree: &str, head: &str) -> io::Result<()> {
         let index = index_path(dir);
+        let turn = FILLING.acquire().await.map_err(io::Error::other)?;
         self.git_in(dir, &index)
             .args(["read-tree", "-u", "--reset", tree])
             .text()
             .await?;
+        drop(turn);
         self.submodules.put(dir).await?;
         fs::write(dir.join(".git/HEAD"), format!("{head}\n"))?;
         // The directory gets a copy. The original stays out of reach.
@@ -823,8 +834,6 @@ impl Hub {
 
     /// Of the files that a copy gets, before any package is installed.
     pub async fn bytes_of(&self, commit: &str, folders: &[String]) -> io::Result<u64> {
-        let args = ["ls-tree", "-r", "-z", "--long", commit];
-        let text = self.git().args(args).text().await?;
         let is_given = |path: &str| {
             let is_in = |folder: &String| {
                 let rest = path.strip_prefix(folder.trim_end_matches('/'));
@@ -832,11 +841,22 @@ impl Hub {
             };
             folders.is_empty() || !path.contains('/') || folders.iter().any(is_in)
         };
+        let files = self.sizes(commit).await?;
+        let given = files.iter().filter(|(path, _)| is_given(path));
+        Ok(given.map(|(_, bytes)| bytes).sum())
+    }
+
+    /// Every file with its bytes.
+    pub async fn sizes(&self, commit: &str) -> io::Result<Vec<(String, u64)>> {
+        let args = ["ls-tree", "-r", "-z", "--long", commit];
+        let text = self.git().args(args).text().await?;
         // `<mode> blob <id> <size>\t<path>`
         let entries = text.split('\0').filter_map(|entry| entry.split_once('\t'));
-        let sizes = entries.filter(|(_, path)| is_given(path));
-        let sizes = sizes.filter_map(|(about, _)| about.rsplit(' ').next()?.parse::<u64>().ok());
-        Ok(sizes.sum())
+        let sizes = entries.filter_map(|(about, path)| {
+            let bytes = about.rsplit(' ').next()?.parse().ok()?;
+            Some((path.to_string(), bytes))
+        });
+        Ok(sizes.collect())
     }
 
     pub async fn has(&self, commit: &str) -> bool {

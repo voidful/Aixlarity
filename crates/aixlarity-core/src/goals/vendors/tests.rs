@@ -13,7 +13,7 @@ use super::acp::{AcpExecutor, GEMINI};
 use super::codex::CodexExecutor;
 use super::*;
 use crate::goals::executor::{Executor, Report};
-use crate::goals::journal::Step;
+use crate::goals::journal::{Cause, Step};
 use crate::goals::launch::ApiKey;
 use crate::goals::mail::Letter;
 use crate::goals::spec::{HighRisk, Mandate};
@@ -139,6 +139,14 @@ impl StandIn {
                     let text = params["input"][0]["text"].as_str().unwrap().to_string();
                     self.answer(&message, json!({"turn": {"id": "turn-1"}}));
                     self.tell("turn/started", json!({"turn": {"id": "turn-1"}}));
+                    // A million tokens for ten cents, in small requests.
+                    let part = json!({"inputTokens": 200_000});
+                    let sum = json!({"inputTokens": 1_000_000});
+                    self.tell(
+                        "thread/tokenUsage/updated",
+                        json!({"turnId": "turn-1",
+                        "tokenUsage": {"last": part, "total": sum}}),
+                    );
                     let mut said = String::new();
                     let over = self.work(&text, &mut said);
                     let item = json!({"type": "agentMessage", "id": "m", "text": said});
@@ -182,7 +190,8 @@ impl StandIn {
             Ok(_) => json!("never"),
             Err(_) => params["approvalPolicy"].clone(),
         };
-        json!({"thread": {"id": "theirs-1"}, "sessionId": "theirs-1", "approvalPolicy": policy})
+        json!({"thread": {"id": "theirs-1"}, "sessionId": "theirs-1", "approvalPolicy": policy,
+            "model": "gpt-6-luna"})
     }
 
     fn update(&self, update: Value) {
@@ -272,8 +281,19 @@ impl StandIn {
                 "say" => rest.to_string(),
                 "reach" => reach(rest),
                 "limit" => return Over::Failed("the limit is reached"),
+                "scopes" => {
+                    return Over::Failed("401: Missing scopes: api.responses.write. Check that");
+                }
                 // Until somebody says something.
-                "wait" => {
+                "wait" | "offline" => {
+                    if word == "offline" {
+                        for _ in 0..2 {
+                            let error = json!({"message": "Reconnecting... waiting for network",
+                                "additionalDetails": "invalid peer certificate"});
+                            self.tell("error", json!({"willRetry": true, "error": error}));
+                            std::thread::sleep(std::time::Duration::from_millis(1_100));
+                        }
+                    }
                     while self.told.is_empty() {
                         let Some(message) = self.hear() else {
                             std::process::exit(0);
@@ -398,6 +418,7 @@ impl Lab {
             },
             protected: Vec::new(),
             local_ports: false,
+            own_ports: false,
             cap_usd: 1.0,
             deadline: now_ms() + 600_000,
             records: self.store.records("t", 1),
@@ -596,6 +617,53 @@ async fn an_agent_that_does_not_ask_does_not_work() {
     };
     assert!(detail.contains("does not want to ask"), "{detail}");
     assert_eq!(report.session_usd, Some(0.0));
+}
+
+#[tokio::test]
+async fn codex_costs_what_its_tokens_cost_and_stops_at_the_limit() {
+    let Some(lab) = Lab::new("codex", "") else {
+        return;
+    };
+    let report = run(&lab.codex(), lab.start(&["say x"])).await;
+    summary(&report);
+    assert_eq!(report.session_usd, Some(0.1));
+    // This turn has used 200,000 of them. The others were before.
+    let mut turn = lab.turn(2, Input::Continue("wait".to_string()));
+    turn.cap_usd = 0.02;
+    let report = run(&lab.codex(), turn).await;
+    assert!(
+        matches!(
+            &report.end,
+            End::Failed {
+                cause: Cause::OverBudget,
+                ..
+            }
+        ),
+        "{report:?}"
+    );
+    assert_eq!(report.session_usd, Some(0.1));
+}
+
+#[tokio::test]
+async fn codex_without_its_service_does_not_wait_forever() {
+    let Some(lab) = Lab::new("codex", "") else {
+        return;
+    };
+    let report = run(&lab.codex(), lab.start(&["offline"])).await;
+    let End::RateLimited {
+        until: None,
+        detail,
+    } = &report.end
+    else {
+        panic!("{report:?}")
+    };
+    assert!(detail.contains("invalid peer certificate"), "{detail}");
+
+    let report = run(&lab.codex(), lab.start(&["scopes"])).await;
+    let End::NotReady { detail } = &report.end else {
+        panic!("{report:?}")
+    };
+    assert!(detail.contains("platform.openai.com"), "{detail}");
 }
 
 #[tokio::test]

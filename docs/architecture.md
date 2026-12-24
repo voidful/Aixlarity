@@ -154,7 +154,7 @@ Owns the graphical harness workbench:
 
 A goal is a list of tickets with dependencies. One loop in `goals/engine.rs` changes its state; everything slow runs beside it.
 
-1. A read-only planner turns the user's words into tickets: which files each may change, which tickets it waits for, and how the system checks it. In a project with more than 80 files, two to four cheap agents look around first, each with one question. A planner may divide a large goal into areas that share no files, each with a planner of its own. The user edits the plan before anything starts.
+1. A read-only planner turns the user's words into tickets: which files each may change, which tickets it waits for, and how the system checks it. In a project with more than 80 files, two to four cheap agents look around first, each with one question. A planner may divide a large goal into areas that share no files, each with a planner of its own. Code looks at the answer: a plan whose checks need a program that is not there goes back, and so does, once, a small change that was divided although its parts need one another. The user edits the plan before anything starts.
 2. The project is copied as it is, including changes that are not committed. The user sees which files that includes.
 3. The scheduler starts every ticket whose dependencies are integrated and whose files nobody else is changing. A ticket that only relies on what another one promises (`relies_on`, `promise`) starts at once and is judged when the promised part is integrated. A free place is filled at once. How many places there are follows from the results: four at first, more while results hold up, half when they do not (`goals/throttle.rs`).
 4. Each agent works in its own small clone of the newest integrated state. Before every tool call a gate asks: is this file part of the ticket, is this host allowed, does this command have high impact?
@@ -177,11 +177,12 @@ Status:
 |---|---|
 | Planning, scheduling, checks, integration, recovery, `aixlarity ui` | Implemented |
 | Claude Code as executor, up to 20 agents at once | Implemented; tried with 5 on macOS |
-| Promises, early start, change notices, findings, exploration, areas, automatic number of agents | Implemented, tested with pretend agents; not yet shown to help |
+| Promises, early start, change notices, findings, exploration, areas, automatic number of agents | Implemented, tested with pretend agents. A real model used areas and promises; how much each of them helps was not measured |
 | Pretend agents, up to 100 at once | Implemented |
 | Sandbox for checks on Linux (`bwrap`) | Implemented, tried on GitHub's machines with Ubuntu 22.04 and 24.04, and in WSL2 |
 | Windows | Planned. There is no sandbox to run agents and checks in, so `ui`, `app`, and `goal` say so and stop. `packaging/windows/install.ps1` installs into WSL2 instead, tried on Windows Server 2025 |
-| Codex, Gemini CLI, Antigravity, and Copilot CLI as executors, also mixed on one goal | Implemented, tested with stand-ins; not yet tried with a real account |
+| Codex as executor, up to 20 agents at once | Implemented; tried with 16, an OpenAI API key, and `gpt-6-luna` |
+| Gemini CLI, Antigravity, and Copilot CLI as executors, and several vendors on one goal | Implemented, tested with stand-ins; not yet tried with a real account |
 | Services for checks, such as a database | Implemented, tried with PostgreSQL on macOS |
 | The page on other devices, links to look on | Implemented, tried through SSH, through a tunnel over the internet, and in Safari of the iOS Simulator |
 | Messages to a phone or a team | Implemented, tested with stand-ins |
@@ -211,7 +212,7 @@ Whoever may talk to this server can start agents and approve their commands. So 
 |---|---|
 | `aixlarity ui` and the macOS app | Implemented, tried on macOS with Chrome, Firefox, and WebKit |
 | `aixlarity app` and the deb for Linux | Implemented, opened from the menu of a virtual desktop on GitHub's machines |
-| Web version | Implemented; tried behind a stand-in for GitHub's forwarder, not in a real codespace |
+| Web version | Implemented; tried in a real codespace with pretend agents. It needs 0.2.1 or newer |
 | API key | Implemented; a wrong key is refused, a real one has not been tried |
 | Choosing a project from GitHub | Implemented; tried with a stand-in for `gh` |
 | Sending the result back as a branch | Implemented; tried with the real GitHub, and with a GitLab and a Forgejo of our own |

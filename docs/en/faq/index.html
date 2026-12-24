@@ -59,7 +59,7 @@
           "name": "Is it faster than one agent?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "There is no evidence yet. We tried 16 small modules once each way: one agent took 1.8 minutes and $0.31, four agents took 1.7 minutes and $0.64, and both got everything right. We have not measured bigger work yet."
+            "text": "It depends on the work. We ran two tasks three times each with OpenAI’s cheapest model. Forty small modules that have nothing to do with each other took one agent 6.2 minutes and 16 agents 2.3 minutes. The team also got more of them right, and it cost about 2.5 times as much. A small change that goes through every file was the opposite: one agent took 2.1 minutes, teams took 3.4 to 3.6 and cost about three times as much. We have not measured large projects or better models yet."
           }
         },
         {
@@ -91,7 +91,7 @@
           "name": "Which agents and models does it support?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Claude Code, Codex, Gemini CLI, Antigravity, and Copilot CLI. One goal can mix them, and every ticket can have its own agent and model. Only Claude Code has done real work here. The other four were tried with stand-ins, not yet with a real account."
+            "text": "Claude Code, Codex, Gemini CLI, Antigravity, and Copilot CLI. One goal can mix them, and every ticket can have its own agent and model. Claude Code and Codex have done real work here. The other three, and mixing them, were tried with stand-ins, not yet with a real account."
           }
         },
         {
@@ -301,7 +301,7 @@
     <h3 id="section-3">How is it different from opening several Claude Code sessions?</h3>
     <p>With several sessions, you divide the work, keep agents out of each other’s way, check what is done, and merge the branches. Aixlarity does that for you and asks only for decisions. For a few unrelated tasks, separate sessions are simpler. More in <a href="/en/compare/">the comparison</a>.</p>
     <h3 id="section-4">Is it faster than one agent?</h3>
-    <p>There is no evidence yet. We tried 16 small modules once each way: one agent took 1.8 minutes and $0.31, four agents took 1.7 minutes and $0.64, and both got everything right. We have not measured bigger work yet.</p>
+    <p>It depends on the work. We ran two tasks three times each with OpenAI’s cheapest model. Forty small modules that have nothing to do with each other took one agent 6.2 minutes and 16 agents 2.3 minutes. The team also got more of them right, and it cost about 2.5 times as much. A small change that goes through every file was the opposite: one agent took 2.1 minutes, teams took 3.4 to 3.6 and cost about three times as much. We have not measured large projects or better models yet.</p>
 
     <h2 id="section-5">Cost</h2>
     <h3 id="section-6">What does Aixlarity cost?</h3>
@@ -313,7 +313,7 @@
 
     <h2 id="section-9">Agents and systems</h2>
     <h3 id="section-10">Which agents and models does it support?</h3>
-    <p>Claude Code, Codex, Gemini CLI, Antigravity, and Copilot CLI. One goal can mix them, and every ticket can have its own agent and model. Only Claude Code has done real work here. The other four were tried with stand-ins, not yet with a real account.</p>
+    <p>Claude Code, Codex, Gemini CLI, Antigravity, and Copilot CLI. One goal can mix them, and every ticket can have its own agent and model. Claude Code and Codex have done real work here. The other three, and mixing them, were tried with stand-ins, not yet with a real account.</p>
     <h3 id="section-11">Can I use my own Claude subscription?</h3>
     <p>You can use the Claude Code that you signed in to. Aixlarity only starts it and never handles your account. Subscriptions are meant for ordinary personal use, so take an API key for many agents at once. <a class="external-link" href="https://code.claude.com/docs/en/legal-and-compliance" rel="noreferrer">Anthropic’s rules</a> decide.</p>
     <h3 id="section-12">Does it run on Windows, macOS, and Linux?</h3>

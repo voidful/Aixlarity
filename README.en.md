@@ -71,7 +71,7 @@ A page opens in your browser that only this computer can reach. To look around f
 |-------|----------------|--------|
 | macOS | The app in `~/Applications`, or `aixlarity ui` | Implemented and tried |
 | Linux | `aixlarity ui`, or `aixlarity app` for a window of its own | Implemented. Installed and opened from the menu of a desktop on GitHub's Linux machines |
-| [Web](https://aixlarity.com/web-version/) | In your own GitHub Codespace, with your API key | Implemented, not yet tried in a real codespace |
+| [Web](https://aixlarity.com/web-version/) | In your own GitHub Codespace, with your API key | Implemented; tried in a real codespace with pretend agents. Needs 0.2.1 or newer |
 | Windows | Aixlarity in the start menu. It runs in WSL2, because Windows has no sandbox that fits | Implemented. Installed on Windows Server 2025, where pretend agents worked in their sandbox |
 | Phone, colleagues | The same screen by a link, through an encrypted way in such as Tailscale | Implemented. Tried over the internet through a tunnel, and in Safari of a simulated iPhone; not yet on a real phone |
 
@@ -83,9 +83,10 @@ A page opens in your browser that only this computer can reach. To look around f
 | The Claude Code you signed in to, as the agent | Implemented, up to 20 at once; tried with 5 on macOS |
 | An Anthropic API key instead | Implemented, not yet tried with a real key |
 | Getting a project from GitHub and sending the result back as a new branch | Implemented. A result went to the real GitHub as a branch; choosing a project from GitHub was tried only with a stand-in |
-| Codex, Gemini CLI, Antigravity, and Copilot CLI as agents, also mixed on one goal | Implemented, tried only with stand-ins, not yet with a real account |
+| Codex as the agent | Implemented, up to 20 at once; tried with 16, an OpenAI API key, and `gpt-6-luna` |
+| Gemini CLI, Antigravity, and Copilot CLI as agents, and several vendors on one goal | Implemented, tried only with stand-ins, not yet with a real account |
 | Databases and servers that checks need | Implemented, tried with PostgreSQL |
-| How much faster than one agent | Not measured yet. The tool for a comparison at equal cost is there, but running it costs money and is not planned right now |
+| How much faster than one agent | [It depends on the work](https://aixlarity.com/en/faq/). For 40 unrelated small modules, 16 agents were 2.7 times as fast, at about 2.5 times the cost. For a small change through all files, teams were slower. Measured only with the cheapest model |
 
 The reasons behind the design are in the [project definition](docs/project-definition.md), the [report on scale](docs/research/large-scale-agents.md), the [report on the screen](docs/research/multi-agent-interfaces.md), and [200 ways to use it](docs/research/user-scenarios.md) (all in Traditional Chinese).
 

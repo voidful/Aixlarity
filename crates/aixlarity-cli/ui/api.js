@@ -41,13 +41,13 @@ export function address(project, goal) {
  * as the program ends.
  */
 export async function enter() {
-	const link = new URLSearchParams(location.hash.slice(1));
+	// On the way through GitHub's sign-in only the other part of an address survives.
+	const link = new URLSearchParams(location.hash.slice(1) || location.search);
 	const code = link.get('enter');
 	if (!code) {
 		return;
 	}
-	const { project, id } = whereabouts();
-	history.replaceState(null, '', `/${address(project, id)}`);
+	history.replaceState(null, '', `/${address(link.get('project'), link.get('goal'))}`);
 	const response = await ask('/api/enter', { method: 'POST', body: code });
 	if (response.ok) {
 		const { key, guest } = await response.json();

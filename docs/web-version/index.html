@@ -171,9 +171,10 @@
 </div>
 
 <div class="content-body">
-    <div class="callout callout-warning">
+    <div class="callout callout-info">
         <div class="callout-title">測試狀態</div>
-        <p>整段流程在本機模擬的 GitHub 環境裡走完過，還沒有在真正的 Codespace 測過。</p>
+        <p>2026-12-25 在真正的 2 核心 Codespace 只用瀏覽器走完過：自動安裝、打開頁面、假代理做完工單、結果送成分支、做到一半停機再接續。同一天也在 GitHub 的預設環境試過下面那一行指令：40 秒裝好，假代理做完 4 張工單。</p>
+        <p>請用 0.2.1 或更新的版本，0.2.0 在 Codespace 裡無法驗收工單。還沒試過的是在頁面輸入真正的 API key。</p>
     </div>
 
     <h2 id="section-1">三步開始</h2>
@@ -251,7 +252,7 @@
                 </tr>
                 <tr>
                     <td><strong>什麼時候會停？</strong></td>
-                    <td>30 分鐘沒有動靜就停，最長 12 小時。代理工作時，Aixlarity 會定時在終端機印出進度，避免被當成閒置。停了以後重新打開，執行 <code>aixlarity ui</code> 再按 <strong>繼續</strong>，就會接著做</td>
+                    <td>30 分鐘沒有動靜就停，最長 12 小時。代理工作時，Aixlarity 會定時在終端機印出進度，避免被當成閒置。停了以後重新打開，執行 <code>aixlarity ui</code>，打開那個目標再按 <strong>繼續</strong>，就會接著做</td>
                 </tr>
                 <tr>
                     <td><strong>可以用在別人的專案嗎？</strong></td>
