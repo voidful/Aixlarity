@@ -367,7 +367,7 @@ impl Executor for Unhurried {
     fn survives_restart(&self) -> bool {
         false
     }
-    async fn ready(&self) -> Result<String, String> {
+    async fn ready(&self) -> Result<String, crate::goals::executor::Obstacle> {
         Ok(String::new())
     }
     fn restrictions(&self) -> Option<String> {

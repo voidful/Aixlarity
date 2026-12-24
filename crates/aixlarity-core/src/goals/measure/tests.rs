@@ -78,7 +78,7 @@ impl Bench {
             trust: TrustStore::default().evaluate(&self.dir.0, false),
             config_home: self.dir.0.join("config"),
             out: self.dir.0.join("out"),
-            means: Means::default(),
+            kit: Kit::default(),
             watched: false,
         }
     }

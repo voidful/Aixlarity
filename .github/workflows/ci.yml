@@ -89,6 +89,9 @@ jobs:
       - name: Open the app and the demo in it
         run: dist/Aixlarity.app/Contents/MacOS/Aixlarity -try "$PWD/dist/demo.png"
 
+      - name: Install it as a user would
+        run: packaging/try-install.sh target/release/aixlarity dist
+
       - uses: actions/upload-artifact@v7
         if: always()
         with:

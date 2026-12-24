@@ -1,0 +1,66 @@
+<div class="chapter-header">
+    <span class="chapter-number">How it works</span>
+    <h1>A harness for many coding agents</h1>
+    <p class="chapter-desc">The program around a model is called the harness. With one agent it handles tools and permissions. With many it also has to divide the work, judge it, put it together, and remember how far everything is.</p>
+</div>
+
+<div class="content-body">
+    <h2>From one sentence to merged code</h2>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">The way of a goal</span></div>
+        <div class="window-body"><pre><code>You say what you want
+   │
+Planner (read-only) ─── tickets: instructions, files it may change, checks
+   │  you read the plan and press start
+Scheduler (code) ────── who goes first, who wants the same files, is there money left
+   │
+Many agents at once ─── a directory each; a gate before every tool call, commands in a sandbox
+   │  the agent says "done"
+Checks (code) ───────── run in a clean copy; what fails goes back with the reason
+   │
+Integration (code) ──── one ticket at a time, checked again after the merge
+   │
+You read the changes, then put them into your project or send them on</code></pre></div>
+    </div>
+
+    <h2>Two rules</h2>
+    <ul>
+        <li><strong>What code can decide is not asked of a model.</strong> Scheduling, judging, budgets, and merging are ordinary code: repeatable, and covered by tests.</li>
+        <li><strong>What an agent says is a claim, not a fact.</strong> “Says it is done”, “passed its checks”, and “merged” are recorded and shown apart.</li>
+    </ul>
+
+    <h2>What does a harness for many agents have to solve?</h2>
+    <h3>How do you cut work so that agents do not wait?</h3>
+    <p>Decide interfaces first. A ticket that others build on writes down its promise, such as names, types, and errors, and the others start against that promise at once. Every ticket gets files of its own, and the shared index file goes to one last ticket.</p>
+    <h3>Who decides which agent does what?</h3>
+    <p>A plain function. It takes the state and returns the tickets that can start now. Agents do not pick work themselves, because then they spend their time on locks and on easy tickets.</p>
+    <h3>How do you know that work is really done?</h3>
+    <p>The system runs the checks itself, in a clean copy, without a network. An agent may have run other tests, changed the code afterwards, or changed the test. If a check fails without the agent’s changes as well, it stops and asks you instead of paying for more tries.</p>
+    <h3>How do the results come together?</h3>
+    <p>One ticket at a time. Each is merged onto everything so far and checked again, because two changes can each be right and still not fit.</p>
+    <h3>How do agents learn from each other?</h3>
+    <p>They do not chat. They share merged code, and the system passes on what they need: promises that changed, what you said, and traps that others found near the same files.</p>
+    <h3>What happens after a crash?</h3>
+    <p>There is one journal, and every step is in it before it happens. A new start reads the journal and finds out which agents, copies, and merges were left behind.</p>
+    <h3>How does one person direct dozens of agents?</h3>
+    <p>By looking at tickets and not at conversations. Only decisions interrupt you, those that hold up the most work come first, and the same question from many agents is asked once.</p>
+
+    <h2>Controlling tools</h2>
+    <p>Agents have four tools: read, edit, write, and run. A gate looks at every call first:</p>
+    <div class="comparison-table">
+        <table>
+            <thead>
+                <tr><th>Answer</th><th>Examples</th><th>What the agent sees</th></tr>
+            </thead>
+            <tbody>
+                <tr><td><strong>Yes</strong></td><td>Changing a file of its ticket, running tests</td><td>It simply runs</td></tr>
+                <tr><td><strong>No</strong></td><td>Changing somebody else’s file, reading credentials, <code>git push</code></td><td>Why, and what to do instead</td></tr>
+                <tr><td><strong>Ask</strong></td><td><code>rm -rf</code>, <code>sudo</code></td><td>It waits for you, the others go on</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>The gate sees only the text of a command. What the program really reaches is limited by the sandbox of the operating system, so it takes both. Before the first run, an agent is asked to break out of its sandbox, to find out whether the settings hold.</p>
+
+    <h2>Read on</h2>
+    <p>The <a href="/learn/" hreflang="zh-Hant">full course</a> has twelve chapters with real output, so far only in Traditional Chinese. In the source, begin with <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals.rs">goals.rs</a>. Two <a href="https://github.com/voidful/Aixlarity/tree/main/exercises">exercises</a> with pretend agents let you try it without an account.</p>
+</div>

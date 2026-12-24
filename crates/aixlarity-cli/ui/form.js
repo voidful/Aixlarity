@@ -3,7 +3,10 @@
 // touch it.
 
 import { h } from './dom.js';
+import { fromProgram, t } from './i18n.js';
 import { hasBegun, isOpen, isWanted } from './layout.js';
+import { key, obstacle } from './offer.js';
+import { agents } from './words.js';
 
 /** `index`: which ticket; none for a new one. */
 export async function edit(app, index) {
@@ -29,6 +32,7 @@ export async function edit(app, index) {
 		network: network.join('\n'),
 		checks: base?.checks ?? [{ name: '', run: '' }],
 		look_at: (base?.look_at ?? []).join('\n'),
+		executor: base?.executor ?? '',
 		model: base?.model ?? '',
 		usd: budget_usd ?? '',
 		minutes: timeout_seconds ? timeout_seconds / 60 : '',
@@ -42,7 +46,7 @@ export async function edit(app, index) {
 /** Nothing else opens while something is typed here that is not saved. */
 export function isUnsaved(app) {
 	if (app.form) {
-		app.form.problem = 'Save or cancel this first.';
+		app.form.problem = t`Save or cancel this first.`;
 		app.schedule();
 	}
 	return Boolean(app.form);
@@ -62,7 +66,7 @@ export function nameFor(title, rows) {
 }
 
 function specOf(app) {
-	const { base, title, instructions, depends_on, relies_on, promise, write, network, checks, look_at, model, usd, minutes } = app.form;
+	const { base, title, instructions, depends_on, relies_on, promise, write, network, checks, look_at, executor, model, usd, minutes } = app.form;
 	return {
 		...base,
 		id: base?.id ?? nameFor(title, app.rows),
@@ -71,6 +75,7 @@ function specOf(app) {
 		depends_on,
 		relies_on,
 		promise: promise.trim() || undefined,
+		executor: executor || undefined,
 		model: model || undefined,
 		mandate: {
 			...base?.mandate,
@@ -118,34 +123,35 @@ export function form(app) {
 		event.preventDefault();
 		save(app, event.submitter?.name === 'over');
 	};
-	return h('form.drawer.form', { key: 'form', onsubmit: submit, 'aria-label': row ? 'Change a ticket' : 'New ticket' },
+	return h('form.drawer.form', { key: 'form', onsubmit: submit, 'aria-label': row ? t`Change a ticket` : t`New ticket` },
 		h('div.fields', {},
 			h('div.part-1', {},
-				h('label', {}, h('span', {}, 'Title'),
+				h('label', {}, h('span', {}, t`Title`),
 					h('input', { name: 'title', required: true, value: form.title, oninput: set('title') })),
-				text('instructions', 'What its agent is told', { required: true, spellcheck: 'true' })),
+				text('instructions', t`What its agent is told`, { required: true, spellcheck: 'true' })),
 			h('div.part-2', {},
-				text('write', 'May change: files or folders, one per line', { required: true, rows: 4, placeholder: 'src/search\ntests/search.test.js' }),
+				text('write', t`May change: files or folders, one per line`, { required: true, rows: 4, placeholder: 'src/search\ntests/search.test.js' }),
 				after(app),
-				text('promise', 'What others can count on before it is done', {
-					rows: 2, spellcheck: 'true', placeholder: 'load(path) in src/store.js gives a list of recipes',
+				text('promise', t`What others can count on before it is done`, {
+					rows: 2, spellcheck: 'true', placeholder: t`load(path) in src/store.js gives a list of recipes`,
 				}),
-				text('network', 'May reach on the network: one host per line', { rows: 2, placeholder: 'nothing' })),
+				text('network', t`May reach on the network: one host per line`, { rows: 2, placeholder: t`nothing` })),
 			h('div.part-3', {},
 				checks(app),
-				text('look_at', 'What no command can judge, one per line', { rows: 2, spellcheck: 'true', placeholder: 'Is the page easy to read on a phone?' }),
+				text('look_at', t`What no command can judge, one per line`, { rows: 2, spellcheck: 'true', placeholder: t`Is the page easy to read on a phone?` }),
+				who(app),
 				models(app),
 				limits(app, set))),
 		h('footer', {},
-			h('button.primary', { type: 'submit', name: 'save' }, row ? 'Save' : 'Add ticket'),
-			begun && h('button', { type: 'submit', name: 'over', title: 'A new agent begins with the newest code' }, 'Save and start over'),
+			h('button.primary', { type: 'submit', name: 'save' }, row ? t`Save` : t`Add ticket`),
+			begun && h('button', { type: 'submit', name: 'over', title: t`A new agent begins with the newest code` }, t`Save and start over`),
 			h('button', { type: 'button', onclick: () => {
 				app.form = undefined;
 				app.schedule();
-			} }, 'Cancel'),
+			} }, t`Cancel`),
 			form.problem
 				? h('p.bad', { role: 'alert' }, form.problem)
-				: begun && h('p.dim', {}, 'Its agent reads the change and goes on with what it has. If it has to wait for another ticket now, it starts over.')));
+				: begun && h('p.dim', {}, t`Its agent reads the change and goes on with what it has. If it has to wait for another ticket now, it starts over.`)));
 }
 
 /** A click in the picture while the form is open. */
@@ -190,22 +196,22 @@ function after(app) {
 			// Without a promise there is nothing to begin with.
 			(early || row?.promises) && h('button.link', {
 				type: 'button', 'aria-pressed': String(early),
-				title: early ? 'It begins at once with what the other promises' : 'It begins when the other is integrated',
+				title: early ? t`It begins at once with what the other promises` : t`It begins when the other is integrated`,
 				onclick: () => move(id, early ? 'depends_on' : 'relies_on'),
-			}, early ? 'does not wait' : 'waits'),
+			}, early ? t`does not wait` : t`waits`),
 			h('button.close', {
-				type: 'button', 'aria-label': `Not after ${row?.title ?? id}`, onclick: () => move(id),
+				type: 'button', 'aria-label': t`Not after ${row?.title ?? id}`, onclick: () => move(id),
 			}, '×'));
 	};
 	const chosen = form.depends_on.length + form.relies_on.length;
 	return h('fieldset', {},
-		h('legend', {}, 'Starts after'),
+		h('legend', {}, t`Starts after`),
 		h('ul.chips', {}, form.depends_on.map(id => chip(id, 'depends_on')), form.relies_on.map(id => chip(id, 'relies_on'))),
 		others.length > 0 && h('select', {
-			'aria-label': 'Add a ticket it waits for', value: '',
+			'aria-label': t`Add a ticket it waits for`, value: '',
 			onchange: event => event.target.value && move(event.target.value, 'depends_on'),
 		},
-			h('option', { value: '' }, chosen > 0 ? 'and…' : 'nothing. Or click tickets above'),
+			h('option', { value: '' }, chosen > 0 ? t`and…` : t`nothing. Or click tickets above`),
 			others.map(row => h('option', { key: row.id, value: row.id }, row.title))));
 }
 
@@ -217,14 +223,14 @@ function checks(app) {
 		app.schedule();
 	};
 	return h('fieldset', {},
-		h('legend', {}, 'Done when these commands pass'),
+		h('legend', {}, t`Done when these commands pass`),
 		form.checks.map((check, i) => h('div.check', { key: i },
 			h('input.mono', {
-				value: check.run, placeholder: 'npm test', 'aria-label': 'Command', required: i === 0, spellcheck: 'false',
+				value: check.run, placeholder: 'npm test', 'aria-label': t`Command`, required: i === 0, spellcheck: 'false',
 				oninput: event => set(i, { run: event.target.value }),
 			}),
 			form.checks.length > 1 && h('button.close', {
-				type: 'button', 'aria-label': 'Remove this check',
+				type: 'button', 'aria-label': t`Remove this check`,
 				onclick: () => {
 					form.checks = form.checks.filter((_, other) => other !== i);
 					app.schedule();
@@ -233,26 +239,62 @@ function checks(app) {
 		h('button.link', { type: 'button', onclick: () => {
 			form.checks = [...form.checks, { name: '', run: '' }];
 			app.schedule();
-		} }, 'Add a command'));
+		} }, t`Add a command`));
+}
+
+/** Kinds of agents that can take a ticket of this goal. Pretended ones do no real work. */
+export function others(app) {
+	const isReal = app.goal.executor !== 'fake';
+	return (app.executors ?? []).map(({ id }) => id).filter(id => id !== app.goal.executor && isReal && id !== 'fake');
+}
+
+/** What the user has to know about agents of another maker before they get a ticket. */
+export function aboutThem(app, name) {
+	const offer = name && app.offer(name);
+	return offer && [
+		offer.problem && obstacle(app, offer, h('p.dim', {}, t`Until then the goal does not go on.`)),
+		offer.key_from && (offer.problem || offer.has_key) && key(app, offer),
+		offer.destination && h('p.dim', { key: 'goes-to' }, fromProgram(offer.destination))];
+}
+
+function who(app) {
+	const { form, goal } = app;
+	const choice = others(app);
+	return choice.length > 0 && h('div', { key: 'who' },
+		h('label', {}, h('span', {}, t`Who does it`),
+			h('select', { value: form.executor, onchange: event => {
+				// A name that only the other ones know.
+				Object.assign(form, { executor: event.target.value, model: '' });
+				app.schedule();
+			} },
+				h('option', { value: '' }, t`as the goal${` (${agents(goal.executor)})`}`),
+				choice.map(name => h('option', { key: name, value: name }, agents(name))))),
+		aboutThem(app, form.executor));
 }
 
 function models(app) {
-	const known = app.models();
 	const { form, info } = app;
-	return known.length > 0 && h('label', { key: 'model' }, h('span', {}, 'Model'),
-		h('select', { value: form.model, onchange: event => {
-			form.model = event.target.value;
-			app.schedule();
-		} },
-			h('option', { value: '' }, `as the goal${info?.model ? ` (${info.model})` : ''}`),
+	const known = app.offer(form.executor)?.models ?? [];
+	const usual = form.executor ? t`its default` : t`as the goal${info?.model ? ` (${info.model})` : ''}`;
+	const set = event => {
+		form.model = event.target.value;
+		app.schedule();
+	};
+	if (known.length === 0) {
+		return app.goal.executor !== 'fake' && h('label', { key: 'model-name' }, h('span', {}, t`Model`),
+			h('input', { value: form.model, placeholder: usual, spellcheck: 'false', autocomplete: 'off', oninput: set }));
+	}
+	return h('label', { key: 'model' }, h('span', {}, t`Model`),
+		h('select', { value: form.model, onchange: set },
+			h('option', { value: '' }, usual),
 			[...new Set([...known, form.model])].filter(Boolean).map(model => h('option', { key: model, value: model }, model))));
 }
 
 function limits(app, set) {
 	const number = (name, label) => h('label', { key: name }, h('span', {}, label), h('input', {
-		name, type: 'number', min: '0', step: 'any', placeholder: 'as the goal', value: String(app.form[name]), oninput: set(name),
+		name, type: 'number', min: '0', step: 'any', placeholder: t`as the goal`, value: String(app.form[name]), oninput: set(name),
 	}));
 	return h('div.limits', { key: 'limits' },
-		app.goal.budget_usd !== null && number('usd', 'At most US$'),
-		number('minutes', 'At most minutes'));
+		app.goal.budget_usd !== null && number('usd', t`At most US$`),
+		number('minutes', t`At most minutes`));
 }

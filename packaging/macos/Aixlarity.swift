@@ -424,7 +424,7 @@ final class Trial {
 	private let screen: Screen
 	private let deadline = Date() + 120
 	private var steps = [
-		"(demo => !!demo && (demo.click(), true))([...document.querySelectorAll('button')].find(b => b.textContent === 'Try the demo'))",
+		"(demo => !!demo && (demo.click(), true))(document.querySelector('[data-demo]'))",
 		// The areas of the demo. Its tickets are bars or, on a small screen, thin lines.
 		"document.querySelectorAll('.sheet .band').length === 6",
 	]

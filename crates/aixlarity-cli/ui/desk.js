@@ -5,17 +5,19 @@
 
 import { change, choose, give, remove } from './choice.js';
 import { h } from './dom.js';
-import { edit } from './form.js';
+import { aboutThem, edit, others } from './form.js';
+import { t } from './i18n.js';
 import { hasBegun, isOpen, withDependents } from './layout.js';
+import { forServer, pictures, readable, takes, waiting } from './pictures.js';
 import { listRemarks, sendRemarks } from './remarks.js';
-import { ACTS, count, digits, duration } from './words.js';
+import { ACTS, agents, count, digits, duration } from './words.js';
 
 const ids = (app, indexes) => indexes.map(index => app.rows[index].id);
 
 export function desk(app) {
 	if (app.goal.accepted) {
 		return h('div.desk', { key: 'desk' },
-			h('p.dim', {}, 'The result is in your project. To go on with this goal, take it out again first.'));
+			h('p.dim', {}, t`The result is in your project. To go on with this goal, take it out again first.`));
 	}
 	return h('div.desk', { key: 'desk' }, selection(app), speak(app));
 }
@@ -27,10 +29,10 @@ function selection(app) {
 	const all = [...app.chosen];
 	if (all.length === 0) {
 		return h('p.acts.dim', { key: 'hint' }, !rows.some(isOpen)
-			? rows.length > 0 && 'Nothing is left to do. New tickets start from what is integrated.'
+			? rows.length > 0 && t`Nothing is left to do. New tickets start from what is integrated.`
 			: app.goal.mode === 'draft'
-				? 'Click a ticket to read it and to say what should be different about it. Drag or Shift-click for several.'
-				: 'Drag over tickets or Shift-click them to hold them, do them first, or talk to their agents only.');
+				? t`Click a ticket to read it and to say what should be different about it. Drag or Shift-click for several.`
+				: t`Drag over tickets or Shift-click them to hold them, do them first, or talk to their agents only.`);
 	}
 	const open = all.filter(index => isOpen(rows[index]));
 	const later = open.filter(index => !rows[index].first);
@@ -41,19 +43,23 @@ function selection(app) {
 	const of = list => list.length === all.length ? '' : ` ${digits(list.length)}`;
 	const button = (name, list, onclick, title) => list.length > 0
 		&& h('button', { key: name, type: 'button', title, onclick }, name, of(list));
-	const models = app.models();
-	return h('div.acts', { key: 'acts', role: 'toolbar', 'aria-label': 'Selected tickets' },
+	// Their models only if they are all of one kind.
+	const kinds = new Set(open.map(index => rows[index].executor ?? ''));
+	const models = kinds.size === 1 ? app.offer([...kinds][0])?.models ?? [] : [];
+	const makers = others(app);
+	return h('div.acts', { key: 'acts', role: 'toolbar', 'aria-label': t`Selected tickets` },
 		h('span.who', {},
 			h('b', {}, all.length === 1 ? rows[all[0]].title : count(all.length, 'ticket')),
-			h('button.close', { type: 'button', title: 'Select nothing (Esc)', 'aria-label': 'Select nothing', onclick: () => choose(app, []) }, '×')),
-		button('Do first', later, () => give(app, 'first', later, { on: true }), 'Before all others, together with what they wait for'),
-		later.length === 0 && button('Not first', open, () => give(app, 'first', open, { on: false }), 'They wait their turn again'),
-		button('Hold', going, () => give(app, 'hold', going, { on: true }), 'Leave them alone for now. An agent at work saves what it has.'),
-		button('Let go on', held, () => give(app, 'hold', held, { on: false })),
-		begun.length > 0 && above(app, 'over', ['Start over', of(begun)], () => startOver(app, begun)),
-		open.length > 0 && models.length > 0 && above(app, 'model', ['Model', of(open)], () => chooseModel(app, open, models)),
+			h('button.close', { type: 'button', title: t`Select nothing (Esc)`, 'aria-label': t`Select nothing`, onclick: () => choose(app, []) }, '×')),
+		button(t`Do first`, later, () => give(app, 'first', later, { on: true }), t`Before all others, together with what they wait for`),
+		later.length === 0 && button(t`Not first`, open, () => give(app, 'first', open, { on: false }), t`They wait their turn again`),
+		button(t`Hold`, going, () => give(app, 'hold', going, { on: true }), t`Leave them alone for now. An agent at work saves what it has.`),
+		button(t`Let go on`, held, () => give(app, 'hold', held, { on: false })),
+		begun.length > 0 && above(app, 'over', [t`Start over`, of(begun)], () => startOver(app, begun)),
+		open.length > 0 && models.length > 0 && above(app, 'model', [t`Model`, of(open)], () => chooseModel(app, open, models)),
+		open.length > 0 && makers.length > 0 && above(app, 'who', [t`Agent`, of(open)], () => chooseAgent(app, open, makers)),
 		open.length > 0 && takeAway(app, open, of(open)),
-		all.length === 1 && open.length === 1 && h('button', { key: 'edit', type: 'button', onclick: () => edit(app, open[0]) }, 'Edit'));
+		all.length === 1 && open.length === 1 && h('button', { key: 'edit', type: 'button', onclick: () => edit(app, open[0]) }, t`Edit`));
 }
 
 /** A button that shows something above itself first. */
@@ -71,10 +77,10 @@ export function above(app, name, label, content) {
 function startOver(app, begun) {
 	return [
 		h('p', {}, begun.length === 1
-			? 'A new agent begins with the newest code. What the last one changed is dropped.'
-			: `New agents begin ${count(begun.length, 'ticket')} with the newest code. What the last ones changed is dropped.`,
-			' What you told them stays.'),
-		h('button.primary', { type: 'button', onclick: () => give(app, 'retry', begun, { fresh: true }) }, 'Start over'),
+			? t`A new agent begins with the newest code. What the last one changed is dropped.`
+			: t`New agents begin ${count(begun.length, 'ticket')} with the newest code. What the last ones changed is dropped.`,
+			t` What you told them stays.`),
+		h('button.primary', { type: 'button', onclick: () => give(app, 'retry', begun, { fresh: true }) }, t`Start over`),
 	];
 }
 
@@ -87,8 +93,31 @@ function chooseModel(app, open, models) {
 	return [
 		h('div.models', {}, ['', ...models].map(model => h('button', {
 			key: model, type: 'button', class: now.size === 1 && now.has(model) && 'on', onclick: pick(model),
-		}, model || `As the goal${app.info?.model ? ` (${app.info.model})` : ''}`))),
-		h('p.dim', {}, 'An agent at work keeps the model it has until it stops.'),
+		}, model || t`As the goal${app.info?.model ? ` (${app.info.model})` : ''}`))),
+		h('p.dim', {}, t`An agent at work keeps the model it has until it stops.`),
+	];
+}
+
+/** Several makers can work on one goal, for example so that both plans of the user are of use. */
+function chooseAgent(app, open, makers) {
+	const now = new Set(open.map(index => app.rows[index].executor ?? ''));
+	const { giving = [...now].at(-1) } = app;
+	const pick = name => () => {
+		app.giving = name;
+		app.schedule();
+	};
+	const give = () => {
+		app.popover = undefined;
+		app.giving = undefined;
+		change(app, open, spec => ({ ...spec, executor: giving || undefined, model: undefined }));
+	};
+	return [
+		h('div.models', {}, ['', ...makers].map(name => h('button', {
+			key: name, type: 'button', class: giving === name && 'on', 'aria-pressed': String(giving === name), onclick: pick(name),
+		}, name ? agents(name) : t`As the goal${` (${agents(app.goal.executor)})`}`))),
+		aboutThem(app, giving),
+		open.some(index => hasBegun(app.rows[index])) && h('p.dim', { key: 'over' }, t`The new agent begins with the newest code. What the last one changed is dropped.`),
+		h('button.primary', { type: 'button', disabled: now.size === 1 && now.has(giving), onclick: give }, t`Give ${count(open.length, 'ticket')} to ${agents(giving || app.goal.executor)}`),
 	];
 }
 
@@ -98,12 +127,12 @@ function takeAway(app, open, number) {
 	const others = all.length - open.length;
 	const begun = all.filter(index => hasBegun(app.rows[index])).length;
 	if (others === 0 && begun === 0) {
-		return h('button', { key: 'remove', type: 'button', onclick: () => remove(app, all) }, 'Remove', number);
+		return h('button', { key: 'remove', type: 'button', onclick: () => remove(app, all) }, t`Remove`, number);
 	}
-	return above(app, 'remove', ['Remove', number, '…'], () => [
-		others > 0 && h('p', {}, `${count(others, 'other ticket')} ${others === 1 ? 'waits' : 'wait'} for ${open.length === 1 ? 'it' : 'them'} and will be removed as well.`),
-		begun > 0 && h('p', {}, `The work on ${count(begun, 'ticket')} is dropped. What is integrated stays.`),
-		h('button.primary', { type: 'button', onclick: () => remove(app, all) }, `Remove ${count(all.length, 'ticket')}`),
+	return above(app, 'remove', [t`Remove`, number, '…'], () => [
+		others > 0 && h('p', {}, t`${count(others, 'other ticket')} ${others === 1 ? 'waits' : 'wait'} for ${open.length === 1 ? 'it' : 'them'} and will be removed as well.`),
+		begun > 0 && h('p', {}, t`The work on ${count(begun, 'ticket')} is dropped. What is integrated stays.`),
+		h('button.primary', { type: 'button', onclick: () => remove(app, all) }, t`Remove ${count(all.length, 'ticket')}`),
 	]);
 }
 
@@ -125,7 +154,7 @@ function speak(app) {
 		},
 	}, text);
 	return h('div.speak', {},
-		h('span.group', { role: 'group', 'aria-label': 'What your words are for' }, tab('plan', 'Plan work'), tab('tell', 'Tell agents')),
+		h('span.group', { role: 'group', 'aria-label': t`What your words are for` }, tab('plan', t`Plan work`), tab('tell', t`Tell agents`)),
 		verb === 'plan' ? plan(app) : say(app));
 }
 
@@ -141,15 +170,16 @@ function box(app, verb, placeholder, ...acts) {
 		event.preventDefault();
 		// Not what was drawn: Enter can come before the last letter is.
 		const act = event.submitter ? acts[event.submitter.value] : acts.find(isReady);
-		if (act && isReady(act) && await act.does(app.words[verb].trim())) {
+		if (act && isReady(act) && await act.does(app.words[verb].trim(), waiting(app, verb))) {
 			app.words[verb] = '';
+			app.pictures[verb] = [];
 			app.schedule();
 		}
 	};
 	const first = acts.find(isReady) ?? acts[0];
 	return h('form.box', { key: verb, onsubmit: submit },
 		h('textarea', {
-			rows: Math.min(8, text.split('\n').length), placeholder, 'aria-label': placeholder, value: text,
+			rows: Math.min(8, text.split('\n').length), placeholder, 'aria-label': placeholder, value: text, ...takes(app, verb),
 			oninput: event => {
 				app.words[verb] = event.target.value;
 				app.schedule();
@@ -163,7 +193,8 @@ function box(app, verb, placeholder, ...acts) {
 		}),
 		acts.map((act, i) => h('button', {
 			key: i, type: 'submit', value: i, class: act === first && 'primary', disabled: !isReady(act),
-		}, act.name)));
+		}, act.name)),
+		(text.trim() || waiting(app, verb).length > 0) && pictures(app, verb));
 }
 
 function plan(app) {
@@ -173,38 +204,38 @@ function plan(app) {
 		return planning(app, request);
 	}
 	const names = ids(app, [...chosen]);
-	const write = h('button.link', { key: 'write', type: 'button', onclick: () => edit(app) }, 'Write a ticket yourself');
+	const write = h('button.link', { key: 'write', type: 'button', onclick: () => edit(app) }, t`Write a ticket yourself`);
 	const isRead = request?.stage === 'ready' || goal.mode === 'draft' && goal.counts.total > 0;
 	if (isRead || remarks.length > 0) {
 		return [review(app, names),
 			remarks.length > 0 && above(app, 'remarks', count(remarks.length, 'remark'), () => [
-				h('p.dim', {}, 'Your remarks go to the planner together:'), listRemarks(app)]),
+				h('p.dim', {}, t`Your remarks go to the planner together:`), listRemarks(app)]),
 			write];
 	}
-	const does = text => app.tell({ do: 'request', text, about: names });
-	const what = names.length === 1 ? 'What should change about this ticket, or come after it?'
-		: names.length > 1 ? 'What should change about these tickets, or come after them?'
-			: goal.mode === 'draft' ? 'What should be done?' : 'What else should be done?';
-	return [box(app, 'plan', what, { name: 'Plan it', does }), write];
+	const does = (text, shown) => app.tell({ do: 'request', text, about: names }, { pictures: forServer(shown) });
+	const what = names.length === 1 ? t`What should change about this ticket, or come after it?`
+		: names.length > 1 ? t`What should change about these tickets, or come after them?`
+			: goal.mode === 'draft' ? t`What should be done?` : t`What else should be done?`;
+	return [box(app, 'plan', what, { name: t`Plan it`, does }), write];
 }
 
 /** While the user reads a plan. */
 function review(app, names) {
 	const { remarks } = app;
 	const again = {
-		name: remarks.length > 0 ? `Plan again with ${count(remarks.length, 'remark')}` : 'Plan again',
-		does: text => sendRemarks(app, names, text),
+		name: remarks.length > 0 ? t`Plan again with ${count(remarks.length, 'remark')}` : t`Plan again`,
+		does: (text, shown) => sendRemarks(app, names, text, shown),
 		alone: remarks.length > 0,
 	};
 	if (names.length === 0) {
-		return box(app, 'plan', 'What should be different about this plan, or what is missing?', again);
+		return box(app, 'plan', t`What should be different about this plan, or what is missing?`, again);
 	}
-	const add = text => {
-		app.remarks = [...remarks, { tickets: names, text }];
+	const add = (text, shown) => {
+		app.remarks = [...remarks, { tickets: names, text, pictures: shown }];
 		return true;
 	};
-	return box(app, 'plan', `What should be different about ${names.length === 1 ? 'this ticket' : 'these tickets'}?`,
-		{ name: 'Add remark', does: add }, again);
+	return box(app, 'plan', t`What should be different about ${names.length === 1 ? t`this ticket` : t`these tickets`}?`,
+		{ name: t`Add remark`, does: add }, again);
 }
 
 export function isPlanning({ request, running }) {
@@ -244,32 +275,32 @@ export function stopPlanning(app) {
 }
 
 export function plannerDoes({ doing }) {
-	return doing ? `${ACTS[doing.act]} ${doing.text}`.trim() : 'getting ready';
+	return doing ? `${ACTS[doing.act]} ${doing.text}`.trim() : t`getting ready`;
 }
 
 function planning(app, request) {
 	return h('div.busy', { key: 'busy', role: 'status' },
-		h('span.text', { title: request.text },
-			request.revises ? 'An agent changes its suggestion: ' : 'An agent writes tickets for: ', request.text.split('\n')[0]),
+		h('span.text', { title: readable(request.text) },
+			request.revises ? t`An agent changes its suggestion: ` : t`An agent writes tickets for: `, request.text.split('\n')[0]),
 		h('span.doing', {}, plannerDoes(request)),
 		h('time', {}, duration(Date.now() - (request.since ?? request.at))),
-		h('button', { type: 'button', onclick: () => stopPlanning(app) }, 'Stop'));
+		h('button', { type: 'button', onclick: () => stopPlanning(app) }, t`Stop`));
 }
 
 function say(app) {
 	const { rows, chosen, goal } = app;
 	const open = [...chosen].filter(index => isOpen(rows[index]));
 	if (chosen.size > 0 && open.length === 0 && [...chosen].some(index => rows[index].suggested)) {
-		return h('p.dim', { key: 'none' }, 'Suggested tickets have no agents yet. What should be different about them belongs under “Plan work”.');
+		return h('p.dim', { key: 'none' }, t`Suggested tickets have no agents yet. What should be different about them belongs under “Plan work”.`);
 	}
 	if (chosen.size > 0 && open.length === 0) {
 		return h('p.dim', { key: 'none' }, chosen.size === 1
-			? 'It is integrated, so no agent works on it any more. Plan work that comes after it instead.'
-			: 'They are integrated, so no agent works on them any more. Plan work that comes after them instead.');
+			? t`It is integrated, so no agent works on it any more. Plan work that comes after it instead.`
+			: t`They are integrated, so no agent works on them any more. Plan work that comes after them instead.`);
 	}
-	const send = async text => {
+	const send = async (text, shown) => {
 		const meant = open.length > 0 ? open : rows.map((_, index) => index).filter(index => isOpen(rows[index]));
-		const told = await app.tell({ do: 'say', tickets: ids(app, open), text });
+		const told = await app.tell({ do: 'say', tickets: ids(app, open), text }, { pictures: forServer(shown) });
 		if (told) {
 			app.report(whenHeard(meant.map(index => rows[index])));
 		}
@@ -277,41 +308,41 @@ function say(app) {
 	};
 	if (open.length > 0) {
 		return box(app, 'tell', open.length === 1
-			? 'What should its agent know, or do differently?'
-			: `What should the agents of these ${count(open.length, 'ticket')} know, or do differently?`,
-			{ name: open.length === 1 ? 'Tell it' : `Tell ${digits(open.length)}`, does: send });
+			? t`What should its agent know, or do differently?`
+			: t`What should the agents of these ${count(open.length, 'ticket')} know, or do differently?`,
+			{ name: open.length === 1 ? t`Tell it` : t`Tell ${digits(open.length)}`, does: send });
 	}
 	const { guidance } = goal;
 	return [
-		box(app, 'tell', 'What should all agents keep to, now and later?', { name: 'Tell everyone', does: send }),
-		guidance.length > 0 && above(app, 'guidance', `Said so far: ${guidance.length}`, () => [
-			h('p.dim', {}, 'Every agent of this goal is told:'),
+		box(app, 'tell', t`What should all agents keep to, now and later?`, { name: t`Tell everyone`, does: send }),
+		guidance.length > 0 && above(app, 'guidance', t`Said so far: ${guidance.length}`, () => [
+			h('p.dim', {}, t`Every agent of this goal is told:`),
 			h('ul.words', {}, guidance.map(note => h('li', { key: note.id },
-				h('p', {}, note.text), h('span.dim', {}, whoHasRead(goal, note)), unsay(app, note)))),
+				h('p', {}, readable(note.text)), h('span.dim', {}, whoHasRead(goal, note)), unsay(app, note)))),
 		]),
 	];
 }
 
 function whoHasRead({ counts }, { unread }) {
-	return unread > 0 ? `${count(unread, 'agent')} ${unread === 1 ? 'has' : 'have'} not read it yet`
-		: counts.working > 0 ? 'All agents at work have read it' : 'Agents read it when they start';
+	return unread > 0 ? t`${count(unread, 'agent')} ${unread === 1 ? 'has' : 'have'} not read it yet`
+		: counts.working > 0 ? t`All agents at work have read it` : t`Agents read it when they start`;
 }
 
 /** What was said wrong would otherwise be done wrong, now and by everyone who starts later. */
 export function unsay(app, { id }) {
 	const send = async () => {
 		if (await app.tell({ do: 'unsay', note: id })) {
-			app.report('Taken back. Agents that have read it are told that it does not count any more.');
+			app.report(t`Taken back. Agents that have read it are told that it does not count any more.`);
 		}
 	};
-	return h('button.link', { type: 'button', onclick: send }, 'Take back');
+	return h('button.link', { type: 'button', onclick: send }, t`Take back`);
 }
 
 function whenHeard(rows) {
 	const now = rows.filter(row => row.stage === 'working' && !row.held).length;
-	const agents = now === 1 ? 'The agent at work reads' : `The ${now} agents at work read`;
+	const agents = now === 1 ? t`The agent at work reads` : t`The ${now} agents at work read`;
 	if (now === 0) {
-		return rows.length === 1 ? 'Its agent gets it when it goes on.' : 'Agents get it when they start or go on.';
+		return rows.length === 1 ? t`Its agent gets it when it goes on.` : t`Agents get it when they start or go on.`;
 	}
-	return `${agents} it before the next step.${now < rows.length ? ' The others get it when they start or go on.' : ''}`;
+	return t`${agents} it before the next step.${now < rows.length ? t` The others get it when they start or go on.` : ''}`;
 }

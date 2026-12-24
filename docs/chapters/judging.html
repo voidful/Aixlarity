@@ -156,7 +156,7 @@ Your files are as you left them. Fix the cause and finish again.</code></pre></d
     <ol>
         <li><strong>開始前先看程式在不在。</strong> 檢查寫 <code>npm test</code>，就先問這台電腦有沒有 <code>npm</code>。沒有就不啟動代理，直接告訴你。工單自己可能做出來的東西（例如 <code>./run-tests</code>）不算。</li>
         <li><strong>失敗時，拿沒有修改的版本再跑一次。</strong> 兩次說的話一模一樣，代表檢查看不到這份修改。代理會知道這件事，並先找原因；第二次還是一樣，就停下來問你。只有「失敗」而沒有任何文字的檢查不列入，因為比不出差別。</li>
-        <li><strong>修好之後只重新檢查。</strong> 你把缺的伺服器打開，按 <strong>Check again</strong>，系統就用同一份修改再驗收一次。不需要叫醒代理，所以不花錢。</li>
+        <li><strong>修好之後只重新檢查。</strong> 你把缺的伺服器打開，按 <strong>重新檢查</strong>，系統就用同一份修改再驗收一次。不需要叫醒代理，所以不花錢。</li>
     </ol>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">缺少程式時，aixlarity goal status 的輸出</span></div>
@@ -178,9 +178,4 @@ Needs you: cannot be judged, because its checks need a program that is not here
         <div class="callout-title">對應的程式碼</div>
         <p><a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/scope.rs"><code>goals/scope.rs</code></a> 判斷範圍，<a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/checks.rs"><code>goals/checks.rs</code></a> 執行檢查，<a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/checks/needs.rs"><code>goals/checks/needs.rs</code></a> 看檢查需要哪個程式，合併在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/repo.rs"><code>goals/repo.rs</code></a> 的 <code>merge</code>，代理收到的每一句話都在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/prompts.rs"><code>goals/prompts.rs</code></a>。</p>
     </div>
-</div>
-
-<div class="chapter-nav">
-    <button class="btn btn-outline" onclick="navigateTo('scheduling')">← 派工</button>
-    <button class="btn btn-primary" onclick="navigateTo('teamwork')">下一章：代理怎麼合作 →</button>
 </div>

@@ -23,6 +23,7 @@ use super::journal::{CheckResult, Without};
 use super::process::Group;
 use super::repo::{beside, shorten, Hub};
 use super::sandbox::{is_secret_variable, Cage, Sandbox};
+use super::services::{quoted, Services, FILE, LAST_WORDS, PORTS, PROGRAM};
 use super::spec::Check;
 use super::store::Running;
 use needs::Need;
@@ -43,6 +44,8 @@ pub struct CheckRunner {
     /// Survive from one check to the next, for incremental builds.
     pub cache_dirs: Vec<String>,
     pub hidden: Vec<PathBuf>,
+    /// Started anew for every check.
+    pub services: Option<Services>,
     /// Remembers our processes, so a restart can clear away orphans.
     pub running: Running,
     /// (tree, command) pairs that passed. Same files, same command, same answer.
@@ -145,6 +148,8 @@ impl CheckRunner {
                 scratch: dir,
                 hidden: &self.hidden,
                 localhost: false,
+                ports: &[],
+                open: &[],
             };
             let mut command = self.caged(&cage, &need.question());
             command
@@ -213,13 +218,29 @@ impl CheckRunner {
         if let Some(folder) = log.parent() {
             fs::create_dir_all(folder)?;
         }
+        let ports = self.services.as_ref().map(Services::free_ports);
+        let ports = ports.transpose()?.unwrap_or_default();
         let cage = Cage {
             dir,
             scratch: &scratch,
             hidden: &self.hidden,
             localhost: check.localhost,
+            ports: &ports,
+            open: &[],
         };
-        let mut command = self.caged(&cage, &check.run);
+        let script = match &self.services {
+            None => check.run.clone(),
+            Some(_) => {
+                let program = self.hub.programs().join(PROGRAM);
+                let program = quoted(&program.to_string_lossy());
+                format!("exec {program} sh -c {}", quoted(&check.run))
+            }
+        };
+        let mut command = self.caged(&cage, &script);
+        if !ports.is_empty() {
+            let ports: Vec<String> = ports.iter().map(u16::to_string).collect();
+            command.env(PORTS, ports.join(" "));
+        }
         // Straight to a file: no pipe can fill up, and nothing is lost when the
         // command is killed.
         let output = fs::File::create(log)?;
@@ -253,12 +274,14 @@ impl CheckRunner {
                 output.push('\n');
             }
             output.push_str(&verdict);
-            if self.sandbox != Sandbox::Off && blames_the_sandbox(&output) {
-                output.push_str(
-                    "\n[Checks run without network and can only write inside the project. If \
-                     the tests open ports on this computer, the goal file must say \
-                     \"localhost\": true for this check.]",
-                );
+            // Servers complain in their logs about much that does not matter.
+            let own = output.split(LAST_WORDS).next().unwrap_or_default();
+            if self.sandbox != Sandbox::Off && blames_the_sandbox(own) {
+                output.push_str(&format!(
+                    "\n[Checks run without network and can only write inside the project. A \
+                     server or database that the tests need belongs in {FILE}. If the tests open \
+                     ports themselves, the goal file must say \"localhost\": true for this check.]"
+                ));
             }
         }
         Ok(CheckResult {

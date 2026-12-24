@@ -1,65 +1,97 @@
 <!DOCTYPE html>
+<!-- Made by docs/build.mjs from docs/chapters/home.html. Change that file, not this one. -->
 <html lang="zh-Hant">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Aixlarity IDE — 一個專案，很多代理同時做</title>
-    <meta name="description" content="寫下你要什麼，Aixlarity 把它拆成工單，交給很多 AI 代理同時進行。每張工單通過驗收才整合；你同意之前，專案不會改變。">
+    <title>Aixlarity：讓很多 AI 代理同時開發一個專案的開源 IDE</title>
+    <meta name="description" content="開源的多代理 IDE。寫下你要什麼，Aixlarity 把它拆成工單，交給很多 Claude Code 代理同時進行。每張工單通過驗收才整合；你同意之前，專案不會改變。">
     <meta name="robots" content="index,follow,max-image-preview:large">
-    <meta name="application-name" content="Aixlarity IDE">
     <meta name="theme-color" content="#131924">
     <link rel="canonical" href="https://aixlarity.com/">
-    <link rel="alternate" href="https://aixlarity.com/" hreflang="zh-Hant">
-    <link rel="alternate" href="https://aixlarity.com/" hreflang="x-default">
+    <link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/">
+    <link rel="alternate" hreflang="en" href="https://aixlarity.com/en/">
+    <link rel="alternate" hreflang="x-default" href="https://aixlarity.com/en/">
     <meta property="og:type" content="website">
     <meta property="og:locale" content="zh_TW">
     <meta property="og:site_name" content="Aixlarity">
-    <meta property="og:title" content="Aixlarity IDE — 一個專案，很多代理同時做">
-    <meta property="og:description" content="寫下你要什麼，Aixlarity 把它拆成工單，交給很多 AI 代理同時進行。每張工單通過驗收才整合；你同意之前，專案不會改變。">
+    <meta property="og:title" content="Aixlarity：讓很多 AI 代理同時開發一個專案的開源 IDE">
+    <meta property="og:description" content="開源的多代理 IDE。寫下你要什麼，Aixlarity 把它拆成工單，交給很多 Claude Code 代理同時進行。每張工單通過驗收才整合；你同意之前，專案不會改變。">
     <meta property="og:url" content="https://aixlarity.com/">
     <meta property="og:image" content="https://aixlarity.com/assets/aixlarity-card.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="Aixlarity：一個專案，很多代理同時做。">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Aixlarity IDE — 一個專案，很多代理同時做">
-    <meta name="twitter:description" content="寫下你要什麼，Aixlarity 把它拆成工單，交給很多 AI 代理同時進行。每張工單通過驗收才整合；你同意之前，專案不會改變。">
-    <meta name="twitter:image" content="https://aixlarity.com/assets/aixlarity-card.png">
-    <meta name="twitter:image:alt" content="Aixlarity：一個專案，很多代理同時做。">
-    <link rel="icon" href="favicon.ico" sizes="any">
-    <link rel="icon" href="assets/aixlarity-icon.png" type="image/png">
-    <link rel="apple-touch-icon" href="apple-touch-icon.png">
-    <link rel="manifest" href="site.webmanifest">
-    <link rel="stylesheet" href="style.css?v=20261224-score">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="stylesheet" href="/style.css?v=3870fe88e869">
     <script>
-        // Somebody follows a link to a chapter: do not show the front page first.
-        if (location.hash.length > 1 && location.hash !== '#home') document.documentElement.classList.add('to-chapter');
+        // Links from before every page had its own address, such as /#tools
+        { const [, old] = location.hash.match(/^#([\w-]+)$/) ?? []; if (/^(many-agents|web-version|compare|faq|roadmap|learn|harness|tickets|scheduling|judging|teamwork|recovery|steering|scale|tools|sandbox|executors|subagents|refs)$/.test(old)) location.replace(`/${old}/`); }
     </script>
     <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
     {
-      "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      "name": "Aixlarity IDE",
-      "applicationCategory": "DeveloperApplication",
-      "operatingSystem": "macOS, Windows, Linux",
+      "@type": "WebSite",
+      "@id": "https://aixlarity.com/#site",
+      "name": "Aixlarity",
       "url": "https://aixlarity.com/",
-      "downloadUrl": "https://github.com/voidful/Aixlarity/releases/latest",
-      "softwareVersion": "0.1.3",
+      "inLanguage": [
+        "zh-Hant",
+        "en"
+      ]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://aixlarity.com/#app",
+      "name": "Aixlarity IDE",
+      "description": "開源的多代理 IDE。寫下你要什麼，Aixlarity 把它拆成工單，交給很多 Claude Code 代理同時進行。每張工單通過驗收才整合；你同意之前，專案不會改變。",
+      "url": "https://aixlarity.com/",
+      "inLanguage": "zh-Hant",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "macOS, Linux",
       "isAccessibleForFree": true,
-      "license": "https://github.com/voidful/Aixlarity/blob/main/LICENSE",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "license": "https://www.apache.org/licenses/LICENSE-2.0",
+      "author": {
+        "@type": "Person",
+        "name": "voidful",
+        "url": "https://github.com/voidful"
+      },
+      "sameAs": "https://github.com/voidful/Aixlarity",
       "image": "https://aixlarity.com/assets/aixlarity-icon-512.png",
       "screenshot": [
-        "https://aixlarity.com/assets/aixlarity-ui-timeline.webp",
-        "https://aixlarity.com/assets/aixlarity-ui-list.webp"
-      ],
-      "description": "Aixlarity IDE is an open-source workbench where many AI agents build one project at the same time. It splits a goal into tickets, checks every result in a clean copy, and changes your project only when you accept. The website explains how the harness for many agents works, and how their tool use is controlled."
+        "https://aixlarity.com/assets/aixlarity-ui-zh-timeline.webp",
+        "https://aixlarity.com/assets/aixlarity-ui-zh-send.webp",
+        "https://aixlarity.com/assets/aixlarity-ui-zh-answer.webp",
+        "https://aixlarity.com/assets/aixlarity-ui-zh-tune.webp"
+      ]
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "name": "Aixlarity",
+      "codeRepository": "https://github.com/voidful/Aixlarity",
+      "programmingLanguage": "Rust",
+      "license": "https://www.apache.org/licenses/LICENSE-2.0",
+      "targetProduct": {
+        "@id": "https://aixlarity.com/#app"
+      }
     }
+  ]
+}
     </script>
 </head>
-<body>
+<body data-tab="product">
     <a class="skip-link" href="#mainContent">跳到主要內容</a>
-
-    <!-- The A and its ring are those of the icon: a line of work goes through a check. -->
     <svg class="drawings" width="0" height="0" aria-hidden="true" focusable="false">
         <symbol id="wordmark" viewBox="0 -338 1664 426">
             <g fill="currentColor">
@@ -76,237 +108,219 @@
             <circle class="wordmark-ring" cx="180" cy="-67" r="65" fill="none" stroke-width="21"/>
         </symbol>
     </svg>
-
     <header class="site-bar">
         <button class="menu-btn" id="mobileMenuBtn" aria-label="章節選單" aria-controls="sidebar" aria-expanded="false">
             <span></span><span></span><span></span>
         </button>
-        <a class="wordmark" href="#home" aria-label="Aixlarity 首頁"><svg aria-hidden="true"><use href="#wordmark"/></svg></a>
-        <nav class="tabs" id="tabs" aria-label="網站分頁">
-            <a href="#home" data-tab="product" aria-current="page">產品</a>
-            <a href="#many-agents" data-tab="guide">使用說明</a>
-            <a href="#learn" data-tab="learn">教學</a>
+        <a class="wordmark" href="/" aria-label="Aixlarity 首頁"><svg aria-hidden="true"><use href="#wordmark"/></svg></a>
+        <nav class="tabs" aria-label="網站分頁">
+            <a href="/" aria-current="page">產品</a>
+            <a href="/many-agents/">使用說明</a>
+            <a href="/learn/">教學</a>
         </nav>
-        <a class="bar-link" href="https://github.com/voidful/Aixlarity" target="_blank" rel="noreferrer">GitHub</a>
+        <a class="bar-link language" href="/en/" hreflang="en" lang="en">English</a>
+        <a class="bar-link" href="https://github.com/voidful/Aixlarity" rel="noreferrer">GitHub</a>
     </header>
-
-    <aside class="sidebar" id="sidebar">
-        <div class="sidebar-search">
-            <input type="text" id="searchInput" placeholder="找章節（按 /）" aria-label="找章節" autocomplete="off">
-            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-        </div>
-        <nav class="sidebar-nav" id="sidebarNav" aria-label="章節導覽"></nav>
-    </aside>
-
-    <aside class="chapter-rail" id="chapterRail" aria-label="本章內容">
-        <div class="rail-label">本章內容</div>
-        <nav class="chapter-toc" id="chapterToc"></nav>
-        <p class="rail-meta" id="railMeta"></p>
-    </aside>
-
     <main class="main-content" id="mainContent" tabindex="-1">
-        <!-- The front page is part of this file, so that it is there at once, also for
-             search engines and without scripts. The other pages are in chapters/. -->
-        <section class="chapter home active" id="home" data-loaded="1">
-            <div class="hero">
-                <div class="hero-words">
-                    <h1><span>一個專案，</span><span>很多代理同時做。</span></h1>
-                </div>
-                <div class="hero-next">
-                    <p class="hero-pitch">寫下你要什麼，Aixlarity 把它拆成工單，交給很多 AI 代理同時進行。每張工單通過驗收才整合；你同意之前，專案不會改變。</p>
-                    <div class="hero-actions">
-                        <a class="btn btn-primary" href="#many-agents">開始使用</a>
-                        <a class="btn" href="#web-version">網頁版</a>
-                    </div>
-                    <p class="hero-note">開源，在你自己的電腦上執行。</p>
-                    <noscript>
-                        <p class="hero-note">使用說明和教學要有 JavaScript 才能在這裡打開，也可以<a href="https://github.com/voidful/Aixlarity#readme">在 GitHub 上讀</a>。</p>
-                        <style>.score, .score-note { display: none; }</style>
-                    </noscript>
-                </div>
+        <div class="chapter home">
+<div class="hero">
+    <div class="hero-words">
+        <h1><span>一個專案，</span><span>很多代理同時做。</span></h1>
+    </div>
+    <div class="hero-next">
+        <p class="hero-pitch">寫下你要什麼，Aixlarity 把它拆成工單，交給很多 AI 代理同時進行。每張工單通過驗收才整合；你同意之前，專案不會改變。</p>
+        <div class="hero-actions">
+            <a class="btn btn-primary" href="/many-agents/">開始使用</a>
+            <a class="btn" href="/web-version/">網頁版</a>
+        </div>
+        <p class="hero-note">開源，在你自己的電腦上執行。</p>
+        <noscript><style>.score, .score-note { display: none; }</style></noscript>
+    </div>
 
-                <div class="score" id="score">
-                    <div class="score-lanes" data-lanes aria-hidden="true"></div>
-                    <div class="score-now" aria-hidden="true"><b data-count>7</b></div>
-                    <div class="score-ask" data-ask hidden>
-                        <p><span>可以執行嗎？</span><code data-command></code></p>
-                        <button type="button" data-answer="yes">可以</button>
-                        <button type="button" data-answer="no">不行</button>
-                    </div>
-                </div>
-                <p class="score-note">
-                    <span data-news role="status">示意動畫。一條長條是一張工單，直線是現在，環裡是正在工作的代理數。</span>
-                    <button type="button" data-pause hidden>暫停動畫</button>
-                </p>
-            </div>
+    <div class="score" id="score">
+        <div class="score-lanes" data-lanes aria-hidden="true"></div>
+        <div class="score-now" aria-hidden="true"><b data-count>7</b></div>
+        <div class="score-ask" data-ask hidden>
+            <p><span>可以執行嗎？</span><code data-command></code></p>
+            <button type="button" data-answer="yes">可以</button>
+            <button type="button" data-answer="no">不行</button>
+        </div>
+    </div>
+    <p class="score-note">
+        <span data-news role="status">示意動畫。一條長條是一張工單，直線是現在，環裡是正在工作的代理數。</span>
+        <button type="button" data-pause hidden>暫停動畫</button>
+    </p>
+</div>
 
-            <section class="band night screen" aria-labelledby="screen-title">
-                <div class="band-head">
-                    <h2 id="screen-title"><span>三十張工單，</span><span>一個畫面</span></h2>
-                    <p>沒有人讀得完十段同時進行的對話，所以這裡看的是工單。左邊是資料夾，中間是時間，右邊只放需要你決定的事。</p>
-                </div>
-                <figure class="screen-picture">
-                    <picture>
-                        <source type="image/webp" media="(max-width: 720px)" srcset="assets/aixlarity-ui-timeline-phone.webp" width="1520" height="1590">
-                        <source type="image/webp"
-                            srcset="assets/aixlarity-ui-timeline-960.webp 960w, assets/aixlarity-ui-timeline-1440.webp 1440w, assets/aixlarity-ui-timeline.webp 2880w"
-                            sizes="(max-width: 920px) calc(100vw - 2.5rem), min(calc(100vw - 7rem), 84rem)">
-                        <img src="assets/aixlarity-ui-timeline.webp" alt="Aixlarity 的時間軸：30 張工單依資料夾分區，9 個代理正在工作，右欄問你能不能執行一個刪除資料夾的指令。" width="2880" height="1800" loading="lazy" decoding="async">
-                    </picture>
-                    <figcaption>內建的示範，由 10 個照腳本走的假代理演出。不用帳號，也不花錢。</figcaption>
-                </figure>
+<section class="band night screen" aria-labelledby="screen-title">
+    <div class="band-head">
+        <h2 id="screen-title"><span>三十張工單，</span><span>一個畫面</span></h2>
+        <p>沒有人讀得完十段同時進行的對話，所以這裡看的是工單。左邊是資料夾，中間是時間，右邊只放需要你決定的事。</p>
+    </div>
+    <figure class="screen-picture">
+        <picture>
+            <source type="image/webp" media="(max-width: 720px)" srcset="/assets/aixlarity-ui-zh-timeline-phone.webp" width="1520" height="1590">
+            <source type="image/webp"
+                srcset="/assets/aixlarity-ui-zh-timeline-960.webp 960w, /assets/aixlarity-ui-zh-timeline-1440.webp 1440w, /assets/aixlarity-ui-zh-timeline.webp 2880w"
+                sizes="(max-width: 920px) calc(100vw - 2.5rem), min(calc(100vw - 7rem), 84rem)">
+            <img src="/assets/aixlarity-ui-zh-timeline.webp" alt="Aixlarity 的時間軸：30 張工單依資料夾分區，9 個代理正在工作，右欄問你能不能執行一個刪除資料夾的指令。" width="2880" height="1800" loading="lazy" decoding="async">
+        </picture>
+        <figcaption>內建的示範，由 10 個照腳本走的假代理演出。不用帳號，也不花錢。</figcaption>
+    </figure>
 
-                <h3 class="path-title">一張工單會走過的路</h3>
-                <ol class="path">
-                    <li>
-                        <i class="mark waiting" aria-hidden="true"></i>
-                        <h4>等待</h4>
-                        <p>它需要的工單整合後才開始，而且從最新的程式碼開始。</p>
-                    </li>
-                    <li>
-                        <i class="mark working" aria-hidden="true"></i>
-                        <h4>進行</h4>
-                        <p>每個代理有自己的工作目錄，不會蓋掉彼此的修改。</p>
-                    </li>
-                    <li>
-                        <i class="mark asking" aria-hidden="true">1</i>
-                        <h4>等你決定</h4>
-                        <p>只有危險指令和卡住的工單會停下來。其他代理照常工作。</p>
-                    </li>
-                    <li>
-                        <i class="mark ring" aria-hidden="true"></i>
-                        <h4>驗收</h4>
-                        <p>系統在乾淨的複本裡重新跑檢查。沒過就退回去重做。</p>
-                    </li>
-                    <li>
-                        <i class="mark integrated" aria-hidden="true"></i>
-                        <h4>整合</h4>
-                        <p>一次一張，和目前全部的成果放在一起，再檢查一次。</p>
-                    </li>
-                </ol>
-            </section>
+    <h3 class="path-title">一張工單會走過的路</h3>
+    <ol class="path">
+        <li>
+            <i class="mark waiting" aria-hidden="true"></i>
+            <h4>等待</h4>
+            <p>它需要的工單整合後才開始，而且從最新的程式碼開始。</p>
+        </li>
+        <li>
+            <i class="mark working" aria-hidden="true"></i>
+            <h4>進行</h4>
+            <p>每個代理有自己的工作目錄，不會蓋掉彼此的修改。</p>
+        </li>
+        <li>
+            <i class="mark asking" aria-hidden="true">1</i>
+            <h4>等你決定</h4>
+            <p>只有危險指令和卡住的工單會停下來。其他代理照常工作。</p>
+        </li>
+        <li>
+            <i class="mark ring" aria-hidden="true"></i>
+            <h4>驗收</h4>
+            <p>系統在乾淨的複本裡重新跑檢查。沒過就退回去重做。</p>
+        </li>
+        <li>
+            <i class="mark integrated" aria-hidden="true"></i>
+            <h4>整合</h4>
+            <p>一次一張，和目前全部的成果放在一起，再檢查一次。</p>
+        </li>
+    </ol>
+</section>
 
-            <section class="band hands" aria-label="發任務、管理、微調">
-                <article>
-                    <div>
-                        <h2>發任務</h2>
-                        <p>用一段話寫下要做什麼，填上費用上限。代理會先讀過你的專案，再把工作拆成工單給你看。</p>
-                        <p>不滿意就留評語，請它重排。你按下開始，才會動工。</p>
-                    </div>
-                    <figure><img src="assets/aixlarity-ui-send.webp" alt="任務表單：寫下「在食譜頁加上搜尋」，選擇代理和模型，費用上限 5 美元。" width="1520" height="626" loading="lazy" decoding="async"></figure>
-                </article>
-                <article>
-                    <div>
-                        <h2>管理</h2>
-                        <p>需要你的事排成一列：要不要准許危險指令、哪張工單卡住、哪份成果可以收。</p>
-                        <p>很多代理問同一個問題時，會合成一張，一次答完。</p>
-                    </div>
-                    <figure><img src="assets/aixlarity-ui-answer.webp" alt="時間軸上有一張橘色的工單，右欄寫著它想執行 rm -rf，可以准許，或告訴它換個做法。" width="1776" height="644" loading="lazy" decoding="async"></figure>
-                </article>
-                <article>
-                    <div>
-                        <h2>微調</h2>
-                        <p>做到一半想法變了，不必全部停下來。圈選幾張工單，就能先做、暫緩、移除，或只對那幾個代理說話。</p>
-                        <p>工單的內容也能改。正在做的代理會先停下來，再得知改了什麼。</p>
-                    </div>
-                    <figure><img src="assets/aixlarity-ui-tune.webp" alt="選了兩張工單，底部出現先做、暫緩、移除，以及只告訴這兩個代理的輸入框。" width="1520" height="634" loading="lazy" decoding="async"></figure>
-                </article>
-            </section>
+<section class="band hands" aria-label="發任務、管理、微調">
+    <article>
+        <div>
+            <h2 id="section-1">發任務</h2>
+            <p>用一段話寫下要做什麼，填上費用上限。代理會先讀過你的專案，再把工作拆成工單給你看。</p>
+            <p>不滿意就留評語，請它重排。你按下開始，才會動工。</p>
+        </div>
+        <figure><img src="/assets/aixlarity-ui-zh-send.webp" alt="任務表單：寫下「在食譜頁加上搜尋」，選擇代理和模型，費用上限 5 美元。" width="1520" height="626" loading="lazy" decoding="async"></figure>
+    </article>
+    <article>
+        <div>
+            <h2 id="section-2">管理</h2>
+            <p>需要你的事排成一列：要不要准許危險指令、哪張工單卡住、哪份成果可以收。</p>
+            <p>很多代理問同一個問題時，會合成一張，一次答完。</p>
+        </div>
+        <figure><img src="/assets/aixlarity-ui-zh-answer.webp" alt="時間軸上有一張橘色的工單，右欄寫著它想執行 rm -rf，可以准許，或告訴它換個做法。" width="1776" height="644" loading="lazy" decoding="async"></figure>
+    </article>
+    <article>
+        <div>
+            <h2 id="section-3">微調</h2>
+            <p>做到一半想法變了，不必全部停下來。圈選幾張工單，就能先做、暫緩、移除，或只對那幾個代理說話。</p>
+            <p>工單的內容也能改。正在做的代理會先停下來，再得知改了什麼。</p>
+        </div>
+        <figure><img src="/assets/aixlarity-ui-zh-tune.webp" alt="選了兩張工單，底部出現先做、暫緩、移除，以及只告訴這兩個代理的輸入框。" width="1520" height="634" loading="lazy" decoding="async"></figure>
+    </article>
+</section>
 
-            <section class="band mist rules" aria-labelledby="rules-title">
-                <h2 id="rules-title"><span>敢放手，</span><span>是因為規則先定好了</span></h2>
-                <dl>
-                    <div>
-                        <dt>代理說完成，不算完成</dt>
-                        <dd>檢查由系統自己跑，在代理沒碰過的目錄裡。沒通過就連同原因退回去。<a href="#judging">驗收怎麼做</a></dd>
-                    </div>
-                    <div>
-                        <dt>刪東西，每次都問</dt>
-                        <dd>高風險指令沒有「以後都允許」這個選項。你的回答只算在畫面上看得到的那幾件事。<a href="#tools">閘門怎麼判斷</a></dd>
-                    </div>
-                    <div>
-                        <dt>中斷了，接著做</dt>
-                        <dd>每一步都先寫進磁碟。程式被強制結束後重新打開，會從停下的地方繼續。<a href="#recovery">怎麼接續</a></dd>
-                    </div>
-                    <div>
-                        <dt>最後一步是你</dt>
-                        <dd>全部完成後，你看過差異，再決定要不要放進專案。放進去之後也能拿出來。<a href="#steering">人怎麼管</a></dd>
-                    </div>
-                </dl>
-            </section>
+<section class="band mist rules" aria-labelledby="rules-title">
+    <h2 id="rules-title"><span>敢放手，</span><span>是因為規則先定好了</span></h2>
+    <dl>
+        <div>
+            <dt>代理說完成，不算完成</dt>
+            <dd>檢查由系統自己跑，在代理沒碰過的目錄裡。沒通過就連同原因退回去。<a href="/judging/">驗收怎麼做</a></dd>
+        </div>
+        <div>
+            <dt>刪東西，每次都問</dt>
+            <dd>高風險指令沒有「以後都允許」這個選項。你的回答只算在畫面上看得到的那幾件事。<a href="/tools/">閘門怎麼判斷</a></dd>
+        </div>
+        <div>
+            <dt>中斷了，接著做</dt>
+            <dd>每一步都先寫進磁碟。程式被強制結束後重新打開，會從停下的地方繼續。<a href="/recovery/">怎麼接續</a></dd>
+        </div>
+        <div>
+            <dt>最後一步是你</dt>
+            <dd>全部完成後，你看過差異，再決定要不要放進專案。放進去之後也能拿出來。<a href="/steering/">人怎麼管</a></dd>
+        </div>
+    </dl>
+</section>
 
-            <section class="band brand tried" aria-labelledby="tried-title">
-                <div class="band-head">
-                    <h2 id="tried-title"><span>試過的，</span><span>和還沒試過的</span></h2>
-                    <p>實線是做過的事，虛線是還沒做到的事。沒有證據的，我們不會寫成已經可以。</p>
-                </div>
-                <div class="tried-columns">
-                    <ul class="done">
-                        <li><strong>1,000 張工單、100 個假代理</strong>做到一半強制結束，重新打開後全部整合，沒有遺漏或重複。</li>
-                        <li><strong>5 個真實的 Claude 代理</strong>8 張工單全部整合，花費 0.42 美元。過程中人回答 3 次，要求重試 1 次。</li>
-                        <li><strong>macOS</strong>在 Chrome、Firefox 和 WebKit 各走完整個流程，app 也通過自我測試。</li>
-                    </ul>
-                    <ul class="open">
-                        <li><strong>比一個代理快</strong>小規模各試一次，時間差不多，花費約兩倍。工作夠大時會不會更快，還沒有答案。<a href="#scale">看數字</a></li>
-                        <li><strong>Codex 和 Google Antigravity</strong>目前能用的真實代理只有 Claude。<a href="#roadmap">開發計畫</a></li>
-                        <li><strong>Linux 實機、WSL2、真正的 Codespace</strong>做法都寫好了，還沒有在上面走完一次。</li>
-                    </ul>
-                </div>
-            </section>
+<section class="band brand tried" aria-labelledby="tried-title">
+    <div class="band-head">
+        <h2 id="tried-title"><span>試過的，</span><span>和還沒試過的</span></h2>
+        <p>實線是做過的事，虛線是還沒做到的事。沒有證據的，我們不會寫成已經可以。</p>
+    </div>
+    <div class="tried-columns">
+        <ul class="done">
+            <li><strong>1,000 張工單、100 個假代理</strong>做到一半強制結束，重新打開後全部整合，沒有遺漏或重複。</li>
+            <li><strong>5 個真實的 Claude 代理</strong>8 張工單全部整合，花費 0.42 美元。過程中人回答 3 次，要求重試 1 次。</li>
+            <li><strong>macOS</strong>在 Chrome、Firefox 和 WebKit 各走完整個流程，app 和安裝程式也試過。</li>
+            <li><strong>Linux、Windows、SSH</strong>在 GitHub 的機器上安裝、打開，並讓假代理做完工作。Windows 用的是內建的 Linux。</li>
+            <li><strong>GitHub、GitLab、Forgejo</strong>結果送成真正的分支，也開過 merge request。Codeberg 用的就是 Forgejo。</li>
+            <li><strong>用聽的操作</strong>macOS 的 VoiceOver 會唸出代理在等你，也能找到問題並回答。</li>
+            <li><strong>需要資料庫的測試</strong>每次驗收都啟動一份全新的 PostgreSQL，用完就關掉。</li>
+        </ul>
+        <ul class="open">
+            <li><strong>比一個代理快</strong>小規模各試一次，時間差不多，花費約兩倍。工作夠大時會不會更快，還沒有答案。<a href="/scale/">看數字</a></li>
+            <li><strong>Codex、Gemini、Antigravity、Copilot</strong>都接上了，也能在同一個目標裡混用。只用替身程式測過，還沒用真正的帳號跑過。</li>
+            <li><strong>真正的 Codespace 和 API key</strong>在模擬的環境裡走完過，還沒用真的帳號和金鑰試過。</li>
+            <li><strong>真的手機</strong>從網際網路連過，也在模擬的 iPhone 上回答過代理。還沒用真的手機試，傳訊息也只用替身試過。</li>
+        </ul>
+    </div>
+</section>
 
-            <section class="band begin" aria-labelledby="begin-title">
-                <div>
-                    <h2 id="begin-title">開始</h2>
-                    <p>安裝檔會跟著下一版發布，現在要自己編譯。需要 <code>git</code>、C 編譯器和 <a href="https://rustup.rs">Rust</a>。</p>
-                    <div class="code-window">
-                        <div class="window-header"><span class="window-title">終端機</span></div>
-                        <div class="window-body"><pre><code class="language-bash">git clone https://github.com/voidful/Aixlarity.git
-cd Aixlarity
-cargo install --locked --path crates/aixlarity-cli
+<section class="band begin" aria-labelledby="begin-title">
+    <div>
+        <h2 id="begin-title">開始</h2>
+        <p>一行指令裝好，之後在你的專案資料夾打開。</p>
+        <div class="code-window">
+            <div class="window-header"><span class="window-title">終端機</span></div>
+            <div class="window-body"><pre><code class="language-bash">curl -fsSL https://aixlarity.com/install.sh | sh
 aixlarity ui</code></pre></div>
-                    </div>
-                    <p>畫面打開後按 <strong>Try the demo</strong>，先看 10 個假代理做一次。要接上 Claude 或打包成 app，看<a href="#many-agents">使用說明</a>。</p>
-                </div>
-                <div class="begin-other">
-                    <h3>不想安裝</h3>
-                    <p>網頁版跑在你自己的 GitHub Codespace：打開 repository，貼上一行指令，輸入 API key。我們沒有伺服器，看不到你的金鑰和程式碼。</p>
-                    <p><a href="#web-version">打開網頁版</a></p>
-                    <h3>用 Windows</h3>
-                    <p>代理的指令要關在沙箱裡執行，而 Windows 沒有我們能用的沙箱。請用 WSL2 或網頁版。</p>
-                    <p><a href="#many-agents">看 WSL2 的做法</a></p>
-                </div>
-            </section>
+        </div>
+        <p>畫面打開後按 <strong>試試示範</strong>，先看 10 個假代理做一次。要接上真正的代理，看<a href="/many-agents/">使用說明</a>。</p>
+    </div>
+    <div class="begin-other">
+        <h3 id="section-4">不想安裝</h3>
+        <p>網頁版跑在你自己的 GitHub Codespace：打開 repository，貼上一行指令，輸入 API key。我們沒有伺服器，看不到你的金鑰和程式碼。</p>
+        <p><a href="/web-version/">打開網頁版</a></p>
+        <h3 id="section-5">用 Windows</h3>
+        <p>在 PowerShell 貼上 <code>irm https://aixlarity.com/install.ps1 | iex</code>。它裝在 Windows 內建的 Linux 裡，因為代理的指令要關在沙箱裡執行。在 Windows Server 2025 上試過。</p>
+        <p><a href="/many-agents/">看使用說明</a></p>
+    </div>
+</section>
 
-            <footer class="site-foot night">
-                <nav aria-label="網站地圖">
-                    <div>
-                        <h3>使用說明</h3>
-                        <a href="#many-agents">指揮很多代理</a>
-                        <a href="#web-version">網頁版</a>
-                        <a href="#roadmap">開發計畫</a>
-                    </div>
-                    <div>
-                        <h3>教學</h3>
-                        <a href="#learn">課程總覽</a>
-                        <a href="#harness">做一個多代理 harness</a>
-                        <a href="#tools">管理工具使用</a>
-                    </div>
-                    <div>
-                        <h3>原始碼</h3>
-                        <a href="https://github.com/voidful/Aixlarity">GitHub</a>
-                        <a href="https://github.com/voidful/Aixlarity/blob/main/docs/project-definition.md">專案定義</a>
-                        <a href="https://github.com/voidful/Aixlarity/releases/latest">v0.1.3 編輯器版</a>
-                    </div>
-                    <p>v0.1.3 是較早的版本，以 VS Code 為基礎，適合和一個代理合作，還沒有這裡介紹的多代理畫面。</p>
-                </nav>
-                <svg class="big-wordmark" role="img" aria-label="Aixlarity"><use href="#wordmark"/></svg>
-            </footer>
-        </section>
+<footer class="site-foot night">
+    <nav aria-label="網站地圖">
+        <div>
+            <h3 id="section-6">使用說明</h3>
+            <a href="/many-agents/">指揮很多代理</a>
+            <a href="/web-version/">網頁版</a>
+            <a href="/compare/">和其他工具比較</a>
+            <a href="/faq/">常見問題</a>
+            <a href="/roadmap/">開發計畫</a>
+        </div>
+        <div>
+            <h3 id="section-7">教學</h3>
+            <a href="/learn/">課程總覽</a>
+            <a href="/harness/">做一個多代理 harness</a>
+            <a href="/tools/">管理工具使用</a>
+        </div>
+        <div>
+            <h3 id="section-8">原始碼</h3>
+            <a class="external-link" href="https://github.com/voidful/Aixlarity" rel="noreferrer">GitHub</a>
+            <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/docs/project-definition.md" rel="noreferrer">專案定義</a>
+            <a class="external-link" href="https://github.com/voidful/Aixlarity/releases/tag/v0.1.3" rel="noreferrer">v0.1.3 編輯器版</a>
+        </div>
+        <p>v0.1.3 是較早的版本，以 VS Code 為基礎，適合和一個代理合作，還沒有這裡介紹的多代理畫面。</p>
+    </nav>
+    <svg class="big-wordmark" role="img" aria-label="Aixlarity"><use href="#wordmark"/></svg>
+</footer>
+        </div>
     </main>
-
-    <button class="back-to-top" id="backToTop" aria-label="回到頂端">↑</button>
-
-    <script defer src="score.js?v=20261224-score"></script>
-    <script defer src="script.js?v=20261224-score"></script>
+    <script defer src="/score.js?v=43e85b6dc374"></script>
+    <script defer src="/script.js?v=91ac59221f42"></script>
 </body>
 </html>

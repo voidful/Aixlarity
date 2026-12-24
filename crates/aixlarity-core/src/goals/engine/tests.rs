@@ -7,6 +7,7 @@ use crate::goals::repo::tests::{sample, user_git, Sample};
 use crate::goals::spec::Edit;
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Mutex;
 
 pub(super) struct World {
     sample: Sample,
@@ -623,7 +624,7 @@ impl Executor for Costly {
     fn survives_restart(&self) -> bool {
         true
     }
-    async fn ready(&self) -> Result<String, String> {
+    async fn ready(&self) -> Result<String, crate::goals::executor::Obstacle> {
         Ok(String::new())
     }
     fn restrictions(&self) -> Option<String> {
@@ -730,7 +731,7 @@ impl Executor for Limited {
     fn survives_restart(&self) -> bool {
         false
     }
-    async fn ready(&self) -> Result<String, String> {
+    async fn ready(&self) -> Result<String, crate::goals::executor::Obstacle> {
         Ok(String::new())
     }
     fn restrictions(&self) -> Option<String> {
@@ -761,6 +762,138 @@ async fn a_usage_limit_delays_the_work_but_blames_no_ticket() {
     assert_eq!(within(engine.run()).await, Outcome::Done);
     assert!(started.elapsed() >= Duration::from_millis(1_400));
     assert_eq!(world.failures(), []);
+}
+
+/// Tickets with the session that was continued, in the order they were worked on.
+type WorkedOn = Arc<Mutex<Vec<(String, Option<String>)>>>;
+
+/// Stands for the agents of another maker, and writes down who it worked on.
+struct Other {
+    limited: Limited,
+    worked_on: WorkedOn,
+}
+
+#[async_trait::async_trait]
+impl Executor for Other {
+    fn id(&self) -> &'static str {
+        "codex"
+    }
+    fn max_workers(&self) -> usize {
+        2
+    }
+    fn survives_restart(&self) -> bool {
+        false
+    }
+    async fn ready(&self) -> Result<String, crate::goals::executor::Obstacle> {
+        Ok(String::new())
+    }
+    fn restrictions(&self) -> Option<String> {
+        None
+    }
+    async fn run_turn(&self, turn: Turn, stop: watch::Receiver<bool>) -> Report {
+        let seen = (turn.step.ticket.clone(), turn.model.clone());
+        self.worked_on.lock().unwrap().push(seen);
+        self.limited.run_turn(turn, stop).await
+    }
+}
+
+/// Two makers, one goal: each gets only its own tickets. While the service of one
+/// wants a rest, the agents of the other go on.
+#[tokio::test]
+async fn agents_of_several_makers_work_on_one_goal() {
+    let row = |id: &str, after: Vec<&str>, executor: Option<&str>| {
+        json!({
+            "id": id, "title": id, "instructions": format!("write {id}/x 1"),
+            "depends_on": after, "executor": executor,
+            "mandate": {"write": [id]}, "checks": [{"name": "ok", "run": format!("test -f {id}/x")}],
+        })
+    };
+    let tickets = json!([
+        row("theirs", vec![], Some("codex")),
+        row("ours", vec![], None),
+        row("ours-later", vec!["ours"], None),
+        row("both", vec!["theirs", "ours-later"], None),
+    ]);
+    let options = json!({
+        "tickets": tickets, "model": "only-known-here", "limits": {"budget_usd": 5.0},
+    });
+    let world = world(options, &[]).await;
+    world.tell(Command::Mode {
+        mode: Mode::Running,
+    });
+
+    // Nobody has made the other one ready yet, so nothing is left to chance.
+    let mut engine = world.open().await;
+    assert_eq!(within(engine.run()).await, Outcome::Paused);
+    let reason = engine.board().mode_reason.clone().unwrap_or_default();
+    assert!(reason.contains("'theirs' is for codex"), "{reason}");
+    drop(engine);
+
+    world.tell(Command::Mode {
+        mode: Mode::Running,
+    });
+    let worked_on = WorkedOn::default();
+    let crew = Crew::from(Arc::new(FakeExecutor)).with(Other {
+        limited: Limited(AtomicUsize::new(0)),
+        worked_on: worked_on.clone(),
+    });
+    let engine = Engine::open(world.store.clone(), crew, Sandbox::Off).await;
+    let mut engine = engine.unwrap();
+    assert_eq!(
+        within(engine.run()).await,
+        Outcome::Done,
+        "{}",
+        world.story()
+    );
+    assert_eq!(world.failures(), []);
+    // Twice, because its first turn met the limit. A model of the goal's own maker
+    // would mean nothing to it.
+    let theirs = ("theirs".to_string(), None);
+    assert_eq!(*worked_on.lock().unwrap(), [theirs.clone(), theirs]);
+    let done: Vec<String> = world
+        .events()
+        .into_iter()
+        .filter_map(|record| match record.event {
+            Event::Merged {
+                step,
+                outcome: MergeOutcome::Integrated { .. },
+                ..
+            } => Some(step.ticket),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(done, ["ours", "ours-later", "theirs", "both"]);
+}
+
+/// Another maker's agent cannot go on with this one's conversation.
+#[tokio::test]
+async fn a_ticket_that_gets_another_maker_starts_over() {
+    let limits = json!({"limits": {"budget_usd": 5.0}});
+    let world = world(limits, &[("a", &[], "a", "write a/x 1\nask rm", "true")]).await;
+    let (engine, outcome) = world.start().await;
+    assert_eq!(outcome, Outcome::Waiting(Stuck::NeedsYou));
+    let mut ticket = engine.board().ticket_spec(0).clone();
+    drop(engine);
+    ticket.executor = Some("codex".into());
+    ticket.instructions = "write a/x 2".into();
+    let edit = Edit {
+        change: vec![ticket],
+        ..Edit::default()
+    };
+    world.tell(Command::Edit {
+        edit: Box::new(edit),
+    });
+    let worked_on = WorkedOn::default();
+    let crew = Crew::from(Arc::new(FakeExecutor)).with(Other {
+        limited: Limited(AtomicUsize::new(1)),
+        worked_on: worked_on.clone(),
+    });
+    let engine = Engine::open(world.store.clone(), crew, Sandbox::Off).await;
+    let mut engine = engine.unwrap();
+    assert_eq!(within(engine.run()).await, Outcome::Done);
+    assert_eq!(world.file("a/x"), "2");
+    assert_eq!(engine.board().tickets[0].attempt, 2);
+    assert_eq!(worked_on.lock().unwrap().len(), 1);
 }
 
 /// The engine disappears at random moments. Whatever the moment, the result is
@@ -841,4 +974,70 @@ async fn nothing_is_lost_or_doubled_when_the_engine_is_cut_off() {
         assert_eq!(world.file(&format!("out/{n}.txt")), n.to_string());
     }
     assert_eq!(world.failures(), [], "an interruption is not a failure");
+}
+
+/// A real server, behind the real sandbox where there is one.
+#[tokio::test]
+async fn every_check_has_services_of_its_own() {
+    let python = std::process::Command::new("python3").arg("-V").output();
+    if python.is_err() {
+        eprintln!("skipped: no python3 here to play a server");
+        return;
+    }
+    let world = world(
+        json!({"services": {"services": [{
+            "name": "web",
+            "run": "echo fresh > \"$DATA/page\"; exec python3 -m http.server \
+                    --bind 127.0.0.1 --directory \"$DATA\" $PORT",
+            "env": {"PAGE": "http://127.0.0.1:$WEB_PORT/page"},
+        }]}}),
+        &["a", "b"].map(|name| {
+            // Each would notice what the other, or an earlier run, has left there.
+            let check = "test \"$(python3 -c 'import os, urllib.request as r; \
+                         print(r.urlopen(os.environ[\"PAGE\"]).read().decode())')\" = fresh \
+                         && echo used > \"$WEB_DATA/page\"";
+            let write = if name == "a" {
+                "write a 1"
+            } else {
+                "write b 1"
+            };
+            (name, &[][..], name, write, check)
+        }),
+    )
+    .await;
+    world.tell(Command::Mode {
+        mode: Mode::Running,
+    });
+    let sandbox = Sandbox::detect().unwrap_or(Sandbox::Off);
+    let engine = Engine::open(world.store.clone(), Arc::new(FakeExecutor), sandbox);
+    let mut engine = engine.await.unwrap();
+    assert_eq!(
+        within(engine.run()).await,
+        Outcome::Done,
+        "{}",
+        world.story()
+    );
+
+    // The way to try it without any agent goes through the same.
+    let folder = world.sample.project.root.join(".aixlarity");
+    fs::create_dir_all(&folder).unwrap();
+    let services = serde_json::to_vec(&engine.board().spec.services).unwrap();
+    fs::write(folder.join("services.json"), services).unwrap();
+    let state = world.sample.root.join("trials");
+    let attempt = |run: &str| {
+        let check: Check = serde_json::from_value(json!({"name": "try", "run": run})).unwrap();
+        let (state, project) = (state.clone(), world.sample.project.clone());
+        async move { try_check(&state, &project, sandbox, &check).await.unwrap() }
+    };
+    let result = attempt("test \"$PAGE\" = http://127.0.0.1:$WEB_PORT/page && cat notes.txt").await;
+    assert!(
+        result.passed && result.output.contains("untracked"),
+        "{result:?}"
+    );
+    let result = attempt("echo no; exit 4").await;
+    assert!(
+        !result.passed && result.output.contains("no\n"),
+        "{result:?}"
+    );
+    assert_eq!(fs::read_dir(&state).unwrap().count(), 0);
 }

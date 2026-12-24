@@ -1,67 +1,269 @@
 {
-  "tabs": [
+  "languages": [
     {
-      "id": "product",
-      "label": "產品",
-      "nav": [
+      "id": "zh-Hant",
+      "path": "",
+      "tabs": [
         {
-          "title": "產品",
-          "items": [
-            { "id": "home", "icon": "", "label": "產品" }
+          "id": "product",
+          "label": "產品",
+          "nav": [
+            {
+              "title": "產品",
+              "items": [
+                {
+                  "id": "home",
+                  "icon": "",
+                  "label": "產品",
+                  "title": "Aixlarity：讓很多 AI 代理同時開發一個專案的開源 IDE",
+                  "description": "開源的多代理 IDE。寫下你要什麼，Aixlarity 把它拆成工單，交給很多 Claude Code 代理同時進行。每張工單通過驗收才整合；你同意之前，專案不會改變。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "guide",
+          "label": "使用說明",
+          "nav": [
+            {
+              "title": "使用說明",
+              "items": [
+                {
+                  "id": "many-agents",
+                  "icon": "01",
+                  "label": "指揮很多代理",
+                  "title": "使用說明：同時指揮很多個 Claude Code 代理",
+                  "description": "從安裝、發任務、回答代理的問題，到把結果放進自己的專案。附免費示範：30 張工單、10 個假代理，不用帳號。"
+                },
+                {
+                  "id": "web-version",
+                  "icon": "02",
+                  "label": "網頁版：用 GitHub 執行",
+                  "title": "網頁版：在 GitHub Codespaces 同時跑很多 AI 代理",
+                  "description": "打開你的 repository，貼上一行指令，輸入 API key。Aixlarity 在你自己的 GitHub Codespace 裡執行，不經過我們的伺服器。"
+                },
+                {
+                  "id": "compare",
+                  "icon": "03",
+                  "label": "該用哪一個：和其他工具比較",
+                  "title": "同時跑多個 AI 代理的工具比較：Aixlarity、Conductor、Paradev 等",
+                  "description": "Conductor、Paradev、Paseo、Emdash、Claude Squad、Claude Code agent teams 和 Aixlarity 差在哪裡：工作由誰拆、成果由誰驗收、你看的是對話還是工單。"
+                },
+                {
+                  "id": "faq",
+                  "icon": "04",
+                  "label": "常見問題",
+                  "title": "常見問題：費用、隱私、支援的系統和代理",
+                  "description": "Aixlarity 要付費嗎？會比一個代理快嗎？程式碼和金鑰會傳到哪裡？支援 Windows 嗎？可以用自己的 Claude 訂閱嗎？直接回答。"
+                },
+                {
+                  "id": "roadmap",
+                  "icon": "05",
+                  "label": "開發計畫",
+                  "title": "開發計畫：已經做到哪裡，接下來做什麼",
+                  "description": "Aixlarity 的五個階段、每個階段的驗收結果、還沒驗證的部分，以及故意不做的事。"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "learn",
+          "label": "教學",
+          "nav": [
+            {
+              "title": "教學",
+              "items": [
+                {
+                  "id": "learn",
+                  "icon": "",
+                  "label": "課程總覽",
+                  "title": "教學：自己做一個多代理 harness",
+                  "description": "模型外面的程式叫做 harness。這門課用真實的輸出和原始碼，說明怎麼讓很多 AI 代理一起做同一個專案，以及怎麼管理工具使用。"
+                }
+              ]
+            },
+            {
+              "title": "做一個多代理 harness",
+              "items": [
+                {
+                  "id": "harness",
+                  "icon": "H1",
+                  "label": "全貌：一個變成很多個",
+                  "title": "多代理 harness 是什麼？從一個代理到很多個",
+                  "description": "包在模型外面的程式叫做 harness。代理變多以後，它還要分工、驗收、整合，並且記得每件事做到哪裡。看一個目標從頭跑到完。"
+                },
+                {
+                  "id": "tickets",
+                  "icon": "H2",
+                  "label": "切工單",
+                  "title": "怎麼切工單，讓多個 AI 代理平行開發",
+                  "description": "代理之間不會商量，需要知道的事都要寫在工單裡。切工單的五條規則、怎麼授權，以及開始前就算出多開代理有沒有用。"
+                },
+                {
+                  "id": "scheduling",
+                  "icon": "H3",
+                  "label": "派工",
+                  "title": "多代理排程：誰先做、同時開幾個、錢怎麼分",
+                  "description": "哪些工單可以開始、為什麼不讓代理自己搶工作、期限與晚到的結果、費用怎麼預留，以及怎麼由結果決定代理數。"
+                },
+                {
+                  "id": "judging",
+                  "icon": "H4",
+                  "label": "驗收與整合",
+                  "title": "AI 代理說做完了？驗收與自動整合怎麼做",
+                  "description": "檢查由系統自己跑，在代理沒碰過的目錄裡。四種「完成」、退回重做、一次整合一張，以及檢查本身壞掉時怎麼辦。"
+                },
+                {
+                  "id": "teamwork",
+                  "icon": "H5",
+                  "label": "代理怎麼合作",
+                  "title": "多個 AI 代理怎麼合作：不聊天，靠檔案和系統",
+                  "description": "代理之間為什麼不傳訊息、怎麼先約定再同時開工、一個代理踩過的坑怎麼告訴別人，以及怎麼避免同時改同一個檔案。"
+                },
+                {
+                  "id": "recovery",
+                  "icon": "H6",
+                  "label": "中斷與接續",
+                  "title": "多代理系統中斷後怎麼接續，不漏也不重做",
+                  "description": "電腦重開、程式被強制結束或額度用完之後，怎麼從停下的地方繼續：只有一份事實、先寫再做、只有一個程式能寫。"
+                },
+                {
+                  "id": "steering",
+                  "icon": "H7",
+                  "label": "人怎麼管",
+                  "title": "一個人怎麼管幾十個 AI 代理",
+                  "description": "看工單，不看對話。什麼時候才該打斷人、三種介入的成本、怎麼拒絕才有用：給多代理介面的設計原則。"
+                },
+                {
+                  "id": "scale",
+                  "icon": "H8",
+                  "label": "會比較快嗎",
+                  "title": "多個 AI 代理會比一個快嗎？先看證據",
+                  "description": "多開代理不一定比較快，而且比較貴。整理公開研究，說明哪三個條件都符合才加代理，以及怎麼量才不會騙自己。"
+                }
+              ]
+            },
+            {
+              "title": "工具使用",
+              "items": [
+                {
+                  "id": "tools",
+                  "icon": "T1",
+                  "label": "工具與閘門",
+                  "title": "AI 代理的工具使用：怎麼判斷指令能不能執行",
+                  "description": "只給代理四個工具，每次使用前先問閘門。哪些指令算高風險、三種結果怎麼選，附上閘門的真實回答。"
+                },
+                {
+                  "id": "sandbox",
+                  "icon": "T2",
+                  "label": "沙箱",
+                  "title": "AI 代理的沙箱：閘門看不到的，由它擋",
+                  "description": "為什麼要有閘門又要有沙箱、指令能碰到什麼、怎麼請代理試著逃出去來驗證設定，以及沙箱不保證什麼。"
+                },
+                {
+                  "id": "executors",
+                  "icon": "T3",
+                  "label": "接上一家代理",
+                  "title": "怎麼把 Claude Code 接成執行者，而不是模型",
+                  "description": "Claude Code 自己就有迴圈、工具和沙箱。用 hook 在每次使用工具前先問，並由系統驗收它的成果。附介面和原始碼。"
+                },
+                {
+                  "id": "subagents",
+                  "icon": "T4",
+                  "label": "由代理呼叫子代理",
+                  "title": "子代理（subagent）：由代理呼叫代理的分工方式",
+                  "description": "兩種分工方式的差別、spawn_agent 怎麼用、用角色拿掉工具，以及怎麼加上自己的規則。"
+                }
+              ]
+            },
+            {
+              "title": "參考",
+              "items": [
+                {
+                  "id": "refs",
+                  "icon": "R",
+                  "label": "參考來源與原始碼",
+                  "title": "參考來源：多代理協作的論文、產品與原始碼",
+                  "description": "Aixlarity 的每個設計從哪裡來：協作與規模、驗收與整合、工具與權限的論文和產品，以及原始碼地圖。"
+                }
+              ]
+            }
           ]
         }
       ]
     },
     {
-      "id": "guide",
-      "label": "使用說明",
-      "nav": [
+      "id": "en",
+      "path": "en/",
+      "tabs": [
         {
-          "title": "使用說明",
-          "items": [
-            { "id": "many-agents", "icon": "01", "label": "指揮很多代理" },
-            { "id": "web-version", "icon": "02", "label": "網頁版：用 GitHub 執行" },
-            { "id": "roadmap", "icon": "03", "label": "開發計畫" }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "learn",
-      "label": "教學",
-      "nav": [
-        {
-          "title": "教學",
-          "items": [
-            { "id": "learn", "icon": "", "label": "課程總覽" }
+          "id": "product",
+          "label": "Product",
+          "nav": [
+            {
+              "title": "Product",
+              "items": [
+                {
+                  "id": "home",
+                  "icon": "",
+                  "label": "Product",
+                  "title": "Aixlarity: the open-source IDE for many AI coding agents at once",
+                  "description": "Run many Claude Code agents on one project. Aixlarity cuts your goal into tickets, checks each result in a clean copy, and merges only what passes. Free and open source."
+                }
+              ]
+            }
           ]
         },
         {
-          "title": "做一個多代理 harness",
-          "items": [
-            { "id": "harness", "icon": "H1", "label": "全貌：一個變成很多個" },
-            { "id": "tickets", "icon": "H2", "label": "切工單" },
-            { "id": "scheduling", "icon": "H3", "label": "派工" },
-            { "id": "judging", "icon": "H4", "label": "驗收與整合" },
-            { "id": "teamwork", "icon": "H5", "label": "代理怎麼合作" },
-            { "id": "recovery", "icon": "H6", "label": "中斷與接續" },
-            { "id": "steering", "icon": "H7", "label": "人怎麼管" },
-            { "id": "scale", "icon": "H8", "label": "會比較快嗎" }
+          "id": "guide",
+          "label": "Guide",
+          "nav": [
+            {
+              "title": "Guide",
+              "items": [
+                {
+                  "id": "many-agents",
+                  "icon": "01",
+                  "label": "Direct many agents",
+                  "title": "Guide: run many Claude Code agents in parallel",
+                  "description": "Install Aixlarity, run the free demo, connect Claude Code, plan work, answer agents, and put the result into your project."
+                },
+                {
+                  "id": "compare",
+                  "icon": "02",
+                  "label": "Compare with other tools",
+                  "title": "Tools for running AI coding agents in parallel, compared",
+                  "description": "Conductor, Paradev, Paseo, Emdash, Claude Squad, Claude Code agent teams, and Aixlarity: who divides the work, who checks it, and when to use which."
+                },
+                {
+                  "id": "faq",
+                  "icon": "03",
+                  "label": "Questions and answers",
+                  "title": "Aixlarity FAQ: cost, privacy, systems, and agents",
+                  "description": "What does Aixlarity cost? Is it faster than one agent? Where do code and keys go? Does it run on Windows? Short and honest answers."
+                }
+              ]
+            }
           ]
         },
         {
-          "title": "工具使用",
-          "items": [
-            { "id": "tools", "icon": "T1", "label": "工具與閘門" },
-            { "id": "sandbox", "icon": "T2", "label": "沙箱" },
-            { "id": "executors", "icon": "T3", "label": "接上一家代理" },
-            { "id": "subagents", "icon": "T4", "label": "由代理呼叫子代理" }
-          ]
-        },
-        {
-          "title": "參考",
-          "items": [
-            { "id": "refs", "icon": "R", "label": "參考來源與原始碼" }
+          "id": "learn",
+          "label": "Learn",
+          "nav": [
+            {
+              "title": "How it works",
+              "items": [
+                {
+                  "id": "harness",
+                  "icon": "",
+                  "label": "A harness for many agents",
+                  "title": "How to build a harness for many AI coding agents",
+                  "description": "Scheduling, checks, integration, recovery, and tool permissions for many coding agents on one project, explained with an open-source implementation in Rust."
+                }
+              ]
+            }
           ]
         }
       ]

@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<!-- Made by docs/build.mjs from docs/chapters/roadmap.html. Change that file, not this one. -->
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>開發計畫：已經做到哪裡，接下來做什麼 | Aixlarity</title>
+    <meta name="description" content="Aixlarity 的五個階段、每個階段的驗收結果、還沒驗證的部分，以及故意不做的事。">
+    <meta name="robots" content="index,follow,max-image-preview:large">
+    <meta name="theme-color" content="#131924">
+    <link rel="canonical" href="https://aixlarity.com/roadmap/">
+    <meta property="og:type" content="article">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:site_name" content="Aixlarity">
+    <meta property="og:title" content="開發計畫：已經做到哪裡，接下來做什麼">
+    <meta property="og:description" content="Aixlarity 的五個階段、每個階段的驗收結果、還沒驗證的部分，以及故意不做的事。">
+    <meta property="og:url" content="https://aixlarity.com/roadmap/">
+    <meta property="og:image" content="https://aixlarity.com/assets/aixlarity-card.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Aixlarity：一個專案，很多代理同時做。">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="stylesheet" href="/style.css?v=3870fe88e869">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "@id": "https://aixlarity.com/roadmap/",
+      "url": "https://aixlarity.com/roadmap/",
+      "headline": "開發計畫：已經做到哪裡，接下來做什麼",
+      "author": {
+        "@type": "Person",
+        "name": "voidful",
+        "url": "https://github.com/voidful"
+      },
+      "image": "https://aixlarity.com/assets/aixlarity-card.png",
+      "description": "Aixlarity 的五個階段、每個階段的驗收結果、還沒驗證的部分，以及故意不做的事。",
+      "inLanguage": "zh-Hant",
+      "dateModified": "2026-12-24",
+      "isPartOf": {
+        "@type": "WebSite",
+        "@id": "https://aixlarity.com/#site",
+        "name": "Aixlarity",
+        "url": "https://aixlarity.com/",
+        "inLanguage": [
+          "zh-Hant",
+          "en"
+        ]
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "產品",
+          "item": "https://aixlarity.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "開發計畫",
+          "item": "https://aixlarity.com/roadmap/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+</head>
+<body data-tab="guide">
+    <a class="skip-link" href="#mainContent">跳到主要內容</a>
+    <svg class="drawings" width="0" height="0" aria-hidden="true" focusable="false">
+        <symbol id="wordmark" viewBox="0 -338 1664 426">
+            <g fill="currentColor">
+                <path d="M0 0 153-335H206L360 0H310L180-278 48 0Z"/>
+                <path d="M69-54 86-89H122V-54ZM291-54 274-89H238V-54Z"/>
+                <path d="M400-240H446V0H400ZM534-240H476L618 0H676ZM676-240H618L476 0H534ZM706-335H752V0H706ZM981-240H1027V0H981ZM1068-240H1114V0H1068ZM1242-240H1288V0H1242ZM1312-240H1440V-198H1312Z"/>
+                <path d="M1504-240H1452L1560 14 1585-46ZM1664-240H1612L1476 86H1528Z"/>
+                <circle cx="423" cy="-305" r="29"/><circle cx="1265" cy="-305" r="29"/>
+            </g>
+            <g fill="none" stroke="currentColor" stroke-width="45">
+                <circle cx="904" cy="-120" r="100"/>
+                <path d="M1091-112A106 106 0 0 1 1197-218H1212M1359-316V-76A53 53 0 0 0 1412-22.500H1440"/>
+            </g>
+            <circle class="wordmark-ring" cx="180" cy="-67" r="65" fill="none" stroke-width="21"/>
+        </symbol>
+    </svg>
+    <header class="site-bar">
+        <button class="menu-btn" id="mobileMenuBtn" aria-label="章節選單" aria-controls="sidebar" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+        <a class="wordmark" href="/" aria-label="Aixlarity 首頁"><svg aria-hidden="true"><use href="#wordmark"/></svg></a>
+        <nav class="tabs" aria-label="網站分頁">
+            <a href="/">產品</a>
+            <a href="/many-agents/" aria-current="page">使用說明</a>
+            <a href="/learn/">教學</a>
+        </nav>
+        <a class="bar-link language" href="/en/" hreflang="en" lang="en">English</a>
+        <a class="bar-link" href="https://github.com/voidful/Aixlarity" rel="noreferrer">GitHub</a>
+    </header>
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-search">
+            <input type="text" id="searchInput" placeholder="找章節（按 /）" aria-label="找章節" autocomplete="off">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav" aria-label="章節導覽">
+            <div class="nav-group" data-tab="guide">
+                <div class="nav-group-title">使用說明</div>
+                <a href="/many-agents/" class="nav-item"><span class="nav-icon">01</span><span>指揮很多代理</span></a>
+                <a href="/web-version/" class="nav-item"><span class="nav-icon">02</span><span>網頁版：用 GitHub 執行</span></a>
+                <a href="/compare/" class="nav-item"><span class="nav-icon">03</span><span>該用哪一個：和其他工具比較</span></a>
+                <a href="/faq/" class="nav-item"><span class="nav-icon">04</span><span>常見問題</span></a>
+                <a href="/roadmap/" class="nav-item active" aria-current="page"><span class="nav-icon">05</span><span>開發計畫</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">教學</div>
+                <a href="/learn/" class="nav-item"><span class="nav-icon"></span><span>課程總覽</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">做一個多代理 harness</div>
+                <a href="/harness/" class="nav-item"><span class="nav-icon">H1</span><span>全貌：一個變成很多個</span></a>
+                <a href="/tickets/" class="nav-item"><span class="nav-icon">H2</span><span>切工單</span></a>
+                <a href="/scheduling/" class="nav-item"><span class="nav-icon">H3</span><span>派工</span></a>
+                <a href="/judging/" class="nav-item"><span class="nav-icon">H4</span><span>驗收與整合</span></a>
+                <a href="/teamwork/" class="nav-item"><span class="nav-icon">H5</span><span>代理怎麼合作</span></a>
+                <a href="/recovery/" class="nav-item"><span class="nav-icon">H6</span><span>中斷與接續</span></a>
+                <a href="/steering/" class="nav-item"><span class="nav-icon">H7</span><span>人怎麼管</span></a>
+                <a href="/scale/" class="nav-item"><span class="nav-icon">H8</span><span>會比較快嗎</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">工具使用</div>
+                <a href="/tools/" class="nav-item"><span class="nav-icon">T1</span><span>工具與閘門</span></a>
+                <a href="/sandbox/" class="nav-item"><span class="nav-icon">T2</span><span>沙箱</span></a>
+                <a href="/executors/" class="nav-item"><span class="nav-icon">T3</span><span>接上一家代理</span></a>
+                <a href="/subagents/" class="nav-item"><span class="nav-icon">T4</span><span>由代理呼叫子代理</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">參考</div>
+                <a href="/refs/" class="nav-item"><span class="nav-icon">R</span><span>參考來源與原始碼</span></a>
+            </div>
+        </nav>
+    </aside>
+    <aside class="chapter-rail" aria-label="本章內容">
+        <div class="rail-label">本章內容</div>
+        <nav class="chapter-toc" id="chapterToc">
+            <a class="toc-item toc-h2" href="#section-1">方向改了</a>
+            <a class="toc-item toc-h2" href="#section-2">五個階段</a>
+            <a class="toc-item toc-h3" href="#section-3">先止血</a>
+            <a class="toc-item toc-h3" href="#section-4">大量派工與持續整合</a>
+            <a class="toc-item toc-h3" href="#section-5">協作與實測，約 20 個代理</a>
+            <a class="toc-item toc-h3" href="#section-6">三家一起</a>
+            <a class="toc-item toc-h3" href="#section-7">批次模式，約 100 個代理</a>
+            <a class="toc-item toc-h2" href="#section-8">第 1 階段的驗收結果</a>
+            <a class="toc-item toc-h2" href="#section-9">還沒驗證的部分</a>
+            <a class="toc-item toc-h2" href="#section-10">正式發布前要先決定的事</a>
+            <a class="toc-item toc-h2" href="#section-11">故意不做的事</a>
+            <a class="toc-item toc-h3" href="#section-12">上千個代理同時執行</a>
+            <a class="toc-item toc-h3" href="#section-13">代管服務</a>
+            <a class="toc-item toc-h3" href="#section-14">「一律允許」</a>
+            <a class="toc-item toc-h3" href="#section-15">自己找事做</a>
+        </nav>
+        <p class="rail-meta">約 3 分鐘讀完<br>更新於 <time datetime="2026-12-24">2026-12-24</time></p>
+    </aside>
+    <main class="main-content" id="mainContent" tabindex="-1">
+        <article class="chapter">
+<div class="chapter-header">
+    <span class="chapter-number">專案</span>
+    <h1>開發計畫</h1>
+    <p class="chapter-desc">已經做到哪裡、接下來做什麼、哪些事故意不做。每個階段都要通過驗收，才進下一個。</p>
+</div>
+
+<div class="content-body">
+    <h2 id="section-1">方向改了</h2>
+    <p>2026 年 12 月以前，Aixlarity 是「一個代理加一個編輯器」。現在的主軸是<strong>讓很多代理同時處理同一個專案</strong>：你寫下目標，系統把它拆成工單、派給代理，在乾淨的複本裡驗收，通過才整合。你同意之前，專案不會改變。</p>
+    <p>完整的理由、各家條款的限制和每個階段的驗收條件，都寫在<a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/docs/project-definition.md" rel="noreferrer">專案定義</a>。</p>
+
+    <h2 id="section-2">五個階段</h2>
+    <div class="roadmap">
+        <article class="roadmap-item">
+            <div class="roadmap-marker">00</div>
+            <div class="roadmap-content">
+                <h3 id="section-3">先止血</h3>
+                <p><strong>已完成（2026-12-24）。</strong>聊天裡的 Claude、Codex、Gemini CLI 不再略過原廠的權限檢查。每段對話只續接自己記錄下來的那一段，不會接到別人的。</p>
+            </div>
+        </article>
+        <article class="roadmap-item">
+            <div class="roadmap-marker">01</div>
+            <div class="roadmap-content">
+                <h3 id="section-4">大量派工與持續整合</h3>
+                <p><strong>已完成（2026-12-24）。</strong>可存檔的工單佇列、系統驗收、整合分支、沙箱、Claude 執行者和假執行者。規劃代理、新畫面、macOS app 和網頁版也一起完成。用法在<a href="/many-agents/">使用說明</a>。</p>
+            </div>
+        </article>
+        <article class="roadmap-item">
+            <div class="roadmap-marker">02</div>
+            <div class="roadmap-content">
+                <h3 id="section-5">協作與實測，約 20 個代理</h3>
+                <p><strong>功能已實作，還沒通過驗收。</strong>平行探索與分層規劃、先定好約定讓後面的工單提早開工、發現紀錄、變更通知、自動調整同時執行的數量，都用假代理測過。驗收是一場公開的比較，還沒有跑：用 1、2、4、8、16 個代理做同一組任務，和費用相同的單一代理比，每組至少重複三次，失敗的部分也一起公布。</p>
+            </div>
+        </article>
+        <article class="roadmap-item">
+            <div class="roadmap-marker">03</div>
+            <div class="roadmap-content">
+                <h3 id="section-6">三家一起</h3>
+                <p><strong>做了一部分。</strong>Codex、Gemini CLI、Antigravity 和 Copilot CLI 都接上了，每張工單可以指定由誰來做，各家的人數和用量分開計算。這些只用替身程式測過，還沒用真正的帳號跑過。還沒做的是：依成績分配強弱模型、一家的額度用完時由另一家接手，以及把高風險的修改交給另一家的模型審查。</p>
+            </div>
+        </article>
+        <article class="roadmap-item">
+            <div class="roadmap-marker">04</div>
+            <div class="roadmap-content">
+                <h3 id="section-7">批次模式，約 100 個代理</h3>
+                <p><strong>有條件才做。</strong>第 2 階段的結果顯示瓶頸在驗證或本機資源，而且手上有真實的批次工作，才會開始。內容是成批合併、遠端執行和抽樣審查。</p>
+            </div>
+        </article>
+    </div>
+
+    <h2 id="section-8">第 1 階段的驗收結果</h2>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>驗收條件</th><th>結果</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>假執行者跑 1,000 張有相依關係的工單，同時 100 個，中途強制結束再啟動</td>
+                    <td>通過。整合到一半時用 <code>kill -9</code> 結束，重新啟動後 1,000 張全部整合，沒有遺漏或重複</td>
+                </tr>
+                <tr>
+                    <td>謊報完成、逾時、寫到範圍外、製造衝突</td>
+                    <td>通過。系統都能擋下，並有自動測試固定</td>
+                </tr>
+                <tr>
+                    <td>後面的工單看得到前面完成的程式碼</td>
+                    <td>通過，有自動測試固定</td>
+                </tr>
+                <tr>
+                    <td>用 Claude 同時跑 5 張真實工單，全部整合</td>
+                    <td>通過。一個目標共 8 張，5 個代理同時工作，花費 0.42 美元。過程中使用者回答 3 次、要求重試 1 次</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="section-9">還沒驗證的部分</h2>
+    <p>下面這些都還沒有實際試過。文件和畫面不會把它們寫成已經可用。</p>
+    <ul>
+        <li>同時超過 5 個真實代理，以及連續執行好幾個小時。</li>
+        <li>Linux 的真實桌面、Windows 的 WSL2，和真正的 GitHub Codespace。安裝程式只在 macOS 上試過。</li>
+        <li>當成代理的 Codex、Gemini CLI、Antigravity 和 Copilot CLI。只用替身程式測過，沒有用真正的帳號跑過。</li>
+        <li>真正的手機、Tailscale，以及另一台電腦上的 SSH。</li>
+        <li>真實的 API key，以及從 GitHub 取得專案、再把結果送回去。這段流程目前只在本機模擬的環境走完過。</li>
+        <li>聊天裡的 Codex 與 Gemini CLI。只驗證了啟動參數，沒有實際執行。</li>
+        <li><strong>它是不是比單一代理快。</strong>比較用的工具和任務都做好了，但完整比較估計要 25 到 45 美元，目前沒有排定。有結果之前，我們不這樣宣稱。</li>
+    </ul>
+
+    <h2 id="section-10">正式發布前要先決定的事</h2>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>問題</th><th>目前的建議</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>Anthropic 的商業條款禁止用它的服務打造「競爭產品」，但沒有定義範圍</td>
+                    <td>正式發布前書面詢問。沒有回覆前，不發布內含 Claude 執行者的正式版</td>
+                </tr>
+                <tr>
+                    <td>以 VS Code 為基礎的編輯器版要怎麼處理</td>
+                    <td>先凍結，不加新功能。到第 3 階段再決定改做擴充套件或停止</td>
+                </tr>
+                <tr>
+                    <td>內建的 Rust 代理要不要保留</td>
+                    <td>保留，當第四個執行者。教學、離線測試和本機模型都需要它</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="section-11">故意不做的事</h2>
+    <div class="feature-grid">
+        <article class="feature-card">
+            <h3 id="section-12">上千個代理同時執行</h3>
+            <p>公開的案例只有搜尋、證明和從零重建程式，所以不排入時程。現在只確保設計不會擋住它。</p>
+        </article>
+        <article class="feature-card">
+            <h3 id="section-13">代管服務</h3>
+            <p>我們不經手你的金鑰和程式碼。網頁版跑在你自己的 GitHub Codespace。</p>
+        </article>
+        <article class="feature-card">
+            <h3 id="section-14">「一律允許」</h3>
+            <p>高風險的指令每次都問。很多代理問同一件事時會合成一張卡片，但你的回答只涵蓋畫面上列出的那些。</p>
+        </article>
+        <article class="feature-card">
+            <h3 id="section-15">自己找事做</h3>
+            <p>不監聽 GitHub 或聊天軟體。目標一律由你提出。</p>
+        </article>
+    </div>
+
+    <div class="callout callout-warning">
+        <div class="callout-title">文件不能跑在實作前面</div>
+        <p>README 和 AGENTS.md 只在某個階段通過驗收後，才加入那個階段的功能。這是教學專案最不能欠的債：文件和實作一旦脫節，整個網站就不可信了。</p>
+    </div>
+</div>
+        <nav class="chapter-nav">
+            <a class="btn btn-outline" rel="prev" href="/faq/">← 常見問題</a>
+            <span></span>
+        </nav>
+        </article>
+    </main>
+    <button class="back-to-top" id="backToTop" aria-label="回到頂端">↑</button>
+    <script defer src="/script.js?v=91ac59221f42"></script>
+</body>
+</html>

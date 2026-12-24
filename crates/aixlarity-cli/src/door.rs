@@ -18,6 +18,9 @@ use tokio::time::sleep;
 /// How often the first one looks.
 pub const LOOK: Duration = Duration::from_millis(250);
 const KNOCK: &str = "knock-";
+const END: &str = "end";
+/// Agents save what they have before they stop, and that takes a moment.
+const ENDS_WITHIN: Duration = Duration::from_secs(40);
 
 /// What the start of this program finds.
 #[derive(Debug)]
@@ -78,6 +81,35 @@ impl Entrance {
     }
 }
 
+/// Whether somebody is behind the door.
+pub fn is_taken() -> io::Result<bool> {
+    let folder = in_home(DOOR).ok_or_else(|| io::Error::other("no home folder"))?;
+    Ok(Door::take(&folder)?.is_none())
+}
+
+/// Ask the program behind the door to end, and wait until it has. False: nobody was
+/// there.
+pub async fn end() -> io::Result<bool> {
+    let folder = in_home(DOOR).ok_or_else(|| io::Error::other("no home folder"))?;
+    end_in(&folder, ENDS_WITHIN).await
+}
+
+async fn end_in(folder: &Path, patience: Duration) -> io::Result<bool> {
+    if Door::take(folder)?.is_some() {
+        return Ok(false);
+    }
+    File::create(folder.join(END))?;
+    let begun = std::time::Instant::now();
+    while begun.elapsed() < patience {
+        sleep(LOOK).await;
+        if Door::take(folder)?.is_some() {
+            return Ok(true);
+        }
+    }
+    let _ = fs::remove_file(folder.join(END));
+    Err(io::Error::other("Aixlarity runs, but it does not end"))
+}
+
 fn answer(folder: &Path) -> PathBuf {
     folder.join("answer")
 }
@@ -91,13 +123,21 @@ impl Door {
             .truncate(false)
             .open(folder.join("lock"))?;
         match lock.try_lock() {
-            Ok(()) => Ok(Some(Self {
-                folder: folder.to_path_buf(),
-                _lock: lock,
-            })),
+            Ok(()) => {
+                // Meant for somebody who is gone.
+                let _ = fs::remove_file(folder.join(END));
+                Ok(Some(Self {
+                    folder: folder.to_path_buf(),
+                    _lock: lock,
+                }))
+            }
             Err(TryLockError::WouldBlock) => Ok(None),
             Err(TryLockError::Error(error)) => Err(error),
         }
+    }
+
+    pub fn should_end(&self) -> bool {
+        self.folder.join(END).exists()
     }
 
     /// The codes that were left since the last look. Those who left them learn where
@@ -121,7 +161,7 @@ impl Door {
 }
 
 /// Other people on this computer may not look into it either.
-fn make_private(folder: &Path) -> io::Result<()> {
+pub fn make_private(folder: &Path) -> io::Result<()> {
     if folder.is_dir() {
         return Ok(());
     }
@@ -179,7 +219,20 @@ mod tests {
             let mode = fs::metadata(&door).unwrap().permissions().mode();
             assert_eq!(mode & 0o777, 0o700);
         }
+        assert!(!first.should_end());
+        let ends = tokio::spawn({
+            let door = door.clone();
+            async move { end_in(&door, Duration::from_secs(60)).await.unwrap() }
+        });
+        while !first.should_end() {
+            sleep(Duration::from_millis(5)).await;
+        }
         drop(first);
+        assert!(ends.await.unwrap(), "it was here, and it has ended");
+        assert!(
+            !end_in(&door, LOOK).await.unwrap(),
+            "nobody is here any more"
+        );
         let next = Entrance::find_in(&door).await.unwrap();
         assert!(matches!(next, Entrance::First(_)), "it is free again");
         fs::remove_dir_all(folder).unwrap();

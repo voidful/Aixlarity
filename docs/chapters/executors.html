@@ -160,14 +160,9 @@ claim All prices are in the list.
         <li>條款允不允許由別的程式啟動，用訂閱帳號還是 API key？</li>
         <li>額度用完時，看得出來什麼時候恢復嗎？</li>
     </ul>
-    <p>Codex 和 Antigravity 目前還沒有接上，排在第 3 階段。各家條款的整理在<a href="https://github.com/voidful/Aixlarity/blob/main/docs/project-definition.md">專案定義</a>。</p>
+    <p>Codex、Gemini CLI、Antigravity 和 Copilot CLI 都用同一個介面接上了，一個目標可以混用好幾家。Codex 走自己的 app-server，另外三家共用 ACP（Agent Client Protocol）。這些只用替身程式測過，還沒用真正的帳號跑過。各家條款的整理在<a href="https://github.com/voidful/Aixlarity/blob/main/docs/project-definition.md">專案定義</a>。</p>
     <div class="callout callout-info">
         <div class="callout-title">對應的程式碼</div>
-        <p>介面在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/executor.rs"><code>goals/executor.rs</code></a>，Claude 在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/claude.rs"><code>goals/claude.rs</code></a>，假執行者在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/fake.rs"><code>goals/fake.rs</code></a>。</p>
+        <p>介面在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/executor.rs"><code>goals/executor.rs</code></a>，Claude 在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/claude.rs"><code>goals/claude.rs</code></a>，其他各家在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/vendors.rs"><code>goals/vendors.rs</code></a>，假執行者在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/fake.rs"><code>goals/fake.rs</code></a>。</p>
     </div>
-</div>
-
-<div class="chapter-nav">
-    <button class="btn btn-outline" onclick="navigateTo('sandbox')">← 沙箱</button>
-    <button class="btn btn-primary" onclick="navigateTo('subagents')">下一章：內建代理的分工 →</button>
 </div>

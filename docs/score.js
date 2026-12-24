@@ -21,7 +21,8 @@
     const GAP = 1.2;
 
     // Seconds of work, and what an agent wants to run in the middle of it.
-    const LANES = [
+    const isChinese = document.documentElement.lang.startsWith('zh');
+    const LANES = isChinese ? [
         [['列出所有食譜', 26], ['儲存新食譜', 34], ['接受 5 MB 以內的照片', 30], ['每頁顯示 20 份', 22], ['錯誤訊息說人話', 29], ['依份量換算', 25]],
         [['用電子郵件連結登入', 38], ['限制每分鐘請求數', 27], ['登出其他裝置', 25], ['改暱稱和頭像', 23], ['刪除自己的帳號', 33]],
         [['每晚備份資料庫', 36, 'rm -rf backups/old'], ['加入 40 份範例食譜', 28], ['記住每次修改', 32], ['建立資料表', 21], ['合併重複的食材', 27]],
@@ -30,7 +31,17 @@
         [['新食譜的表單', 40], ['深色模式', 22], ['選擇並裁切照片', 31], ['清掉舊的縮圖', 24, 'rm -rf public/thumbs'], ['拖曳調整步驟', 30]],
         [['說明怎麼啟動網站', 25], ['撰寫 API 說明', 35], ['整理新功能', 21], ['給作者的指南', 28], ['補上安裝步驟', 24]],
         [['同時 100 人的測試', 35], ['逐一測試每個網址', 28], ['點過整個網站一次', 32], ['壞掉的圖片連結', 23], ['測試登入流程', 27]],
+    ] : [
+        [['List all recipes', 26], ['Save a new recipe', 34], ['Accept photos up to 5 MB', 30], ['Show 20 on a page', 22], ['Errors that people understand', 29], ['Convert the servings', 25]],
+        [['Sign in with a link by email', 38], ['Limit requests per minute', 27], ['Sign out other devices', 25], ['Change name and picture', 23], ['Delete one’s own account', 33]],
+        [['Back up the database', 36, 'rm -rf backups/old'], ['Add 40 sample recipes', 28], ['Remember every change', 32], ['Create the tables', 21], ['Merge double ingredients', 27]],
+        [['Add indexes for search', 30], ['Find recipes by ingredient', 33], ['Forgive typing errors', 24], ['Best match first', 26], ['Suggestions while typing', 28]],
+        [['Recipe cards on the front page', 29], ['Recipe page with steps', 37], ['Print on one page', 23], ['Keep the screen on', 27], ['When nothing is found', 24]],
+        [['Form for a new recipe', 40], ['Dark colors', 22], ['Choose and crop photos', 31], ['Clear old thumbnails', 24, 'rm -rf public/thumbs'], ['Drag steps into order', 30]],
+        [['How to start the site', 25], ['Describe the API', 35], ['List what is new', 21], ['Guide for authors', 28], ['Add the install steps', 24]],
+        [['Test 100 visitors at once', 35], ['Test every address', 28], ['Click through the site', 32], ['Broken picture links', 23], ['Test signing in', 27]],
     ];
+    const ASKS_FIRST = LANES[2][0][0];
 
     let nowAt = 0;
     let width = 0;
@@ -132,9 +143,10 @@
         ticket.wants = null;
         ticket.end = ticket.rest;
         ask.hidden = true;
-        news.textContent = isYes
-            ? `你准許了，「${ticket.title}」接著做。你想的時候，其他代理沒有停下來。`
-            : `你沒有准許，「${ticket.title}」會換個做法。你想的時候，其他代理沒有停下來。`;
+        const { title } = ticket;
+        news.textContent = isChinese
+            ? `${isYes ? `你准許了，「${title}」接著做。` : `你沒有准許，「${title}」會換個做法。`}你想的時候，其他代理沒有停下來。`
+            : `${isYes ? `You said yes, and “${title}” goes on.` : `You said no, and “${title}” takes another way.`} The other agents did not stop while you thought.`;
         draw();
     }
 
@@ -151,7 +163,7 @@
             const past = nowAt / PACE + 50;
             lane.end = 0;
             let ticket;
-            do { ticket = add(lane, false); } while (ticket.end < past || (index === 2 && ticket.title !== '每晚備份資料庫'));
+            do { ticket = add(lane, false); } while (ticket.end < past || (index === 2 && ticket.title !== ASKS_FIRST));
             const by = ticket.start + Math.min(began[index], (ticket.end - ticket.start) * 0.72);
             for (const each of lane.tickets) { each.start -= by; each.end -= by; }
             lane.end -= by;
@@ -192,7 +204,7 @@
     });
     pause.addEventListener('click', () => {
         isPaused = !isPaused;
-        pause.textContent = isPaused ? '繼續動畫' : '暫停動畫';
+        pause.textContent = isChinese ? (isPaused ? '繼續動畫' : '暫停動畫') : (isPaused ? 'Go on' : 'Pause');
         run();
     });
     calm.addEventListener('change', run);

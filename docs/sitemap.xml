@@ -1,9 +1,123 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://aixlarity.com/</loc>
     <lastmod>2026-12-24</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aixlarity.com/en/"/>
+  </url>
+  <url>
+    <loc>https://aixlarity.com/many-agents/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/many-agents/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aixlarity.com/en/many-agents/"/>
+  </url>
+  <url>
+    <loc>https://aixlarity.com/web-version/</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://aixlarity.com/compare/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/compare/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aixlarity.com/en/compare/"/>
+  </url>
+  <url>
+    <loc>https://aixlarity.com/faq/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/faq/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aixlarity.com/en/faq/"/>
+  </url>
+  <url>
+    <loc>https://aixlarity.com/roadmap/</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://aixlarity.com/learn/</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://aixlarity.com/harness/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/harness/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aixlarity.com/en/harness/"/>
+  </url>
+  <url>
+    <loc>https://aixlarity.com/tickets/</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://aixlarity.com/scheduling/</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://aixlarity.com/judging/</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://aixlarity.com/teamwork/</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://aixlarity.com/recovery/</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://aixlarity.com/steering/</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://aixlarity.com/scale/</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://aixlarity.com/tools/</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://aixlarity.com/sandbox/</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://aixlarity.com/executors/</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://aixlarity.com/subagents/</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://aixlarity.com/refs/</loc>
+    <lastmod>2026-12-24</lastmod>
+  </url>
+  <url>
+    <loc>https://aixlarity.com/en/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aixlarity.com/en/"/>
+  </url>
+  <url>
+    <loc>https://aixlarity.com/en/many-agents/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/many-agents/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aixlarity.com/en/many-agents/"/>
+  </url>
+  <url>
+    <loc>https://aixlarity.com/en/compare/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/compare/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aixlarity.com/en/compare/"/>
+  </url>
+  <url>
+    <loc>https://aixlarity.com/en/faq/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/faq/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aixlarity.com/en/faq/"/>
+  </url>
+  <url>
+    <loc>https://aixlarity.com/en/harness/</loc>
+    <lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/harness/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aixlarity.com/en/harness/"/>
   </url>
 </urlset>

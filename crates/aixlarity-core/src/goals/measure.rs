@@ -32,7 +32,7 @@ use super::checks::CheckRunner;
 use super::commands::Command;
 use super::engine::Outcome;
 use super::journal::{now_ms, Cause, CheckOutcome, Event, MergeOutcome, Mode, Record, TurnOutcome};
-use super::launch::Means;
+use super::launch::Kit;
 use super::repo::{failed, Hub, Project};
 use super::sandbox::Sandbox;
 use super::scope::Scope;
@@ -207,7 +207,7 @@ pub struct Lab {
     pub trust: TrustState,
     pub config_home: PathBuf,
     pub out: PathBuf,
-    pub means: Means,
+    pub kit: Kit,
     pub watched: bool,
 }
 
@@ -443,7 +443,7 @@ impl Lab {
         say: &(dyn Fn(&str) + Sync),
     ) -> io::Result<Outcome> {
         let start = Start {
-            means: self.means.clone(),
+            kit: self.kit.clone(),
             watched: self.watched,
             say,
         };
@@ -494,6 +494,8 @@ impl Lab {
             planning_model: self.experiment.planning_model.clone(),
             workers: self.experiment.agents.iter().max().copied(),
             budget_usd: Some(self.experiment.run_usd),
+            folders: Vec::new(),
+            pictures: Vec::new(),
         };
         let store = goals.plan(wish).await?;
         self.drive(&goals, &store, self.experiment.run_minutes, say)
@@ -586,6 +588,7 @@ impl Lab {
             (Arm::Team(size), Some(plan)) => (size, plan.tickets.clone()),
             _ => {
                 let ticket = TicketSpec {
+                    executor: None,
                     id: "all".into(),
                     title: task.title.clone(),
                     instructions: task.alone.as_ref().unwrap_or(&task.wish).clone(),
@@ -628,6 +631,7 @@ impl Lab {
             allow_overlap: false,
             integration_checks: vec![task.check.clone()],
             allow_unsandboxed_checks: self.experiment.executor == "fake",
+            services: None,
             tickets,
         }
     }
@@ -698,6 +702,7 @@ impl Lab {
             root: store.checks(),
             cache_dirs: Vec::new(),
             hidden: Vec::new(),
+            services: board.spec.services.clone(),
             running: store.running(),
             passed: Default::default(),
             without: Default::default(),

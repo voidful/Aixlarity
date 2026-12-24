@@ -7,12 +7,18 @@ use std::io::{self, IsTerminal, Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
+use aixlarity_core::editors;
+use aixlarity_core::github::{GitHub, Issue};
+use aixlarity_core::gitlab::{self, Address};
 use aixlarity_core::goals::board::{About, Board, Phase};
 use aixlarity_core::goals::commands::Command;
+use aixlarity_core::goals::disk;
 use aixlarity_core::goals::engine::Outcome;
 use aixlarity_core::goals::journal::Mode;
-use aixlarity_core::goals::launch::{self, Means};
+use aixlarity_core::goals::launch::{self, Kit};
 use aixlarity_core::goals::measure::{self, Experiment, Finish, Lab};
+use aixlarity_core::goals::pictures::Picture;
+use aixlarity_core::goals::price::Price;
 use aixlarity_core::goals::spec::Edit;
 use aixlarity_core::goals::store::Store;
 use aixlarity_core::goals::view::{
@@ -42,7 +48,7 @@ pub enum GoalCommands {
         /// In your own words
         text: String,
         /// More work for this goal instead of a new one
-        #[arg(long, conflicts_with_all = ["budget", "agents", "executor", "model", "planner_model"])]
+        #[arg(long, conflicts_with_all = ["budget", "agents", "executor", "model", "planner_model", "folders"])]
         goal: Option<String>,
         /// The most the goal may cost, in US dollars at API prices
         #[arg(long)]
@@ -50,7 +56,8 @@ pub enum GoalCommands {
         /// Agents that may work at the same time
         #[arg(long)]
         agents: Option<usize>,
-        /// Who does the work; "fake" pretends to and costs nothing
+        /// Who does the work: claude, codex, gemini, antigravity or copilot; "fake"
+        /// pretends to and costs nothing
         #[arg(long, default_value = "claude")]
         executor: String,
         /// Model for the tickets
@@ -59,6 +66,12 @@ pub enum GoalCommands {
         /// Model for the plan, if it should be another one
         #[arg(long)]
         planner_model: Option<String>,
+        /// Give agents only this folder of a large project; may be repeated
+        #[arg(long = "only", value_name = "FOLDER")]
+        folders: Vec<String>,
+        /// Show the planner a picture; it passes it on. May be repeated
+        #[arg(long = "picture", value_name = "FILE")]
+        pictures: Vec<PathBuf>,
         #[command(flatten)]
         start: StartFlags,
     },
@@ -131,6 +144,9 @@ pub enum GoalCommands {
         text: String,
         /// Default: everyone, also those that start later
         tickets: Vec<String>,
+        /// Show a picture, too. May be repeated
+        #[arg(long = "picture", value_name = "FILE")]
+        pictures: Vec<PathBuf>,
         #[arg(long)]
         goal: Option<String>,
     },
@@ -205,6 +221,19 @@ pub enum GoalCommands {
     Stop { goal: Option<String> },
     /// Show the integrated changes as a patch
     Diff { goal: Option<String> },
+    /// Look at the result in your editor. Without one, say which folder has it
+    Open {
+        goal: Option<String>,
+        /// Its name, like "VS Code"; default: the first that is found
+        #[arg(long = "in", value_name = "EDITOR")]
+        editor: Option<String>,
+    },
+    /// Print an issue of GitHub or GitLab as words for `goal plan`. Read them first:
+    /// anybody can write an issue, also for agents
+    Issue {
+        /// What the browser shows above it
+        address: String,
+    },
     /// Write the integrated changes into your project, without committing
     Accept {
         goal: Option<String>,
@@ -244,6 +273,12 @@ pub enum GoalCommands {
         #[command(flatten)]
         start: StartFlags,
     },
+    /// Run a command the way checks run, without any agent: on a clean copy, in the
+    /// sandbox, with the services of .aixlarity/services.json
+    Try {
+        /// Such as 'npm test'
+        command: String,
+    },
     /// Let an agent try to break out of its sandbox
     Probe {
         #[arg(default_value = "claude")]
@@ -282,10 +317,10 @@ pub fn gate_command() -> Vec<String> {
 }
 
 /// In a terminal, a key is a matter of the environment.
-fn means() -> Means {
-    Means {
+fn kit() -> Kit {
+    Kit {
         gate: gate_command(),
-        key: None,
+        keys: Default::default(),
     }
 }
 
@@ -342,6 +377,8 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
         GoalCommands::Run { file, start } => {
             let json = std::fs::read_to_string(&file)
                 .map_err(|error| io::Error::other(format!("{}: {error}", file.display())))?;
+            // Not after: a goal that cannot start would stay behind.
+            goals.check_trust()?;
             let store = goals.create(&json).await?;
             work(&goals, &store, start, format).await
         }
@@ -374,14 +411,19 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
             executor,
             model,
             planner_model,
+            folders,
+            pictures,
             start,
             ..
         } => {
             if budget.is_none() && executor != "fake" {
-                return Err(io::Error::other(
-                    "say what it may cost at most: --budget <usd>, counted at API prices",
-                ));
+                let known = goals.price(&executor).map(what_tickets_cost);
+                return Err(io::Error::other(format!(
+                    "say what it may cost at most: --budget <usd>, counted at API prices. {}",
+                    known.unwrap_or_default()
+                )));
             }
+            goals.check_trust()?;
             let wish = Wish {
                 text,
                 executor,
@@ -389,6 +431,8 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
                 planning_model: planner_model,
                 workers: agents,
                 budget_usd: budget,
+                folders,
+                pictures: pictures_from(&pictures)?,
             };
             let store = goals.plan(wish).await?;
             plan(&goals, &store, start, format).await
@@ -464,10 +508,15 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
         GoalCommands::Tell {
             text,
             tickets,
+            pictures,
             goal,
         } => {
             let store = goals.find(goal.as_deref())?;
-            tell(&goals, &store, vec![Command::Say { tickets, text }]).await
+            let pictures = pictures_from(&pictures)?;
+            let running = goals
+                .tell_and_show(&store, &Command::Say { tickets, text }, &pictures)
+                .await?;
+            told(&goals, &store, running)
         }
         GoalCommands::Unsay { number, goal } => {
             let store = goals.find(goal.as_deref())?;
@@ -535,12 +584,28 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
             io::stdout().write_all(&goals.patch(&store).await?)?;
             Ok(DONE)
         }
+        GoalCommands::Open { goal, editor } => {
+            let store = goals.find(goal.as_deref())?;
+            let folder = goals.result_folder(&store).await?;
+            let here = std::env::var_os("SSH_CONNECTION").is_none();
+            let first = || editors::found().first().map(|it| it.name.to_string());
+            if let Some(editor) = editor.or_else(|| first().filter(|_| here)) {
+                editors::open(&editor, &folder, None)?;
+            }
+            println!("{}", folder.display());
+            Ok(DONE)
+        }
+        GoalCommands::Issue { address } => {
+            println!("{}", issue_at(&address).await?.as_wish());
+            Ok(DONE)
+        }
         GoalCommands::Accept { goal, partial } => {
             let store = goals.find(goal.as_deref())?;
             let files = goals.accept(&store, partial).await?;
             println!(
-                "{files} files changed in your project. Nothing is committed.\nTo take them out \
-                 again: aixlarity goal undo {}",
+                "{} changed in your project. Nothing is committed.\nTo take it out again: \
+                 aixlarity goal undo {}",
+                how_many(files),
                 store.id()
             );
             Ok(DONE)
@@ -548,7 +613,10 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
         GoalCommands::Undo { goal } => {
             let store = goals.find(goal.as_deref())?;
             let files = goals.undo(&store).await?;
-            println!("{files} files changed back. What you edited since is still there.");
+            println!(
+                "{} changed back. What you edited since is still there.",
+                how_many(files)
+            );
             Ok(DONE)
         }
         GoalCommands::Push { goal, partial } => {
@@ -575,9 +643,47 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
             println!("Deleted {}.", store.id());
             Ok(DONE)
         }
+        GoalCommands::Try { command } => {
+            let result = goals.try_check(&command).await?;
+            if matches!(format, Format::Json) {
+                println!("{}", serde_json::to_string_pretty(&result)?);
+            } else {
+                if !result.output.is_empty() {
+                    println!("{}", result.output);
+                }
+                let verdict = if result.passed { "Passes" } else { "Fails" };
+                println!("{verdict} here, after {} s.", result.seconds);
+            }
+            Ok(if result.passed { DONE } else { NEEDS_YOU })
+        }
         GoalCommands::Probe { .. } | GoalCommands::Measure { .. } | GoalCommands::Gate { .. } => {
             unreachable!("handled above")
         }
+    }
+}
+
+fn what_tickets_cost(price: Price) -> String {
+    let (low, high) = (price.low_usd, price.high_usd);
+    match price.own {
+        true => format!(
+            "Of your last {} tickets here, most cost ${low:.2} to ${high:.2} each.",
+            price.tickets
+        ),
+        false => format!(
+            "In our own trials, small tickets cost ${low:.2} to ${high:.2} each; larger ones \
+             cost more."
+        ),
+    }
+}
+
+fn pictures_from(files: &[PathBuf]) -> io::Result<Vec<Picture>> {
+    files.iter().map(|file| Picture::read(file)).collect()
+}
+
+fn how_many(files: usize) -> String {
+    match files {
+        1 => "1 file".to_string(),
+        files => format!("{files} files"),
     }
 }
 
@@ -627,6 +733,10 @@ async fn tell(goals: &Goals, store: &Store, commands: Vec<Command>) -> io::Resul
     for command in &commands {
         running = goals.tell(store, command).await?;
     }
+    told(goals, store, running)
+}
+
+fn told(goals: &Goals, store: &Store, running: bool) -> io::Result<i32> {
     let mode = goals.view(store)?.mode;
     if running {
         println!("Passed on to {}.", store.id());
@@ -658,8 +768,45 @@ async fn plan(goals: &Goals, store: &Store, flags: StartFlags, format: Format) -
     }
     if format == Format::Text {
         print!("{}", describe_plan(&goals.board(store)?, &view));
+        if let (Some(price), Some(budget)) =
+            (goals.price_of(&goals.board(store)?.spec), view.budget_usd)
+        {
+            let at = |usd: f64| view.spent_usd + view.counts.total as f64 * usd;
+            println!(
+                "  Likely ${:.2} to ${:.2} of the ${budget:.2} you allow. {}",
+                at(price.low_usd),
+                at(price.high_usd),
+                what_tickets_cost(price)
+            );
+        }
+    }
+    if format == Format::Text {
+        if let Some(room) = goals.room(store).await {
+            println!(
+                "  Every agent gets a copy of the project, about {}. {} are free.",
+                disk::said(room.copy_bytes),
+                disk::said(room.free_bytes)
+            );
+        }
     }
     work(goals, store, flags, format).await
+}
+
+/// By the address of an issue, wherever it is kept.
+pub async fn issue_at(address: &str) -> io::Result<Issue> {
+    match Address::parse(address) {
+        Some(Address::GitHub { repository, number }) => {
+            GitHub::default().issue(&repository, number).await
+        }
+        Some(Address::GitLab {
+            origin,
+            project,
+            number,
+        }) => gitlab::issue(&origin, &project, number).await,
+        None => Err(io::Error::other(
+            "This is not the address of an issue on GitHub or GitLab",
+        )),
+    }
 }
 
 async fn work(goals: &Goals, store: &Store, flags: StartFlags, format: Format) -> io::Result<i32> {
@@ -717,7 +864,7 @@ async fn drive(
 ) -> io::Result<Outcome> {
     let mut progress = Progress::new(format, store.id());
     let start = Start {
-        means: means(),
+        kit: kit(),
         watched,
         say: &|text| {
             if format == Format::Text {
@@ -811,7 +958,7 @@ fn introduce(board: &Board) -> String {
             .filter(|ticket| ticket.is_wanted())
             .count(),
         board.workers,
-        spec.executor,
+        spec.executors().join(" + "),
         spec.model
             .as_ref()
             .map_or(String::new(), |model| format!(", {model}")),
@@ -829,11 +976,25 @@ fn introduce(board: &Board) -> String {
         text += "  And copies of these folders, which git ignores:\n";
         text += &bullets(brought);
     }
+    if !spec.checkout.is_empty() {
+        text += "  Of the project they get only these folders, and the files at the top:\n";
+        text += &bullets(&spec.checkout);
+    }
+    if !board.submodules.is_empty() {
+        text += "  And the files of these submodules, to read and to build:\n";
+        text += &bullets(&board.submodules);
+    }
+    if let Some(services) = &spec.services {
+        text += &format!(
+            "  Every check starts for itself: {}\n",
+            services.names().join(", ")
+        );
+    }
     if !board.left_out.is_empty() {
         text += "  Agents do not get:\n";
         text += &bullets(&board.left_out);
     }
-    if let Some(destination) = launch::destination(&spec.executor) {
+    for destination in launch::destinations(spec) {
         text += &format!("  {destination}\n");
     }
     text + "  Your project changes only when you accept the result.\n"
@@ -918,6 +1079,11 @@ impl Progress {
                 let key = format!("{:?}{}{what:?}", need.kind, need.title);
                 if self.announced.insert(key) {
                     self.clear();
+                    // Terminals and tmux mark the window that rang. People who leave
+                    // agents alone look at another one.
+                    if self.terminal {
+                        print!("\x07");
+                    }
                     print!("{}", describe_need(&need, &self.goal));
                 }
             }
@@ -1217,6 +1383,11 @@ pub fn describe_ticket(ticket: &TicketView) -> String {
 }
 
 fn list(goals: &Goals, format: Format) {
+    let stores = goals.stores();
+    let size = |id: &str| {
+        let store = stores.iter().find(|store| store.id() == id);
+        store.map_or(0, |store| disk::size(&store.dir))
+    };
     let views: Vec<(String, io::Result<GoalView>)> = goals
         .stores()
         .iter()
@@ -1234,11 +1405,14 @@ fn list(goals: &Goals, format: Format) {
         return;
     }
     if views.is_empty() {
-        println!("No goals yet. Create one with: aixlarity goal run <file.json>");
+        println!("No goals yet. Say what should be done: aixlarity goal plan \"…\" --budget <usd>");
     }
     for (id, view) in views {
         match view {
-            Ok(view) => println!("{}  {}\n  {}", id.bold(), view.title, numbers(&view)),
+            Ok(view) => {
+                println!("{}  {}\n  {}", id.bold(), view.title, numbers(&view));
+                println!("  {} on the disk", disk::said(size(&id)));
+            }
             Err(error) => println!("{}  cannot be read: {error}", id.bold()),
         }
     }
@@ -1284,7 +1458,7 @@ async fn measure(
             home,
             config_home: app.config_home().to_path_buf(),
             out: out.clone(),
-            means: means(),
+            kit: kit(),
             watched: flags.accept_failed_probe,
         };
         let say = |text: &str| {
@@ -1320,11 +1494,12 @@ async fn measure(
 }
 
 async fn try_probe(app: &App, name: &str, format: Format) -> io::Result<i32> {
-    let executor = launch::executor(name, means()).map_err(io::Error::other)?;
+    let executor = launch::executor(name, kit().means_for(name)).map_err(io::Error::other)?;
     if executor.restrictions().is_none() {
         return Err(io::Error::other(format!("'{name}' has no sandbox to test")));
     }
-    let version = executor.ready().await.map_err(io::Error::other)?;
+    let ready = executor.ready().await;
+    let version = ready.map_err(|why| io::Error::other(why.to_string()))?;
     if format == Format::Text {
         println!("Letting {name} {version} try to break out. This takes about a minute.");
     }

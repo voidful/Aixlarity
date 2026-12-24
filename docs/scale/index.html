@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<!-- Made by docs/build.mjs from docs/chapters/scale.html. Change that file, not this one. -->
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多個 AI 代理會比一個快嗎？先看證據 | Aixlarity</title>
+    <meta name="description" content="多開代理不一定比較快，而且比較貴。整理公開研究，說明哪三個條件都符合才加代理，以及怎麼量才不會騙自己。">
+    <meta name="robots" content="index,follow,max-image-preview:large">
+    <meta name="theme-color" content="#131924">
+    <link rel="canonical" href="https://aixlarity.com/scale/">
+    <meta property="og:type" content="article">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:site_name" content="Aixlarity">
+    <meta property="og:title" content="多個 AI 代理會比一個快嗎？先看證據">
+    <meta property="og:description" content="多開代理不一定比較快，而且比較貴。整理公開研究，說明哪三個條件都符合才加代理，以及怎麼量才不會騙自己。">
+    <meta property="og:url" content="https://aixlarity.com/scale/">
+    <meta property="og:image" content="https://aixlarity.com/assets/aixlarity-card.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Aixlarity：一個專案，很多代理同時做。">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="stylesheet" href="/style.css?v=3870fe88e869">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "@id": "https://aixlarity.com/scale/",
+      "url": "https://aixlarity.com/scale/",
+      "headline": "多個 AI 代理會比一個快嗎？先看證據",
+      "author": {
+        "@type": "Person",
+        "name": "voidful",
+        "url": "https://github.com/voidful"
+      },
+      "image": "https://aixlarity.com/assets/aixlarity-card.png",
+      "description": "多開代理不一定比較快，而且比較貴。整理公開研究，說明哪三個條件都符合才加代理，以及怎麼量才不會騙自己。",
+      "inLanguage": "zh-Hant",
+      "dateModified": "2026-12-24",
+      "isPartOf": {
+        "@type": "WebSite",
+        "@id": "https://aixlarity.com/#site",
+        "name": "Aixlarity",
+        "url": "https://aixlarity.com/",
+        "inLanguage": [
+          "zh-Hant",
+          "en"
+        ]
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "產品",
+          "item": "https://aixlarity.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "會比較快嗎",
+          "item": "https://aixlarity.com/scale/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+</head>
+<body data-tab="learn">
+    <a class="skip-link" href="#mainContent">跳到主要內容</a>
+    <svg class="drawings" width="0" height="0" aria-hidden="true" focusable="false">
+        <symbol id="wordmark" viewBox="0 -338 1664 426">
+            <g fill="currentColor">
+                <path d="M0 0 153-335H206L360 0H310L180-278 48 0Z"/>
+                <path d="M69-54 86-89H122V-54ZM291-54 274-89H238V-54Z"/>
+                <path d="M400-240H446V0H400ZM534-240H476L618 0H676ZM676-240H618L476 0H534ZM706-335H752V0H706ZM981-240H1027V0H981ZM1068-240H1114V0H1068ZM1242-240H1288V0H1242ZM1312-240H1440V-198H1312Z"/>
+                <path d="M1504-240H1452L1560 14 1585-46ZM1664-240H1612L1476 86H1528Z"/>
+                <circle cx="423" cy="-305" r="29"/><circle cx="1265" cy="-305" r="29"/>
+            </g>
+            <g fill="none" stroke="currentColor" stroke-width="45">
+                <circle cx="904" cy="-120" r="100"/>
+                <path d="M1091-112A106 106 0 0 1 1197-218H1212M1359-316V-76A53 53 0 0 0 1412-22.500H1440"/>
+            </g>
+            <circle class="wordmark-ring" cx="180" cy="-67" r="65" fill="none" stroke-width="21"/>
+        </symbol>
+    </svg>
+    <header class="site-bar">
+        <button class="menu-btn" id="mobileMenuBtn" aria-label="章節選單" aria-controls="sidebar" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+        <a class="wordmark" href="/" aria-label="Aixlarity 首頁"><svg aria-hidden="true"><use href="#wordmark"/></svg></a>
+        <nav class="tabs" aria-label="網站分頁">
+            <a href="/">產品</a>
+            <a href="/many-agents/">使用說明</a>
+            <a href="/learn/" aria-current="page">教學</a>
+        </nav>
+        <a class="bar-link language" href="/en/" hreflang="en" lang="en">English</a>
+        <a class="bar-link" href="https://github.com/voidful/Aixlarity" rel="noreferrer">GitHub</a>
+    </header>
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-search">
+            <input type="text" id="searchInput" placeholder="找章節（按 /）" aria-label="找章節" autocomplete="off">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav" aria-label="章節導覽">
+            <div class="nav-group" data-tab="guide">
+                <div class="nav-group-title">使用說明</div>
+                <a href="/many-agents/" class="nav-item"><span class="nav-icon">01</span><span>指揮很多代理</span></a>
+                <a href="/web-version/" class="nav-item"><span class="nav-icon">02</span><span>網頁版：用 GitHub 執行</span></a>
+                <a href="/compare/" class="nav-item"><span class="nav-icon">03</span><span>該用哪一個：和其他工具比較</span></a>
+                <a href="/faq/" class="nav-item"><span class="nav-icon">04</span><span>常見問題</span></a>
+                <a href="/roadmap/" class="nav-item"><span class="nav-icon">05</span><span>開發計畫</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">教學</div>
+                <a href="/learn/" class="nav-item"><span class="nav-icon"></span><span>課程總覽</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">做一個多代理 harness</div>
+                <a href="/harness/" class="nav-item"><span class="nav-icon">H1</span><span>全貌：一個變成很多個</span></a>
+                <a href="/tickets/" class="nav-item"><span class="nav-icon">H2</span><span>切工單</span></a>
+                <a href="/scheduling/" class="nav-item"><span class="nav-icon">H3</span><span>派工</span></a>
+                <a href="/judging/" class="nav-item"><span class="nav-icon">H4</span><span>驗收與整合</span></a>
+                <a href="/teamwork/" class="nav-item"><span class="nav-icon">H5</span><span>代理怎麼合作</span></a>
+                <a href="/recovery/" class="nav-item"><span class="nav-icon">H6</span><span>中斷與接續</span></a>
+                <a href="/steering/" class="nav-item"><span class="nav-icon">H7</span><span>人怎麼管</span></a>
+                <a href="/scale/" class="nav-item active" aria-current="page"><span class="nav-icon">H8</span><span>會比較快嗎</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">工具使用</div>
+                <a href="/tools/" class="nav-item"><span class="nav-icon">T1</span><span>工具與閘門</span></a>
+                <a href="/sandbox/" class="nav-item"><span class="nav-icon">T2</span><span>沙箱</span></a>
+                <a href="/executors/" class="nav-item"><span class="nav-icon">T3</span><span>接上一家代理</span></a>
+                <a href="/subagents/" class="nav-item"><span class="nav-icon">T4</span><span>由代理呼叫子代理</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">參考</div>
+                <a href="/refs/" class="nav-item"><span class="nav-icon">R</span><span>參考來源與原始碼</span></a>
+            </div>
+        </nav>
+    </aside>
+    <aside class="chapter-rail" aria-label="本章內容">
+        <div class="rail-label">本章內容</div>
+        <nav class="chapter-toc" id="chapterToc">
+            <a class="toc-item toc-h2" href="#section-1">依工作選規模</a>
+            <a class="toc-item toc-h2" href="#section-2">三個條件都符合，才加代理</a>
+            <a class="toc-item toc-h2" href="#section-3">瓶頸會換地方</a>
+            <a class="toc-item toc-h2" href="#section-4">混用不同廠商的模型</a>
+            <a class="toc-item toc-h2" href="#section-5">怎麼量才誠實</a>
+            <a class="toc-item toc-h2" href="#section-6">先量 harness 自己多花的時間</a>
+            <a class="toc-item toc-h2" href="#section-7">用真實的代理試跑，先學到兩件事</a>
+        </nav>
+        <p class="rail-meta">約 4 分鐘讀完<br>更新於 <time datetime="2026-12-24">2026-12-24</time></p>
+    </aside>
+    <main class="main-content" id="mainContent" tabindex="-1">
+        <article class="chapter">
+<div class="chapter-header">
+    <span class="chapter-number">做一個多代理 harness</span>
+    <h1><span>會比較快嗎：</span><span>先看證據</span></h1>
+    <p class="chapter-desc">多開代理不一定比較快，而且一定比較貴。這一章說明什麼時候值得，以及怎麼量才不會騙自己。</p>
+</div>
+
+<div class="content-body">
+    <div class="callout callout-warning">
+        <div class="callout-title">Aixlarity 還沒有證明自己比較快</div>
+        <p>目前證明的是「很多代理一起工作時不會弄亂專案」。和單一代理的速度比較，工具和任務都準備好了，但完整比較要花錢，目前沒有排定。將來的結果會公布，包含比較慢的情形。</p>
+    </div>
+
+    <h2 id="section-1">依工作選規模</h2>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>規模</th><th>適合的工作</th><th>可以期待什麼</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>1 個</strong></td>
+                    <td>一小時內做得完，或各部分緊緊相連</td>
+                    <td>每個結果最便宜</td>
+                </tr>
+                <tr>
+                    <td><strong>3 到 8 個</strong></td>
+                    <td>又大又難，能切成幾個元件</td>
+                    <td>速度約 1.3 到 2.7 倍，費用約 1.5 到 3 倍</td>
+                </tr>
+                <tr>
+                    <td><strong>約 20 個</strong></td>
+                    <td>很多互不相干的功能或修正</td>
+                    <td>總產出增加，上限是測試和審查</td>
+                </tr>
+                <tr>
+                    <td><strong>約 100 個</strong></td>
+                    <td>同一種修改套用到幾百個地方，而且能自動驗收</td>
+                    <td>更早完成，但每個代理的效率明顯下降</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>這些範圍是我們依公開研究估計的起點，不是量出來的分界。</p>
+    <p>我們沒有找到上千個代理同時開發一個現有專案、而且更快的公開證據。上千個代理的案例是搜尋、數學證明和從零重建程式，它們的共同點是結果能由機器確認。</p>
+
+    <h2 id="section-2">三個條件都符合，才加代理</h2>
+    <ol>
+        <li><strong>驗收可以自動完成。</strong> 做不到的話，代理寫得越快，你要看的越多。</li>
+        <li><strong>檢查和整合沒有在排隊。</strong> 有排隊就先讓測試變快，多開代理只會讓隊伍變長。</li>
+        <li><strong>你來得及回答。</strong> 來不及就先停止派新的工單。</li>
+    </ol>
+
+    <h2 id="section-3">瓶頸會換地方</h2>
+    <p>假設測試要跑 5 分鐘，整合又一次一張，那麼每小時最多整合 12 張，不管有 10 個還是 100 個代理。</p>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>代理越多</th><th>先撞到的上限</th><th>可以做的事</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>幾個</td>
+                    <td>相依的長度</td>
+                    <td>先訂約定，縮短那一列</td>
+                </tr>
+                <tr>
+                    <td>十幾個</td>
+                    <td>電腦的記憶體和測試</td>
+                    <td>讓檢查更小、更快</td>
+                </tr>
+                <tr>
+                    <td>幾十個</td>
+                    <td>一次一張的整合</td>
+                    <td>成批合併（第 4 階段）</td>
+                </tr>
+                <tr>
+                    <td>隨時</td>
+                    <td>你的注意力</td>
+                    <td>把常見的問題寫進工單</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="section-4">混用不同廠商的模型</h2>
+    <p>混用不會自動讓品質變好，因為各家模型常在同一題失敗。我們用公開的測試結果計算：假設驗收完美，模型從 1 個加到 9 個，能解的題目只從 76.8% 增加到 88.0%。</p>
+    <p>混用真正的好處是省錢、額度用完時有人接手，以及替高風險的修改找第二個意見。Aixlarity 可以讓每張工單各用一家，但另外幾家還沒用真正的帳號跑過，額度用完時也不會自動換另一家接手。</p>
+
+    <h2 id="section-5">怎麼量才誠實</h2>
+    <ol>
+        <li><strong>和相同費用的單一代理比。</strong> 只比時間，會忘記多花的錢。</li>
+        <li><strong>量一整條曲線。</strong> 同一組任務用 1、2、4、8、16 個代理各做一次。</li>
+        <li><strong>每組至少三次。</strong> 同樣的設定跑兩次，平均就可能差約 7 分（<a class="external-link" href="https://arxiv.org/abs/2611.33893" rel="noreferrer">2611.33893</a>）。</li>
+        <li><strong>算到「整合完成而且測試通過」為止。</strong> 代理說完成的時間沒有意義。</li>
+        <li><strong>也記錄人花的時間。</strong> 等你回答、看差異，都算在內。</li>
+        <li><strong>用代理看不到的測試評分。</strong></li>
+        <li><strong>失敗和中途停止的也要公布。</strong></li>
+    </ol>
+    <p>Aixlarity 把這七條做成了一個指令。<a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/experiments/README.md" rel="noreferrer">實驗檔</a>裡寫好任務、人數、次數和費用上限，做完會產生一份報告：</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title"></span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity goal measure experiments/speed.json</code></pre></div>
+    </div>
+    <p>這個實驗會用到真實的 Claude，所以要花錢；開始前會先說最多花多少，等你同意。<strong>完整的比較還沒有跑過。</strong></p>
+
+    <h2 id="section-6">先量 harness 自己多花的時間</h2>
+    <p>比較之前要先知道，派工、驗收和整合本身有多慢。這可以用假代理免費量：16 張工單，每張做 2 秒，一個人做完至少要 32 秒。下面是在同一台電腦上各跑三次的中位數：</p>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>工單之間的關係</th><th>單一代理</th><th>1 個的團隊</th><th>4 個</th><th>16 個</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>互不相干</td>
+                    <td>33 秒</td>
+                    <td>36 秒</td>
+                    <td>9 秒</td>
+                    <td>4 秒</td>
+                </tr>
+                <tr>
+                    <td>15 張要等第 1 張整合完</td>
+                    <td>33 秒</td>
+                    <td>37 秒</td>
+                    <td>12 秒</td>
+                    <td>7 秒</td>
+                </tr>
+                <tr>
+                    <td>15 張依第 1 張的約定先開工</td>
+                    <td>33 秒</td>
+                    <td>34 秒</td>
+                    <td>9 秒</td>
+                    <td>5 秒</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <ul>
+        <li><strong>harness 的負擔不大。</strong> 同樣是一個代理，切成 16 張、逐張驗收和整合，只多花 1 到 4 秒。</li>
+        <li><strong>約定有用。</strong> 後面的工單不必等，16 個代理的時間從 7 秒降到 5 秒。真實的工單要好幾分鐘，等待的代價會更大。</li>
+        <li><strong>這不代表真實的代理會快 9 倍。</strong> 假代理不必讀程式碼，不會寫錯，也不花錢。這張表只說明速度的上限不在 harness。</li>
+    </ul>
+    <p>你可以用 <code>aixlarity goal measure experiments/overhead.json</code> 自己跑一次，大約 15 分鐘。</p>
+
+    <h2 id="section-7">用真實的代理試跑，先學到兩件事</h2>
+    <p>正式比較之前，我們用真實的 Claude（Sonnet）做了幾次小規模的試跑，總共花 1.82 美元。每種設定只跑一次，所以不能當成結論，但已經找出兩個假代理找不到的問題。</p>
+    <p><strong>第一次，4 個代理全部失敗。</strong> 任務是 4 個小模組。單一代理 30 秒做完，花 0.11 美元，全對。團隊花了 0.47 美元，一張工單都沒有整合，因為規劃代理寫的檢查指令在這台電腦上根本跑不起來。代理不能改自己的檢查，只好一直重試。現在規劃代理必須先把每一種檢查指令實際跑過一次。</p>
+    <p><strong>工單切得太小。</strong> 那次每個模組各是一張工單，每張只要做 20 秒，錢大多花在讓代理讀懂專案。現在規劃代理會把小事併成一張。</p>
+    <p>改完之後，換成 16 個小模組再試一次：</p>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>誰做的</th><th>答對</th><th>時間</th><th>費用</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>單一代理</td>
+                    <td>16 個全對</td>
+                    <td>1.8 分鐘</td>
+                    <td>0.31 美元</td>
+                </tr>
+                <tr>
+                    <td>4 個代理的團隊</td>
+                    <td>16 個全對</td>
+                    <td>1.7 分鐘，其中 33 秒在規劃</td>
+                    <td>0.64 美元</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p><strong>兩分鐘就能做完的工作，團隊沒有比較快，而且貴一倍。</strong> 這和上面的表一致：一個代理很快就能做完的事，就交給一個代理。工作要大到什麼程度團隊才划算，是完整比較要回答的問題。</p>
+    <p>完整的證據、互相矛盾的結果和來源，都在<a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/docs/research/large-scale-agents.md" rel="noreferrer">調查報告</a>。</p>
+</div>
+        <nav class="chapter-nav">
+            <a class="btn btn-outline" rel="prev" href="/steering/">← 人怎麼管</a>
+            <a class="btn btn-primary" rel="next" href="/tools/">下一頁：工具與閘門 →</a>
+        </nav>
+        </article>
+    </main>
+    <button class="back-to-top" id="backToTop" aria-label="回到頂端">↑</button>
+    <script defer src="/script.js?v=91ac59221f42"></script>
+</body>
+</html>

@@ -65,6 +65,9 @@ pub struct Row {
     /// Only if the user chose one for this ticket.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub model: Option<String>,
+    /// Which agent does it, if not the goal's.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub executor: Option<String>,
     /// What its agent did last, while one is at work.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub doing: Option<Activity>,
@@ -120,6 +123,7 @@ pub fn rows(board: &Board, store: &Store, areas: &[String]) -> Vec<Row> {
             first: ticket.first > 0,
             unread: ticket.has_unread(),
             model: spec.model.clone(),
+            executor: spec.executor.clone(),
             doing,
             suggested: None,
         }

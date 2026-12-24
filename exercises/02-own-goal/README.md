@@ -90,4 +90,4 @@ aixlarity goal diff
 - [ ] 我能從 `journal.jsonl` 說出一張工單經過哪些步驟
 - [ ] 我寫的工單，每一張都有自己的檔案
 
-欄位的完整說明在網站的[切工單](https://aixlarity.com/#tickets)，格式的定義在 `crates/aixlarity-core/src/goals/spec.rs`。
+欄位的完整說明在網站的[切工單](https://aixlarity.com/tickets/)，格式的定義在 `crates/aixlarity-core/src/goals/spec.rs`。

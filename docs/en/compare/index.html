@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<!-- Made by docs/build.mjs from docs/chapters/en/compare.html. Change that file, not this one. -->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tools for running AI coding agents in parallel, compared | Aixlarity</title>
+    <meta name="description" content="Conductor, Paradev, Paseo, Emdash, Claude Squad, Claude Code agent teams, and Aixlarity: who divides the work, who checks it, and when to use which.">
+    <meta name="robots" content="index,follow,max-image-preview:large">
+    <meta name="theme-color" content="#131924">
+    <link rel="canonical" href="https://aixlarity.com/en/compare/">
+    <link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/compare/">
+    <link rel="alternate" hreflang="en" href="https://aixlarity.com/en/compare/">
+    <link rel="alternate" hreflang="x-default" href="https://aixlarity.com/en/compare/">
+    <meta property="og:type" content="article">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:site_name" content="Aixlarity">
+    <meta property="og:title" content="Tools for running AI coding agents in parallel, compared">
+    <meta property="og:description" content="Conductor, Paradev, Paseo, Emdash, Claude Squad, Claude Code agent teams, and Aixlarity: who divides the work, who checks it, and when to use which.">
+    <meta property="og:url" content="https://aixlarity.com/en/compare/">
+    <meta property="og:image" content="https://aixlarity.com/assets/aixlarity-card-en.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Aixlarity: one project, many agents at once.">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="stylesheet" href="/style.css?v=3870fe88e869">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "@id": "https://aixlarity.com/en/compare/",
+      "url": "https://aixlarity.com/en/compare/",
+      "headline": "Tools for running AI coding agents in parallel, compared",
+      "author": {
+        "@type": "Person",
+        "name": "voidful",
+        "url": "https://github.com/voidful"
+      },
+      "image": "https://aixlarity.com/assets/aixlarity-card-en.png",
+      "description": "Conductor, Paradev, Paseo, Emdash, Claude Squad, Claude Code agent teams, and Aixlarity: who divides the work, who checks it, and when to use which.",
+      "inLanguage": "en",
+      "dateModified": "2026-12-24",
+      "isPartOf": {
+        "@type": "WebSite",
+        "@id": "https://aixlarity.com/#site",
+        "name": "Aixlarity",
+        "url": "https://aixlarity.com/",
+        "inLanguage": [
+          "zh-Hant",
+          "en"
+        ]
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Product",
+          "item": "https://aixlarity.com/en/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Compare with other tools",
+          "item": "https://aixlarity.com/en/compare/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+</head>
+<body data-tab="guide">
+    <a class="skip-link" href="#mainContent">Skip to the text</a>
+    <svg class="drawings" width="0" height="0" aria-hidden="true" focusable="false">
+        <symbol id="wordmark" viewBox="0 -338 1664 426">
+            <g fill="currentColor">
+                <path d="M0 0 153-335H206L360 0H310L180-278 48 0Z"/>
+                <path d="M69-54 86-89H122V-54ZM291-54 274-89H238V-54Z"/>
+                <path d="M400-240H446V0H400ZM534-240H476L618 0H676ZM676-240H618L476 0H534ZM706-335H752V0H706ZM981-240H1027V0H981ZM1068-240H1114V0H1068ZM1242-240H1288V0H1242ZM1312-240H1440V-198H1312Z"/>
+                <path d="M1504-240H1452L1560 14 1585-46ZM1664-240H1612L1476 86H1528Z"/>
+                <circle cx="423" cy="-305" r="29"/><circle cx="1265" cy="-305" r="29"/>
+            </g>
+            <g fill="none" stroke="currentColor" stroke-width="45">
+                <circle cx="904" cy="-120" r="100"/>
+                <path d="M1091-112A106 106 0 0 1 1197-218H1212M1359-316V-76A53 53 0 0 0 1412-22.500H1440"/>
+            </g>
+            <circle class="wordmark-ring" cx="180" cy="-67" r="65" fill="none" stroke-width="21"/>
+        </symbol>
+    </svg>
+    <header class="site-bar">
+        <button class="menu-btn" id="mobileMenuBtn" aria-label="Pages" aria-controls="sidebar" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+        <a class="wordmark" href="/en/" aria-label="Aixlarity, front page"><svg aria-hidden="true"><use href="#wordmark"/></svg></a>
+        <nav class="tabs" aria-label="Parts of this site">
+            <a href="/en/">Product</a>
+            <a href="/en/many-agents/" aria-current="page">Guide</a>
+            <a href="/en/harness/">Learn</a>
+        </nav>
+        <a class="bar-link language" href="/compare/" hreflang="zh-Hant" lang="zh-Hant">中文</a>
+        <a class="bar-link" href="https://github.com/voidful/Aixlarity" rel="noreferrer">GitHub</a>
+    </header>
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-search">
+            <input type="text" id="searchInput" placeholder="Find a page (press /)" aria-label="Find a page" autocomplete="off">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav" aria-label="Pages">
+            <div class="nav-group" data-tab="guide">
+                <div class="nav-group-title">Guide</div>
+                <a href="/en/many-agents/" class="nav-item"><span class="nav-icon">01</span><span>Direct many agents</span></a>
+                <a href="/en/compare/" class="nav-item active" aria-current="page"><span class="nav-icon">02</span><span>Compare with other tools</span></a>
+                <a href="/en/faq/" class="nav-item"><span class="nav-icon">03</span><span>Questions and answers</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">How it works</div>
+                <a href="/en/harness/" class="nav-item"><span class="nav-icon"></span><span>A harness for many agents</span></a>
+            </div>
+        </nav>
+    </aside>
+    <aside class="chapter-rail" aria-label="On this page">
+        <div class="rail-label">On this page</div>
+        <nav class="chapter-toc" id="chapterToc">
+            <a class="toc-item toc-h2" href="#section-1">Begin with what you want</a>
+            <a class="toc-item toc-h2" href="#section-2">How do the approaches differ?</a>
+            <a class="toc-item toc-h2" href="#section-3">When should you not take Aixlarity?</a>
+            <a class="toc-item toc-h2" href="#section-4">The other tools in short</a>
+            <a class="toc-item toc-h2" href="#section-5">Not sure?</a>
+        </nav>
+        <p class="rail-meta">3 min to read<br>Updated <time datetime="2026-12-24">2026-12-24</time></p>
+    </aside>
+    <main class="main-content" id="mainContent" tabindex="-1">
+        <article class="chapter">
+<div class="chapter-header">
+    <span class="chapter-number">Guide</span>
+    <h1>Which tool for running many coding agents?</h1>
+    <p class="chapter-desc">Many tools run several coding agents in parallel. They differ in who divides the work, who checks the results, and whether you look at conversations or at tickets.</p>
+</div>
+
+<div class="content-body">
+    <h2 id="section-1">Begin with what you want</h2>
+    <div class="comparison-table">
+        <table>
+            <thead>
+                <tr><th>You want</th><th>Look at</th><th>Because</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>A few conversations of your own, each about something else</td>
+                    <td>Conductor, Paradev, Paseo, Emdash, Claude Squad</td>
+                    <td>Each agent gets its own directory. You divide the work, read the changes, and merge</td>
+                </tr>
+                <tr>
+                    <td>Claude Code and nothing else</td>
+                    <td>Its own agent view or agent teams</td>
+                    <td>The first manages many separate sessions, the second lets agents talk to each other. Anthropic calls agent teams experimental</td>
+                </tr>
+                <tr>
+                    <td>To hand over one big goal, without dividing and merging it yourself</td>
+                    <td><strong>Aixlarity</strong></td>
+                    <td>A planner cuts it into tickets. The system hands them out, checks them, and merges them one by one</td>
+                </tr>
+                <tr>
+                    <td>To change a few lines</td>
+                    <td>One agent</td>
+                    <td>In our small trial, a team was not faster and cost about twice as much</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="section-2">How do the approaches differ?</h2>
+    <div class="comparison-table">
+        <table>
+            <thead>
+                <tr><th></th><th>Tools for parallel sessions</th><th>Claude Code agent teams</th><th>Aixlarity</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>You look at</td><td>Conversations or workspaces</td><td>The lead’s conversation, and teammates if you like</td><td>All tickets on one timeline</td></tr>
+                <tr><td>Who divides the work</td><td>Usually you. In some, agents can start agents</td><td>The lead agent</td><td>A planner proposes, you read it before it starts</td></tr>
+                <tr><td>How agents work together</td><td>Usually each for itself</td><td>They send messages and share a task list</td><td>No messages. They agree on interfaces first, and the system passes on what is merged</td></tr>
+                <tr><td>What “done” means</td><td>The agent says so, then you read the changes</td><td>Agents decide, with your hooks if you add some</td><td>The system’s checks pass in a clean copy, or the ticket goes back</td></tr>
+                <tr><td>How it comes together</td><td>You merge the branches</td><td>In one directory, so teammates have to stay out of each other’s files</td><td>One ticket at a time, checked again with everything so far</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="section-3">When should you not take Aixlarity?</h2>
+    <ul>
+        <li><strong>You work mostly with Codex, Gemini, or Copilot.</strong> They are connected, but were tried only with stand-ins. People use most of the tools below with them every day.</li>
+        <li><strong>You have Windows without WSL2, or want an app for your phone.</strong> On Windows it runs in WSL2. A phone opens the same page in its browser, and you provide the encrypted way in.</li>
+        <li><strong>You want something that has been around for long.</strong> 0.2.0, the first version for many agents, is from December 2026.</li>
+        <li><strong>Your team wants to direct agents together.</strong> Colleagues can look on with a link, but only you decide.</li>
+        <li><strong>You want proof that it is faster.</strong> There is none yet. <a href="/en/faq/">What we measured</a></li>
+    </ul>
+
+    <h2 id="section-4">The other tools in short</h2>
+    <p>Read on December 24, 2026, in each project’s own site or README. They change quickly, so look there before you choose.</p>
+    <div class="comparison-table">
+        <table>
+            <thead>
+                <tr><th>Tool</th><th>Where it runs</th><th>Good to know</th></tr>
+            </thead>
+            <tbody>
+                <tr><td><a class="external-link" href="https://www.conductor.build/" rel="noreferrer">Conductor</a></td><td>macOS, iOS, cloud</td><td>Several people can share a workspace. Runs Claude Code, Codex, Cursor, Antigravity, and others</td></tr>
+                <tr><td><a class="external-link" href="https://github.com/ParadevAI/Paradev" rel="noreferrer">Paradev</a></td><td>macOS, iOS, Android; Linux is experimental</td><td>Formerly Superset. Takes any agent for the terminal. MIT license</td></tr>
+                <tr><td><a class="external-link" href="https://github.com/getpaseo/paseo" rel="noreferrer">Paseo</a></td><td>Desktop, iOS, Android, web, terminal</td><td>Agents can start other agents and talk to them. Has voice input</td></tr>
+                <tr><td><a class="external-link" href="https://github.com/generalaction/emdash" rel="noreferrer">Emdash Classic</a></td><td>macOS, Windows, Linux; remote computers over SSH</td><td>Brings in issues from Linear, GitHub, Jira, GitLab, and more. Apache-2.0 license</td></tr>
+                <tr><td><a class="external-link" href="https://github.com/smtg-ai/claude-squad" rel="noreferrer">Claude Squad</a></td><td>Terminal, with tmux</td><td>Runs Claude Code, Codex, Gemini, and Aider. AGPL-3.0 license</td></tr>
+                <tr><td><a class="external-link" href="https://github.com/BloopAI/vibe-kanban" rel="noreferrer">Vibe Kanban</a></td><td>Browser, started with <code>npx</code></td><td>Plans work on a board. Its README announces the shutdown, so read that first</td></tr>
+                <tr><td><a class="external-link" href="https://code.claude.com/docs/en/agent-view" rel="noreferrer">Claude Code agent view</a></td><td>Terminal</td><td>Lists background sessions and which of them need you. A research preview</td></tr>
+                <tr><td><a class="external-link" href="https://code.claude.com/docs/en/agent-teams" rel="noreferrer">Claude Code agent teams</a></td><td>Terminal</td><td>Teammates message each other. Made for research, review, and hunting causes</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="section-5">Not sure?</h2>
+    <p>Run the <a href="/en/many-agents/">free demo</a>: 10 pretend agents and 30 tickets, done in about a minute. Then you know whether this way of working is for you.</p>
+</div>
+        <nav class="chapter-nav">
+            <a class="btn btn-outline" rel="prev" href="/en/many-agents/">← Direct many agents</a>
+            <a class="btn btn-primary" rel="next" href="/en/faq/">Next: Questions and answers →</a>
+        </nav>
+        </article>
+    </main>
+    <button class="back-to-top" id="backToTop" aria-label="Back to the top">↑</button>
+    <script defer src="/script.js?v=91ac59221f42"></script>
+</body>
+</html>

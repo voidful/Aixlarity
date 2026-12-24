@@ -4,11 +4,15 @@
 //! where to go on. Opening the page starts nothing by itself: agents cost money,
 //! so somebody has to ask for them.
 //!
-//! Requests. The first two are about no project, and all but the first eight name a
-//! `goal`:
+//! Requests. Those in the first two lines are about no project, and only those from
+//! `goals/command` on name a `goal`:
 //!
 //! - `goals/executors` (who can do the work), `goals/key {executor, key}`
+//! - `goals/help {executor}` installs it or signs in, `goals/helping` says how far that
+//!   is, `goals/help_stop` ends it
 //! - `goals/list`, `goals/files` (goal files in the project), `goals/trust`
+//! - `goals/folders`: the parts of the project, to give agents only some
+//! - `goals/issues` (open ones on GitHub), `goals/issue {number}`: one as a wish
 //! - `goals/plan {text, executor, ...}`, `goals/create {path | json}`,
 //!   `goals/demo` and `goals/view` tell what the user should know before starting
 //! - `goals/command {command}` for everything in [`Command`]
@@ -26,11 +30,14 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use aixlarity_core::app::AppCommand;
-use aixlarity_core::github::repository_of;
+use aixlarity_core::editors;
+use aixlarity_core::github::{repository_of, GitHub};
 use aixlarity_core::goals::commands::Command;
+use aixlarity_core::goals::disk;
 use aixlarity_core::goals::engine::Outcome;
+use aixlarity_core::goals::help::{help, Progress};
 use aixlarity_core::goals::journal::now_ms;
-use aixlarity_core::goals::launch::{self, ApiKey, Means};
+use aixlarity_core::goals::launch::{self, ApiKey, Kit};
 use aixlarity_core::goals::repo::shorten;
 use aixlarity_core::goals::spec::GoalSpec;
 use aixlarity_core::goals::store::Store;
@@ -39,17 +46,52 @@ use aixlarity_core::goals::{forecast, Goals, Start, Wish};
 use aixlarity_core::trust::TrustRuleKind;
 use aixlarity_core::App;
 use serde_json::{json, Value};
-use tokio::sync::{broadcast, watch};
+use tokio::sync::{broadcast, watch, Notify};
 use tokio::task::JoinHandle;
 use tokio::time::{timeout_at, Instant};
 
-use crate::goal::gate_command;
+use crate::goal::{gate_command, issue_at};
 
 /// Larger patches are for `aixlarity goal diff`, not for a page.
 const LONGEST_DIFF: usize = 2_000_000;
 
 /// What can be tried without an AI, a login or a cost.
 const DEMO: &str = include_str!("../ui/demo-goal.json");
+/// Its titles and what its agents say, by the English words.
+const DEMO_ZH: &str = include_str!("../ui/demo-zh.json");
+
+/// Over SSH they would open on the wrong screen.
+fn editors_here() -> Vec<editors::Editor> {
+    match std::env::var_os("SSH_CONNECTION") {
+        Some(_) => Vec::new(),
+        None => editors::found(),
+    }
+}
+
+/// The demo as somebody with this language should see it.
+fn demo(language: Option<&str>) -> io::Result<String> {
+    if language != Some("zh-Hant") {
+        return Ok(DEMO.to_string());
+    }
+    let words: HashMap<String, String> = serde_json::from_str(DEMO_ZH)?;
+    let mut goal: Value = serde_json::from_str(DEMO)?;
+    translate(&mut goal, &words);
+    Ok(goal.to_string())
+}
+
+/// Line by line, because what an agent says is one line of its script.
+fn translate(value: &mut Value, words: &HashMap<String, String>) {
+    match value {
+        Value::String(text) => {
+            let lines = text.split('\n');
+            let said = lines.map(|line| words.get(line).map_or(line, String::as_str));
+            *text = said.collect::<Vec<_>>().join("\n");
+        }
+        Value::Array(all) => all.iter_mut().for_each(|value| translate(value, words)),
+        Value::Object(all) => all.values_mut().for_each(|value| translate(value, words)),
+        _ => {}
+    }
+}
 
 /// For writing down where a hundred agents were stopped. Whatever does not get
 /// done, the next start finds out by itself.
@@ -66,6 +108,14 @@ pub struct GoalService {
     /// What the user typed, by the kind of agent it is for. It ends with this
     /// process.
     keys: Arc<Mutex<HashMap<String, ApiKey>>>,
+    helping: Arc<Helping>,
+}
+
+/// The program of a maker that installs an agent or signs the user in, if one runs.
+#[derive(Default)]
+struct Helping {
+    progress: Mutex<Progress>,
+    stop: Notify,
 }
 
 /// Engines in this process, also those that are still getting ready: testing a
@@ -73,7 +123,17 @@ pub struct GoalService {
 #[derive(Default)]
 struct Engines {
     started: u64,
-    list: Vec<(u64, Store, JoinHandle<()>)>,
+    list: Vec<AtWork>,
+    /// Goals and their projects, since somebody last asked. A goal can come to a
+    /// question and stop within a second.
+    begun: HashMap<PathBuf, PathBuf>,
+}
+
+struct AtWork {
+    number: u64,
+    project: PathBuf,
+    store: Store,
+    task: JoinHandle<()>,
 }
 
 impl GoalService {
@@ -83,6 +143,7 @@ impl GoalService {
             engines: Arc::default(),
             closing: Arc::new(watch::channel(false).0),
             keys: Arc::default(),
+            helping: Arc::default(),
         }
     }
 
@@ -97,23 +158,31 @@ impl GoalService {
         engines
             .list
             .iter()
-            .any(|(_, goal, _)| goal.dir == store.dir)
+            .any(|other| other.store.dir == store.dir)
     }
 
     pub fn is_busy(&self) -> bool {
         !self.engines.lock().unwrap().list.is_empty()
     }
 
-    /// A line for every goal that is worked on here.
-    pub fn progress(&self) -> Vec<String> {
+    /// Goals that are worked on here, and their projects.
+    pub fn at_work(&self) -> Vec<(Store, PathBuf)> {
         let engines = self.engines.lock().unwrap();
-        let goals: Vec<Store> = engines
-            .list
-            .iter()
-            .map(|(_, goal, _)| goal.clone())
-            .collect();
-        drop(engines);
-        let views = goals.iter().filter_map(|goal| self.look(goal).ok());
+        let goals = engines.list.iter();
+        goals
+            .map(|it| (it.store.clone(), it.project.clone()))
+            .collect()
+    }
+
+    /// Goals that were worked on since the last time this was asked.
+    pub fn begun(&self) -> HashMap<PathBuf, PathBuf> {
+        std::mem::take(&mut self.engines.lock().unwrap().begun)
+    }
+
+    /// A line for each of them.
+    pub fn progress(&self) -> Vec<String> {
+        let goals = self.at_work();
+        let views = goals.iter().filter_map(|(goal, _)| self.look(goal).ok());
         views
             .map(|view| {
                 let (counts, needs) = (&view.counts, view.needs.len());
@@ -142,6 +211,26 @@ impl GoalService {
         };
     }
 
+    /// Nothing happens if the agent can work already.
+    async fn help(&self, executor: &str) -> io::Result<()> {
+        // A page that was loaded again knows nothing of the one before.
+        self.helping.stop.notify_waiters();
+        let means = launch::Means {
+            key: self.key(executor),
+            ..Default::default()
+        };
+        let Some(obstacle) = launch::obstacle(executor, means).await? else {
+            return Ok(());
+        };
+        *self.helping.progress.lock().unwrap() = Progress::default();
+        help(
+            &obstacle,
+            &self.helping.progress,
+            self.helping.stop.notified(),
+        )
+        .await
+    }
+
     async fn offers(&self) -> Value {
         json!({"executors": launch::offers(|name| self.key(name)).await})
     }
@@ -164,11 +253,22 @@ impl GoalService {
                 self.keep(text("executor")?, key.map_err(io::Error::other)?);
                 return Ok(self.offers().await);
             }
+            "goals/help" => {
+                self.help(text("executor")?).await?;
+                return Ok(self.offers().await);
+            }
+            "goals/helping" => return Ok(json!(*self.helping.progress.lock().unwrap())),
+            "goals/help_stop" => {
+                self.helping.stop.notify_waiters();
+                return Ok(json!({}));
+            }
             _ => {}
         }
         let project = project.ok_or_else(|| io::Error::other("project is missing"))?;
         let app = &App::new(project);
         let goals = Goals::open(app).await?;
+        let repository = || async { repository_of(&goals.project.origin().await?) };
+        let no_repository = || io::Error::other("this project does not come from GitHub");
         match method {
             "goals/list" => {
                 let read = |store: Store| match self.view(&goals, &store) {
@@ -179,8 +279,35 @@ impl GoalService {
                 return Ok(json!({
                     "workspace": goals.project.root,
                     "trusted": goals.is_trusted(),
+                    "github": repository().await,
                     "goals": list,
+                    "prices": launch::EXECUTORS.iter()
+                        .map(|name| (name.to_string(), json!(goals.price(name))))
+                        .collect::<serde_json::Map<_, _>>(),
                 }));
+            }
+            "goals/issues" => {
+                let from = repository().await.ok_or_else(no_repository)?;
+                return Ok(json!({"issues": GitHub::default().issues(&from).await?}));
+            }
+            "goals/issue_at" => {
+                let issue = issue_at(text("address")?).await?;
+                return Ok(json!({"text": issue.as_wish()}));
+            }
+            "goals/sizes" => {
+                let stores = goals.stores();
+                let sizes = move || -> serde_json::Map<String, Value> {
+                    let size = |store: &Store| (store.id(), json!(disk::size(&store.dir)));
+                    stores.iter().map(size).collect()
+                };
+                let sizes = tokio::task::spawn_blocking(sizes).await;
+                return Ok(json!({"sizes": sizes.map_err(io::Error::other)?}));
+            }
+            "goals/issue" => {
+                let from = repository().await.ok_or_else(no_repository)?;
+                let number = params["number"].as_u64().unwrap_or(0);
+                let issue = GitHub::default().issue(&from, number).await?;
+                return Ok(json!({"text": issue.as_wish()}));
             }
             "goals/files" => {
                 let read = |path: String| {
@@ -196,6 +323,12 @@ impl GoalService {
                 let files = goals.project.files_named("*goal.json").await?;
                 let files: Vec<Value> = files.into_iter().map(read).collect();
                 return Ok(json!({"files": files}));
+            }
+            "goals/folders" => {
+                let folders = goals.project.folders().await?;
+                let folder = |(path, files)| json!({"path": path, "files": files});
+                let folders: Vec<Value> = folders.into_iter().map(folder).collect();
+                return Ok(json!({"folders": folders}));
             }
             "goals/trust" => {
                 let path = goals.project.root.clone();
@@ -213,7 +346,7 @@ impl GoalService {
             }
             "goals/create" | "goals/demo" => {
                 let spec = if method == "goals/demo" {
-                    DEMO.to_string()
+                    demo(params["language"].as_str())?
                 } else if let Some(json) = params["json"].as_str() {
                     json.to_string()
                 } else {
@@ -229,6 +362,10 @@ impl GoalService {
         Ok(match method {
             "goals/view" => {
                 let mut answer = self.describe(&goals, &store)?;
+                // Only of interest before the start, and it reads the whole project.
+                if answer["goal"]["mode"] == "draft" {
+                    answer["room"] = json!(goals.room(&store).await);
+                }
                 // Without what an address can contain to sign in with.
                 answer["origin"] = json!(goals.project.origin().await.map(|origin| {
                     let end = origin.rsplit_once('@').map_or(&*origin, |(_, end)| end);
@@ -258,7 +395,11 @@ impl GoalService {
             }
             "goals/command" => {
                 let command: Command = serde_json::from_value(params["command"].clone())?;
-                let running = goals.tell(&store, &command).await?;
+                let pictures = match &params["pictures"] {
+                    Value::Null => Vec::new(),
+                    pictures => serde_json::from_value(pictures.clone())?,
+                };
+                let running = goals.tell_and_show(&store, &command, &pictures).await?;
                 if !running && goals.board(&store)?.wants_a_process() {
                     let watched = params["accept_failed_probe"] == true;
                     self.start(&goals, &store, watched);
@@ -272,6 +413,17 @@ impl GoalService {
             "goals/undo" => {
                 let files = goals.undo(&store).await?;
                 json!({"files": files, "goal": self.view(&goals, &store)?})
+            }
+            "goals/open" => {
+                let folder = goals.result_folder(&store).await?;
+                let file = params["file"].as_str().map(|file| folder.join(file));
+                let is_inside = |file: &PathBuf| {
+                    let file = file.canonicalize().ok();
+                    file.is_some_and(|it| folder.canonicalize().is_ok_and(|of| it.starts_with(of)))
+                };
+                // One that was deleted is shown by the folder.
+                editors::open(text("editor")?, &folder, file.filter(is_inside).as_deref())?;
+                json!({"folder": folder})
             }
             "goals/publish" => {
                 goals.publish(&store, params["partial"] == true).await?;
@@ -301,16 +453,22 @@ impl GoalService {
             "goal": self.view(goals, store)?,
             "trusted": goals.is_trusted(),
             "model": board.spec.model,
-            "destination": launch::destination(&board.spec.executor),
+            "destinations": launch::destinations(&board.spec),
             "untracked": board.untracked,
-            "brought": board.spec.bring.unwrap_or_default(),
+            "brought": board.spec.bring.as_deref().unwrap_or_default(),
             "left_out": board.left_out,
+            "submodules": board.submodules,
+            "rules": board.rules,
+            "services": board.spec.services.as_ref().map(|it| it.names()).unwrap_or_default(),
+            "folders": board.spec.checkout,
+            "editors": editors_here(),
+            "price": goals.price_of(&board.spec),
         }))
     }
 
     fn start(&self, goals: &Goals, store: &Store, watched: bool) {
         let (service, goals, store) = (self.clone(), goals.clone(), store.clone());
-        let goal = store.clone();
+        let (project, goal) = (goals.project.root.clone(), store.clone());
         // Held until the engine is in the list, or it could end before it is.
         let mut engines = self.engines.lock().unwrap();
         engines.started += 1;
@@ -318,7 +476,7 @@ impl GoalService {
         let task = tokio::spawn(async move {
             let result = service.work(&goals, &store, watched).await;
             let mut engines = service.engines.lock().unwrap();
-            engines.list.retain(|(other, ..)| *other != number);
+            engines.list.retain(|other| other.number != number);
             drop(engines);
             // An error although it runs: of two commands at once, the other one
             // has started it already.
@@ -328,7 +486,13 @@ impl GoalService {
                 }
             }
         });
-        engines.list.push((number, goal, task));
+        engines.begun.insert(goal.dir.clone(), project.clone());
+        engines.list.push(AtWork {
+            number,
+            project,
+            store: goal,
+            task,
+        });
     }
 
     fn message(&self, store: &Store, text: &str, error: bool) {
@@ -338,11 +502,10 @@ impl GoalService {
     }
 
     async fn work(&self, goals: &Goals, store: &Store, watched: bool) -> io::Result<Outcome> {
-        let executor = goals.board(store)?.spec.executor;
         let start = Start {
-            means: Means {
+            kit: Kit {
                 gate: gate_command(),
-                key: self.key(&executor),
+                keys: self.keys.lock().unwrap().clone(),
             },
             watched,
             say: &|text| self.message(store, text, false),
@@ -357,12 +520,37 @@ impl GoalService {
     /// Stop all agents. Their goals go on when the user resumes them.
     pub async fn close(&self) {
         let _ = self.closing.send(true);
+        self.helping.stop.notify_waiters();
         let engines = std::mem::take(&mut self.engines.lock().unwrap().list);
         let deadline = Instant::now() + CLOSING;
-        for (_, _, mut engine) in engines {
-            if timeout_at(deadline, &mut engine).await.is_err() {
-                engine.abort();
+        for mut engine in engines {
+            if timeout_at(deadline, &mut engine.task).await.is_err() {
+                engine.task.abort();
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_demo_is_the_same_in_another_language() {
+        let words: HashMap<String, String> = serde_json::from_str(DEMO_ZH).unwrap();
+        let read = |text: &str| serde_json::from_str::<Value>(text).unwrap();
+        let (english, chinese) = (
+            read(&demo(None).unwrap()),
+            read(&demo(Some("zh-Hant")).unwrap()),
+        );
+        let tickets = |goal: &Value| goal["tickets"].as_array().unwrap().clone();
+        for (one, other) in tickets(&english).iter().zip(tickets(&chinese)) {
+            assert_eq!(one["checks"], other["checks"]);
+            assert_eq!(words[one["title"].as_str().unwrap()], other["title"]);
+        }
+        for (word, said) in &words {
+            assert!(!chinese.to_string().contains(word), "'{word}' is left");
+            assert!(chinese.to_string().contains(said), "'{word}' is gone");
         }
     }
 }

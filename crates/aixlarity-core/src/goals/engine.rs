@@ -33,11 +33,13 @@ use super::brought::{self, remove_tree};
 use super::checks::needs::Need;
 use super::checks::{describe_failures, see_nothing, CheckRunner};
 use super::commands::Command;
+use super::disk;
 use super::executor::{told_to_stop, End, Executor, Input, Report, Turn};
 use super::journal::{
     now_ms, Cause, CheckOutcome, CheckResult, Event, Evidence, Journal, MergeOutcome, Mode, Next,
     PlanOutcome, Step, TurnOutcome,
 };
+use super::launch::Crew;
 use super::mail::{self, Letter};
 use super::planner::{self, Bill, Planned};
 use super::prompts;
@@ -48,6 +50,7 @@ use super::scheduler::{
     after_failure, may_cost_more, next_in_line, turns_to_start, why_stuck, Lesson, Start, Stuck,
 };
 use super::scope::{Scope, Verdict};
+use super::services::Services;
 use super::spec::{Check, GoalSpec};
 use super::store::{Lock, Store};
 use super::throttle::room;
@@ -83,7 +86,7 @@ pub struct Engine {
     board: Board,
     hub: Hub,
     checks: Arc<CheckRunner>,
-    executor: Arc<dyn Executor>,
+    crew: Crew,
     free_slots: Vec<usize>,
     turns: HashMap<usize, Run>,
     checking: HashMap<usize, (usize, JoinHandle<()>)>,
@@ -178,14 +181,22 @@ pub async fn create(
     let bring = brought::choose(spec.bring.as_deref(), &spec.checkout, &ignored);
     let bring = bring.map_err(failed)?;
     spec.bring = Some(bring.clone());
+    if spec.services.is_none() {
+        spec.services = Services::of_project(&project.root).map_err(failed)?;
+    }
     clear_cut_off(state, project).await;
     let store = Store::new(state, &new_id(&spec.title));
     fs::create_dir_all(&store.dir)?;
     // So that nobody takes this for something that was cut off.
     let lock = store.lock_patiently().await?;
     let result = async {
-        let hub = Hub::create(store.hub(), project, &spec.checkout, bring).await?;
+        let mut hub = Hub::create(store.hub(), project, &spec.checkout, bring).await?;
         let snapshot = hub.snapshot(project).await?;
+        let belongs = |path: &str| brought::has_a_place(path, &spec.checkout);
+        let submodules = hub.keep_submodules(project, &snapshot.links, belongs);
+        let submodules = submodules.await?;
+        let mut rules = snapshot.rules;
+        rules.retain(|path| belongs(path));
         let message = format!("Project before: {}", spec.title);
         let parent = snapshot.parent.as_deref();
         let base = hub.commit(&snapshot.tree, parent, &message).await?;
@@ -199,7 +210,9 @@ pub async fn create(
             spec: Box::new(spec),
             base,
             untracked: snapshot.untracked,
-            left_out: snapshot.left_out,
+            left_out: [snapshot.left_out, submodules.missing].concat(),
+            submodules: submodules.paths,
+            rules,
         });
         Board::new(&record).map_err(failed)?;
         journal.write(&record)
@@ -232,6 +245,60 @@ async fn clear_cut_off(state: &std::path::Path, project: &Project) {
     }
 }
 
+/// Run a command the way a check runs: on a clean copy of the project as it is now, in
+/// the sandbox, with the project's services. To find out whether it works here before
+/// an agent is paid to make it pass.
+pub async fn try_check(
+    state: &std::path::Path,
+    project: &Project,
+    sandbox: Sandbox,
+    check: &Check,
+) -> io::Result<CheckResult> {
+    project.check_git_version().await?;
+    let ignored = project.ignored().await?;
+    let bring = brought::choose(None, &[], &ignored).map_err(failed)?;
+    let services = Services::of_project(&project.root).map_err(failed)?;
+    let place = Trial(state.join(format!("try-{}", uuid::Uuid::new_v4().simple())));
+    fs::create_dir_all(&place.0)?;
+    let mut hub = Hub::create(place.0.join("hub.git"), project, &[], bring).await?;
+    let snapshot = hub.snapshot(project).await?;
+    let links = &snapshot.links;
+    hub.keep_submodules(project, links, |_| true).await?;
+    let base = hub.commit(&snapshot.tree, None, "try").await?;
+    install_programs(&hub.programs())?;
+    if let Some(services) = &services {
+        services.install(&hub.programs())?;
+    }
+    let runner = CheckRunner {
+        hub,
+        sandbox,
+        root: place.0.join("checks"),
+        cache_dirs: Vec::new(),
+        hidden: credential_paths(),
+        services,
+        running: Store {
+            dir: place.0.clone(),
+        }
+        .running(),
+        passed: Default::default(),
+        without: Default::default(),
+        found: Default::default(),
+    };
+    let checks = std::slice::from_ref(check);
+    let log = place.0.join("try");
+    let mut results = runner.run("try", &base, &base, checks, &log).await?;
+    Ok(results.remove(0))
+}
+
+/// Removed however it ends.
+struct Trial(PathBuf);
+
+impl Drop for Trial {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
 /// `Fix the login page` -> `fix-the-login-page-3f2a`
 fn new_id(title: &str) -> String {
     let mut words = String::new();
@@ -256,11 +323,7 @@ fn new_id(title: &str) -> String {
 
 impl Engine {
     /// Take over a goal, new or interrupted. Fails if another process runs it.
-    pub async fn open(
-        store: Store,
-        executor: Arc<dyn Executor>,
-        sandbox: Sandbox,
-    ) -> io::Result<Self> {
+    pub async fn open(store: Store, crew: impl Into<Crew>, sandbox: Sandbox) -> io::Result<Self> {
         let lock = store
             .lock_patiently()
             .await?
@@ -283,12 +346,16 @@ impl Engine {
             )));
         }
         install_programs(&hub.programs())?;
+        if let Some(services) = &board.spec.services {
+            services.install(&hub.programs())?;
+        }
         let checks = CheckRunner {
             hub: hub.clone(),
             sandbox,
             root: store.checks(),
             cache_dirs: board.spec.cache_dirs.clone(),
             hidden: credential_paths(),
+            services: board.spec.services.clone(),
             running: store.running(),
             passed: Default::default(),
             without: Default::default(),
@@ -302,7 +369,7 @@ impl Engine {
             board,
             hub,
             checks: Arc::new(checks),
-            executor,
+            crew: crew.into(),
             turns: HashMap::new(),
             checking: HashMap::new(),
             merging: None,
@@ -621,12 +688,21 @@ impl Engine {
         self.plan_ended(PlanOutcome::Failed { why }, None, end)
     }
 
+    /// Whether its agent can go on with a session after a break.
+    fn survives_restart(&self, index: usize) -> bool {
+        self.agent(index).is_some_and(|it| it.survives_restart())
+    }
+
+    fn agent(&self, index: usize) -> Option<&Arc<dyn Executor>> {
+        self.crew.who_is(self.board.executor_of(index), &self.board)
+    }
+
     fn next_after_interruption(&self, index: usize) -> Next {
         let brief = &self.board.tickets[index].brief;
         if !matches!(brief, Next::Decide { .. }) && self.last_act(index).is_none() {
             // It may never have got to read what it was told, so say it again.
             brief.clone()
-        } else if self.executor.survives_restart() {
+        } else if self.survives_restart(index) {
             Next::Continue {
                 message: prompts::interrupted(),
                 base: None,
@@ -672,7 +748,7 @@ impl Engine {
             };
             self.start_checks(index)?;
         }
-        let most = self.board.workers.min(self.executor.max_workers());
+        let most = self.board.workers.min(self.crew.max_workers());
         let workers = room(&self.board, most).agents;
         for start in turns_to_start(&self.board, workers, now_ms()) {
             if self.is_free(start.ticket) {
@@ -731,7 +807,7 @@ impl Engine {
         let job = planner::Job::new(
             &self.store,
             self.hub.clone(),
-            self.executor.clone(),
+            self.crew.usual.clone(),
             &self.board,
             &request,
             cap_usd,
@@ -772,6 +848,16 @@ impl Engine {
         if self.is_judged(index) && !fresh {
             return Ok(());
         }
+        let Some(executor) = self.agent(index).cloned() else {
+            // The user has just given it to another kind of agent. Whether that one is
+            // here, and whether its cage holds, is found out before work begins.
+            let name = self.board.executor_of(index);
+            return self.pause_because(format!(
+                "'{}' is for {name}, which was not part of this goal when it started. Resume, \
+                 and it is made ready first",
+                spec.id
+            ));
+        };
         let files = match next {
             Next::Fresh { .. } => Files::New(self.board.head.clone()),
             Next::Continue {
@@ -828,9 +914,10 @@ impl Engine {
             session: session.clone(),
             input,
             instructions: spec.instructions.clone(),
-            model: spec.model.clone().or(self.board.spec.model.clone()),
+            model: self.board.spec.model_of(spec),
             mandate: spec.mandate.clone(),
             protected: self.board.spec.protected.clone(),
+            local_ports: self.board.spec.agents_use_ports(),
             cap_usd: start.cap_usd,
             deadline,
             records,
@@ -849,7 +936,7 @@ impl Engine {
                 true => self.needs(index),
                 false => Vec::new(),
             },
-            self.executor.clone(),
+            executor,
             turn,
             files,
             base.clone(),
@@ -883,8 +970,12 @@ impl Engine {
             tickets.clone().any(made)
         };
         let checks = self.board.ticket_spec(index).checks.iter();
+        let services = self.board.spec.services.iter();
+        let services = services.flat_map(|it| &it.services);
         checks
-            .filter_map(|check| Some((check.name.clone(), Need::of(&check.run)?)))
+            .map(|check| (check.name.clone(), &check.run))
+            .chain(services.map(|service| (service.name.clone(), &service.run)))
+            .filter_map(|(name, run)| Some((name, Need::of(run)?)))
             .filter(|(_, need)| !need.could_be().iter().any(could_be_made))
             .collect()
     }
@@ -1070,6 +1161,7 @@ impl Engine {
                 self.record(Event::UsageLimit {
                     until: until.unwrap_or(now + DEFAULT_PAUSE_MS),
                     reason: detail.clone(),
+                    executor: self.board.ticket_spec(index).executor.clone(),
                 })?;
                 TurnOutcome::Interrupted {
                     next: self.next_after_interruption(index),
@@ -1088,7 +1180,7 @@ impl Engine {
                     self.board.tickets[index].earlier_usd + self.cost(index, &report, now).0;
                 let out_of_money = *cause == Cause::OverBudget;
                 // Whoever only ran out of money goes on best where it stopped.
-                let cut_off = out_of_money && self.executor.survives_restart();
+                let cut_off = out_of_money && self.survives_restart(index);
                 let lesson = Lesson {
                     cause: *cause,
                     detail: detail.clone(),
@@ -1161,7 +1253,7 @@ impl Engine {
                 cause: Cause::OverBudget,
                 detail: "Interrupted with its budget used up.".to_string(),
                 message: prompts::more_money(),
-                same_session: self.executor.survives_restart(),
+                same_session: self.survives_restart(index),
                 base: None,
                 tree: None,
                 pointless: None,
@@ -1430,7 +1522,9 @@ async fn work(
     match files {
         Files::Keep => {}
         Files::New(commit) => {
-            fs::create_dir_all(turn.dir.parent().unwrap_or(&turn.dir))?;
+            let trees = turn.dir.parent().unwrap_or(&turn.dir);
+            fs::create_dir_all(trees)?;
+            disk::has_room(trees).await?;
             hub.make_tree(&turn.dir, &commit).await?;
         }
         Files::Move { tree, onto } => {

@@ -1,0 +1,609 @@
+{
+	"demo": {
+		"title": "不用帳號、不花錢就能看它怎麼運作",
+		"before": 2,
+		"why_before": "假代理示範，實際開過"
+	},
+	"mac": {
+		"title": "在 macOS 上執行",
+		"before": 2,
+		"why_before": "app 和終端機都實際跑過"
+	},
+	"linux": {
+		"title": "在 Linux 上執行",
+		"before": 1,
+		"why_before": "CI 的測試通過，還沒有在真正的桌面上走完一次",
+		"after": 2,
+		"why_after": "在 GitHub 的 Ubuntu 機器上用安裝指令裝好，沒有桌面時代理做得完工作，也從桌面的選單打開過視窗"
+	},
+	"windows": {
+		"title": "在 Windows 上使用",
+		"before": 0,
+		"why_before": "沒有能用的沙箱",
+		"after": 2,
+		"why_after": "在 Windows Server 2025 上執行那一行 PowerShell：裝進 WSL2、放進開始功能表、從 Windows 這邊打得開畫面，假代理也做完工作"
+	},
+	"windows_msg": {
+		"title": "在 Windows 上說清楚為什麼不能用",
+		"before": 2,
+		"why_before": "會說明原因並結束"
+	},
+	"wsl": {
+		"title": "在 WSL2 裡執行",
+		"before": 1,
+		"why_before": "寫了做法，還沒試過",
+		"after": 2,
+		"why_after": "在 Windows Server 2025 的 WSL2 裡安裝過，代理和驗收都在沙箱裡跑完"
+	},
+	"browser": {
+		"title": "只用瀏覽器就能工作",
+		"before": 1,
+		"why_before": "在模擬的環境走完，真正的 Codespace 還沒試過"
+	},
+	"browser_cost": {
+		"title": "知道網頁版每月的免費時數",
+		"before": 2,
+		"why_before": "網頁版說明有寫"
+	},
+	"install": {
+		"title": "不必自己編譯就能安裝",
+		"before": 0,
+		"why_before": "沒有新版的下載檔，要先有 Rust",
+		"after": 1,
+		"why_after": "一行指令會裝好全部東西，在 macOS 試過。新版還沒發布，所以目前會改成在你的電腦上自動建置，要等幾分鐘"
+	},
+	"app": {
+		"title": "不碰終端機就能用",
+		"before": 1,
+		"why_before": "app 能用，但第一次要自己建出來"
+	},
+	"claude": {
+		"title": "用自己的 Claude Code 帳號",
+		"before": 2,
+		"why_before": "真實試過"
+	},
+	"claude_help": {
+		"title": "沒裝或沒登入 Claude Code 時知道下一步",
+		"before": 0,
+		"why_before": "只說「沒安裝」，沒有做法",
+		"after": 2,
+		"why_after": "畫面上有安裝和登入的按鈕，執行的是 Anthropic 自己的指令；也能先開示範或改用金鑰"
+	},
+	"key": {
+		"title": "貼上 API key 就能用",
+		"before": 1,
+		"why_before": "輸入框與檢查都做好了，只用假的服務測過，還沒用過真的金鑰"
+	},
+	"key_memory": {
+		"title": "金鑰不寫進檔案",
+		"before": 2,
+		"why_before": "只放在記憶體，有測試"
+	},
+	"other_vendor": {
+		"title": "用 Codex、Gemini 或 Copilot",
+		"before": 0,
+		"why_before": "還沒接上",
+		"after": 1,
+		"why_after": "Codex、Gemini、Copilot、Antigravity 都接上了，也能在同一個目標裡混用。只用替身程式試過，還沒用真正的帳號跑過"
+	},
+	"cloud_provider": {
+		"title": "用公司的 Bedrock 或 Vertex",
+		"before": 1,
+		"why_before": "沿用 Claude Code 的設定，還沒試過"
+	},
+	"model": {
+		"title": "指定模型",
+		"before": 2,
+		"why_before": "整個目標、計畫、單張工單都能選"
+	},
+	"ask_help": {
+		"title": "不知道寫什麼時有例子",
+		"before": 0,
+		"why_before": "只有一句灰色的提示",
+		"after": 2,
+		"why_after": "空白時有三個例子，按一下就填入"
+	},
+	"budget_hint": {
+		"title": "知道費用上限該填多少",
+		"before": 0,
+		"why_before": "欄位是空的，沒有任何參考",
+		"after": 2,
+		"why_after": "依這個專案之前每張工單的花費估算；還沒有紀錄時，列出一次真實試跑的數字"
+	},
+	"stopmoney": {
+		"title": "不會超過上限",
+		"before": 2,
+		"why_before": "開工前先檢查，有測試"
+	},
+	"spend_total": {
+		"title": "看所有目標一共花多少",
+		"before": 0,
+		"why_before": "每個目標分開顯示"
+	},
+	"plan": {
+		"title": "開工前先看計畫並修改",
+		"before": 2,
+		"why_before": "可以留意見、改單張、重新規劃"
+	},
+	"edit": {
+		"title": "執行中改、插隊、移除、重做工單",
+		"before": 2,
+		"why_before": "每一種都試過"
+	},
+	"tell": {
+		"title": "執行中告訴代理一件事",
+		"before": 2,
+		"why_before": "可以對一張或全部說"
+	},
+	"zh_words": {
+		"title": "用中文寫需求",
+		"before": 2,
+		"why_before": "計畫用需求的語言寫"
+	},
+	"zh_ui": {
+		"title": "中文介面",
+		"before": 0,
+		"why_before": "畫面只有英文",
+		"after": 2,
+		"why_after": "繁體中文和英文，示範的內容也有中文，在瀏覽器裡從頭走過"
+	},
+	"ime": {
+		"title": "用輸入法打字不會誤送",
+		"before": 2,
+		"why_before": "組字時按 Enter 不會送出"
+	},
+	"notify": {
+		"title": "需要我或做完時會通知",
+		"before": 1,
+		"why_before": "app 的 Dock 圖示會提示；瀏覽器和終端機沒有",
+		"after": 2,
+		"why_after": "瀏覽器通知、分頁標題、終端機響鈴，app 沿用 Dock 圖示"
+	},
+	"notify_choice": {
+		"title": "通知由我決定要不要",
+		"before": 1,
+		"why_before": "瀏覽器沒有通知可選",
+		"after": 2,
+		"why_after": "預設關閉，在 ? 裡勾選"
+	},
+	"answer": {
+		"title": "相同的問題一次回答",
+		"before": 2,
+		"why_before": "相同原因放在同一張卡"
+	},
+	"phone": {
+		"title": "用手機處理",
+		"before": 0,
+		"why_before": "頁面只開給這台電腦",
+		"after": 2,
+		"why_after": "經過通道從網際網路連進來，在模擬的 iPhone 上用 Safari 回答過代理。還沒用真的手機試，傳訊息只試過替身"
+	},
+	"resume": {
+		"title": "中斷後接著做",
+		"before": 2,
+		"why_before": "1,000 張工單強制結束後接續，沒有遺漏或重複"
+	},
+	"awake": {
+		"title": "工作時電腦不會自己睡著",
+		"before": 0,
+		"why_before": "閒置時電腦會照常睡眠",
+		"after": 2,
+		"why_after": "工作時不會因為閒置而睡著。macOS 試過，Linux 的指令還沒試過"
+	},
+	"background": {
+		"title": "關掉終端機後的行為",
+		"before": 1,
+		"why_before": "代理會停下並保留進度，要自己接續",
+		"after": 2,
+		"why_after": "可以放到背景執行，關掉終端機照樣繼續，之後再叫回來；實際關掉過終端機"
+	},
+	"tab_close": {
+		"title": "關掉分頁不影響代理",
+		"before": 2,
+		"why_before": "代理在程式裡，不在分頁裡"
+	},
+	"limit": {
+		"title": "用量到頂時停下來等",
+		"before": 2,
+		"why_before": "會暫停並說明原因"
+	},
+	"agents": {
+		"title": "決定同時幾個代理",
+		"before": 2,
+		"why_before": "每個數字都顯示預估時間"
+	},
+	"eta": {
+		"title": "知道什麼時候做完",
+		"before": 2,
+		"why_before": "第一張完成後顯示"
+	},
+	"many": {
+		"title": "一千張工單還看得懂",
+		"before": 2,
+		"why_before": "每次更新約 4 毫秒"
+	},
+	"result": {
+		"title": "逐檔看改了什麼、是誰改的",
+		"before": 2,
+		"why_before": "依檔案列出，附工單"
+	},
+	"keep": {
+		"title": "不動我正在改的東西",
+		"before": 2,
+		"why_before": "未提交的修改、換分支、同檔修改都試過"
+	},
+	"undo": {
+		"title": "放回專案後可以取消",
+		"before": 2,
+		"why_before": "取消時保留你後來的修改"
+	},
+	"editor": {
+		"title": "在自己的編輯器看結果",
+		"before": 1,
+		"why_before": "放回專案後自己打開，沒有按鈕",
+		"after": 2,
+		"why_after": "一個按鈕就在自己的編輯器打開結果；用真正的 VS Code 試過，其他 11 種只試過替身"
+	},
+	"pr": {
+		"title": "送成 GitHub 分支並開 PR",
+		"before": 1,
+		"why_before": "送出分支並給連結；真正的 GitHub 還沒試過",
+		"after": 2,
+		"why_after": "結果送到真正的 GitHub 成為分支，連結打開後比較得出改了哪些檔案；按下建立 PR 的是使用者自己"
+	},
+	"mr": {
+		"title": "送到 GitLab、Codeberg 並開 merge request",
+		"before": 1,
+		"why_before": "分支能送出，但沒有連結",
+		"after": 2,
+		"why_after": "送到真正的 GitLab 並開成 merge request，也送到真正的 Forgejo（Codeberg 用的程式）。兩個都是我們自己架的"
+	},
+	"issue": {
+		"title": "從 GitHub issue 開始",
+		"before": 0,
+		"why_before": "要自己複製貼上",
+		"after": 2,
+		"why_after": "列出 issue，選一則就帶進輸入框。用假的 gh 測過，也對公開專案跑過同樣的 gh 指令"
+	},
+	"issue_other": {
+		"title": "從其他地方的 issue 開始",
+		"before": 1,
+		"why_before": "複製貼上",
+		"after": 2,
+		"why_after": "貼上 GitHub 或 GitLab 的 issue 網址就能讀進來，GitLab 用公開的 issue 試過；其他地方可以貼上文字"
+	},
+	"issue_safe": {
+		"title": "issue 裡藏的指令不會被當成我的話",
+		"before": 1,
+		"why_before": "貼上後看得到，但沒有提醒",
+		"after": 2,
+		"why_after": "先顯示全文讓人讀過，看不見的字元會去掉，並提醒可能是別人寫的"
+	},
+	"verify": {
+		"title": "由系統驗收，不靠代理自己說",
+		"before": 2,
+		"why_before": "在乾淨的副本執行檢查"
+	},
+	"recheck": {
+		"title": "不花錢重新驗收",
+		"before": 2,
+		"why_before": "Check again"
+	},
+	"badcheck": {
+		"title": "檢查指令壞掉時不白花錢",
+		"before": 2,
+		"why_before": "缺程式不開工，兩次都一樣就停"
+	},
+	"lookat": {
+		"title": "列出要人看的事",
+		"before": 2,
+		"why_before": "放在最後的決定裡"
+	},
+	"together": {
+		"title": "一起整合後才壞掉也會發現",
+		"before": 2,
+		"why_before": "整合時再跑一次檢查"
+	},
+	"promise": {
+		"title": "先定介面，兩邊同時做",
+		"before": 1,
+		"why_before": "只用假代理測過"
+	},
+	"scope": {
+		"title": "改到範圍以外會被擋下",
+		"before": 2,
+		"why_before": "規則檔、CI 設定、hooks 都保護"
+	},
+	"danger": {
+		"title": "高風險指令每次都問",
+		"before": 2,
+		"why_before": "沒有「以後都同意」"
+	},
+	"secret": {
+		"title": "密鑰不交給代理",
+		"before": 2,
+		"why_before": ".env 等檔案會排除並列出"
+	},
+	"sandbox": {
+		"title": "代理碰不到專案外面",
+		"before": 2,
+		"why_before": "macOS 實測，Linux 在 CI 測過"
+	},
+	"sandbox_msg": {
+		"title": "沙箱不能用時會說明並停下",
+		"before": 2,
+		"why_before": "開工前先試，不能用就不開始"
+	},
+	"trust": {
+		"title": "陌生的專案先問我信不信任",
+		"before": 2,
+		"why_before": "沒同意前不執行任何程式碼"
+	},
+	"local_only": {
+		"title": "別的網站和電腦打不開這個頁面",
+		"before": 2,
+		"why_before": "只聽本機、檢查來源、一次性連結"
+	},
+	"where": {
+		"title": "知道程式碼會送去哪裡",
+		"before": 2,
+		"why_before": "開工前會寫出來"
+	},
+	"telemetry": {
+		"title": "確認沒有遙測",
+		"before": 1,
+		"why_before": "程式沒有遙測，但哪裡都沒寫",
+		"after": 2,
+		"why_after": "常見問題寫明沒有遙測，也沒有我們的伺服器"
+	},
+	"security_policy": {
+		"title": "知道怎麼回報漏洞",
+		"before": 2,
+		"why_before": "SECURITY.md"
+	},
+	"license": {
+		"title": "知道授權條款",
+		"before": 0,
+		"why_before": "宣告 Apache-2.0，卻沒有 LICENSE 檔",
+		"after": 2,
+		"why_after": "補上 Apache-2.0 的 LICENSE 檔"
+	},
+	"shapes": {
+		"title": "各種專案都能用",
+		"before": 2,
+		"why_before": "空格、中文、子目錄、淺層複製、hooks、簽章、CRLF 等約 30 種"
+	},
+	"norepo": {
+		"title": "不靠 GitHub，也能從普通資料夾開始",
+		"before": 2,
+		"why_before": "會問要不要建立 git 儲存庫"
+	},
+	"copy_cmd": {
+		"title": "提示的指令可以直接貼上",
+		"before": 0,
+		"why_before": "路徑有空格時會壞掉",
+		"after": 2,
+		"why_after": "提示的指令會替路徑加引號，也有複製按鈕"
+	},
+	"submodule": {
+		"title": "git 子模組",
+		"before": 1,
+		"why_before": "會列出代理看不到哪些，但不能處理",
+		"after": 2,
+		"why_after": "代理看得到子模組的內容，也能改它，結果會放回子模組；用真的子模組試過"
+	},
+	"packages": {
+		"title": "驗收時用得到已安裝的套件",
+		"before": 2,
+		"why_before": "node_modules、.venv 會複製過去"
+	},
+	"ignored": {
+		"title": "沒進 git 的檔案怎麼處理要說清楚",
+		"before": 2,
+		"why_before": "分開列出"
+	},
+	"services": {
+		"title": "驗收需要資料庫或伺服器",
+		"before": 1,
+		"why_before": "可以開放本機連線，但要自己先啟動",
+		"after": 2,
+		"why_after": "專案寫下要啟動什麼，驗收時會在沙箱裡啟動再收掉。用真的 PostgreSQL 和 Node 伺服器試過"
+	},
+	"image": {
+		"title": "給代理看圖片",
+		"before": 1,
+		"why_before": "把圖放進專案再寫出檔名，還沒試過",
+		"after": 1,
+		"why_after": "寫工單時可以貼上或拖進圖片，檔案會放進代理的副本。還沒有真正的代理看過圖"
+	},
+	"preview": {
+		"title": "邊做邊看畫面",
+		"before": 0,
+		"why_before": "沒有"
+	},
+	"bigrepo": {
+		"title": "只給代理專案的一部分",
+		"before": 0,
+		"why_before": "一定是整個專案",
+		"after": 2,
+		"why_after": "規劃時可以只選幾個資料夾，代理的副本裡只有這些；用 12,000 個檔案的專案試過"
+	},
+	"disk": {
+		"title": "知道佔多少空間，做完能刪乾淨",
+		"before": 1,
+		"why_before": "能刪乾淨，但不顯示佔多少",
+		"after": 2,
+		"why_after": "每個目標都顯示佔多少空間，做完可以一次清掉"
+	},
+	"projects": {
+		"title": "同時照顧好幾個專案",
+		"before": 2,
+		"why_before": "專案清單顯示哪個需要我"
+	},
+	"pristine": {
+		"title": "接受結果前，專案完全不變",
+		"before": 2,
+		"why_before": "有測試"
+	},
+	"team": {
+		"title": "同事看得到進度",
+		"before": 0,
+		"why_before": "只有自己的電腦看得到，結果可以送成分支",
+		"after": 2,
+		"why_after": "經過通道從網際網路用只能看的連結打開，看得到進度，什麼都改不了"
+	},
+	"script": {
+		"title": "用指令和 JSON 完成全部流程",
+		"before": 2,
+		"why_before": "結束代碼 0、1、3"
+	},
+	"audit": {
+		"title": "留下完整紀錄",
+		"before": 2,
+		"why_before": "每一步都在 journal.jsonl"
+	},
+	"remote_ui": {
+		"title": "在遠端機器上執行，從自己的電腦看",
+		"before": 1,
+		"why_before": "SSH 轉送可用，但沒有寫",
+		"after": 2,
+		"why_after": "經過真正的 SSH 連線打開過，自己電腦的連接埠被占用時也可以換一個"
+	},
+	"compatible": {
+		"title": "升級後舊的目標還能打開",
+		"before": 1,
+		"why_before": "讀不懂時會說明，不保證能繼續",
+		"after": 2,
+		"why_after": "0.1.3 做到一半的目標，在新版打開並接著做完；測試會一直保留那份紀錄"
+	},
+	"rules": {
+		"title": "團隊共同規則",
+		"before": 1,
+		"why_before": "沿用專案裡的 CLAUDE.md；AGENTS.md 要看代理支不支援",
+		"after": 2,
+		"why_after": "AGENTS.md、CLAUDE.md 等共同規則會交給每一家的代理，不看它自己支不支援"
+	},
+	"exercise": {
+		"title": "照著做出自己的目標檔",
+		"before": 2,
+		"why_before": "練習 02，有測試"
+	},
+	"measure": {
+		"title": "重複比較不同代理數",
+		"before": 2,
+		"why_before": "aixlarity goal measure"
+	},
+	"flaky": {
+		"title": "認出不穩定的測試",
+		"before": 0,
+		"why_before": "會當成失敗重試"
+	},
+	"faster": {
+		"title": "有「比較快」的證據",
+		"before": 0,
+		"why_before": "沒有，要花錢才能量"
+	},
+	"honest_site": {
+		"title": "官網寫清楚什麼試過、什麼沒有",
+		"before": 2,
+		"why_before": "首頁有兩張清單"
+	},
+	"keys": {
+		"title": "只用鍵盤操作",
+		"before": 2,
+		"why_before": "每個動作都有按鍵"
+	},
+	"keyshelp": {
+		"title": "找得到有哪些快速鍵",
+		"before": 0,
+		"why_before": "只寫在網站上",
+		"after": 2,
+		"why_after": "按 ? 列出全部按鍵"
+	},
+	"reader": {
+		"title": "螢幕閱讀器",
+		"before": 1,
+		"why_before": "有標示，還沒有用真正的閱讀器試過",
+		"after": 2,
+		"why_after": "用 macOS 的 VoiceOver 聽到代理在等、找到問題、按下同意、聽到全部完成。還沒有請平常就用閱讀器的人試過"
+	},
+	"list_view": {
+		"title": "不看圖，用清單",
+		"before": 2,
+		"why_before": "同樣的資訊"
+	},
+	"not_color": {
+		"title": "不只靠顏色分辨",
+		"before": 2,
+		"why_before": "圖案和文字都有"
+	},
+	"contrast": {
+		"title": "高對比模式",
+		"before": 2,
+		"why_before": "有另外的樣式"
+	},
+	"motion": {
+		"title": "減少動態",
+		"before": 1,
+		"why_before": "官網會停，操作畫面沒有另外處理",
+		"after": 2,
+		"why_after": "檢查過樣式，操作畫面沒有動畫；官網會跟著系統設定停下"
+	},
+	"zoom": {
+		"title": "放大到 200%",
+		"before": 1,
+		"why_before": "還沒試過",
+		"after": 2,
+		"why_after": "窄到 390 像素仍能操作，比 200% 放大還小"
+	},
+	"looks": {
+		"title": "深色、小視窗、手機寬度",
+		"before": 2,
+		"why_before": "都看過"
+	},
+	"find": {
+		"title": "用搜尋引擎找得到",
+		"before": 0,
+		"why_before": "18 頁只有首頁有網址",
+		"after": 1,
+		"why_after": "25 頁都有自己的網址、標題和說明，也有網站地圖。要等上線後才會被收錄"
+	},
+	"chapter_url": {
+		"title": "每一章有自己的網址",
+		"before": 0,
+		"why_before": "只有 #，沒有 JavaScript 就讀不到",
+		"after": 2,
+		"why_after": "每一頁都有固定的網址，舊的 # 連結會轉過去"
+	},
+	"ai_read": {
+		"title": "AI 助理讀得到整個網站",
+		"before": 0,
+		"why_before": "內容要靠 JavaScript 才出現",
+		"after": 2,
+		"why_after": "內容直接寫在網頁裡，另有 llms.txt 和全文檔"
+	},
+	"compare": {
+		"title": "說明和類似產品的差別",
+		"before": 0,
+		"why_before": "網站沒有寫",
+		"after": 2,
+		"why_after": "中英文各一頁，也寫出什麼時候不該選我們"
+	},
+	"en_docs": {
+		"title": "英文說明",
+		"before": 1,
+		"why_before": "只有 README.en.md",
+		"after": 2,
+		"why_after": "英文的產品頁、使用說明、比較、常見問題和原理。十二章課程還是只有中文"
+	},
+	"site_shows": {
+		"title": "不安裝也看得到畫面",
+		"before": 2,
+		"why_before": "截圖和示意動畫"
+	},
+	"learn": {
+		"title": "學得到原理",
+		"before": 2,
+		"why_before": "十二章，附真實紀錄"
+	}
+}

@@ -1,16 +1,18 @@
 // How numbers and states are said.
 
+import { place, t, unit } from './i18n.js';
+
 export const STAGES = {
-	waiting: 'Waiting',
-	working: 'Working',
-	claimed: 'Being checked',
-	verified: 'Being integrated',
-	integrated: 'Integrated',
-	asking: 'Needs your answer',
-	parked: 'Needs a look',
-	held: 'On hold',
-	suggested: 'Suggested',
-	dropped: 'Removed',
+	waiting: t`Waiting`,
+	working: t`Working`,
+	claimed: t`Being checked`,
+	verified: t`Being integrated`,
+	integrated: t`Integrated`,
+	asking: t`Needs your answer`,
+	parked: t`Needs a look`,
+	held: t`On hold`,
+	suggested: t`Suggested`,
+	dropped: t`Removed`,
 };
 
 /** Where a ticket stands. On hold is more important than what it was doing. */
@@ -28,7 +30,7 @@ export function missing(rows, row) {
 }
 
 /** What an agent does, so that the object can follow. */
-export const ACTS = { read: 'reads', edit: 'edits', run: 'runs', say: 'says:', hear: 'hears you:', other: 'uses' };
+export const ACTS = { read: t`reads`, edit: t`edits`, run: t`runs`, say: t`says:`, hear: t`hears you:`, other: t`uses` };
 
 /** So long can a step take before it is said how long. */
 const LONG = 60_000;
@@ -55,22 +57,22 @@ export function doing(app, row) {
 	const stands = standing(row);
 	switch (stands) {
 		case 'working': {
-			const what = row.doing ? `${ACTS[row.doing.act]} ${row.doing.text}`.trim() : 'getting ready';
+			const what = row.doing ? `${ACTS[row.doing.act]} ${row.doing.text}`.trim() : t`getting ready`;
 			const time = silence(row, app.now());
-			return time < LONG ? what : `${row.doing?.act === 'run' ? '' : 'silent for '}${duration(time)} · ${what}`;
+			return time < LONG ? what : `${row.doing?.act === 'run' ? '' : t`silent for `}${duration(time)} · ${what}`;
 		}
 		case 'asking':
-			return `may it run: ${app.asks.get(row.id)?.item.detail.split('\n')[0] ?? '…'}`;
+			return t`may it run: ${app.asks.get(row.id)?.item.detail.split('\n')[0] ?? '…'}`;
 		case 'parked':
 			return CAUSES[row.cause] ?? STAGES.parked;
 		case 'claimed': {
 			// Its checks would only fail for what is not there yet.
 			const [first, ...others] = missing(app.rows, row).promised;
 			return first === undefined ? STAGES.claimed.toLowerCase()
-				: `done, checked after ${app.rows[first].title}${others.length > 0 ? ` and ${count(others.length, 'other')}` : ''}`;
+				: t`done, checked after ${app.rows[first].title}${others.length > 0 ? t` and ${count(others.length, 'other')}` : ''}`;
 		}
 		case 'waiting':
-			return row.failures > 0 && row.cause ? `tries again: ${CAUSES[row.cause]}` : undefined;
+			return row.failures > 0 && row.cause ? t`tries again: ${CAUSES[row.cause]}` : undefined;
 		case 'integrated':
 			return undefined;
 		default:
@@ -79,52 +81,52 @@ export function doing(app, row) {
 }
 
 export const CAUSES = {
-	crashed: 'agent stopped without a result',
-	timed_out: 'ran out of time',
-	over_budget: 'reached its cost limit',
-	no_changes: 'changed nothing',
-	out_of_scope: 'changed files outside its part',
-	checks_failed: 'checks failed',
-	conflict: 'conflict with newer work',
-	broken_together: 'fails together with newer work',
-	no_program: 'its checks need a program that is not here',
+	crashed: t`agent stopped without a result`,
+	timed_out: t`ran out of time`,
+	over_budget: t`reached its cost limit`,
+	no_changes: t`changed nothing`,
+	out_of_scope: t`changed files outside its part`,
+	checks_failed: t`checks failed`,
+	conflict: t`conflict with newer work`,
+	broken_together: t`fails together with newer work`,
+	no_program: t`its checks need a program that is not here`,
 };
 
 /** Why fewer agents work than the user allowed. */
 export const BRAKES = {
-	starting: 'It begins with a few. More follow when their results pass the checks.',
-	failures: 'Half of the latest results did not pass, so fewer agents work until it goes better.',
-	service: 'The service of the agents asked to slow down.',
-	queue: 'Finished work waits to be checked. More of it would only get out of date there.',
-	you: 'Several tickets wait for you, and more would be too many at once.',
+	starting: t`It begins with a few. More follow when their results pass the checks.`,
+	failures: t`Half of the latest results did not pass, so fewer agents work until it goes better.`,
+	service: t`The service of the agents asked to slow down.`,
+	queue: t`Finished work waits to be checked. More of it would only get out of date there.`,
+	you: t`Several tickets wait for you, and more would be too many at once.`,
 };
 
 export const STATES = {
-	draft: 'Not started',
-	planning: 'Making the plan',
-	running: 'Running',
-	finishing: 'Finishing what is started',
-	stopping: 'Stopping',
-	needs_you: 'Waiting for you',
-	interrupted: 'Not running',
-	paused: 'Paused',
-	stopped: 'Stopped',
-	finished: 'All integrated',
-	accepted: 'In your project',
+	draft: t`Not started`,
+	planning: t`Making the plan`,
+	running: t`Running`,
+	finishing: t`Finishing what is started`,
+	stopping: t`Stopping`,
+	needs_you: t`Waiting for you`,
+	interrupted: t`Not running`,
+	paused: t`Paused`,
+	stopped: t`Stopped`,
+	finished: t`All integrated`,
+	accepted: t`In your project`,
 };
 
 /** `45 s`, `3 min`, `1 h 20 min` */
 export function duration(ms) {
 	const seconds = Math.max(0, Math.round(ms / 1000));
 	if (seconds < 60) {
-		return `${seconds} s`;
+		return t`${seconds} s`;
 	}
 	const minutes = Math.round(seconds / 60);
 	if (minutes < 60) {
-		return `${minutes} min`;
+		return t`${minutes} min`;
 	}
-	const rest = minutes % 60;
-	return `${Math.floor(minutes / 60)} h${rest ? ` ${rest} min` : ''}`;
+	const [hours, rest] = [Math.floor(minutes / 60), minutes % 60];
+	return rest ? t`${hours} h ${rest} min` : t`${hours} h`;
 }
 
 /** The same for a mark on a time axis, where neighbours must differ: `1:10` */
@@ -140,24 +142,37 @@ export function money(usd) {
 	return `$${usd.toFixed(2)}`;
 }
 
+/** `1.2 GB`, in powers of ten like the system says it. */
+export function bytes(number) {
+	return number >= 1e9 ? `${(number / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(number / 1e6))} MB`;
+}
+
 /** `1,000` */
 export function digits(number) {
 	return number.toLocaleString('en');
 }
 
 export function count(number, one, many = `${one}s`) {
-	return `${digits(number)} ${number === 1 ? one : many}`;
+	return `${digits(number)} ${unit(one) ?? (number === 1 ? one : many)}`;
 }
 
 export function clock(ms) {
-	return new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+	return new Date(ms).toLocaleTimeString(place, { hour: '2-digit', minute: '2-digit' });
+}
+
+/** Kinds of agents that have tickets of this goal, apart from the goal's own. */
+export function othersHere(app) {
+	return [...new Set(app.rows.filter(row => row.stage !== 'dropped').map(row => row.executor).filter(Boolean))];
 }
 
 /** The name of a part of the project. */
 export function area(path) {
-	return { '': 'top level', '**': 'anywhere' }[path] ?? path;
+	return { '': t`top level`, '**': t`anywhere` }[path] ?? path;
 }
 
 export function agents(executor) {
-	return { claude: 'Claude', fake: 'pretend agents' }[executor] ?? executor;
+	return {
+		claude: 'Claude', codex: 'Codex', gemini: 'Gemini CLI', antigravity: 'Antigravity', copilot: 'Copilot CLI',
+		fake: t`pretend agents`,
+	}[executor] ?? executor;
 }

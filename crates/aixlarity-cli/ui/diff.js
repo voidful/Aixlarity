@@ -1,6 +1,7 @@
 // Reading and showing patches.
 
 import { h } from './dom.js';
+import { t } from './i18n.js';
 
 const LONGEST = 1500;
 
@@ -43,11 +44,13 @@ export function parse(patch) {
 	return files;
 }
 
+const WHAT = { new: t`new`, deleted: t`deleted`, renamed: t`renamed` };
+
 /** `src/a.rs  new  +12 −3` */
 export function headline(file) {
 	return [
 		h('span.file', { title: file.name }, file.name),
-		file.what && h('span.dim', {}, file.what),
+		file.what && h('span.dim', {}, WHAT[file.what] ?? file.what),
 		file.added > 0 && h('span.plus', {}, `+${file.added}`),
 		file.removed > 0 && h('span.minus', {}, `−${file.removed}`),
 	];
@@ -55,7 +58,7 @@ export function headline(file) {
 
 export function lines(file) {
 	if (file.lines.length === 0) {
-		return h('p.dim', {}, file.what === 'binary' ? 'Not a text file.' : 'No lines changed.');
+		return h('p.dim', {}, file.what === 'binary' ? t`Not a text file.` : t`No lines changed.`);
 	}
 	const signs = { add: '+', del: '−' };
 	return [
@@ -64,6 +67,6 @@ export function lines(file) {
 				h('td.at', {}, line.old), h('td.at', {}, line.new),
 				h('td.sign', {}, signs[line.kind] ?? ''), h('td', {}, line.text))))),
 		file.lines.length > LONGEST
-			&& h('p.dim', {}, `${file.lines.length - LONGEST} more lines. The whole patch: aixlarity goal diff`),
+			&& h('p.dim', {}, t`${file.lines.length - LONGEST} more lines. The whole patch: aixlarity goal diff`),
 	];
 }

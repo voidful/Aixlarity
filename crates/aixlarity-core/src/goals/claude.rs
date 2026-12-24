@@ -29,8 +29,9 @@ use tokio::sync::watch;
 use tokio::time::Instant;
 
 use super::activity::{self, Act};
-use super::executor::{told_to_stop, End, Executor, Input, Report, Turn};
+use super::executor::{told_to_stop, End, Executor, Input, Obstacle, Report, Turn};
 use super::gate::{high_impact, Action, Policy, Ruling};
+use super::help::Help;
 use super::journal::{now_ms, Ask, Cause, Step};
 use super::launch::Means;
 use super::mail;
@@ -50,6 +51,10 @@ const SUMMARY: usize = 4_000;
 /// Characters for messages from the user in one answer of the gate. Claude Code
 /// cuts off what is longer than 10,000, and there may be a reminder as well.
 const MESSAGES: usize = 9_000;
+/// What its maker tells people to do.
+const INSTALL: &str = "curl -fsSL https://claude.ai/install.sh | bash";
+const SETUP: &str = "https://code.claude.com/docs/en/setup";
+
 /// Where Claude Code looks for a key. In print mode it comes before a login.
 const KEY: &str = "ANTHROPIC_API_KEY";
 const ANTHROPIC: &str = "https://api.anthropic.com";
@@ -116,6 +121,12 @@ impl ClaudeExecutor {
         secrets.extend(self.means.key.iter().map(|_| KEY.to_string()));
         secrets.sort();
         secrets.dedup();
+        let mut network = json!({
+            "strictAllowlist": true, "allowedDomains": turn.mandate.network,
+        });
+        if turn.local_ports {
+            network["allowLocalBinding"] = json!(true);
+        }
         json!({
             "hooks": {"PreToolUse": [{"matcher": "*", "hooks": [{
                 "type": "command", "command": program, "args": arguments, "timeout": 60,
@@ -128,7 +139,7 @@ impl ClaudeExecutor {
                 "allowUnsandboxedCommands": false,
                 // Every command goes through the gate, also a harmless one.
                 "autoAllowBashIfSandboxed": false,
-                "network": {"strictAllowlist": true, "allowedDomains": turn.mandate.network},
+                "network": network,
                 "filesystem": {"denyRead": credential_paths()},
                 "credentials": {"envVars": secrets.iter()
                     .map(|name| json!({"name": name, "mode": "deny"}))
@@ -231,17 +242,22 @@ impl Executor for ClaudeExecutor {
         true
     }
 
-    async fn ready(&self) -> Result<String, String> {
+    async fn ready(&self) -> Result<String, Obstacle> {
         let version = self
             .ask(&["--version"])
             .await
             .map_err(|error| match error.kind() {
-                io::ErrorKind::NotFound => "Claude Code is not installed".to_string(),
-                _ => format!("Claude Code does not start: {error}"),
+                io::ErrorKind::NotFound => Obstacle {
+                    says: "Claude Code is not installed on this computer.".to_string(),
+                    command: Some(INSTALL),
+                    page: Some(SETUP),
+                    help: Some(Help::Install),
+                },
+                _ => format!("Claude Code does not start: {error}").into(),
             })?;
         if !version.status.success() {
             let output = String::from_utf8_lossy(&version.stderr);
-            return Err(format!("Claude Code does not start: {}", output.trim()));
+            return Err(format!("Claude Code does not start: {}", output.trim()).into());
         }
         // Prints who is signed in as well. That is not looked at.
         let status = self
@@ -251,9 +267,12 @@ impl Executor for ClaudeExecutor {
             .and_then(|output| serde_json::from_slice::<Value>(&output.stdout).ok())
             .unwrap_or_default();
         if status["loggedIn"] == false {
-            return Err(
-                "Claude Code is not signed in; run 'claude' and sign in, or use an API key".into(),
-            );
+            return Err(Obstacle {
+                says: "Claude Code is not signed in. Sign in, or use an API key.".to_string(),
+                command: Some("claude auth login"),
+                page: Some(SETUP),
+                help: Help::sign_in(),
+            });
         }
         // It says so for any key, right or wrong.
         if status["apiKeySource"] == KEY && status["apiProvider"] == "firstParty" {
@@ -266,7 +285,8 @@ impl Executor for ClaudeExecutor {
             if is_refused(&base, key).await {
                 return Err(format!(
                     "Anthropic does not accept {whose}. Copy it again, all of it, or use another one"
-                ));
+                )
+                .into());
             }
         }
         Ok(String::from_utf8_lossy(&version.stdout).trim().to_string())
@@ -295,6 +315,7 @@ impl Executor for ClaudeExecutor {
                 timeout_seconds: None,
             },
             protected: Vec::new(),
+            local_ports: false,
             cap_usd: 0.0,
             deadline: 0,
             records: PathBuf::new(),

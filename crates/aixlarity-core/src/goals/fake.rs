@@ -33,10 +33,12 @@ use std::time::Duration;
 use tokio::sync::watch;
 
 use super::activity::Act;
-use super::executor::{told_to_stop, End, Executor, Input, Report, Turn};
+use super::executor::{told_to_stop, End, Executor, Input, Obstacle, Report, Turn};
 use super::gate::high_impact;
 use super::journal::{Ask, Cause};
 use super::mail;
+use super::pictures::MARK;
+use super::prompts::ONLY_HERE;
 use super::repo::beside;
 
 const VERBS: &[&str] = &[
@@ -73,7 +75,7 @@ impl Executor for FakeExecutor {
         false
     }
 
-    async fn ready(&self) -> Result<String, String> {
+    async fn ready(&self) -> Result<String, Obstacle> {
         Ok("built in".to_string())
     }
 
@@ -300,12 +302,35 @@ fn planning(turn: &Turn) -> Vec<String> {
     }
     if !answered {
         steps.push("sleep 1500".to_string());
-        steps.push(format!("answer {}", plan(&wishes, turn.step.attempt)));
+        let place = place_for_notes(&turn.input);
+        // Passed on like a real planner would. No verb begins like that, so an agent
+        // of ours reads over it.
+        let lines = turn.instructions.lines();
+        let shown: String = lines
+            .filter(|line| line.starts_with(MARK))
+            .map(|line| format!("\n{line}"))
+            .collect();
+        steps.push(format!(
+            "answer {}",
+            plan(&wishes, turn.step.attempt, &place, &shown)
+        ));
     }
     steps
 }
 
-fn plan(wishes: &[&str], number: u32) -> serde_json::Value {
+/// In the first of the folders that agents get, if they do not get all of them.
+fn place_for_notes(input: &Input) -> String {
+    let (Input::Start(text) | Input::Continue(text)) = input else {
+        return "notes".to_string();
+    };
+    let folder = text.split_once(ONLY_HERE).and_then(|(_, rest)| {
+        let (folder, _) = rest.strip_prefix('`')?.split_once('`')?;
+        Some(format!("{folder}/notes"))
+    });
+    folder.unwrap_or_else(|| "notes".to_string())
+}
+
+fn plan(wishes: &[&str], number: u32, place: &str, shown: &str) -> serde_json::Value {
     let ticket = |(index, wish): (usize, &&str)| {
         let words: String = wish
             .to_lowercase()
@@ -318,11 +343,11 @@ fn plan(wishes: &[&str], number: u32) -> serde_json::Value {
             true => format!("part-{number}-{}", index + 1),
             false => format!("{}-{number}", words.join("-")),
         };
-        let file = format!("notes/{name}.md");
+        let file = format!("{place}/{name}.md");
         serde_json::json!({
             "id": name,
             "title": wish,
-            "instructions": format!("read README.md\nsleep 4000\nwrite {file} {wish}"),
+            "instructions": format!("read README.md\nsleep 4000\nwrite {file} {wish}{shown}"),
             "depends_on": [],
             "write": [file],
             "checks": [{"name": "The file is there", "run": format!("test -s {file}")}],

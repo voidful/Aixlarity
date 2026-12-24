@@ -1,0 +1,266 @@
+name: App release
+
+# The app and the program for many agents, without the older IDE, which takes hours to
+# build and has a workflow of its own (release.yml). A tag like `app-v0.2.0` publishes
+# what this builds. Started by hand, or by a change of how it is built, it only builds.
+#
+# https://aixlarity.com/install.sh takes its files from the latest release, so their
+# names must stay, here and in release.yml.
+on:
+  push:
+    tags:
+      - 'app-v*'
+  pull_request:
+    paths:
+      - .github/workflows/app-release.yml
+      - packaging/install.sh
+      - packaging/linux/**
+      - packaging/macos/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: The tag names the version of the program
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          grep -qx "version = \"${GITHUB_REF_NAME#app-v}\"" crates/aixlarity-cli/Cargo.toml
+          grep -q "^## \[${GITHUB_REF_NAME#app-v}\]" CHANGELOG.md
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - name: Install Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Format, lint, and tests
+        run: |
+          .github/scripts/allow-cages.sh
+          cargo fmt --all -- --check
+          cargo clippy --all-targets -- -D warnings
+          cargo test --no-fail-fast
+          node docs/validate.mjs
+          (cd crates/aixlarity-cli/ui && npm test)
+
+  mac:
+    name: macOS ${{ matrix.arch }}
+    needs: check
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        include:
+          - arch: x64
+            runner: macos-15-intel
+          - arch: arm64
+            runner: macos-15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      # Without a certificate the app is signed for no one. The installer brings it to
+      # the user in a way that macOS accepts; a download with a browser needs a yes in
+      # the system settings.
+      - name: Take the certificate, if there is one
+        env:
+          CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          if [ -z "$CERTIFICATE" ] || [ -z "$PASSWORD" ]; then
+            echo "::warning::There is no certificate, so the app gets an ad-hoc signature."
+            exit 0
+          fi
+          printf '%s' "$CERTIFICATE" | base64 -D > "$RUNNER_TEMP/certificate.p12"
+          keychain=$RUNNER_TEMP/build.keychain
+          secret=$(uuidgen)
+          security create-keychain -p "$secret" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$secret" "$keychain"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$secret" "$keychain" >/dev/null
+          # shellcheck disable=SC2046 # one word for each keychain
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/certificate.p12"
+          identity=$(security find-identity -v -p codesigning "$keychain" | awk -F '"' '/Developer ID Application/ { print $2; exit }')
+          [ -n "$identity" ]
+          echo "CODESIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
+
+      - name: Build, open and install it
+        run: |
+          cargo build --release -p aixlarity
+          packaging/macos/build.sh target/release/aixlarity dist
+          dist/Aixlarity.app/Contents/MacOS/Aixlarity -try "$RUNNER_TEMP/demo.png"
+          packaging/try-install.sh target/release/aixlarity dist
+          mkdir release
+          cp target/release/aixlarity "release/aixlarity-cli-darwin-${{ matrix.arch }}"
+          cp dist/*.dmg release/
+
+      - name: Let Apple look at it, if it is signed
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -z "${CODESIGN_IDENTITY:-}" ] || [ -z "$APPLE_ID" ]; then
+            exit 0
+          fi
+          xcrun notarytool submit release/*.dmg --apple-id "$APPLE_ID" --password "$APPLE_PASSWORD" --team-id "$APPLE_TEAM" --wait
+          xcrun stapler staple release/*.dmg
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mac-${{ matrix.arch }}
+          path: release/*
+          if-no-files-found: error
+
+  # On the oldest system that GitHub offers: a program needs a C library at least as
+  # new as the one it was built with.
+  linux:
+    name: Linux ${{ matrix.arch }}
+    needs: check
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-22.04
+          - arch: arm64
+            runner: ubuntu-22.04-arm
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build, package and install it
+        run: |
+          cargo build --release -p aixlarity
+          packaging/linux/build.sh target/release/aixlarity dist
+          packaging/try-install.sh target/release/aixlarity dist
+          sudo apt-get install -y ./dist/*.deb
+          aixlarity ui --help
+          cp target/release/aixlarity "dist/aixlarity-cli-linux-${{ matrix.arch }}"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    needs: [mac, linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: release
+          merge-multiple: true
+
+      - name: Say what is new, as the changelog does
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' crates/aixlarity-cli/Cargo.toml | head -n 1)
+          {
+            printf 'Install it with one line. macOS and Linux:\n\n```sh\ncurl -fsSL https://aixlarity.com/install.sh | sh\n```\n\n'
+            printf 'Windows, in PowerShell:\n\n```powershell\nirm https://aixlarity.com/install.ps1 | iex\n```\n\n'
+            awk -v start="## [$version]" 'index($0, "## [") == 1 { on = index($0, start) == 1; next } on' CHANGELOG.md
+          } > notes.md
+          cat notes.md
+
+      - name: Sum it up
+        working-directory: release
+        run: |
+          sha256sum -- * > SHASUMS256.txt
+          cat SHASUMS256.txt
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: release/*
+
+      - name: Publish
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v3
+        with:
+          name: Aixlarity ${{ github.ref_name }}
+          body_path: notes.md
+          files: release/*
+          fail_on_unmatched_files: true
+          # The installers ask for the latest one.
+          make_latest: true
+
+  # As its users do: with the line on the website, and with nothing of this repository.
+  installed:
+    name: Installed with one line, ${{ matrix.runner }}
+    needs: release
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm, macos-15, macos-15-intel]
+    env:
+      AIXLARITY_YES: '1'
+    steps:
+      - name: Install it
+        run: |
+          curl -fsSL https://aixlarity.com/install.sh >install.sh
+          sh <install.sh >said 2>&1 || { cat said; exit 1; }
+          cat said
+          if grep -q 'builds one' said; then exit 1; fi
+          [ "$(~/.local/bin/aixlarity --version)" = "aixlarity ${GITHUB_REF_NAME#app-v}" ]
+
+      - name: Open the app
+        if: runner.os == 'macOS'
+        run: ~/Applications/Aixlarity.app/Contents/MacOS/Aixlarity -try "$RUNNER_TEMP/demo.png"
+
+  installed-windows:
+    name: Installed with one line, Windows
+    needs: release
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: windows-2025
+    timeout-minutes: 40
+    env:
+      WSL_UTF8: '1'
+      AIXLARITY_YES: '1'
+      WSLENV: AIXLARITY_YES
+    steps:
+      - name: Add a Linux, as Windows does when the installer asks for it
+        shell: pwsh
+        run: |
+          wsl.exe --update
+          # The list of systems to install sometimes does not answer.
+          foreach ($try in 1..6) {
+            wsl.exe --install --distribution Ubuntu-24.04 --no-launch
+            if ($LASTEXITCODE -eq 0) { break }
+            Start-Sleep 20
+          }
+          wsl.exe --set-default Ubuntu-24.04
+
+      - name: Install it
+        shell: pwsh
+        run: |
+          Invoke-RestMethod https://aixlarity.com/install.ps1 | Invoke-Expression
+          $version = (wsl.exe --cd '~' -- .local/bin/aixlarity --version).Trim()
+          if ($version -ne "aixlarity $($env:GITHUB_REF_NAME -replace '^app-v')") { throw "It is $version" }

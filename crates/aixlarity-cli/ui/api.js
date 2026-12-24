@@ -13,6 +13,15 @@ const KEY = 'aixlarity-key';
  * between has answers of its own, for example when GitHub wants a new sign-in.
  */
 export const isAway = () => !['127.0.0.1', 'localhost'].includes(location.hostname);
+/** Who comes by a way of the user's own does not depend on a sign-in at GitHub. */
+export const isAtGitHub = () => location.hostname.endsWith('.github.dev');
+
+const GUEST = 'aixlarity-guest';
+/** A tab of its own, or a phone that is meant to keep its key. */
+const kept = name => sessionStorage.getItem(name) ?? localStorage.getItem(name);
+
+/** Whether this page may only look. The program decides that, not this. */
+export const isGuest = () => kept(GUEST) === 'yes';
 
 /** What the address says is open: a project, and maybe a goal in it. */
 export function whereabouts() {
@@ -26,9 +35,14 @@ export function address(project, goal) {
 	return `#${parts.map(([name, value]) => `${name}=${encodeURIComponent(value).replaceAll('%2F', '/')}`).join('&')}`;
 }
 
-/** Trade the code in the link for a key. It lives as long as this tab. */
+/**
+ * Trade the code in the link for a key. It lives as long as this tab, except on the
+ * user's own phone: there a message opens a new tab. It is of no use any more as soon
+ * as the program ends.
+ */
 export async function enter() {
-	const code = new URLSearchParams(location.hash.slice(1)).get('enter');
+	const link = new URLSearchParams(location.hash.slice(1));
+	const code = link.get('enter');
 	if (!code) {
 		return;
 	}
@@ -36,8 +50,12 @@ export async function enter() {
 	history.replaceState(null, '', `/${address(project, id)}`);
 	const response = await ask('/api/enter', { method: 'POST', body: code });
 	if (response.ok) {
-		sessionStorage.setItem(KEY, (await response.json()).key);
-	} else if (!sessionStorage.getItem(KEY)) {
+		const { key, guest } = await response.json();
+		const place = link.get('keep') === 'yes' && isAway() ? localStorage : sessionStorage;
+		[sessionStorage, localStorage].forEach(place => [KEY, GUEST].forEach(name => place.removeItem(name)));
+		place.setItem(KEY, key);
+		place.setItem(GUEST, guest ? 'yes' : 'no');
+	} else if (!kept(KEY)) {
 		throw new Locked();
 	}
 }
@@ -53,7 +71,7 @@ async function ask(path, options) {
 }
 
 async function send(path, options) {
-	const authorization = `Bearer ${sessionStorage.getItem(KEY)}`;
+	const authorization = `Bearer ${kept(KEY)}`;
 	const response = await ask(path, { ...options, headers: { authorization } });
 	if (response.status === 401) {
 		throw new Locked();

@@ -1,0 +1,11 @@
+{
+  "name": "by-ear",
+  "private": true,
+  "type": "module",
+  "description": "Uses the page of `aixlarity ui` with VoiceOver, on a Mac that is thrown away afterwards",
+  "devDependencies": {
+    "@guidepup/guidepup": "0.41.1",
+    "@guidepup/playwright": "0.22.0",
+    "@playwright/test": "1.66.1"
+  }
+}

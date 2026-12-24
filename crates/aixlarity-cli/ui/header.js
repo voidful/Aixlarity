@@ -1,41 +1,48 @@
 // The top of the screen: what this goal is, how it goes, and how to steer it.
 // Whatever waits for the user is not here but in the column on the right.
 
-import { call, isAway } from './api.js';
+import { call, isAtGitHub, isAway, isGuest } from './api.js';
 import { choose } from './choice.js';
 import { h } from './dom.js';
+import { help } from './help.js';
+import { fromProgram, t } from './i18n.js';
 import { enoughAgents } from './layout.js';
 import { zoom } from './score.js';
+import { share } from './share.js';
 import { BRAKES, count, digits, duration, money, STATES } from './words.js';
 
 export function header(app) {
 	const { goal } = app;
+	const mine = !isGuest();
 	return h('header.head', {},
-		h('button.back', { type: 'button', onclick: app.close, title: 'All goals' }, 'Goals'),
+		mine && h('button.back', { type: 'button', onclick: app.close, title: t`All goals` }, t`Goals`),
 		h('div.name', {},
 			h('h1', { title: goal.title }, goal.title),
 			h('p', { role: 'status' }, sentence(goal))),
 		h('div.dials', {},
-			goal.counts.integrated < goal.counts.total && agents(app),
-			goal.findings > 0 && findings(app),
-			goal.budget_usd !== null && spending(app),
+			mine && goal.counts.integrated < goal.counts.total && agents(app),
+			mine && goal.findings > 0 && findings(app),
+			mine && goal.budget_usd !== null && spending(app),
 			timeLeft(app),
-			steer(app)),
+			mine && steer(app),
+			mine && dial(app, 'share', t`Share`, '', () => share(app), t`On another device`),
+			dial(app, 'help', '?', '', () => help(app), t`Keys and settings`)),
 		h('div.tools', {}, legend(app), views(app)),
 		strip(app));
 }
 
 function sentence(goal) {
 	const more = {
-		running: goal.bottleneck,
-		finishing: goal.bottleneck,
-		paused: goal.mode_reason,
+		running: fromProgram(goal.bottleneck),
+		finishing: fromProgram(goal.bottleneck),
+		paused: fromProgram(goal.mode_reason),
 		interrupted: goal.counts.waiting === goal.counts.total
-			? 'It did not get to start. Resume tries again'
-			: 'Aixlarity ended in the middle. Resume goes on from here',
-		planning: 'An agent reads the project and writes tickets',
+			? t`It did not get to start. Resume tries again`
+			: t`Aixlarity ended in the middle. Resume goes on from here`,
+		planning: t`An agent reads the project and writes tickets`,
 	}[goal.state];
-	return [STATES[goal.state], more].filter(Boolean).join('. ');
+	const state = isGuest() && goal.state === 'needs_you' ? t`Waits for an answer` : STATES[goal.state];
+	return [state, more].filter(Boolean).join(t`. `);
 }
 
 /** While a plan is made, the program runs, but nobody works on tickets. */
@@ -43,14 +50,15 @@ const isGoing = ({ running, mode }) => running && mode !== 'draft';
 
 // ---- dials ----
 
-function dial(app, name, value, label, content) {
+function dial(app, name, value, label, content, title) {
 	const open = app.popover === name;
 	const toggle = () => {
 		app.popover = open ? undefined : name;
 		app.schedule();
 	};
-	return h('div.dial', { key: name },
-		h('button.opens', { type: 'button', onclick: toggle, 'aria-expanded': String(open) },
+	return h(`div.dial.${name}`, { key: name },
+		// A sign without words, like the one for help, needs a name that can be heard.
+		h('button.opens', { type: 'button', title, 'aria-label': /\p{L}|\d/u.test(value) ? undefined : title, onclick: toggle, 'aria-expanded': String(open) },
 			h('strong', {}, value), h('span', {}, label)),
 		open && h('div.popover', {}, content()));
 }
@@ -58,12 +66,12 @@ function dial(app, name, value, label, content) {
 function agents(app) {
 	const { goal } = app;
 	const going = isGoing(goal);
-	const busy = going ? `${goal.counts.working} of ${goal.room.agents}` : goal.workers;
-	const label = going ? 'agents at work' : goal.workers === 1 ? 'agent' : 'agents';
+	const busy = going ? t`${goal.counts.working} of ${goal.room.agents}` : goal.workers;
+	const label = going ? t`agents at work` : goal.workers === 1 ? t`agent` : t`agents`;
 	return dial(app, 'agents', busy, label, () => [
-		h('h2', {}, 'How many agents at most'),
+		h('h2', {}, t`How many agents at most`),
 		going && goal.room.brake
-			&& h('p', {}, `Now ${goal.room.agents} of ${goal.workers}. ${BRAKES[goal.room.brake]}`),
+			&& h('p', {}, t`Now ${goal.room.agents} of ${goal.workers}. ${BRAKES[goal.room.brake]}`),
 		moreAgents(app),
 	]);
 }
@@ -82,18 +90,18 @@ function findings(app) {
 		}
 		const list = found?.list?.filter(finding => finding.holds);
 		return [
-			h('h2', {}, 'What agents found out'),
-			h('p', {}, 'Agents whose files are near read this before they begin.'),
-			!list ? h('p.dim', {}, 'Reading…') : h('ul.findings', {}, list.toReversed().map(finding => h('li', { key: finding.id },
-				h('p', {}, finding.failed && h('b', {}, 'Did not work: '), finding.text),
+			h('h2', {}, t`What agents found out`),
+			h('p', {}, t`Agents whose files are near read this before they begin.`),
+			!list ? h('p.dim', {}, t`Reading…`) : h('ul.findings', {}, list.toReversed().map(finding => h('li', { key: finding.id },
+				h('p', {}, finding.failed && h('b', {}, t`Did not work: `), finding.text),
 				h('p.dim', {}, [app.rows[app.indexOf(finding.ticket)]?.title, ...finding.files].filter(Boolean).join(' · ')),
 				h('button.link', {
-					type: 'button', title: 'Nobody is told any more',
+					type: 'button', title: t`Nobody is told any more`,
 					onclick: () => app.act('goals/command', { command: { do: 'forget', finding: finding.id } }),
-				}, 'This is wrong')))),
+				}, t`This is wrong`)))),
 		];
 	};
-	return dial(app, 'findings', goal.findings, goal.findings === 1 ? 'finding' : 'findings', read);
+	return dial(app, 'findings', goal.findings, goal.findings === 1 ? t`finding` : t`findings`, read);
 }
 
 /** The number is chosen by what each number would give. */
@@ -109,7 +117,7 @@ export function moreAgents(app) {
 	}
 	const all = app.times.list;
 	if (!all?.length) {
-		return h('p', {}, 'Counting…');
+		return h('p', {}, t`Counting…`);
 	}
 	const known = app.forecast.pace.basis > 0;
 	const longest = Math.max(1, ...all.map(([, time]) => time));
@@ -118,11 +126,11 @@ export function moreAgents(app) {
 	// A few more than enough show that they are of no use; 100 of them show no more.
 	const times = all.filter(([agents], i) => agents <= Math.max(enough, goal.workers) || all[i - 3]?.[0] <= enough);
 	const says = time => known
-		? `about ${duration(time)}`
-		: time === now ? 'as long as now' : `${Math.round(100 * time / Math.max(1, now))} % of the time`;
+		? t`about ${duration(time)}`
+		: time === now ? t`as long as now` : t`${Math.round(100 * time / Math.max(1, now))} % of the time`;
 	const choose = (count, exactly = goal.exactly) => app.tell({ do: 'workers', count, exactly });
 	return [
-		h('div.choices', { role: 'group', 'aria-label': 'Agents at the same time' },
+		h('div.choices', { role: 'group', 'aria-label': t`Agents at the same time` },
 			times.map(([number, time]) => h('button', {
 				key: number, type: 'button',
 				class: [number === goal.workers && 'chosen', number > enough && 'more'].filter(Boolean).join(' '),
@@ -133,23 +141,23 @@ export function moreAgents(app) {
 				h('i', { style: { height: `${Math.max(2, 72 * time / longest).toFixed(1)}px` } }),
 				h('span', {}, number)))),
 		h('p', {}, enough < all.at(-1)[0]
-			? `More than ${count(enough, 'agent')} would not finish sooner: tickets wait for each other${goal.budget_usd === null ? '' : ' or for the budget'}.`
-			: 'The bars show the time that is left.'),
+			? t`More than ${count(enough, 'agent')} would not finish sooner: tickets wait for each other${goal.budget_usd === null ? '' : t` or for the budget`}.`
+			: t`The bars show the time that is left.`),
 		goal.running && h('label.exactly', {},
 			h('input', { type: 'checkbox', checked: goal.exactly, onchange: event => choose(goal.workers, event.target.checked) }),
-			h('span', {}, 'Always this many, even while results fail or wait')),
-		!known && h('p.dim', {}, 'Compared by the plan alone. Real times come with the first finished ticket.'),
+			h('span', {}, t`Always this many, even while results fail or wait`)),
+		!known && h('p.dim', {}, t`Compared by the plan alone. Real times come with the first finished ticket.`),
 	];
 }
 
 function spending(app) {
 	const { goal } = app;
 	const spent = `${goal.estimated ? '≈ ' : ''}${money(goal.spent_usd)}`;
-	return dial(app, 'money', spent, `of ${money(goal.budget_usd)}`, () => [
-		h('h2', {}, 'Spending limit'),
-		h('p', {}, 'No new ticket starts when it could exceed this.'),
+	return dial(app, 'money', spent, t`of ${money(goal.budget_usd)}`, () => [
+		h('h2', {}, t`Spending limit`),
+		h('p', {}, t`No new ticket starts when it could exceed this.`),
 		limit(app),
-		goal.estimated && h('p.dim', {}, 'An agent was cut off before it reported its cost, so the sum is an estimate.'),
+		goal.estimated && h('p.dim', {}, t`An agent was cut off before it reported its cost, so the sum is an estimate.`),
 	]);
 }
 
@@ -163,11 +171,11 @@ export function limit(app) {
 		}
 	};
 	return h('form.limit', { onsubmit: save },
-		h('label', {}, 'US$ ', h('input', {
+		h('label', {}, t`US$ `, h('input', {
 			name: 'usd', type: 'number', min: '0', step: 'any', required: true,
 			value: String(app.goal.budget_usd ?? ''),
 		})),
-		h('button', { type: 'submit' }, 'Set'));
+		h('button', { type: 'submit' }, t`Set`));
 }
 
 function timeLeft(app) {
@@ -176,14 +184,14 @@ function timeLeft(app) {
 		return null;
 	}
 	if (forecast.pace.basis === 0) {
-		return h('div.dial.still', { title: 'Comes with the first finished ticket' },
-			h('strong', {}, '…'), h('span', {}, 'time left'));
+		return h('div.dial.still', { title: t`Comes with the first finished ticket` },
+			h('strong', {}, '…'), h('span', {}, t`time left`));
 	}
 	const left = forecast.at + forecast.finish - Date.now();
-	const waits = goal.counts.blocked > 0 ? 'left, if you answer now' : 'left';
-	return h('div.dial.still', { title: `Based on ${count(forecast.pace.basis, 'finished ticket')}` },
-		h('strong', {}, left > 0 ? `≈ ${duration(left)}` : 'soon'),
-		h('span', {}, left > 0 ? waits : 'done'));
+	const waits = goal.counts.blocked > 0 ? t`left, if you answer now` : t`left`;
+	return h('div.dial.still', { title: t`Based on ${count(forecast.pace.basis, 'finished ticket')}` },
+		h('strong', {}, left > 0 ? `≈ ${duration(left)}` : t`soon`),
+		h('span', {}, left > 0 ? waits : t`done`));
 }
 
 // ---- pause, resume, stop ----
@@ -195,20 +203,20 @@ function steer(app) {
 		case 'running':
 		case 'finishing':
 			return h('div.steer', {},
-				h('button', { type: 'button', onclick: mode('paused') }, 'Pause'),
+				h('button', { type: 'button', onclick: mode('paused') }, t`Pause`),
 				dial(app, 'stop', '▾', '', () => [
 					goal.state === 'running'
-						? choice('Finish what is started', 'No new tickets. Agents at work go on until they are done.', mode('draining'))
-						: choice('Go on with all tickets', 'New tickets start again.', mode('running')),
-					choice('Pause', 'Agents stop now and keep their work for later.', mode('paused')),
-					choice('Stop now', 'Ends everything at once. Unfinished tickets start again when you resume.', mode('stopped')),
-				]));
+						? choice(t`Finish what is started`, t`No new tickets. Agents at work go on until they are done.`, mode('draining'))
+						: choice(t`Go on with all tickets`, t`New tickets start again.`, mode('running')),
+					choice(t`Pause`, t`Agents stop now and keep their work for later.`, mode('paused')),
+					choice(t`Stop now`, t`Ends everything at once. Unfinished tickets start again when you resume.`, mode('stopped')),
+				], t`Other ways to stop`));
 		case 'stopping':
-			return h('button', { type: 'button', disabled: true }, 'Stopping…');
+			return h('button', { type: 'button', disabled: true }, t`Stopping…`);
 		case 'interrupted':
 		case 'paused':
 		case 'stopped':
-			return h('button.primary', { type: 'button', onclick: mode('running') }, 'Resume');
+			return h('button.primary', { type: 'button', onclick: mode('running') }, t`Resume`);
 		default:
 			return null;
 	}
@@ -221,14 +229,14 @@ function choice(title, text, onclick) {
 // ---- legend and views ----
 
 const LEGEND = [
-	['working', 'working', ['working']],
-	['claimed', 'being checked', ['claimed']],
-	['verified', 'being integrated', ['verified']],
-	['blocked', 'need you', ['asking', 'parked'], 'needs you'],
-	['waiting', 'waiting', ['waiting']],
-	['held', 'on hold', ['held']],
-	['suggested', 'suggested', ['suggested']],
-	['integrated', 'integrated', ['integrated']],
+	['working', t`working`, ['working']],
+	['claimed', t`being checked`, ['claimed']],
+	['verified', t`being integrated`, ['verified']],
+	['blocked', t`need you`, ['asking', 'parked'], t`needs you`],
+	['waiting', t`waiting`, ['waiting']],
+	['held', t`on hold`, ['held']],
+	['suggested', t`suggested`, ['suggested']],
+	['integrated', t`integrated`, ['integrated']],
 ];
 /** Shown only if there are any. */
 const RARE = new Set(['held', 'suggested']);
@@ -248,7 +256,7 @@ function legend(app) {
 		};
 		return h('li', { key: name },
 			h('button', { type: 'button', class: on && 'on', 'aria-pressed': String(on), onclick: toggle },
-				h(`i.swatch.${stages[0]}`, {}), h('b', {}, digits(number)), ` ${number === 1 ? one : many}`));
+				h(`i.swatch.${stages[0]}`, {}), h('b', {}, digits(number)), ` ${name === 'blocked' && isGuest() ? t`wait for an answer` : number === 1 ? one : many}`));
 	}));
 }
 
@@ -262,19 +270,19 @@ function views(app) {
 		&& app.rows.flatMap((row, index) => app.matches(row) ? [index] : []);
 	return h('div.views', {},
 		h('input.filter', {
-			type: 'search', placeholder: 'Find a ticket  /', 'aria-label': 'Find a ticket',
+			type: 'search', placeholder: t`Find a ticket  /`, 'aria-label': t`Find a ticket`,
 			value: app.filter, oninput: search,
 		}),
 		found && (found.length > 0
-			? h('button.link', { key: 'found', type: 'button', onclick: () => choose(app, found) }, `Select ${count(found.length, 'ticket')}`)
-			: h('span.dim', { key: 'found' }, 'None found')),
-		app.view === 'timeline' && h('span.group', { role: 'group', 'aria-label': 'Zoom' },
-			h('button', { type: 'button', onclick: () => zoom(app, 0.5), disabled: app.zoom <= 1, title: 'See more' }, '−'),
-			h('button', { type: 'button', onclick: () => zoom(app, 0), disabled: app.zoom <= 1, title: 'See everything' }, 'Fit'),
-			h('button', { type: 'button', onclick: () => zoom(app, 2), title: 'See less, but larger' }, '+')),
-		h('span.group', { role: 'group', 'aria-label': 'View' },
-			h('button', { type: 'button', class: app.view === 'timeline' && 'on', onclick: show('timeline') }, 'Timeline'),
-			h('button', { type: 'button', class: app.view === 'list' && 'on', onclick: show('list') }, 'List')));
+			? h('button.link', { key: 'found', type: 'button', onclick: () => choose(app, found) }, t`Select ${count(found.length, 'ticket')}`)
+			: h('span.dim', { key: 'found' }, t`None found`)),
+		app.view === 'timeline' && h('span.group', { role: 'group', 'aria-label': t`Zoom` },
+			h('button', { type: 'button', onclick: () => zoom(app, 0.5), disabled: app.zoom <= 1, title: t`See more`, 'aria-label': t`See more` }, '−'),
+			h('button', { type: 'button', onclick: () => zoom(app, 0), disabled: app.zoom <= 1, title: t`See everything` }, t`Fit`),
+			h('button', { type: 'button', onclick: () => zoom(app, 2), title: t`See less, but larger`, 'aria-label': t`See less, but larger` }, '+')),
+		h('span.group', { role: 'group', 'aria-label': t`View` },
+			h('button', { type: 'button', class: app.view === 'timeline' && 'on', onclick: show('timeline') }, t`Timeline`),
+			h('button', { type: 'button', class: app.view === 'list' && 'on', onclick: show('list') }, t`List`)));
 }
 
 // ---- messages ----
@@ -291,20 +299,20 @@ export function strip(app) {
 		// open already still hears from there, but cannot say anything.
 		return h('div.strip.bad', { key: 'lost', role: 'alert' },
 			h('p', {},
-				app.unheard && 'That did not get through, so nothing was done. ',
-				isAway()
-					? 'GitHub may want you to sign in again: reload this page. If the codespace has stopped, open it again on GitHub.'
-					: app.lost ? 'Aixlarity does not answer any more. Is it still running? Trying again…' : 'Try it once more.'),
-			isAway() && h('button', { type: 'button', onclick: () => location.reload() }, 'Reload'),
-			!app.lost && h('button', { type: 'button', onclick: dismiss }, 'Close'));
+				app.unheard && t`That did not get through, so nothing was done. `,
+				isAway() && !isAtGitHub() ? t`Aixlarity does not answer. The computer it runs on may sleep, or the way there is closed. Trying again…` : isAway()
+					? t`GitHub may want you to sign in again: reload this page. If the codespace has stopped, open it again on GitHub.`
+					: app.lost ? t`Aixlarity does not answer any more. Is it still running? Trying again…` : t`Try it once more.`),
+			isAway() && h('button', { type: 'button', onclick: () => location.reload() }, t`Reload`),
+			!app.lost && h('button', { type: 'button', onclick: dismiss }, t`Close`));
 	}
 	if (app.problem) {
 		const watched = () => app.tell({ do: 'mode', mode: 'running' }, { accept_failed_probe: true });
 		return h('div.strip.bad', { role: 'alert' },
-			h('pre', {}, app.problem),
+			h('pre', {}, fromProgram(app.problem)),
 			app.problem.includes('--accept-failed-probe')
-				&& h('button', { type: 'button', onclick: watched }, 'Start anyway and watch'),
-			h('button', { type: 'button', onclick: dismiss }, 'Close'));
+				&& h('button', { type: 'button', onclick: watched }, t`Start anyway and watch`),
+			h('button', { type: 'button', onclick: dismiss }, t`Close`));
 	}
-	return app.message && h('p.strip', { role: 'status' }, app.message);
+	return app.message && h('p.strip', { role: 'status' }, fromProgram(app.message));
 }

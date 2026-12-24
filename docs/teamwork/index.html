@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<!-- Made by docs/build.mjs from docs/chapters/teamwork.html. Change that file, not this one. -->
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>多個 AI 代理怎麼合作：不聊天，靠檔案和系統 | Aixlarity</title>
+    <meta name="description" content="代理之間為什麼不傳訊息、怎麼先約定再同時開工、一個代理踩過的坑怎麼告訴別人，以及怎麼避免同時改同一個檔案。">
+    <meta name="robots" content="index,follow,max-image-preview:large">
+    <meta name="theme-color" content="#131924">
+    <link rel="canonical" href="https://aixlarity.com/teamwork/">
+    <meta property="og:type" content="article">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:site_name" content="Aixlarity">
+    <meta property="og:title" content="多個 AI 代理怎麼合作：不聊天，靠檔案和系統">
+    <meta property="og:description" content="代理之間為什麼不傳訊息、怎麼先約定再同時開工、一個代理踩過的坑怎麼告訴別人，以及怎麼避免同時改同一個檔案。">
+    <meta property="og:url" content="https://aixlarity.com/teamwork/">
+    <meta property="og:image" content="https://aixlarity.com/assets/aixlarity-card.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Aixlarity：一個專案，很多代理同時做。">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="stylesheet" href="/style.css?v=3870fe88e869">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "@id": "https://aixlarity.com/teamwork/",
+      "url": "https://aixlarity.com/teamwork/",
+      "headline": "多個 AI 代理怎麼合作：不聊天，靠檔案和系統",
+      "author": {
+        "@type": "Person",
+        "name": "voidful",
+        "url": "https://github.com/voidful"
+      },
+      "image": "https://aixlarity.com/assets/aixlarity-card.png",
+      "description": "代理之間為什麼不傳訊息、怎麼先約定再同時開工、一個代理踩過的坑怎麼告訴別人，以及怎麼避免同時改同一個檔案。",
+      "inLanguage": "zh-Hant",
+      "dateModified": "2026-12-24",
+      "isPartOf": {
+        "@type": "WebSite",
+        "@id": "https://aixlarity.com/#site",
+        "name": "Aixlarity",
+        "url": "https://aixlarity.com/",
+        "inLanguage": [
+          "zh-Hant",
+          "en"
+        ]
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "產品",
+          "item": "https://aixlarity.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "代理怎麼合作",
+          "item": "https://aixlarity.com/teamwork/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+</head>
+<body data-tab="learn">
+    <a class="skip-link" href="#mainContent">跳到主要內容</a>
+    <svg class="drawings" width="0" height="0" aria-hidden="true" focusable="false">
+        <symbol id="wordmark" viewBox="0 -338 1664 426">
+            <g fill="currentColor">
+                <path d="M0 0 153-335H206L360 0H310L180-278 48 0Z"/>
+                <path d="M69-54 86-89H122V-54ZM291-54 274-89H238V-54Z"/>
+                <path d="M400-240H446V0H400ZM534-240H476L618 0H676ZM676-240H618L476 0H534ZM706-335H752V0H706ZM981-240H1027V0H981ZM1068-240H1114V0H1068ZM1242-240H1288V0H1242ZM1312-240H1440V-198H1312Z"/>
+                <path d="M1504-240H1452L1560 14 1585-46ZM1664-240H1612L1476 86H1528Z"/>
+                <circle cx="423" cy="-305" r="29"/><circle cx="1265" cy="-305" r="29"/>
+            </g>
+            <g fill="none" stroke="currentColor" stroke-width="45">
+                <circle cx="904" cy="-120" r="100"/>
+                <path d="M1091-112A106 106 0 0 1 1197-218H1212M1359-316V-76A53 53 0 0 0 1412-22.500H1440"/>
+            </g>
+            <circle class="wordmark-ring" cx="180" cy="-67" r="65" fill="none" stroke-width="21"/>
+        </symbol>
+    </svg>
+    <header class="site-bar">
+        <button class="menu-btn" id="mobileMenuBtn" aria-label="章節選單" aria-controls="sidebar" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+        <a class="wordmark" href="/" aria-label="Aixlarity 首頁"><svg aria-hidden="true"><use href="#wordmark"/></svg></a>
+        <nav class="tabs" aria-label="網站分頁">
+            <a href="/">產品</a>
+            <a href="/many-agents/">使用說明</a>
+            <a href="/learn/" aria-current="page">教學</a>
+        </nav>
+        <a class="bar-link language" href="/en/" hreflang="en" lang="en">English</a>
+        <a class="bar-link" href="https://github.com/voidful/Aixlarity" rel="noreferrer">GitHub</a>
+    </header>
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-search">
+            <input type="text" id="searchInput" placeholder="找章節（按 /）" aria-label="找章節" autocomplete="off">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav" aria-label="章節導覽">
+            <div class="nav-group" data-tab="guide">
+                <div class="nav-group-title">使用說明</div>
+                <a href="/many-agents/" class="nav-item"><span class="nav-icon">01</span><span>指揮很多代理</span></a>
+                <a href="/web-version/" class="nav-item"><span class="nav-icon">02</span><span>網頁版：用 GitHub 執行</span></a>
+                <a href="/compare/" class="nav-item"><span class="nav-icon">03</span><span>該用哪一個：和其他工具比較</span></a>
+                <a href="/faq/" class="nav-item"><span class="nav-icon">04</span><span>常見問題</span></a>
+                <a href="/roadmap/" class="nav-item"><span class="nav-icon">05</span><span>開發計畫</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">教學</div>
+                <a href="/learn/" class="nav-item"><span class="nav-icon"></span><span>課程總覽</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">做一個多代理 harness</div>
+                <a href="/harness/" class="nav-item"><span class="nav-icon">H1</span><span>全貌：一個變成很多個</span></a>
+                <a href="/tickets/" class="nav-item"><span class="nav-icon">H2</span><span>切工單</span></a>
+                <a href="/scheduling/" class="nav-item"><span class="nav-icon">H3</span><span>派工</span></a>
+                <a href="/judging/" class="nav-item"><span class="nav-icon">H4</span><span>驗收與整合</span></a>
+                <a href="/teamwork/" class="nav-item active" aria-current="page"><span class="nav-icon">H5</span><span>代理怎麼合作</span></a>
+                <a href="/recovery/" class="nav-item"><span class="nav-icon">H6</span><span>中斷與接續</span></a>
+                <a href="/steering/" class="nav-item"><span class="nav-icon">H7</span><span>人怎麼管</span></a>
+                <a href="/scale/" class="nav-item"><span class="nav-icon">H8</span><span>會比較快嗎</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">工具使用</div>
+                <a href="/tools/" class="nav-item"><span class="nav-icon">T1</span><span>工具與閘門</span></a>
+                <a href="/sandbox/" class="nav-item"><span class="nav-icon">T2</span><span>沙箱</span></a>
+                <a href="/executors/" class="nav-item"><span class="nav-icon">T3</span><span>接上一家代理</span></a>
+                <a href="/subagents/" class="nav-item"><span class="nav-icon">T4</span><span>由代理呼叫子代理</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">參考</div>
+                <a href="/refs/" class="nav-item"><span class="nav-icon">R</span><span>參考來源與原始碼</span></a>
+            </div>
+        </nav>
+    </aside>
+    <aside class="chapter-rail" aria-label="本章內容">
+        <div class="rail-label">本章內容</div>
+        <nav class="chapter-toc" id="chapterToc">
+            <a class="toc-item toc-h2" href="#section-1">為什麼不讓它們互相傳訊息</a>
+            <a class="toc-item toc-h2" href="#section-2">開始時，代理被告知什麼</a>
+            <a class="toc-item toc-h2" href="#section-3">你說的話怎麼送到</a>
+            <a class="toc-item toc-h2" href="#section-4">先約定，就不必等</a>
+            <a class="toc-item toc-h2" href="#section-5">一個人踩過的坑，別人不必再踩</a>
+            <a class="toc-item toc-h2" href="#section-6">工作交接時留下什麼</a>
+            <a class="toc-item toc-h2" href="#section-7">同一個檔案，同一時間只有一個人</a>
+        </nav>
+        <p class="rail-meta">約 4 分鐘讀完<br>更新於 <time datetime="2026-12-24">2026-12-24</time></p>
+    </aside>
+    <main class="main-content" id="mainContent" tabindex="-1">
+        <article class="chapter">
+<div class="chapter-header">
+    <span class="chapter-number">做一個多代理 harness</span>
+    <h1><span>代理怎麼合作：</span><span>不聊天，</span><span>靠檔案和系統</span></h1>
+    <p class="chapter-desc">代理之間沒有對話。它們共用的是已經整合的程式碼，其餘的消息都由系統轉達。</p>
+</div>
+
+<div class="content-body">
+    <h2 id="section-1">為什麼不讓它們互相傳訊息</h2>
+    <p>訊息要花錢、會過時，也沒有人驗證。一個代理說「API 已經改好了」，另一個照著寫，結果可能兩邊都錯。程式碼不一樣：它通過檢查、已經整合，大家看到的是同一份。</p>
+    <p>所以這裡只有幾條固定的管道，每一條都有明確的來源：</p>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>管道</th><th>誰寫的</th><th>代理什麼時候看到</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>已整合的檔案</strong></td>
+                    <td>通過驗收的代理</td>
+                    <td>開始工作時，直接在自己的目錄裡</td>
+                </tr>
+                <tr>
+                    <td><strong>相依工單的摘要</strong></td>
+                    <td>做完那張工單的代理，最多 300 字</td>
+                    <td>開始工作時</td>
+                </tr>
+                <tr>
+                    <td><strong>約定</strong></td>
+                    <td>規劃代理寫在工單裡，由做那張工單的代理負責</td>
+                    <td>開始工作時；約定改變時會再通知一次</td>
+                </tr>
+                <tr>
+                    <td><strong>別人的發現</strong></td>
+                    <td>做完工單的代理，每張最多三條，要指出檔案</td>
+                    <td>開始工作時</td>
+                </tr>
+                <tr>
+                    <td><strong>系統的退回訊息</strong></td>
+                    <td>系統，附上檢查的輸出</td>
+                    <td>檢查失敗之後</td>
+                </tr>
+                <tr>
+                    <td><strong>你說的話</strong></td>
+                    <td>你</td>
+                    <td>下一次使用工具時</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="section-2">開始時，代理被告知什麼</h2>
+    <p>每個代理都從零開始，沒看過計畫，也不知道別人在做什麼。這段文字由程式組成，格式每次都一樣：</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">開場的內容（節錄，以 receipt 為例）</span></div>
+        <div class="window-body"><pre class="prose"><code>You are one of several agents working on the same project at the same time.
+You have your own copy of the files; nobody sees your changes until they are integrated.
+
+Overall goal: Shop: prices and discounts
+
+# Your ticket: …
+# Limits
+- Change only: …
+- Changes to agent instructions, hooks, CI settings and other protected files are undone.
+- Do not commit, push, publish or deploy. The files you leave behind are collected.
+- Network for commands: none
+- Time: 30 minutes
+
+# How your work is judged
+When you stop, the system runs these commands itself on a clean copy with your changes: …
+If the ticket cannot be done within these limits, change nothing and say why.
+
+# Already in your files, done by others
+- …</code></pre></div>
+    </div>
+    <p>這段文字有三個用意：</p>
+    <ul>
+        <li><strong>先說有別人在。</strong> 代理看到不屬於自己的改動時，才不會順手「修正」。</li>
+        <li><strong>把驗收的指令直接給它。</strong> 它可以自己先跑一次。結果不採用，但能少一輪來回。</li>
+        <li><strong>明說可以放棄。</strong> 沒有這一句，代理會想辦法讓檢查通過，而不是告訴你做不到。</li>
+    </ul>
+    <p>文字只是方便代理工作。真正的限制由閘門、沙箱和驗收執行，代理不照做也過不了。</p>
+
+    <h2 id="section-3">你說的話怎麼送到</h2>
+    <p>代理工作時不必停下來。你說的話先存成檔案，等它下一次使用工具，連同工具的結果一起交給它，開頭寫明 <code>Message from the user</code>。</p>
+    <ul>
+        <li><strong>看得到誰讀了。</strong> 還沒讀到的可以收回；已經讀到的，收回時會再告訴它一次「這句話不算了」。</li>
+        <li><strong>可以只對幾張工單說，也可以對所有代理說。</strong> 對所有代理說的話，後來才開始的也會看到。</li>
+        <li><strong>改工單比說話更明確。</strong> 改了說明或檢查，正在工作的代理會先停下來，再收到新的內容。</li>
+    </ul>
+
+    <h2 id="section-4">先約定，就不必等</h2>
+    <p>等前一張工單做完才開始，隊伍就會很長。所以工單可以帶一段<strong>約定</strong>：寫明做完後別人能用什麼，例如函式的名稱、參數和錯誤。依賴它的工單改用 <code>relies_on</code>，不等它做完就開工。開工時會看到這段話：</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">還沒做好的東西，開工時這樣說</span></div>
+        <div class="window-body"><pre class="prose"><code># Being made right now by other agents
+
+Your ticket builds on this, and it is not in your files yet. Do not wait for it, do
+not write it yourself, and do not put anything in its place. Write your part as if
+it were there, exactly as promised: …</code></pre></div>
+    </div>
+    <p>提早開工不代表提早算完成。這種工單做好後會先放著，等約定的那一份整合了，才把兩邊放在一起檢查。</p>
+    <p><strong>約定可能守不住。</strong> 負責的代理發現做不到時，在摘要最後寫一行 <code>Promise:</code>，說明實際變成什麼。系統會把它交給所有依照舊約定開工的代理，已經做完的也會重新打開。</p>
+    <p>一項實驗在程式介面改變時主動通知受影響的代理，救回了 82% 原本會失敗的執行（<a class="external-link" href="https://arxiv.org/abs/2609.25396" rel="noreferrer">2609.25396</a>）。通知只送給依賴它的工單，因為不相干的消息只會讓代理分心。</p>
+
+    <h2 id="section-5">一個人踩過的坑，別人不必再踩</h2>
+    <p>代理做完時可以多寫幾行，每張工單最多三條：</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">代理寫在摘要最後的發現</span></div>
+        <div class="window-body"><pre><code>Found [src/store.rs]: rows are sorted by key already
+Tried [package.json]: fake timers, but the runner ignores them</code></pre></div>
+    </div>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>規則</th><th>理由</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>一定要指出檔案，而且檔案要存在</td>
+                    <td>後來的代理可以自己去看，不必相信</td>
+                </tr>
+                <tr>
+                    <td>開頭註明「沒有人確認過」</td>
+                    <td>這只是一個代理的說法</td>
+                </tr>
+                <tr>
+                    <td>指出的檔案被別人改過，就不再轉達</td>
+                    <td>過時的提示比沒有提示更糟</td>
+                </tr>
+                <tr>
+                    <td>只轉達和自己的檔案有關的，外加少數幾條</td>
+                    <td>一百個代理的筆記全部讀完，就沒有時間工作了</td>
+                </tr>
+                <tr>
+                    <td>你可以隨時刪掉一條</td>
+                    <td>錯誤的說法會一直傳下去</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>在畫面上方的 findings 可以看到全部的發現；終端機用 <code>aixlarity goal findings</code>。</p>
+
+    <h2 id="section-6">工作交接時留下什麼</h2>
+    <p>代理會換人：次數用完、逾時、對話遺失，或發生文字衝突。新代理拿到的是工單和<strong>舊的差異</strong>，不是舊的對話。</p>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>交接的原因</th><th>新代理的檔案</th><th>附帶的資訊</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>和別人的修改衝突</td>
+                    <td>最新的程式碼</td>
+                    <td>舊的差異、衝突的檔案，以及「保留別人的修改」</td>
+                </tr>
+                <tr>
+                    <td>逾時或當掉</td>
+                    <td>最新的程式碼</td>
+                    <td>沒做完的差異，用不用由它決定</td>
+                </tr>
+                <tr>
+                    <td>你選「重新開始」</td>
+                    <td>最新的程式碼</td>
+                    <td>只有工單和你說過的話</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>不交接對話有兩個理由：舊對話裡有很多走錯的路，而且不同廠商的代理讀不懂彼此的對話。</p>
+
+    <h2 id="section-7">同一個檔案，同一時間只有一個人</h2>
+    <p>一項比較中，每個檔案只由一個代理寫，成功率是 92.1%；大家都能寫時是 44.3%（<a class="external-link" href="https://arxiv.org/abs/2603.21489" rel="noreferrer">2603.21489</a>）。所以兩張工單的範圍重疊時，預設不會同時執行。</p>
+    <p>確定沒問題時，可以在目標裡設 <code>allow_overlap</code>。衝突仍然會在整合時被抓到，只是要重做的機會變多。</p>
+    <div class="callout callout-info">
+        <div class="callout-title">對應的程式碼</div>
+        <p>代理收到的每一句話都在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/prompts.rs" rel="noreferrer"><code>goals/prompts.rs</code></a>，傳話的方式在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/mail.rs" rel="noreferrer"><code>goals/mail.rs</code></a>，發現的規則在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/remarks.rs" rel="noreferrer"><code>goals/remarks.rs</code></a>。把文字集中在一個檔案，才看得出規則前後有沒有矛盾。</p>
+    </div>
+</div>
+        <nav class="chapter-nav">
+            <a class="btn btn-outline" rel="prev" href="/judging/">← 驗收與整合</a>
+            <a class="btn btn-primary" rel="next" href="/recovery/">下一頁：中斷與接續 →</a>
+        </nav>
+        </article>
+    </main>
+    <button class="back-to-top" id="backToTop" aria-label="回到頂端">↑</button>
+    <script defer src="/script.js?v=91ac59221f42"></script>
+</body>
+</html>

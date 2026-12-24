@@ -3,6 +3,7 @@
 // below the picture acts on it.
 
 import { isUnsaved } from './form.js';
+import { t } from './i18n.js';
 import { isOpen, isWanted } from './layout.js';
 import { count } from './words.js';
 
@@ -51,8 +52,8 @@ export async function remove(app, indexes) {
 	const answer = await app.act('goals/specs', { tickets });
 	if (answer && await app.tell({ do: 'edit', edit: { remove: tickets } })) {
 		choose(app, []);
-		app.report(`Removed ${count(tickets.length, 'ticket')}.`,
-			'Undo', () => app.tell({ do: 'edit', edit: { add: answer.specs } }));
+		app.report(t`Removed ${count(tickets.length, 'ticket')}.`,
+			t`Undo`, () => app.tell({ do: 'edit', edit: { add: answer.specs } }));
 	}
 }
 

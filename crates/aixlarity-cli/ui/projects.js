@@ -3,6 +3,8 @@
 import { call } from './api.js';
 import { h } from './dom.js';
 import { strip } from './header.js';
+import { languages } from './help.js';
+import { fromProgram, language, t } from './i18n.js';
 import { count } from './words.js';
 
 /** Of a longer list, people find the rest by typing. */
@@ -25,33 +27,35 @@ export function nothingChosen() {
 export function projects(app) {
 	const { hall } = app;
 	if (!hall.known) {
-		return h('main.start', {}, strip(app), !app.problem && h('p.dim', {}, 'Reading…'));
+		return h('main.start', {}, strip(app), !app.problem && h('p.dim', {}, t`Reading…`));
 	}
 	const { projects: known } = hall.known;
 	return h('main.start', {},
 		strip(app),
-		h('h1', {}, 'Which project?'),
+		h('h1', {}, t`Which project?`),
 		known.length > 0
 			? h('ul.goals', {}, known.map(project => entry(app, project)))
-			: h('p', {}, 'Agents work on a git repository. Bring one from GitHub or choose a folder. Or look around first: ',
+			: h('p', {}, t`Agents work on a git repository. Bring one from GitHub or choose a folder. Or look around first: `,
 				demoLink(app), '.'),
-		h('h2', {}, 'From GitHub'),
+		h('h2', {}, t`From GitHub`),
 		fromGitHub(app),
-		h('h2', {}, 'From this computer'),
+		h('h2', {}, t`From this computer`),
 		fromHere(app),
 		known.length > 0 && h('p.last', {}, demoLink(app),
-			': 30 tickets and 10 pretend agents that follow a script. No AI, no login, no cost.'));
+			t`: 30 tickets and 10 pretend agents that follow a script. No AI, no login, no cost.`),
+		languages());
 }
 
 function demoLink(app) {
 	const begin = async () => {
 		const example = await app.act('projects/example');
-		const answer = example && await app.act('goals/demo', {}, example.path);
+		const answer = example && await app.act('goals/demo', { language }, example.path);
 		if (answer) {
 			app.go(example.path, answer.goal.id);
 		}
 	};
-	return h('button.link', { type: 'button', onclick: begin }, 'Try the demo');
+	// The app looks for this mark when it tests itself, in whatever language the page is.
+	return h('button.link', { type: 'button', 'data-demo': '', onclick: begin }, t`Try the demo`);
 }
 
 function entry(app, { path, name, goals, running, needs }) {
@@ -60,15 +64,15 @@ function entry(app, { path, name, goals, running, needs }) {
 		app.schedule();
 	};
 	const state = [
-		running && 'agents at work',
-		goals > 0 ? count(goals, 'goal') : 'no goals yet',
+		running && t`agents at work`,
+		goals > 0 ? count(goals, 'goal') : t`no goals yet`,
 	].filter(Boolean).join(' · ');
 	return h('li', { key: path },
 		h('button', { type: 'button', onclick: () => app.go(path) },
 			h('b', {}, name),
 			h('span.dim', {}, state, ' · ', h('span.mono', {}, path))),
-		needs > 0 && h('b.number', { title: 'Needs you' }, needs),
-		h('button.close', { type: 'button', title: 'Take it off this list. Nothing is deleted.', 'aria-label': `Take ${name} off this list`, onclick: forget }, '×'));
+		needs > 0 && h('b.number', { title: t`Needs you` }, needs),
+		h('button.close', { type: 'button', title: t`Take it off this list. Nothing is deleted.`, 'aria-label': t`Take ${name} off this list`, onclick: forget }, '×'));
 }
 
 /** Open a folder. One that is not a repository cannot be worked on yet. */
@@ -94,9 +98,9 @@ function fromGitHub(app) {
 	if (copying) {
 		const [name, line] = copying;
 		return h('div.copying', { key: 'copying', role: 'status' },
-			h('p', {}, 'Copying ', h('b', {}, name), '…'),
-			h('p.mono.dim', {}, line || 'Asking GitHub'),
-			h('button', { type: 'button', onclick: () => app.act('projects/copy_stop') }, 'Stop'));
+			h('p', {}, t`Copying `, h('b', {}, name), '…'),
+			h('p.mono.dim', {}, fromProgram(line) || t`Asking GitHub`),
+			h('button', { type: 'button', onclick: () => app.act('projects/copy_stop') }, t`Stop`));
 	}
 	const copy = from => openFolder(app, 'projects/copy', { from, into: hall.into?.trim() || shelf });
 	const words = hall.from.trim().toLowerCase();
@@ -118,19 +122,19 @@ function fromGitHub(app) {
 			event.preventDefault();
 			copy(hall.from);
 		} },
-			h('label', {}, h('span', {}, 'Repository'), h('input', {
+			h('label', {}, h('span', {}, t`Repository`), h('input', {
 				name: 'from', required: true, value: hall.from, oninput: type('from'), onfocus: ask,
-				placeholder: 'owner/name, or its address', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off',
+				placeholder: t`owner/name, or its address`, spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off',
 			})),
-			h('label', {}, h('span', {}, 'Into the folder'), h('input.mono', {
+			h('label', {}, h('span', {}, t`Into the folder`), h('input.mono', {
 				name: 'into', required: true, value: hall.into ?? shelf, oninput: type('into'), spellcheck: 'false',
 			})),
-			h('button.primary', { type: 'submit' }, 'Copy it here')),
-		found.length > 0 && h('ul.found', { key: 'found', 'aria-label': 'Your repositories' },
+			h('button.primary', { type: 'submit' }, t`Copy it here`)),
+		found.length > 0 && h('ul.found', { key: 'found', 'aria-label': t`Your repositories` },
 			found.slice(0, SHOWN).map(({ name, private: closed }) => h('li', { key: name },
 				h('button.link', { type: 'button', onclick: () => copy(name) }, name),
-				closed && h('span.dim', {}, 'private'))),
-			found.length > SHOWN && h('li.dim', { key: 'more' }, `and ${count(found.length - SHOWN, 'other')}`)),
+				closed && h('span.dim', {}, t`private`))),
+			found.length > SHOWN && h('li.dim', { key: 'more' }, t`and ${count(found.length - SHOWN, 'other')}`)),
 		account(app),
 	];
 }
@@ -141,23 +145,23 @@ function account(app) {
 	const { github, code } = hall.news ?? {};
 	if (code) {
 		return h('div.sign-in', { key: 'code', role: 'status' },
-			h('p', {}, 'Type this code on GitHub’s page:'),
+			h('p', {}, t`Type this code on GitHub’s page:`),
 			h('p.code', {}, code),
-			h('a', { href: hall.known.sign_in_page, target: '_blank', rel: 'noreferrer' }, 'Open GitHub’s page'),
-			h('p.dim', {}, 'GitHub’s own program gets and keeps the login. Aixlarity does not see it.'));
+			h('a', { href: hall.known.sign_in_page, target: '_blank', rel: 'noreferrer' }, t`Open GitHub’s page`),
+			h('p.dim', {}, t`GitHub’s own program gets and keeps the login. Aixlarity does not see it.`));
 	}
 	const signIn = async () => {
 		if (await app.act('projects/sign_in')) {
 			hall.repositories = undefined;
-			app.report('You are signed in to GitHub.');
+			app.report(t`You are signed in to GitHub.`);
 			app.load();
 		}
 	};
-	const offer = h('button.link', { type: 'button', onclick: signIn }, 'Sign in to GitHub');
+	const offer = h('button.link', { type: 'button', onclick: signIn }, t`Sign in to GitHub`);
 	switch (github) {
-		case 'signed_out': return h('p.dim', { key: 'account' }, 'Public repositories work as they are. For your private ones: ', offer);
-		case 'given': return h('p.dim', { key: 'account' }, 'This machine’s own login opens only one repository. For your others: ', offer);
-		case 'no_program': return h('p.dim', { key: 'account' }, 'Public repositories work as they are. Private ones need GitHub’s program ', h('code', {}, 'gh'), ', or whatever lets git in when you use a terminal.');
+		case 'signed_out': return h('p.dim', { key: 'account' }, t`Public repositories work as they are. For your private ones: `, offer);
+		case 'given': return h('p.dim', { key: 'account' }, t`This machine’s own login opens only one repository. For your others: `, offer);
+		case 'no_program': return h('p.dim', { key: 'account' }, t`Public repositories work as they are. Private ones need GitHub’s program `, h('code', {}, 'gh'), t`, or whatever lets git in when you use a terminal.`);
 		default: return null;
 	}
 }
@@ -177,25 +181,25 @@ function fromHere(app) {
 	const openIt = path => openFolder(app, 'projects/open', { path });
 	return [
 		bare && h('div.trust', { key: 'bare' },
-			h('p', {}, h('b', {}, bare.name), ' is not a git repository yet. Agents need one: each works on a copy of its own, and nothing you have can get lost.'),
-			h('button', { type: 'button', onclick: () => openFolder(app, 'projects/begin', { path: bare.path }) }, 'Make it one'),
+			h('p', {}, h('b', {}, bare.name), t` is not a git repository yet. Agents need one: each works on a copy of its own, and nothing you have can get lost.`),
+			h('button', { type: 'button', onclick: () => openFolder(app, 'projects/begin', { path: bare.path }) }, t`Make it one`),
 			' ',
 			h('button', { type: 'button', onclick: () => {
 				hall.bare = undefined;
 				app.schedule();
-			} }, 'Choose another')),
+			} }, t`Choose another`)),
 		dialog
-			? h('button', { key: 'dialog', type: 'button', onclick: () => dialog.postMessage(null) }, 'Choose a folder…')
-			: !listing && h('button', { key: 'look', type: 'button', onclick: () => look() }, 'Choose a folder…'),
+			? h('button', { key: 'dialog', type: 'button', onclick: () => dialog.postMessage(null) }, t`Choose a folder…`)
+			: !listing && h('button', { key: 'look', type: 'button', onclick: () => look() }, t`Choose a folder…`),
 		listing && h('div.folders', { key: 'folders' },
 			h('header', {},
-				h('button', { type: 'button', disabled: !listing.above, onclick: () => look(listing.above) }, 'Up'),
+				h('button', { type: 'button', disabled: !listing.above, onclick: () => look(listing.above) }, t`Up`),
 				h('span.mono', {}, listing.path),
-				h('button', { type: 'button', onclick: () => openIt(listing.path) }, 'Open this folder')),
+				h('button', { type: 'button', onclick: () => openIt(listing.path) }, t`Open this folder`)),
 			h('ul', {}, listing.folders.map(({ name, path, repository }) => h('li', { key: path },
 				h('button.link', { type: 'button', onclick: () => look(path) }, name),
-				repository && h('button', { type: 'button', onclick: () => openIt(path) }, 'Open')))),
-			listing.folders.length === 0 && h('p.dim', {}, 'No folders in here.')),
+				repository && h('button', { type: 'button', onclick: () => openIt(path) }, t`Open`)))),
+			listing.folders.length === 0 && h('p.dim', {}, t`No folders in here.`)),
 	];
 }
 

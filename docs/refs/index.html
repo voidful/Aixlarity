@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<!-- Made by docs/build.mjs from docs/chapters/refs.html. Change that file, not this one. -->
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>參考來源：多代理協作的論文、產品與原始碼 | Aixlarity</title>
+    <meta name="description" content="Aixlarity 的每個設計從哪裡來：協作與規模、驗收與整合、工具與權限的論文和產品，以及原始碼地圖。">
+    <meta name="robots" content="index,follow,max-image-preview:large">
+    <meta name="theme-color" content="#131924">
+    <link rel="canonical" href="https://aixlarity.com/refs/">
+    <meta property="og:type" content="article">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:site_name" content="Aixlarity">
+    <meta property="og:title" content="參考來源：多代理協作的論文、產品與原始碼">
+    <meta property="og:description" content="Aixlarity 的每個設計從哪裡來：協作與規模、驗收與整合、工具與權限的論文和產品，以及原始碼地圖。">
+    <meta property="og:url" content="https://aixlarity.com/refs/">
+    <meta property="og:image" content="https://aixlarity.com/assets/aixlarity-card.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Aixlarity：一個專案，很多代理同時做。">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="stylesheet" href="/style.css?v=3870fe88e869">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "@id": "https://aixlarity.com/refs/",
+      "url": "https://aixlarity.com/refs/",
+      "headline": "參考來源：多代理協作的論文、產品與原始碼",
+      "author": {
+        "@type": "Person",
+        "name": "voidful",
+        "url": "https://github.com/voidful"
+      },
+      "image": "https://aixlarity.com/assets/aixlarity-card.png",
+      "description": "Aixlarity 的每個設計從哪裡來：協作與規模、驗收與整合、工具與權限的論文和產品，以及原始碼地圖。",
+      "inLanguage": "zh-Hant",
+      "dateModified": "2026-12-24",
+      "isPartOf": {
+        "@type": "WebSite",
+        "@id": "https://aixlarity.com/#site",
+        "name": "Aixlarity",
+        "url": "https://aixlarity.com/",
+        "inLanguage": [
+          "zh-Hant",
+          "en"
+        ]
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "產品",
+          "item": "https://aixlarity.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "參考來源與原始碼",
+          "item": "https://aixlarity.com/refs/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+</head>
+<body data-tab="learn">
+    <a class="skip-link" href="#mainContent">跳到主要內容</a>
+    <svg class="drawings" width="0" height="0" aria-hidden="true" focusable="false">
+        <symbol id="wordmark" viewBox="0 -338 1664 426">
+            <g fill="currentColor">
+                <path d="M0 0 153-335H206L360 0H310L180-278 48 0Z"/>
+                <path d="M69-54 86-89H122V-54ZM291-54 274-89H238V-54Z"/>
+                <path d="M400-240H446V0H400ZM534-240H476L618 0H676ZM676-240H618L476 0H534ZM706-335H752V0H706ZM981-240H1027V0H981ZM1068-240H1114V0H1068ZM1242-240H1288V0H1242ZM1312-240H1440V-198H1312Z"/>
+                <path d="M1504-240H1452L1560 14 1585-46ZM1664-240H1612L1476 86H1528Z"/>
+                <circle cx="423" cy="-305" r="29"/><circle cx="1265" cy="-305" r="29"/>
+            </g>
+            <g fill="none" stroke="currentColor" stroke-width="45">
+                <circle cx="904" cy="-120" r="100"/>
+                <path d="M1091-112A106 106 0 0 1 1197-218H1212M1359-316V-76A53 53 0 0 0 1412-22.500H1440"/>
+            </g>
+            <circle class="wordmark-ring" cx="180" cy="-67" r="65" fill="none" stroke-width="21"/>
+        </symbol>
+    </svg>
+    <header class="site-bar">
+        <button class="menu-btn" id="mobileMenuBtn" aria-label="章節選單" aria-controls="sidebar" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+        <a class="wordmark" href="/" aria-label="Aixlarity 首頁"><svg aria-hidden="true"><use href="#wordmark"/></svg></a>
+        <nav class="tabs" aria-label="網站分頁">
+            <a href="/">產品</a>
+            <a href="/many-agents/">使用說明</a>
+            <a href="/learn/" aria-current="page">教學</a>
+        </nav>
+        <a class="bar-link language" href="/en/" hreflang="en" lang="en">English</a>
+        <a class="bar-link" href="https://github.com/voidful/Aixlarity" rel="noreferrer">GitHub</a>
+    </header>
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-search">
+            <input type="text" id="searchInput" placeholder="找章節（按 /）" aria-label="找章節" autocomplete="off">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav" aria-label="章節導覽">
+            <div class="nav-group" data-tab="guide">
+                <div class="nav-group-title">使用說明</div>
+                <a href="/many-agents/" class="nav-item"><span class="nav-icon">01</span><span>指揮很多代理</span></a>
+                <a href="/web-version/" class="nav-item"><span class="nav-icon">02</span><span>網頁版：用 GitHub 執行</span></a>
+                <a href="/compare/" class="nav-item"><span class="nav-icon">03</span><span>該用哪一個：和其他工具比較</span></a>
+                <a href="/faq/" class="nav-item"><span class="nav-icon">04</span><span>常見問題</span></a>
+                <a href="/roadmap/" class="nav-item"><span class="nav-icon">05</span><span>開發計畫</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">教學</div>
+                <a href="/learn/" class="nav-item"><span class="nav-icon"></span><span>課程總覽</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">做一個多代理 harness</div>
+                <a href="/harness/" class="nav-item"><span class="nav-icon">H1</span><span>全貌：一個變成很多個</span></a>
+                <a href="/tickets/" class="nav-item"><span class="nav-icon">H2</span><span>切工單</span></a>
+                <a href="/scheduling/" class="nav-item"><span class="nav-icon">H3</span><span>派工</span></a>
+                <a href="/judging/" class="nav-item"><span class="nav-icon">H4</span><span>驗收與整合</span></a>
+                <a href="/teamwork/" class="nav-item"><span class="nav-icon">H5</span><span>代理怎麼合作</span></a>
+                <a href="/recovery/" class="nav-item"><span class="nav-icon">H6</span><span>中斷與接續</span></a>
+                <a href="/steering/" class="nav-item"><span class="nav-icon">H7</span><span>人怎麼管</span></a>
+                <a href="/scale/" class="nav-item"><span class="nav-icon">H8</span><span>會比較快嗎</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">工具使用</div>
+                <a href="/tools/" class="nav-item"><span class="nav-icon">T1</span><span>工具與閘門</span></a>
+                <a href="/sandbox/" class="nav-item"><span class="nav-icon">T2</span><span>沙箱</span></a>
+                <a href="/executors/" class="nav-item"><span class="nav-icon">T3</span><span>接上一家代理</span></a>
+                <a href="/subagents/" class="nav-item"><span class="nav-icon">T4</span><span>由代理呼叫子代理</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">參考</div>
+                <a href="/refs/" class="nav-item active" aria-current="page"><span class="nav-icon">R</span><span>參考來源與原始碼</span></a>
+            </div>
+        </nav>
+    </aside>
+    <aside class="chapter-rail" aria-label="本章內容">
+        <div class="rail-label">本章內容</div>
+        <nav class="chapter-toc" id="chapterToc">
+            <a class="toc-item toc-h2" href="#section-1">想看原始碼，從這裡開始</a>
+            <a class="toc-item toc-h2" href="#section-2">協作與規模</a>
+            <a class="toc-item toc-h2" href="#section-3">驗收與整合</a>
+            <a class="toc-item toc-h2" href="#section-4">工具、權限與人</a>
+        </nav>
+        <p class="rail-meta">約 1 分鐘讀完<br>更新於 <time datetime="2026-12-24">2026-12-24</time></p>
+    </aside>
+    <main class="main-content" id="mainContent" tabindex="-1">
+        <article class="chapter">
+<div class="chapter-header">
+    <span class="chapter-number">專案</span>
+    <h1>參考來源與原始碼地圖</h1>
+    <p class="chapter-desc">每個設計從哪裡來，以及想深入時先打開哪個檔案。</p>
+</div>
+
+<div class="content-body">
+    <h2 id="section-1">想看原始碼，從這裡開始</h2>
+    <p>依這個順序讀，每個檔案開頭都有一段說明它為什麼存在：</p>
+    <ol>
+        <li><a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals.rs" rel="noreferrer"><code>goals.rs</code></a>：模組清單，以及一個目標從頭到尾的樣子。</li>
+        <li><a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/spec.rs" rel="noreferrer"><code>goals/spec.rs</code></a>：目標和工單的格式。</li>
+        <li><a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/journal.rs" rel="noreferrer"><code>goals/journal.rs</code></a> 和 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/board.rs" rel="noreferrer"><code>goals/board.rs</code></a>：發生過什麼，以及由此算出的狀態。</li>
+        <li><a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/scheduler.rs" rel="noreferrer"><code>goals/scheduler.rs</code></a>：派工規則。測試就是規則的例子。</li>
+        <li><a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/engine.rs" rel="noreferrer"><code>goals/engine.rs</code></a>：把上面全部串起來的迴圈。</li>
+        <li><a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/gate.rs" rel="noreferrer"><code>goals/gate.rs</code></a> 和 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/sandbox.rs" rel="noreferrer"><code>goals/sandbox.rs</code></a>：工具使用的兩層限制。</li>
+        <li><a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/executor.rs" rel="noreferrer"><code>goals/executor.rs</code></a>、<a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/fake.rs" rel="noreferrer"><code>goals/fake.rs</code></a>、<a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/claude.rs" rel="noreferrer"><code>goals/claude.rs</code></a>：執行者的介面和兩個實作。</li>
+    </ol>
+    <p>模組之間的關係圖在<a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/docs/architecture.md" rel="noreferrer">架構說明</a>。</p>
+
+    <h2 id="section-2">協作與規模</h2>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>來源</th><th>我們從中採用什麼</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><a class="external-link" href="https://cursor.com/blog/self-driving-codebases" rel="noreferrer">Cursor：Self-driving codebases</a></td>
+                    <td>代理不自己上鎖，由系統派工</td>
+                </tr>
+                <tr>
+                    <td><a class="external-link" href="https://cursor.com/blog/agent-swarm-model-economics" rel="noreferrer">Cursor：Agent swarm model economics</a></td>
+                    <td>文字衝突交給新的代理重做</td>
+                </tr>
+                <tr>
+                    <td><a class="external-link" href="https://github.com/deepseek-ai/dsh-superagent-prototype" rel="noreferrer">DeepSeek：dsh-superagent</a></td>
+                    <td>工單、授權和派工分開；授權不可變</td>
+                </tr>
+                <tr>
+                    <td><a class="external-link" href="https://arxiv.org/abs/2612.30721" rel="noreferrer">2612.30721</a></td>
+                    <td>先定約定，讓後面的工單提早開工</td>
+                </tr>
+                <tr>
+                    <td><a class="external-link" href="https://arxiv.org/abs/2610.17471" rel="noreferrer">2610.17471</a></td>
+                    <td>一個主代理適合帶幾個實作者</td>
+                </tr>
+                <tr>
+                    <td><a class="external-link" href="https://arxiv.org/abs/2603.21489" rel="noreferrer">2603.21489</a></td>
+                    <td>一個檔案只由一個代理寫</td>
+                </tr>
+                <tr>
+                    <td><a class="external-link" href="https://arxiv.org/abs/2609.25396" rel="noreferrer">2609.25396</a></td>
+                    <td>介面改變時通知受影響的代理</td>
+                </tr>
+                <tr>
+                    <td><a class="external-link" href="https://arxiv.org/abs/2611.33893" rel="noreferrer">2611.33893</a></td>
+                    <td>和相同費用的單一代理比較，並且重複測量</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="section-3">驗收與整合</h2>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>來源</th><th>我們從中採用什麼</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><a class="external-link" href="https://arxiv.org/abs/2606.11688" rel="noreferrer">2606.11688</a></td>
+                    <td>由系統執行檢查，不採用代理的說法</td>
+                </tr>
+                <tr>
+                    <td><a class="external-link" href="https://arxiv.org/abs/2610.04779" rel="noreferrer">2610.04779</a></td>
+                    <td>檔案沒有重疊也要試合併</td>
+                </tr>
+                <tr>
+                    <td><a class="external-link" href="https://arxiv.org/abs/2510.23761" rel="noreferrer">2510.23761</a></td>
+                    <td>檢查不由做的人自己寫</td>
+                </tr>
+                <tr>
+                    <td><a class="external-link" href="https://metr.org/notes/2026-03-10-many-swe-bench-passing-prs-would-not-be-merged-into-main/" rel="noreferrer">METR</a></td>
+                    <td>通過測試不等於可以合併，最後由人判斷</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2 id="section-4">工具、權限與人</h2>
+    <div class="comparison-table" data-plain>
+        <table>
+            <thead>
+                <tr><th>來源</th><th>我們從中採用什麼</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><a class="external-link" href="https://code.claude.com/docs/en/hooks" rel="noreferrer">Claude Code：hooks</a></td>
+                    <td>每次使用工具前先問閘門</td>
+                </tr>
+                <tr>
+                    <td><a class="external-link" href="https://code.claude.com/docs/en/sandboxing" rel="noreferrer">Claude Code：sandboxing</a></td>
+                    <td>指令在沙箱裡執行，密碼看不到</td>
+                </tr>
+                <tr>
+                    <td><a class="external-link" href="https://github.com/openai/codex" rel="noreferrer">OpenAI Codex</a></td>
+                    <td>沙箱和核准是兩件事，分開決定</td>
+                </tr>
+                <tr>
+                    <td><a class="external-link" href="https://github.com/NousResearch/hermes-agent" rel="noreferrer">Hermes Agent</a></td>
+                    <td>技能的檔案格式，需要時才載入全文</td>
+                </tr>
+                <tr>
+                    <td><a class="external-link" href="https://claude.com/resources/articles/auto-mode-default-in-claude-code" rel="noreferrer">Anthropic：auto mode</a></td>
+                    <td>人在看計畫時判斷得最好，不是逐條核准指令</td>
+                </tr>
+                <tr>
+                    <td><a class="external-link" href="https://arxiv.org/abs/2604.04918" rel="noreferrer">2604.04918</a></td>
+                    <td>不提供「同類的都核准」</td>
+                </tr>
+                <tr>
+                    <td><a class="external-link" href="https://arxiv.org/abs/2611.36197" rel="noreferrer">2611.36197</a></td>
+                    <td>用評語修改計畫</td>
+                </tr>
+                <tr>
+                    <td><a class="external-link" href="https://arxiv.org/abs/2612.16094" rel="noreferrer">2612.16094</a></td>
+                    <td>對話視窗多了，人就顧不來</td>
+                </tr>
+                <tr>
+                    <td><a class="external-link" href="https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html" rel="noreferrer">Martin Kleppmann：distributed locking</a></td>
+                    <td>晚到的結果要靠編號擋下</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p>完整的調查分成三份：<a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/docs/research/large-scale-agents.md" rel="noreferrer">大規模協作</a>和<a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/docs/research/multi-agent-interfaces.md" rel="noreferrer">多代理介面</a>，以及<a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/docs/research/user-scenarios.md" rel="noreferrer">200 種使用情境</a>。裡面也列出互相矛盾的結果，以及只是我們推論的部分。</p>
+</div>
+        <nav class="chapter-nav">
+            <a class="btn btn-outline" rel="prev" href="/subagents/">← 由代理呼叫子代理</a>
+            <span></span>
+        </nav>
+        </article>
+    </main>
+    <button class="back-to-top" id="backToTop" aria-label="回到頂端">↑</button>
+    <script defer src="/script.js?v=91ac59221f42"></script>
+</body>
+</html>

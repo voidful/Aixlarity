@@ -13,7 +13,7 @@
 //! command here uses the hub as its repository and an index file that lives
 //! outside the agent's directory.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::io;
@@ -23,9 +23,12 @@ use std::process::Stdio;
 use tokio::io::AsyncWriteExt;
 use tokio::process::Command;
 
+use self::submodules::{links_in, Submodules};
 use super::brought::{self, Brought};
 use super::scope::{Scope, Verdict};
 use crate::github::{silent_questions, Lent};
+
+mod submodules;
 
 /// `merge-tree --merge-base` arrived in 2.40.
 const MIN_GIT: (u32, u32) = (2, 40);
@@ -37,6 +40,8 @@ static GIT_SLOTS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(32)
 const CHECKOUT: &str = "info/sparse-checkout";
 const BROUGHT: &str = "brought";
 const PROGRAMS: &str = "programs";
+/// The file with rules for agents that most of them agree on, see agents.md.
+const RULES: &str = "AGENTS.md";
 /// Untracked files above this are more likely data than source.
 const MAX_UNTRACKED_BYTES: u64 = 20 * 1024 * 1024;
 /// The remote that exists only while a result is being sent; see `Project::push`.
@@ -47,6 +52,7 @@ pub struct Hub {
     git_dir: PathBuf,
     sparse: bool,
     brought: Brought,
+    submodules: Submodules,
 }
 
 /// The project as it was, including work that is not committed yet.
@@ -56,6 +62,10 @@ pub struct Snapshot {
     pub parent: Option<String>,
     pub untracked: Vec<String>,
     pub left_out: Vec<String>,
+    /// Submodules, by path and commit; see [`Hub::keep_submodules`].
+    pub links: Vec<(String, String)>,
+    /// Every `AGENTS.md`, the one for the whole project first.
+    pub rules: Vec<String>,
 }
 
 /// What an agent's directory contains compared to where it started.
@@ -139,7 +149,7 @@ impl Project {
             .await
             .map_err(|error| {
                 failed(format!(
-                    "goals need a git repository, because every change goes through one ({error})"
+                    "goals need a git repository, because every change goes through one. To make this folder one: git init ({error})"
                 ))
             })?;
         let mut lines = output.lines().map(PathBuf::from);
@@ -152,6 +162,14 @@ impl Project {
             }),
             _ => Err(failed("git did not say where the repository is")),
         }
+    }
+
+    /// The parts it falls into, each with the number of its files. For somebody who
+    /// wants to give agents only some of them.
+    pub async fn folders(&self) -> io::Result<Vec<(String, usize)>> {
+        let list = ["ls-files", "-z", "--cached", "--deduplicate"];
+        let list = Git::new(&self.root).args(list).text().await?;
+        Ok(parts_of(list.split('\0')))
     }
 
     /// Files that match a git pathspec, such as `*goal.json`, tracked or not.
@@ -207,6 +225,8 @@ impl Project {
     /// not enough: since 2.56, git looks for a remote with the same address and moves
     /// its `refs/remotes/origin/…`. That would point to a commit that only the hub has,
     /// and the user's next `git gc` would stop at a missing object.
+    ///
+    /// Returns what the other side said.
     pub async fn push(
         &self,
         hub: &Hub,
@@ -214,7 +234,7 @@ impl Project {
         commit: &str,
         branch: &str,
         lent: &Lent,
-    ) -> io::Result<()> {
+    ) -> io::Result<String> {
         let mut git = Git::new(&self.root)
             .env(
                 "GIT_ALTERNATE_OBJECT_DIRECTORIES",
@@ -231,13 +251,11 @@ impl Project {
             git = git.env(name, value);
         }
         let output = git.output().await?;
+        let says = String::from_utf8_lossy(&output.stderr);
         if output.status.success() {
-            return Ok(());
+            return Ok(says.into_owned());
         }
-        Err(failed(format!(
-            "it could not be sent:\n{}",
-            String::from_utf8_lossy(&output.stderr)
-        )))
+        Err(failed(format!("it could not be sent:\n{says}")))
     }
 
     pub async fn check_git_version(&self) -> io::Result<()> {
@@ -264,6 +282,7 @@ impl Hub {
         Self {
             sparse: git_dir.join(CHECKOUT).exists(),
             brought: Brought::open(git_dir.join(BROUGHT)),
+            submodules: Submodules::open(&git_dir),
             git_dir,
         }
     }
@@ -275,8 +294,14 @@ impl Hub {
         checkout: &[String],
         bring: Vec<String>,
     ) -> io::Result<Self> {
+        // It borrows the project's objects, so it has to name them in the same way.
+        let names = Git::new(&project.root)
+            .args(["rev-parse", "--show-object-format"])
+            .text()
+            .await?;
         Git::new(&project.root)
             .args(["init", "--quiet", "--bare", "--template="])
+            .arg(format!("--object-format={names}"))
             .arg(&git_dir)
             .text()
             .await?;
@@ -393,20 +418,19 @@ impl Hub {
             .text()
             .await
             .ok();
-        let links = git().args(["ls-files", "--stage", "-z"]).text().await?;
-        for entry in links
-            .split('\0')
-            .filter(|entry| entry.starts_with("160000"))
-        {
-            if let Some((_, path)) = entry.split_once('\t') {
-                left_out.push(format!("{path} (submodule: agents see an empty folder)"));
-            }
-        }
+        let all = git().args(["ls-files", "--stage", "-z"]).text().await?;
+        let names = all.split('\0').filter_map(|entry| entry.split_once('\t'));
+        let is_rules = |path: &&str| path.rsplit('/').next() == Some(RULES);
+        let rules = names.map(|(_, path)| path).filter(is_rules);
+        let mut rules: Vec<String> = rules.map(str::to_string).collect();
+        rules.sort_by_key(|path| path.matches('/').count());
         Ok(Snapshot {
             tree,
             parent,
             untracked,
             left_out,
+            links: links_in(&all),
+            rules,
         })
     }
 
@@ -545,6 +569,7 @@ impl Hub {
             .args(["read-tree", "-u", "--reset", tree])
             .text()
             .await?;
+        self.submodules.put(dir).await?;
         fs::write(dir.join(".git/HEAD"), format!("{head}\n"))?;
         // The directory gets a copy. The original stays out of reach.
         copy_index(&index, &dir.join(".git/index"))
@@ -561,7 +586,8 @@ impl Hub {
         for folder in keep.iter().chain(&self.brought.paths) {
             git = git.args(["-e", &format!("/{}", pattern(folder))]);
         }
-        git.text().await.map(drop)
+        git.text().await?;
+        self.submodules.clean(dir, ignored).await
     }
 
     /// Read what changed in an agent's directory since `base`, and sort it by
@@ -637,6 +663,8 @@ impl Hub {
             tree = git().args(["write-tree"]).text().await?;
         }
         proposal.tree = tree;
+        let elsewhere = self.submodules.changed(dir).await?;
+        proposal.out_of_scope.extend(elsewhere);
         let ignored = git()
             .args(["ls-files", "--others", "--ignored", "--exclude-standard"])
             .args(["--directory", "-z"])
@@ -663,6 +691,12 @@ impl Hub {
         let index = beside(dir, "putback");
         copy_index(&index_path(dir), &index)?;
         let mut known = Vec::new();
+        let (elsewhere, paths): (Vec<_>, Vec<_>) =
+            paths.iter().partition(|path| self.submodules.have(path));
+        if !elsewhere.is_empty() {
+            self.submodules.put(dir).await?;
+            self.submodules.clean(dir, false).await?;
+        }
         for path in paths {
             let spec = format!("{base}:{path}");
             let exists = self.git().args(["cat-file", "-e", &spec]).text().await;
@@ -787,6 +821,24 @@ impl Hub {
         Ok(names.matches('\0').count())
     }
 
+    /// Of the files that a copy gets, before any package is installed.
+    pub async fn bytes_of(&self, commit: &str, folders: &[String]) -> io::Result<u64> {
+        let args = ["ls-tree", "-r", "-z", "--long", commit];
+        let text = self.git().args(args).text().await?;
+        let is_given = |path: &str| {
+            let is_in = |folder: &String| {
+                let rest = path.strip_prefix(folder.trim_end_matches('/'));
+                rest.is_some_and(|rest| rest.starts_with('/'))
+            };
+            folders.is_empty() || !path.contains('/') || folders.iter().any(is_in)
+        };
+        // `<mode> blob <id> <size>\t<path>`
+        let entries = text.split('\0').filter_map(|entry| entry.split_once('\t'));
+        let sizes = entries.filter(|(_, path)| is_given(path));
+        let sizes = sizes.filter_map(|(about, _)| about.rsplit(' ').next()?.parse::<u64>().ok());
+        Ok(sizes.sum())
+    }
+
     pub async fn has(&self, commit: &str) -> bool {
         self.git()
             .args(["cat-file", "-e", commit])
@@ -819,6 +871,34 @@ impl Hub {
         git.sparse = self.sparse;
         git
     }
+}
+
+/// Folders at the top of a project. One that only holds other folders, such as
+/// `packages` in many large projects, is not a part itself; what it holds are.
+fn parts_of<'a>(files: impl Iterator<Item = &'a str>) -> Vec<(String, usize)> {
+    let mut parts: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut holds_files = HashSet::new();
+    for file in files {
+        let mut slashes = file.match_indices('/').map(|(at, _)| at);
+        let Some(first) = slashes.next() else {
+            continue;
+        };
+        *parts.entry(&file[..first]).or_default() += 1;
+        match slashes.next() {
+            Some(second) => *parts.entry(&file[..second]).or_default() += 1,
+            None => {
+                holds_files.insert(&file[..first]);
+            }
+        }
+    }
+    let is_part = |path: &str| match path.split_once('/') {
+        Some((parent, _)) => !holds_files.contains(parent),
+        None => holds_files.contains(path),
+    };
+    let parts = parts.into_iter().filter(|(path, _)| is_part(path));
+    parts
+        .map(|(path, files)| (path.to_string(), files))
+        .collect()
 }
 
 /// A folder as an ignore rule, in which brackets have a meaning.
@@ -1089,6 +1169,11 @@ impl Git {
             without: Vec::new(),
             stdin: None,
         }
+    }
+
+    fn in_repository(mut self, repository: &Path) -> Self {
+        self.repository = repository.to_path_buf();
+        self
     }
 
     fn arg(mut self, arg: impl AsRef<OsStr>) -> Self {
@@ -1467,6 +1552,24 @@ pub(super) mod tests {
             Merge::Conflict {
                 files: vec!["src/a.txt".to_string()]
             }
+        );
+    }
+
+    #[test]
+    fn a_project_falls_into_parts() {
+        let files = [
+            "README.md",
+            "docs/a.md",
+            "docs/more/b.md",
+            "packages/web/index.ts",
+            "packages/web/src/app.ts",
+            "packages/api/main.ts",
+        ];
+        let parts = parts_of(files.into_iter());
+        let parts: Vec<(&str, usize)> = parts.iter().map(|(p, n)| (p.as_str(), *n)).collect();
+        assert_eq!(
+            parts,
+            [("docs", 2), ("packages/api", 1), ("packages/web", 2)]
         );
     }
 

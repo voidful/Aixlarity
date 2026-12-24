@@ -228,7 +228,6 @@ button, input {
     font-weight: 700;
 }
 
-body:not([data-tab]) .tabs a[aria-current],
 body[data-tab="product"] .tabs a[aria-current] {
     background: var(--brand);
 }
@@ -239,6 +238,14 @@ body[data-tab="product"] .tabs a[aria-current] {
     color: rgba(255, 255, 255, 0.82);
     font-size: 0.95rem;
     text-decoration: none;
+}
+
+.language {
+    white-space: nowrap;
+}
+
+.bar-link + .bar-link {
+    margin-left: 0;
 }
 
 .bar-link:hover {
@@ -263,7 +270,6 @@ body[data-tab="product"] .tabs a[aria-current] {
 }
 
 /* The product has a page, not a book. */
-body:not([data-tab]) :is(.sidebar, .chapter-rail),
 body[data-tab="product"] :is(.sidebar, .chapter-rail) {
     display: none;
 }
@@ -335,7 +341,6 @@ body[data-tab="product"] :is(.sidebar, .chapter-rail) {
 
 .nav-item.search-hidden,
 .nav-group:not(:has(.nav-item:not(.search-hidden))),
-.nav-group[data-tab="product"],
 body[data-tab="guide"] .sidebar-nav:not(.is-searching) .nav-group:not([data-tab="guide"]),
 body[data-tab="learn"] .sidebar-nav:not(.is-searching) .nav-group:not([data-tab="learn"]) {
     display: none;
@@ -379,26 +384,16 @@ body[data-tab="learn"] .sidebar-nav:not(.is-searching) .nav-group:not([data-tab=
     border-left: 1px solid var(--line);
 }
 
-.toc-empty {
-    display: block;
-    padding-left: 0.9rem;
-    color: var(--dim);
-    font-size: 0.84rem;
-}
-
 .toc-item {
     display: block;
     width: 100%;
     margin-left: -1px;
     padding: 0.24rem 0 0.24rem 0.9rem;
-    border: 0;
     border-left: 2px solid transparent;
-    background: none;
     color: var(--dim);
     font-size: 0.84rem;
     line-height: 1.5;
-    text-align: left;
-    cursor: pointer;
+    text-decoration: none;
 }
 
 .toc-item.toc-h3 {
@@ -420,32 +415,22 @@ body[data-tab="learn"] .sidebar-nav:not(.is-searching) .nav-group:not([data-tab=
     margin-right: var(--rail-w);
 }
 
-/* Each new chapter gets the focus, so that a screen reader begins there. The chapter is
-   not a control, and a frame around the whole page would only look like a mistake. */
+/* The link to skip the bar leads here. The text is not a control, and a frame around the
+   whole page would only look like a mistake. */
 .main-content:focus {
     outline: none;
 }
 
-body:not([data-tab]) .main-content,
 body[data-tab="product"] .main-content {
     margin: 0;
-}
-
-.to-chapter .home {
-    display: none;
 }
 
 /* ---- a chapter ---- */
 
 .chapter {
-    display: none;
     max-width: 52rem;
     margin: 0 auto;
     padding: 3rem 3rem 5rem;
-}
-
-.chapter.active {
-    display: block;
 }
 
 .chapter-header {
@@ -1315,7 +1300,7 @@ body[data-tab="product"] .back-to-top {
 
 .tried ul {
     display: grid;
-    grid-auto-rows: 1fr;
+    align-content: start;
     gap: 0.8rem;
     padding: 0;
     list-style: none;
@@ -1499,8 +1484,14 @@ body[data-tab="product"] .back-to-top {
         font-size: 0.94rem;
     }
 
-    .bar-link {
+    .bar-link:not(.language) {
         display: none;
+    }
+
+    /* The tabs stay at the side of the thumb, and the other language beside them. */
+    .bar-link {
+        margin-left: 0;
+        font-size: 0.86rem;
     }
 
     .menu-btn {
@@ -1650,10 +1641,6 @@ body[data-tab="product"] .back-to-top {
         --lane: 2.6rem;
     }
 
-    .tried ul {
-        grid-auto-rows: auto;
-    }
-
     .score-now b {
         width: 4.2rem;
         height: 4.2rem;
@@ -1765,5 +1752,18 @@ body[data-tab="product"] .back-to-top {
 
     .tabs a {
         padding: 0 0.62rem;
+    }
+}
+
+@media (max-width: 360px) {
+    body[data-tab="product"] .wordmark {
+        width: 1.75rem;
+        overflow: hidden;
+    }
+
+    body[data-tab="product"] .wordmark svg {
+        flex: none;
+        width: 7.4rem;
+        height: 1.9rem;
     }
 }

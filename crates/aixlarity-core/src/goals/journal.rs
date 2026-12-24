@@ -10,6 +10,7 @@ use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use super::remarks::Remarks;
 use super::spec::{Edit, GoalSpec};
@@ -47,6 +48,12 @@ pub enum Event {
         untracked: Vec<String>,
         /// Files kept out of `base`, with the reason.
         left_out: Vec<String>,
+        /// Submodules whose files agents get, to read and to build.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        submodules: Vec<String>,
+        /// Every `AGENTS.md` in `base`.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        rules: Vec<String>,
     },
     /// A process took the goal over. Nobody worked on it since the event before,
     /// be it for a second or a weekend.
@@ -207,6 +214,9 @@ pub enum Event {
     UsageLimit {
         until: u64,
         reason: String,
+        /// Whose service, if not that of the goal's own agents.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        executor: Option<String>,
     },
     /// The result was written to the user's project.
     Accepted {
@@ -231,7 +241,7 @@ pub enum Event {
 pub struct Published {
     pub branch: String,
     pub commit: String,
-    /// Where GitHub offers to open a pull request.
+    /// Where the other side offers to open a pull request.
     pub page: Option<String>,
     /// What was integrated then.
     pub head: String,
@@ -620,6 +630,13 @@ fn parse(file: &mut File, start: u64, first: u64) -> io::Result<(Vec<Record>, u6
                     record.seq
                 )))
             }
+            // Whole, and yet not for us: a later version has something to say that we
+            // do not know. What one version writes, all later ones have to read.
+            Err(error) if serde_json::from_slice::<Value>(&line).is_ok_and(|it| it.is_object()) => {
+                return Err(io::Error::other(format!(
+                    "a newer version of Aixlarity made this goal. To open it, update this one (record {expected}: {error})"
+                )))
+            }
             Err(error) => return Err(damaged(format!("record {expected}: {error}"))),
         }
         valid_bytes += length as u64;
@@ -689,6 +706,24 @@ mod tests {
         assert!(Journal::open(&path).is_err(), "a record is missing");
         std::fs::write(&path, format!("{}\nnot json\n{}\n", lines[0], lines[2])).unwrap();
         assert!(Journal::open(&path).is_err(), "a record is unreadable");
+        std::fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
+    fn says_when_only_a_newer_version_can_read_it() {
+        let path = temp_file("journal");
+        Journal::open(&path)
+            .unwrap()
+            .0
+            .append(mode(Mode::Running))
+            .unwrap();
+        let mut text = std::fs::read_to_string(&path).unwrap();
+        text += "{\"seq\":2,\"at\":1,\"event\":\"dreamed\"}\n";
+        std::fs::write(&path, &text).unwrap();
+        let error = Journal::read(&path).unwrap_err().to_string();
+        assert!(error.contains("a newer version of Aixlarity"), "{error}");
+        // And leaves it as it is, for that version.
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), text);
         std::fs::remove_file(&path).unwrap();
     }
 }

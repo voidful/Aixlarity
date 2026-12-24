@@ -21,6 +21,40 @@ pub(crate) fn command(name: &str) -> std::process::Command {
     command
 }
 
+/// Writes a script that may be started at once.
+///
+/// Linux starts no file that somebody still has open for writing ("Text file busy"). That
+/// can be us: whatever another thread starts in this very moment gets a copy of all that
+/// we have open. So a process of its own writes the script and is gone afterwards. The
+/// file appears whole, and one that is being run stays as it was.
+#[cfg(unix)]
+pub(crate) fn write_program(path: &std::path::Path, text: &str) -> std::io::Result<()> {
+    use std::io::{Error, Write};
+    const WRITE: &str = r#"cat >"$1.$$" && chmod 755 "$1.$$" && mv -f "$1.$$" "$1""#;
+    let mut writer = std::process::Command::new("/bin/sh")
+        .args(["-c", WRITE, "sh"])
+        .arg(path)
+        .stdin(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()?;
+    let sent = writer.stdin.take().unwrap().write_all(text.as_bytes());
+    let output = writer.wait_with_output()?;
+    if !output.status.success() {
+        let why = String::from_utf8_lossy(&output.stderr);
+        return Err(Error::other(why.trim().to_string()));
+    }
+    sent
+}
+
+/// A word as a shell takes it, for commands that people copy from what we print.
+pub(crate) fn quoted(word: &str) -> String {
+    let plain = |c: char| c.is_ascii_alphanumeric() || "/._-+=:@%,".contains(c);
+    if !word.is_empty() && word.chars().all(plain) {
+        return word.to_string();
+    }
+    format!("'{}'", word.replace('\'', r"'\''"))
+}
+
 /// Resolve the actual binary path for each CLI engine.
 ///
 /// Desktop apps and GUI-spawned processes often lack shell-initialized PATH
@@ -160,4 +194,50 @@ fn resolve_node_binary(enriched_path: &str) -> String {
         }
     }
     "node".to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::quoted;
+
+    /// Seen in CI on Linux: "Text file busy", for a script that was just written.
+    #[cfg(unix)]
+    #[test]
+    fn a_program_starts_at_once_while_others_are_started() {
+        use std::process::Command;
+        use std::sync::atomic::{AtomicBool, Ordering};
+        let folder = std::env::temp_dir().join(format!("aixlarity-{}", uuid::Uuid::new_v4()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let done = AtomicBool::new(false);
+        std::thread::scope(|scope| {
+            for _ in 0..3 {
+                scope.spawn(|| {
+                    while !done.load(Ordering::Relaxed) {
+                        Command::new("true").status().unwrap();
+                    }
+                });
+            }
+            let all = (0..30).all(|number| {
+                let path = folder.join(format!("program {number}"));
+                super::write_program(&path, "#!/bin/sh\nexit 7\n").is_ok()
+                    && Command::new(&path)
+                        .status()
+                        .is_ok_and(|it| it.code() == Some(7))
+            });
+            done.store(true, Ordering::Relaxed);
+            assert!(all);
+        });
+        assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 30);
+        std::fs::remove_dir_all(&folder).unwrap();
+        assert!(super::write_program(&folder.join("a/b"), "").is_err());
+    }
+
+    #[test]
+    fn a_path_can_be_pasted_into_a_shell() {
+        assert_eq!(quoted("/home/ann/recipes-2"), "/home/ann/recipes-2");
+        assert_eq!(quoted("/home/ann/my recipes"), "'/home/ann/my recipes'");
+        assert_eq!(quoted("食譜"), "'食譜'");
+        assert_eq!(quoted("ann's"), r"'ann'\''s'");
+        assert_eq!(quoted(""), "''");
+    }
 }

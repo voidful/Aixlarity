@@ -13,11 +13,13 @@
   ·
   <a href="https://aixlarity.com">網站</a>
   ·
-  <a href="https://aixlarity.com/#many-agents">使用說明</a>
+  <a href="https://aixlarity.com/many-agents/">使用說明</a>
   ·
-  <a href="https://aixlarity.com/#harness">多代理 harness 怎麼做</a>
+  <a href="https://aixlarity.com/harness/">多代理 harness 怎麼做</a>
   ·
-  <a href="https://aixlarity.com/#web-version">網頁版</a>
+  <a href="https://aixlarity.com/compare/">和其他工具比較</a>
+  ·
+  <a href="https://aixlarity.com/faq/">常見問題</a>
 </p>
 
 <p align="center">
@@ -26,21 +28,28 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/aixlarity-ui-timeline.webp" alt="時間軸上的 30 張工單：左邊依資料夾分區，中間的直線是現在，右欄是需要你決定的事">
+  <img src="docs/assets/aixlarity-ui-zh-timeline.webp" alt="時間軸上的 30 張工單：左邊依資料夾分區，中間的直線是現在，右欄是需要你決定的事">
 </p>
 
 寫下你要什麼，Aixlarity 把它拆成工單，交給很多 AI 代理同時進行。每個代理有自己的工作目錄，每張工單通過系統驗收才整合。你同意之前，專案不會改變。
 
-它也是一份教材：[網站](https://aixlarity.com/#harness)用真實的輸出和原始碼，說明怎麼做一個多代理協作的 harness，以及怎麼管理代理的工具使用。
+它也是一份教材：[網站](https://aixlarity.com/harness/)用真實的輸出和原始碼，說明怎麼做一個多代理協作的 harness，以及怎麼管理代理的工具使用。
 
 ## 快速開始
 
-需要 `git`、C 編譯器和 [Rust](https://rustup.rs)。安裝檔會跟著下一版發布，現在要自己編譯：
+macOS 和 Linux 在終端機執行：
 
 ```bash
-git clone https://github.com/voidful/Aixlarity.git && cd Aixlarity
-cargo install --locked --path crates/aixlarity-cli
+curl -fsSL https://aixlarity.com/install.sh | sh
 ```
+
+Windows 在 PowerShell 執行，會裝進內建的 Linux（WSL2）：
+
+```powershell
+irm https://aixlarity.com/install.ps1 | iex
+```
+
+安裝程式會核對發布時的檢查碼。如果沒有適合你系統的檔案，會改從原始碼建置，要等幾分鐘。想看它做了什麼，打開 [install.sh](packaging/install.sh)。
 
 接著到你的專案資料夾執行：
 
@@ -48,7 +57,7 @@ cargo install --locked --path crates/aixlarity-cli
 aixlarity ui
 ```
 
-瀏覽器會打開一個只有這台電腦連得到的頁面。想先看看，按 **Open the demo**：30 張工單、10 個假代理，不需要帳號，也不花錢。
+瀏覽器會打開一個只有這台電腦連得到的頁面。想先看看，按 **打開示範**：30 張工單、10 個假代理，不需要帳號，也不花錢。
 
 - **發任務**：寫下要做什麼和費用上限，規劃代理讀過專案後切成工單。
 - **看進度**：所有工單都在同一條時間軸上，也可以切換成清單。
@@ -56,16 +65,17 @@ aixlarity ui
 - **微調**：隨時可以加工作、改工單、對代理說話、調整順序，或改代理數和費用上限。
 - **拿回結果**：看過差異，再放進專案，或送回 GitHub 變成新分支。
 
-每一步怎麼做，見[使用說明](https://aixlarity.com/#many-agents)。想邊做邊學，見[練習](exercises/README.md)。
+每一步怎麼做，見[使用說明](https://aixlarity.com/many-agents/)。想邊做邊學，見[練習](exercises/README.md)。
 
 ### 在哪裡用
 
 | 方式 | 怎麼打開 | 狀態 |
 |------|----------|------|
-| macOS | `aixlarity ui`，或用 `packaging/macos/build.sh` 打包成有自己視窗的 app | Implemented，實測過 |
-| Linux | `aixlarity ui`、`aixlarity app`，或用 `packaging/linux/build.sh` 打包成 deb | Implemented，還沒有在真實機器上測過 |
-| [網頁版](https://aixlarity.com/#web-version) | 在你自己的 GitHub Codespace 裡執行，輸入 API key 就能用 | Implemented，還沒有在真正的 Codespace 測過 |
-| Windows | 請用 WSL2 或網頁版。直接執行會說明原因並結束，因為沒有沙箱可用 | Planned。WSL2 也還沒有測過 |
+| macOS | `~/Applications` 裡的 app，或 `aixlarity ui` | Implemented，實測過 |
+| Linux | `aixlarity ui`，或用 `aixlarity app` 開獨立視窗 | Implemented，在 GitHub 的 Linux 機器上安裝過，也從桌面的選單打開過 |
+| [網頁版](https://aixlarity.com/web-version/) | 在你自己的 GitHub Codespace 裡執行，輸入 API key 就能用 | Implemented，還沒有在真正的 Codespace 測過 |
+| Windows | 開始功能表裡的 Aixlarity，在 WSL2 裡執行，因為 Windows 沒有能用的沙箱 | Implemented，在 Windows Server 2025 上安裝過，假代理也在沙箱裡做完工作 |
+| 手機、同事 | 經過 Tailscale 之類的加密通道，用連結打開同一個畫面 | Implemented，經過通道從網際網路連過，也在模擬的 iPhone 上用 Safari 操作過；還沒用真的手機 |
 
 ### 做到哪裡了
 
@@ -74,11 +84,12 @@ aixlarity ui
 | 規劃、派工、驗收、整合、中斷後接續 | Implemented |
 | 用你登入的 Claude Code 當代理 | Implemented，最多同時 20 個，在 macOS 上實際跑過 5 個 |
 | 改用 Anthropic API key | Implemented，還沒有用真實的金鑰測過 |
-| 從 GitHub 取得專案，把結果送回成新分支 | Implemented，還沒有對真正的 GitHub 測過 |
-| 用 Codex、Antigravity 當代理 | Planned |
+| 從 GitHub 取得專案，把結果送回成新分支 | Implemented，結果送到真正的 GitHub 成為分支過；從 GitHub 挑選專案只用替身測過 |
+| 用 Codex、Gemini CLI、Antigravity、Copilot CLI 當代理，也能在一個目標裡混用 | Implemented，只用替身程式測過，還沒有用真正的帳號跑過 |
+| 驗收時啟動資料庫或伺服器 | Implemented，用 PostgreSQL 測過 |
 | 比一個代理快多少 | 還沒有量過。比較用的工具已經做好，但完整比較要花錢，目前沒有排定 |
 
-設計的理由寫在[專案定義](docs/project-definition.md)、[規模的調查](docs/research/large-scale-agents.md)和[介面的調查](docs/research/multi-agent-interfaces.md)。
+設計的理由寫在[專案定義](docs/project-definition.md)、[規模的調查](docs/research/large-scale-agents.md)、[介面的調查](docs/research/multi-agent-interfaces.md)和 [200 種使用情境](docs/research/user-scenarios.md)。
 
 ## 多代理 harness 怎麼運作
 
@@ -107,13 +118,13 @@ aixlarity ui
 
 | 想知道 | 看哪一章 |
 |--------|----------|
-| 工單要寫什麼，怎麼切才不會互相等 | [切工單](https://aixlarity.com/#tickets) |
-| 誰先做，同時開幾個，錢怎麼分 | [派工](https://aixlarity.com/#scheduling) |
-| 怎麼確定真的做好了，合在一起還對嗎 | [驗收與整合](https://aixlarity.com/#judging) |
-| 代理怎麼知道別人做了什麼、你說了什麼 | [代理怎麼合作](https://aixlarity.com/#teamwork) |
-| 強制結束後怎麼接續 | [中斷與接續](https://aixlarity.com/#recovery) |
-| 一個人怎麼管幾十個代理 | [人怎麼管](https://aixlarity.com/#steering) |
-| 多開代理會不會比較快 | [會比較快嗎](https://aixlarity.com/#scale) |
+| 工單要寫什麼，怎麼切才不會互相等 | [切工單](https://aixlarity.com/tickets/) |
+| 誰先做，同時開幾個，錢怎麼分 | [派工](https://aixlarity.com/scheduling/) |
+| 怎麼確定真的做好了，合在一起還對嗎 | [驗收與整合](https://aixlarity.com/judging/) |
+| 代理怎麼知道別人做了什麼、你說了什麼 | [代理怎麼合作](https://aixlarity.com/teamwork/) |
+| 強制結束後怎麼接續 | [中斷與接續](https://aixlarity.com/recovery/) |
+| 一個人怎麼管幾十個代理 | [人怎麼管](https://aixlarity.com/steering/) |
+| 多開代理會不會比較快 | [會比較快嗎](https://aixlarity.com/scale/) |
 
 ### 人也需要 harness
 
@@ -138,10 +149,10 @@ aixlarity ui
 
 閘門只看得到指令的文字，程式實際能碰到什麼，由作業系統的沙箱限制。兩層都要有：
 
-- [工具與閘門](https://aixlarity.com/#tools)：判斷規則，和閘門真正的回答。
-- [沙箱](https://aixlarity.com/#sandbox)：指令能碰到什麼，以及怎麼請代理試著逃出去。
-- [接上一家代理](https://aixlarity.com/#executors)：為什麼把 Claude Code 當成執行者，不當成模型。
-- [由代理呼叫子代理](https://aixlarity.com/#subagents)：另一種分工方式，以及角色、hook 和權限設定。
+- [工具與閘門](https://aixlarity.com/tools/)：判斷規則，和閘門真正的回答。
+- [沙箱](https://aixlarity.com/sandbox/)：指令能碰到什麼，以及怎麼請代理試著逃出去。
+- [接上一家代理](https://aixlarity.com/executors/)：為什麼把 Claude Code 當成執行者，不當成模型。
+- [由代理呼叫子代理](https://aixlarity.com/subagents/)：另一種分工方式，以及角色、hook 和權限設定。
 
 ## 動手做
 
@@ -167,13 +178,14 @@ crates/aixlarity-core/src/
 │   ├── repo.rs         # 複本、差異與合併
 │   ├── executor.rs     # 接上一家代理的介面
 │   ├── claude.rs       # 接上 Claude Code
+│   ├── vendors/        # 接上 Codex、Gemini CLI、Antigravity、Copilot CLI
 │   └── fake.rs         # 照腳本走的假代理
 ├── agent.rs            # 內建的單一代理迴圈
 └── tools/              # 內建代理的工具，包含呼叫子代理的 coordinator.rs
 crates/aixlarity-cli/
 ├── src/                # aixlarity 指令和本機伺服器
 └── ui/                 # aixlarity ui 的頁面，不需要建置步驟
-packaging/              # macOS app、Linux 安裝包、GitHub Codespaces
+packaging/              # 安裝程式、macOS app、Linux 安裝包、Windows、GitHub Codespaces
 ```
 
 模組之間的關係見[架構說明](docs/architecture.md)。要改程式的話，請先看[貢獻指南](CONTRIBUTING.md)。
@@ -181,11 +193,11 @@ packaging/              # macOS app、Linux 安裝包、GitHub Codespaces
 ## 這個 repository 還有什麼
 
 - **內建的單一代理**：設定 `GEMINI_API_KEY`、`OPENAI_API_KEY` 或 `ANTHROPIC_API_KEY` 後執行 `aixlarity`，就能在終端機和一個代理對話。
-- **較早的編輯器版**（`aixlarity-ide/`）：以 VS Code 為基礎，適合逐段審核一個代理的修改，沒有上面的多代理畫面。v0.1.3 可以在 [GitHub Releases](https://github.com/voidful/Aixlarity/releases/latest) 下載。
+- **較早的編輯器版**（`aixlarity-ide/`）：以 VS Code 為基礎，適合逐段審核一個代理的修改，沒有上面的多代理畫面。v0.1.3 可以在 [GitHub Releases](https://github.com/voidful/Aixlarity/releases/tag/v0.1.3) 下載。
 
 ## 設計從哪裡來
 
-工單、授權和派工分開的概念來自 [DeepSeek 的 dsh-superagent](https://github.com/deepseek-ai/dsh-superagent-prototype)；使用工具前先問的 hook 來自 [Claude Code](https://code.claude.com/docs/en/hooks)；沙箱與核准分開來自 [OpenAI Codex](https://github.com/openai/codex)；技能的格式來自 [Hermes Agent](https://github.com/NousResearch/hermes-agent)；用拿掉工具的方式限制角色，來自 [agent-skills](https://github.com/addyosmani/agent-skills)。研究論文和其他來源列在[參考來源](https://aixlarity.com/#refs)。
+工單、授權和派工分開的概念來自 [DeepSeek 的 dsh-superagent](https://github.com/deepseek-ai/dsh-superagent-prototype)；使用工具前先問的 hook 來自 [Claude Code](https://code.claude.com/docs/en/hooks)；沙箱與核准分開來自 [OpenAI Codex](https://github.com/openai/codex)；技能的格式來自 [Hermes Agent](https://github.com/NousResearch/hermes-agent)；用拿掉工具的方式限制角色，來自 [agent-skills](https://github.com/addyosmani/agent-skills)。研究論文和其他來源列在[參考來源](https://aixlarity.com/refs/)。
 
 ## 授權
 

@@ -5,8 +5,9 @@
 import { choose, chooseOpen, toggle } from './choice.js';
 import { h, render } from './dom.js';
 import { waitFor } from './form.js';
+import { t } from './i18n.js';
 import { areaAt, clipAt, clipsIn, pins, ticks } from './layout.js';
-import { area, CAUSES, clock, count, digits, doing, duration, mark, missing, quiet, reliesOn, STAGES, standing } from './words.js';
+import { agents, area, CAUSES, clock, count, digits, doing, duration, mark, missing, quiet, reliesOn, STAGES, standing } from './words.js';
 
 /** Width of the names on the left and height of the ruler, in pixels. */
 export const GUTTER = 184;
@@ -113,11 +114,11 @@ function bandRow(app, band) {
 		h('div.part', {}, h('div', {},
 			h('button.path', {
 				type: 'button', disabled: left === 0, onclick: () => chooseOpen(app, inside),
-				title: left > 0 ? `${area(band.name)}: select what is left to do` : area(band.name),
+				title: left > 0 ? t`${area(band.name)}: select what is left to do` : area(band.name),
 			},
 				cut > 0 && h('span', {}, band.name.slice(0, cut)),
 				h('b', {}, area(band.name.slice(cut)))),
-			h('span.sum', {}, `${digits(band.done)} of ${digits(band.total)}`))));
+			h('span.sum', {}, t`${digits(band.done)} of ${digits(band.total)}`))));
 }
 
 // ---- tickets ----
@@ -200,7 +201,7 @@ function hairs(app, shown) {
 	const shapes = looks => [...looks].sort(([a], [b]) => a < b ? -1 : 1)
 		.map(([look, lines]) => h('path', { key: look, class: look, d: lines.join('') }));
 	return h('svg.hairs', {
-		key: 'hairs', role: 'img', 'aria-label': `${count(shown.length, 'ticket')} over time. The list says the same in words.`,
+		key: 'hairs', role: 'img', 'aria-label': t`${count(shown.length, 'ticket')} over time. The list says the same in words.`,
 		style: { top: px(TOP + lane / 2) }, 'stroke-width': lane - (lane >= 4 ? 1 : 0.5),
 	}, shapes(below), shapes(above));
 }
@@ -254,8 +255,8 @@ function block(app, clip, isCursor) {
 			number && h('b.number', {}, number),
 			clip.w > 34 && h('span.words', { class: !more && 'alone' },
 				h('span.title', {},
-					row.unread && h('i.unread', { title: 'Has not read your message yet' }),
-					row.first && h('i.first', { title: 'Comes first' }, '↑'),
+					row.unread && h('i.unread', { title: t`Has not read your message yet` }),
+					row.first && h('i.first', { title: t`Comes first` }, '↑'),
 					row.title),
 				more && h('span.doing', {}, more))));
 }
@@ -331,19 +332,19 @@ function ruler(app, now) {
 	return h('div.ruler', {},
 		h('div.corner', {},
 			h('strong', {}, digits(goal.counts.integrated)),
-			h('span', {}, `of ${count(goal.counts.total, 'ticket')} integrated`),
+			h('span', {}, t`of ${count(goal.counts.total, 'ticket')} integrated`),
 			// A total that grows makes progress look smaller than it is.
-			goal.counts.late > 0 && h('span', {}, `${digits(goal.counts.late)} added since the start`)),
+			goal.counts.late > 0 && h('span', {}, t`${digits(goal.counts.late)} added since the start`)),
 		burnUp(app),
 		marks.filter(isFree).map(at => h('span.tick', { key: at, style: { left: px(GUTTER + at * scale) } },
 			`${at > picture.now ? '≈ ' : ''}${mark(at, marks[0])}`)),
 		picture.breaks.map(({ at, skipped }) => h('span.break', {
-			key: `break ${at}`, title: `Nobody worked for ${duration(skipped)}`,
+			key: `break ${at}`, title: t`Nobody worked for ${duration(skipped)}`,
 			style: { left: px(GUTTER + at * scale) },
 		})),
 		goal.mode === 'draft'
-			? h('span.order', { style: { left: px(GUTTER) } }, 'The order of work. Times come with the first finished ticket.')
-			: h('span.now-tag', { style: { left: px(now) } }, goal.running ? 'now' : clock(app.now())));
+			? h('span.order', { style: { left: px(GUTTER) } }, t`The order of work. Times come with the first finished ticket.`)
+			: h('span.now-tag', { style: { left: px(now) } }, goal.running ? t`now` : clock(app.now())));
 }
 
 /** How many tickets were integrated by when, on the same time scale. */
@@ -505,17 +506,17 @@ function tip(app) {
 		},
 	},
 		h('strong', {}, row.title),
-		h('span', {}, [STAGES[stands], spent, area(row.area)].filter(Boolean).join(' · ')),
+		h('span', {}, [STAGES[stands], spent, area(row.area), row.executor && agents(row.executor)].filter(Boolean).join(' · ')),
 		(stands === 'working' || stands === 'asking') && h('span.doing', {}, doing(app, row)),
-		row.suggested === 'change' && h('span', {}, 'The suggestion would change it'),
-		row.suggested === 'remove' && h('span', {}, 'The suggestion would remove it'),
-		row.first && h('span', {}, 'Comes before others'),
-		row.unread && h('span', {}, 'Has not read your message yet'),
-		row.failures > 0 && h('span', {}, `Failed ${count(row.failures, 'time')}, last: ${CAUSES[row.cause] ?? ''}`),
-		waits > 0 && h('span', {}, `Waits for ${count(waits, 'ticket')}`),
-		waits === 0 && early > 0 && h('span', {}, `Need not wait for ${count(early, 'ticket')}, because it knows what comes`),
-		clip.stuck && h('span', {}, 'Nothing happens until a ticket on hold goes on'),
-		clip.beyond && !clip.stuck && stands === 'waiting' && h('span', {}, 'The spending limit does not reach this far'),
+		row.suggested === 'change' && h('span', {}, t`The suggestion would change it`),
+		row.suggested === 'remove' && h('span', {}, t`The suggestion would remove it`),
+		row.first && h('span', {}, t`Comes before others`),
+		row.unread && h('span', {}, t`Has not read your message yet`),
+		row.failures > 0 && h('span', {}, t`Failed ${count(row.failures, 'time')}, last: ${CAUSES[row.cause] ?? ''}`),
+		waits > 0 && h('span', {}, t`Waits for ${count(waits, 'ticket')}`),
+		waits === 0 && early > 0 && h('span', {}, t`Need not wait for ${count(early, 'ticket')}, because it knows what comes`),
+		clip.stuck && h('span', {}, t`Nothing happens until a ticket on hold goes on`),
+		clip.beyond && !clip.stuck && stands === 'waiting' && h('span', {}, t`The spending limit does not reach this far`),
 		!clip.begun && !clip.beyond && forecast.pace.basis > 0 && app.goal.running
-			&& h('span', {}, `Starts in about ${duration(clip.start - picture.now)}`));
+			&& h('span', {}, t`Starts in about ${duration(clip.start - picture.now)}`));
 }

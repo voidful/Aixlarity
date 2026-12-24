@@ -7,9 +7,11 @@
 use std::ffi::OsString;
 use std::path::PathBuf;
 
+use serde::Serialize;
 use tokio::sync::watch;
 
 use super::activity::{self, Act};
+use super::help::Help;
 use super::journal::{Ask, Cause, Step};
 use super::spec::Mandate;
 use super::store::Running;
@@ -26,7 +28,7 @@ pub trait Executor: Send + Sync {
     fn survives_restart(&self) -> bool;
 
     /// Whether it is installed and signed in: its version, or what is missing.
-    async fn ready(&self) -> Result<String, String>;
+    async fn ready(&self) -> Result<String, Obstacle>;
 
     /// The restrictions it is started with, as text. `None` if it cannot do
     /// harm. The sandbox test is repeated whenever this or the version changes.
@@ -58,6 +60,41 @@ pub trait Executor: Send + Sync {
     async fn run_turn(&self, turn: Turn, stop: watch::Receiver<bool>) -> Report;
 }
 
+/// Why no agent of a kind can work here, and what the user can do about it. "It is
+/// not installed" alone ends the first visit of everybody who came to try this.
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+pub struct Obstacle {
+    pub says: String,
+    /// To be typed into a terminal.
+    pub command: Option<&'static str>,
+    /// Where the maker of the agent explains it.
+    pub page: Option<&'static str>,
+    /// The command can run without a terminal, too, and this is what it does.
+    pub help: Option<Help>,
+}
+
+impl From<String> for Obstacle {
+    fn from(says: String) -> Self {
+        Self {
+            says,
+            ..Self::default()
+        }
+    }
+}
+
+impl std::fmt::Display for Obstacle {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.says)?;
+        if let Some(command) = self.command {
+            write!(f, "\nIn a terminal: {command}")?;
+        }
+        if let Some(page) = self.page {
+            write!(f, "\nMore about it: {page}")?;
+        }
+        Ok(())
+    }
+}
+
 /// Everything one turn needs.
 #[derive(Clone, Debug)]
 pub struct Turn {
@@ -73,6 +110,8 @@ pub struct Turn {
     pub mandate: Mandate,
     /// The goal's additions to the protected files.
     pub protected: Vec<String>,
+    /// Its commands may use ports on this computer, for services that it starts.
+    pub local_ports: bool,
     /// The most this turn may cost.
     pub cap_usd: f64,
     /// Milliseconds since 1970. The engine enforces it; the agent is told, so

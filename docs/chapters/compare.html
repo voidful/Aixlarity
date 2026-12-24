@@ -1,0 +1,143 @@
+<div class="chapter-header">
+    <span class="chapter-number">使用說明</span>
+    <h1><span>該用哪一個：</span><span>和類似的工具比較</span></h1>
+    <p class="chapter-desc">很多工具都能同時開好幾個寫程式的代理。差別在工作由誰拆、成果由誰驗收，以及你看的是對話還是工單。</p>
+</div>
+
+<div class="content-body">
+    <h2>先看你想做什麼</h2>
+    <div class="comparison-table">
+        <table>
+            <thead>
+                <tr><th>你想要的</th><th>比較適合</th><th>原因</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>自己開幾個對話，各做各的事</td>
+                    <td>Conductor、Paradev、Paseo、Emdash、Claude Squad</td>
+                    <td>每個代理有自己的工作目錄。你分配工作、看差異，再決定怎麼合併</td>
+                </tr>
+                <tr>
+                    <td>只用 Claude Code，不想裝別的</td>
+                    <td>Claude Code 內建的 agent view 或 agent teams</td>
+                    <td>前者在一個畫面管理很多獨立的對話，後者讓代理互相討論。官方把 agent teams 標為實驗功能</td>
+                </tr>
+                <tr>
+                    <td>把一個大目標交出去，不想自己拆工作，也不想自己合併</td>
+                    <td><strong>Aixlarity</strong></td>
+                    <td>規劃代理拆成工單，系統派工、驗收，再一張一張整合</td>
+                </tr>
+                <tr>
+                    <td>改幾行程式</td>
+                    <td>一個代理</td>
+                    <td>我們試過，工作很小時，團隊沒有比較快，花費約兩倍</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2>做法差在哪裡？</h2>
+    <div class="comparison-table">
+        <table>
+            <thead>
+                <tr><th></th><th>同時開很多對話的工具</th><th>Claude Code agent teams</th><th>Aixlarity</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>你看的是</td>
+                    <td>一個個對話或工作區</td>
+                    <td>一個帶頭的對話，也能直接找隊友說話</td>
+                    <td>一條時間軸上的全部工單</td>
+                </tr>
+                <tr>
+                    <td>誰拆工作</td>
+                    <td>通常是你。有些也能由代理再開代理</td>
+                    <td>帶頭的代理</td>
+                    <td>規劃代理提出，你看過才開始</td>
+                </tr>
+                <tr>
+                    <td>代理怎麼合作</td>
+                    <td>通常各做各的</td>
+                    <td>互相傳訊息，共用一份工作清單</td>
+                    <td>不傳訊息。先寫好約定，已整合的成果由系統轉達</td>
+                </tr>
+                <tr>
+                    <td>怎樣算完成</td>
+                    <td>代理說好了，你再看差異</td>
+                    <td>由代理判斷，可以加上你自己的 hook</td>
+                    <td>系統在乾淨的複本裡跑檢查，沒過就退回</td>
+                </tr>
+                <tr>
+                    <td>怎麼合在一起</td>
+                    <td>你合併各個分支</td>
+                    <td>寫在同一個專案裡，所以要避免改到同一個檔案</td>
+                    <td>一次一張，和全部成果一起再檢查一次</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2>什麼時候先不要選 Aixlarity？</h2>
+    <ul>
+        <li><strong>主要用 Codex、Gemini 或 Copilot。</strong>已經接上，但只用替身程式測過。下面的工具大多有人每天用它們跑。</li>
+        <li><strong>不能裝 WSL2 的 Windows，或想要手機 app。</strong>在 Windows 上要靠內建的 Linux；手機是用瀏覽器打開同一個畫面，要自己準備加密通道。</li>
+        <li><strong>要用了很久的產品。</strong>多代理的第一個版本 0.2.0 在 2026 年 12 月才發布。</li>
+        <li><strong>要和同事一起指揮。</strong>同事可以用連結旁觀，但只有你能做決定。</li>
+        <li><strong>要有「比較快」的證據。</strong>還沒有。我們把<a href="/scale/">量過的和沒量過的</a>都寫出來了。</li>
+    </ul>
+
+    <h2>其他工具的基本資料</h2>
+    <p>2026 年 12 月 24 日查自各專案自己的網站或 README。這些工具更新很快，選之前請再看一次原文。</p>
+    <div class="comparison-table">
+        <table>
+            <thead>
+                <tr><th>工具</th><th>在哪裡用</th><th>特點</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><a href="https://www.conductor.build/">Conductor</a></td>
+                    <td>macOS、iOS、雲端</td>
+                    <td>可以多人一起看工作區，支援 Claude Code、Codex、Cursor、Antigravity 等</td>
+                </tr>
+                <tr>
+                    <td><a href="https://github.com/ParadevAI/Paradev">Paradev</a></td>
+                    <td>macOS、iOS、Android，Linux 為實驗版</td>
+                    <td>原名 Superset。任何終端機代理都能放進來，MIT 授權</td>
+                </tr>
+                <tr>
+                    <td><a href="https://github.com/getpaseo/paseo">Paseo</a></td>
+                    <td>桌面、iOS、Android、網頁、終端機</td>
+                    <td>代理能再開其他代理並互相說話，也有語音輸入</td>
+                </tr>
+                <tr>
+                    <td><a href="https://github.com/generalaction/emdash">Emdash Classic</a></td>
+                    <td>macOS、Windows、Linux，也能用 SSH 連到遠端</td>
+                    <td>能從 Linear、GitHub、Jira、GitLab 等帶入工作，Apache-2.0 授權</td>
+                </tr>
+                <tr>
+                    <td><a href="https://github.com/smtg-ai/claude-squad">Claude Squad</a></td>
+                    <td>終端機，需要 tmux</td>
+                    <td>支援 Claude Code、Codex、Gemini、Aider，AGPL-3.0 授權</td>
+                </tr>
+                <tr>
+                    <td><a href="https://github.com/BloopAI/vibe-kanban">Vibe Kanban</a></td>
+                    <td>瀏覽器，用 <code>npx</code> 啟動</td>
+                    <td>用看板安排工作。README 已公告停止營運，選用前先看公告</td>
+                </tr>
+                <tr>
+                    <td><a href="https://code.claude.com/docs/en/agent-view">Claude Code agent view</a></td>
+                    <td>終端機</td>
+                    <td>列出所有背景對話，標出哪些在等你。官方標為研究預覽</td>
+                </tr>
+                <tr>
+                    <td><a href="https://code.claude.com/docs/en/agent-teams">Claude Code agent teams</a></td>
+                    <td>終端機</td>
+                    <td>隊友之間直接傳訊息，適合研究、審查和找錯誤原因</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2>不確定的話</h2>
+    <p>先跑一次<a href="/many-agents/">免費的示範</a>。10 個假代理做 30 張工單，一分鐘左右跑完，看完就知道這種做法適不適合你。</p>
+</div>

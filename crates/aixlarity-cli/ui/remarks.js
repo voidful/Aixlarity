@@ -3,6 +3,8 @@
 // and go to the planner together, as one wish.
 
 import { h } from './dom.js';
+import { t } from './i18n.js';
+import { forServer } from './pictures.js';
 
 /** The user reads it as well, so it has titles. The planner gets the names besides. */
 export function wishOf(app, remarks) {
@@ -14,10 +16,11 @@ export function wishOf(app, remarks) {
 const titleOf = (app, id) => app.rows[app.indexOf(id)]?.title ?? id;
 
 /** Ask for a new plan with everything that was said, `text` included. */
-export async function sendRemarks(app, tickets, text) {
-	const all = text ? [...app.remarks, { tickets, text }] : app.remarks;
+export async function sendRemarks(app, tickets, text, pictures = []) {
+	const all = text ? [...app.remarks, { tickets, text, pictures }] : app.remarks;
 	const about = [...new Set(all.flatMap(remark => remark.tickets))];
-	const sent = await app.tell({ do: 'request', text: wishOf(app, all), about });
+	const sent = await app.tell({ do: 'request', text: wishOf(app, all), about },
+		{ pictures: forServer(all.flatMap(remark => remark.pictures ?? [])) });
 	if (sent) {
 		app.remarks = [];
 	}
@@ -37,7 +40,8 @@ export function listRemarks(app) {
 	};
 	return h('ul.words', {}, app.remarks.map((remark, i) => h('li', { key: i },
 		h('span.dim', {}, remark.tickets.length > 0
-			? remark.tickets.map(id => titleOf(app, id)).join(', ') : 'The whole plan'),
+			? remark.tickets.map(id => titleOf(app, id)).join(', ') : t`The whole plan`),
 		h('p', {}, remark.text),
-		h('button.link', { type: 'button', onclick: without(remark) }, 'Remove'))));
+		remark.pictures?.map((picture, i) => h('img', { key: i, src: picture.url, alt: picture.name })),
+		h('button.link', { type: 'button', onclick: without(remark) }, t`Remove`))));
 }

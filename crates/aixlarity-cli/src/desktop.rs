@@ -23,6 +23,7 @@ use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::time::sleep;
 
 use crate::door::Entrance;
+use crate::share::Settings;
 use crate::ui::{link, open_in_browser, Site};
 
 /// Longer than a browser lets a page in the background sleep.
@@ -40,6 +41,8 @@ const BROWSERS: &[&str] = &[
     "microsoft-edge-stable",
     "microsoft-edge",
     "brave-browser",
+    // Every Windows has this one, and Linux inside of it can start it.
+    "/mnt/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
     "/Applications/Chromium.app/Contents/MacOS/Chromium",
     "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
@@ -59,12 +62,17 @@ pub async fn run(shell: bool) -> anyhow::Result<()> {
         },
     };
     let (site, listener) = Site::open(None, None).await?;
+    site.remember(Settings::read());
+    tokio::spawn(site.clone().call_the_user());
     tokio::spawn(site.clone().listen(listener));
     match door {
         None => for_shell(&site).await,
         Some(door) => {
-            let attends = tokio::spawn(site.clone().attend(door));
-            in_browser(&site).await;
+            let mut attends = tokio::spawn(site.clone().attend(door));
+            tokio::select! {
+                () = in_browser(&site) => {}
+                _ = &mut attends => {}
+            }
             // Whoever comes now has to wait until we are gone.
             attends.abort();
         }
@@ -133,6 +141,26 @@ fn show(link: &str) {
     }
 }
 
+/// Away from this terminal: what closes it does not reach the new program.
+#[cfg(unix)]
+pub fn in_own_session(command: &mut Command) {
+    use std::os::unix::process::CommandExt;
+    extern "C" {
+        fn setsid() -> i32;
+    }
+    // SAFETY: runs between fork and exec, where only a few functions may be called.
+    // `setsid` is one of them.
+    unsafe {
+        command.pre_exec(|| {
+            setsid();
+            Ok(())
+        });
+    }
+}
+
+#[cfg(not(unix))]
+pub fn in_own_session(_: &mut Command) {}
+
 /// Take over what the user's shell sets up, above all the `PATH` to their tools. A
 /// program that was started from an icon has none of it, and agents and checks would
 /// not find `cargo` or `node`. VS Code asks the login shell in the same way.
@@ -155,11 +183,6 @@ const ITS_OWN: &[&str] = &["PWD", "OLDPWD", "SHLVL", "_"];
 #[cfg(unix)]
 fn environment_of(shell: &OsStr, patience: Duration) -> Option<Vec<(OsString, OsString)>> {
     use std::os::unix::ffi::{OsStrExt, OsStringExt};
-    use std::os::unix::process::CommandExt;
-    extern "C" {
-        fn setsid() -> i32;
-    }
-
     // Startup files may print something, before and after.
     let mark = uuid::Uuid::new_v4().simple().to_string();
     let script = format!("printf %s {mark}; /usr/bin/env -0; printf %s {mark}");
@@ -170,15 +193,9 @@ fn environment_of(shell: &OsStr, patience: Duration) -> Option<Vec<(OsString, Os
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null());
-    // SAFETY: runs between fork and exec, where only a few functions may be called.
-    // `setsid` is one of them. Without a session of its own, a shell that takes itself
-    // for interactive waits for a terminal that belongs to somebody else.
-    unsafe {
-        command.pre_exec(|| {
-            setsid();
-            Ok(())
-        });
-    }
+    // Otherwise a shell that takes itself for interactive waits for a terminal that
+    // belongs to somebody else.
+    in_own_session(&mut command);
     let mut child = command.spawn().ok()?;
     let mut output = child.stdout.take()?;
     let (say, hear) = std::sync::mpsc::channel();
