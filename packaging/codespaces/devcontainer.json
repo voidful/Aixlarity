@@ -1,0 +1,15 @@
+{
+	"name": "Aixlarity",
+	"hostRequirements": { "cpus": 2, "memory": "8gb" },
+	"securityOpt": ["seccomp=unconfined", "apparmor=unconfined", "systempaths=unconfined"],
+	"onCreateCommand": "curl -fsSL https://raw.githubusercontent.com/voidful/Aixlarity/main/packaging/codespaces/install.sh | sh",
+	"postAttachCommand": "aixlarity ui",
+	"forwardPorts": [4767],
+	"portsAttributes": { "4767": { "label": "Aixlarity", "onAutoForward": "silent" } },
+	"secrets": {
+		"ANTHROPIC_API_KEY": {
+			"description": "Your own key for Claude. You can also leave this empty and enter it in Aixlarity.",
+			"documentationUrl": "https://platform.claude.com/settings/keys"
+		}
+	}
+}

@@ -48,6 +48,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Let agents and checks work in a cage
+        run: .github/scripts/allow-cages.sh
+
       - name: Rust format, lint, and tests
         run: |
           cargo fmt --all -- --check
@@ -174,6 +177,18 @@ jobs:
           node aixlarity-ide/build/darwin/create-dmg.ts "$PWD" "$PWD/aixlarity-ide/.build/darwin"
           cp "aixlarity-ide/.build/darwin/VSCode-darwin-${VSCODE_ARCH}.dmg" "dist/release/Aixlarity-darwin-${VSCODE_ARCH}.dmg"
 
+      - name: Package the app for many agents
+        run: |
+          set -euo pipefail
+          if [[ "${MACOS_SIGNING_MODE}" == "developer-id" ]]; then
+            # `codesign` finds an identity only in the keychains on this list.
+            security list-keychains -d user -s "$AGENT_TEMPDIRECTORY/buildagent.keychain" \
+              $(security list-keychains -d user | tr -d '"')
+          fi
+          packaging/macos/build.sh target/release/aixlarity dist/app
+          dist/app/Aixlarity.app/Contents/MacOS/Aixlarity -try "$PWD/dist/app/demo.png"
+          cp "dist/app/Aixlarity-app-mac-${VSCODE_ARCH}.dmg" dist/release/
+
       - name: Notarize macOS archives
         env:
           APPLE_ID: ${{ secrets.APPLE_ID }}
@@ -183,6 +198,7 @@ jobs:
           set -euo pipefail
           DMG_PATH="dist/release/Aixlarity-darwin-${VSCODE_ARCH}.dmg"
           ZIP_PATH="dist/release/Aixlarity-darwin-${VSCODE_ARCH}.zip"
+          APP_DMG_PATH="dist/release/Aixlarity-app-mac-${VSCODE_ARCH}.dmg"
 
           if [[ "${MACOS_SIGNING_MODE}" != "developer-id" ]]; then
             echo "::warning::Skipping notarization because this build is ad-hoc signed."
@@ -198,8 +214,10 @@ jobs:
 
           xcrun notarytool submit "$DMG_PATH" --apple-id "$APPLE_ID" --password "$APPLE_APP_SPECIFIC_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait
           xcrun notarytool submit "$ZIP_PATH" --apple-id "$APPLE_ID" --password "$APPLE_APP_SPECIFIC_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait
+          xcrun notarytool submit "$APP_DMG_PATH" --apple-id "$APPLE_ID" --password "$APPLE_APP_SPECIFIC_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait
           xcrun stapler staple "$DMG_PATH"
           xcrun stapler validate "$DMG_PATH"
+          xcrun stapler staple "$APP_DMG_PATH"
           echo "MACOS_NOTARIZED=1" >> "$GITHUB_ENV"
 
       - name: Validate macOS archives
@@ -406,7 +424,6 @@ jobs:
           DAEMON_PATH="VSCode-linux-${VSCODE_ARCH}/resources/app/bin/aixlarity"
           test -x "$DAEMON_PATH"
           mkdir -p dist/release
-          cp target/release/aixlarity "dist/release/aixlarity-cli-linux-${VSCODE_ARCH}"
           tar -czf "dist/release/Aixlarity-linux-${VSCODE_ARCH}.tar.gz" -C . "VSCode-linux-${VSCODE_ARCH}"
           cp aixlarity-ide/.build/linux/deb/"${DEB_ARCH}"/deb/*.deb "dist/release/Aixlarity-linux-${VSCODE_ARCH}.deb"
           cp aixlarity-ide/.build/linux/rpm/"${RPM_ARCH}"/*.rpm "dist/release/Aixlarity-linux-${VSCODE_ARCH}.rpm"
@@ -419,12 +436,47 @@ jobs:
           path: dist/release/*
           if-no-files-found: error
 
+  # On the oldest system that GitHub offers: a program needs a C library at least as
+  # new as the one it was built with, and codespaces often have an older system.
+  build-linux-app:
+    name: Linux app ${{ matrix.arch }}
+    needs: release-quality
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-22.04
+          - arch: arm64
+            runner: ubuntu-22.04-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build and package
+        run: |
+          cargo build --release -p aixlarity
+          packaging/linux/build.sh target/release/aixlarity dist
+          cp target/release/aixlarity "dist/aixlarity-cli-linux-${{ matrix.arch }}"
+          sudo apt-get install -y ./dist/*.deb
+          aixlarity ui --help
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aixlarity-app-linux-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+
   release-bundle:
     name: Release bundle and checksums
     needs:
       - build-macos
       - build-windows
       - build-linux
+      - build-linux-app
     runs-on: ubuntu-24.04
     steps:
       - name: Download platform artifacts

@@ -1,0 +1,38 @@
+name: Web version
+
+# A codespace is this container on a machine of GitHub's. So most of what could go
+# wrong there goes wrong here first: the installation, and cages inside a container.
+on:
+  push:
+    branches: [main]
+    paths:
+      - .devcontainer/**
+      - packaging/codespaces/**
+      - .github/workflows/web-version.yml
+  pull_request:
+    paths:
+      - .devcontainer/**
+      - packaging/codespaces/**
+      - .github/workflows/web-version.yml
+  workflow_dispatch:
+
+jobs:
+  container:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      # The container brings a system of its own, but the kernel is that of this machine.
+      - name: Let containers make cages
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Build the container as a codespace would
+        run: npx --yes @devcontainers/cli up --workspace-folder . --skip-post-attach
+
+      - name: Use it
+        run: |
+          inside() { npx --yes @devcontainers/cli exec --workspace-folder . --remote-env CI=true "$@"; }
+          inside aixlarity --version
+          inside claude --version
+          inside cargo test -p aixlarity-core goals::sandbox

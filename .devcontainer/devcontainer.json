@@ -1,31 +1,32 @@
+// For work on Aixlarity itself, and for trying it on this repository.
+// To use it on a project of yours, take packaging/codespaces/devcontainer.json.
 {
-  "name": "GemiClawDex Dev",
-  "image": "mcr.microsoft.com/devcontainers/rust:1-bookworm",
-  "features": {
-    "ghcr.io/devcontainers/features/python:1": {
-      "version": "3.12"
-    }
-  },
-  "postCreateCommand": "cargo build --release 2>&1 | tail -3 && echo '✅ GCD compiled. Run: ./target/release/gcd'",
-  "customizations": {
-    "vscode": {
-      "extensions": [
-        "rust-lang.rust-analyzer",
-        "tamasfe.even-better-toml"
-      ],
-      "settings": {
-        "rust-analyzer.cargo.allFeatures": true
-      }
-    }
-  },
-  "remoteEnv": {
-    "GCD_SANDBOX": "workspace-write"
-  },
-  "forwardPorts": [8000],
-  "portsAttributes": {
-    "8000": {
-      "label": "GCD Docs Site",
-      "onAutoForward": "notify"
-    }
-  }
+	"name": "Aixlarity (from source)",
+	"image": "mcr.microsoft.com/devcontainers/rust:1-bookworm",
+	"features": {
+		"ghcr.io/devcontainers/features/node:1": { "version": "22" },
+		"ghcr.io/devcontainers/features/github-cli:1": {}
+	},
+	"hostRequirements": { "cpus": 2, "memory": "8gb" },
+	// Without these a container cannot make the cages in which agents and checks run.
+	"securityOpt": ["seccomp=unconfined", "apparmor=unconfined", "systempaths=unconfined"],
+	"onCreateCommand": "packaging/codespaces/install.sh",
+	"postAttachCommand": "aixlarity ui",
+	"forwardPorts": [4767],
+	"portsAttributes": {
+		// The page needs the link that the program prints, so the bare address would not help.
+		"4767": { "label": "Aixlarity", "onAutoForward": "silent" },
+		"8000": { "label": "Website", "onAutoForward": "notify" }
+	},
+	"secrets": {
+		"ANTHROPIC_API_KEY": {
+			"description": "Your own key for Claude. You can also leave this empty and enter it in Aixlarity.",
+			"documentationUrl": "https://platform.claude.com/settings/keys"
+		}
+	},
+	"customizations": {
+		"vscode": {
+			"extensions": ["rust-lang.rust-analyzer", "tamasfe.even-better-toml"]
+		}
+	}
 }

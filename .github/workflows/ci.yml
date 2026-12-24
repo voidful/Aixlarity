@@ -31,6 +31,9 @@ jobs:
             target/
           key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
 
+      - name: Let agents and checks work in a cage
+        run: .github/scripts/allow-cages.sh
+
       - name: Check formatting
         run: cargo fmt --all -- --check
 
@@ -42,6 +45,77 @@ jobs:
 
       - name: Run tests
         run: cargo test
+
+      - name: Package for Debian and Ubuntu, install it, and open the page
+        run: |
+          packaging/linux/build.sh target/release/aixlarity dist
+          sudo apt-get install -y -qq desktop-file-utils ./dist/Aixlarity-app-linux-x64.deb
+          desktop-file-validate /usr/share/applications/aixlarity.desktop
+          aixlarity ui --no-open --port 4767 &
+          curl -fsS --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:4767/ | grep Aixlarity
+          kill $!
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aixlarity-app-linux
+          path: dist/*.deb
+
+  macos-app:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Run tests
+        run: cargo test
+
+      - name: Build the app and its disk image
+        run: |
+          cargo build --release --bin aixlarity
+          packaging/macos/build.sh target/release/aixlarity dist
+
+      - name: Open the app and the demo in it
+        run: dist/Aixlarity.app/Contents/MacOS/Aixlarity -try "$PWD/dist/demo.png"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aixlarity-app-mac
+          path: |
+            dist/*.dmg
+            dist/demo.png
+
+  windows-program:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build
+        run: cargo build --bin aixlarity
+
+      # Agents need a cage, and there is none for Windows yet. Whoever tries it must
+      # be told so at once, and not by a check that fails an hour later.
+      - name: Say what does not work here
+        shell: bash
+        run: |
+          target/debug/aixlarity.exe --version
+          ! target/debug/aixlarity.exe ui 2>said.txt
+          grep WSL2 said.txt
 
   docs-check:
     runs-on: ubuntu-latest
@@ -55,6 +129,10 @@ jobs:
 
       - name: Validate docs and IDE landing page
         run: node docs/validate.mjs
+
+      - name: Test the page of `aixlarity ui`
+        working-directory: crates/aixlarity-cli/ui
+        run: npm test
 
       - name: Check skill YAML frontmatter
         run: |

@@ -1,0 +1,486 @@
+// The window of Aixlarity on macOS.
+//
+// The screen is the page of `aixlarity ui`, shown by the system's own WebKit. This
+// program adds only what a page cannot have: an icon in the Dock, menus, the system's
+// dialog for folders, and a question before it ends agents that are at work.
+//
+// Everything else is done by `aixlarity app --shell`, which it starts and talks with
+// through pipes. `crates/aixlarity-cli/src/desktop.rs` says what they say.
+
+import Cocoa
+import WebKit
+
+/// The program behind the windows.
+final class Engine {
+	private let process = Process()
+	private let questions = Pipe()
+	private let answers = Pipe()
+	private var heard = Data()
+	private var waiting: [(URL) -> Void] = []
+	private(set) var isBusy = false
+	/// When it has ended, asked or not.
+	var ended: () -> Void
+
+	init(ended: @escaping () -> Void) throws {
+		self.ended = ended
+		// Not beside this program: to the file system, "aixlarity" is the same name.
+		process.executableURL = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/aixlarity")
+		process.arguments = ["app", "--shell"]
+		process.standardInput = questions
+		process.standardOutput = answers
+		process.terminationHandler = { _ in
+			DispatchQueue.main.async { self.ended() }
+		}
+		answers.fileHandleForReading.readabilityHandler = { handle in
+			let data = handle.availableData
+			if data.isEmpty {
+				handle.readabilityHandler = nil
+			}
+			DispatchQueue.main.async { self.hear(data) }
+		}
+		try process.run()
+	}
+
+	/// A link opens one window, once.
+	func link(_ use: @escaping (URL) -> Void) {
+		waiting.append(use)
+		try? questions.fileHandleForWriting.write(contentsOf: Data("link\n".utf8))
+	}
+
+	/// Agents get a moment to save what they know. They can go on later.
+	func end(_ then: @escaping () -> Void) {
+		ended = then
+		guard process.isRunning else { return then() }
+		try? questions.fileHandleForWriting.close()
+	}
+
+	private func hear(_ data: Data) {
+		heard += data
+		while let end = heard.firstIndex(of: UInt8(ascii: "\n")) {
+			let line = heard[heard.startIndex..<end]
+			heard = Data(heard[heard.index(after: end)...])
+			let news = try? JSONSerialization.jsonObject(with: line) as? [String: Any]
+			if let link = (news?["link"] as? String).flatMap(URL.init), !waiting.isEmpty {
+				waiting.removeFirst()(link)
+			}
+			isBusy = news?["busy"] as? Bool ?? isBusy
+		}
+	}
+}
+
+/// A key that the page has no use for would make the system beep.
+final class QuietWindow: NSWindow {
+	override func keyDown(with event: NSEvent) {}
+}
+
+/// One window with one page.
+final class Screen: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
+	let window: NSWindow
+	let page: WKWebView
+	private unowned let app: Aixlarity
+	private var title: NSKeyValueObservation?
+	/// The page puts a dot before its title while somebody waits for the user.
+	private(set) var needsUser = false
+
+	init(app: Aixlarity) {
+		self.app = app
+		let settings = WKWebViewConfiguration()
+		settings.preferences.tabFocusesLinks = true
+		page = WKWebView(frame: .zero, configuration: settings)
+		let size = NSRect(x: 0, y: 0, width: 1280, height: 820)
+		window = QuietWindow(contentRect: size, styleMask: [.titled, .closable, .miniaturizable, .resizable],
+			backing: .buffered, defer: false)
+		super.init()
+		settings.userContentController.add(self, name: "chooseFolder")
+		page.navigationDelegate = self
+		page.uiDelegate = self
+		page.allowsMagnification = false
+		// `--paper` in `style.css`, so that nothing flashes before the page is there.
+		let paper = NSColor(name: nil) { look in
+			look.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+				? NSColor(srgbRed: 16 / 255, green: 27 / 255, blue: 35 / 255, alpha: 1)
+				: NSColor(srgbRed: 247 / 255, green: 242 / 255, blue: 232 / 255, alpha: 1)
+		}
+		page.underPageBackgroundColor = paper
+		window.backgroundColor = paper
+		window.title = "Aixlarity"
+		window.contentView = page
+		window.contentMinSize = NSSize(width: 480, height: 400)
+		window.isReleasedWhenClosed = false
+		window.delegate = self
+		title = page.observe(\.title) { [unowned self] page, _ in
+			let title = page.title ?? ""
+			needsUser = title.hasPrefix("● ")
+			window.title = title.isEmpty ? "Aixlarity" : needsUser ? String(title.dropFirst(2)) : title
+			self.app.count()
+		}
+	}
+
+	/// `project`: a folder. Without one, the page asks for it.
+	func open(_ project: String? = nil) {
+		load(project.map { "&project=" + Screen.encode($0) } ?? "")
+	}
+
+	private func load(_ place: String) {
+		app.engine?.link { [weak self] link in
+			if let address = URL(string: link.absoluteString + place) {
+				self?.page.load(URLRequest(url: address))
+			}
+		}
+	}
+
+	/// Show another project in this window.
+	func go(to project: String) {
+		page.evaluateJavaScript("location.hash = 'project=\(Screen.encode(project))'")
+	}
+
+	private static func encode(_ text: String) -> String {
+		let plain = CharacterSet(charactersIn: "/-_.~").union(.alphanumerics.intersection(CharacterSet(charactersIn: "\u{0}"..."\u{7f}")))
+		return text.addingPercentEncoding(withAllowedCharacters: plain) ?? ""
+	}
+
+	// ---- what the page asks for ----
+
+	func userContentController(_: WKUserContentController, didReceive message: WKScriptMessage) {
+		app.chooseFolder(for: self)
+	}
+
+	/// Only our own page belongs into this window. Everything else is the browser's.
+	func webView(_: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+		guard let address = action.request.url, action.targetFrame == nil || address.host != "127.0.0.1" else {
+			return decisionHandler(.allow)
+		}
+		decisionHandler(.cancel)
+		if ["https", "http"].contains(address.scheme) {
+			NSWorkspace.shared.open(address)
+		}
+	}
+
+	/// The system may end a page that nobody looks at. Its key is gone with it, so it
+	/// comes back with a new link, at the same place.
+	func webViewWebContentProcessDidTerminate(_ page: WKWebView) {
+		let place = page.url?.fragment(percentEncoded: true) ?? ""
+		load(place.isEmpty ? "" : "&" + place)
+	}
+
+	/// Agents go on without a window. The last one only hides then, because its page is
+	/// what notices that somebody waits for the user.
+	func windowShouldClose(_: NSWindow) -> Bool {
+		guard app.isLast(self), app.engine?.isBusy == true else { return true }
+		window.orderOut(nil)
+		return false
+	}
+
+	func windowWillClose(_: Notification) {
+		page.configuration.userContentController.removeAllScriptMessageHandlers()
+		app.forget(self)
+	}
+}
+
+final class Aixlarity: NSObject, NSApplicationDelegate, NSMenuItemValidation {
+	private(set) var engine: Engine?
+	private var screens: [Screen] = []
+
+	/// Folders that somebody drops on the icon come before "did finish".
+	func applicationWillFinishLaunching(_: Notification) {
+		NSApp.mainMenu = menu()
+		start()
+	}
+
+	func applicationDidFinishLaunching(_: Notification) {
+		if Trial.picture != nil {
+			return Trial(self).begin()
+		}
+		if screens.isEmpty {
+			newWindow(nil)
+		}
+		NSApp.activate(ignoringOtherApps: true)
+	}
+
+	private func start() {
+		do {
+			engine = try Engine { [unowned self] in stopped("The program behind this window has ended.") }
+		} catch {
+			stopped(error.localizedDescription)
+		}
+	}
+
+	private func stopped(_ why: String) {
+		engine = nil
+		if Trial.picture != nil {
+			Trial.end(why)
+		}
+		let question = NSAlert()
+		question.messageText = "Aixlarity has stopped"
+		question.informativeText = why + " Nothing is lost: goals can go on from where they were."
+		question.addButton(withTitle: "Start Again")
+		question.addButton(withTitle: "Quit")
+		guard question.runModal() == .alertFirstButtonReturn else { return NSApp.terminate(nil) }
+		start()
+		screens.forEach { $0.webViewWebContentProcessDidTerminate($0.page) }
+	}
+
+	// ---- windows ----
+
+	private var front: Screen? {
+		screens.first { $0.window.isKeyWindow } ?? screens.last
+	}
+
+	func isLast(_ screen: Screen) -> Bool {
+		screens.count == 1 && screens[0] === screen
+	}
+
+	@discardableResult
+	func screen() -> Screen {
+		let screen = Screen(app: self)
+		if let last = screens.last?.window {
+			screen.window.setFrame(last.frame, display: false)
+			screen.window.cascadeTopLeft(from: NSPoint(x: last.frame.minX + 24, y: last.frame.maxY - 24))
+		} else if !screen.window.setFrameUsingName("screen") {
+			screen.window.center()
+		}
+		if screens.isEmpty {
+			screen.window.setFrameAutosaveName("screen")
+		}
+		screens.append(screen)
+		return screen
+	}
+
+	@objc func newWindow(_: Any?) {
+		let screen = screen()
+		screen.open()
+		screen.window.makeKeyAndOrderFront(nil)
+	}
+
+	func forget(_ screen: Screen) {
+		screens.removeAll { $0 === screen }
+		count()
+	}
+
+	@objc func openProject(_: Any?) {
+		chooseFolder(for: front)
+	}
+
+	func chooseFolder(for screen: Screen?) {
+		let dialog = NSOpenPanel()
+		dialog.canChooseFiles = false
+		dialog.canChooseDirectories = true
+		dialog.canCreateDirectories = true
+		dialog.message = "Agents work on a git repository."
+		dialog.prompt = "Open"
+		if dialog.runModal() == .OK, let folder = dialog.url {
+			show(folder.path, in: screen)
+		}
+	}
+
+	private func show(_ project: String, in screen: Screen?) {
+		if let screen, screen.page.url != nil {
+			screen.go(to: project)
+			screen.window.makeKeyAndOrderFront(nil)
+		} else {
+			let screen = self.screen()
+			screen.open(project)
+			screen.window.makeKeyAndOrderFront(nil)
+		}
+	}
+
+	/// A folder on the icon in the Dock.
+	func application(_: NSApplication, open folders: [URL]) {
+		folders.filter(\.isFileURL).forEach { show($0.path, in: nil) }
+	}
+
+	func applicationShouldHandleReopen(_: NSApplication, hasVisibleWindows: Bool) -> Bool {
+		if let front, !hasVisibleWindows {
+			front.window.makeKeyAndOrderFront(nil)
+		} else if !hasVisibleWindows {
+			newWindow(nil)
+		}
+		return true
+	}
+
+	/// The system asks as soon as none is in sight. One that only hides still counts.
+	func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool {
+		screens.isEmpty
+	}
+
+	/// Whether somebody waits for the user, also when no window is in sight.
+	func count() {
+		let needsUser = screens.contains(where: \.needsUser)
+		if needsUser && NSApp.dockTile.badgeLabel == nil && !NSApp.isActive {
+			NSApp.requestUserAttention(.informationalRequest)
+		}
+		NSApp.dockTile.badgeLabel = needsUser ? "!" : nil
+	}
+
+	// ---- the end ----
+
+	func applicationShouldTerminate(_: NSApplication) -> NSApplication.TerminateReply {
+		guard let engine else { return .terminateNow }
+		if engine.isBusy {
+			let question = NSAlert()
+			question.messageText = "Agents are at work"
+			question.informativeText = "Quitting stops them. They can go on later from where they were."
+			question.addButton(withTitle: "Quit")
+			question.addButton(withTitle: "Cancel").keyEquivalent = "\u{1b}"
+			if question.runModal() != .alertFirstButtonReturn {
+				return .terminateCancel
+			}
+		}
+		engine.end { NSApp.reply(toApplicationShouldTerminate: true) }
+		return .terminateLater
+	}
+
+	// ---- menus ----
+
+	private func menu() -> NSMenu {
+		let bar = NSMenu()
+		func add(_ title: String, _ items: [NSMenuItem]) -> NSMenu {
+			let menu = NSMenu(title: title)
+			items.forEach(menu.addItem)
+			bar.addItem(withTitle: title, action: nil, keyEquivalent: "").submenu = menu
+			return menu
+		}
+		func item(_ title: String, _ action: Selector, _ key: String = "", _ with: NSEvent.ModifierFlags = .command) -> NSMenuItem {
+			let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+			item.keyEquivalentModifierMask = with
+			return item
+		}
+		_ = add("Aixlarity", [
+			item("About Aixlarity", #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
+			.separator(),
+			item("Hide Aixlarity", #selector(NSApplication.hide(_:)), "h"),
+			item("Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
+			item("Show All", #selector(NSApplication.unhideAllApplications(_:))),
+			.separator(),
+			item("Quit Aixlarity", #selector(NSApplication.terminate(_:)), "q"),
+		])
+		_ = add("File", [
+			item("New Window", #selector(newWindow(_:)), "n"),
+			item("Open Project…", #selector(openProject(_:)), "o"),
+			.separator(),
+			item("Close Window", #selector(NSWindow.performClose(_:)), "w"),
+		])
+		// Without these, a page gets no copy and paste.
+		_ = add("Edit", [
+			item("Undo", Selector(("undo:")), "z"),
+			item("Redo", Selector(("redo:")), "z", [.command, .shift]),
+			.separator(),
+			item("Cut", #selector(NSText.cut(_:)), "x"),
+			item("Copy", #selector(NSText.copy(_:)), "c"),
+			item("Paste", #selector(NSText.paste(_:)), "v"),
+			item("Select All", #selector(NSText.selectAll(_:)), "a"),
+		])
+		_ = add("View", [
+			item("Reload", #selector(reload(_:)), "r"),
+			.separator(),
+			item("Actual Size", #selector(actualSize(_:)), "0"),
+			item("Zoom In", #selector(zoomIn(_:)), "+"),
+			item("Zoom Out", #selector(zoomOut(_:)), "-"),
+			.separator(),
+			item("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control]),
+		])
+		NSApp.windowsMenu = add("Window", [
+			item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"),
+			item("Zoom", #selector(NSWindow.performZoom(_:))),
+			.separator(),
+			item("Bring All to Front", #selector(NSApplication.arrangeInFront(_:))),
+		])
+		return bar
+	}
+
+	func validateMenuItem(_ item: NSMenuItem) -> Bool {
+		let forPage: [Selector?] = [#selector(reload(_:)), #selector(actualSize(_:)), #selector(zoomIn(_:)), #selector(zoomOut(_:))]
+		return front != nil || !forPage.contains(item.action)
+	}
+
+	@objc func reload(_: Any?) {
+		front?.page.reload()
+	}
+
+	@objc func actualSize(_: Any?) {
+		front?.page.pageZoom = 1
+	}
+
+	@objc func zoomIn(_: Any?) {
+		zoom(by: 1.1)
+	}
+
+	@objc func zoomOut(_: Any?) {
+		zoom(by: 1 / 1.1)
+	}
+
+	private func zoom(by factor: CGFloat) {
+		if let page = front?.page {
+			page.pageZoom = min(3, max(0.5, page.pageZoom * factor))
+		}
+	}
+}
+
+/// `-try <picture>` shows that a finished app works, on a computer without a person:
+/// it opens the demo out of sight, saves a picture of it, and ends with 0 or 1.
+final class Trial {
+	static let picture = UserDefaults.standard.string(forKey: "try")
+
+	private let screen: Screen
+	private let deadline = Date() + 120
+	private var steps = [
+		"[...document.querySelectorAll('button')].find(b => b.textContent === 'Try the demo')?.click() === undefined && !!document.querySelector('main h1')",
+		"document.querySelectorAll('.clip').length > 10",
+	]
+
+	init(_ app: Aixlarity) {
+		screen = app.screen()
+	}
+
+	func begin() {
+		// A page draws nothing while its window is hidden or covered, but one that
+		// nobody can see through counts as well.
+		screen.window.alphaValue = 0
+		screen.window.ignoresMouseEvents = true
+		screen.window.orderFrontRegardless()
+		screen.open()
+		look()
+	}
+
+	private func look() {
+		guard Date() < deadline else { Trial.end("The page did not get to: \(steps.first ?? "")") }
+		screen.page.evaluateJavaScript(steps.first ?? "false") { done, _ in
+			if done as? Bool == true {
+				self.steps.removeFirst()
+			}
+			if self.steps.isEmpty {
+				DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: self.shoot)
+			} else {
+				DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: self.look)
+			}
+		}
+	}
+
+	private func shoot() {
+		screen.page.takeSnapshot(with: nil) { image, error in
+			let bits = image?.tiffRepresentation.flatMap(NSBitmapImageRep.init)
+			guard let png = bits?.representation(using: .png, properties: [:]) else {
+				Trial.end(error?.localizedDescription ?? "No picture")
+			}
+			do {
+				try png.write(to: URL(fileURLWithPath: Trial.picture!))
+				Trial.end(nil)
+			} catch {
+				Trial.end(error.localizedDescription)
+			}
+		}
+	}
+
+	static func end(_ problem: String?) -> Never {
+		print(problem ?? "The demo is open.")
+		exit(problem == nil ? 0 : 1)
+	}
+}
+
+// A program that has ended cannot be written to, and that must not end this one.
+signal(SIGPIPE, SIG_IGN)
+let app = NSApplication.shared
+let aixlarity = Aixlarity()
+app.delegate = aixlarity
+app.setActivationPolicy(Trial.picture == nil ? .regular : .accessory)
+app.run()
