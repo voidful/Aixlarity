@@ -7,7 +7,7 @@
     <meta name="description" content="寫下你要什麼，Aixlarity 把它拆成工單，交給很多 AI 代理同時進行。每張工單通過驗收才整合；你同意之前，專案不會改變。">
     <meta name="robots" content="index,follow,max-image-preview:large">
     <meta name="application-name" content="Aixlarity IDE">
-    <meta name="theme-color" content="#111827">
+    <meta name="theme-color" content="#f7f2e8">
     <link rel="canonical" href="https://aixlarity.com/">
     <link rel="alternate" href="https://aixlarity.com/" hreflang="zh-Hant">
     <link rel="alternate" href="https://aixlarity.com/" hreflang="x-default">
@@ -31,7 +31,7 @@
     <link rel="icon" href="assets/aixlarity-icon.png" type="image/png">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <link rel="manifest" href="site.webmanifest">
-    <link rel="stylesheet" href="style.css?v=20261224-harness">
+    <link rel="stylesheet" href="style.css?v=20261224-paper">
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -56,37 +56,26 @@
 <body>
     <a class="skip-link" href="#mainContent">跳到主要內容</a>
 
-    <div class="bg-grid" aria-hidden="true"></div>
-    <div class="beam beam-1" aria-hidden="true"></div>
-    <div class="beam beam-2" aria-hidden="true"></div>
-    <div class="orb orb-1" aria-hidden="true"></div>
-    <div class="orb orb-2" aria-hidden="true"></div>
-    <div class="orb orb-3" aria-hidden="true"></div>
-    <div class="noise" aria-hidden="true"></div>
-
-    <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="切換章節選單" aria-controls="sidebar" aria-expanded="false">
-        <span></span><span></span><span></span>
-    </button>
+    <header class="top-bar">
+        <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="切換章節選單" aria-controls="sidebar" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+        <a class="logo" href="#home" data-home>
+            <img src="assets/aixlarity-icon.png" alt="" width="32" height="32" decoding="async">
+            <span class="logo-title">Aixlarity</span>
+        </a>
+    </header>
 
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-header">
-            <div class="logo">
-                <div class="logo-mark" aria-hidden="true">
-                    <img src="assets/aixlarity-icon.png" alt="" width="32" height="32" decoding="async" fetchpriority="high">
-                </div>
-                <div class="logo-text">
-                    <span class="logo-title">Aixlarity</span>
-                    <span class="logo-sub">Many-Agent Harness</span>
-                </div>
-            </div>
-
-            <div class="sidebar-intro">
-                <p>派工 · 驗收 · 整合 · 你決定</p>
-            </div>
+            <a class="logo" href="#home" data-home>
+                <img src="assets/aixlarity-icon.png" alt="" width="32" height="32" decoding="async" fetchpriority="high">
+                <span class="logo-title">Aixlarity</span>
+            </a>
         </div>
 
         <div class="sidebar-search">
-            <input type="text" id="searchInput" placeholder="搜尋章節或關鍵詞 (/)" autocomplete="off">
+            <input type="text" id="searchInput" placeholder="找章節（按 /）" aria-label="找章節" autocomplete="off">
             <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
         </div>
 
@@ -100,27 +89,10 @@
         </div>
     </aside>
 
-    <aside class="chapter-rail" id="chapterRail" aria-label="章節導讀">
-        <div class="rail-card rail-hero">
-            <div class="rail-label">本章導讀</div>
-            <h2 id="railTitle">載入中…</h2>
-            <p class="rail-meta" id="railMeta">整理章節摘要中</p>
-        </div>
-
-
-
-
-        <div class="rail-card">
-            <div class="rail-label">章節目錄</div>
-            <nav class="chapter-toc" id="chapterToc">
-                <span class="toc-empty">切到任一章節後，這裡會顯示段落導覽。</span>
-            </nav>
-        </div>
-
-        <div class="rail-card">
-            <div class="rail-label">互動提示</div>
-            <p class="rail-note">方向鍵切換章節，<code>/</code> 聚焦搜尋，程式碼區塊可一鍵複製。若系統偏好減少動畫，本站會自動切成低動態模式。</p>
-        </div>
+    <aside class="chapter-rail" id="chapterRail" aria-label="本章內容">
+        <div class="rail-label">本章內容</div>
+        <nav class="chapter-toc" id="chapterToc"></nav>
+        <p class="rail-meta" id="railMeta"></p>
     </aside>
 
     <main class="main-content" id="mainContent" tabindex="-1">
@@ -137,6 +109,6 @@
 
     <button class="back-to-top" id="backToTop" aria-label="回到頂端">↑</button>
 
-    <script defer src="script.js?v=20261224-harness"></script>
+    <script defer src="script.js?v=20261224-paper"></script>
 </body>
 </html>

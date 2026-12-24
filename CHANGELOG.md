@@ -68,6 +68,10 @@ steering their work, in the browser, as an app, or in your own GitHub codespace.
 - On Linux, installed packages were often copied again for the next check although
   nobody had changed them.
 - On the website, first visitors saw a blue frame around every chapter.
+- The website has the look of the product now. Its text no longer waits for an animation,
+  which on a busy computer could leave a page blurred for seconds. The up and down keys
+  scroll instead of changing the chapter, and the back button of the browser goes back.
+- In small windows, the timeline of `aixlarity ui` cut off the lower end of letters.
 
 ### Removed
 - Website: thirty chapter files that the list of chapters no longer named (`ch1`–`ch25`,

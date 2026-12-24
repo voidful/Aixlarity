@@ -11,35 +11,35 @@
 
     <h2>五個階段</h2>
     <div class="roadmap">
-        <article class="roadmap-item revealable">
+        <article class="roadmap-item">
             <div class="roadmap-marker">00</div>
             <div class="roadmap-content">
                 <h3>先止血</h3>
                 <p><strong>已完成（2026-12-24）。</strong>聊天裡的 Claude、Codex、Gemini CLI 不再略過原廠的權限檢查。每段對話只續接自己記錄下來的那一段，不會接到別人的。</p>
             </div>
         </article>
-        <article class="roadmap-item revealable">
+        <article class="roadmap-item">
             <div class="roadmap-marker">01</div>
             <div class="roadmap-content">
                 <h3>大量派工與持續整合</h3>
                 <p><strong>已完成（2026-12-24）。</strong>可存檔的工單佇列、系統驗收、整合分支、沙箱、Claude 執行者和假執行者。規劃代理、新畫面、macOS app 和網頁版也一起完成。用法在<a href="#many-agents">使用說明</a>。</p>
             </div>
         </article>
-        <article class="roadmap-item revealable">
+        <article class="roadmap-item">
             <div class="roadmap-marker">02</div>
             <div class="roadmap-content">
                 <h3>協作與實測，約 20 個代理</h3>
                 <p><strong>功能已實作，還沒通過驗收。</strong>平行探索與分層規劃、先定好約定讓後面的工單提早開工、發現紀錄、變更通知、自動調整同時執行的數量，都用假代理測過。驗收是一場公開的比較，還沒有跑：用 1、2、4、8、16 個代理做同一組任務，和費用相同的單一代理比，每組至少重複三次，失敗的部分也一起公布。</p>
             </div>
         </article>
-        <article class="roadmap-item revealable">
+        <article class="roadmap-item">
             <div class="roadmap-marker">03</div>
             <div class="roadmap-content">
                 <h3>三家一起</h3>
                 <p><strong>規劃中。</strong>加入 Codex 與 Antigravity。依成績分配強弱模型，一家的額度用完時由另一家接手，高風險的修改交給另一家的模型審查。審查者不能寫入任何檔案。</p>
             </div>
         </article>
-        <article class="roadmap-item revealable">
+        <article class="roadmap-item">
             <div class="roadmap-marker">04</div>
             <div class="roadmap-content">
                 <h3>批次模式，約 100 個代理</h3>
@@ -109,30 +109,26 @@
     </div>
 
     <h2>故意不做的事</h2>
-    <div class="feature-grid compact">
-        <article class="feature-card revealable">
-            <div class="feature-num">N1</div>
+    <div class="feature-grid">
+        <article class="feature-card">
             <h3>上千個代理同時執行</h3>
             <p>公開的案例只有搜尋、證明和從零重建程式，所以不排入時程。現在只確保設計不會擋住它。</p>
         </article>
-        <article class="feature-card revealable">
-            <div class="feature-num">N2</div>
+        <article class="feature-card">
             <h3>代管服務</h3>
             <p>我們不經手你的金鑰和程式碼。網頁版跑在你自己的 GitHub Codespace。</p>
         </article>
-        <article class="feature-card revealable">
-            <div class="feature-num">N3</div>
+        <article class="feature-card">
             <h3>「一律允許」</h3>
             <p>高風險的指令每次都問。很多代理問同一件事時會合成一張卡片，但你的回答只涵蓋畫面上列出的那些。</p>
         </article>
-        <article class="feature-card revealable">
-            <div class="feature-num">N4</div>
+        <article class="feature-card">
             <h3>自己找事做</h3>
             <p>不監聽 GitHub 或聊天軟體。目標一律由你提出。</p>
         </article>
     </div>
 
-    <div class="callout callout-warning revealable">
+    <div class="callout callout-warning">
         <div class="callout-title">文件不能跑在實作前面</div>
         <p>README 和 AGENTS.md 只在某個階段通過驗收後，才加入那個階段的功能。這是教學專案最不能欠的債：文件和實作一旦脫節，整個網站就不可信了。</p>
     </div>

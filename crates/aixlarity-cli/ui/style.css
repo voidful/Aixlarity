@@ -452,6 +452,9 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .words .title, .words .doing { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--title); white-space: normal; line-height: 15px; overflow-wrap: anywhere; }
 .words .doing { -webkit-line-clamp: var(--more); }
 .words.alone .title { -webkit-line-clamp: var(--room); }
+/* The lowest lanes are lower than a line of text. Letters reach further down than up from
+   the middle, so without this the g loses its tail. */
+.small .words { position: relative; top: -1px; }
 
 /* A failed try leaves a notch on both edges. */
 .cut {

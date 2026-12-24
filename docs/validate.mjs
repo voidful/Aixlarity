@@ -178,8 +178,9 @@ const homepageChecks = [
   ['pictures of the screen for many agents exist', pictureFiles.every((name) => fs.existsSync(path.join(docsDir, 'assets', name)))],
   ['web version page shows the dev container file that we ship', shownText.includes(devContainer)],
   ['web version page shows the install line that we ship', Boolean(installLine) && shownText.includes(`${installLine} && aixlarity ui`) && fs.existsSync(path.join(rootDir, 'packaging', 'codespaces', 'install.sh'))],
-  ['home includes brand lockup icon', homeHtml.includes('ide-brand-lockup') && homeHtml.includes('assets/aixlarity-icon.png')],
-  ['home uses intrinsic icon dimensions for fast first paint', indexHtml.includes('width="32" height="32"') && homeHtml.includes('width="44" height="44"')],
+  ['icons have a size before they are loaded', indexHtml.includes('width="32" height="32"')],
+  // Text that has to finish an animation first stays unreadable on a busy computer.
+  ['nothing hides the text until an animation or a script is done', !/@keyframes|opacity: 0;\s*transform|filter: blur/.test(styleCss) && !/fade-in|is-visible/.test(scriptJs)],
   ['release workflow builds native macOS, Windows, and Linux artifacts', releaseWorkflow.includes('macos-15-intel') && releaseWorkflow.includes('windows-11-arm') && releaseWorkflow.includes('ubuntu-24.04-arm')],
   ['release workflow keeps the names of its artifacts', releaseWorkflow.includes('Aixlarity-darwin-${VSCODE_ARCH}.dmg') && releaseWorkflow.includes('Aixlarity-win32-$env:VSCODE_ARCH-user-setup.exe') && releaseWorkflow.includes('Aixlarity-linux-${VSCODE_ARCH}.deb')],
   ['release workflow emits combined SHA-256 checksums', releaseWorkflow.includes('SHASUMS256.txt') && releaseWorkflow.includes('sha256sum Aixlarity-* aixlarity-cli-*')],

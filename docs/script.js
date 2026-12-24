@@ -9,7 +9,6 @@
     const mobileBtn = document.getElementById('mobileMenuBtn');
     const sidebar = document.getElementById('sidebar');
     const backToTop = document.getElementById('backToTop');
-    const railTitle = document.getElementById('railTitle');
     const railMeta = document.getElementById('railMeta');
     const chapterToc = document.getElementById('chapterToc');
 
@@ -20,14 +19,12 @@
 
     const chapterCache = {};
     const chapterIndex = new Map();
-    const visited = new Set();
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     let allChapterIds = [];
     let currentId = null;
     let currentHeadings = [];
     let totalChapters = 0;
-    let pointerFrame = null;
     let viewportFrame = null;
 
     init();
@@ -38,11 +35,10 @@
 
         buildSidebar(manifest.nav);
         bindGlobalEvents();
-        bindPointerTracking();
 
         const hash = window.location.hash.slice(1);
         const startId = hash && allChapterIds.includes(hash) ? hash : (allChapterIds[0] || 'home');
-        await navigateTo(startId);
+        await navigateTo(startId, { isNew: false });
     }
 
     async function loadManifest() {
@@ -54,7 +50,7 @@
             return await response.json();
         } catch (error) {
             mainContent.innerHTML = `
-                <section class="chapter active fade-in">
+                <section class="chapter active">
                     <div class="chapter-header">
                         <span class="chapter-number">載入失敗</span>
                         <h1>無法載入章節索引</h1>
@@ -129,7 +125,9 @@
         }
     }
 
-    async function navigateTo(id) {
+    /** A page that somebody chose becomes a step to go back to. The first one, and those
+     *  that the back button itself brings, are steps already. */
+    async function navigateTo(id, { isNew = true } = {}) {
         if (!allChapterIds.includes(id)) return;
         if (currentId === id) return;
 
@@ -149,35 +147,41 @@
         }
 
         mainContent.querySelectorAll('.chapter').forEach((chapter) => {
-            chapter.classList.remove('active', 'fade-in');
-        });
-        target.classList.add('active');
-        requestAnimationFrame(() => {
-            target.classList.add('fade-in');
+            chapter.classList.toggle('active', chapter === target);
         });
 
         sidebarNav.querySelectorAll('.nav-item').forEach((item) => {
             item.classList.toggle('active', item.dataset.chapter === id);
             if (item.dataset.chapter === id) {
-                item.classList.add('visited');
-                item.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
+                item.setAttribute('aria-current', 'page');
+                item.scrollIntoView({ block: 'nearest' });
+            } else {
+                item.removeAttribute('aria-current');
             }
         });
 
-        visited.add(id);
         currentId = id;
         document.body.dataset.currentChapter = id;
         currentHeadings = getHeadingsForChapter(target, id);
         updateProgress();
-        updateRail(target, id);
+        updateRail(target);
         updateDocumentMeta(target, id);
         refreshActiveHeading();
         prefetchNearbyChapters(id);
 
-        window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
-        history.replaceState(null, '', `#${id}`);
+        window.scrollTo(0, 0);
+        history[isNew ? 'pushState' : 'replaceState'](null, '', `#${id}`);
         mainContent.focus({ preventScroll: true });
+        clearSearch();
+        closeMenu();
+    }
 
+    function clearSearch() {
+        searchInput.value = '';
+        searchInput.dispatchEvent(new Event('input'));
+    }
+
+    function closeMenu() {
         sidebar.classList.remove('open');
         mobileBtn.classList.remove('active');
         mobileBtn.setAttribute('aria-expanded', 'false');
@@ -190,8 +194,7 @@
         installCopyButtons(target);
         wireChapterNavigation(target);
         assignHeadingIds(target, chapterId);
-        setupRevealables(target);
-        enhanceComparisonTables(target);
+        labelCells(target);
         enhanceCodespaceForms(target);
 
         target.dataset.enhanced = '1';
@@ -264,32 +267,6 @@
         });
     }
 
-    function setupRevealables(target) {
-        const revealables = target.querySelectorAll('.revealable');
-        revealables.forEach((element, index) => {
-            element.style.setProperty('--reveal-delay', `${(index % 6) * 45}ms`);
-        });
-
-        if (reduceMotion || !('IntersectionObserver' in window)) {
-            revealables.forEach((element) => element.classList.add('is-visible'));
-            return;
-        }
-
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach((entry) => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('is-visible');
-                    observer.unobserve(entry.target);
-                }
-            });
-        }, {
-            threshold: 0.18,
-            rootMargin: '0px 0px -10% 0px',
-        });
-
-        revealables.forEach((element) => observer.observe(element));
-    }
-
     /** The form itself opens the page, so nothing that is typed here goes anywhere but GitHub. */
     function enhanceCodespaceForms(target) {
         target.querySelectorAll('[data-codespace-form]').forEach((form) => {
@@ -329,56 +306,13 @@
         return valid ? `${owner}/${repository}` : '';
     }
 
-    function enhanceComparisonTables(target) {
-        target.querySelectorAll('.comparison-table').forEach((wrapper) => {
-            if (wrapper.dataset.ready === '1') return;
-
-            const table = wrapper.querySelector('table');
-            if (!table) return;
-
-            const headerCells = Array.from(table.querySelectorAll('thead th'));
-            const rows = Array.from(table.querySelectorAll('tbody tr'));
-            if (!headerCells.length) return;
-
-            rows.forEach((row) => {
-                Array.from(row.children).forEach((cell, index) => {
-                    cell.setAttribute('data-label', headerCells[index] ? headerCells[index].textContent.trim() : '');
-                });
+    /** On a phone, each cell shows the name of its column. */
+    function labelCells(target) {
+        target.querySelectorAll('.comparison-table table').forEach((table) => {
+            const names = Array.from(table.querySelectorAll('thead th'), (cell) => cell.textContent.trim());
+            table.querySelectorAll('tbody tr').forEach((row) => {
+                Array.from(row.children).forEach((cell, index) => cell.setAttribute('data-label', names[index] || ''));
             });
-
-            // Where the columns do not compete, there is nothing to put in focus.
-            if (headerCells.length > 2 && !('plain' in wrapper.dataset)) {
-                const controls = document.createElement('div');
-                controls.className = 'comparison-controls';
-
-                headerCells.slice(1).forEach((header, index) => {
-                    const button = document.createElement('button');
-                    button.type = 'button';
-                    button.className = 'chip';
-                    button.textContent = header.textContent.trim();
-                    button.addEventListener('click', () => setFocusedColumn(index + 1, controls));
-                    controls.appendChild(button);
-                });
-
-                wrapper.insertBefore(controls, table);
-                setFocusedColumn(1, controls);
-            }
-
-            function setFocusedColumn(columnIndex, controls) {
-                table.querySelectorAll('.is-focus').forEach((cell) => cell.classList.remove('is-focus'));
-                Array.from(table.rows).forEach((row) => {
-                    const cell = row.children[columnIndex];
-                    if (cell) {
-                        cell.classList.add('is-focus');
-                    }
-                });
-
-                controls.querySelectorAll('.chip').forEach((button, index) => {
-                    button.classList.toggle('active', index === columnIndex - 1);
-                });
-            }
-
-            wrapper.dataset.ready = '1';
         });
     }
 
@@ -393,23 +327,13 @@
         }));
     }
 
-    function updateRail(target, id) {
-        const item = chapterIndex.get(id);
-        const title = target.querySelector('.chapter-header h1')?.textContent?.trim()
-            || target.querySelector('.hero-title')?.textContent?.replace(/\s+/g, ' ').trim()
-            || item?.label
-            || '章節';
+    function updateRail(target) {
         const body = target.querySelector('.content-body') || target;
-        const charCount = body.textContent.replace(/\s+/g, '').length;
-        const readMinutes = Math.max(1, Math.round(charCount / 760));
-        const sectionCount = currentHeadings.filter((heading) => heading.level === 'h2').length || currentHeadings.length;
-        const externalCount = target.querySelectorAll('a[href^="http"]').length;
-
-        railTitle.textContent = title;
-        railMeta.textContent = `約 ${readMinutes} 分鐘 · ${sectionCount} 個段落 · ${externalCount} 個外部來源`;
+        const minutes = Math.max(1, Math.round(body.textContent.replace(/\s+/g, '').length / 760));
+        railMeta.textContent = `約 ${minutes} 分鐘讀完`;
 
         if (!currentHeadings.length) {
-            chapterToc.innerHTML = '<span class="toc-empty">這一章以總覽內容為主，目前沒有額外的小節導覽。</span>';
+            chapterToc.innerHTML = '<span class="toc-empty">這一章沒有小節。</span>';
             return;
         }
 
@@ -540,7 +464,7 @@
 
         progressBar.style.width = `${chapterProgress}%`;
         progressText.textContent = totalChapters
-            ? `第 ${chapterNumber || 1} / ${totalChapters} 章 · 已讀 ${visited.size} 章 · 章內 ${chapterProgress}%`
+            ? `第 ${chapterNumber || 1} / ${totalChapters} 章`
             : '載入章節中…';
     }
 
@@ -553,6 +477,13 @@
             });
         });
 
+        document.querySelectorAll('[data-home]').forEach((link) => {
+            link.addEventListener('click', (event) => {
+                event.preventDefault();
+                navigateTo(allChapterIds[0]);
+            });
+        });
+
         mobileBtn.addEventListener('click', () => {
             const open = !sidebar.classList.contains('open');
             sidebar.classList.toggle('open', open);
@@ -561,11 +492,7 @@
         });
 
         mainContent.addEventListener('click', () => {
-            if (window.innerWidth <= 920) {
-                sidebar.classList.remove('open');
-                mobileBtn.classList.remove('active');
-                mobileBtn.setAttribute('aria-expanded', 'false');
-            }
+            if (window.innerWidth <= 920) closeMenu();
         });
 
         window.addEventListener('scroll', scheduleViewportRefresh, { passive: true });
@@ -577,34 +504,37 @@
 
         window.addEventListener('popstate', () => {
             const hash = window.location.hash.slice(1);
-            if (hash && allChapterIds.includes(hash)) {
-                navigateTo(hash);
-            }
+            navigateTo(allChapterIds.includes(hash) ? hash : allChapterIds[0], { isNew: false });
         });
 
         document.addEventListener('keydown', (event) => {
+            // First, because it is most often pressed while the search has the focus.
+            if (event.key === 'Escape') {
+                clearSearch();
+                searchInput.blur();
+                closeMenu();
+                return;
+            }
+
             if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA') {
                 return;
             }
 
+            // With another key, they belong to the browser: Command and left goes back.
+            if (event.altKey || event.ctrlKey || event.metaKey) return;
+
             const index = allChapterIds.indexOf(currentId);
 
-            if ((event.key === 'ArrowRight' || event.key === 'ArrowDown') && index < allChapterIds.length - 1) {
+            // Up and down scroll, as everywhere.
+            if (event.key === 'ArrowRight' && index < allChapterIds.length - 1) {
                 event.preventDefault();
                 navigateTo(allChapterIds[index + 1]);
-            } else if ((event.key === 'ArrowLeft' || event.key === 'ArrowUp') && index > 0) {
+            } else if (event.key === 'ArrowLeft' && index > 0) {
                 event.preventDefault();
                 navigateTo(allChapterIds[index - 1]);
-            } else if (event.key === '/' && !event.ctrlKey && !event.metaKey) {
+            } else if (event.key === '/') {
                 event.preventDefault();
                 searchInput.focus();
-            } else if (event.key === 'Escape') {
-                searchInput.value = '';
-                searchInput.dispatchEvent(new Event('input'));
-                searchInput.blur();
-                sidebar.classList.remove('open');
-                mobileBtn.classList.remove('active');
-                mobileBtn.setAttribute('aria-expanded', 'false');
             }
         });
     }
@@ -617,22 +547,6 @@
             updateProgress();
             viewportFrame = null;
         });
-    }
-
-    function bindPointerTracking() {
-        if (reduceMotion) return;
-
-        window.addEventListener('pointermove', (event) => {
-            if (pointerFrame) return;
-
-            pointerFrame = window.requestAnimationFrame(() => {
-                const x = `${(event.clientX / window.innerWidth) * 100}%`;
-                const y = `${(event.clientY / window.innerHeight) * 100}%`;
-                document.documentElement.style.setProperty('--pointer-x', x);
-                document.documentElement.style.setProperty('--pointer-y', y);
-                pointerFrame = null;
-            });
-        }, { passive: true });
     }
 
     function escapeHtml(value) {
