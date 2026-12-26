@@ -321,7 +321,7 @@ aixlarity ui --stop</code></pre></div>
         </table>
     </div>
     <p>缺什麼，畫面會直接給下一步。需要金鑰時按 <strong>使用 API 金鑰</strong> 貼上。</p>
-    <p><a href="/compare/#muse-grok">Muse Code 和 Grok Build</a> 正在評估中，暫時無法指派工單、互審或分配額度。開發者可以執行<a class="external-link" href="https://github.com/voidful/Aixlarity/tree/main/experiments/acp" rel="noreferrer">本機連線檢查</a>，確認已安裝的版本能否回應 ACP 初始化要求。</p>
+    <p><a href="/compare/#muse-grok">Muse Code 和 Grok Build</a> 正在評估中，暫時無法指派工單、互審或分配額度。Muse Code 1.5.5 和 Grok Build 2.0.25 在 Apple 晶片 Mac 上都通過了<a class="external-link" href="https://github.com/voidful/Aixlarity/tree/main/experiments/acp" rel="noreferrer">離線 ACP 連線檢查</a>。這項檢查只確認程式能回應初始化要求，尚未測試登入或實際執行工單。</p>
     <div class="callout callout-info">
         <div class="callout-title">金鑰和程式碼會去哪裡</div>
         <p>金鑰只留在記憶體裡，不寫進檔案，只送到發出它的那一家，Aixlarity 結束後就要重新輸入。代理讀到的程式碼會送到那個代理的廠商。用 Google 沒有開啟計費的金鑰時，內容可能被拿去改進產品，也可能有人看到，所以不要用在私人專案。</p>

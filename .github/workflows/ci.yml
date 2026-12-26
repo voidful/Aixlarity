@@ -147,6 +147,9 @@ jobs:
       - name: Check opt-in feedback and participant counts
         run: node --test experiments/feedback/analyze.test.mjs
 
+      - name: Check candidate ACP greetings with local stand-ins
+        run: node --test experiments/acp/check.test.mjs
+
       - name: Check skill YAML frontmatter
         run: |
           pip install pyyaml --break-system-packages -q

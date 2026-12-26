@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { discover, probe } from './check.mjs';
+import { capabilities, discover, probe } from './check.mjs';
 
 function fixture(t, name, js) {
     const dir = mkdtempSync(join(tmpdir(), 'aixlarity-stub-'));
@@ -43,6 +43,24 @@ for (const [name, args] of [['muse', ['acp', '--no-session-log']], ['grok', ['--
         assert.equal(await probe(name, path), 'acp-v1');
     });
 }
+
+test('capabilities are specific to one invocation and never echo login fields', async t => {
+    const { path } = fixture(t, 'muse', `
+        process.stdin.once('data', () => console.log(JSON.stringify({
+            jsonrpc: '2.0', id: 1, result: {
+                protocolVersion: 1, authMethods: [{ name: 'do not print' }],
+                agentCapabilities: {loadSession: !process.argv.includes('--no-session-log')}
+            }
+        })));
+    `);
+    assert.deepEqual(await capabilities('muse', path), {
+        isolated: { status: 'acp-v1', loadSession: false },
+        defaultLog: { status: 'acp-v1', loadSession: true },
+    });
+    const grok = fixture(t, 'grok', 'console.log(\'{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":1}}\')');
+    assert.deepEqual(await capabilities('grok', grok.path), { isolated: { status: 'acp-v1', loadSession: null } });
+    assert.deepEqual(await capabilities('muse', 'relative'), { isolated: { status: 'invalid-program' } });
+});
 
 test('unexpected IDs, permission requests, errors, oversized replies and timeouts never pass', async t => {
     for (const [frame, outcome] of [

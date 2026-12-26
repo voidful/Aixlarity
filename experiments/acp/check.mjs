@@ -29,7 +29,7 @@ export function discover(path) {
     }));
 }
 
-export async function probe(program, path, timeout = 10000) {
+async function initialize(program, path, timeout, defaults = false) {
     if (!candidates.has(program) || !path || !executable(path)) return 'invalid-program';
     const home = mkdtempSync(join(tmpdir(), 'aixlarity-acp-'));
     try {
@@ -41,7 +41,8 @@ export async function probe(program, path, timeout = 10000) {
                 clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false },
             },
         };
-        const child = spawn(path, candidates.get(program), {
+        const args = program === 'muse' && defaults ? ['acp'] : candidates.get(program);
+        const child = spawn(path, args, {
             cwd: home, stdio: ['pipe', 'pipe', 'ignore'],
             env: { HOME: home, TMPDIR: home, XDG_CONFIG_HOME: home, XDG_DATA_HOME: home,
                 PATH: [dirname(process.execPath), '/usr/bin', '/bin'].join(delimiter) },
@@ -85,7 +86,11 @@ export async function probe(program, path, timeout = 10000) {
                     if (typeof frame.method === 'string' && !('id' in frame)) continue;
                     if (frame.id !== 1 || 'method' in frame || 'error' in frame ||
                         !Number.isInteger(frame.result?.protocolVersion)) return finish('invalid-reply');
-                    return finish(frame.result.protocolVersion === 1 ? 'acp-v1' : 'version-mismatch');
+                    if (frame.result.protocolVersion !== 1) return finish('version-mismatch');
+                    // Record a declaration, not a claim that resuming worked.
+                    // Some versions omit the capability rather than saying no.
+                    const load = frame.result.agentCapabilities?.loadSession;
+                    return finish({ status: 'acp-v1', loadSession: typeof load === 'boolean' ? load : null });
                 }
             });
             child.stdin.write(JSON.stringify(request) + '\n');
@@ -93,6 +98,21 @@ export async function probe(program, path, timeout = 10000) {
     } finally {
         rmSync(home, { recursive: true, force: true });
     }
+}
+
+export async function probe(program, path, timeout = 10000) {
+    const result = await initialize(program, path, timeout);
+    return result.status ?? result;
+}
+
+export async function capabilities(program, path) {
+    const check = async defaults => {
+        const reply = await initialize(program, path, 10000, defaults);
+        return typeof reply === 'string' ? { status: reply } : reply;
+    };
+    const isolated = await check(false);
+    if (program !== 'muse' || isolated.status !== 'acp-v1') return { isolated };
+    return { isolated, defaultLog: await check(true) };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -103,8 +123,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         const status = await probe(args[1], args[2]);
         console.log(status);
         if (status !== 'acp-v1') process.exitCode = 1;
+    } else if (args.length === 3 && args[0] === '--capabilities') {
+        const report = await capabilities(args[1], args[2]);
+        console.log(JSON.stringify(report));
+        if (Object.values(report).some(item => item.status !== 'acp-v1')) process.exitCode = 1;
     } else {
-        console.error('node experiments/acp/check.mjs [--probe <muse|grok> <absolute-program-path>]');
+        console.error('node experiments/acp/check.mjs [--probe|--capabilities <muse|grok> <absolute-program-path>]');
         process.exitCode = 2;
     }
 }
