@@ -184,6 +184,14 @@
         },
         {
           "@type": "Question",
+          "name": "填寫回饋時，會自動送出我的資料嗎？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "填寫、預覽、複製和下載都只在本機完成。參與試用時，如果你另行確認在官網私下送出，團隊會收到固定選項與隨機回覆代碼。回饋資料庫與手機帳號分開，回饋資料表不記錄 IP、電子郵件、專案或程式碼。請保存撤回碼，90 天內可撤回回覆。到期後回覆會排除並自動刪除，資料庫還原歷程最長另保留 7 天。你也可以選擇自行寄信或在 GitHub 公開分享。"
+          }
+        },
+        {
+          "@type": "Question",
           "name": "我的程式碼和金鑰會傳到哪裡？",
           "acceptedAnswer": {
             "@type": "Answer",
@@ -302,6 +310,7 @@
                 <a href="/compare/" class="nav-item"><span class="nav-icon">03</span><span>開發工具比較</span></a>
                 <a href="/faq/" class="nav-item active" aria-current="page"><span class="nav-icon">04</span><span>常見問題</span></a>
                 <a href="/roadmap/" class="nav-item"><span class="nav-icon">05</span><span>開發計畫</span></a>
+                <a href="/participate/" class="nav-item"><span class="nav-icon">06</span><span>參與實際試用</span></a>
             </div>
             <div class="nav-group" data-tab="learn">
                 <div class="nav-group-title">教學</div>
@@ -356,11 +365,12 @@
             <a class="toc-item toc-h3" href="#section-19">測試需要資料庫怎麼辦？</a>
             <a class="toc-item toc-h3" href="#section-20">專案一定要放在 GitHub 嗎？</a>
             <a class="toc-item toc-h2" href="#section-21">安全和隱私</a>
-            <a class="toc-item toc-h3" href="#section-22">我的程式碼和金鑰會傳到哪裡？</a>
-            <a class="toc-item toc-h3" href="#section-23">代理會弄壞我的專案嗎？</a>
-            <a class="toc-item toc-h3" href="#section-24">代理想執行危險的指令怎麼辦？</a>
-            <a class="toc-item toc-h3" href="#section-25">兩個代理改到同一個檔案會怎樣？</a>
-            <a class="toc-item toc-h3" href="#section-26">電腦當掉或程式被關掉怎麼辦？</a>
+            <a class="toc-item toc-h3" href="#section-22">填寫回饋時，會自動送出我的資料嗎？</a>
+            <a class="toc-item toc-h3" href="#section-23">我的程式碼和金鑰會傳到哪裡？</a>
+            <a class="toc-item toc-h3" href="#section-24">代理會弄壞我的專案嗎？</a>
+            <a class="toc-item toc-h3" href="#section-25">代理想執行危險的指令怎麼辦？</a>
+            <a class="toc-item toc-h3" href="#section-26">兩個代理改到同一個檔案會怎樣？</a>
+            <a class="toc-item toc-h3" href="#section-27">電腦當掉或程式被關掉怎麼辦？</a>
         </nav>
         <p class="rail-meta">約 5 分鐘讀完<br>更新於 <time datetime="2026-12-26">2026-12-26</time></p>
     </aside>
@@ -418,15 +428,17 @@
     <p>不需要。只要專案有使用 Git 管理版本即可。你可以把修改套用到本機，或將分支推送到 GitHub、GitLab 或其他遠端儲存庫，也能從 GitHub 或 GitLab 的議題建立任務。</p>
 
     <h2 id="section-21">安全和隱私</h2>
-    <h3 id="section-22">我的程式碼和金鑰會傳到哪裡？</h3>
+    <h3 id="section-22">填寫回饋時，會自動送出我的資料嗎？</h3>
+    <p>填寫、預覽、複製和下載都只在本機完成。<a href="/participate/">參與試用</a>時，如果你另行確認在官網私下送出，團隊會收到固定選項與隨機回覆代碼。回饋資料庫與手機帳號分開，回饋資料表不記錄 IP、電子郵件、專案或程式碼。請保存撤回碼，90 天內可<a href="/feedback/index.html?lang=zh-TW#withdraw">撤回回覆</a>。到期後回覆會排除並自動刪除，資料庫還原歷程最長另保留 7 天。你也可以選擇自行寄信或在 GitHub 公開分享。</p>
+    <h3 id="section-23">我的程式碼和金鑰會傳到哪裡？</h3>
     <p>代理讀到的程式碼會傳給那個代理的廠商，或你的 Claude Code 所設定的雲端服務。金鑰只留在記憶體裡，只傳給發出它的那一家。用 Google 沒有開啟計費的金鑰時，內容可能被用來改進產品，所以不要用在私人專案。若你主動連結手機 App，Cloudflare 代管的服務會收到裝置別名、進度、派工統計、預算與指令結果。這項服務不會收到程式碼、提示詞或模型金鑰。<a class="external-link" href="https://mobile.aixlarity.com/privacy" rel="noreferrer">手機隱私權說明</a></p>
-    <h3 id="section-23">代理會弄壞我的專案嗎？</h3>
+    <h3 id="section-24">代理會弄壞我的專案嗎？</h3>
     <p>每個代理都在自己的複本裡工作。全部完成後，你看過差異，按下 <strong>套用到專案</strong> 才會寫入。Git 不會自動提交，之後也可以按 <strong>復原套用</strong>。</p>
-    <h3 id="section-24">代理想執行危險的指令怎麼辦？</h3>
+    <h3 id="section-25">代理想執行危險的指令怎麼辦？</h3>
     <p>刪除檔案、使用特殊權限、改動遠端這類指令，每次都會停下來問你，沒有「以後都允許」。其他指令關在沙箱裡執行。判斷的方式見<a href="/tools/">工具與閘門</a>。</p>
-    <h3 id="section-25">兩個代理改到同一個檔案會怎樣？</h3>
+    <h3 id="section-26">兩個代理改到同一個檔案會怎樣？</h3>
     <p>每張工單都寫明可以改哪些檔案。可能改到同一個檔案的工單不會同時進行，改了範圍外的檔案會被退回。</p>
-    <h3 id="section-26">電腦當掉或程式被關掉怎麼辦？</h3>
+    <h3 id="section-27">電腦當掉或程式被關掉怎麼辦？</h3>
     <p>每一步都先寫進磁碟。重新打開後按 <strong>繼續</strong>，已整合的工單不會重做。我們試過 1,000 張工單、100 個模擬代理，中途強制結束再接續，沒有遺漏或重複。</p>
 </div>
         <nav class="chapter-nav">
@@ -436,6 +448,6 @@
         </article>
     </main>
     <button class="back-to-top" id="backToTop" aria-label="回到頂端">↑</button>
-    <script defer src="/script.js?v=91ac59221f42"></script>
+    <script defer src="/script.js?v=3940c7feda7f"></script>
 </body>
 </html>

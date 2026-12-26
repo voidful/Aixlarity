@@ -8,6 +8,7 @@
 
 **預覽、複製、下載都不會送出回覆。** 你可以只在本機保留檔案。若要分享實際使用經驗，請選一種方式。示範和模擬結果請留在本機。
 
+- **[官網私下送出](https://aixlarity.com/feedback/index.html?lang=zh-TW)。** 預覽實際回覆後，下載並私下保存獨立的撤回碼。另行同意後按「確認並私下送出」。免登入，保留 90 天，期間可[自行撤回](https://aixlarity.com/feedback/index.html?lang=zh-TW#withdraw)。撤回碼和用來比對回覆的隨機代碼不同，請勿分享撤回碼。[轉傳繁中邀請](https://aixlarity.com/participate/#invite)
 - **私下寄送，免 GitHub 帳號。** 在預覽區選「下載 JSON」，再展開「用電子郵件私下分享」。自行開啟郵件程式，收件人填 `support@eric-lam.com`，只附上剛下載的 JSON，確認後再決定是否寄出。支援團隊會看到寄件地址、附件與自行填寫的內容，包含簽名檔。請移除不必要的個資，勿附上復原碼、配對碼、金鑰、專案資料或對話。若要撤回，請用同一個寄件信箱來信並註明原信日期。受邀者也可改用主辦人約定的私下管道。
 - **自願公開。** 複製 JSON，開啟 GitHub 回饋表單，登入後自行貼上並送出。帳號和完整回覆都會公開，也可能被他人留存。
 
@@ -21,6 +22,16 @@
 核對比較結果時，確認本人確實在相近條件下使用過兩款工具處理同一項任務。沒有比較經驗的回覆仍保留在整體分母。若 JSON 內同一欄位重複出現，分析工具會排除該份回覆。若核對清單或整份議題匯出檔有重複欄位，分析會停止。請回查原始資料，勿自行挑選其中一個答案。
 
 可以分別選擇 Muse Code 和 Grok Build。舊回覆中的 Cursor 與「其他」保留原分類。查看 `reviewed.byAlternative.muse.byTask.monitor` 可了解同一項進度追蹤任務的比較結果。`reviewed.byAlternative.grok.byDomain.web` 則只涵蓋網站產品。也可以從 `reviewed.byBuild["app-v0.9.0"].byAlternative` 查看指定版本。沒有對應回覆時不會產生該分類。請勿公開人數太少的分組。
+
+## 官網收件與核對 · Reviewing website responses
+
+預設離線分析。經授權的主辦人可在已安裝 `cloud` 相依套件且登入 Wrangler 的電腦，加上 `--online`。每次都從獨立的回饋資料庫讀取仍有效的回覆。分析工具不會把原始資料寫入硬碟。輸出 `--draft` 時只列出核對用的編號、摘要值和空白核對欄位。官網編號以 `web-` 開頭。請勿用本機檔案替代或另存撤回碼。若同意參加核對的受試者出示自己的回覆檔，可在本機比對回覆摘要和實際參與依據。代碼相同只代表同一份回覆。撤回後移除對應的私人核對紀錄，重新執行統計。
+
+The analyzer stays offline by default. Authorized organizers with the cloud dependencies installed and a Wrangler login may add `--online` to any command. It reads current responses in memory through the private D1 view. A draft contains `web-N` receipts, digests and empty review fields. Match a consenting participant’s local JSON digest against their observed task separately. Never ask for withdrawal codes. Remove stale review rows after withdrawal and recompute. See [service handling and retention](../../cloud/feedback/README.md).
+
+```sh
+node experiments/feedback/analyze.mjs --online
+```
 
 ## Commands · 操作指令
 
@@ -60,6 +71,7 @@ Check the **Aixlarity interface and build** first. For example, when tracking a 
 
 **Previewing, copying and downloading send nothing.** You can keep the file locally. If you choose to share a real experience, use one method. Keep demos and simulations local.
 
+- **[Private submission on the official site](https://aixlarity.com/feedback/index.html?lang=en).** Save the private withdrawal code separately. Review your real experience, consent and confirm. No sign-in. Responses expire after 90 days and you can [withdraw sooner](https://aixlarity.com/feedback/index.html?lang=en#withdraw). The private withdrawal code differs from the response ID. Never share the withdrawal code. [Copy the invitation](https://aixlarity.com/en/participate/#invite)
 - **Private email, no GitHub account needed.** Choose Download JSON in the preview, then expand “Share privately by email”. Open your email app yourself, address a message to `support@eric-lam.com` and attach only the JSON you just downloaded. Review it before deciding whether to send it. Support will see your sender address, attachments and anything you write, including your signature. Remove unnecessary personal details and leave out recovery codes, pairing codes, keys, projects and chats. To request withdrawal, write from the same email account and mention the original date. Invited participants may use their organizer’s private channel instead.
 - **Optional public post.** Copy the JSON, open the GitHub form, sign in, paste and submit manually. Your account and response will be public and others may retain copies.
 

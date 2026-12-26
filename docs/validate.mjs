@@ -202,7 +202,18 @@ const homepageChecks = [
       && row.recap === (row.case < 12 ? 'draft' : row.case === 15 ? 'recovered' : row.case === 16 ? 'blocked' : 'integrated'))],
   ['feedback is optional and separate from the automated results',
     [indexHtml, englishHtml].every(html => html.includes('collaboration-500') && html.includes('/feedback/index.html?lang='))
-    && built.get('feedback/index.html').includes("connect-src 'none'")],
+    && built.get('feedback/index.html').includes('connect-src https://feedback.aixlarity.com;')
+    && built.get('feedback/index.html').includes('/feedback/online.js?v=')
+    && read('experiments/feedback/index.html').includes("connect-src 'none'")
+    && !read('experiments/feedback/index.html').includes('src="./online.js"')],
+  ['both study invitations link to private preview and explain withdrawal',
+    [['', 'zh-TW', indexHtml], ['en/', 'en', englishHtml]].every(([prefix, lang, front]) => {
+      const page = built.get(prefix + 'participate/index.html');
+      return front.includes('href="/' + prefix + 'participate/"')
+        && page.includes('id="invite"') && page.includes(SITE + '/' + prefix + 'participate/')
+        && page.includes('href="/feedback/index.html?lang=' + lang + '#withdraw"')
+        && ['Muse Code', 'Grok Build', '500', '90'].every(text => page.includes(text));
+    })],
   ['the mobile guides suggest the latest feedback build for each platform in their own language',
     [['', 'zh-TW'], ['en/', 'en']].every(([prefix, lang]) => ['ios', 'android'].every(surface => {
       const [[latest]] = feedback.builds(surface);

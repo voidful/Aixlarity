@@ -20,6 +20,7 @@
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'copy-btn';
+        button.setAttribute('aria-live', 'polite');
         button.textContent = say('複製', 'Copy');
         button.addEventListener('click', async () => {
             const before = button.textContent;
@@ -27,7 +28,12 @@
                 await navigator.clipboard.writeText(code.textContent);
                 button.textContent = say('已複製', 'Copied');
             } catch {
-                button.textContent = say('失敗', 'Failed');
+                const range = document.createRange();
+                range.selectNodeContents(code);
+                const selection = window.getSelection();
+                selection?.removeAllRanges();
+                selection?.addRange(range);
+                button.textContent = say('請手動複製', 'Copy manually');
             }
             button.disabled = true;
             setTimeout(() => {

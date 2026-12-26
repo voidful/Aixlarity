@@ -39,6 +39,12 @@
     <lastmod>2026-12-26</lastmod>
   </url>
   <url>
+    <loc>https://aixlarity.com/participate/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/participate/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aixlarity.com/en/participate/"/>
+  </url>
+  <url>
     <loc>https://aixlarity.com/learn/</loc>
     <lastmod>2026-12-26</lastmod>
   </url>
@@ -125,6 +131,12 @@
     <lastmod>2026-12-26</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/faq/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://aixlarity.com/en/faq/"/>
+  </url>
+  <url>
+    <loc>https://aixlarity.com/en/participate/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/participate/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aixlarity.com/en/participate/"/>
   </url>
   <url>
     <loc>https://aixlarity.com/en/harness/</loc>

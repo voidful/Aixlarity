@@ -6,6 +6,7 @@ Facts, as of the date in the sitemap:
 
 - Runs on the user's own computer or in their own GitHub Codespace. Desktop goals run locally. The optional [iOS and Android source preview](https://aixlarity.com/en/many-agents/#mobile) pairs one goal with a Cloudflare relay for status and pause. Pair with CLI 0.7.0 or later to see counts by scheduling reason. [Pro subscriptions](https://aixlarity.com/en/faq/#pro) require a supported store build and store availability. The service verifies purchases for both stores. Public sales have not been verified.
 - macOS has been tried completely. Linux was tried on GitHub's machines, with and without a desktop. On Windows it runs in WSL2, tried on Windows Server 2025.
+- [Voluntary study](https://aixlarity.com/en/participate/) recruiting 500 developers worldwide. Official-site submission requires explicit confirmation and supports withdrawal. Self-reports and automated scenarios are counted separately from verified participants.
 - [Browser exercise](https://aixlarity.com/en/try/) with six downloadable practice projects. Replays recorded outcomes from the built-in scripted executor. The page runs no commands and calls no AI.
 - Version 0.9.0 adds local search across active goals by project, title and ID. The [mobile link](https://aixlarity.com/en/many-agents/#mobile) accepts pause and finish requests while tickets progress in the same run. Remote resume requires an unchanged paused revision.
 - Version 0.8.0 adds [Other goals](https://aixlarity.com/en/many-agents/#overview). Press G to find requests, failed checks, ongoing work and results across recent projects. Only owners can open the list.
@@ -31,6 +32,7 @@ Facts, as of the date in the sitemap:
 - [多代理開發工具比較｜Aixlarity、Conductor、Paradev 等](https://aixlarity.com/compare/): Conductor、Paradev、Paseo、Emdash、Claude Squad、Claude Code agent teams 和 Aixlarity 差在哪裡：工作由誰拆、成果由誰驗收、你看的是對話還是工單。
 - [常見問題：費用、隱私、支援的系統和代理](https://aixlarity.com/faq/): Aixlarity 要付費嗎？會比一個代理快嗎？程式碼和金鑰會傳到哪裡？支援 Windows 嗎？可以用自己的 Claude 訂閱嗎？直接回答。
 - [開發計畫：已經做到哪裡，接下來做什麼](https://aixlarity.com/roadmap/): Aixlarity 的五個階段、每個階段的驗收結果、還沒驗證的部分，以及故意不做的事。
+- [多代理協作試用招募｜分享你的實際開發經驗](https://aixlarity.com/participate/): 邀請全球 500 位開發者，分享多個 AI 代理在同一個專案協作的實際經驗。可私下回覆、比較開發工具，也有中英文邀請可轉傳。
 
 ## 教學
 
@@ -59,6 +61,7 @@ Facts, as of the date in the sitemap:
 - [Guide | Set up Claude Code, Codex and Antigravity](https://aixlarity.com/en/many-agents/): Install Aixlarity, connect your coding tools, assign tickets and set up peer review. Explore a 30-ticket demo without an account.
 - [Tools for running AI coding agents in parallel, compared](https://aixlarity.com/en/compare/): Conductor, Paradev, Paseo, Emdash, Claude Squad, Claude Code agent teams, and Aixlarity: who divides the work, who checks it, and when to use which.
 - [Aixlarity FAQ: cost, privacy, systems, and agents](https://aixlarity.com/en/faq/): What does Aixlarity cost? Is it faster than one agent? Where do code and keys go? Does it run on Windows? Short and honest answers.
+- [Help improve multi-agent development on your own project](https://aixlarity.com/en/participate/): Join a worldwide study of 500 developers. Share a real task privately, compare tools you used, or copy the invitation for your team.
 
 ## Learn
 

@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "test": "node --experimental-strip-types --test tests/*.test.ts feedback/*.test.mjs",
     "check": "tsc -p tsconfig.json",
     "dev": "wrangler dev --local",
     "migrate": "wrangler d1 migrations apply DB --local"

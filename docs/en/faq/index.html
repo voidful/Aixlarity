@@ -176,6 +176,14 @@
         },
         {
           "@type": "Question",
+          "name": "Does the feedback form automatically send my answers?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Filling in, previewing, copying and downloading a response all happen locally. In the voluntary study, a separate private submission step sends fixed choices and a random response ID. Feedback is separate from mobile accounts. Response records contain no IP address, email, project or code. Save your private code to withdraw within 90 days. Expired responses are excluded and automatically deleted. Database recovery history may retain copies for up to 7 more days. You can also choose email or a public GitHub issue."
+          }
+        },
+        {
+          "@type": "Question",
           "name": "Where do my code and my key go?",
           "acceptedAnswer": {
             "@type": "Answer",
@@ -292,6 +300,7 @@
                 <a href="/en/many-agents/" class="nav-item"><span class="nav-icon">01</span><span>Set up a team</span></a>
                 <a href="/en/compare/" class="nav-item"><span class="nav-icon">02</span><span>Compare with other tools</span></a>
                 <a href="/en/faq/" class="nav-item active" aria-current="page"><span class="nav-icon">03</span><span>Questions and answers</span></a>
+                <a href="/en/participate/" class="nav-item"><span class="nav-icon">04</span><span>Join the study</span></a>
             </div>
             <div class="nav-group" data-tab="learn">
                 <div class="nav-group-title">How it works</div>
@@ -323,13 +332,14 @@
             <a class="toc-item toc-h3" href="#section-18">What if my tests need a database?</a>
             <a class="toc-item toc-h3" href="#section-19">Does my project have to be on GitHub?</a>
             <a class="toc-item toc-h2" href="#section-20">Safety and privacy</a>
-            <a class="toc-item toc-h3" href="#section-21">Where do my code and my key go?</a>
-            <a class="toc-item toc-h3" href="#section-22">Can agents break my project?</a>
-            <a class="toc-item toc-h3" href="#section-23">What happens when an agent wants to run a dangerous command?</a>
-            <a class="toc-item toc-h3" href="#section-24">What if two agents change the same file?</a>
-            <a class="toc-item toc-h3" href="#section-25">What happens after a crash?</a>
+            <a class="toc-item toc-h3" href="#section-21">Does the feedback form automatically send my answers?</a>
+            <a class="toc-item toc-h3" href="#section-22">Where do my code and my key go?</a>
+            <a class="toc-item toc-h3" href="#section-23">Can agents break my project?</a>
+            <a class="toc-item toc-h3" href="#section-24">What happens when an agent wants to run a dangerous command?</a>
+            <a class="toc-item toc-h3" href="#section-25">What if two agents change the same file?</a>
+            <a class="toc-item toc-h3" href="#section-26">What happens after a crash?</a>
         </nav>
-        <p class="rail-meta">5 min to read<br>Updated <time datetime="2026-12-26">2026-12-26</time></p>
+        <p class="rail-meta">6 min to read<br>Updated <time datetime="2026-12-26">2026-12-26</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -383,24 +393,26 @@
     <p>No, any git repository will do. Results go into your local project, or as a branch to GitHub, GitLab, or another remote. You can also begin from an issue on GitHub or GitLab.</p>
 
     <h2 id="section-20">Safety and privacy</h2>
-    <h3 id="section-21">Where do my code and my key go?</h3>
+    <h3 id="section-21">Does the feedback form automatically send my answers?</h3>
+    <p>Filling in, previewing, copying and downloading a response all happen locally. In the <a href="/en/participate/">voluntary study</a>, a separate private submission step sends fixed choices and a random response ID. Feedback is separate from mobile accounts. Response records contain no IP address, email, project or code. Save your private code to <a href="/feedback/index.html?lang=en#withdraw">withdraw within 90 days</a>. Expired responses are excluded and automatically deleted. Database recovery history may retain copies for up to 7 more days. You can also choose email or a public GitHub issue.</p>
+    <h3 id="section-22">Where do my code and my key go?</h3>
     <p>Code that agents read goes to the maker of that agent, or to the cloud service that your Claude Code is set up for. A key stays in memory and is sent only to the company that issued it. With a Google key without billing, Google may use the content to improve its products, so keep private projects away from it. If you choose to pair the mobile app, a Cloudflare relay receives a device alias, progress, counts by scheduling reason, budget and control results. The bridge excludes code, prompts and model keys. <a class="external-link" href="https://mobile.aixlarity.com/privacy" rel="noreferrer">Mobile privacy</a></p>
-    <h3 id="section-22">Can agents break my project?</h3>
+    <h3 id="section-23">Can agents break my project?</h3>
     <p>Each agent works in a copy of its own. Nothing is written to your project until you have read the changes and pressed <strong>Put into my project</strong>. It does not commit, and you can take everything out again.</p>
-    <h3 id="section-23">What happens when an agent wants to run a dangerous command?</h3>
+    <h3 id="section-24">What happens when an agent wants to run a dangerous command?</h3>
     <p>Deleting files, using special rights, or changing something remote stops and asks you every time. There is no “always allow”. Other commands run in a sandbox.</p>
-    <h3 id="section-24">What if two agents change the same file?</h3>
+    <h3 id="section-25">What if two agents change the same file?</h3>
     <p>Every ticket names the files it may change. Tickets that could touch the same file never run at the same time, and changes outside of a ticket’s files are sent back.</p>
-    <h3 id="section-25">What happens after a crash?</h3>
+    <h3 id="section-26">What happens after a crash?</h3>
     <p>Every step is written to disk first. Open it again and press <strong>Resume</strong>: merged tickets are not done again. We killed a run of 1,000 tickets and 100 pretend agents halfway. Nothing was lost or done twice.</p>
 </div>
         <nav class="chapter-nav">
             <a class="btn btn-outline" rel="prev" href="/en/compare/">← Compare with other tools</a>
-            <span></span>
+            <a class="btn btn-primary" rel="next" href="/en/participate/">Next: Join the study →</a>
         </nav>
         </article>
     </main>
     <button class="back-to-top" id="backToTop" aria-label="Back to the top">↑</button>
-    <script defer src="/script.js?v=91ac59221f42"></script>
+    <script defer src="/script.js?v=3940c7feda7f"></script>
 </body>
 </html>

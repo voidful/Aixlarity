@@ -70,6 +70,13 @@
                   "label": "開發計畫",
                   "title": "開發計畫：已經做到哪裡，接下來做什麼",
                   "description": "Aixlarity 的五個階段、每個階段的驗收結果、還沒驗證的部分，以及故意不做的事。"
+                },
+                {
+                  "id": "participate",
+                  "icon": "06",
+                  "label": "參與實際試用",
+                  "title": "多代理協作試用招募｜分享你的實際開發經驗",
+                  "description": "邀請全球 500 位開發者，分享多個 AI 代理在同一個專案協作的實際經驗。可私下回覆、比較開發工具，也有中英文邀請可轉傳。"
                 }
               ]
             }
@@ -257,6 +264,13 @@
                   "label": "Questions and answers",
                   "title": "Aixlarity FAQ: cost, privacy, systems, and agents",
                   "description": "What does Aixlarity cost? Is it faster than one agent? Where do code and keys go? Does it run on Windows? Short and honest answers."
+                },
+                {
+                  "id": "participate",
+                  "icon": "04",
+                  "label": "Join the study",
+                  "title": "Help improve multi-agent development on your own project",
+                  "description": "Join a worldwide study of 500 developers. Share a real task privately, compare tools you used, or copy the invitation for your team."
                 }
               ]
             }

@@ -2,14 +2,15 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; img-src 'self'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://feedback.aixlarity.com; form-action 'none'; base-uri 'none'; img-src 'self'">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="referrer" content="no-referrer">
     <meta name="description" content="Describe one multi-agent task, compare the tools you used and choose whether to share your experience with Aixlarity.">
     <title>Share your experience with Aixlarity</title>
-    <link rel="stylesheet" href="/feedback/feedback.css">
+    <link rel="stylesheet" href="/feedback/feedback.css?v=4b3d48a2ffbd">
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Share your experience with Aixlarity","inLanguage":["en","zh-TW"]}</script>
-    <script defer src="/feedback/feedback.js"></script>
+    <script defer src="/feedback/online.js?v=36b54bbfe1b9"></script>
+    <script defer src="/feedback/feedback.js?v=5b6d9c0b5d31"></script>
 </head>
 <body>
 <header>
@@ -25,9 +26,19 @@
     </div>
 </header>
 <main class="wrap">
-    <h1 data-zh="這次和 AI 協作，過程如何？">How did your agents work together?</h1>
+    <h1 data-zh="這次協作，感覺如何？">How did your agents work together?</h1>
     <p data-zh="請回想最近一次用 Aixlarity 處理的任務，包含沒完成或中途放棄的經驗。每人請分享一次，所有結果都能幫我們改善產品。">Think of your most recent task in Aixlarity, even if you stopped early. Please share one experience per person. Every outcome helps us improve.</p>
-    <p class="privacy" data-zh="填寫自願，免登入。答案只在這個分頁，重新整理就會清除。這份表單不會上傳答案，也不會讀取專案、對話或帳號。">Participation is optional. No sign-in. Answers stay in this tab until you reload. This form never uploads answers or reads your project, chats or accounts.</p>
+    <p class="privacy" data-zh="自願參加，免登入。填寫和預覽都在這個分頁完成，不會讀取專案、對話或帳號。你可以只下載檔案。只有在官網另外確認送出，才會把回覆交給 Aixlarity 團隊。">Participation is optional. No sign-in. Filling out the form and previewing your answers happen in this tab without reading your project, chats or account. You can just download the file. Sending a response through the site takes a separate confirmation.</p>
+    <details id="withdrawPanel" hidden>
+        <summary data-zh="想撤回之前在官網送出的回覆？">Withdraw a response sent on this site</summary>
+        <p data-zh="請輸入當時保存的撤回碼。撤回後，資料庫會刪除該筆回覆，後續統計也會排除。這不會更改已公布的統計，或刪除你另行寄出或公開的內容。">Enter your saved withdrawal code. Withdrawal deletes this response from the database and excludes it from future analyses. It cannot change published statistics or remove copies shared by email or on GitHub.</p>
+        <label for="withdrawInput" data-zh="撤回碼">Withdrawal code</label>
+        <input id="withdrawInput" class="code" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="48" aria-describedby="withdrawStatus">
+        <label class="confirm"><input id="confirmWithdrawal" type="checkbox" autocomplete="off">
+            <span data-zh="我確定要刪除這筆回覆。">I want to delete this response.</span></label>
+        <button id="withdraw" type="button" disabled data-zh="確認撤回">Confirm withdrawal</button>
+        <p id="withdrawStatus" role="status"></p>
+    </details>
     <noscript>請開啟 JavaScript 以便在本機整理答案。 Enable JavaScript to prepare your answers locally.</noscript>
     <form id="survey" hidden autocomplete="off">
         <section aria-labelledby="context">
@@ -53,7 +64,7 @@
     </form>
     <section id="preview" hidden aria-labelledby="previewTitle">
         <h2 tabindex="-1" id="previewTitle" data-zh="回覆已整理好，尚未送出">Ready for review. Nothing sent.</h2>
-        <p data-zh="下方是 JSON 檔案的完整內容。隨機代碼可辨識重複的回覆。你可以只留在本機，下載檔案也不會送出。">The JSON below shows the entire file. A random code helps identify duplicate copies. You can keep it to yourself. Downloading sends nothing.</p>
+        <p data-zh="下方是完整的 JSON 檔案。隨機回覆代碼用來辨識重複回覆。你可以只留在本機，下載檔案也不會送出。若要分享，請選一種方式。">The JSON below shows the entire response. A random code identifies duplicate copies. Downloading sends nothing. If you share, choose only one method.</p>
         <label for="payload" data-zh="回覆內容（JSON）">Response (JSON)</label>
         <textarea id="payload" rows="9" readonly autocomplete="off" spellcheck="false"></textarea>
         <div class="actions">
@@ -62,6 +73,30 @@
             <button type="button" id="edit" data-zh="回去修改">Edit answers</button>
         </div>
         <p id="status" role="status"></p>
+        <section id="online" class="online" hidden aria-labelledby="onlineTitle">
+            <h2 id="onlineTitle" data-zh="私下送出給 Aixlarity 團隊" tabindex="-1">Send privately to Aixlarity</h2>
+            <div id="onlineInfo">
+                <p data-zh="團隊會用回覆改善協作功能，只公布彙整結果。透過 Cloudflare 傳送，獨立資料庫只保存上方選項、隨機回覆代碼、撤回碼的雜湊值和到期資訊。回饋資料表不記錄 IP、信箱、帳號或專案內容。">The team uses responses to improve collaboration and publishes only aggregate results. Cloudflare handles delivery. A separate database stores the choices above, a random response ID, a hash of the withdrawal code and expiry information. Response records contain no IP address, email, account or project content.</p>
+                <p data-zh="回覆保留 90 天。到期立即排除，接著自動刪除。Cloudflare 免費方案的資料庫還原歷程最長另保留 7 天。">Responses are excluded after 90 days and automatically deleted. Cloudflare’s free database recovery history may retain copies for up to 7 more days.</p>
+            </div>
+            <p role="status" id="sendStatus"></p>
+            <div id="receipt">
+                <label for="withdrawCode" data-zh="請先保存撤回碼">Save your withdrawal code first</label>
+                <input class="code" id="withdrawCode" type="text" readonly autocomplete="off" spellcheck="false">
+                <p data-zh="只有你持有這組碼。重新整理後就看不到，也無法補發。請勿公開或放進回覆檔。需要撤回時，回到這個頁面輸入撤回碼。">Only you have this code. It disappears on reload and cannot be recovered. Keep it private and separate from your JSON. Return to this page with the code to withdraw.</p>
+                <div class="actions">
+                    <a id="saveCode" class="button" download="aixlarity-withdrawal.txt" data-zh="下載撤回碼">Download code</a>
+                    <button id="useCode" type="button" hidden data-zh="撤回這筆回覆…">Withdraw this response…</button>
+                </div>
+            </div>
+            <div id="sendActions">
+                <label class="confirm">
+                    <input type="checkbox" id="confirmSend" autocomplete="off">
+                    <span data-zh="我已保存撤回碼，同意私下送出這份回覆，保留 90 天。">I have saved the code and agree to send this response privately for 90 days.</span>
+                </label>
+                <button id="send" type="button" class="primary" disabled data-zh="確認並私下送出">Confirm and send privately</button>
+            </div>
+        </section>
         <details id="privateShare" hidden>
             <summary data-zh="用電子郵件私下分享（自願，免 GitHub 帳號）">Share privately by email (optional, no GitHub account needed)</summary>
             <p data-zh="先按上方的「下載 JSON」，再自行開啟郵件程式，附上剛下載的回覆檔。這個網頁不會開啟信箱、附檔或寄信。">First choose Download JSON above. In your email app, attach the file you just downloaded. This page never opens your email app, attaches files or sends mail.</p>

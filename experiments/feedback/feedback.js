@@ -173,6 +173,28 @@ function applies(name, answers) {
     return true;
 }
 
+function parse(text) {
+    try {
+        // JSON.parse keeps only the last value of a repeated key. Otherwise
+        // a contradictory consent, comparison or review decision could be
+        // silently discarded before checking the normalized answer digest.
+        let keys = 0;
+        const data = JSON.parse(text, (_, value) => {
+            if (value && typeof value === 'object' && !Array.isArray(value)) keys += Object.keys(value).length;
+            return value;
+        });
+        // In valid JSON every colon outside a string introduces one member.
+        // Compare with the decoded count to catch escaped spellings too.
+        let members = 0, quoted = false;
+        for (let i = 0; i < text.length; i++) {
+            if (quoted && text[i] === '\\') i++;
+            else if (text[i] === '"') quoted = !quoted;
+            else if (!quoted && text[i] === ':') members++;
+        }
+        return members === keys ? data : null;
+    } catch { return null; }
+}
+
 // Reject unknown fields (including pasted notes or contact details). Returning
 // the keys in schema order makes a review digest independent of JSON formatting.
 function validate(record) {
@@ -195,6 +217,7 @@ function start() {
     const preview = get('preview');
     const payload = get('payload');
     const address = get('privateAddress');
+    const online = window.privateFeedback?.(get);
     const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
     const requested = new URLSearchParams(location.search).get('lang');
     let zh = /^zh/i.test(requested || navigator.language);
@@ -238,6 +261,7 @@ function start() {
             if (name !== 'build') options(control, choices);
         }
         updateBuilds();
+        online?.language(zh);
     }
 
     function toggleQuestions() {
@@ -290,6 +314,7 @@ function start() {
         // Keep the recipient outside the survey and the exported JSON. A
         // read-only field also works offline without a registered mail app.
         address.value = real ? 'support@eric-lam.com' : '';
+        online?.show(record);
         get('practice').hidden = real;
         get('status').textContent = get('addressStatus').textContent = '';
         form.hidden = true;
@@ -297,6 +322,8 @@ function start() {
         get('previewTitle').focus();
     };
     get('edit').onclick = () => {
+        if (online?.hasAttempt()) return;
+        online?.show();
         URL.revokeObjectURL(get('download').href);
         get('download').removeAttribute('href');
         address.value = payload.value = '';
@@ -315,7 +342,7 @@ function start() {
         }
     }
     get('copy').onclick = () => copy(payload, get('status'),
-        zh ? '已複製，尚未送出。' : 'Copied. Nothing sent.',
+        zh ? '已複製回覆。' : 'Response copied.',
         zh ? '已選取內容，請手動複製。' : 'Response selected. Please copy it manually.');
     get('copyAddress').onclick = () => copy(address, get('addressStatus'),
         zh ? '已複製信箱地址，尚未寄出。' : 'Email address copied. Nothing sent.',
@@ -323,5 +350,5 @@ function start() {
     form.hidden = false;
 }
 
-if (typeof module !== 'undefined') module.exports = { validate, questions, builds };
+if (typeof module !== 'undefined') module.exports = { validate, questions, builds, parse, schemaName };
 if (typeof document !== 'undefined') start();

@@ -354,6 +354,20 @@ ${pages.map(entry).join('\n')}
 `;
 }
 
+// Local copies cannot send anything. Only the official site adds the
+// opt-in transport and allows connections to one dedicated origin.
+function feedbackFiles() {
+	const read = name => fs.readFileSync(path.join(docs, '../experiments/feedback', name), 'utf8');
+	const assets = ['feedback.css', 'feedback.js', 'online.js'].map(name => [`feedback/${name}`, read(name)]);
+	let html = read('index.html')
+		.replace("connect-src 'none'", 'connect-src https://feedback.aixlarity.com')
+		.replace('<!-- online-sharing -->', '<script defer src="./online.js"></script>');
+	for (const [address, contents] of assets) {
+		html = html.replace(`"./${path.basename(address)}"`, `"/${address}?v=${hash(contents)}"`);
+	}
+	return [['feedback/index.html', html], ...assets];
+}
+
 /** Every file that this program writes, by its place in docs/. */
 export function build(today = new Date().toISOString().slice(0, 10)) {
 	const known = fs.existsSync(DATES) ? JSON.parse(fs.readFileSync(DATES, 'utf8')) : {};
@@ -364,11 +378,7 @@ export function build(today = new Date().toISOString().slice(0, 10)) {
 		['sitemap.xml', sitemap(dates)],
 		['llms.txt', forAssistants(false)],
 		['llms-full.txt', forAssistants(true)],
-		// The same questionnaire runs from a downloaded folder and on the site.
-		...['index.html', 'feedback.js', 'feedback.css'].map(name => {
-			const source = fs.readFileSync(path.join(docs, '../experiments/feedback', name), 'utf8');
-			return [`feedback/${name}`, name === 'index.html' ? source.replaceAll('"./feedback.', '"/feedback/feedback.') : source];
-		}),
+		...feedbackFiles(),
 		// People type these addresses, and the site has no other way to serve a file from there.
 		...['install.sh', 'windows/install.ps1'].map(name => [path.basename(name), fs.readFileSync(path.join(docs, '../packaging', name), 'utf8')]),
 		['chapters/dates.json', `${JSON.stringify(dates, null, 2)}\n`],

@@ -10,27 +10,7 @@ import schema from './feedback.js';
 // checked box under a different statement cannot attest to this consent.
 const publicConsent = 'I am sharing my own experience publicly and agree to aggregate reporting. 我自願公開自己的使用經驗，並同意納入彙整統計。';
 
-function parse(text) {
-    try {
-        // JSON.parse keeps only the last value of a repeated key. Otherwise
-        // a contradictory consent, comparison or review decision could be
-        // silently discarded before checking the normalized answer digest.
-        let keys = 0;
-        const data = JSON.parse(text, (_, value) => {
-            if (value && typeof value === 'object' && !Array.isArray(value)) keys += Object.keys(value).length;
-            return value;
-        });
-        // In valid JSON every colon outside a string introduces one member.
-        // Compare with the decoded count to catch escaped spellings too.
-        let members = 0, quoted = false;
-        for (let i = 0; i < text.length; i++) {
-            if (quoted && text[i] === '\\') i++;
-            else if (text[i] === '"') quoted = !quoted;
-            else if (!quoted && text[i] === ':') members++;
-        }
-        return members === keys ? data : null;
-    } catch { return null; }
-}
+const { parse } = schema;
 
 // Keep GitHub accounts, comments and file contents out of both the report and
 // its review sheet. Only an issue number or a local receipt identifies a source.
@@ -115,8 +95,8 @@ function inspect(entries) {
     const intake = { received: entries.length, invalid: 0, demo: 0, simulation: 0, realClaims: 0 };
     const eligible = [];
     for (const { receipt, answer } of entries) {
-        if (!/^(issue|private)-[1-9]\d{0,11}$/.test(receipt) || receipts.has(receipt)) {
-            throw Error('Use one unique issue-N or private-N receipt for each source.');
+        if (!/^(issue|private|web)-[1-9]\d{0,11}$/.test(receipt) || receipts.has(receipt)) {
+            throw Error('Use one unique issue-N or private-N receipt for each source. Website receipts are reserved.');
         }
         receipts.add(receipt);
         const record = schema.validate(answer);
@@ -206,21 +186,24 @@ export function analyze(entries, sheet = []) {
     };
 }
 
-function run() {
+async function run() {
     const { values } = parseArgs({ options: {
         responses: { type: 'string' }, issues: { type: 'string' }, review: { type: 'string' }, draft: { type: 'boolean' },
+        online: { type: 'boolean' },
     } });
     const entries = [];
     if (values.responses) {
         for (const file of readdirSync(values.responses).sort()) {
             if (!file.endsWith('.json')) continue;
+            if (file.startsWith('web-')) throw Error('Website receipts must come from --online.');
             const answer = parse(readFileSync(join(values.responses, file), 'utf8'));
             entries.push({ receipt: file.slice(0, -5), answer });
         }
     }
     if (values.issues) entries.push(...fromIssues(parse(readFileSync(values.issues, 'utf8'))));
+    if (values.online) entries.push(...(await import('../../cloud/feedback/report.mjs')).website());
     const sheet = values.review ? parse(readFileSync(values.review, 'utf8')) : [];
     console.log(JSON.stringify(values.draft ? draft(entries) : analyze(entries, sheet), null, 2));
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) run();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await run();

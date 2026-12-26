@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import schema from './feedback.js';
 import { analyze, draft, fromIssues } from './analyze.mjs';
+import { website } from '../../cloud/feedback/report.mjs';
 
 // In-memory fixtures exercise classification only. Never store them as evidence.
 function fixture(n, overrides = {}) {
@@ -32,6 +33,37 @@ function current(n, overrides = {}) {
 }
 
 const phone = { surface: 'ios', build: 'mobile-1.0.0-1', task: 'monitor', domain: 'web' };
+
+test('private web responses are self-reports until reviewed, with no second vote for an email copy', () => {
+    const local = current(1);
+    const replies = website(() => [{ seq: 34, answer: JSON.stringify(local.answer) }]);
+    assert.equal(replies[0].receipt, 'web-34');
+    const initial = analyze([local, ...replies]);
+    assert.equal(initial.reviewed.n, 0);
+    assert.equal(initial.selfReported.n, 1);
+    const decisions = checked(replies);
+    assert.equal(analyze(replies, decisions).reviewed.n, 1);
+    const withdrawn = analyze([local], decisions);
+    assert.equal(withdrawn.reviewed.n, 0);
+    assert.equal(withdrawn.review.stale, 1);
+});
+
+test('a paginated inbox tolerates receipt gaps and rejects withdrawals during a read', () => {
+    const rows = Array.from({ length: 501 }, (_, i) =>
+        ({ seq: i * 2 + 1, answer: JSON.stringify(current(i + 1).answer) }));
+    function read(total) {
+        return sql => {
+            if (sql.includes('COUNT(*)')) return [{ total }];
+            const after = Number(sql.match(/seq > (\d+)/)[1]);
+            return rows.filter(row => row.seq > after).slice(0, 500);
+        };
+    }
+    const responses = website(read(501));
+    assert.equal(responses.at(-1).receipt, 'web-1001');
+    assert.equal(analyze(responses).goal.met, false);
+    assert.throws(() => website(read(500)), /inbox changed/);
+    assert.throws(() => website(() => [{ seq: -1 }]), /sequence/);
+});
 
 test('empty input reports zero participants, no percentage and an unmet target', () => {
     const report = analyze([]);
