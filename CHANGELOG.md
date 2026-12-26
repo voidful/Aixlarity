@@ -6,6 +6,26 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-26
+
+### 桌面版更新
+
+- 在「並行協作」選擇 Claude、Codex 和 Antigravity。輸入工作目標與預算，確認工單分配後再開始。macOS 可沿用這三套工具的本機登入，仍會使用各家服務的額度。
+- 開啟「模型互審」，讓另一個模型在驗收通過後檢查修改。審查者可以退回工單，遇到無法判斷的情況則交由你決定。互審會使用同一筆預算，仍請自行確認成果。
+- 依代理名稱篩選工單，查看整合後的完整檔案，點行號就能把檔名與行號帶入下一個任務的草稿。
+- [三方協作實測與桌面操作模擬](https://github.com/voidful/Aixlarity/tree/app-v0.3.0/experiments/desktop)
+
+### Added
+
+- Choose a parallel team in the desktop app or repeat `--with` in `aixlarity goal plan`. Independent tickets rotate among the selected executors. Signed-in Claude Code, Codex and Antigravity ran together on macOS. Their services still consume quota.
+- Optional peer review with `--reviewer` and `--reviewer-model`. After checks pass, a separate reviewer can request changes before integration. Uncertain or invalid reviews wait for a human decision. Review shares the ticket budget.
+- Select tickets by author, filter changed files and click a line in the integrated source to draft a follow-up.
+
+### Changed
+
+- On macOS the signed-in Antigravity client uses an empty workspace. Ticket tools run separately under the usual permission and sandbox rules.
+- Submitting a plan from the keyboard rechecks the latest team selection and guards against duplicate requests.
+
 ## [0.2.1] — 2026-12-25
 
 Please update from 0.2.0: it can leave credentials readable on macOS (see Security), and
