@@ -166,25 +166,26 @@
             <a class="toc-item toc-h3" href="#section-10">團隊的規則</a>
             <a class="toc-item toc-h3" href="#section-11">驗收需要資料庫或伺服器</a>
             <a class="toc-item toc-h2" href="#section-12">追蹤進度與核准操作</a>
-            <a class="toc-item toc-h3" href="#section-13">先看哪張工單？</a>
-            <a class="toc-item toc-h3" href="#section-14">設定通知</a>
-            <a class="toc-item toc-h3" href="#section-15">用手機看，或分享給同事</a>
-            <a class="toc-item toc-h3" href="#section-16">切換清單檢視</a>
-            <a class="toc-item toc-h2" href="#section-17">調整進行中的工作</a>
-            <a class="toc-item toc-h2" href="#section-18">檢視與套用成果</a>
-            <a class="toc-item toc-h2" href="#section-19">常見問題</a>
-            <a class="toc-item toc-h3" href="#section-20">頁面顯示「這一頁需要新的連結」怎麼辦？</a>
-            <a class="toc-item toc-h3" href="#section-21">顯示「這台電腦沒有可用的沙箱」怎麼辦？</a>
-            <a class="toc-item toc-h3" href="#section-22">關掉瀏覽器會怎樣？</a>
-            <a class="toc-item toc-h3" href="#section-23">一次開幾個代理好？</a>
-            <a class="toc-item toc-h3" href="#section-24">資料放在哪裡？</a>
-            <a class="toc-item toc-h3" href="#section-25">可以只用終端機嗎？</a>
-            <a class="toc-item toc-h3" href="#section-26">代理在遠端機器上跑，可以從自己的電腦看嗎？</a>
-            <a class="toc-item toc-h3" href="#section-27">更新以後，做到一半的目標還在嗎？</a>
-            <a class="toc-item toc-h3" href="#section-28">怎麼移除？</a>
-            <a class="toc-item toc-h2" href="#section-29">還沒做到的事</a>
+            <a class="toc-item toc-h3" href="#section-13">離開後，怎麼知道代理做了什麼？</a>
+            <a class="toc-item toc-h3" href="#section-14">先看哪張工單？</a>
+            <a class="toc-item toc-h3" href="#section-15">設定通知</a>
+            <a class="toc-item toc-h3" href="#section-16">用手機看，或分享給同事</a>
+            <a class="toc-item toc-h3" href="#section-17">切換清單檢視</a>
+            <a class="toc-item toc-h2" href="#section-18">調整進行中的工作</a>
+            <a class="toc-item toc-h2" href="#section-19">檢視與套用成果</a>
+            <a class="toc-item toc-h2" href="#section-20">常見問題</a>
+            <a class="toc-item toc-h3" href="#section-21">頁面顯示「這一頁需要新的連結」怎麼辦？</a>
+            <a class="toc-item toc-h3" href="#section-22">顯示「這台電腦沒有可用的沙箱」怎麼辦？</a>
+            <a class="toc-item toc-h3" href="#section-23">關掉瀏覽器會怎樣？</a>
+            <a class="toc-item toc-h3" href="#section-24">一次開幾個代理好？</a>
+            <a class="toc-item toc-h3" href="#section-25">資料放在哪裡？</a>
+            <a class="toc-item toc-h3" href="#section-26">可以只用終端機嗎？</a>
+            <a class="toc-item toc-h3" href="#section-27">代理在遠端機器上跑，可以從自己的電腦看嗎？</a>
+            <a class="toc-item toc-h3" href="#section-28">更新以後，做到一半的目標還在嗎？</a>
+            <a class="toc-item toc-h3" href="#section-29">怎麼移除？</a>
+            <a class="toc-item toc-h2" href="#section-30">還沒做到的事</a>
         </nav>
-        <p class="rail-meta">約 13 分鐘讀完<br>更新於 <time datetime="2026-12-26">2026-12-26</time></p>
+        <p class="rail-meta">約 14 分鐘讀完<br>更新於 <time datetime="2026-12-26">2026-12-26</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -377,7 +378,11 @@ aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</cod
     <p>如果測試會自己啟動伺服器，不必寫 <code>services.json</code>。勾選工單裡的 <strong>這些指令會啟動伺服器，可以使用這台電腦的連接埠</strong> 就好；規劃代理發現有需要時會先勾好，並寫在計畫裡讓你看到。你原本就開著的伺服器和資料庫，檢查碰不到。要先試一次，在上面的指令加上 <code>--ports</code>。</p>
 
     <h2 id="section-12">追蹤進度與核准操作</h2>
-    <h3 id="section-13">先看哪張工單？</h3>
+    <h3 id="section-13">離開後，怎麼知道代理做了什麼？</h3>
+    <p>目標開始執行後，在「等你處理」旁開啟 <strong>進度回顧</strong>。第一次會從目標建立時看起，之後從上次標示已讀的位置接續。選 <strong>曾失敗或中斷</strong>，就能找出重試後才成功的工單。上方數字以工單為單位，同一張可能同時列在「曾失敗或中斷」和「已整合」。</p>
+    <p>點工單查看完整紀錄。「目前」這一行會顯示負責的代理或審查者、現在的狀態和受影響的後續工單數。按 <strong>前往處理</strong>，就能跳到第一件等你決定的事。閱讀期間如果有新進度，按 <strong>載入新動態</strong> 就能更新。</p>
+    <p>按 <strong>標示為已讀</strong> 會把整批動態標成已讀，包含篩選後沒顯示的工單。後來才發生的事會留到下次。已讀位置儲存在執行目標的電腦上，連到同一個目標的操作裝置共用這個位置。唯讀訪客無法查看或更改。標示已讀不會核准指令。</p>
+    <h3 id="section-14">先看哪張工單？</h3>
     <p>在右上角切換到 <strong>協作</strong>。選 <strong>影響範圍</strong>，先看需要你處理的工單，再看哪些工單牽動最多後續工作。點影響的工單數可展開清單，再點標題查看負責的代理、檔案和執行紀錄。同一張工單經由多條路徑相依時，只會算一次。</p>
     <p>有些工單在等前置工作完成，有些已經可以動工，只要等約定的成果到位再驗收。上方分開統計這兩種等待和正在互審的工單。搜尋會篩選卡片，統計仍涵蓋整個目標。回來接手時，選 <strong>最新動態</strong> 看最近的狀態變更和代理回報。</p>
     <p>若審查工具暫時達到用量上限，系統會保留原本的修改和審查者，等額度恢復後再試。每次嘗試都受預算和次數限制。到達上限後，請先確認方案用量，再決定是否重試。沒有通過互審的修改不會整合。</p>
@@ -412,10 +417,10 @@ aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</cod
         </table>
     </div>
 
-    <h3 id="section-14">設定通知</h3>
+    <h3 id="section-15">設定通知</h3>
     <p>在 <strong>?</strong> 裡勾選 <strong>有待處理事項或全部完成時通知我</strong>，頁面不在眼前時，瀏覽器會跳出通知。app 會在 Dock 圖示上標出來，只用終端機時則會響一聲。代理工作時，電腦不會因為閒置而睡著；蓋上筆電的螢幕還是會。</p>
 
-    <h3 id="section-15">用手機看，或分享給同事</h3>
+    <h3 id="section-16">用手機看，或分享給同事</h3>
     <p>這個畫面平常只有這台電腦連得到。要從外面看，得先有一條加密、只有自己人能用的通道，例如 <a class="external-link" href="https://tailscale.com/docs/features/tailscale-serve" rel="noreferrer">Tailscale</a>：</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">讓自己的其他裝置連得到</span></div>
@@ -429,7 +434,7 @@ aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</cod
     </ul>
     <p>經過通道從網際網路連進來，以及用模擬的 iPhone 回答代理，都試過；還沒用實體手機。傳訊息只用替身試過。</p>
 
-    <h3 id="section-16">切換清單檢視</h3>
+    <h3 id="section-17">切換清單檢視</h3>
     <p>右上角可切換 <strong>時間軸</strong>、<strong>清單</strong> 和 <strong>協作</strong>。清單依「接下來輪到誰」分組，需要你看的排在最前面，<strong>現況</strong> 欄寫著每個代理此刻在做什麼。畫面會記住上次使用的檢視。</p>
     <figure class="screen-picture">
         <picture>
@@ -442,7 +447,7 @@ aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</cod
         <figcaption>同一個目標的清單檢視。</figcaption>
     </figure>
 
-    <h2 id="section-17">調整進行中的工作</h2>
+    <h2 id="section-18">調整進行中的工作</h2>
     <p>先選工單：點一下、按住 Shift 再點、拖出一個框，或點資料夾名稱選整區。</p>
     <div class="comparison-table" data-plain>
         <table>
@@ -486,7 +491,7 @@ aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</cod
         </table>
     </div>
 
-    <h2 id="section-18">檢視與套用成果</h2>
+    <h2 id="section-19">檢視與套用成果</h2>
     <p>在成果中可依檔名篩選。選 <strong>完整檔案</strong> 會顯示整合版本的文字檔，支援到 512 KiB。放進專案前，點行號就能把檔名和行號帶到後續工作的草稿，寫好再送出。</p>
     <p>全部整合後，按 <strong>查看成果</strong> 看差異，也可以用 VS Code、Cursor、Zed 等編輯器打開一份成果的複本。每個檔案都能連回修改它的工單。沒有測試能判斷的事，例如文字順不順，畫面會另外列出來，請你親自看過。接著選一種：</p>
     <ul>
@@ -494,27 +499,27 @@ aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</cod
         <li><strong>送到 …</strong>：送成 GitHub 上的新分支，你的專案不變，畫面會給你開 pull request 的連結。遠端是 GitLab 之類的服務時，連結由它提供。</li>
     </ul>
 
-    <h2 id="section-19">常見問題</h2>
-    <h3 id="section-20">頁面顯示「這一頁需要新的連結」怎麼辦？</h3>
+    <h2 id="section-20">常見問題</h2>
+    <h3 id="section-21">頁面顯示「這一頁需要新的連結」怎麼辦？</h3>
     <p>連結用過了、超過十分鐘，或 Aixlarity 重新啟動過。在終端機按 Enter 拿新的連結；用 app 的話，再點一次圖示。</p>
-    <h3 id="section-21">顯示「這台電腦沒有可用的沙箱」怎麼辦？</h3>
+    <h3 id="section-22">顯示「這台電腦沒有可用的沙箱」怎麼辦？</h3>
     <p>重新執行安裝指令，它會補上缺少的 <code>bubblewrap</code> 和 <code>socat</code>。Ubuntu 預設不讓程式建立沙箱，它也會先問你，再加上一條只給 <code>bubblewrap</code> 的規則。</p>
-    <h3 id="section-22">關掉瀏覽器會怎樣？</h3>
+    <h3 id="section-23">關掉瀏覽器會怎樣？</h3>
     <p>代理會繼續工作，因為它們由終端機裡的程式管理。在終端機按 <kbd>Ctrl</kbd>+<kbd>C</kbd>，第一次只會提醒你代理還在工作，第二次才結束。連終端機也想關掉的話，用 <code>aixlarity ui --background</code>。</p>
-    <h3 id="section-23">一次開幾個代理好？</h3>
+    <h3 id="section-24">一次開幾個代理好？</h3>
     <p>照右欄的估計，選到「再多也快不了多少」為止。工單互相等待，或都要改同一批檔案時，多開沒有幫助。Claude 和 Codex 最多同時 20 個，我們實際跑過 5 個 Claude 和 16 個 Codex。</p>
-    <h3 id="section-24">資料放在哪裡？</h3>
+    <h3 id="section-25">資料放在哪裡？</h3>
     <p>目標、紀錄和代理的工作目錄都在 <code>~/.aixlarity/workspaces/</code>。目標的清單會寫出每一個佔多少空間，刪除目標時會一起清掉它的檔案。</p>
-    <h3 id="section-25">可以只用終端機嗎？</h3>
+    <h3 id="section-26">可以只用終端機嗎？</h3>
     <p>可以。<code>aixlarity goal --help</code> 會列出全部指令，和畫面操作的是同一份資料。要從 issue 開始，先用 <code>aixlarity goal issue</code> 加上網址讀過內容，再交給 <code>aixlarity goal plan</code>。</p>
-    <h3 id="section-26">代理在遠端機器上跑，可以從自己的電腦看嗎？</h3>
+    <h3 id="section-27">代理在遠端機器上跑，可以從自己的電腦看嗎？</h3>
     <p>可以。在遠端執行 <code>aixlarity ui --background</code>，它會印出要在自己電腦上執行的 <code>ssh</code> 指令和連結。如果你的電腦已經在用那個連接埠，把指令裡的第一個數字和連結裡的連接埠換成同一個別的數字。</p>
-    <h3 id="section-27">更新以後，做到一半的目標還在嗎？</h3>
+    <h3 id="section-28">更新以後，做到一半的目標還在嗎？</h3>
     <p>還在。新版能打開舊版的目標並接著做，我們用較早的版本做到一半的目標試過。</p>
-    <h3 id="section-28">怎麼移除？</h3>
+    <h3 id="section-29">怎麼移除？</h3>
     <p>刪掉 <code>~/.local/bin/aixlarity</code>；macOS 再刪掉 <code>~/Applications/Aixlarity.app</code>。目標和紀錄在 <code>~/.aixlarity</code>。</p>
 
-    <h2 id="section-29">還沒做到的事</h2>
+    <h2 id="section-30">還沒做到的事</h2>
     <ul>
         <li>實測時 Antigravity 擋下過一個讓負數變正數的錯誤。還沒量過互審能抓到多少偏離需求的修改。</li>
         <li>多開代理能否節省時間，取決於工作能否拆開。<a href="/scale/#measured">兩項小型實驗</a>中，40 個獨立模組交給 16 個代理，耗時中位數從 6.2 分鐘降到 2.3 分鐘，費用約為原本的 2.5 倍。修改同一套記帳程式時，時間則從 2.1 分鐘增加到 3.5 分鐘。目前還沒比較花費相同時的表現。</li>

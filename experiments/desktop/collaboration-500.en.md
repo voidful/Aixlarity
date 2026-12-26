@@ -1,5 +1,23 @@
 # Team view across 25 sample products
 
+## Catch up in 0.6.0
+
+On December 26, 2026, all [500 product and task pairs](collaboration-500-recap.json) passed again on the packaged Apple silicon build. We ran the same matrix in five batches. This run provides no additional participants or satisfaction ratings.
+
+- In 300 planning scenarios the recap stayed hidden until work started. Availability was simulated and vendor programs did not run.
+- In 200 execution scenarios simulated agents used real Git worktrees and checks. In 175 completed scenarios a second recap did not repeat acknowledged integrations. In 25 of those, the operator could find a failed attempt even after successful recovery. In the other 25 execution scenarios an out-of-scope write still needed attention after the recap was marked as read.
+- A pilot exposed a mistaken assumption in case 17. Withdrawing a finding can add an event after the snapshot. The assertion now checks that the read position matches the earlier snapshot exactly and a later record stays unread.
+
+The separate [two-window test](recap.py) exercised interrupted receipts, keyboard navigation, text bounds, a server restart on a new port, and reconnecting in Chromium. We simulated the visibility signal. A separate WebKit 26.0 run covered filtering, retrying, reloading and jumping to pending permissions at 375 and 1280 pixels. No physical phones were involved.
+
+```sh
+helper=dist/app-v0.6.0/Aixlarity.app/Contents/Helpers/aixlarity
+python3 experiments/desktop/collaboration_500.py --binary "$helper" --recap --output /tmp/recap-500.json
+python3 experiments/desktop/recap.py --binary "$helper"
+```
+
+## Team in 0.5.0
+
 [繁體中文](collaboration-500.md) · [Per-task results](collaboration-500.json) · [Replay script](collaboration_500.py)
 
 All 500 product and task pairs passed on the local 0.5.0 build. This check exercises the local desktop service from Chrome with a disposable Git project for each product. Examples include recovering offline notes, publishing API changes, processing invoices and checking keyboard navigation. The role names describe fixtures. No one was surveyed by these tests.

@@ -71,6 +71,7 @@
       "image": "https://aixlarity.com/assets/aixlarity-icon-512.png",
       "screenshot": [
         "https://aixlarity.com/assets/aixlarity-ui-zh-coordination.png",
+        "https://aixlarity.com/assets/aixlarity-ui-zh-recap.png",
         "https://aixlarity.com/assets/aixlarity-ui-zh-goal.png",
         "https://aixlarity.com/assets/aixlarity-ui-zh-timeline.webp",
         "https://aixlarity.com/assets/aixlarity-ui-zh-list.webp",
@@ -127,7 +128,7 @@
 <div class="hero">
     <div class="wrap intro">
         <div class="hero-copy">
-            <a class="release-link" href="https://github.com/voidful/Aixlarity/releases/tag/app-v0.5.0"><b>v0.5.0</b>新增協作檢視與限流復原<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+            <a class="release-link" href="https://github.com/voidful/Aixlarity/releases/tag/app-v0.6.0"><b>v0.6.0</b>新增進度回顧<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
             <h1>多個 AI 分工， <span>彼此把關。</span></h1>
             <p class="hero-pitch">寫下目標，讓 Claude、Codex 和 Antigravity 分工。Aixlarity 依各家額度派工，也能讓模型互相審查。最後由你決定是否套用。</p>
             <div class="hero-actions">
@@ -207,6 +208,7 @@
             </div>
             <div class="view-picker" role="group" aria-label="切換畫面" hidden>
                 <button type="button" aria-controls="shot-coordination" aria-pressed="true">協作概況</button>
+                <button type="button" aria-controls="shot-recap" aria-pressed="false">進度回顧</button>
                 <button type="button" aria-controls="shot-goal" aria-pressed="false">目標模式</button>
                 <button type="button" aria-controls="shot-timeline" aria-pressed="false">時間軸</button>
                 <button type="button" aria-controls="shot-list" aria-pressed="false">工單清單</button>
@@ -218,6 +220,12 @@
                 <img src="/assets/aixlarity-ui-zh-coordination.png" alt="規劃範例。展開「建立食材索引」，就能看見哪些工單直接使用索引，哪些工作要等搜尋結果測完才能開始。" width="1440" height="960" loading="lazy" decoding="async">
             </a>
             <figcaption>規劃範例。展開「建立食材索引」，就能看見哪些工單直接使用索引，哪些工作要等搜尋結果測完才能開始。</figcaption>
+        </figure>
+        <figure id="shot-recap">
+            <a href="/assets/aixlarity-ui-zh-recap.png">
+                <img src="/assets/aixlarity-ui-zh-recap.png" alt="模擬代理練習。計算小計的工單沒通過檢查，整理優惠說明的代理正在等授權。從「進度回顧」可看出兩件事各影響幾張後續工單。" width="1440" height="960" loading="lazy" decoding="async">
+            </a>
+            <figcaption>模擬代理練習。計算小計的工單沒通過檢查，整理優惠說明的代理正在等授權。從「進度回顧」可看出兩件事各影響幾張後續工單。</figcaption>
         </figure>
         <figure id="shot-goal">
             <a href="/assets/aixlarity-ui-zh-goal.png" aria-label="開啟大圖 · 目標模式">
@@ -279,7 +287,7 @@
         <dl class="numbers">
             <div><dt>跨模型協作</dt><dd><b>3</b> 款開發工具</dd><dd>三套工具透過 Mac 上已登入的帳號各寫一個模組，再由 Codex 組合。共 4 張工單，全數整合。</dd></div>
             <div><dt>中斷復原測試</dt><dd><b>1,000</b> 張工單</dd><dd>100 個模擬代理同時分工。中途強制關閉再啟動，每張工單都完成，沒有遺漏或重複。</dd></div>
-            <div><dt>桌面操作模擬</dt><dd><b>500</b> 個情境</dd><dd>25 個產品範例各跑 20 種操作，涵蓋相依工單、互審、授權和復原。這是自動測試，未計入真人評分。<a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/experiments/desktop/collaboration-500.md" rel="noreferrer">查看測試紀錄</a></dd></div>
+            <div><dt>桌面操作模擬</dt><dd><b>500</b> 個情境</dd><dd>25 個產品範例各跑 20 種操作，涵蓋相依工單、授權、中斷復原和進度回顧。這是自動測試，未計入真人評分。<a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/experiments/desktop/collaboration-500.md" rel="noreferrer">查看測試紀錄</a></dd></div>
         </dl>
         <p class="task-feedback">我們正在邀請 500 位開發者分享實際使用經驗。你用多個代理做了什麼？哪裡卡住了？你可以先在本機預覽回覆，再決定是否公開。 <a href="/feedback/index.html?lang=zh-TW">分享實際使用經驗 ↗</a></p>
         <details>

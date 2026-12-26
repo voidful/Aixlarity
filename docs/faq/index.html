@@ -136,6 +136,14 @@
         },
         {
           "@type": "Question",
+          "name": "看過「進度回顧」，代理就會繼續執行嗎？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不會。按「標示為已讀」只會記下這個目標看到哪裡，等你授權的指令仍然要另外回答。連回同一個目標的操作裝置會共用已讀位置，持有唯讀連結的訪客看不到這個位置。"
+          }
+        },
+        {
+          "@type": "Question",
           "name": "測試需要資料庫怎麼辦？",
           "acceptedAnswer": {
             "@type": "Answer",
@@ -317,16 +325,17 @@
             <a class="toc-item toc-h3" href="#section-13">可以沿用自己的 Claude 訂閱嗎？</a>
             <a class="toc-item toc-h3" href="#section-14">支援哪些作業系統？</a>
             <a class="toc-item toc-h3" href="#section-15">可以用手機看嗎？同事呢？</a>
-            <a class="toc-item toc-h3" href="#section-16">測試需要資料庫怎麼辦？</a>
-            <a class="toc-item toc-h3" href="#section-17">專案一定要放在 GitHub 嗎？</a>
-            <a class="toc-item toc-h2" href="#section-18">安全和隱私</a>
-            <a class="toc-item toc-h3" href="#section-19">我的程式碼和金鑰會傳到哪裡？</a>
-            <a class="toc-item toc-h3" href="#section-20">代理會弄壞我的專案嗎？</a>
-            <a class="toc-item toc-h3" href="#section-21">代理想執行危險的指令怎麼辦？</a>
-            <a class="toc-item toc-h3" href="#section-22">兩個代理改到同一個檔案會怎樣？</a>
-            <a class="toc-item toc-h3" href="#section-23">電腦當掉或程式被關掉怎麼辦？</a>
+            <a class="toc-item toc-h3" href="#section-16">看過「進度回顧」，代理就會繼續執行嗎？</a>
+            <a class="toc-item toc-h3" href="#section-17">測試需要資料庫怎麼辦？</a>
+            <a class="toc-item toc-h3" href="#section-18">專案一定要放在 GitHub 嗎？</a>
+            <a class="toc-item toc-h2" href="#section-19">安全和隱私</a>
+            <a class="toc-item toc-h3" href="#section-20">我的程式碼和金鑰會傳到哪裡？</a>
+            <a class="toc-item toc-h3" href="#section-21">代理會弄壞我的專案嗎？</a>
+            <a class="toc-item toc-h3" href="#section-22">代理想執行危險的指令怎麼辦？</a>
+            <a class="toc-item toc-h3" href="#section-23">兩個代理改到同一個檔案會怎樣？</a>
+            <a class="toc-item toc-h3" href="#section-24">電腦當掉或程式被關掉怎麼辦？</a>
         </nav>
-        <p class="rail-meta">約 3 分鐘讀完<br>更新於 <time datetime="2026-12-26">2026-12-26</time></p>
+        <p class="rail-meta">約 4 分鐘讀完<br>更新於 <time datetime="2026-12-26">2026-12-26</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -366,21 +375,23 @@
     <p>支援 macOS 和 Linux。Windows 版透過 WSL 2 執行，已在 Windows Server 2025 測試。請到<a href="/#install">下載與安裝</a>選擇適合你的版本。</p>
     <h3 id="section-15">可以用手機看嗎？同事呢？</h3>
     <p>可以。透過 Tailscale 之類的加密通道，你的手機能回答代理的問題，也能分享唯讀連結給同事。經過通道從網際網路連過，尚未在實體手機測試。做法見<a href="/many-agents/">使用說明</a>。</p>
-    <h3 id="section-16">測試需要資料庫怎麼辦？</h3>
+    <h3 id="section-16">看過「進度回顧」，代理就會繼續執行嗎？</h3>
+    <p>不會。按「標示為已讀」只會記下這個目標看到哪裡，等你授權的指令仍然要另外回答。連回同一個目標的操作裝置會共用已讀位置，持有唯讀連結的訪客看不到這個位置。</p>
+    <h3 id="section-17">測試需要資料庫怎麼辦？</h3>
     <p>在專案裡寫下怎麼啟動，每次驗收就會有一份全新的，工單之間不會互相影響。用 PostgreSQL 試過。</p>
-    <h3 id="section-17">專案一定要放在 GitHub 嗎？</h3>
+    <h3 id="section-18">專案一定要放在 GitHub 嗎？</h3>
     <p>不需要。只要專案有使用 Git 管理版本即可。你可以把修改套用到本機，或將分支推送到 GitHub、GitLab 或其他遠端儲存庫，也能從 GitHub 或 GitLab 的議題建立任務。</p>
 
-    <h2 id="section-18">安全和隱私</h2>
-    <h3 id="section-19">我的程式碼和金鑰會傳到哪裡？</h3>
+    <h2 id="section-19">安全和隱私</h2>
+    <h3 id="section-20">我的程式碼和金鑰會傳到哪裡？</h3>
     <p>代理讀到的程式碼會傳給那個代理的廠商，或你的 Claude Code 所設定的雲端服務。金鑰只留在記憶體裡，只傳給發出它的那一家。用 Google 沒有開啟計費的金鑰時，內容可能被用來改進產品，所以不要用在私人專案。我們沒有伺服器，也沒有遙測。</p>
-    <h3 id="section-20">代理會弄壞我的專案嗎？</h3>
+    <h3 id="section-21">代理會弄壞我的專案嗎？</h3>
     <p>每個代理都在自己的複本裡工作。全部完成後，你看過差異，按下 <strong>套用到專案</strong> 才會寫入。Git 不會自動提交，之後也可以按 <strong>復原套用</strong>。</p>
-    <h3 id="section-21">代理想執行危險的指令怎麼辦？</h3>
+    <h3 id="section-22">代理想執行危險的指令怎麼辦？</h3>
     <p>刪除檔案、使用特殊權限、改動遠端這類指令，每次都會停下來問你，沒有「以後都允許」。其他指令關在沙箱裡執行。判斷的方式見<a href="/tools/">工具與閘門</a>。</p>
-    <h3 id="section-22">兩個代理改到同一個檔案會怎樣？</h3>
+    <h3 id="section-23">兩個代理改到同一個檔案會怎樣？</h3>
     <p>每張工單都寫明可以改哪些檔案。可能改到同一個檔案的工單不會同時進行，改了範圍外的檔案會被退回。</p>
-    <h3 id="section-23">電腦當掉或程式被關掉怎麼辦？</h3>
+    <h3 id="section-24">電腦當掉或程式被關掉怎麼辦？</h3>
     <p>每一步都先寫進磁碟。重新打開後按 <strong>繼續</strong>，已整合的工單不會重做。我們試過 1,000 張工單、100 個模擬代理，中途強制結束再接續，沒有遺漏或重複。</p>
 </div>
         <nav class="chapter-nav">

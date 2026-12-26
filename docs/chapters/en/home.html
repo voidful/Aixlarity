@@ -1,7 +1,7 @@
 <div class="hero">
     <div class="wrap intro">
         <div class="hero-copy">
-            <a class="release-link" href="https://github.com/voidful/Aixlarity/releases/tag/app-v0.5.0"><b>v0.5.0</b>Team view and rate limit recovery<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+            <a class="release-link" href="https://github.com/voidful/Aixlarity/releases/tag/app-v0.6.0"><b>v0.6.0</b>Catch up on agent activity<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
             <h1>One project. <span>One AI team.</span></h1>
             <p class="hero-pitch">Set a goal and let Aixlarity distribute work across Claude, Codex and Antigravity within your limits. Enable peer review and decide which changes to apply.</p>
             <div class="hero-actions">
@@ -81,6 +81,7 @@
             </div>
             <div class="view-picker" role="group" aria-label="Choose a view" hidden>
                 <button type="button" aria-controls="shot-coordination" aria-pressed="true">Team view</button>
+                <button type="button" aria-controls="shot-recap" aria-pressed="false">Catch up</button>
                 <button type="button" aria-controls="shot-goal" aria-pressed="false">Goal mode</button>
                 <button type="button" aria-controls="shot-timeline" aria-pressed="false">Timeline</button>
                 <button type="button" aria-controls="shot-list" aria-pressed="false">Ticket list</button>
@@ -92,6 +93,12 @@
                 <img src="/assets/aixlarity-ui-coordination.png" alt="Sample plan. Expand the ingredient index to see which tickets use it directly and which also depend on the search tests." width="1440" height="960" loading="lazy" decoding="async">
             </a>
             <figcaption>Sample plan. Expand the ingredient index to see which tickets use it directly and which also depend on the search tests.</figcaption>
+        </figure>
+        <figure id="shot-recap">
+            <a href="/assets/aixlarity-ui-recap.png">
+                <img src="/assets/aixlarity-ui-recap.png" alt="Practice run with simulated agents. One check failed and one agent needs permission. Catch up shows how many later tickets depend on each decision." width="1440" height="960" loading="lazy" decoding="async">
+            </a>
+            <figcaption>Practice run with simulated agents. One check failed and one agent needs permission. Catch up shows how many later tickets depend on each decision.</figcaption>
         </figure>
         <figure id="shot-goal">
             <a href="/assets/aixlarity-ui-goal.png" aria-label="Open full size · Goal mode">
@@ -153,7 +160,7 @@
         <dl class="numbers">
             <div><dt>Cross-model collaboration</dt><dd><b>3</b> coding tools</dd><dd>Three signed-in tools wrote one module each on a Mac. Codex combined them in a fourth ticket. All four integrated.</dd></div>
             <div><dt>Crash recovery</dt><dd><b>1,000</b> tickets</dd><dd>We interrupted 100 simulated agents and restarted the app. Every ticket integrated exactly once.</dd></div>
-            <div><dt>Desktop simulation</dt><dd><b>500</b> scenarios</dd><dd>25 sample products, 20 tasks each. These automated checks cover dependencies, reviews, permissions and recovery. Human ratings are collected separately. <a href="https://github.com/voidful/Aixlarity/blob/main/experiments/desktop/collaboration-500.en.md">See the results</a></dd></div>
+            <div><dt>Desktop simulation</dt><dd><b>500</b> scenarios</dd><dd>25 sample products, 20 tasks each. These automated checks cover dependencies, permissions, recovery and Catch up. Human ratings are collected separately. <a href="https://github.com/voidful/Aixlarity/blob/main/experiments/desktop/collaboration-500.en.md">See the results</a></dd></div>
         </dl>
         <p class="task-feedback">We’re inviting 500 developers to share how coordination went on a real project. What worked? Where did you get stuck? Preview locally and decide whether to share. <a href="/feedback/index.html?lang=en">Share your experience ↗</a></p>
         <details>

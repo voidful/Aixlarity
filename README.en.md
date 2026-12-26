@@ -36,7 +36,7 @@ Aixlarity is an open-source IDE for **Claude Code, Codex and Antigravity**. Assi
 
 It is teaching material as well: the website explains [how to build a harness for many agents](https://aixlarity.com/en/harness/) and how to control their tool use. The [full course](https://aixlarity.com/learn/), with real output and source code, is in Traditional Chinese.
 
-Open **Team** to trace dependent work across agents. Sort by impact or recent activity, inspect a handoff and see which reviews need attention. [Share your experience](https://aixlarity.com/feedback/index.html?lang=en)
+Open **Team** to trace dependent work across agents. Sort by impact or recent activity, inspect a handoff and see which reviews need attention. Open **Catch up** to find reassignments, setbacks and integrations since you last marked the goal as read. [Share your experience](https://aixlarity.com/feedback/index.html?lang=en)
 
 ## Quick Start
 
