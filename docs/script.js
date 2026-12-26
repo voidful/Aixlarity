@@ -124,7 +124,11 @@
 
     menu.addEventListener('click', () => openMenu(!sidebar.classList.contains('open')));
     find('#mainContent').addEventListener('click', () => openMenu(false));
-    backToTop.addEventListener('click', () => window.scrollTo({ top: 0 }));
+    backToTop.addEventListener('click', () => {
+        // Return keyboard navigation to the article before this button hides.
+        find('#mainContent').focus({ preventScroll: true });
+        window.scrollTo({ top: 0 });
+    });
 
     function mark() {
         backToTop.classList.toggle('visible', window.scrollY > 420);

@@ -544,6 +544,35 @@ pre code.language-bash {
     overflow-wrap: anywhere;
 }
 
+/* A shareable message is prose. Keep the copy action reachable even when the
+   fallback label is longer and the browser cannot write to the clipboard. */
+.invite-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .7rem;
+}
+
+.invite-actions .btn, .invite-message .copy-btn {
+    min-height: 2.75rem;
+}
+
+.invite-message .window-header {
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 .5rem;
+    padding-block: .25rem;
+}
+
+.invite-message .copy-btn {
+    min-width: 4rem;
+    color: var(--link);
+    font-weight: 600;
+}
+
+.invite-message pre, .invite-message pre code {
+    font: inherit;
+}
+
 .callout {
     padding: 1rem 1.2rem 1.1rem;
     border: 1px solid var(--line);
@@ -745,11 +774,12 @@ pre code.language-bash {
 
 .back-to-top {
     position: fixed;
-    right: calc(var(--rail-w) + 1.4rem);
+    /* Stay within the article's 3rem gutter, even beside the chapter rail. */
+    right: calc(var(--rail-w) + .125rem);
     bottom: 1.4rem;
     z-index: 30;
-    width: 2.4rem;
-    height: 2.4rem;
+    width: 2.75rem;
+    height: 2.75rem;
     border: 1px solid var(--edge);
     border-radius: 4px;
     background: var(--side);
@@ -1439,7 +1469,7 @@ body[data-tab="product"] .back-to-top {
     }
 
     .back-to-top {
-        right: 1.4rem;
+        right: .125rem;
     }
 }
 
@@ -1540,6 +1570,21 @@ body[data-tab="product"] .back-to-top {
         padding: 1.9rem 1.25rem 4rem;
     }
 
+    /* A floating button would cover the last words of a narrow line. */
+    .back-to-top {
+        position: static;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: .5rem;
+        margin: -2rem auto 2rem;
+        padding-inline: 1rem;
+        width: max-content;
+    }
+
+    .back-to-top::after {
+        content: attr(aria-label);
+    }
 
     .chapter-header {
         margin-bottom: 2rem;
@@ -1547,6 +1592,10 @@ body[data-tab="product"] .back-to-top {
 }
 
 @media (max-width: 720px) {
+    .invite-actions .btn {
+        flex: 1 1 14rem;
+    }
+
     .chapter-header h1 {
         font-size: clamp(1.8rem, 8.2vw, 2.6rem);
     }

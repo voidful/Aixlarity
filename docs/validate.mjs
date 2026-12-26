@@ -257,6 +257,18 @@ const homepageChecks = [
         && page.includes('href="/feedback/index.html?lang=' + lang + '#withdraw"')
         && ['Muse Code', 'Grok Build', '500', '90'].every(text => page.includes(text));
     })],
+  ['each printable invitation links to the matching study and practice pages',
+    [['', 'zh-TW'], ['en/', 'en']].every(([prefix, lang]) => {
+      const asset = '/assets/aixlarity-invite-' + lang + '.pdf';
+      const file = path.join(docsDir, asset);
+      if (!fs.existsSync(file)) return false;
+      // The flyers use plain URI annotations. Catch swapped languages in CI
+      // without adding a PDF renderer to the offline documentation build.
+      const pdf = fs.readFileSync(file);
+      return built.get(prefix + 'participate/index.html').includes('href="' + asset + '" download')
+        && pdf.subarray(0, 5).toString() === '%PDF-'
+        && ['participate/', 'try/'].every(page => pdf.includes('/URI (' + SITE + '/' + prefix + page + ')'));
+    })],
   ['the mobile guides suggest the latest feedback build for each platform in their own language',
     [['', 'zh-TW'], ['en/', 'en']].every(([prefix, lang]) => ['ios', 'android'].every(surface => {
       const [[latest]] = feedback.builds(surface);

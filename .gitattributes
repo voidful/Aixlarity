@@ -1,3 +1,5 @@
 *.ai binary
+# Text-mode line endings would invalidate the PDF cross-reference offsets.
+docs/assets/*.pdf binary
 # A shell in the Linux of Windows does not understand the line ends of Windows.
 *.sh text eol=lf
