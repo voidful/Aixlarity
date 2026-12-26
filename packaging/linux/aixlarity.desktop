@@ -2,9 +2,12 @@
 Type=Application
 Name=Aixlarity
 GenericName=Coding agents
+GenericName[zh_TW]=程式開發代理
 Comment=Many coding agents on one project
+Comment[zh_TW]=讓多個 AI 代理在同一個專案分工，隨時掌握進度
 Exec=aixlarity app
 Icon=aixlarity
 Terminal=false
 Categories=Development;
 Keywords=AI;agents;code;Claude;
+Keywords[zh_TW]=AI;代理;程式碼;協作;Claude;

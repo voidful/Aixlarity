@@ -24,6 +24,8 @@ mv "$place/SHASUMS256.txt" "$place/release/"
 export HOME="$place/home" AIXLARITY_YES=1 AIXLARITY_FROM="file://$place/release" SHELL=/bin/bash
 unset CARGO_HOME AIXLARITY_BIN || true
 cd "$place/project"
+# Verify both translations against the same files, independent of the runner locale.
+export AIXLARITY_LANG=en
 sh <"$here/install.sh"
 program=$HOME/.local/bin/aixlarity
 [ "$("$program" --version)" = "$("$1" --version 2>/dev/null || "$OLDPWD/$1" --version)" ]
@@ -36,18 +38,24 @@ if [ "$system" = darwin ]; then
 fi
 
 echo "--- once more, as somebody who wants a newer one"
-sh <"$here/install.sh"
+AIXLARITY_LANG=zh-TW sh <"$here/install.sh" >"$place/reinstalled"
+grep -q '已安裝 aixlarity' "$place/reinstalled"
+grep -q '在專案資料夾中執行 .*aixlarity ui' "$place/reinstalled"
 [ "$(ls -A "$HOME/.local/bin")" = aixlarity ]
 
 echo "--- it opens the page"
 "$program" ui --no-open --port 4768 >"$place/said" 2>&1 &
 page=$!
-curl -fsS --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:4768/ | grep -q Aixlarity
+curl -fs --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:4768/ -o "$place/page"
+grep -q Aixlarity "$place/page"
 
 echo "--- another program of the same name stays"
 if [ "$system" = darwin ]; then
 	/usr/libexec/PlistBuddy -c 'Set CFBundleIdentifier com.example.other' "$app/Contents/Info.plist"
-	sh <"$here/install.sh" | grep -q 'is another program'
+	sh <"$here/install.sh" >"$place/other"
+	grep -q 'is another program' "$place/other"
+	AIXLARITY_LANG=zh_TW.UTF-8 sh <"$here/install.sh" >"$place/other"
+	grep -q '已保留原程式' "$place/other"
 	[ "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Contents/Info.plist")" = com.example.other ]
 fi
 
@@ -56,5 +64,7 @@ before=$(cksum <"$program")
 echo x >>"$place/release/aixlarity-cli-$system-$machine"
 if sh <"$here/install.sh" >"$place/said" 2>&1; then exit 1; fi
 grep -q 'is not the file that was released' "$place/said"
+if AIXLARITY_LANG=zh-Hant sh <"$here/install.sh" >"$place/said" 2>&1; then exit 1; fi
+grep -q '檢查碼與發行版不符' "$place/said"
 [ "$(cksum <"$program")" = "$before" ]
 echo "All as it should be."

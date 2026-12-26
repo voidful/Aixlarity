@@ -23,7 +23,10 @@ main() {
 		rm "$installer"
 	fi
 	if ! command -v claude >/dev/null 2>&1 && [ ! -x "$HOME/.local/bin/claude" ]; then
-		printf '\nInstalling Claude Code from Anthropic\n'
+		case ${AIXLARITY_LANG:-${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}} in
+		[zZ][hH]|[zZ][hH][-_.@]*) printf '\n正在安裝 Anthropic 的 Claude Code\n' ;;
+		*) printf '\nInstalling Claude Code from Anthropic\n' ;;
+		esac
 		curl -fsSL https://claude.ai/install.sh | bash
 	fi
 }

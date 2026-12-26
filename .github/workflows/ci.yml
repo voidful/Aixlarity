@@ -105,6 +105,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Check installer language and WSL approval prompts
+        shell: pwsh
+        run: pwsh -NonInteractive -NoProfile -File packaging/windows/test-language.ps1
+
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
 

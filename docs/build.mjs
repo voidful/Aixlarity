@@ -380,7 +380,9 @@ export function build(today = new Date().toISOString().slice(0, 10)) {
 		['llms-full.txt', forAssistants(true)],
 		...feedbackFiles(),
 		// People type these addresses, and the site has no other way to serve a file from there.
-		...['install.sh', 'windows/install.ps1'].map(name => [path.basename(name), fs.readFileSync(path.join(docs, '../packaging', name), 'utf8')]),
+		// Windows PowerShell reads the BOM from a local file. The online version
+		// goes through Invoke-Expression, which would run the BOM as a command.
+		...['install.sh', 'windows/install.ps1'].map(name => [path.basename(name), fs.readFileSync(path.join(docs, '../packaging', name), 'utf8').replace(/^\uFEFF/, '')]),
 		['chapters/dates.json', `${JSON.stringify(dates, null, 2)}\n`],
 	]);
 }
