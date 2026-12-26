@@ -454,7 +454,14 @@ let clock;
 function schedule() {
 	if (!due) {
 		due = true;
-		requestAnimationFrame(draw);
+		// WebKit can withhold every frame when a native window opens
+		// fully covered, including the first frame of the macOS trial.
+		// Keep ordinary browser tabs on the browser's own frame schedule.
+		if (document.hidden && globalThis.webkit?.messageHandlers?.chooseFolder) {
+			setTimeout(draw, 250);
+		} else {
+			requestAnimationFrame(draw);
+		}
 	}
 }
 

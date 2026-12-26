@@ -15,6 +15,16 @@ function page() {
 
 const shown = app => arranged(app).flatMap(group => group.indexes);
 
+test('holding and resuming a group immediately changes its heading, even in a quiet draft', () => {
+	const app = page();
+	const groups = () => arranged(app).map(group => [group.name, group.indexes]);
+	const original = groups();
+	for (const i of [0, 1]) app.rows[i] = { ...app.rows[i], held: true };
+	assert.deepEqual(groups(), [['later', [2]], ['held', [0, 1]]]);
+	for (const i of [0, 1]) app.rows[i] = { ...app.rows[i], held: false };
+	assert.deepEqual(groups(), original);
+});
+
 test('undo restores the whole chain before the pointer leaves the list', () => {
 	const app = page();
 	assert.deepEqual(shown(app), [0, 1, 2]);

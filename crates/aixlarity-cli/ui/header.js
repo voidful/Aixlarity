@@ -296,7 +296,7 @@ function views(app) {
 			h('button', { type: 'button', onclick: () => zoom(app, 0), disabled: app.zoom <= 1, title: t`See everything` }, t`Fit`),
 			h('button', { type: 'button', onclick: () => zoom(app, 2), title: t`See less, but larger`, 'aria-label': t`See less, but larger` }, '+')),
 		h('span.group', { role: 'group', 'aria-label': t`View` },
-			h('button', { type: 'button', class: app.view === 'timeline' && 'on', onclick: show('timeline') }, t`Timeline`),
+			h('button', { type: 'button', 'data-view': 'timeline', class: app.view === 'timeline' && 'on', onclick: show('timeline') }, t`Timeline`),
 			h('button', { type: 'button', 'data-view': 'list', class: app.view === 'list' && 'on', onclick: show('list') }, t`List`),
 			h('button', { type: 'button', 'data-view': 'team', class: app.view === 'team' && 'on', onclick: show('team') }, t`Team`)));
 }

@@ -303,8 +303,12 @@ class Replay(Visit):
                 action("Hold", "暫緩")
                 expect(p.locator(".strip.bad")).to_have_count(0)
             expect(p.locator(".line.held.selected")).to_have_count(n_peer)
+            if not self.baseline:
+                expect(p.locator(".list section.held .line.held.selected")).to_have_count(n_peer)
             action("Let go on", "繼續做")
             expect(p.locator(".line.held")).to_have_count(0)
+            if not self.baseline:
+                expect(p.locator(".list section.held")).to_have_count(0)
             require(self.commands[-1]["on"] is False, "hold was not released")
         elif case == 3:
             p.click(LIST_VIEW)

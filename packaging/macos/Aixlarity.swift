@@ -425,6 +425,11 @@ final class Trial {
 	private let deadline = Date() + 120
 	private var steps = [
 		"(demo => !!demo && (demo.click(), true))(document.querySelector('[data-demo]'))",
+		// A real dependency must be inspectable before returning to the
+		// timeline. Also works when the last view was the list or team.
+		"(button => !!button && (button.click(), true))(document.querySelector('[data-view=team]'))",
+		"(button => !!button && (button.click(), true))(document.querySelector('.handoff .downstream'))",
+		"!!document.querySelector('.dependents button') && (document.querySelector('[data-view=timeline]').click(), true)",
 		// The areas of the demo. Its tickets are bars or, on a small screen, thin lines.
 		"document.querySelectorAll('.sheet .band').length === 6",
 	]

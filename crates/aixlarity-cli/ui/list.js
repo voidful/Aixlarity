@@ -71,10 +71,12 @@ export function arranged(app) {
 	const last = app.arranged;
 	// Keep the order stable, never the membership. An undo can bring back
 	// tickets at the same indexes before the pointer has left the list.
-	// News replaces changed rows, so only those need a fresh search.
+	// A user placing work on hold must see it leave "Start next" at
+	// once, even in a draft that may not redraw for another 20 seconds.
 	if (last && performance.now() < app.inUse && last.wish.every((part, i) => part === wish[i])
 		&& app.rows.length === last.rows.length
-		&& app.rows.every((row, i) => row === last.rows[i] || app.matches(row) === last.visible[i])) {
+		&& app.rows.every((row, i) => row === last.rows[i]
+			|| (row.held === last.rows[i].held && app.matches(row) === last.visible[i]))) {
 		return last.groups;
 	}
 	const found = new Map(Object.keys(GROUPS).map(name => [name, []]));
