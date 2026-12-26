@@ -1,0 +1,62 @@
+<div class="wrap practice">
+    <div class="practice-intro">
+        <p class="practice-kicker">Try in your browser</p>
+        <h1>Which ticket needs you?</h1>
+        <p>Pick a project. Open “Your approval” or “Check failed” and follow the arrows to see what can move ahead.</p>
+    </div>
+
+    <section id="lab" aria-label="Team exercise" hidden>
+        <div class="projects" role="group" aria-label="Practice projects"></div>
+        <div class="workbench">
+            <div class="objective">
+                <div><h2></h2><p></p></div>
+                <div class="completion" role="status"><b></b><div class="ticks" aria-hidden="true"></div></div>
+            </div>
+            <div class="workspace">
+                <div class="flow" role="group" aria-label="Ticket dependencies"></div>
+                <div class="decision" role="region" tabindex="-1" aria-labelledby="ticket-title"></div>
+            </div>
+            <div class="trail">
+                <p aria-live="polite"></p>
+                <div>
+                    <button type="button" data-back>Back a step</button>
+                    <button type="button" data-reset>Start over</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <noscript><p>Enable JavaScript to try the exercise here, or download an example to run in the desktop app.</p><!--goals--></noscript>
+    <div class="origin">
+        <p>Recorded runs with scripted agents. This page runs no commands, touches no project files and uses no AI quota. <a href="https://github.com/voidful/Aixlarity/blob/main/experiments/try/VERIFY.md">See how we tested it</a></p>
+    </div>
+    <details id="adapt" hidden>
+        <summary>Adapt this goal to your project</summary>
+        <p>Describe what can run in parallel, which tasks need earlier results and how to check the work. Each exercise has its own draft in this tab. Copy it before reloading or switching languages. Leave out secrets and confidential details.</p>
+        <label for="draft">Goal draft · <span data-name></span></label>
+        <textarea id="draft" data-draft rows="9" autocomplete="off" spellcheck="false" autocorrect="off"></textarea>
+        <div class="copy-draft">
+            <button type="button" data-copy-draft class="btn btn-primary">Copy goal text</button>
+            <span role="status"></span>
+        </div>
+        <p>Open your project in the desktop app and paste the text into the “What should be done?” field. Enable “Goal mode”, select tools and check your limits. Clicking “Plan it” sends project content to your selected providers and uses their quota. Review the proposed tickets and dependencies before starting work.</p>
+    </details>
+    <div class="takeaway">
+        <div>
+            <h2>Run these tickets on your computer</h2>
+            <ol>
+                <li>Copy the example. In the desktop app click “Choose a folder…” and open a new empty folder. Select “Make it one” to create a Git repository. Check the path before clicking “I trust this project”.</li>
+                <li>Open “Paste tickets as JSON”, paste and click “Show the plan”. Review file access and checks before starting the scripted agents.</li>
+                <li>Open “Team”. Answer the permission request and click “Try again” on the failed ticket in either order.</li>
+            </ol>
+            <p>The scripted agents write text files and run checks in separate copies. The line count request is for practice. Both responses are recorded without running that command.</p>
+            <p><a href="/en/#install">Get the app</a> · <a href="/en/many-agents/">Set your own goal</a></p>
+        </div>
+        <div class="take-files" hidden>
+            <button type="button" class="btn btn-primary" data-copy>Copy tickets as JSON</button>
+            <a class="btn" data-download download>Download example</a>
+            <span role="status"></span>
+            <textarea data-fallback hidden readonly rows="5" spellcheck="false" aria-label="Copy ticket JSON manually"></textarea>
+        </div>
+    </div>
+</div>

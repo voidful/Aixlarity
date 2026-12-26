@@ -1,0 +1,102 @@
+{
+  "title": "整理老街照片的典藏資料",
+  "executor": "fake",
+  "limits": {
+    "workers": 3,
+    "tries": 1
+  },
+  "tickets": [
+    {
+      "id": "source",
+      "title": "抄錄原始照片編號",
+      "depends_on": [],
+      "instructions": "sleep 600\nwrite demo/archive/source.txt 原始編號 P007，1986 年拍攝的老街照片",
+      "mandate": {
+        "write": [
+          "demo/archive/source.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "原始編號 P007，1986 年拍攝的老街照片",
+          "run": "grep -Fx '原始編號 P007，1986 年拍攝的老街照片' demo/archive/source.txt"
+        }
+      ]
+    },
+    {
+      "id": "permission",
+      "title": "整理館藏來源",
+      "depends_on": [],
+      "instructions": "sleep 750\nwrite demo/archive/permission.txt 照片由地方文史館提供\nask wc -l demo/archive/permission.txt",
+      "mandate": {
+        "write": [
+          "demo/archive/permission.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "照片由地方文史館提供",
+          "run": "grep -Fx '照片由地方文史館提供' demo/archive/permission.txt"
+        }
+      ]
+    },
+    {
+      "id": "check",
+      "title": "保留原始編號格式",
+      "depends_on": [
+        "source"
+      ],
+      "instructions": "read demo/archive/source.txt\nsleep 450\nwrite demo/archive/check.txt P7 老街照片，1986 年\n[again] write demo/archive/check.txt P007 老街照片，1986 年",
+      "mandate": {
+        "write": [
+          "demo/archive/check.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "P007 老街照片，1986 年",
+          "run": "grep -Fx 'P007 老街照片，1986 年' demo/archive/check.txt"
+        }
+      ]
+    },
+    {
+      "id": "join",
+      "title": "撰寫展卡署名",
+      "depends_on": [
+        "permission"
+      ],
+      "instructions": "read demo/archive/permission.txt\nsleep 500\nwrite demo/archive/join.txt 圖片來源為地方文史館",
+      "mandate": {
+        "write": [
+          "demo/archive/join.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "圖片來源為地方文史館",
+          "run": "grep -Fx '圖片來源為地方文史館' demo/archive/join.txt"
+        }
+      ]
+    },
+    {
+      "id": "finish",
+      "title": "完成照片展卡",
+      "depends_on": [
+        "check",
+        "join"
+      ],
+      "instructions": "read demo/archive/check.txt\nread demo/archive/join.txt\nsleep 600\nwrite demo/archive/finish.txt P007 老街照片，1986 年，地方文史館提供",
+      "mandate": {
+        "write": [
+          "demo/archive/finish.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "P007 老街照片，1986 年，地方文史館提供",
+          "run": "grep -Fx 'P007 老街照片，1986 年，地方文史館提供' demo/archive/finish.txt"
+        }
+      ]
+    }
+  ]
+}

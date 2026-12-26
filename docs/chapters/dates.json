@@ -1,10 +1,14 @@
 {
   "/": {
-    "text": "7897da1a2a4d",
+    "text": "f27abcac149d",
+    "day": "2026-12-26"
+  },
+  "/try/": {
+    "text": "ebbc49ad3f64",
     "day": "2026-12-26"
   },
   "/many-agents/": {
-    "text": "cc2be678af0e",
+    "text": "dd431b152fa0",
     "day": "2026-12-26"
   },
   "/web-version/": {
@@ -80,11 +84,15 @@
     "day": "2026-12-24"
   },
   "/en/": {
-    "text": "b729e43d8de0",
+    "text": "5ee85e8f438c",
+    "day": "2026-12-26"
+  },
+  "/en/try/": {
+    "text": "52a9cc76c2db",
     "day": "2026-12-26"
   },
   "/en/many-agents/": {
-    "text": "2459041e0c35",
+    "text": "6a7f3eee26f9",
     "day": "2026-12-26"
   },
   "/en/compare/": {

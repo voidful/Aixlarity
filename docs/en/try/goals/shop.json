@@ -1,0 +1,102 @@
+{
+  "title": "Check a tea order before checkout",
+  "executor": "fake",
+  "limits": {
+    "workers": 3,
+    "tries": 1
+  },
+  "tickets": [
+    {
+      "id": "source",
+      "title": "List the order items",
+      "depends_on": [],
+      "instructions": "sleep 600\nwrite demo/shop/source.txt Two cups of tea at NT$120 each",
+      "mandate": {
+        "write": [
+          "demo/shop/source.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "Two cups of tea at NT$120 each",
+          "run": "grep -Fx 'Two cups of tea at NT$120 each' demo/shop/source.txt"
+        }
+      ]
+    },
+    {
+      "id": "permission",
+      "title": "Draft the discount terms",
+      "depends_on": [],
+      "instructions": "sleep 750\nwrite demo/shop/permission.txt Save NT$40 per order with two teas\nask wc -l demo/shop/permission.txt",
+      "mandate": {
+        "write": [
+          "demo/shop/permission.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "Save NT$40 per order with two teas",
+          "run": "grep -Fx 'Save NT$40 per order with two teas' demo/shop/permission.txt"
+        }
+      ]
+    },
+    {
+      "id": "check",
+      "title": "Calculate the subtotal for two cups",
+      "depends_on": [
+        "source"
+      ],
+      "instructions": "read demo/shop/source.txt\nsleep 450\nwrite demo/shop/check.txt Tea subtotal NT$120\n[again] write demo/shop/check.txt 2 teas × NT$120 = NT$240",
+      "mandate": {
+        "write": [
+          "demo/shop/check.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "2 teas × NT$120 = NT$240",
+          "run": "grep -Fx '2 teas × NT$120 = NT$240' demo/shop/check.txt"
+        }
+      ]
+    },
+    {
+      "id": "join",
+      "title": "Add the savings line",
+      "depends_on": [
+        "permission"
+      ],
+      "instructions": "read demo/shop/permission.txt\nsleep 500\nwrite demo/shop/join.txt Two-cup discount of NT$40",
+      "mandate": {
+        "write": [
+          "demo/shop/join.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "Two-cup discount of NT$40",
+          "run": "grep -Fx 'Two-cup discount of NT$40' demo/shop/join.txt"
+        }
+      ]
+    },
+    {
+      "id": "finish",
+      "title": "Prepare the receipt",
+      "depends_on": [
+        "check",
+        "join"
+      ],
+      "instructions": "read demo/shop/check.txt\nread demo/shop/join.txt\nsleep 600\nwrite demo/shop/finish.txt 2 teas · NT$240 subtotal · NT$40 off · NT$200 due",
+      "mandate": {
+        "write": [
+          "demo/shop/finish.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "2 teas · NT$240 subtotal · NT$40 off · NT$200 due",
+          "run": "grep -Fx '2 teas · NT$240 subtotal · NT$40 off · NT$200 due' demo/shop/finish.txt"
+        }
+      ]
+    }
+  ]
+}

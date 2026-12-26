@@ -1,0 +1,102 @@
+{
+  "title": "Merge two offline notes",
+  "executor": "fake",
+  "limits": {
+    "workers": 3,
+    "tries": 1
+  },
+  "tickets": [
+    {
+      "id": "source",
+      "title": "Compare both packing lists",
+      "depends_on": [],
+      "instructions": "sleep 600\nwrite demo/notes/source.txt The phone added a passport and the laptop added an umbrella",
+      "mandate": {
+        "write": [
+          "demo/notes/source.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "The phone added a passport and the laptop added an umbrella",
+          "run": "grep -Fx 'The phone added a passport and the laptop added an umbrella' demo/notes/source.txt"
+        }
+      ]
+    },
+    {
+      "id": "permission",
+      "title": "Draft version names",
+      "depends_on": [],
+      "instructions": "sleep 750\nwrite demo/notes/permission.txt Add the device name after the original title\nask wc -l demo/notes/permission.txt",
+      "mandate": {
+        "write": [
+          "demo/notes/permission.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "Add the device name after the original title",
+          "run": "grep -Fx 'Add the device name after the original title' demo/notes/permission.txt"
+        }
+      ]
+    },
+    {
+      "id": "check",
+      "title": "Merge entries from both devices",
+      "depends_on": [
+        "source"
+      ],
+      "instructions": "read demo/notes/source.txt\nsleep 450\nwrite demo/notes/check.txt Packing list with passport only\n[again] write demo/notes/check.txt Keep the passport and umbrella",
+      "mandate": {
+        "write": [
+          "demo/notes/check.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "Keep the passport and umbrella",
+          "run": "grep -Fx 'Keep the passport and umbrella' demo/notes/check.txt"
+        }
+      ]
+    },
+    {
+      "id": "join",
+      "title": "Label the original drafts",
+      "depends_on": [
+        "permission"
+      ],
+      "instructions": "read demo/notes/permission.txt\nsleep 500\nwrite demo/notes/join.txt Packing list (phone) and Packing list (laptop)",
+      "mandate": {
+        "write": [
+          "demo/notes/join.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "Packing list (phone) and Packing list (laptop)",
+          "run": "grep -Fx 'Packing list (phone) and Packing list (laptop)' demo/notes/join.txt"
+        }
+      ]
+    },
+    {
+      "id": "finish",
+      "title": "Summarize the merge",
+      "depends_on": [
+        "check",
+        "join"
+      ],
+      "instructions": "read demo/notes/check.txt\nread demo/notes/join.txt\nsleep 600\nwrite demo/notes/finish.txt Passport and umbrella retained · originals labeled phone and laptop",
+      "mandate": {
+        "write": [
+          "demo/notes/finish.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "Passport and umbrella retained · originals labeled phone and laptop",
+          "run": "grep -Fx 'Passport and umbrella retained · originals labeled phone and laptop' demo/notes/finish.txt"
+        }
+      ]
+    }
+  ]
+}

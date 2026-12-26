@@ -1,0 +1,102 @@
+{
+  "title": "設定上班前的公車提醒",
+  "executor": "fake",
+  "limits": {
+    "workers": 3,
+    "tries": 1
+  },
+  "tickets": [
+    {
+      "id": "source",
+      "title": "整理公車時刻",
+      "depends_on": [],
+      "instructions": "sleep 600\nwrite demo/transit/source.txt 307 路公車 08:40 到站，提前 5 分鐘提醒",
+      "mandate": {
+        "write": [
+          "demo/transit/source.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "307 路公車 08:40 到站，提前 5 分鐘提醒",
+          "run": "grep -Fx '307 路公車 08:40 到站，提前 5 分鐘提醒' demo/transit/source.txt"
+        }
+      ]
+    },
+    {
+      "id": "permission",
+      "title": "整理站牌資料",
+      "depends_on": [],
+      "instructions": "sleep 750\nwrite demo/transit/permission.txt 臺北車站，往板橋方向\nask wc -l demo/transit/permission.txt",
+      "mandate": {
+        "write": [
+          "demo/transit/permission.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "臺北車站，往板橋方向",
+          "run": "grep -Fx '臺北車站，往板橋方向' demo/transit/permission.txt"
+        }
+      ]
+    },
+    {
+      "id": "check",
+      "title": "推算提醒時間",
+      "depends_on": [
+        "source"
+      ],
+      "instructions": "read demo/transit/source.txt\nsleep 450\nwrite demo/transit/check.txt 08:40 提醒搭車\n[again] write demo/transit/check.txt 08:35 提醒搭車，距到站還有 5 分鐘",
+      "mandate": {
+        "write": [
+          "demo/transit/check.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "08:35 提醒搭車，距到站還有 5 分鐘",
+          "run": "grep -Fx '08:35 提醒搭車，距到站還有 5 分鐘' demo/transit/check.txt"
+        }
+      ]
+    },
+    {
+      "id": "join",
+      "title": "標示搭車方向",
+      "depends_on": [
+        "permission"
+      ],
+      "instructions": "read demo/transit/permission.txt\nsleep 500\nwrite demo/transit/join.txt 請在臺北車站往板橋的站牌候車",
+      "mandate": {
+        "write": [
+          "demo/transit/join.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "請在臺北車站往板橋的站牌候車",
+          "run": "grep -Fx '請在臺北車站往板橋的站牌候車' demo/transit/join.txt"
+        }
+      ]
+    },
+    {
+      "id": "finish",
+      "title": "組合到站提醒",
+      "depends_on": [
+        "check",
+        "join"
+      ],
+      "instructions": "read demo/transit/check.txt\nread demo/transit/join.txt\nsleep 600\nwrite demo/transit/finish.txt 08:35 提醒，307 路往板橋，預計 08:40 抵達臺北車站",
+      "mandate": {
+        "write": [
+          "demo/transit/finish.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "08:35 提醒，307 路往板橋，預計 08:40 抵達臺北車站",
+          "run": "grep -Fx '08:35 提醒，307 路往板橋，預計 08:40 抵達臺北車站' demo/transit/finish.txt"
+        }
+      ]
+    }
+  ]
+}

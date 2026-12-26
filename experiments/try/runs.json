@@ -1,0 +1,1541 @@
+{
+  "version": "0.5.0",
+  "runs": [
+    {
+      "id": "shop",
+      "lang": "zh-Hant",
+      "sha256": "897dc413dd309c133a6f3e2e66c3898e3dcec2211192c40348ed2df5ece80224",
+      "actions": [
+        "allow",
+        "retry"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "parked",
+          "join": "integrated",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "lang": "zh-Hant",
+      "sha256": "897dc413dd309c133a6f3e2e66c3898e3dcec2211192c40348ed2df5ece80224",
+      "actions": [
+        "deny",
+        "retry"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "parked",
+          "join": "integrated",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "lang": "zh-Hant",
+      "sha256": "897dc413dd309c133a6f3e2e66c3898e3dcec2211192c40348ed2df5ece80224",
+      "actions": [
+        "retry",
+        "allow"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "integrated",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "lang": "zh-Hant",
+      "sha256": "897dc413dd309c133a6f3e2e66c3898e3dcec2211192c40348ed2df5ece80224",
+      "actions": [
+        "retry",
+        "deny"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "integrated",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "lang": "en",
+      "sha256": "745b968f201dfa77ade718e8e280028537d41216c7f1b225623ffec5d3d30f5a",
+      "actions": [
+        "allow",
+        "retry"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "parked",
+          "join": "integrated",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "lang": "en",
+      "sha256": "745b968f201dfa77ade718e8e280028537d41216c7f1b225623ffec5d3d30f5a",
+      "actions": [
+        "deny",
+        "retry"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "parked",
+          "join": "integrated",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "lang": "en",
+      "sha256": "745b968f201dfa77ade718e8e280028537d41216c7f1b225623ffec5d3d30f5a",
+      "actions": [
+        "retry",
+        "allow"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "integrated",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "lang": "en",
+      "sha256": "745b968f201dfa77ade718e8e280028537d41216c7f1b225623ffec5d3d30f5a",
+      "actions": [
+        "retry",
+        "deny"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "integrated",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "transit",
+      "lang": "zh-Hant",
+      "sha256": "ef141c5ccd8cca1a03e4eb3ec55561c404955927c9becf98251cb28236f74e82",
+      "actions": [
+        "allow",
+        "retry"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "parked",
+          "join": "integrated",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "transit",
+      "lang": "zh-Hant",
+      "sha256": "ef141c5ccd8cca1a03e4eb3ec55561c404955927c9becf98251cb28236f74e82",
+      "actions": [
+        "deny",
+        "retry"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "parked",
+          "join": "integrated",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "transit",
+      "lang": "zh-Hant",
+      "sha256": "ef141c5ccd8cca1a03e4eb3ec55561c404955927c9becf98251cb28236f74e82",
+      "actions": [
+        "retry",
+        "allow"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "integrated",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "transit",
+      "lang": "zh-Hant",
+      "sha256": "ef141c5ccd8cca1a03e4eb3ec55561c404955927c9becf98251cb28236f74e82",
+      "actions": [
+        "retry",
+        "deny"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "integrated",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "transit",
+      "lang": "en",
+      "sha256": "f2e8b586717c639bf5a924e6ecb8b46613276822c5b25d05ab56bf80db9262c4",
+      "actions": [
+        "allow",
+        "retry"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "parked",
+          "join": "integrated",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "transit",
+      "lang": "en",
+      "sha256": "f2e8b586717c639bf5a924e6ecb8b46613276822c5b25d05ab56bf80db9262c4",
+      "actions": [
+        "deny",
+        "retry"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "parked",
+          "join": "integrated",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "transit",
+      "lang": "en",
+      "sha256": "f2e8b586717c639bf5a924e6ecb8b46613276822c5b25d05ab56bf80db9262c4",
+      "actions": [
+        "retry",
+        "allow"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "integrated",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "transit",
+      "lang": "en",
+      "sha256": "f2e8b586717c639bf5a924e6ecb8b46613276822c5b25d05ab56bf80db9262c4",
+      "actions": [
+        "retry",
+        "deny"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "integrated",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "notes",
+      "lang": "zh-Hant",
+      "sha256": "c5d7b05c71d051678a4e1f40d4b1007ef0be7acf6f222988401e23717c7459bd",
+      "actions": [
+        "allow",
+        "retry"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "parked",
+          "join": "integrated",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "notes",
+      "lang": "zh-Hant",
+      "sha256": "c5d7b05c71d051678a4e1f40d4b1007ef0be7acf6f222988401e23717c7459bd",
+      "actions": [
+        "deny",
+        "retry"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "parked",
+          "join": "integrated",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "notes",
+      "lang": "zh-Hant",
+      "sha256": "c5d7b05c71d051678a4e1f40d4b1007ef0be7acf6f222988401e23717c7459bd",
+      "actions": [
+        "retry",
+        "allow"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "integrated",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "notes",
+      "lang": "zh-Hant",
+      "sha256": "c5d7b05c71d051678a4e1f40d4b1007ef0be7acf6f222988401e23717c7459bd",
+      "actions": [
+        "retry",
+        "deny"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "integrated",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "notes",
+      "lang": "en",
+      "sha256": "5097bba2581890bb3177ba7c02a2c410e52f6264a672067c7f80c4d1dc46fcbf",
+      "actions": [
+        "allow",
+        "retry"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "parked",
+          "join": "integrated",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "notes",
+      "lang": "en",
+      "sha256": "5097bba2581890bb3177ba7c02a2c410e52f6264a672067c7f80c4d1dc46fcbf",
+      "actions": [
+        "deny",
+        "retry"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "parked",
+          "join": "integrated",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "notes",
+      "lang": "en",
+      "sha256": "5097bba2581890bb3177ba7c02a2c410e52f6264a672067c7f80c4d1dc46fcbf",
+      "actions": [
+        "retry",
+        "allow"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "integrated",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "notes",
+      "lang": "en",
+      "sha256": "5097bba2581890bb3177ba7c02a2c410e52f6264a672067c7f80c4d1dc46fcbf",
+      "actions": [
+        "retry",
+        "deny"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "integrated",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "audio",
+      "lang": "zh-Hant",
+      "sha256": "aa943141d89cbdd6dad667908fdb67714444f31543423492257681d7789586e0",
+      "actions": [
+        "allow",
+        "retry"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "parked",
+          "join": "integrated",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "audio",
+      "lang": "zh-Hant",
+      "sha256": "aa943141d89cbdd6dad667908fdb67714444f31543423492257681d7789586e0",
+      "actions": [
+        "deny",
+        "retry"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "parked",
+          "join": "integrated",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "audio",
+      "lang": "zh-Hant",
+      "sha256": "aa943141d89cbdd6dad667908fdb67714444f31543423492257681d7789586e0",
+      "actions": [
+        "retry",
+        "allow"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "integrated",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "audio",
+      "lang": "zh-Hant",
+      "sha256": "aa943141d89cbdd6dad667908fdb67714444f31543423492257681d7789586e0",
+      "actions": [
+        "retry",
+        "deny"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "integrated",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "audio",
+      "lang": "en",
+      "sha256": "d97e8d5160cd0ed35110af19f0a7842128e91d2a24a2cb7c3811c292c4744464",
+      "actions": [
+        "allow",
+        "retry"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "parked",
+          "join": "integrated",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "audio",
+      "lang": "en",
+      "sha256": "d97e8d5160cd0ed35110af19f0a7842128e91d2a24a2cb7c3811c292c4744464",
+      "actions": [
+        "deny",
+        "retry"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "parked",
+          "join": "integrated",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "audio",
+      "lang": "en",
+      "sha256": "d97e8d5160cd0ed35110af19f0a7842128e91d2a24a2cb7c3811c292c4744464",
+      "actions": [
+        "retry",
+        "allow"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "integrated",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "audio",
+      "lang": "en",
+      "sha256": "d97e8d5160cd0ed35110af19f0a7842128e91d2a24a2cb7c3811c292c4744464",
+      "actions": [
+        "retry",
+        "deny"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "integrated",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "archive",
+      "lang": "zh-Hant",
+      "sha256": "fd5480e0957aea7999d6f69af6add9a068b756401bb102879c6adfbb941762dc",
+      "actions": [
+        "allow",
+        "retry"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "parked",
+          "join": "integrated",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "archive",
+      "lang": "zh-Hant",
+      "sha256": "fd5480e0957aea7999d6f69af6add9a068b756401bb102879c6adfbb941762dc",
+      "actions": [
+        "deny",
+        "retry"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "parked",
+          "join": "integrated",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "archive",
+      "lang": "zh-Hant",
+      "sha256": "fd5480e0957aea7999d6f69af6add9a068b756401bb102879c6adfbb941762dc",
+      "actions": [
+        "retry",
+        "allow"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "integrated",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "archive",
+      "lang": "zh-Hant",
+      "sha256": "fd5480e0957aea7999d6f69af6add9a068b756401bb102879c6adfbb941762dc",
+      "actions": [
+        "retry",
+        "deny"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "integrated",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "archive",
+      "lang": "en",
+      "sha256": "fe4e7e94ab8808c988918770b23e5bdf5d3c3f8bdb8382b1c1cc44dbf2df51d4",
+      "actions": [
+        "allow",
+        "retry"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "parked",
+          "join": "integrated",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "archive",
+      "lang": "en",
+      "sha256": "fe4e7e94ab8808c988918770b23e5bdf5d3c3f8bdb8382b1c1cc44dbf2df51d4",
+      "actions": [
+        "deny",
+        "retry"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "parked",
+          "join": "integrated",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "archive",
+      "lang": "en",
+      "sha256": "fe4e7e94ab8808c988918770b23e5bdf5d3c3f8bdb8382b1c1cc44dbf2df51d4",
+      "actions": [
+        "retry",
+        "allow"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "integrated",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "archive",
+      "lang": "en",
+      "sha256": "fe4e7e94ab8808c988918770b23e5bdf5d3c3f8bdb8382b1c1cc44dbf2df51d4",
+      "actions": [
+        "retry",
+        "deny"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "integrated",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "access",
+      "lang": "zh-Hant",
+      "sha256": "f1414a44fce205ba60aafe9bbe55c0aa0b57e40b3660e9dcab5548600f701a70",
+      "actions": [
+        "allow",
+        "retry"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "parked",
+          "join": "integrated",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "access",
+      "lang": "zh-Hant",
+      "sha256": "f1414a44fce205ba60aafe9bbe55c0aa0b57e40b3660e9dcab5548600f701a70",
+      "actions": [
+        "deny",
+        "retry"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "parked",
+          "join": "integrated",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "access",
+      "lang": "zh-Hant",
+      "sha256": "f1414a44fce205ba60aafe9bbe55c0aa0b57e40b3660e9dcab5548600f701a70",
+      "actions": [
+        "retry",
+        "allow"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "integrated",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "access",
+      "lang": "zh-Hant",
+      "sha256": "f1414a44fce205ba60aafe9bbe55c0aa0b57e40b3660e9dcab5548600f701a70",
+      "actions": [
+        "retry",
+        "deny"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "integrated",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "access",
+      "lang": "en",
+      "sha256": "c4590ed2650c0ddc431c818aba9e8df8b26fb90c52df25aa461657228450fbe7",
+      "actions": [
+        "allow",
+        "retry"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "parked",
+          "join": "integrated",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "access",
+      "lang": "en",
+      "sha256": "c4590ed2650c0ddc431c818aba9e8df8b26fb90c52df25aa461657228450fbe7",
+      "actions": [
+        "deny",
+        "retry"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "parked",
+          "join": "integrated",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "access",
+      "lang": "en",
+      "sha256": "c4590ed2650c0ddc431c818aba9e8df8b26fb90c52df25aa461657228450fbe7",
+      "actions": [
+        "retry",
+        "allow"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "integrated",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    },
+    {
+      "id": "access",
+      "lang": "en",
+      "sha256": "c4590ed2650c0ddc431c818aba9e8df8b26fb90c52df25aa461657228450fbe7",
+      "actions": [
+        "retry",
+        "deny"
+      ],
+      "states": [
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "parked",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "asking",
+          "check": "integrated",
+          "join": "waiting",
+          "finish": "waiting"
+        },
+        {
+          "source": "integrated",
+          "permission": "integrated",
+          "check": "integrated",
+          "join": "integrated",
+          "finish": "integrated"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+# 驗證官網的互動練習
+
+官網重播的是本機執行結果。六個情境各有繁體中文與英文版。每個版本都實際跑過四種操作順序，分別是先允許、先拒絕、先重試再允許、先重試再拒絕。前兩種都在回答權限問題後重試。每條路徑記錄開始時及兩次操作後的工單狀態，共 48 條路徑、144 次狀態快照。
+
+## 重現結果
+
+在專案根目錄執行下列指令。需要 Node.js、Python 3.9 以上版本、Git、grep、Aixlarity 支援的檢查沙箱，以及已打包的 0.5.0 執行檔。Python 只用標準函式庫。預設使用 `dist/app-v0.5.0/Aixlarity.app/Contents/Helpers/aixlarity`。其他安裝位置可加上 `--binary /path/to/aixlarity`，請指定可信任的執行檔。
+
+```sh
+node experiments/try/scenarios.mjs | python3 experiments/try/verify.py --check
+```
+
+`--check` 會重跑全部路徑並比對 `runs.json`，不寫入結果。修改練習後，移除 `--check` 重新產生紀錄。所有檢查通過後才會一次換掉舊檔。接著重建官網並驗證下載檔與重播內容一致。
+
+```sh
+node experiments/try/scenarios.mjs | python3 experiments/try/verify.py
+node docs/build.mjs
+node docs/validate.mjs
+```
+
+## 查核範圍
+
+- 驗證器先檢查整批輸入。只接受指定的五張工單、相依關係、`fake` 執行器、各自的文字檔，以及符合格式的指令。其他執行器、額外欄位、跨目錄寫入、任意 shell 指令與關閉沙箱的設定都會被拒絕。
+- 每條路徑使用獨立的暫存家目錄和 Git 專案，只信任當次的測試專案。執行環境不沿用帳號、金鑰或 Git 個人設定。驗證器不會呼叫 `goal accept` 或推送專案。
+- `goal run` 必須同時出現一張等待授權的工單，以及一張因第一版內容錯誤而未通過檢查的工單。`tries` 設為 1，手動執行 `goal retry check` 後才會用 `[again]` 寫入修正版。每次決策後都執行 `goal resume`。
+- 每個時間點會核對事件紀錄、CLI 顯示的待處理事項、整合分支的檔案與完整內容，以及原始專案的 HEAD、索引與工作目錄。拒絕和允許都必須對應到同一個待答請求，後續工單必須等相依工單整合後才能開始。
+- `runs.json` 僅含版本、情境代號、語言、目標 JSON 的 SHA-256、操作順序和各工單的狀態。雜湊輸入為 `JSON.stringify(goal)` 的 UTF-8 位元組，不含結尾換行。官網建置時會核對每份下載檔的目標內容。
+
+這是腳本代理的離線測試。Git 整合與 `grep -Fx` 驗收會實際執行。權限卡上的 `wc -l` 只供演練，兩種回答都會留下紀錄並繼續工作，兩者都不會真的執行該指令。測試無法評估付費模型、訂閱扣款或真人滿意度。
+
+## Reproducing the website exercises
+
+Run the first command above from the repository root to verify the checked-in data. Use a trusted packaged 0.5.0 CLI, Node.js, Python 3.9 or newer, Git, grep and a supported check sandbox. Pass `--binary /path/to/aixlarity` to select a different installation. The second command block regenerates the data and rebuilds the site.
+
+Each of 12 bilingual fixtures has four independent runs. Answer the permission question before or after retrying the failed check, choosing either allow or deny. At all three checkpoints the verifier compares the event history, the CLI view, the integrated files and the unchanged original Git project. Only the fixture digest, public identifiers, decisions and ticket states accompany the CLI version in the output.
+
+The built-in fake agent records both permission decisions. It never runs the optional line count. Git and the full-line grep checks run locally. The exercise measures the workflow with scripted inputs and cannot establish real model quality, subscription costs or user satisfaction.
+
+## 瀏覽器與桌面版操作 · Browser and desktop checks
+
+需要 Python Playwright 和 Chromium 或 Google Chrome。先用 `node docs/build.mjs` 建置網頁，再執行下列指令。第二個測試使用上面的桌面版執行檔，可加上 `--binary` 指定位置。
+
+```sh
+python3 -B experiments/try/test_browser.py
+python3 -B experiments/try/test_desktop.py
+```
+
+- `test_browser.py` 在本機提供靜態網頁。中英文各以窄螢幕觸控模擬與桌面鍵盤完成 12 條路徑，另檢查草稿、重新載入、複製失敗、檔案下載與網路請求。切換情境會分別保留進度和草稿。網址只記錄情境，重開頁面會從頭開始。加上 `--base https://aixlarity.com` 可驗證正式站。
+- `test_desktop.py` 從 12 個新資料夾開始，在桌面版服務的頁面建立 Git 儲存庫，明確信任當次測試資料夾，貼上各語言版本的範例 JSON，再由「協作」檢視確認每次決策後的整合進度。測試停在等待套用的畫面。操作介面使用 Chrome，沒有走 macOS 原生的資料夾選取視窗。
+- 兩個測試都不會把草稿交給模型。自訂草稿是要貼到「這次想完成什麼？」的一般文字，與可以直接執行的模擬工單 JSON 分開。這些練習和測試都不列入真人滿意度統計。
+
+Build the site first. The commands above need Python Playwright and Chromium or Google Chrome. The browser test checks touch emulation and desktop keyboard navigation, including downloads, private drafts and the clipboard fallback. Pass `--base https://aixlarity.com` to check the public site. The desktop test imports each of the 12 exercise files in a fresh folder through the helper’s web interface. It uses Git and the fake executor, checks progress after each decision and stops before applying changes. It does not exercise the native Mac folder picker. A customized draft is plain text for the planner and stays separate from the executable practice files. Neither test sends a draft to a model or counts towards user ratings.

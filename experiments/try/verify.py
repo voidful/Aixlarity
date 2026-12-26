@@ -1,0 +1,363 @@
+"""Run the website's fake exercises with a packaged CLI and record only public states."""
+
+import argparse
+import hashlib
+import json
+import re
+import subprocess
+import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+VERSION = "0.5.0"
+PACKAGE = HERE.parents[1] / "dist" / f"app-v{VERSION}" / "Aixlarity.app/Contents/Helpers/aixlarity"
+OUTPUT = HERE / "runs.json"
+CASES = {"shop", "transit", "notes", "audio", "archive", "access"}
+GRAPH = {
+    "source": [],
+    "permission": [],
+    "check": ["source"],
+    "join": ["permission"],
+    "finish": ["check", "join"],
+}
+PATHS = (("allow", "retry"), ("deny", "retry"), ("retry", "allow"), ("retry", "deny"))
+
+
+def require(condition, problem):
+    # These checks also protect the machine running the exercise, even under python -O.
+    if not condition:
+        raise ValueError(problem)
+
+
+def unique(pairs):
+    result = dict(pairs)
+    require(len(result) == len(pairs), "Duplicate JSON field")
+    return result
+
+
+def fields(obj, names):
+    require(type(obj) is dict and set(obj) == set(names.split()), "Unexpected or missing field")
+
+
+def label(text):
+    require(type(text) is str and 0 < len(text) <= 512, "Invalid text")
+    require(text.isprintable() and ">" not in text, "Only plain, single-line text is allowed")
+
+
+def file_for(case, ticket):
+    return f"demo/{case}/{ticket}.txt"
+
+
+# The price examples contain NT$120. No other dollar sign, leading
+# option, ASCII quote, escape sequence or line break is needed here.
+def record_text(text):
+    label(text)
+    plain = re.sub(r"NT\$(?=[0-9])", "NT", text)
+    require(
+        re.fullmatch(
+            r"[A-Za-z0-9\u4e00-\u9fff][A-Za-z0-9\u4e00-\u9fff !(),.:=·×–“”→、。「」！（），／-]*", plain
+        ),
+        "Unexpected character in example text",
+    )
+
+
+def validate(case):
+    """The fake writes real files and checks run real commands. Accept a small language."""
+    fields(case, "id lang label brief permission issue goal")
+    name = case["id"]
+    require(name in CASES and case["lang"] in ("zh-Hant", "en"), "Unknown exercise")
+    for field in ("label", "brief", "permission", "issue"):
+        label(case[field])
+    goal = case["goal"]
+    fields(goal, "title executor limits tickets")
+    label(goal["title"])
+    require(goal["executor"] == "fake", "Only fake is allowed")
+    limits = goal["limits"]
+    fields(limits, "workers tries")
+    require(
+        all(type(n) is int for n in limits.values()) and limits == {"workers": 3, "tries": 1},
+        "Unexpected limits",
+    )
+    tickets = goal["tickets"]
+    require(type(tickets) is list and len(tickets) == len(GRAPH), "Expected five tickets")
+    for ticket, (key, dependencies) in zip(tickets, GRAPH.items()):
+        fields(ticket, "id title instructions depends_on mandate checks")
+        require(ticket["id"] == key and ticket["depends_on"] == dependencies, "Unexpected graph")
+        label(ticket["title"])
+        path = file_for(name, key)
+        require(ticket["mandate"] == {"write": [path]}, "Unexpected file access")
+        checks = ticket["checks"]
+        require(type(checks) is list and len(checks) == 1, "Expected one check per ticket")
+        fields(checks[0], "name run")
+        target = checks[0]["name"]
+        record_text(target)
+        require(checks[0]["run"] == f"grep -Fx '{target}' {path}", "Unexpected check command")
+        lines = ticket["instructions"].split("\n")
+        steps = ["read " + file_for(name, dep) for dep in dependencies]
+        require(len(steps) + 2 <= len(lines) <= len(steps) + 3, "Unexpected number of instructions")
+        delay = lines[len(steps)]
+        require(re.fullmatch(r"sleep [1-9][0-9]{0,2}", delay), "Expected a bounded delay")
+        steps.append(delay)
+        retry = ""
+        if key == "check":
+            draft = lines[len(steps)].removeprefix(f"write {path} ")
+            record_text(draft)
+            require(draft != target, "First draft must fail")
+            steps.append(f"write {path} {draft}")
+            retry = "[again] "
+        steps.append(f"{retry}write {path} {target}")
+        if key == "permission":
+            steps.append(f"ask wc -l {path}")
+        require(lines == steps, "Unexpected fake instructions")
+
+
+def read_cases(stream):
+    raw = stream.read(1_048_577)
+    require(len(raw) <= 1_048_576, "Input too large")
+    cases = json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
+    require(type(cases) is list and len(cases) == 2 * len(CASES), "Expected 12 exercises")
+    for case in cases:
+        validate(case)
+    require(len({(c["id"], c["lang"]) for c in cases}) == len(cases), "Duplicate exercise")
+    return cases
+
+
+def environment(root):
+    # Neither Git nor the CLI should see the caller's settings, agent sockets,
+    # login session, cloud credentials or environment-based Git overrides.
+    for name in ("home", "tmp", "project"):
+        (root / name).mkdir()
+    return {
+        "HOME": str(root / "home"),
+        "TMPDIR": str(root / "tmp"),
+        "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
+        "LC_ALL": "C",
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_TERMINAL_PROMPT": "0",
+        "GIT_AUTHOR_NAME": "Exercise",
+        "GIT_AUTHOR_EMAIL": "exercise@example.invalid",
+        "GIT_COMMITTER_NAME": "Exercise",
+        "GIT_COMMITTER_EMAIL": "exercise@example.invalid",
+    }
+
+
+def journal_state(events, case, actions):
+    """Reconstruct the decisions and merges in their actual order, independent of the UI."""
+    stages = dict.fromkeys(GRAPH, "waiting")
+    passed = set()
+    decisions = []
+    failed = False
+    call = None
+    for event in events:
+        kind = event["type"]
+        ticket = event.get("step", {}).get("ticket")
+        outcome = event.get("outcome", {})
+        if kind in ("opened", "created", "mode"):
+            continue
+        if kind == "turn_started":
+            require(stages[ticket] == "waiting", "Ticket started twice or before a decision")
+            require(all(stages[dep] == "integrated" for dep in GRAPH[ticket]), "Dependency bypassed")
+            stages[ticket] = "working"
+        elif kind == "turn_ended":
+            require(stages[ticket] == "working" and event["session_usd"] == 0, "Invalid fake turn")
+            if outcome["is"] == "asked":
+                require(ticket == "permission" and call is None, "Unexpected permission request")
+                call = outcome["ask"]["call"]
+                stages[ticket] = "asking"
+            else:
+                require(outcome["is"] == "claimed", "Agent did not return work")
+                stages[ticket] = "claimed"
+        elif kind == "answered":
+            require(
+                event["ticket"] == "permission"
+                and stages["permission"] == "asking"
+                and type(event["allowed"]) is bool
+                and call
+                and event["call"] == call,
+                "Decision does not match its question",
+            )
+            decisions.append("allow" if event["allowed"] else "deny")
+            stages["permission"] = "waiting"
+        elif kind == "retried":
+            require(event["tickets"] == ["check"] and stages["check"] == "parked", "Unexpected retry")
+            decisions.append("retry")
+            stages["check"] = "waiting"
+        elif kind == "checked":
+            evidence = event["evidence"]
+            require(
+                stages[ticket] == "claimed" and evidence["files"] == [file_for(case, ticket)],
+                "Checked a different file",
+            )
+            good = outcome["is"] == "passed"
+            require(
+                len(evidence["checks"]) == 1 and evidence["checks"][0]["passed"] is good,
+                "Check evidence disagrees",
+            )
+            if good:
+                passed.add(ticket)
+            else:
+                failure = outcome["failure"]
+                require(
+                    ticket == "check"
+                    and not failed
+                    and failure["cause"] == "checks_failed"
+                    and failure["gave_up"],
+                    "Unexpected failure",
+                )
+                failed = True
+                stages[ticket] = "parked"
+        elif kind == "merged":
+            require(
+                stages[ticket] == "claimed" and ticket in passed and outcome["is"] == "integrated",
+                "Integrated without passing a check",
+            )
+            stages[ticket] = "integrated"
+        else:
+            raise ValueError("Unexpected journal event")
+    require(call and failed and decisions == list(actions), "Missing failure or incorrect decision path")
+    return stages
+
+
+def snapshot(view, root, case, actions, run, initial):
+    journals = list((root / "home").glob(".aixlarity/workspaces/*/goals/*/journal.jsonl"))
+    require(len(journals) == 1 and journals[0].parent.name == view["id"], "Expected one local goal")
+    events = [json.loads(line)["event"] for line in journals[0].read_bytes().splitlines()]
+    stages = journal_state(events, case["id"], actions)
+    approved_or_denied = "allow" in actions or "deny" in actions
+    retried = "retry" in actions
+    expected = {
+        "source": "integrated",
+        "permission": "integrated" if approved_or_denied else "asking",
+        "check": "integrated" if retried else "parked",
+        "join": "integrated" if approved_or_denied else "waiting",
+        "finish": "integrated" if approved_or_denied and retried else "waiting",
+    }
+    require(stages == expected, "Wrong ticket states for these decisions")
+
+    # Cross-check the event stream against the public goal view and actual Git trees.
+    completed = {file_for(case["id"], key) for key, stage in stages.items() if stage == "integrated"}
+    needs = {
+        item["ticket"]: need["kind"]
+        for need in view["needs"]
+        for item in need.get("items", [])
+        if need["kind"] in ("look", "approve")
+    }
+    kinds = {"asking": "approve", "parked": "look"}
+    require(needs == {k: kinds[v] for k, v in stages.items() if v in kinds}, "Wrong decision cards")
+    counts = view["counts"]
+    require(
+        counts["total"] == 5
+        and counts["integrated"] == len(completed)
+        and counts["blocked"] == len(needs)
+        and counts["waiting"] == list(stages.values()).count("waiting"),
+        "Goal counts disagree with its journal",
+    )
+    require(view["state"] == ("needs_you" if needs else "finished"), "Wrong goal state")
+    require(not view["accepted"] and view["spent_usd"] == 0, "Unexpected acceptance or charge")
+
+    hub = "--git-dir=" + str(journals[0].parent / "hub.git")
+    files = run("git", hub, "ls-tree", "-r", "--name-only", "integration").splitlines()
+    require(set(files) == completed | {"README.md"}, "Unexpected files in integrated result")
+    require(run("git", hub, "show", "integration:README.md") == "Original\n", "Changed project seed")
+    for ticket in case["goal"]["tickets"]:
+        path = file_for(case["id"], ticket["id"])
+        if path in completed:
+            target = ticket["checks"][0]["name"]
+            require(target + "\n" == run("git", hub, "show", "integration:" + path), "Wrong file content")
+    require(
+        run("git", "rev-parse", "HEAD") == initial
+        and not run("git", "status", "--porcelain", "--ignored", "--untracked-files=all"),
+        "Original project changed",
+    )
+    return stages
+
+
+def exercise(binary, case, actions):
+    # The allowed goal types contain only strings, lists, objects and small integers.
+    # Preserve insertion order to match JSON.stringify(goal) in docs/practice.mjs.
+    payload = json.dumps(case["goal"], ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    with tempfile.TemporaryDirectory(prefix="aixlarity-try-") as tmp:
+        root = Path(tmp).resolve()
+        env = environment(root)
+        project = root / "project"
+
+        def run(*args, expected=0):
+            result = subprocess.run(
+                args,
+                cwd=project,
+                env=env,
+                timeout=60,
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                check=False,
+                encoding="utf-8",
+            )
+            # Do not copy raw CLI output, project paths or session IDs into a public report.
+            require(
+                result.returncode == expected,
+                f"{'git' if args[0] == 'git' else args[1]} returned {result.returncode}, expected {expected}",
+            )
+            return result.stdout
+
+        require(run(binary, "--version").strip() == f"aixlarity {VERSION}", "Unexpected helper version")
+        run("git", "init", "-q")
+        (project / "README.md").write_text("Original\n", encoding="utf-8")
+        run("git", "add", "README.md")
+        run("git", "commit", "-qm", "Original")
+        initial = run("git", "rev-parse", "HEAD")
+        run(binary, "trust", "set", "trusted", project)
+        fixture = root / "goal.json"
+        fixture.write_bytes(payload)
+        states = []
+        for step in range(3):
+            if step == 0:
+                command = ("run", fixture)
+            else:
+                action = actions[step - 1]
+                if action == "retry":
+                    run(binary, "goal", "retry", "check")
+                else:
+                    run(binary, "goal", "approve" if action == "allow" else "deny", "permission")
+                command = ("resume",)
+            raw = run(binary, "goal", *command, "--yes", "--json", expected=0 if step == 2 else 3)
+            states.append(snapshot(json.loads(raw), root, case, actions[:step], run, initial))
+    return {
+        "id": case["id"],
+        "lang": case["lang"],
+        "sha256": hashlib.sha256(payload).hexdigest(),
+        "actions": list(actions),
+        "states": states,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--binary", type=Path, default=PACKAGE, help="Trusted packaged CLI")
+    parser.add_argument("--check", action="store_true", help="Repeat all paths and compare without writing")
+    args = parser.parse_args()
+    cases = read_cases(sys.stdin.buffer)
+    binary = args.binary.resolve(strict=True)
+    with ThreadPoolExecutor(max_workers=4) as workers:
+        jobs = [workers.submit(exercise, binary, case, actions) for case in cases for actions in PATHS]
+        runs = [job.result() for job in jobs]
+    evidence = {"version": VERSION, "runs": runs}
+    if args.check:
+        require(json.loads(OUTPUT.read_bytes()) == evidence, "Result differs from runs.json")
+    else:
+        # Replace the previous complete run only after every branch has passed.
+        with tempfile.TemporaryDirectory(dir=HERE) as staging:
+            report = Path(staging) / "runs.json"
+            report.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
+            report.replace(OUTPUT)
+    print(
+        f"Aixlarity {VERSION}: {len(runs)} paths, {sum(len(r['states']) for r in runs)} snapshots verified"
+    )
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, TypeError, KeyError, AttributeError, OSError, subprocess.TimeoutExpired) as error:
+        raise SystemExit(str(error) if type(error) is ValueError else type(error).__name__) from None

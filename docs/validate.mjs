@@ -119,6 +119,7 @@ const corpus = [
   'docs/style.css',
   'docs/script.js',
   'docs/score.js',
+  'docs/try.js',
   'docs/chapters/llms.md',
   ...sources.map((name) => `docs/${name}`),
 ].map((relativePath) => [relativePath, read(relativePath)]);
@@ -162,7 +163,7 @@ const devContainer = read('packaging/codespaces/devcontainer.json').trim();
 const shownText = webVersionHtml.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
 const installLine = devContainer.match(/"onCreateCommand": "([^"]+)"/)?.[1];
 
-for (const [name, source] of [['script.js', scriptJs], ['score.js', scoreJs]]) {
+for (const [name, source] of [['script.js', scriptJs], ['score.js', scoreJs], ['try.js', read('docs/try.js')]]) {
   try {
     new Function(source);
   } catch (error) {
@@ -179,6 +180,20 @@ const scenarios = JSON.parse(read('experiments/desktop/collaboration-500.json'))
 const products = new Set(scenarios.map(row => row.product));
 const pairs = new Set(scenarios.map(row => JSON.stringify([row.product, row.case])));
 const homepageChecks = [
+  ['both browser exercises link from the homepage, block connections and offer the same six goals with scripts off',
+    [['', indexHtml], ['en/', englishHtml]].every(([prefix, front]) => {
+      const html = built.get(prefix + 'try/index.html');
+      const data = JSON.parse(html.match(/<script type="application\/json" id="practice-data">([\s\S]*?)<\/script>/)[1]);
+      const fallback = html.match(/<noscript>([\s\S]*?)<\/noscript>/)[1];
+      return front.includes('href="/' + prefix + 'try/"') && html.includes("connect-src 'none'")
+        && html.includes('data-draft') && data.cases.length === 6
+        && data.cases.every(({ id, goal, url, steps }) => url === '/' + prefix + 'try/goals/' + id + '.json'
+          && fallback.includes('href="' + url + '"') && Object.keys(steps).length === 8
+          && built.get(url.slice(1)) === JSON.stringify(goal, null, 2) + '\n');
+    })],
+  ['the browser exercises match the buttons in the desktop app',
+    ['貼上 JSON 格式的工單', '顯示計畫', '再試一次', '建立 Git 儲存庫', '我信任這個專案', '這次想完成什麼？', '開始規劃']
+      .every(name => built.get('try/index.html').includes(name) && read('crates/aixlarity-cli/ui/zh.js').includes(`'${name}'`))],
   ['the desktop evidence covers 25 products and 20 distinct tasks per product',
     products.size === 25 && scenarios.length === 500 && pairs.size === 500
     && scenarios.every(row => Number.isInteger(row.case) && row.case >= 0 && row.case < 20
@@ -261,6 +276,7 @@ console.log(JSON.stringify({
   ok: true,
   checks: [
     `${pages.length} pages fit their sources in docs/chapters, and each has its own address, title, and description`,
+    'both browser exercises use the verified goals, recorded decisions and desktop button names',
     'chapter HTML container tags are balanced',
     'legacy project naming and broken text fragments are absent',
     'every link from a page or README to a page, an exercise, a source file, or a picture leads somewhere',

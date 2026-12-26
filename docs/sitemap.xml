@@ -7,6 +7,12 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://aixlarity.com/en/"/>
   </url>
   <url>
+    <loc>https://aixlarity.com/try/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/try/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aixlarity.com/en/try/"/>
+  </url>
+  <url>
     <loc>https://aixlarity.com/many-agents/</loc>
     <lastmod>2026-12-26</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/many-agents/"/>
@@ -95,6 +101,12 @@
     <lastmod>2026-12-26</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://aixlarity.com/en/"/>
+  </url>
+  <url>
+    <loc>https://aixlarity.com/en/try/</loc>
+    <lastmod>2026-12-26</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/try/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aixlarity.com/en/try/"/>
   </url>
   <url>
     <loc>https://aixlarity.com/en/many-agents/</loc>

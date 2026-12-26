@@ -1,0 +1,62 @@
+<div class="wrap practice">
+    <div class="practice-intro">
+        <p class="practice-kicker">免安裝體驗</p>
+        <h1>哪張工單在等你？</h1>
+        <p>選一個專案，點「等你授權」或「驗收失敗」的工單。沿著箭頭看下去，找出哪些工作能接著做。</p>
+    </div>
+
+    <section id="lab" aria-label="協作練習" hidden>
+        <div class="projects" role="group" aria-label="選擇練習專案"></div>
+        <div class="workbench">
+            <div class="objective">
+                <div><h2></h2><p></p></div>
+                <div class="completion" role="status"><b></b><div class="ticks" aria-hidden="true"></div></div>
+            </div>
+            <div class="workspace">
+                <div class="flow" role="group" aria-label="工單相依圖"></div>
+                <div class="decision" role="region" tabindex="-1" aria-labelledby="ticket-title"></div>
+            </div>
+            <div class="trail">
+                <p aria-live="polite"></p>
+                <div>
+                    <button type="button" data-back>上一步</button>
+                    <button type="button" data-reset>重新練習</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <noscript><p>開啟 JavaScript 即可在此操作，也可以直接下載範例，在桌面版執行。</p><!--goals--></noscript>
+    <div class="origin">
+        <p>這裡重播模擬代理的執行紀錄。網頁不會執行指令、修改專案或使用模型額度。<a href="https://github.com/voidful/Aixlarity/blob/main/experiments/try/VERIFY.md">查看驗證方式</a></p>
+    </div>
+    <details id="adapt" hidden>
+        <summary>改寫成自己的目標</summary>
+        <p>換成你專案裡的工作，寫清楚哪些可以同時做、哪些要先等結果，以及怎麼驗收。每個練習有自己的草稿，只暫存在這個分頁。重新載入或切換語言前請先複製草稿，請勿填入金鑰或機密。</p>
+        <label for="draft">目標草稿 · <span data-name></span></label>
+        <textarea id="draft" data-draft rows="9" autocomplete="off" spellcheck="false" autocorrect="off"></textarea>
+        <div class="copy-draft">
+            <button type="button" data-copy-draft class="btn btn-primary">複製目標文字</button>
+            <span role="status"></span>
+        </div>
+        <p>在桌面版開啟你的專案，把文字貼到「這次想完成什麼？」。開啟「目標模式」，選擇工具並確認額度。按「開始規劃」後，選用的服務會收到專案內容並使用額度。規劃完成後，確認工單範圍與相依關係再開始執行。</p>
+    </details>
+    <div class="takeaway">
+        <div>
+            <h2>在桌面版重跑這份工單</h2>
+            <ol>
+                <li>複製範例。在桌面版按「選擇資料夾…」，開啟新建的空白資料夾。選「建立 Git 儲存庫」，確認路徑後再按「我信任這個專案」。</li>
+                <li>展開「貼上 JSON 格式的工單」，貼上後按「顯示計畫」。看過檔案範圍和驗收指令，再啟動模擬代理。</li>
+                <li>切到「協作」，回覆授權請求，並對驗收失敗的工單按「再試一次」。這兩件事可以交換順序。</li>
+            </ol>
+            <p>模擬代理會在獨立複本中寫入文字檔並執行驗收。練習刻意詢問能否統計行數，兩種答案都會留下紀錄，皆不執行該指令。</p>
+            <p><a href="/#install">下載桌面版</a> · <a href="/many-agents/">設定自己的目標</a></p>
+        </div>
+        <div class="take-files" hidden>
+            <button type="button" class="btn btn-primary" data-copy>複製工單 JSON</button>
+            <a class="btn" data-download download>下載範例</a>
+            <span role="status"></span>
+            <textarea data-fallback hidden readonly rows="5" spellcheck="false" aria-label="手動複製工單 JSON"></textarea>
+        </div>
+    </div>
+</div>

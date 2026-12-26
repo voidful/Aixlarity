@@ -1,0 +1,102 @@
+{
+  "title": "合併兩份離線筆記",
+  "executor": "fake",
+  "limits": {
+    "workers": 3,
+    "tries": 1
+  },
+  "tickets": [
+    {
+      "id": "source",
+      "title": "比對兩份行前清單",
+      "depends_on": [],
+      "instructions": "sleep 600\nwrite demo/notes/source.txt 手機版新增護照，電腦版新增雨傘",
+      "mandate": {
+        "write": [
+          "demo/notes/source.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "手機版新增護照，電腦版新增雨傘",
+          "run": "grep -Fx '手機版新增護照，電腦版新增雨傘' demo/notes/source.txt"
+        }
+      ]
+    },
+    {
+      "id": "permission",
+      "title": "擬定版本名稱",
+      "depends_on": [],
+      "instructions": "sleep 750\nwrite demo/notes/permission.txt 在原稿名稱後加上裝置名稱\nask wc -l demo/notes/permission.txt",
+      "mandate": {
+        "write": [
+          "demo/notes/permission.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "在原稿名稱後加上裝置名稱",
+          "run": "grep -Fx '在原稿名稱後加上裝置名稱' demo/notes/permission.txt"
+        }
+      ]
+    },
+    {
+      "id": "check",
+      "title": "合併兩邊新增的項目",
+      "depends_on": [
+        "source"
+      ],
+      "instructions": "read demo/notes/source.txt\nsleep 450\nwrite demo/notes/check.txt 行前清單只有護照\n[again] write demo/notes/check.txt 合併後保留護照、雨傘",
+      "mandate": {
+        "write": [
+          "demo/notes/check.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "合併後保留護照、雨傘",
+          "run": "grep -Fx '合併後保留護照、雨傘' demo/notes/check.txt"
+        }
+      ]
+    },
+    {
+      "id": "join",
+      "title": "為兩份原稿加上標籤",
+      "depends_on": [
+        "permission"
+      ],
+      "instructions": "read demo/notes/permission.txt\nsleep 500\nwrite demo/notes/join.txt 行前清單（手機版）、行前清單（電腦版）",
+      "mandate": {
+        "write": [
+          "demo/notes/join.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "行前清單（手機版）、行前清單（電腦版）",
+          "run": "grep -Fx '行前清單（手機版）、行前清單（電腦版）' demo/notes/join.txt"
+        }
+      ]
+    },
+    {
+      "id": "finish",
+      "title": "產生合併摘要",
+      "depends_on": [
+        "check",
+        "join"
+      ],
+      "instructions": "read demo/notes/check.txt\nread demo/notes/join.txt\nsleep 600\nwrite demo/notes/finish.txt 行前清單保留護照與雨傘，原稿分為手機版、電腦版",
+      "mandate": {
+        "write": [
+          "demo/notes/finish.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "行前清單保留護照與雨傘，原稿分為手機版、電腦版",
+          "run": "grep -Fx '行前清單保留護照與雨傘，原稿分為手機版、電腦版' demo/notes/finish.txt"
+        }
+      ]
+    }
+  ]
+}

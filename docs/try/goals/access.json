@@ -1,0 +1,102 @@
+{
+  "title": "檢查搜尋頁的鍵盤操作",
+  "executor": "fake",
+  "limits": {
+    "workers": 3,
+    "tries": 1
+  },
+  "tickets": [
+    {
+      "id": "source",
+      "title": "列出可操作的元件",
+      "depends_on": [],
+      "instructions": "sleep 600\nwrite demo/access/source.txt 搜尋欄位、篩選按鈕、搜尋結果",
+      "mandate": {
+        "write": [
+          "demo/access/source.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "搜尋欄位、篩選按鈕、搜尋結果",
+          "run": "grep -Fx '搜尋欄位、篩選按鈕、搜尋結果' demo/access/source.txt"
+        }
+      ]
+    },
+    {
+      "id": "permission",
+      "title": "撰寫快捷鍵說明",
+      "depends_on": [],
+      "instructions": "sleep 750\nwrite demo/access/permission.txt 按 Esc 關閉篩選面板\nask wc -l demo/access/permission.txt",
+      "mandate": {
+        "write": [
+          "demo/access/permission.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "按 Esc 關閉篩選面板",
+          "run": "grep -Fx '按 Esc 關閉篩選面板' demo/access/permission.txt"
+        }
+      ]
+    },
+    {
+      "id": "check",
+      "title": "核對 Tab 順序",
+      "depends_on": [
+        "source"
+      ],
+      "instructions": "read demo/access/source.txt\nsleep 450\nwrite demo/access/check.txt 搜尋 → 結果\n[again] write demo/access/check.txt 搜尋 → 篩選 → 結果",
+      "mandate": {
+        "write": [
+          "demo/access/check.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "搜尋 → 篩選 → 結果",
+          "run": "grep -Fx '搜尋 → 篩選 → 結果' demo/access/check.txt"
+        }
+      ]
+    },
+    {
+      "id": "join",
+      "title": "記錄關閉面板後的焦點",
+      "depends_on": [
+        "permission"
+      ],
+      "instructions": "read demo/access/permission.txt\nsleep 500\nwrite demo/access/join.txt 按 Esc 關閉面板後，焦點回到篩選按鈕",
+      "mandate": {
+        "write": [
+          "demo/access/join.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "按 Esc 關閉面板後，焦點回到篩選按鈕",
+          "run": "grep -Fx '按 Esc 關閉面板後，焦點回到篩選按鈕' demo/access/join.txt"
+        }
+      ]
+    },
+    {
+      "id": "finish",
+      "title": "整理鍵盤操作驗收步驟",
+      "depends_on": [
+        "check",
+        "join"
+      ],
+      "instructions": "read demo/access/check.txt\nread demo/access/join.txt\nsleep 600\nwrite demo/access/finish.txt Tab 順序為搜尋、篩選、結果。按 Esc 關閉面板後，焦點回到篩選按鈕。",
+      "mandate": {
+        "write": [
+          "demo/access/finish.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "Tab 順序為搜尋、篩選、結果。按 Esc 關閉面板後，焦點回到篩選按鈕。",
+          "run": "grep -Fx 'Tab 順序為搜尋、篩選、結果。按 Esc 關閉面板後，焦點回到篩選按鈕。' demo/access/finish.txt"
+        }
+      ]
+    }
+  ]
+}

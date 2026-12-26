@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<!-- Made by docs/build.mjs from docs/chapters/en/try.html. Change that file, not this one. -->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Try coordinating AI agents in your browser | Aixlarity</title>
+    <meta name="description" content="Explore six projects, follow dependencies and resolve a permission request and a failed check. Replay the same tickets in the desktop app without a model account.">
+    <meta name="robots" content="index,follow,max-image-preview:large">
+    <meta name="theme-color" content="#131924">
+    <link rel="canonical" href="https://aixlarity.com/en/try/">
+    <link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/try/">
+    <link rel="alternate" hreflang="en" href="https://aixlarity.com/en/try/">
+    <link rel="alternate" hreflang="x-default" href="https://aixlarity.com/en/try/">
+    <meta property="og:type" content="article">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:site_name" content="Aixlarity">
+    <meta property="og:title" content="Try coordinating AI agents in your browser">
+    <meta property="og:description" content="Explore six projects, follow dependencies and resolve a permission request and a failed check. Replay the same tickets in the desktop app without a model account.">
+    <meta property="og:url" content="https://aixlarity.com/en/try/">
+    <meta property="og:image" content="https://aixlarity.com/assets/aixlarity-card-en.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Aixlarity. One project. One AI team. A timeline with Claude, Codex and Antigravity.">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="stylesheet" href="/style.css?v=0be44e2844c4">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <link rel="stylesheet" href="/try.css?v=de96a9de71ec">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "@id": "https://aixlarity.com/en/try/",
+      "url": "https://aixlarity.com/en/try/",
+      "headline": "Try coordinating AI agents in your browser",
+      "author": {
+        "@type": "Person",
+        "name": "voidful",
+        "url": "https://github.com/voidful"
+      },
+      "image": "https://aixlarity.com/assets/aixlarity-card-en.png",
+      "description": "Explore six projects, follow dependencies and resolve a permission request and a failed check. Replay the same tickets in the desktop app without a model account.",
+      "inLanguage": "en",
+      "dateModified": "2026-12-26",
+      "isPartOf": {
+        "@type": "WebSite",
+        "@id": "https://aixlarity.com/#site",
+        "name": "Aixlarity",
+        "url": "https://aixlarity.com/",
+        "inLanguage": [
+          "zh-Hant",
+          "en"
+        ]
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Product",
+          "item": "https://aixlarity.com/en/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Try a project",
+          "item": "https://aixlarity.com/en/try/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+</head>
+<body data-tab="product">
+    <a class="skip-link" href="#mainContent">Skip to the text</a>
+    <svg class="drawings" width="0" height="0" aria-hidden="true" focusable="false">
+        <symbol id="wordmark" viewBox="0 -338 1664 426">
+            <g fill="currentColor">
+                <path d="M0 0 153-335H206L360 0H310L180-278 48 0Z"/>
+                <path d="M69-54 86-89H122V-54ZM291-54 274-89H238V-54Z"/>
+                <path d="M400-240H446V0H400ZM534-240H476L618 0H676ZM676-240H618L476 0H534ZM706-335H752V0H706ZM981-240H1027V0H981ZM1068-240H1114V0H1068ZM1242-240H1288V0H1242ZM1312-240H1440V-198H1312Z"/>
+                <path d="M1504-240H1452L1560 14 1585-46ZM1664-240H1612L1476 86H1528Z"/>
+                <circle cx="423" cy="-305" r="29"/><circle cx="1265" cy="-305" r="29"/>
+            </g>
+            <g fill="none" stroke="currentColor" stroke-width="45">
+                <circle cx="904" cy="-120" r="100"/>
+                <path d="M1091-112A106 106 0 0 1 1197-218H1212M1359-316V-76A53 53 0 0 0 1412-22.500H1440"/>
+            </g>
+            <circle class="wordmark-ring" cx="180" cy="-67" r="65" fill="none" stroke-width="21"/>
+        </symbol>
+    </svg>
+    <header class="site-bar">
+        <button class="menu-btn" id="mobileMenuBtn" aria-label="Pages" aria-controls="sidebar" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+        <a class="wordmark" href="/en/" aria-label="Aixlarity, front page"><svg aria-hidden="true"><use href="#wordmark"/></svg></a>
+        <nav class="tabs" aria-label="Parts of this site">
+            <a href="/en/" aria-current="page">Product</a>
+            <a href="/en/many-agents/">Guide</a>
+            <a href="/en/harness/">Learn</a>
+        </nav>
+        <a class="bar-link language" href="/try/" hreflang="zh-Hant" lang="zh-Hant"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/></svg>繁中</a>
+        <a class="bar-link repo-link" href="https://github.com/voidful/Aixlarity" rel="noreferrer">GitHub<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    </header>
+    <main class="main-content" id="mainContent" tabindex="-1">
+        <div class="chapter home">
+<div class="wrap practice">
+    <div class="practice-intro">
+        <p class="practice-kicker">Try in your browser</p>
+        <h1>Which ticket needs you?</h1>
+        <p>Pick a project. Open “Your approval” or “Check failed” and follow the arrows to see what can move ahead.</p>
+    </div>
+
+    <section id="lab" aria-label="Team exercise" hidden>
+        <div class="projects" role="group" aria-label="Practice projects"></div>
+        <div class="workbench">
+            <div class="objective">
+                <div><h2 id="section-1"></h2><p></p></div>
+                <div class="completion" role="status"><b></b><div class="ticks" aria-hidden="true"></div></div>
+            </div>
+            <div class="workspace">
+                <div class="flow" role="group" aria-label="Ticket dependencies"></div>
+                <div class="decision" role="region" tabindex="-1" aria-labelledby="ticket-title"></div>
+            </div>
+            <div class="trail">
+                <p aria-live="polite"></p>
+                <div>
+                    <button type="button" data-back>Back a step</button>
+                    <button type="button" data-reset>Start over</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <noscript><p>Enable JavaScript to try the exercise here, or download an example to run in the desktop app.</p><p><a download href="/en/try/goals/shop.json">Online shop</a> · <a download href="/en/try/goals/transit.json">Bus alerts</a> · <a download href="/en/try/goals/notes.json">Offline notes</a> · <a download href="/en/try/goals/audio.json">Interview captions</a> · <a download href="/en/try/goals/archive.json">Local archive</a> · <a download href="/en/try/goals/access.json">Keyboard access</a></p></noscript>
+    <div class="origin">
+        <p>Recorded runs with scripted agents. This page runs no commands, touches no project files and uses no AI quota. <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/experiments/try/VERIFY.md" rel="noreferrer">See how we tested it</a></p>
+    </div>
+    <details id="adapt" hidden>
+        <summary>Adapt this goal to your project</summary>
+        <p>Describe what can run in parallel, which tasks need earlier results and how to check the work. Each exercise has its own draft in this tab. Copy it before reloading or switching languages. Leave out secrets and confidential details.</p>
+        <label for="draft">Goal draft · <span data-name></span></label>
+        <textarea id="draft" data-draft rows="9" autocomplete="off" spellcheck="false" autocorrect="off"></textarea>
+        <div class="copy-draft">
+            <button type="button" data-copy-draft class="btn btn-primary">Copy goal text</button>
+            <span role="status"></span>
+        </div>
+        <p>Open your project in the desktop app and paste the text into the “What should be done?” field. Enable “Goal mode”, select tools and check your limits. Clicking “Plan it” sends project content to your selected providers and uses their quota. Review the proposed tickets and dependencies before starting work.</p>
+    </details>
+    <div class="takeaway">
+        <div>
+            <h2 id="section-2">Run these tickets on your computer</h2>
+            <ol>
+                <li>Copy the example. In the desktop app click “Choose a folder…” and open a new empty folder. Select “Make it one” to create a Git repository. Check the path before clicking “I trust this project”.</li>
+                <li>Open “Paste tickets as JSON”, paste and click “Show the plan”. Review file access and checks before starting the scripted agents.</li>
+                <li>Open “Team”. Answer the permission request and click “Try again” on the failed ticket in either order.</li>
+            </ol>
+            <p>The scripted agents write text files and run checks in separate copies. The line count request is for practice. Both responses are recorded without running that command.</p>
+            <p><a href="/en/#install">Get the app</a> · <a href="/en/many-agents/">Set your own goal</a></p>
+        </div>
+        <div class="take-files" hidden>
+            <button type="button" class="btn btn-primary" data-copy>Copy tickets as JSON</button>
+            <a class="btn" data-download download>Download example</a>
+            <span role="status"></span>
+            <textarea data-fallback hidden readonly rows="5" spellcheck="false" aria-label="Copy ticket JSON manually"></textarea>
+        </div>
+    </div>
+</div>
+        </div>
+    </main>
+    <script type="application/json" id="practice-data">{"version":"0.5.0","cases":[{"id":"shop","label":"Online shop","brief":"Show two teas at NT$120 each, a subtotal of NT$240, a discount of NT$40 and a total of NT$200.","permission":"Allow a line count to reserve space for the discount on the receipt, or skip this optional check?","issue":"The first subtotal counted just one tea. Retry to include both cups for NT$240.","goal":{"title":"Check a tea order before checkout","executor":"fake","limits":{"workers":3,"tries":1},"tickets":[{"id":"source","title":"List the order items","depends_on":[],"instructions":"sleep 600\nwrite demo/shop/source.txt Two cups of tea at NT$120 each","mandate":{"write":["demo/shop/source.txt"]},"checks":[{"name":"Two cups of tea at NT$120 each","run":"grep -Fx 'Two cups of tea at NT$120 each' demo/shop/source.txt"}]},{"id":"permission","title":"Draft the discount terms","depends_on":[],"instructions":"sleep 750\nwrite demo/shop/permission.txt Save NT$40 per order with two teas\nask wc -l demo/shop/permission.txt","mandate":{"write":["demo/shop/permission.txt"]},"checks":[{"name":"Save NT$40 per order with two teas","run":"grep -Fx 'Save NT$40 per order with two teas' demo/shop/permission.txt"}]},{"id":"check","title":"Calculate the subtotal for two cups","depends_on":["source"],"instructions":"read demo/shop/source.txt\nsleep 450\nwrite demo/shop/check.txt Tea subtotal NT$120\n[again] write demo/shop/check.txt 2 teas × NT$120 = NT$240","mandate":{"write":["demo/shop/check.txt"]},"checks":[{"name":"2 teas × NT$120 = NT$240","run":"grep -Fx '2 teas × NT$120 = NT$240' demo/shop/check.txt"}]},{"id":"join","title":"Add the savings line","depends_on":["permission"],"instructions":"read demo/shop/permission.txt\nsleep 500\nwrite demo/shop/join.txt Two-cup discount of NT$40","mandate":{"write":["demo/shop/join.txt"]},"checks":[{"name":"Two-cup discount of NT$40","run":"grep -Fx 'Two-cup discount of NT$40' demo/shop/join.txt"}]},{"id":"finish","title":"Prepare the receipt","depends_on":["check","join"],"instructions":"read demo/shop/check.txt\nread demo/shop/join.txt\nsleep 600\nwrite demo/shop/finish.txt 2 teas · NT$240 subtotal · NT$40 off · NT$200 due","mandate":{"write":["demo/shop/finish.txt"]},"checks":[{"name":"2 teas · NT$240 subtotal · NT$40 off · NT$200 due","run":"grep -Fx '2 teas · NT$240 subtotal · NT$40 off · NT$200 due' demo/shop/finish.txt"}]}]},"steps":{"":{"source":"integrated","permission":"asking","check":"parked","join":"waiting","finish":"waiting"},"allow":{"source":"integrated","permission":"integrated","check":"parked","join":"integrated","finish":"waiting"},"allow,retry":{"source":"integrated","permission":"integrated","check":"integrated","join":"integrated","finish":"integrated"},"deny":{"source":"integrated","permission":"integrated","check":"parked","join":"integrated","finish":"waiting"},"deny,retry":{"source":"integrated","permission":"integrated","check":"integrated","join":"integrated","finish":"integrated"},"retry":{"source":"integrated","permission":"asking","check":"integrated","join":"waiting","finish":"waiting"},"retry,allow":{"source":"integrated","permission":"integrated","check":"integrated","join":"integrated","finish":"integrated"},"retry,deny":{"source":"integrated","permission":"integrated","check":"integrated","join":"integrated","finish":"integrated"}},"url":"/en/try/goals/shop.json"},{"id":"transit","label":"Bus alerts","brief":"Show an alert at 08:35 for bus 307 arriving at 08:40. Include the destination, Banqiao.","permission":"Allow a line count to help fit the stop details on a small display, or keep the draft as is?","issue":"The alert used the arrival time. Retry to move the alert five minutes earlier to 08:35.","goal":{"title":"Schedule a morning bus alert","executor":"fake","limits":{"workers":3,"tries":1},"tickets":[{"id":"source","title":"Read the timetable","depends_on":[],"instructions":"sleep 600\nwrite demo/transit/source.txt Bus 307 arrives at 08:40 with a five-minute alert","mandate":{"write":["demo/transit/source.txt"]},"checks":[{"name":"Bus 307 arrives at 08:40 with a five-minute alert","run":"grep -Fx 'Bus 307 arrives at 08:40 with a five-minute alert' demo/transit/source.txt"}]},{"id":"permission","title":"Prepare stop details","depends_on":[],"instructions":"sleep 750\nwrite demo/transit/permission.txt Taipei Main Station, toward Banqiao\nask wc -l demo/transit/permission.txt","mandate":{"write":["demo/transit/permission.txt"]},"checks":[{"name":"Taipei Main Station, toward Banqiao","run":"grep -Fx 'Taipei Main Station, toward Banqiao' demo/transit/permission.txt"}]},{"id":"check","title":"Calculate the alert time","depends_on":["source"],"instructions":"read demo/transit/source.txt\nsleep 450\nwrite demo/transit/check.txt Alert at 08:40\n[again] write demo/transit/check.txt Alert at 08:35, five minutes before arrival","mandate":{"write":["demo/transit/check.txt"]},"checks":[{"name":"Alert at 08:35, five minutes before arrival","run":"grep -Fx 'Alert at 08:35, five minutes before arrival' demo/transit/check.txt"}]},{"id":"join","title":"Label the destination","depends_on":["permission"],"instructions":"read demo/transit/permission.txt\nsleep 500\nwrite demo/transit/join.txt Use the Banqiao stop at Taipei Main Station","mandate":{"write":["demo/transit/join.txt"]},"checks":[{"name":"Use the Banqiao stop at Taipei Main Station","run":"grep -Fx 'Use the Banqiao stop at Taipei Main Station' demo/transit/join.txt"}]},{"id":"finish","title":"Assemble the alert","depends_on":["check","join"],"instructions":"read demo/transit/check.txt\nread demo/transit/join.txt\nsleep 600\nwrite demo/transit/finish.txt 08:35 alert · 307 to Banqiao · Taipei Main Station at 08:40","mandate":{"write":["demo/transit/finish.txt"]},"checks":[{"name":"08:35 alert · 307 to Banqiao · Taipei Main Station at 08:40","run":"grep -Fx '08:35 alert · 307 to Banqiao · Taipei Main Station at 08:40' demo/transit/finish.txt"}]}]},"steps":{"":{"source":"integrated","permission":"asking","check":"parked","join":"waiting","finish":"waiting"},"allow":{"source":"integrated","permission":"integrated","check":"parked","join":"integrated","finish":"waiting"},"allow,retry":{"source":"integrated","permission":"integrated","check":"integrated","join":"integrated","finish":"integrated"},"deny":{"source":"integrated","permission":"integrated","check":"parked","join":"integrated","finish":"waiting"},"deny,retry":{"source":"integrated","permission":"integrated","check":"integrated","join":"integrated","finish":"integrated"},"retry":{"source":"integrated","permission":"asking","check":"integrated","join":"waiting","finish":"waiting"},"retry,allow":{"source":"integrated","permission":"integrated","check":"integrated","join":"integrated","finish":"integrated"},"retry,deny":{"source":"integrated","permission":"integrated","check":"integrated","join":"integrated","finish":"integrated"}},"url":"/en/try/goals/transit.json"},{"id":"notes","label":"Offline notes","brief":"Keep both the passport and umbrella in the packing list and label the originals by device.","permission":"Allow a line count to estimate space for the device labels, or skip the count?","issue":"The merge only kept the passport from the phone. Retry to bring back the umbrella from the laptop.","goal":{"title":"Merge two offline notes","executor":"fake","limits":{"workers":3,"tries":1},"tickets":[{"id":"source","title":"Compare both packing lists","depends_on":[],"instructions":"sleep 600\nwrite demo/notes/source.txt The phone added a passport and the laptop added an umbrella","mandate":{"write":["demo/notes/source.txt"]},"checks":[{"name":"The phone added a passport and the laptop added an umbrella","run":"grep -Fx 'The phone added a passport and the laptop added an umbrella' demo/notes/source.txt"}]},{"id":"permission","title":"Draft version names","depends_on":[],"instructions":"sleep 750\nwrite demo/notes/permission.txt Add the device name after the original title\nask wc -l demo/notes/permission.txt","mandate":{"write":["demo/notes/permission.txt"]},"checks":[{"name":"Add the device name after the original title","run":"grep -Fx 'Add the device name after the original title' demo/notes/permission.txt"}]},{"id":"check","title":"Merge entries from both devices","depends_on":["source"],"instructions":"read demo/notes/source.txt\nsleep 450\nwrite demo/notes/check.txt Packing list with passport only\n[again] write demo/notes/check.txt Keep the passport and umbrella","mandate":{"write":["demo/notes/check.txt"]},"checks":[{"name":"Keep the passport and umbrella","run":"grep -Fx 'Keep the passport and umbrella' demo/notes/check.txt"}]},{"id":"join","title":"Label the original drafts","depends_on":["permission"],"instructions":"read demo/notes/permission.txt\nsleep 500\nwrite demo/notes/join.txt Packing list (phone) and Packing list (laptop)","mandate":{"write":["demo/notes/join.txt"]},"checks":[{"name":"Packing list (phone) and Packing list (laptop)","run":"grep -Fx 'Packing list (phone) and Packing list (laptop)' demo/notes/join.txt"}]},{"id":"finish","title":"Summarize the merge","depends_on":["check","join"],"instructions":"read demo/notes/check.txt\nread demo/notes/join.txt\nsleep 600\nwrite demo/notes/finish.txt Passport and umbrella retained · originals labeled phone and laptop","mandate":{"write":["demo/notes/finish.txt"]},"checks":[{"name":"Passport and umbrella retained · originals labeled phone and laptop","run":"grep -Fx 'Passport and umbrella retained · originals labeled phone and laptop' demo/notes/finish.txt"}]}]},"steps":{"":{"source":"integrated","permission":"asking","check":"parked","join":"waiting","finish":"waiting"},"allow":{"source":"integrated","permission":"integrated","check":"parked","join":"integrated","finish":"waiting"},"allow,retry":{"source":"integrated","permission":"integrated","check":"integrated","join":"integrated","finish":"integrated"},"deny":{"source":"integrated","permission":"integrated","check":"parked","join":"integrated","finish":"waiting"},"deny,retry":{"source":"integrated","permission":"integrated","check":"integrated","join":"integrated","finish":"integrated"},"retry":{"source":"integrated","permission":"asking","check":"integrated","join":"waiting","finish":"waiting"},"retry,allow":{"source":"integrated","permission":"integrated","check":"integrated","join":"integrated","finish":"integrated"},"retry,deny":{"source":"integrated","permission":"integrated","check":"integrated","join":"integrated","finish":"integrated"}},"url":"/en/try/goals/notes.json"},{"id":"audio","label":"Interview captions","brief":"Label the host and guest. Show the host from 0 to 2 seconds and the guest from 2 to 5 with no overlap.","permission":"Allow a line count to plan space for speaker labels, or skip this optional check?","issue":"The captions overlapped by one second. Retry to start the second caption at 2 seconds.","goal":{"title":"Check caption timing for two speakers","executor":"fake","limits":{"workers":3,"tries":1},"tickets":[{"id":"source","title":"Mark both speech segments","depends_on":[],"instructions":"sleep 600\nwrite demo/audio/source.txt Start at 0 s, switch speakers at 2 s, end at 5 s","mandate":{"write":["demo/audio/source.txt"]},"checks":[{"name":"Start at 0 s, switch speakers at 2 s, end at 5 s","run":"grep -Fx 'Start at 0 s, switch speakers at 2 s, end at 5 s' demo/audio/source.txt"}]},{"id":"permission","title":"Draft speaker labels","depends_on":[],"instructions":"sleep 750\nwrite demo/audio/permission.txt The host speaks first and the guest speaks second\nask wc -l demo/audio/permission.txt","mandate":{"write":["demo/audio/permission.txt"]},"checks":[{"name":"The host speaks first and the guest speaks second","run":"grep -Fx 'The host speaks first and the guest speaks second' demo/audio/permission.txt"}]},{"id":"check","title":"Remove overlapping captions","depends_on":["source"],"instructions":"read demo/audio/source.txt\nsleep 450\nwrite demo/audio/check.txt First cue 0–2 s, second cue 1–5 s\n[again] write demo/audio/check.txt First cue 0–2 s, second cue 2–5 s","mandate":{"write":["demo/audio/check.txt"]},"checks":[{"name":"First cue 0–2 s, second cue 2–5 s","run":"grep -Fx 'First cue 0–2 s, second cue 2–5 s' demo/audio/check.txt"}]},{"id":"join","title":"Attribute each line","depends_on":["permission"],"instructions":"read demo/audio/permission.txt\nsleep 500\nwrite demo/audio/join.txt Host “Good morning!” Guest “Hello, everyone!”","mandate":{"write":["demo/audio/join.txt"]},"checks":[{"name":"Host “Good morning!” Guest “Hello, everyone!”","run":"grep -Fx 'Host “Good morning!” Guest “Hello, everyone!”' demo/audio/join.txt"}]},{"id":"finish","title":"Build a caption preview","depends_on":["check","join"],"instructions":"read demo/audio/check.txt\nread demo/audio/join.txt\nsleep 600\nwrite demo/audio/finish.txt 0–2 s Host “Good morning!” · 2–5 s Guest “Hello, everyone!”","mandate":{"write":["demo/audio/finish.txt"]},"checks":[{"name":"0–2 s Host “Good morning!” · 2–5 s Guest “Hello, everyone!”","run":"grep -Fx '0–2 s Host “Good morning!” · 2–5 s Guest “Hello, everyone!”' demo/audio/finish.txt"}]}]},"steps":{"":{"source":"integrated","permission":"asking","check":"parked","join":"waiting","finish":"waiting"},"allow":{"source":"integrated","permission":"integrated","check":"parked","join":"integrated","finish":"waiting"},"allow,retry":{"source":"integrated","permission":"integrated","check":"integrated","join":"integrated","finish":"integrated"},"deny":{"source":"integrated","permission":"integrated","check":"parked","join":"integrated","finish":"waiting"},"deny,retry":{"source":"integrated","permission":"integrated","check":"integrated","join":"integrated","finish":"integrated"},"retry":{"source":"integrated","permission":"asking","check":"integrated","join":"waiting","finish":"waiting"},"retry,allow":{"source":"integrated","permission":"integrated","check":"integrated","join":"integrated","finish":"integrated"},"retry,deny":{"source":"integrated","permission":"integrated","check":"integrated","join":"integrated","finish":"integrated"}},"url":"/en/try/goals/audio.json"},{"id":"archive","label":"Local archive","brief":"Catalog a 1986 street photo under its full ID, P007, and credit the local history museum.","permission":"Allow a line count to size the credit on an exhibit card, or skip the count?","issue":"The catalog shortened P007 to P7. Retry to restore both leading zeros.","goal":{"title":"Catalog a historic street photo","executor":"fake","limits":{"workers":3,"tries":1},"tickets":[{"id":"source","title":"Transcribe the photo record","depends_on":[],"instructions":"sleep 600\nwrite demo/archive/source.txt Photo P007 shows the old street in 1986","mandate":{"write":["demo/archive/source.txt"]},"checks":[{"name":"Photo P007 shows the old street in 1986","run":"grep -Fx 'Photo P007 shows the old street in 1986' demo/archive/source.txt"}]},{"id":"permission","title":"Collect the source credit","depends_on":[],"instructions":"sleep 750\nwrite demo/archive/permission.txt Image provided by the local history museum\nask wc -l demo/archive/permission.txt","mandate":{"write":["demo/archive/permission.txt"]},"checks":[{"name":"Image provided by the local history museum","run":"grep -Fx 'Image provided by the local history museum' demo/archive/permission.txt"}]},{"id":"check","title":"Preserve the full catalog ID","depends_on":["source"],"instructions":"read demo/archive/source.txt\nsleep 450\nwrite demo/archive/check.txt P7 Street photo, 1986\n[again] write demo/archive/check.txt P007 Street photo, 1986","mandate":{"write":["demo/archive/check.txt"]},"checks":[{"name":"P007 Street photo, 1986","run":"grep -Fx 'P007 Street photo, 1986' demo/archive/check.txt"}]},{"id":"join","title":"Prepare the exhibit credit","depends_on":["permission"],"instructions":"read demo/archive/permission.txt\nsleep 500\nwrite demo/archive/join.txt Courtesy of the local history museum","mandate":{"write":["demo/archive/join.txt"]},"checks":[{"name":"Courtesy of the local history museum","run":"grep -Fx 'Courtesy of the local history museum' demo/archive/join.txt"}]},{"id":"finish","title":"Assemble the exhibit card","depends_on":["check","join"],"instructions":"read demo/archive/check.txt\nread demo/archive/join.txt\nsleep 600\nwrite demo/archive/finish.txt P007 · Street photo, 1986 · Courtesy of the local history museum","mandate":{"write":["demo/archive/finish.txt"]},"checks":[{"name":"P007 · Street photo, 1986 · Courtesy of the local history museum","run":"grep -Fx 'P007 · Street photo, 1986 · Courtesy of the local history museum' demo/archive/finish.txt"}]}]},"steps":{"":{"source":"integrated","permission":"asking","check":"parked","join":"waiting","finish":"waiting"},"allow":{"source":"integrated","permission":"integrated","check":"parked","join":"integrated","finish":"waiting"},"allow,retry":{"source":"integrated","permission":"integrated","check":"integrated","join":"integrated","finish":"integrated"},"deny":{"source":"integrated","permission":"integrated","check":"parked","join":"integrated","finish":"waiting"},"deny,retry":{"source":"integrated","permission":"integrated","check":"integrated","join":"integrated","finish":"integrated"},"retry":{"source":"integrated","permission":"asking","check":"integrated","join":"waiting","finish":"waiting"},"retry,allow":{"source":"integrated","permission":"integrated","check":"integrated","join":"integrated","finish":"integrated"},"retry,deny":{"source":"integrated","permission":"integrated","check":"integrated","join":"integrated","finish":"integrated"}},"url":"/en/try/goals/archive.json"},{"id":"access","label":"Keyboard access","brief":"Tab through Search, Filters and Results in order. Escape must close the panel and return focus to Filters.","permission":"Allow a line count to size the keyboard help area, or skip the count?","issue":"Tab went straight from Search to Results. Retry to put Filters back in the sequence.","goal":{"title":"Check keyboard navigation on a search page","executor":"fake","limits":{"workers":3,"tries":1},"tickets":[{"id":"source","title":"List the controls","depends_on":[],"instructions":"sleep 600\nwrite demo/access/source.txt Search field, Filters button and Results list","mandate":{"write":["demo/access/source.txt"]},"checks":[{"name":"Search field, Filters button and Results list","run":"grep -Fx 'Search field, Filters button and Results list' demo/access/source.txt"}]},{"id":"permission","title":"Draft keyboard help","depends_on":[],"instructions":"sleep 750\nwrite demo/access/permission.txt Press Escape to close the filter panel\nask wc -l demo/access/permission.txt","mandate":{"write":["demo/access/permission.txt"]},"checks":[{"name":"Press Escape to close the filter panel","run":"grep -Fx 'Press Escape to close the filter panel' demo/access/permission.txt"}]},{"id":"check","title":"Check the Tab sequence","depends_on":["source"],"instructions":"read demo/access/source.txt\nsleep 450\nwrite demo/access/check.txt Search → Results\n[again] write demo/access/check.txt Search → Filters → Results","mandate":{"write":["demo/access/check.txt"]},"checks":[{"name":"Search → Filters → Results","run":"grep -Fx 'Search → Filters → Results' demo/access/check.txt"}]},{"id":"join","title":"Specify where focus returns","depends_on":["permission"],"instructions":"read demo/access/permission.txt\nsleep 500\nwrite demo/access/join.txt Escape closes the panel and returns focus to Filters","mandate":{"write":["demo/access/join.txt"]},"checks":[{"name":"Escape closes the panel and returns focus to Filters","run":"grep -Fx 'Escape closes the panel and returns focus to Filters' demo/access/join.txt"}]},{"id":"finish","title":"Prepare the keyboard test steps","depends_on":["check","join"],"instructions":"read demo/access/check.txt\nread demo/access/join.txt\nsleep 600\nwrite demo/access/finish.txt Tab through Search, Filters and Results. Escape closes the panel and returns focus to Filters.","mandate":{"write":["demo/access/finish.txt"]},"checks":[{"name":"Tab through Search, Filters and Results. Escape closes the panel and returns focus to Filters.","run":"grep -Fx 'Tab through Search, Filters and Results. Escape closes the panel and returns focus to Filters.' demo/access/finish.txt"}]}]},"steps":{"":{"source":"integrated","permission":"asking","check":"parked","join":"waiting","finish":"waiting"},"allow":{"source":"integrated","permission":"integrated","check":"parked","join":"integrated","finish":"waiting"},"allow,retry":{"source":"integrated","permission":"integrated","check":"integrated","join":"integrated","finish":"integrated"},"deny":{"source":"integrated","permission":"integrated","check":"parked","join":"integrated","finish":"waiting"},"deny,retry":{"source":"integrated","permission":"integrated","check":"integrated","join":"integrated","finish":"integrated"},"retry":{"source":"integrated","permission":"asking","check":"integrated","join":"waiting","finish":"waiting"},"retry,allow":{"source":"integrated","permission":"integrated","check":"integrated","join":"integrated","finish":"integrated"},"retry,deny":{"source":"integrated","permission":"integrated","check":"integrated","join":"integrated","finish":"integrated"}},"url":"/en/try/goals/access.json"}]}</script>
+    <script defer src="/try.js?v=bbc269f68b94"></script>
+    <script defer src="/script.js?v=91ac59221f42"></script>
+</body>
+</html>

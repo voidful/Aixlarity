@@ -1,0 +1,288 @@
+// No decisions leave the page. A prefix of the visitor's choices selects a
+// checkpoint from a recorded run. See practice.mjs for the consistency checks.
+(() => {
+    'use strict';
+    const $ = selector => document.querySelector(selector);
+    const { cases, version } = JSON.parse($('#practice-data').textContent);
+    const zh = document.documentElement.lang.startsWith('zh');
+    const say = (tw, en) => zh ? tw : en;
+    const el = (tag, text, cls) => {
+        const node = document.createElement(tag);
+        if (text) node.textContent = text;
+        if (cls) node.className = cls;
+        return node;
+    };
+    function button(name, value, title, onClick) {
+        const node = el('button', title);
+        node.type = 'button';
+        node.dataset[name] = value;
+        node.onclick = onClick;
+        return node;
+    }
+
+    const labels = {
+        integrated: say('已整合', 'Integrated'),
+        waiting: say('等前置工單', 'Waiting'),
+        asking: say('等你授權', 'Your approval'),
+        parked: say('驗收失敗', 'Check failed'),
+    };
+    const decisions = {
+        allow: say('允許這次', 'Allow once'),
+        deny: say('拒絕', 'Deny'),
+        retry: say('再試一次', 'Try again'),
+    };
+    const log = {
+        allow: say('已允許一次', 'Allowed once'),
+        deny: say('已拒絕', 'Denied'),
+        retry: say('重試通過', 'Retry passed'),
+    };
+    const details = $('.decision');
+    const fallback = $('[data-fallback]');
+    const projects = new Map();
+    const tickets = new Map();
+    const marks = [];
+    const progress = new Map();
+    const fileStatus = $('.take-files [role=status]');
+    const editor = $('#adapt');
+    const draft = $('[data-draft]');
+    const draftStatus = $('.copy-draft [role=status]');
+    const drafts = new Map();
+    const language = $('.language');
+    let current, actions, selected;
+
+    // Preserve button nodes as the work changes so a visitor doesn't lose
+    // their spot in the diagram or have to tab through it from the beginning.
+    for (const project of cases) {
+        const node = button('case', project.id, project.label, () => {
+            history.replaceState(null, '', '#' + project.id);
+            choose(project);
+        });
+        $('.projects').append(node);
+        projects.set(project.id, node);
+    }
+    for (const id of ['source', 'check', 'permission', 'join', 'finish']) {
+        const node = button('ticket', id, '', () => inspect(id));
+        node.setAttribute('aria-controls', 'ticket-detail');
+        node.append(el('span'), el('strong'));
+        $('.flow').append(node);
+        tickets.set(id, node);
+        const mark = el('i');
+        $('.ticks').append(mark);
+        marks.push(mark);
+    }
+    details.id = 'ticket-detail';
+    const checkpoint = () => current.steps[actions.join(',')];
+    const pending = state => state === 'asking' || state === 'parked';
+    const item = id => current.goal.tickets.find(ticket => ticket.id === id);
+    const firstPending = () => ['permission', 'check'].find(id => pending(checkpoint()[id]));
+    const back = $('[data-back]');
+    const reset = $('[data-reset]');
+
+    // Plain-language input for the real planner. Keep the simulated scripts,
+    // test paths and permission prompts out of the user's project.
+    function outline(project) {
+        const task = id => item(id).title;
+        return [
+            project.brief,
+            '',
+            say('可平行進行的工作', 'Independent work'),
+            '1. ' + task('source') + ' → ' + task('check'),
+            '2. ' + task('permission') + ' → ' + task('join'),
+            '',
+            say('兩邊都完成後再做「' + task('finish') + '」。',
+                'Once both are ready, proceed to “' + task('finish') + '”.'),
+            say('驗收時請確認「' + item('finish').checks[0].name + '」。',
+                'Verify the outcome against “' + item('finish').checks[0].name + '”.'),
+            say('請先確認專案結構。若兩邊需改同一份檔案，請排出先後順序。每張工單列出可改的檔案和驗收方式。',
+                'Check the project structure first. Order tasks that need to edit the same files. List the allowed files and checks on each ticket.'),
+        ].join('\n');
+    }
+    draft.oninput = () => {
+        drafts.set(current.id, draft.value);
+        $('[data-copy-draft]').disabled = !draft.value.trim();
+        draftStatus.textContent = '';
+    };
+    $('[data-copy-draft]').onclick = async () => {
+        const text = draft.value;
+        const project = current;
+        try {
+            await navigator.clipboard.writeText(text);
+            if (project === current && text === draft.value) {
+                draftStatus.textContent = say('已複製，尚未送出。', 'Copied. Nothing sent.');
+            }
+        } catch {
+            if (project !== current || text !== draft.value) return;
+            draft.focus();
+            draft.select();
+            draftStatus.textContent = say('請手動複製選取的文字。', 'Copy the selected text manually.');
+        }
+    };
+
+    function choose(project) {
+        if (current) progress.set(current.id, { actions, selected });
+        current = project;
+        ({ actions = [], selected = 'permission' } = progress.get(project.id) ?? {});
+        for (const [id, node] of projects) node.setAttribute('aria-pressed', String(id === project.id));
+        language.hash = project.id;
+        $('.objective h2').textContent = project.goal.title;
+        $('.objective p').textContent = project.brief;
+        $('[data-name]').textContent = project.label;
+        draft.value = drafts.get(project.id) ?? outline(project);
+        $('[data-copy-draft]').disabled = !draft.value.trim();
+        draftStatus.textContent = '';
+        $('[data-download]').href = project.url;
+        fallback.hidden = true;
+        fallback.value = fileStatus.textContent = '';
+        draw();
+    }
+
+    function inspect(id, follow = false) {
+        selected = id;
+        draw();
+        // On a phone the choices are below the map. A jump from within the
+        // panel also needs a stable focus target when its own button is gone.
+        if (follow || matchMedia('(max-width: 54rem)').matches) {
+            details.focus({ preventScroll: true });
+            details.scrollIntoView({ block: 'nearest' });
+        }
+    }
+
+    function act(action) {
+        const next = [...actions, action];
+        if (!current.steps[next.join(',')]) return;
+        actions = next;
+        inspect(firstPending() ?? 'finish', true);
+    }
+    back.onclick = () => {
+        const undone = actions.pop();
+        inspect(undone === 'retry' ? 'check' : 'permission', true);
+    };
+    reset.onclick = () => {
+        actions = [];
+        selected = 'permission';
+        choose(current);
+        tickets.get(selected).focus();
+    };
+
+    function draw() {
+        const state = checkpoint();
+        const done = Object.values(state).filter(stage => stage === 'integrated').length;
+        const total = tickets.size;
+        const completion = $('.completion b');
+        completion.textContent = say('已整合 ' + done + ' / ' + total, done + ' of ' + total + ' integrated');
+        if (done === total) completion.dataset.complete = '';
+        else delete completion.dataset.complete;
+        for (const [id, node] of tickets) {
+            node.dataset.stage = state[id];
+            node.setAttribute('aria-pressed', String(id === selected));
+            node.firstChild.textContent = labels[state[id]];
+            node.lastChild.textContent = item(id).title;
+        }
+        marks.forEach((node, i) => node.classList.toggle('done', i < done));
+        back.disabled = !actions.length;
+        const trail = $('.trail p');
+        if (actions.length === 0) {
+            trail.textContent = say('有兩張工單等你處理，先選哪張都可以。', 'Two tickets need you. Start with either one.');
+        } else {
+            const before = current.steps[actions.slice(0, -1).join(',')];
+            const moved = [...tickets.keys()].filter(id => before[id] !== state[id]).map(id => item(id).title);
+            const update = done === total
+                ? say('全部整合', 'All integrated')
+                : say('已整合「' + moved.join('」和「') + '」', 'Integrated “' + moved.join('” and “') + '”');
+            trail.textContent = [...actions.map(a => log[a]), update].join('  →  ');
+        }
+        renderDetails(state);
+    }
+
+    function renderDetails(state) {
+        const ticket = item(selected);
+        const stage = state[selected];
+        const title = el('h3', ticket.title);
+        title.id = 'ticket-title';
+        details.dataset.detail = selected;
+        details.dataset.stage = stage;
+        const affected = new Set([selected]);
+        for (const parent of affected) {
+            for (const { id, depends_on } of current.goal.tickets) {
+                if (state[id] !== 'integrated' && depends_on.includes(parent)) affected.add(id);
+            }
+        }
+        const n = affected.size - 1;
+        const impact = n && pending(stage)
+            ? say(' · 影響 ' + n + ' 張後續工單', ' · ' + n + ' downstream') : '';
+        details.replaceChildren(el('b', labels[stage] + impact, 'kind'), title);
+        const controls = el('div', '', 'respond');
+        const respond = action => button('action', action, decisions[action], () => act(action));
+        const jump = id => button('jump', id, item(id).title + ' →', () => inspect(id, true));
+        if (stage === 'asking') {
+            const question = ticket.instructions.split('\n').find(s => s.startsWith('ask ')).slice(4);
+            details.append(el('p', current.permission), el('code', question),
+                el('small', say('練習用提問。兩種選擇都會繼續，指令不會執行。',
+                    'A practice request. Either answer continues without running the command.')));
+            controls.append(respond('deny'), respond('allow'));
+        } else if (stage === 'parked') {
+            const first = ticket.instructions.split('\n').find(s => s.startsWith('write ')).split(' ').slice(2).join(' ');
+            details.append(el('p', current.issue), el('s', first), el('strong', ticket.checks[0].name, 'correct'));
+            controls.append(respond('retry'));
+        } else if (stage === 'waiting') {
+            const waiting = ticket.depends_on.filter(id => state[id] !== 'integrated');
+            const names = waiting.map(id => item(id).title);
+            details.append(el('p', say('等待「' + names.join('」和「') + '」整合。',
+                'Waiting for “' + names.join('” and “') + '” to be integrated.')),
+                el('small', say('前往需要你決定的工單', 'Go to a ticket that needs you')));
+            // A prerequisite can itself be waiting on an earlier decision.
+            // Show only the actual decisions as actions, once per ticket.
+            const roots = new Set();
+            for (const id of waiting) {
+                if (pending(state[id])) roots.add(id);
+                else for (const root of item(id).depends_on.filter(key => pending(state[key]))) roots.add(root);
+            }
+            for (const id of roots) controls.append(jump(id));
+        } else {
+            details.append(el('p', ticket.checks[0].name, 'result-line'), el('code', ticket.mandate.write[0]));
+            if (firstPending()) {
+                details.append(el('small', say('下一張需要你處理的工單', 'Next decision')));
+                controls.append(jump(firstPending()));
+            } else if (selected === 'finish') {
+                details.append(el('small', say('全部驗收通過。桌面版會讓你先檢視修改，再決定是否套用。', 'All checks passed. The desktop app lets you review changes before applying them.')));
+                const next = cases[(cases.indexOf(current) + 1) % cases.length];
+                controls.append(button('adapt', '', say('改寫目標', 'Adapt this goal'), () => {
+                    editor.open = true;
+                    draft.focus({ preventScroll: true });
+                    editor.scrollIntoView({ block: 'start' });
+                }), button('next', next.id, say('換個專案', 'Try another project') + ' →', () => {
+                    projects.get(next.id).click();
+                    projects.get(next.id).focus();
+                }));
+            } else controls.append(jump('finish'));
+        }
+        details.append(controls);
+    }
+
+    $('[data-copy]').onclick = async () => {
+        const project = current;
+        const json = JSON.stringify(project.goal, null, 2) + '\n';
+        try {
+            await navigator.clipboard.writeText(json);
+            if (project !== current) return;
+            fallback.hidden = true;
+            fileStatus.textContent = say('已複製', 'Copied') + ' · ' + project.label;
+        } catch {
+            if (project !== current) return;
+            fallback.value = json;
+            fallback.hidden = false;
+            fallback.focus();
+            fallback.select();
+            fileStatus.textContent = say('請手動複製選取的文字。', 'Copy the selected text manually.');
+        }
+    };
+
+    function fromAddress() {
+        const project = cases.find(c => c.id === location.hash.slice(1));
+        if (location.hash !== '#mainContent' || !current) choose(project ?? cases[0]);
+    }
+    fromAddress();
+    window.addEventListener('hashchange', fromAddress);
+    $('#lab').hidden = editor.hidden = $('.take-files').hidden = false;
+    $('.origin p').prepend('Aixlarity ' + version + ' · ');
+})();

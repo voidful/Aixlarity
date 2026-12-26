@@ -17,6 +17,13 @@
                   "label": "產品",
                   "title": "Aixlarity｜多模型協作與程式碼互審的開源 IDE",
                   "description": "在同一個專案中使用 Claude Code、Codex 和 Antigravity 平行開發。Aixlarity 會分配工單、執行測試，還能讓模型互相審查。支援 macOS、Linux 和 Windows 的 WSL 2。"
+                },
+                {
+                  "id": "try",
+                  "icon": "",
+                  "label": "免安裝體驗",
+                  "title": "免安裝體驗｜親手處理多代理工單的相依、授權與驗收",
+                  "description": "從網路商店到訪談字幕校對，挑一個情境，追查哪些工單在等你決定。練習回覆授權、修正錯誤，再把同一組工單下載到桌面版重跑。免登入，不用模型額度。"
                 }
               ]
             }
@@ -211,6 +218,13 @@
                   "label": "Product",
                   "title": "Aixlarity | Open-source IDE for parallel agents and code review",
                   "description": "Run Claude Code, Codex and Antigravity in parallel. Coordinate tickets, test changes and enable peer review before applying them to your project."
+                },
+                {
+                  "id": "try",
+                  "icon": "",
+                  "label": "Try a project",
+                  "title": "Try coordinating AI agents in your browser",
+                  "description": "Explore six projects, follow dependencies and resolve a permission request and a failed check. Replay the same tickets in the desktop app without a model account."
                 }
               ]
             }

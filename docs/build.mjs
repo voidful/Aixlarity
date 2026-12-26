@@ -17,9 +17,12 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { scenarios } from '../experiments/try/scenarios.mjs';
+import { practice } from './practice.mjs';
 
 const docs = path.dirname(fileURLToPath(import.meta.url));
 const chapters = path.join(docs, 'chapters');
+const exercises = practice(scenarios, JSON.parse(fs.readFileSync(path.join(docs, '../experiments/try/runs.json'), 'utf8')));
 const DATES = path.join(chapters, 'dates.json');
 export const SITE = 'https://aixlarity.com';
 const REPOSITORY = 'https://github.com/voidful/Aixlarity';
@@ -60,7 +63,7 @@ const plain = html => unescape(html.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' '
 const file = address => `${address.slice(1)}index.html`;
 
 /** A new name for a new content, so that nobody sees new pages with an old style. */
-const versions = Object.fromEntries(['style.css', 'script.js', 'score.js'].map(name => [name, hash(fs.readFileSync(path.join(docs, name)))]));
+const versions = Object.fromEntries(['style.css', 'script.js', 'score.js', 'try.js', 'try.css'].map(name => [name, hash(fs.readFileSync(path.join(docs, name)))]));
 const asset = name => `/${name}?v=${versions[name]}`;
 
 /** The day on which the text of a page last changed. */
@@ -159,7 +162,9 @@ function head(page, body, day) {
     <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <link rel="stylesheet" href="${asset('style.css')}">${page.address === '/' ? `
+    <link rel="stylesheet" href="${asset('style.css')}">${page.id === 'try' ? `
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <link rel="stylesheet" href="${asset('try.css')}">` : ''}${page.address === '/' ? `
     <script>
         // Links from before every page had its own address, such as /#tools
         { const [, old] = location.hash.match(/^#([\\w-]+)$/) ?? []; if (${chapter}.test(old)) location.replace(\`/\${old}/\`); }
@@ -260,8 +265,10 @@ function steps(page) {
 
 function whole(page, day) {
 	const words = WORDS[page.language];
-	const body = finished(fs.readFileSync(path.join(docs, page.source), 'utf8').trim());
-	const isHome = page.id === 'home';
+	const body = finished(fs.readFileSync(path.join(docs, page.source), 'utf8').trim())
+		.replace('<!--goals-->', () => exercises.fallback(page.language));
+	const product = page.tab === 'product';
+	const isPractice = page.id === 'try';
 	return `<!DOCTYPE html>
 <!-- Made by docs/build.mjs from docs/${page.source}. Change that file, not this one. -->
 <html lang="${page.language}">
@@ -272,14 +279,14 @@ function whole(page, day) {
     <a class="skip-link" href="#mainContent">${words.skip}</a>
     ${WORDMARK}
     ${bar(page)}
-    ${isHome ? '' : `${sidebar(page)}
+    ${product ? '' : `${sidebar(page)}
     ${rail(page, body, day)}
     `}<main class="main-content" id="mainContent" tabindex="-1">
-        <${isHome ? 'div' : 'article'} class="chapter${isHome ? ' home' : ''}">
+        <${product ? 'div' : 'article'} class="chapter${product ? ' home' : ''}">
 ${isLikeAnEmail.test(body) ? `<!--email_off-->\n${body}\n<!--/email_off-->` : body}
-${isHome ? '' : `        ${steps(page)}\n`}        </${isHome ? 'div' : 'article'}>
+${product ? '' : `        ${steps(page)}\n`}        </${product ? 'div' : 'article'}>
     </main>
-    ${isHome ? `<script defer src="${asset('score.js')}"></script>` : `<button class="back-to-top" id="backToTop" aria-label="${words.top}">↑</button>`}
+    ${isPractice ? exercises.markup(page.language) + '\n    ' : ''}${product ? `<script defer src="${asset(isPractice ? 'try.js' : 'score.js')}"></script>` : `<button class="back-to-top" id="backToTop" aria-label="${words.top}">↑</button>`}
     <script defer src="${asset('script.js')}"></script>
 </body>
 </html>
@@ -353,6 +360,7 @@ export function build(today = new Date().toISOString().slice(0, 10)) {
 	const dates = dated(known, today);
 	return new Map([
 		...pages.map(page => [file(page.address), whole(page, dates[page.address].day)]),
+		...exercises.downloads,
 		['sitemap.xml', sitemap(dates)],
 		['llms.txt', forAssistants(false)],
 		['llms-full.txt', forAssistants(true)],

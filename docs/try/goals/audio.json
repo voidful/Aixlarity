@@ -1,0 +1,102 @@
+{
+  "title": "校對雙人訪談的字幕時間",
+  "executor": "fake",
+  "limits": {
+    "workers": 3,
+    "tries": 1
+  },
+  "tickets": [
+    {
+      "id": "source",
+      "title": "整理訪談時間點",
+      "depends_on": [],
+      "instructions": "sleep 600\nwrite demo/audio/source.txt 0 秒開始，2 秒換人，5 秒結束",
+      "mandate": {
+        "write": [
+          "demo/audio/source.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "0 秒開始，2 秒換人，5 秒結束",
+          "run": "grep -Fx '0 秒開始，2 秒換人，5 秒結束' demo/audio/source.txt"
+        }
+      ]
+    },
+    {
+      "id": "permission",
+      "title": "擬定說話者標籤",
+      "depends_on": [],
+      "instructions": "sleep 750\nwrite demo/audio/permission.txt 第一位是主持人，第二位是來賓\nask wc -l demo/audio/permission.txt",
+      "mandate": {
+        "write": [
+          "demo/audio/permission.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "第一位是主持人，第二位是來賓",
+          "run": "grep -Fx '第一位是主持人，第二位是來賓' demo/audio/permission.txt"
+        }
+      ]
+    },
+    {
+      "id": "check",
+      "title": "排除字幕重疊",
+      "depends_on": [
+        "source"
+      ],
+      "instructions": "read demo/audio/source.txt\nsleep 450\nwrite demo/audio/check.txt 第一段 0–2 秒，第二段 1–5 秒\n[again] write demo/audio/check.txt 第一段 0–2 秒，第二段 2–5 秒",
+      "mandate": {
+        "write": [
+          "demo/audio/check.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "第一段 0–2 秒，第二段 2–5 秒",
+          "run": "grep -Fx '第一段 0–2 秒，第二段 2–5 秒' demo/audio/check.txt"
+        }
+      ]
+    },
+    {
+      "id": "join",
+      "title": "標示對話角色",
+      "depends_on": [
+        "permission"
+      ],
+      "instructions": "read demo/audio/permission.txt\nsleep 500\nwrite demo/audio/join.txt 主持人「早安！」來賓「大家好！」",
+      "mandate": {
+        "write": [
+          "demo/audio/join.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "主持人「早安！」來賓「大家好！」",
+          "run": "grep -Fx '主持人「早安！」來賓「大家好！」' demo/audio/join.txt"
+        }
+      ]
+    },
+    {
+      "id": "finish",
+      "title": "產生字幕預覽",
+      "depends_on": [
+        "check",
+        "join"
+      ],
+      "instructions": "read demo/audio/check.txt\nread demo/audio/join.txt\nsleep 600\nwrite demo/audio/finish.txt 0–2 秒 主持人「早安！」／2–5 秒 來賓「大家好！」",
+      "mandate": {
+        "write": [
+          "demo/audio/finish.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "0–2 秒 主持人「早安！」／2–5 秒 來賓「大家好！」",
+          "run": "grep -Fx '0–2 秒 主持人「早安！」／2–5 秒 來賓「大家好！」' demo/audio/finish.txt"
+        }
+      ]
+    }
+  ]
+}

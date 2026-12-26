@@ -30,7 +30,7 @@
     <link rel="stylesheet" href="/style.css?v=0be44e2844c4">
     <script>
         // Links from before every page had its own address, such as /#tools
-        { const [, old] = location.hash.match(/^#([\w-]+)$/) ?? []; if (/^(many-agents|web-version|compare|faq|roadmap|learn|harness|tickets|scheduling|judging|teamwork|recovery|steering|scale|tools|sandbox|executors|subagents|refs)$/.test(old)) location.replace(`/${old}/`); }
+        { const [, old] = location.hash.match(/^#([\w-]+)$/) ?? []; if (/^(try|many-agents|web-version|compare|faq|roadmap|learn|harness|tickets|scheduling|judging|teamwork|recovery|steering|scale|tools|sandbox|executors|subagents|refs)$/.test(old)) location.replace(`/${old}/`); }
     </script>
     <script type="application/ld+json">
 {
@@ -132,7 +132,7 @@
             <p class="hero-pitch">寫下目標，讓 Claude、Codex 和 Antigravity 分工。Aixlarity 依各家額度派工，也能讓模型互相審查。最後由你決定是否套用。</p>
             <div class="hero-actions">
                 <a class="btn btn-primary" href="#install"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>下載桌面版</a>
-                <a class="btn" href="/many-agents/">使用說明<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+                <a class="btn" href="/try/">免安裝體驗<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
             </div>
             <p class="hero-note">免費開源<i></i>macOS · Linux · Windows (WSL 2)</p>
         </div>

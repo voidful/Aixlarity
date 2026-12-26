@@ -1,0 +1,343 @@
+"""Exercise the built /try/ pages, locally by default or with --base https://aixlarity.com.
+
+Needs Python Playwright with Chromium or Chrome. Never starts an agent, grants
+clipboard access, posts feedback or saves the sample goals outside the browser.
+"""
+
+import argparse
+from contextlib import contextmanager
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import json
+from pathlib import Path
+from threading import Thread
+from urllib.parse import urlsplit
+
+from playwright.sync_api import expect, sync_playwright
+
+
+PRODUCTS = ("shop", "transit", "notes", "audio", "archive", "access")
+TICKETS = ("source", "permission", "check", "join", "finish")
+DOCS = Path(__file__).resolve().parents[2] / "docs"
+MARKER = "AIX_DRAFT_LOCAL_4819"
+
+
+class QuietFiles(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+@contextmanager
+def site(base):
+    if base:
+        yield base.rstrip("/")
+        return
+    handler = partial(QuietFiles, directory=str(DOCS))
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            yield "http://127.0.0.1:" + str(server.server_port)
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+class Visit:
+    def __init__(self, browser, base, language, width):
+        self.mobile = width == 320
+        self.zh = language == "zh-Hant"
+        self.width = width
+        self.scheme = "dark" if self.mobile == (language == "en") else "light"
+        self.home = base + ("/en/" if language == "en" else "/")
+        self.trial = self.home + "try/"
+        self.context = browser.new_context(
+            viewport={"width": width, "height": 780}, color_scheme=self.scheme,
+            has_touch=self.mobile, is_mobile=self.mobile, service_workers="block",
+        )
+        self.blocked = []
+        self.errors = []
+        self.loading = False
+        self.download = None
+
+        # Static assets may load while opening a page. Once it is ready, even
+        # a same-site image, beacon or query could disclose which choice was made.
+        def guard(route):
+            request = route.request
+            if MARKER in request.url or MARKER in str(request.headers) or MARKER.encode() in (request.post_data_buffer or b""):
+                self.blocked.append("Draft in network request")
+                route.abort()
+                return
+            # Chromium requests the same icon as "other" after hash changes.
+            icon = request.resource_type == "other" and request.url in (
+                base + "/favicon.ico", base + "/assets/aixlarity-icon.png")
+            page_asset = (self.loading and request.url.startswith(base + "/") and
+                          request.resource_type in {"document", "script", "stylesheet", "image", "font", "manifest"})
+            # The only permitted interaction request is the chosen static JSON
+            # while explicitly downloading it. No query or decision is included.
+            if request.method == "GET" and (page_asset or icon or request.url == self.download):
+                route.continue_()
+            else:
+                self.blocked.append((request.method, request.resource_type, urlsplit(request.url).path))
+                route.abort()
+
+        def block_socket(socket):
+            self.blocked.append("WebSocket")
+            socket.close()
+
+        self.context.route("**/*", guard)
+        self.context.route_web_socket("**/*", block_socket)
+        # Both the fallback and the download must work without access to the
+        # participant's clipboard. Only the clipboard API is replaced.
+        self.context.add_init_script("""Object.defineProperty(navigator, 'clipboard', {
+            value: { writeText: async text => {
+                window.lastClipboardAttempt = text;
+                throw new DOMException('Denied', 'NotAllowedError');
+            } }
+        })""")
+        self.page = self.context.new_page()
+        self.page.set_default_timeout(5000)
+        self.page.on("pageerror", lambda error: self.errors.append(str(error)))
+        self.lab = self.page.locator("#lab")
+
+    def reach(self, selector):
+        control = self.page.locator(selector).first
+        expect(control).to_be_visible()
+        expect(control).to_be_enabled()
+        if self.mobile:
+            control.tap()
+            return control
+        # Programmatic focus would conceal a missing tab stop or a focus trap.
+        for _ in range(90):
+            if self.page.evaluate("s => document.activeElement.matches(s)", selector):
+                return control
+            self.page.keyboard.press("Tab")
+        raise AssertionError(f"Tab could not reach {selector} from {self.page.url}")
+
+    def activate(self, selector):
+        control = self.reach(selector)
+        if not self.mobile:
+            self.page.keyboard.press("Space" if control.evaluate("e => e.matches('button')") else "Enter")
+
+    def open(self, language):
+        self.loading = True
+        response = self.page.goto(self.home, timeout=30000)
+        assert response.ok, response.status
+        self.activate('.hero-actions a[href$="/try/"]')
+        self.page.wait_for_url(self.trial + "*", timeout=30000)
+        expect(self.lab).to_be_visible()
+        self.page.wait_for_load_state("networkidle", timeout=30000)
+        self.loading = False
+        expect(self.page.locator("html")).to_have_attribute("lang", language)
+        scenarios = json.loads(self.page.locator("#practice-data").text_content())["cases"]
+        self.goals = {case["id"]: case["goal"] for case in scenarios}
+        self.briefs = {case["id"]: case["brief"] for case in scenarios}
+        assert sorted(self.goals) == sorted(PRODUCTS)
+        buttons = self.lab.locator("button[data-case]")
+        assert sorted(buttons.evaluate_all("els => els.map(el => el.dataset.case)")) == sorted(PRODUCTS)
+        self.selected("shop")
+        self.board()
+        for ticket in ("source", "join", "finish"):
+            self.detail(ticket)
+
+    def selected(self, product):
+        expect(self.lab.locator('[data-case][aria-pressed="true"]')).to_have_attribute("data-case", product)
+        expect(self.lab.locator(".objective h2")).to_have_text(self.goals[product]["title"])
+        assert urlsplit(self.page.locator("a.language").get_attribute("href")).fragment == product
+
+    def board(self, permission=False, retried=False):
+        done = permission and retried
+        expected = dict(zip(TICKETS, (
+            "integrated", "integrated" if permission else "asking", "integrated" if retried else "parked",
+            "integrated" if permission else "waiting", "integrated" if done else "waiting",
+        )))
+        rows = self.lab.locator("button[data-ticket]").evaluate_all(
+            "els => els.map(el => [el.dataset.ticket, el.dataset.stage])")
+        assert len(rows) == len(expected) and dict(rows) == expected, (self.page.url, expected, rows)
+        assert self.lab.locator("[data-complete]").is_visible() == done
+        assert self.lab.locator("[data-back]").is_enabled() == (permission or retried)
+        count = sum(stage == "integrated" for stage in expected.values())
+        text = f"已整合 {count} / 5" if self.zh else f"{count} of 5 integrated"
+        expect(self.lab.locator(".completion b")).to_have_text(text)
+        self.check()
+
+    def check(self):
+        viewport, content = self.page.evaluate("() => [innerWidth, document.documentElement.scrollWidth]")
+        assert viewport == self.width and content <= viewport + 1, (self.page.url, viewport, content)
+        assert not self.errors, self.errors
+        assert not self.blocked, self.blocked
+
+    def detail(self, ticket):
+        self.activate(f'#lab [data-ticket="{ticket}"]')
+        expect(self.lab.locator(f'[data-detail="{ticket}"]')).to_be_visible()
+        self.check()
+
+    def example(self, product):
+        self.download = self.trial + "goals/" + product + ".json"
+        with self.page.expect_download() as download:
+            self.activate("[data-download]")
+        file = download.value
+        self.download = None
+        assert product in file.suggested_filename and file.suggested_filename.endswith(".json"), file.suggested_filename
+        goal = json.loads(file.path().read_text(encoding="utf-8"))
+        assert goal == self.goals[product]
+        assert goal["executor"] == "fake" and goal["tickets"]
+        assert all(ticket.get("executor", "fake") == "fake" for ticket in goal["tickets"])
+        self.activate("[data-copy]")
+        fallback = self.page.locator("textarea[data-fallback]")
+        expect(fallback).to_be_visible()
+        assert self.page.evaluate("window.lastClipboardAttempt") == fallback.input_value()
+        assert json.loads(fallback.input_value()) == goal
+        self.check()
+
+    def run(self, product, decision):
+        self.activate(f'#lab [data-case="{product}"]')
+        self.selected(product)
+        assert urlsplit(self.page.url).fragment == product, self.page.url
+        self.board()
+        default = self.page.locator("textarea[data-draft]").input_value()
+        assert self.briefs[product] in default and not default.lstrip().startswith("{")
+        for ticket in self.goals[product]["tickets"]:
+            assert ticket["title"] in default
+            assert ticket["instructions"] not in default and ticket["checks"][0]["run"] not in default
+            if ticket["id"] == "finish":
+                assert ticket["checks"][0]["name"] in default
+        # Every product and decision runs in both orders across the two widths.
+        order = ("permission", "check") if (decision == "allow") != self.mobile else ("check", "permission")
+        processed = set()
+        for ticket in order:
+            if self.mobile and processed:
+                # Follow the waiting ticket's link to the one remaining blocker.
+                self.detail("join" if ticket == "permission" else "finish")
+                self.activate(f'#lab [data-jump="{ticket}"]')
+                expect(self.lab.locator(f'[data-detail="{ticket}"]')).to_be_visible()
+            else:
+                self.detail(ticket)
+            action = decision if ticket == "permission" else "retry"
+            self.activate(f'#lab [data-action="{action}"]')
+            processed.add(ticket)
+            self.board(permission="permission" in processed, retried="check" in processed)
+        # Both permission choices release the same branch. Check the visible
+        # decision history too, or swapping the two buttons would go undetected.
+        trail = self.lab.locator(".trail p")
+        words = {"allow": "已允許", "deny": "已拒絕"} if self.zh else {"allow": "Allowed", "deny": "Denied"}
+        expect(trail).to_contain_text(words[decision])
+        expect(trail).not_to_contain_text(words["allow" if decision == "deny" else "deny"])
+        if product == "shop" and decision == "allow":
+            self.activate("#lab [data-adapt]")
+            expect(self.page.locator("textarea[data-draft]")).to_be_focused()
+            self.activate("details#adapt summary")
+            expect(self.page.locator("textarea[data-draft]")).to_be_hidden()
+        self.example(product)
+        self.activate("#lab [data-back]")
+        self.board(permission=order[0] == "permission", retried=order[0] == "check")
+        self.activate("#lab [data-reset]")
+        self.selected(product)
+        self.board()
+        expect(self.page.locator("textarea[data-fallback]")).to_be_hidden()
+
+    def draft(self):
+        if not self.page.locator("details#adapt").evaluate("e => e.open"):
+            self.activate("details#adapt summary")
+        field = self.page.locator("textarea[data-draft]")
+        expect(field).to_be_visible()
+        return field
+
+    def private_draft(self):
+        self.activate('#lab [data-case="shop"]')
+        self.detail("permission")
+        self.activate('#lab [data-action="deny"]')
+        self.board(permission=True)
+        original = self.draft().input_value()
+        url = self.page.url
+        storage = "() => JSON.stringify([localStorage, sessionStorage, history.state])"
+        before = self.page.evaluate(storage)
+        # Deliberately inert markup must remain plain text, even when a draft
+        # is restored on a different visit to the same project.
+        text = MARKER + """ 🧭 "R&D" & '測試' <em data-draft-marker>文字</em>\n# 進度 50%"""
+        field = self.reach("textarea[data-draft]")
+        if self.mobile:
+            field.fill(text)
+        else:
+            self.page.keyboard.press("ControlOrMeta+a")
+            self.page.keyboard.insert_text(text)
+        self.activate("[data-copy-draft]")
+        expect(field).to_be_focused()
+        assert self.page.evaluate("window.lastClipboardAttempt") == text
+        assert field.input_value() == text
+        assert field.evaluate("e => e.selectionStart === 0 && e.selectionEnd === e.value.length")
+        assert self.page.url == url
+        assert self.page.evaluate(storage) == before
+        assert not self.page.locator("[data-draft-marker]").count()
+        self.check()
+
+        self.activate('#lab [data-case="transit"]')
+        self.selected("transit")
+        self.board()
+        assert self.briefs["transit"] in self.draft().input_value()
+        assert MARKER not in field.input_value()
+        self.detail("check")
+        self.activate('#lab [data-action="retry"]')
+        self.board(retried=True)
+        self.activate('#lab [data-case="shop"]')
+        self.selected("shop")
+        self.board(permission=True)
+        expect(self.lab.locator(".trail p")).to_contain_text("已拒絕" if self.zh else "Denied")
+        assert self.draft().input_value() == text
+        assert self.page.url == url
+        self.example("shop")  # Download and clipboard fallback must still match the reference goal.
+        assert self.page.evaluate(storage) == before
+        assert not self.page.locator("[data-draft-marker]").count()
+        assert not self.page.evaluate("""marker => [...document.querySelectorAll(
+            'a[href], form, input, textarea:not([data-draft])'
+        )].some(e => (e.href || e.action || e.value || '').includes(marker))""", MARKER)
+        # Progress and drafts both belong to the current task, independently.
+        self.activate('#lab [data-case="transit"]')
+        self.board(retried=True)
+        assert self.briefs["transit"] in self.draft().input_value()
+        self.activate('#lab [data-case="shop"]')
+        self.board(permission=True)
+        assert self.draft().input_value() == text
+        return original
+
+    def reopen(self, original):
+        # A fresh document must resolve a shared hash even without prior page state.
+        for fragment, expected in (("shop", "shop"), ("archive", "archive"), ("unknown-product", "shop")):
+            self.loading = True
+            self.page.goto(self.trial + "#" + fragment)
+            self.page.reload(timeout=30000)
+            expect(self.lab).to_be_visible()
+            self.page.wait_for_load_state("networkidle", timeout=30000)
+            self.loading = False
+            self.selected(expected)
+            self.board()
+            if expected == "shop":
+                assert self.draft().input_value() == original
+                self.check()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--base", help="Use an existing website instead of serving docs/ on loopback.")
+    args = parser.parse_args()
+    with site(args.base) as base, sync_playwright() as pw:
+        channel = None if Path(pw.chromium.executable_path).is_file() else "chrome"
+        with pw.chromium.launch(channel=channel, headless=True) as browser:
+            for language in ("zh-Hant", "en"):
+                for width in (320, 1280):
+                    visit = Visit(browser, base, language, width)
+                    try:
+                        visit.open(language)
+                        for product in PRODUCTS:
+                            for decision in ("allow", "deny"):
+                                visit.run(product, decision)
+                        original = visit.private_draft()
+                        visit.reopen(original)
+                        print(f"{language} · {width}px · {visit.scheme} · 12 paths + private draft passed", flush=True)
+                    finally:
+                        visit.context.close()
+    print("48 browser paths and 4 private draft flows passed. Only icons and explicit JSON downloads allowed.")
+
+
+if __name__ == "__main__":
+    main()

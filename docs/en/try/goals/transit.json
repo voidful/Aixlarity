@@ -1,0 +1,102 @@
+{
+  "title": "Schedule a morning bus alert",
+  "executor": "fake",
+  "limits": {
+    "workers": 3,
+    "tries": 1
+  },
+  "tickets": [
+    {
+      "id": "source",
+      "title": "Read the timetable",
+      "depends_on": [],
+      "instructions": "sleep 600\nwrite demo/transit/source.txt Bus 307 arrives at 08:40 with a five-minute alert",
+      "mandate": {
+        "write": [
+          "demo/transit/source.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "Bus 307 arrives at 08:40 with a five-minute alert",
+          "run": "grep -Fx 'Bus 307 arrives at 08:40 with a five-minute alert' demo/transit/source.txt"
+        }
+      ]
+    },
+    {
+      "id": "permission",
+      "title": "Prepare stop details",
+      "depends_on": [],
+      "instructions": "sleep 750\nwrite demo/transit/permission.txt Taipei Main Station, toward Banqiao\nask wc -l demo/transit/permission.txt",
+      "mandate": {
+        "write": [
+          "demo/transit/permission.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "Taipei Main Station, toward Banqiao",
+          "run": "grep -Fx 'Taipei Main Station, toward Banqiao' demo/transit/permission.txt"
+        }
+      ]
+    },
+    {
+      "id": "check",
+      "title": "Calculate the alert time",
+      "depends_on": [
+        "source"
+      ],
+      "instructions": "read demo/transit/source.txt\nsleep 450\nwrite demo/transit/check.txt Alert at 08:40\n[again] write demo/transit/check.txt Alert at 08:35, five minutes before arrival",
+      "mandate": {
+        "write": [
+          "demo/transit/check.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "Alert at 08:35, five minutes before arrival",
+          "run": "grep -Fx 'Alert at 08:35, five minutes before arrival' demo/transit/check.txt"
+        }
+      ]
+    },
+    {
+      "id": "join",
+      "title": "Label the destination",
+      "depends_on": [
+        "permission"
+      ],
+      "instructions": "read demo/transit/permission.txt\nsleep 500\nwrite demo/transit/join.txt Use the Banqiao stop at Taipei Main Station",
+      "mandate": {
+        "write": [
+          "demo/transit/join.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "Use the Banqiao stop at Taipei Main Station",
+          "run": "grep -Fx 'Use the Banqiao stop at Taipei Main Station' demo/transit/join.txt"
+        }
+      ]
+    },
+    {
+      "id": "finish",
+      "title": "Assemble the alert",
+      "depends_on": [
+        "check",
+        "join"
+      ],
+      "instructions": "read demo/transit/check.txt\nread demo/transit/join.txt\nsleep 600\nwrite demo/transit/finish.txt 08:35 alert · 307 to Banqiao · Taipei Main Station at 08:40",
+      "mandate": {
+        "write": [
+          "demo/transit/finish.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "08:35 alert · 307 to Banqiao · Taipei Main Station at 08:40",
+          "run": "grep -Fx '08:35 alert · 307 to Banqiao · Taipei Main Station at 08:40' demo/transit/finish.txt"
+        }
+      ]
+    }
+  ]
+}

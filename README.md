@@ -13,6 +13,8 @@
   ·
   <a href="https://aixlarity.com">網站</a>
   ·
+  <a href="https://aixlarity.com/try/">免安裝體驗</a>
+  ·
   <a href="https://aixlarity.com/many-agents/">使用說明</a>
   ·
   <a href="https://aixlarity.com/harness/">多代理 harness 怎麼做</a>

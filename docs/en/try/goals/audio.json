@@ -1,0 +1,102 @@
+{
+  "title": "Check caption timing for two speakers",
+  "executor": "fake",
+  "limits": {
+    "workers": 3,
+    "tries": 1
+  },
+  "tickets": [
+    {
+      "id": "source",
+      "title": "Mark both speech segments",
+      "depends_on": [],
+      "instructions": "sleep 600\nwrite demo/audio/source.txt Start at 0 s, switch speakers at 2 s, end at 5 s",
+      "mandate": {
+        "write": [
+          "demo/audio/source.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "Start at 0 s, switch speakers at 2 s, end at 5 s",
+          "run": "grep -Fx 'Start at 0 s, switch speakers at 2 s, end at 5 s' demo/audio/source.txt"
+        }
+      ]
+    },
+    {
+      "id": "permission",
+      "title": "Draft speaker labels",
+      "depends_on": [],
+      "instructions": "sleep 750\nwrite demo/audio/permission.txt The host speaks first and the guest speaks second\nask wc -l demo/audio/permission.txt",
+      "mandate": {
+        "write": [
+          "demo/audio/permission.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "The host speaks first and the guest speaks second",
+          "run": "grep -Fx 'The host speaks first and the guest speaks second' demo/audio/permission.txt"
+        }
+      ]
+    },
+    {
+      "id": "check",
+      "title": "Remove overlapping captions",
+      "depends_on": [
+        "source"
+      ],
+      "instructions": "read demo/audio/source.txt\nsleep 450\nwrite demo/audio/check.txt First cue 0–2 s, second cue 1–5 s\n[again] write demo/audio/check.txt First cue 0–2 s, second cue 2–5 s",
+      "mandate": {
+        "write": [
+          "demo/audio/check.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "First cue 0–2 s, second cue 2–5 s",
+          "run": "grep -Fx 'First cue 0–2 s, second cue 2–5 s' demo/audio/check.txt"
+        }
+      ]
+    },
+    {
+      "id": "join",
+      "title": "Attribute each line",
+      "depends_on": [
+        "permission"
+      ],
+      "instructions": "read demo/audio/permission.txt\nsleep 500\nwrite demo/audio/join.txt Host “Good morning!” Guest “Hello, everyone!”",
+      "mandate": {
+        "write": [
+          "demo/audio/join.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "Host “Good morning!” Guest “Hello, everyone!”",
+          "run": "grep -Fx 'Host “Good morning!” Guest “Hello, everyone!”' demo/audio/join.txt"
+        }
+      ]
+    },
+    {
+      "id": "finish",
+      "title": "Build a caption preview",
+      "depends_on": [
+        "check",
+        "join"
+      ],
+      "instructions": "read demo/audio/check.txt\nread demo/audio/join.txt\nsleep 600\nwrite demo/audio/finish.txt 0–2 s Host “Good morning!” · 2–5 s Guest “Hello, everyone!”",
+      "mandate": {
+        "write": [
+          "demo/audio/finish.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "0–2 s Host “Good morning!” · 2–5 s Guest “Hello, everyone!”",
+          "run": "grep -Fx '0–2 s Host “Good morning!” · 2–5 s Guest “Hello, everyone!”' demo/audio/finish.txt"
+        }
+      ]
+    }
+  ]
+}

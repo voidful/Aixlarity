@@ -13,6 +13,8 @@
   ·
   <a href="https://aixlarity.com/en/">Website</a>
   ·
+  <a href="https://aixlarity.com/en/try/">Try in browser</a>
+  ·
   <a href="https://aixlarity.com/en/many-agents/">Guide</a>
   ·
   <a href="https://aixlarity.com/en/compare/">Compared with other tools</a>

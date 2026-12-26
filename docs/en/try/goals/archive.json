@@ -1,0 +1,102 @@
+{
+  "title": "Catalog a historic street photo",
+  "executor": "fake",
+  "limits": {
+    "workers": 3,
+    "tries": 1
+  },
+  "tickets": [
+    {
+      "id": "source",
+      "title": "Transcribe the photo record",
+      "depends_on": [],
+      "instructions": "sleep 600\nwrite demo/archive/source.txt Photo P007 shows the old street in 1986",
+      "mandate": {
+        "write": [
+          "demo/archive/source.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "Photo P007 shows the old street in 1986",
+          "run": "grep -Fx 'Photo P007 shows the old street in 1986' demo/archive/source.txt"
+        }
+      ]
+    },
+    {
+      "id": "permission",
+      "title": "Collect the source credit",
+      "depends_on": [],
+      "instructions": "sleep 750\nwrite demo/archive/permission.txt Image provided by the local history museum\nask wc -l demo/archive/permission.txt",
+      "mandate": {
+        "write": [
+          "demo/archive/permission.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "Image provided by the local history museum",
+          "run": "grep -Fx 'Image provided by the local history museum' demo/archive/permission.txt"
+        }
+      ]
+    },
+    {
+      "id": "check",
+      "title": "Preserve the full catalog ID",
+      "depends_on": [
+        "source"
+      ],
+      "instructions": "read demo/archive/source.txt\nsleep 450\nwrite demo/archive/check.txt P7 Street photo, 1986\n[again] write demo/archive/check.txt P007 Street photo, 1986",
+      "mandate": {
+        "write": [
+          "demo/archive/check.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "P007 Street photo, 1986",
+          "run": "grep -Fx 'P007 Street photo, 1986' demo/archive/check.txt"
+        }
+      ]
+    },
+    {
+      "id": "join",
+      "title": "Prepare the exhibit credit",
+      "depends_on": [
+        "permission"
+      ],
+      "instructions": "read demo/archive/permission.txt\nsleep 500\nwrite demo/archive/join.txt Courtesy of the local history museum",
+      "mandate": {
+        "write": [
+          "demo/archive/join.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "Courtesy of the local history museum",
+          "run": "grep -Fx 'Courtesy of the local history museum' demo/archive/join.txt"
+        }
+      ]
+    },
+    {
+      "id": "finish",
+      "title": "Assemble the exhibit card",
+      "depends_on": [
+        "check",
+        "join"
+      ],
+      "instructions": "read demo/archive/check.txt\nread demo/archive/join.txt\nsleep 600\nwrite demo/archive/finish.txt P007 · Street photo, 1986 · Courtesy of the local history museum",
+      "mandate": {
+        "write": [
+          "demo/archive/finish.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "P007 · Street photo, 1986 · Courtesy of the local history museum",
+          "run": "grep -Fx 'P007 · Street photo, 1986 · Courtesy of the local history museum' demo/archive/finish.txt"
+        }
+      ]
+    }
+  ]
+}

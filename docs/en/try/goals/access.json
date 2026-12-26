@@ -1,0 +1,102 @@
+{
+  "title": "Check keyboard navigation on a search page",
+  "executor": "fake",
+  "limits": {
+    "workers": 3,
+    "tries": 1
+  },
+  "tickets": [
+    {
+      "id": "source",
+      "title": "List the controls",
+      "depends_on": [],
+      "instructions": "sleep 600\nwrite demo/access/source.txt Search field, Filters button and Results list",
+      "mandate": {
+        "write": [
+          "demo/access/source.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "Search field, Filters button and Results list",
+          "run": "grep -Fx 'Search field, Filters button and Results list' demo/access/source.txt"
+        }
+      ]
+    },
+    {
+      "id": "permission",
+      "title": "Draft keyboard help",
+      "depends_on": [],
+      "instructions": "sleep 750\nwrite demo/access/permission.txt Press Escape to close the filter panel\nask wc -l demo/access/permission.txt",
+      "mandate": {
+        "write": [
+          "demo/access/permission.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "Press Escape to close the filter panel",
+          "run": "grep -Fx 'Press Escape to close the filter panel' demo/access/permission.txt"
+        }
+      ]
+    },
+    {
+      "id": "check",
+      "title": "Check the Tab sequence",
+      "depends_on": [
+        "source"
+      ],
+      "instructions": "read demo/access/source.txt\nsleep 450\nwrite demo/access/check.txt Search → Results\n[again] write demo/access/check.txt Search → Filters → Results",
+      "mandate": {
+        "write": [
+          "demo/access/check.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "Search → Filters → Results",
+          "run": "grep -Fx 'Search → Filters → Results' demo/access/check.txt"
+        }
+      ]
+    },
+    {
+      "id": "join",
+      "title": "Specify where focus returns",
+      "depends_on": [
+        "permission"
+      ],
+      "instructions": "read demo/access/permission.txt\nsleep 500\nwrite demo/access/join.txt Escape closes the panel and returns focus to Filters",
+      "mandate": {
+        "write": [
+          "demo/access/join.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "Escape closes the panel and returns focus to Filters",
+          "run": "grep -Fx 'Escape closes the panel and returns focus to Filters' demo/access/join.txt"
+        }
+      ]
+    },
+    {
+      "id": "finish",
+      "title": "Prepare the keyboard test steps",
+      "depends_on": [
+        "check",
+        "join"
+      ],
+      "instructions": "read demo/access/check.txt\nread demo/access/join.txt\nsleep 600\nwrite demo/access/finish.txt Tab through Search, Filters and Results. Escape closes the panel and returns focus to Filters.",
+      "mandate": {
+        "write": [
+          "demo/access/finish.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "Tab through Search, Filters and Results. Escape closes the panel and returns focus to Filters.",
+          "run": "grep -Fx 'Tab through Search, Filters and Results. Escape closes the panel and returns focus to Filters.' demo/access/finish.txt"
+        }
+      ]
+    }
+  ]
+}

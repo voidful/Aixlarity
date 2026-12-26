@@ -1,0 +1,102 @@
+{
+  "title": "核對茶飲訂單的結帳明細",
+  "executor": "fake",
+  "limits": {
+    "workers": 3,
+    "tries": 1
+  },
+  "tickets": [
+    {
+      "id": "source",
+      "title": "整理訂單品項",
+      "depends_on": [],
+      "instructions": "sleep 600\nwrite demo/shop/source.txt 紅茶 2 杯，每杯 120 元",
+      "mandate": {
+        "write": [
+          "demo/shop/source.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "紅茶 2 杯，每杯 120 元",
+          "run": "grep -Fx '紅茶 2 杯，每杯 120 元' demo/shop/source.txt"
+        }
+      ]
+    },
+    {
+      "id": "permission",
+      "title": "整理優惠說明",
+      "depends_on": [],
+      "instructions": "sleep 750\nwrite demo/shop/permission.txt 紅茶買兩杯，每筆訂單折 40 元\nask wc -l demo/shop/permission.txt",
+      "mandate": {
+        "write": [
+          "demo/shop/permission.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "紅茶買兩杯，每筆訂單折 40 元",
+          "run": "grep -Fx '紅茶買兩杯，每筆訂單折 40 元' demo/shop/permission.txt"
+        }
+      ]
+    },
+    {
+      "id": "check",
+      "title": "計算兩杯的小計",
+      "depends_on": [
+        "source"
+      ],
+      "instructions": "read demo/shop/source.txt\nsleep 450\nwrite demo/shop/check.txt 紅茶小計 120 元\n[again] write demo/shop/check.txt 紅茶 2 杯 × 120 元，小計 240 元",
+      "mandate": {
+        "write": [
+          "demo/shop/check.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "紅茶 2 杯 × 120 元，小計 240 元",
+          "run": "grep -Fx '紅茶 2 杯 × 120 元，小計 240 元' demo/shop/check.txt"
+        }
+      ]
+    },
+    {
+      "id": "join",
+      "title": "列出折抵金額",
+      "depends_on": [
+        "permission"
+      ],
+      "instructions": "read demo/shop/permission.txt\nsleep 500\nwrite demo/shop/join.txt 雙杯優惠折抵 40 元",
+      "mandate": {
+        "write": [
+          "demo/shop/join.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "雙杯優惠折抵 40 元",
+          "run": "grep -Fx '雙杯優惠折抵 40 元' demo/shop/join.txt"
+        }
+      ]
+    },
+    {
+      "id": "finish",
+      "title": "產生收據",
+      "depends_on": [
+        "check",
+        "join"
+      ],
+      "instructions": "read demo/shop/check.txt\nread demo/shop/join.txt\nsleep 600\nwrite demo/shop/finish.txt 紅茶 2 杯，小計 240 元，折抵 40 元，應付 200 元",
+      "mandate": {
+        "write": [
+          "demo/shop/finish.txt"
+        ]
+      },
+      "checks": [
+        {
+          "name": "紅茶 2 杯，小計 240 元，折抵 40 元，應付 200 元",
+          "run": "grep -Fx '紅茶 2 杯，小計 240 元，折抵 40 元，應付 200 元' demo/shop/finish.txt"
+        }
+      ]
+    }
+  ]
+}
