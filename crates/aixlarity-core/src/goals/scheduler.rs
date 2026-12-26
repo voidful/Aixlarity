@@ -227,11 +227,20 @@ fn plan_with(
         let ticket = &board.tickets[index];
         let executor = board.next_executor(index);
         let most = board.ticket_money_left(index);
+        // A timer cannot restore the goal's budget. Explain that shortfall
+        // without counting an unavailable route as a failed allocation.
+        let mut cooldown = |name: &str, until| {
+            if purse.has_room(most) {
+                report.record(index, Reason::Cooldown, Some(name), until, None);
+            } else {
+                report.record(index, Reason::Budget, None, None, None);
+            }
+        };
         let mut provider = None;
         if allocations.is_empty() {
             if !may_begin(executor) {
                 let until = board.resting.get(executor).map(|p| p.0);
-                report.record(index, Reason::Cooldown, Some(executor), until, None);
+                cooldown(executor, until);
                 continue;
             }
             if *seats.left(executor) == 0 {
@@ -255,19 +264,16 @@ fn plan_with(
                     continue;
                 }
                 let available = may_begin(&a.executor);
-                // When there is a choice, don't count down to a service that
-                // would still lack a seat or money when its cooldown ends.
-                // As before, only an available route counts as quota-blocked.
-                if available || flexible {
-                    if a.active + assigned[i] >= a.capacity {
-                        full.get_or_insert(a.executor.as_str());
-                        continue;
-                    }
-                    if !purses[i].has_room(most) {
-                        depleted.get_or_insert(a.executor.as_str());
-                        blocked |= available;
-                        continue;
-                    }
+                // Even a pinned executor needs a seat and enough quota when
+                // its cooldown ends. Only available routes count in the plan.
+                if a.active + assigned[i] >= a.capacity {
+                    full.get_or_insert(a.executor.as_str());
+                    continue;
+                }
+                if !purses[i].has_room(most) {
+                    depleted.get_or_insert(a.executor.as_str());
+                    blocked |= available;
+                    continue;
                 }
                 if !available {
                     if let Some(until) = a.resting_until {
@@ -288,7 +294,7 @@ fn plan_with(
                 // For an automatic assignment a refusal by one service does
                 // not block the ticket until all eligible routes have failed.
                 if let Some((until, name)) = cooling {
-                    report.record(index, Reason::Cooldown, Some(name), Some(until), None);
+                    cooldown(name, Some(until));
                 } else if full.is_some() {
                     report.record(index, Reason::ProviderCapacity, full, None, None);
                 } else {
@@ -767,6 +773,19 @@ mod tests {
         board.tickets[1].held = false;
         board.budget_usd = Some(0.1);
         assert_eq!(why_stuck(&board, 10_000), Stuck::Budget);
+        let dispatch = |board: &Board, now| explain(board, 4, now)[1].clone().unwrap();
+        let blocked = dispatch(&board, 10_000);
+        assert_eq!((blocked.reason, blocked.until), (Reason::Budget, None));
+        assert!(turns_to_start(&board, 4, 20_000).is_empty());
+
+        board.budget_usd = Some(2.0);
+        let waiting = dispatch(&board, 19_999);
+        assert_eq!(
+            (waiting.reason, waiting.executor.as_deref(), waiting.until),
+            (Reason::Cooldown, Some("codex"), Some(20_000))
+        );
+        assert_eq!(dispatch(&board, 20_000).reason, Reason::Ready);
+        assert_eq!(turns_to_start(&board, 4, 20_000)[0].ticket, 1);
     }
 
     #[test]

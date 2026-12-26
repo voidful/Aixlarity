@@ -15,6 +15,7 @@ import { besides, list, showLine } from './list.js';
 import { arrange, needs } from './needs.js';
 import { take } from './news.js';
 import { callAbout } from './notify.js';
+import { watchOverview } from './overview.js';
 import { hearHall, nothingChosen, openFolder, projects } from './projects.js';
 import { recap } from './recap.js';
 import { result } from './result.js';
@@ -79,7 +80,7 @@ const app = {
 
 function nothingOpen() {
 	return {
-		id: undefined, goal: undefined, info: undefined,
+		id: undefined, goal: undefined, info: undefined, overview: undefined,
 		/** The key for an agent that somebody is typing. */
 		keying: undefined,
 		/** By the position of the ticket: what it is, and where it goes in the picture. */
@@ -130,12 +131,15 @@ let watching;
 /** What there is to choose from: the projects, or the goals of one. */
 async function load() {
 	const { project } = app;
+	const route = watching;
 	try {
 		if (!project) {
-			app.hall.known = await call('projects/list');
+			const known = await call('projects/list');
+			if (route !== watching) return;
+			app.hall.known = known;
 		} else {
-			const [workspace, { files }] = await Promise.all([call('goals/list'), call('goals/files')]);
-			if (project !== app.project) {
+			const [workspace, { files }] = await Promise.all([call('goals/list', { compact: true }), call('goals/files')]);
+			if (route !== watching) {
 				return;
 			}
 			Object.assign(app, { workspace, files });
@@ -147,6 +151,7 @@ async function load() {
 		}
 		app.lost = undefined;
 	} catch (error) {
+		if (route !== watching) return;
 		// A folder that an old link names may be gone, or no repository any more.
 		if (project && !(error instanceof Locked || error instanceof Lost)) {
 			go();
@@ -199,6 +204,7 @@ function route() {
 	document.title = project?.split(/[\\/]/).filter(Boolean).at(-1) ?? 'Aixlarity';
 	watching = new AbortController();
 	const { signal } = watching;
+	if (!isGuest()) watchOverview(app, signal);
 	watch({ project, id }, signal);
 	if (id) {
 		call('goals/view', { goal: id, with_position: !isGuest() }).then(info => {
@@ -593,7 +599,14 @@ function reveal() {
 		return;
 	}
 	const drawer = root.querySelector('.drawer')?.offsetHeight ?? 0;
-	root.querySelector(`.decision[data-tickets~="${app.rows[index].id}"]`)?.scrollIntoView({ block: 'nearest' });
+	// An expanded decision can be taller than the sidebar. Show the actual request.
+	const request = root.querySelector(`.decision .which[data-ticket="${app.rows[index].id}"]`);
+	if (request) {
+		const decision = request.closest('.decision');
+		const room = Math.min(window.innerHeight, decision.parentElement.clientHeight);
+		if (decision.offsetHeight <= room) decision.scrollIntoView({ block: 'nearest' });
+		else request.closest('li').scrollIntoView({ block: 'center' });
+	}
 	if (app.view === 'list') {
 		app.reveal = undefined;
 		return showLine(app, index, drawer);

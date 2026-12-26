@@ -335,6 +335,59 @@ fn flexible_work_does_not_count_down_to_a_provider_with_no_room() {
 }
 
 #[test]
+fn pinned_and_flexible_tickets_only_count_down_to_an_affordable_provider() {
+    let mut b = team();
+    b.automatic.remove("a"); // Only this ticket must stay with Claude.
+    b.resting.insert("claude".into(), (100, "wait".into()));
+    b.resting.insert("codex".into(), (200, "wait".into()));
+    b.spec.limits.quotas.get_mut("claude").unwrap().usd = 0.0;
+    b.spec.validate().unwrap();
+
+    for now in [50, 100, 199] {
+        let rows = report(&b, 4, now);
+        let pinned = rows[0].as_ref().unwrap();
+        assert_eq!(
+            (pinned.reason, pinned.executor.as_deref(), pinned.until),
+            (Reason::Quota, Some("claude"), None)
+        );
+        let flexible = rows[1].as_ref().unwrap();
+        assert_eq!(
+            (
+                flexible.reason,
+                flexible.executor.as_deref(),
+                flexible.until
+            ),
+            (Reason::Cooldown, Some("codex"), Some(200))
+        );
+        assert_eq!(why_stuck(&b, now), Stuck::UsageLimit(200));
+    }
+    let starts = turns_to_start(&b, 4, 200);
+    assert_eq!(starts.len(), 1);
+    assert_eq!((starts[0].ticket, starts[0].route), (1, Some(1)));
+    let rows = report(&b, 4, 200);
+    assert_eq!(rows[0].as_ref().unwrap().reason, Reason::Quota);
+    assert_eq!(rows[1].as_ref().unwrap().reason, Reason::Ready);
+}
+
+#[test]
+fn a_shared_budget_shortfall_outlasts_both_service_cooldowns() {
+    let mut b = team();
+    b.automatic.remove("a");
+    b.resting.insert("claude".into(), (200, "wait".into()));
+    b.resting.insert("codex".into(), (100, "wait".into()));
+    b.budget_usd = Some(0.1);
+    for now in [50, 100, 200] {
+        let rows = report(&b, 4, now);
+        assert_eq!(reasons(&rows), [Some(Reason::Budget); 4]);
+        assert!(rows
+            .iter()
+            .flatten()
+            .all(|d| d.until.is_none() && d.executor.is_none()));
+        assert_eq!(why_stuck(&b, now), Stuck::Budget);
+    }
+}
+
+#[test]
 fn a_provider_without_configured_quotas_still_has_seats_and_usage_limits() {
     let names: Vec<_> = (0..=most_workers("copilot"))
         .map(|n| format!("t{n}"))

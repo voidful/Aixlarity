@@ -271,6 +271,7 @@ mod tests {
             "goals/list",
             "share/link",
             "projects/browse",
+            "projects/list",
             "",
         ] {
             assert_eq!(ask(method, "/a", "search-1"), (false, true), "{method}");

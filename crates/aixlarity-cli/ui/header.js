@@ -8,6 +8,7 @@ import { h } from './dom.js';
 import { help } from './help.js';
 import { fromProgram, t } from './i18n.js';
 import { enoughAgents } from './layout.js';
+import { otherGoals } from './overview.js';
 import { zoom } from './score.js';
 import { share } from './share.js';
 import { BRAKES, count, digits, duration, money, STATES } from './words.js';
@@ -16,7 +17,7 @@ export function header(app) {
 	const { goal } = app;
 	const mine = !isGuest();
 	return h('header.head', {},
-		mine && h('button.back', { type: 'button', onclick: app.close, title: t`All goals` }, wordmark(true), t`Goals`),
+		mine && h('button.back', { type: 'button', onclick: app.close, title: t`All goals` }, wordmark(true), t`Goals`, otherGoals(app)),
 		h('div.name', {},
 			h('h1', { title: goal.title }, goal.title),
 			h('p', { role: 'status' }, sentence(goal))),

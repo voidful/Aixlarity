@@ -10,6 +10,7 @@ import { masthead } from './help.js';
 import { fromProgram, language, place, t } from './i18n.js';
 import { decision, deletion } from './needs.js';
 import { key, obstacle } from './offer.js';
+import { overview } from './overview.js';
 import { forServer, pictures, readable, takes, waiting } from './pictures.js';
 import { assignments, teamPicker } from './team.js';
 import { prose } from './prose.js';
@@ -54,6 +55,7 @@ export function start(app) {
 			h('button.link', { type: 'button', onclick: () => app.go(), title: t`All projects` }, icon('back'), t`Projects`),
 			name && h('b.project-name', { title: workspace.workspace }, name),
 			h('span.mono', { title: workspace.workspace }, workspace.workspace)),
+		overview(app),
 		h('h1', {}, t`What should be done?`),
 		!workspace.trusted && trust(app),
 		wish(app),

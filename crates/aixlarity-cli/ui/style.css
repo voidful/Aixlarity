@@ -881,6 +881,83 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .start .goals b { font-size: 15px; }
 .start .goals .dim { font-size: 13px; }
 .start .goals .share i { background: var(--work); }
+
+/* Activity uses the same rows on the projects page and inside a project.
+   Keep full paths visible: two projects can have the same name and goal. */
+.overview {
+	container-type: inline-size;
+	margin-block: 22px;
+	padding: clamp(12px, 2vw, 20px);
+	background: var(--side);
+	border: 1px solid var(--line);
+	border-radius: 14px;
+	box-shadow: var(--shadow);
+	font-variant-numeric: tabular-nums;
+	overflow-wrap: anywhere;
+}
+.overview-top, .overview-top h2, .overview-filters, .overview-filters button { display: flex; gap: 8px; align-items: center; }
+.overview-top { justify-content: space-between; flex-wrap: wrap; gap: 14px; }
+.start .overview-top h2 { margin: 0; letter-spacing: -.015em; }
+.overview .glyph, .overview > .link { color: var(--work); }
+.overview-filters { flex-wrap: wrap; gap: 6px; }
+.overview-filters button { min-height: 38px; padding: 6px 10px; border-color: var(--line); font-size: 13px; font-weight: 550; }
+.overview-filters b {
+	display: inline-grid;
+	place-items: center;
+	min-width: 22px;
+	padding: 1px 6px;
+	border-radius: 14px;
+	background: var(--sunk);
+	color: var(--dim);
+}
+.overview-filters [data-group=attention]:enabled b { background: var(--ask); color: var(--on-ask); }
+.overview-filters [data-group=running]:enabled b { background: var(--work-ahead); color: var(--work); }
+.overview-filters button[aria-pressed=true] { color: var(--work); background: var(--work-ahead); border-color: currentColor; }
+.overview-filters [data-group=attention][aria-pressed=true] { color: var(--ask-text); background: var(--attention); }
+.overview > p, .overview ul:not(:empty) { margin-top: 12px; }
+.overview li { border-top: 1px solid var(--line); padding-block: 4px; }
+.overview li:last-child { padding-bottom: 0; }
+.activity-row {
+	display: grid;
+	align-items: center;
+	grid-template-columns: minmax(146px, 21%) minmax(0, 1fr) auto;
+	gap: 8px 18px;
+	width: 100%;
+	text-align: left;
+	border: 0;
+	padding: 10px 8px;
+}
+.activity-state {
+	justify-self: start;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--dim);
+	background: var(--sunk);
+	border-radius: 6px;
+	padding: 5px 9px;
+}
+.activity-row[data-group=attention] .activity-state { color: var(--ask-text); background: var(--attention); }
+.activity-row[data-group=running] .activity-state { color: var(--work); background: var(--work-ahead); }
+.activity-goal { display: grid; gap: 3px; min-width: 0; font-size: 13px; }
+.activity-goal strong { font-size: 15px; }
+.welcome .activity-goal .dim:first-of-type { font: 12px/1.5 var(--mono); }
+.overview > .link { display: block; width: 100%; min-height: 42px; margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--line); border-radius: 0; text-align: center; }
+@container (max-width: 620px) {
+	.overview-filters { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
+	.overview-filters button { justify-content: center; min-height: 44px; padding: 6px; }
+	.activity-row { grid-template-columns: minmax(0, 1fr) auto; padding-inline: 4px; gap: 6px 10px; }
+	.activity-row .glyph { grid-column: 2; grid-row: 1 / 3; }
+	.activity-state { padding: 3px 7px; }
+}
+@container (max-width: 420px) {
+	.overview-filters button { display: grid; grid-template-rows: 1fr auto; justify-items: center; gap: 4px; padding-inline: 3px; }
+}
+@media (pointer: coarse) {
+	.overview-filters button, .overview > .link { min-height: 44px; }
+}
+@media (forced-colors: active) {
+	.overview-filters [aria-pressed=true] { outline: 2px solid Highlight; }
+}
 .setup .where { padding: 0; font-size: 13px; }
 .setup .where button { color: var(--work); font-weight: 600; }
 .project-name { color: var(--ink); max-width: 55%; flex: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

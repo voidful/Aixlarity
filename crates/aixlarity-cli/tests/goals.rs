@@ -857,6 +857,161 @@ fn work_is_sent_managed_and_tuned_from_the_page() {
     assert_eq!(room.file("notes/last.md"), None);
 }
 
+#[test]
+fn project_overview_keeps_older_questions_and_refreshes_their_summaries() {
+    let room = Room::new("overview");
+    let page = Page::open(&room, "project");
+    page.call("goals/trust", json!({}));
+    let ticket = |id: &str, script: &str, after: &[&str]| {
+        json!({
+            "id": id, "title": format!("private-title-{id}"),
+            "instructions": format!("{script}write {id}.txt done"),
+            "depends_on": after, "mandate": {"write": [format!("{id}.txt")]},
+            "checks": [{"name": "done", "run": format!("grep -q done {id}.txt")}],
+        })
+    };
+    // Both questions have the same cause. The final ticket waits for both,
+    // so summing their individual effects would count that ticket twice.
+    let file = room.plan(
+        "older",
+        json!([
+            ticket("one", "ask private-tool private-action-one\n", &[]),
+            ticket(
+                "two",
+                "ask private-tool private-action-two\nhang 30000\n",
+                &[]
+            ),
+            ticket("next", "", &["one"]),
+            ticket("last", "", &["next", "two"]),
+        ]),
+    );
+    let made = page.call("goals/create", json!({"path": file}));
+    let goal = made["goal"]["id"].as_str().unwrap();
+    page.tell(goal, json!({"do": "mode", "mode": "running"}));
+    page.wait_for(goal, "both questions", |v, _| {
+        v["running"] == false && v["counts"]["blocked"] == 2
+    });
+    // Store::list orders journals by mtime. Avoid a tie with the new drafts
+    // even on a filesystem with a coarse clock.
+    fs::File::options()
+        .write(true)
+        .open(room.folder("older").unwrap().join("journal.jsonl"))
+        .unwrap()
+        .set_modified(std::time::SystemTime::now() - Duration::from_secs(30))
+        .unwrap();
+
+    // Match the complete allowed shape, including for drafts. A summary must
+    // never acquire the instructions, question text, reason or call token.
+    let summary = |v: &Value, needs: Value| {
+        json!({
+            "id": v["id"], "title": v["title"], "state": v["state"], "counts": v["counts"],
+            "updated_at": v["updated_at"], "running": v["running"], "accepted": v["accepted"],
+            "needs": needs,
+        })
+    };
+    let mut drafts = Vec::new();
+    for n in 0..5 {
+        let file = room.plan(&format!("draft{n}"), json!([ticket("later", "", &[])]));
+        let made = page.call("goals/create", json!({"path": file}));
+        assert_eq!(made["goal"]["state"], "draft");
+        drafts.push(summary(&made["goal"], json!([])));
+    }
+    let project = || page.call("projects/list", json!({}))["projects"][0].clone();
+    let summaries = || page.call("goals/list", json!({"summary": true}));
+    let check = |needs: Value| {
+        let v = page.call("goals/view", json!({"goal": goal}))["goal"].clone();
+        let row = summary(&v, needs.clone());
+        let p = project();
+        assert_eq!(p["goals"], 6);
+        assert_eq!(p["unreadable"], 0);
+        assert_eq!(p["needs"], needs.as_array().unwrap().len());
+        assert_eq!(p["running"], v["running"]);
+        if v["accepted"] == true {
+            assert_eq!(p["activity"], json!([]));
+        } else {
+            assert_eq!(p["activity"], json!([row]));
+        }
+        let list = summaries();
+        assert_eq!(list.as_object().unwrap().len(), 1);
+        let rows = list["goals"].as_array().unwrap();
+        assert_eq!(rows.len(), 6);
+        assert!(rows.contains(&row), "missing {row} in {list}");
+        assert!(drafts.iter().all(|draft| rows.contains(draft)));
+        for response in [p.to_string(), list.to_string()] {
+            for marker in [
+                "private-tool",
+                "private-action",
+                "private-title",
+                "private-prompt",
+            ] {
+                assert!(!response.contains(marker));
+            }
+        }
+        v
+    };
+    let waiting = check(json!([{"kind": "approve", "tickets": 2, "most_held_up": 2}]));
+    assert_eq!(waiting["state"], "needs_you");
+    let list = summaries();
+    assert_eq!(list["goals"][5]["id"], goal);
+    assert_eq!(
+        page.call("goals/list", json!({"compact": true}))["goals"],
+        list["goals"]
+    );
+    let other = page.call("goals/list", json!({"summary": true, "skip": goal}));
+    assert_eq!(
+        other["goals"],
+        json!(&list["goals"].as_array().unwrap()[..5])
+    );
+    let answer = |id: &str| {
+        let items = waiting["needs"][0]["items"].as_array().unwrap();
+        let item = items.iter().find(|item| item["ticket"] == id).unwrap();
+        assert!(item["detail"].as_str().unwrap().contains("private-action"));
+        page.tell(
+            goal,
+            json!({"do": "answer", "ticket": id, "call": item["call"], "allowed": false}),
+        );
+    };
+
+    // Two idle snapshots with the same group count but different journals.
+    // Neither list may retain the old group until the cache expires.
+    answer("one");
+    page.wait_for(goal, "only one remaining question", |v, _| {
+        v["running"] == false && v["counts"]["integrated"] == 2
+    });
+    check(json!([{"kind": "approve", "tickets": 1, "most_held_up": 1}]));
+    answer("two");
+    page.wait_for(goal, "work resumed", |v, _| v["counts"]["working"] == 1);
+    assert_eq!(check(json!([]))["running"], true);
+    page.tell(goal, json!({"do": "say", "text": "say private-prompt"}));
+    page.wait_for(goal, "ready to accept", |v, _| {
+        v["running"] == false && v["state"] == "finished"
+    });
+    check(json!([{"kind": "accept", "tickets": 0, "most_held_up": 0}]));
+    page.call("goals/accept", json!({"goal": goal}));
+    assert_eq!(check(json!([]))["accepted"], true);
+
+    // A parse error may quote the unreadable journal. Count this goal, but
+    // never return the raw error or a previously cached draft in its place.
+    let file = room.folder("draft0").unwrap().join("journal.jsonl");
+    let bad = json!({"seq": 1, "at": 1, "event": {"type": "private-action"}});
+    fs::write(file, format!("{bad}\n")).unwrap();
+    let p = project();
+    assert_eq!(p["goals"], 6);
+    assert_eq!(p["unreadable"], 1);
+    assert_eq!(p["activity"], json!([]));
+    assert!(!p.to_string().contains("private-action"));
+    let unreadable = json!({"id": drafts[0]["id"], "error": "Cannot read this goal"});
+    for list in [
+        summaries(),
+        page.call("goals/list", json!({"compact": true})),
+    ] {
+        let rows = list["goals"].as_array().unwrap();
+        assert_eq!(rows.len(), 6);
+        assert!(rows.contains(&unreadable));
+        assert!(!list.to_string().contains("private-action"));
+    }
+}
+
 /// As when somebody clicks the icon of the app: it starts in no project at all.
 #[test]
 fn projects_are_chosen_on_the_page_and_stay_apart() {

@@ -16,7 +16,6 @@ use std::sync::Arc;
 use aixlarity_core::app::AppCommand;
 use aixlarity_core::github::{Account, GitHub, Source, SIGN_IN_PAGE};
 use aixlarity_core::goals::repo::Project;
-use aixlarity_core::goals::view::GoalView;
 use aixlarity_core::goals::Goals;
 use aixlarity_core::projects::{self, Recent};
 use aixlarity_core::trust::TrustRuleKind;
@@ -26,9 +25,6 @@ use serde_json::{json, Value};
 use tokio::sync::{watch, Notify};
 
 use crate::goal_service::GoalService;
-
-/// Older goals of a project are not looked at to say what goes on in it.
-const LOOKED_AT: usize = 5;
 
 /// What takes its time, and what nobody should have to wait for.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
@@ -213,15 +209,16 @@ async fn open(path: &Path) -> io::Result<Value> {
 
 fn describe(service: &GoalService, project: &Path) -> Value {
     let stores = Goals::stores_of(project);
-    let views: Vec<GoalView> = stores
+    let views: Vec<_> = stores
         .iter()
-        .take(LOOKED_AT)
-        .filter_map(|store| service.look(store).ok())
+        .filter_map(|store| service.overview.get(service, store).ok())
         .collect();
     json!({
         "path": project,
         "name": projects::name(project),
         "goals": stores.len(),
+        "unreadable": stores.len() - views.len(),
+        "activity": views.iter().filter(|view| view.active()).collect::<Vec<_>>(),
         "running": views.iter().any(|view| view.running),
         "needs": views.iter().filter(|view| !view.accepted).map(|view| view.needs.len()).sum::<usize>(),
     })

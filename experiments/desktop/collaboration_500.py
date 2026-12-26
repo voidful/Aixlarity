@@ -463,6 +463,9 @@ class Replay(Visit):
                     self.commands[-1]["ticket"] == "part0" and self.commands[-1]["allowed"],
                     "included an unchecked approval",
                 )
+                remaining = card.locator(".which input")
+                expect(remaining).not_to_be_checked()
+                remaining.check()
             card.locator("[data-key=n]").click()
             note = f"Keep {self.label} files"
             card.locator("input[name=note]").fill(note)

@@ -5,6 +5,7 @@ mod goal;
 mod goal_service;
 mod http;
 mod mobile;
+mod overview;
 mod project_service;
 mod share;
 mod ui;

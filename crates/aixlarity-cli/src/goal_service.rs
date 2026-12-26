@@ -10,7 +10,8 @@
 //! - `goals/executors` (who can do the work), `goals/key {executor, key}`
 //! - `goals/help {executor}` installs it or signs in, `goals/helping` says how far that
 //!   is, `goals/help_stop` ends it
-//! - `goals/list`, `goals/files` (goal files in the project), `goals/trust`
+//! - `goals/list` (summary: only progress, compact: setup plus progress),
+//!   `goals/files` (goal files in the project), `goals/trust`
 //! - `goals/folders`: the parts of the project, to give agents only some
 //! - `goals/issues` (open ones on GitHub), `goals/issue {number}`: one as a wish
 //! - `goals/plan {text, executor, ...}`, `goals/create {path | json}`,
@@ -106,6 +107,7 @@ pub struct GoalService {
     /// journal by itself.
     messages: broadcast::Sender<(PathBuf, Value)>,
     engines: Arc<Mutex<Engines>>,
+    pub overview: Arc<crate::overview::Overview>,
     closing: Arc<watch::Sender<bool>>,
     /// What the user typed, by the kind of agent it is for. It ends with this
     /// process.
@@ -143,6 +145,7 @@ impl GoalService {
         Self {
             messages: broadcast::channel(100).0,
             engines: Arc::default(),
+            overview: Arc::default(),
             closing: Arc::new(watch::channel(false).0),
             keys: Arc::default(),
             helping: Arc::default(),
@@ -237,6 +240,24 @@ impl GoalService {
         json!({"executors": launch::offers(|name| self.key(name)).await})
     }
 
+    /// Polling a list does not open Git, query providers or change read positions.
+    async fn summaries(&self, project: PathBuf, skip: Option<String>) -> io::Result<Vec<Value>> {
+        let service = self.clone();
+        tokio::task::spawn_blocking(move || {
+            Goals::stores_of(&project)
+                .iter()
+                // The selected goal has its own incremental journal stream.
+                .filter(|store| !skip.as_ref().is_some_and(|id| store.id() == *id))
+                .map(|store| match service.overview.get(&service, store) {
+                    Ok(summary) => json!(summary),
+                    Err(_) => json!({"id": store.id(), "error": "Cannot read this goal"}),
+                })
+                .collect()
+        })
+        .await
+        .map_err(io::Error::other)
+    }
+
     /// `project` is the folder that the page is about.
     pub async fn answer(
         &self,
@@ -267,6 +288,10 @@ impl GoalService {
             _ => {}
         }
         let project = project.ok_or_else(|| io::Error::other("project is missing"))?;
+        if method == "goals/list" && params["summary"] == true {
+            let skip = params["skip"].as_str().map(String::from);
+            return Ok(json!({"goals": self.summaries(project, skip).await?}));
+        }
         let app = &App::new(project);
         let goals = Goals::open(app).await?;
         let repository = || async { repository_of(&goals.project.origin().await?) };
@@ -277,7 +302,11 @@ impl GoalService {
                     Ok(view) => json!(view),
                     Err(error) => json!({"id": store.id(), "error": error.to_string()}),
                 };
-                let list: Vec<Value> = goals.stores().into_iter().map(read).collect();
+                let list = if params["compact"] == true {
+                    self.summaries(goals.project.root.clone(), None).await?
+                } else {
+                    goals.stores().into_iter().map(read).collect()
+                };
                 return Ok(json!({
                     "workspace": goals.project.root,
                     "trusted": goals.is_trusted(),

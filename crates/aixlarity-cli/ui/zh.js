@@ -820,6 +820,27 @@ export const words = {
 	'The new agent begins with the newest code. What the last one changed is dropped.': '新的代理會從最新的程式碼開始。上一個代理改的內容會捨棄。',
 	'Give {} to {}': '把 {0}交給 {1}',
 	'Until then the goal does not go on.': '在那之前，這個目標不會繼續。',
+	'{} of {} selected': '已勾選 {0} 張工單（共 {1} 張）',
+
+	// One place to see what needs attention across projects.
+	'Permission needed': '等你核准',
+	'Check a failure': '查看失敗原因',
+	'Check the budget': '確認預算',
+	'Work on hold': '有工單暫緩',
+	'Check the pause': '確認暫停原因',
+	'Planning stopped': '規劃已中止',
+	'Review the plan': '確認計畫',
+	'Review the result': '檢視成果',
+	'Some goal statuses are unavailable': '部分目標的狀態暫時無法讀取',
+	'Other goals needing attention · {}': '另有 {0} 個目標等你處理',
+	'Ready to review': '待確認',
+	'Goal activity': '目標進度總覽',
+	'Across recent projects': '近期專案進度',
+	'Filter goals': '篩選目標',
+	'Updates interrupted. Showing the last known status.': '更新中斷，目前顯示上次取得的狀態。',
+	'Could not read {}.': '無法讀取 {0}。',
+	'Run interrupted': '執行中斷',
+	'One ticket holds up {}': '有一張工單卡住了後續 {0}',
 };
 
 /** What stands after a number. */

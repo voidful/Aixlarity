@@ -6,6 +6,7 @@ import { h } from './dom.js';
 import { strip } from './header.js';
 import { masthead } from './help.js';
 import { fromProgram, language, t } from './i18n.js';
+import { overview } from './overview.js';
 import { count } from './words.js';
 
 /** Of a longer list, people find the rest by typing. */
@@ -40,6 +41,7 @@ export function projects(app) {
 				h('p.intro', {}, t`Open a folder to plan work with your AI tools. Review the changes before applying them to the project.`),
 				fromHere(app)),
 			preview(app)),
+		overview(app),
 		known.length > 0 && h('section.recent', {},
 			h('h2', {}, icon('clock'), t`Recent projects`),
 			h('ul.goals', {}, known.map(project => entry(app, project)))),

@@ -43,12 +43,35 @@ export function keepOrder(before, now, name) {
  */
 export function arrange(app, inUse) {
 	const before = inUse ? app.needs : [];
-	const items = need => before.find(other => nameOf(other) === nameOf(need))?.items ?? [];
-	const all = keepOrder(before, app.goal.needs, nameOf).map(need => need.items
-		? { ...need, items: keepOrder(items(need), need.items, item => item.ticket) } : need);
+	const previous = new Map(app.needs.map(need => [nameOf(need), need]));
+	const all = keepOrder(before, app.goal.needs, nameOf).map(need => {
+		if (!need.items) return need;
+		const prior = previous.get(nameOf(need));
+		const items = keepOrder(inUse && prior ? prior.items : [], need.items, item => item.ticket);
+		const card = { ...need, items };
+		if (need.kind === 'approve' || need.kind === 'look') prepareBatch(app, card, prior);
+		return card;
+	});
 	app.needs = [...all.filter(isUrgent), ...all.filter(need => !isUrgent(need))];
 	const asked = app.needs.filter(isUrgent).flatMap(({ items = [] }) => items);
 	app.asks = new Map(asked.map((item, i) => [item.ticket, { item, number: i + 1 }]));
+}
+
+/** An answer must never grow just because the list opened, moved or received news. */
+function prepareBatch(app, need, prior) {
+	const earlier = new Map(prior?.items.map(item => [item.ticket, item]));
+	app.spared ??= new Set();
+	if (!prior) app.unfolded?.delete(nameOf(need));
+	const folded = !app.unfolded?.has(nameOf(need));
+	need.checklist = prior?.checklist || need.items.length > 1;
+	need.items.forEach((item, index) => {
+		const last = earlier.get(item.ticket);
+		// A second request from the same ticket is a new decision too.
+		if ((folded && index >= LONGEST) || (prior && (!last || last.call !== item.call || last.since !== item.since))) {
+			app.spared.add(item.ticket);
+		}
+		if (app.spared.has(item.ticket)) need.checklist = true;
+	});
 }
 
 export function needs(app) {
@@ -101,6 +124,10 @@ function calm(goal) {
 export function decision(app, need) {
 	const body = { approve, look, suggestion, no_plan, held, quotas, budget, paused, accept }[need.kind];
 	const first = need.items?.[0];
+	const reveal = app.rows?.[app.reveal]?.id;
+	if (reveal && need.items?.some((item, index) => index >= LONGEST && item.ticket === reveal)) {
+		app.unfolded.add(nameOf(need));
+	}
 	return h('section.decision', {
 		key: `${need.kind} ${need.title}`, class: need.kind, tabindex: -1,
 		'data-tickets': need.items?.map(item => item.ticket).join(' '),
@@ -112,8 +139,10 @@ const rowOf = (app, item) => app.indexOf(item.ticket);
 
 /** The tickets behind a decision that the user can see. */
 function shownOf(app, need) {
-	return app.unfolded.has(need.title) ? need.items : need.items.slice(0, LONGEST);
+	return app.unfolded.has(nameOf(need)) ? need.items : need.items.slice(0, LONGEST);
 }
+
+const checked = (app, item) => !app.spared.has(item.ticket) && !app.sent.has(item.call);
 
 /**
  * Lists them, each with its number. Where the answer may differ from one to the
@@ -125,42 +154,39 @@ function tickets(app, need, content, canDiffer = false) {
 	const now = app.now();
 	const [{ holds_up }] = items;
 	const alike = items.length > 1 && items.every(item => item.holds_up === holds_up);
+	const selected = app.rows?.[app.selected]?.id;
 	const tick = item => h('input', {
-		type: 'checkbox', 'aria-label': t`Include ${item.title}`, checked: !app.spared.has(item.ticket),
+		type: 'checkbox', 'aria-label': t`Include ${item.title}`, checked: checked(app, item), disabled: app.sent.has(item.call),
 		onchange: event => {
 			app.spared[event.target.checked ? 'delete' : 'add'](item.ticket);
 			app.schedule();
 		},
 	});
 	return [h('ol.tickets', {},
-		shown.map(item => h('li', { key: item.ticket },
-			h('div.which', {},
-				canDiffer && items.length > 1 && tick(item),
-				h('button.link', { type: 'button', onclick: () => app.select(rowOf(app, item)) },
-					app.asks.has(item.ticket) && h('b.number', {}, app.asks.get(item.ticket).number), item.title),
+		// A new question must not inherit a browser checkbox toggled just before this draw.
+		shown.map(item => h('li', { key: `${item.ticket} ${item.call ?? ''} ${item.since}` },
+			h('div.which', { 'data-ticket': item.ticket },
+				canDiffer && need.checklist && tick(item),
+				h('button.link', { type: 'button', 'aria-current': selected === item.ticket && 'true',
+					onclick: () => app.select(rowOf(app, item)) },
+					app.asks.has(item.ticket) && h('b.number', {}, app.asks.get(item.ticket).number),
+					selected === item.ticket ? h('strong', {}, item.title) : item.title),
 				isUrgent(need) && h('time', { title: t`It has waited for so long` }, duration(now - item.since))),
 			content(item),
 			!alike && item.holds_up > 0 && h('span.dim', {}, t`Holds up ${count(item.holds_up, 'ticket')}`))),
-		items.length > shown.length && h('li', { key: 'more' }, h('button', {
+		items.length > shown.length && h('li', { key: '#more' }, h('button', {
 			type: 'button', onclick: () => {
-				app.unfolded.add(need.title);
+				app.unfolded.add(nameOf(need));
 				app.schedule();
 			},
 		}, t`Show ${digits(items.length - shown.length)} more`))),
+	need.checklist && h('p.dim', {}, t`${digits(included(app, need).length)} of ${digits(items.length)} selected`),
 	alike && holds_up > 0 && h('p.dim', {}, t`Each holds up ${count(holds_up, 'ticket')}.`)];
 }
 
-/** Those that the user did not take out. One alone is always meant. */
-function meant(app, items) {
-	return items.length > 1 ? items.filter(item => !app.spared.has(item.ticket)) : items;
-}
-
-/** Once only those are left that the user took out, they are the question. */
-function ask(app, items, answered) {
-	const left = items.filter(item => !answered.includes(item));
-	if (left.every(item => app.spared.has(item.ticket))) {
-		left.forEach(item => app.spared.delete(item.ticket));
-	}
+/** Re-read the checkboxes at submission too: the next paint may still be pending. */
+function included(app, need) {
+	return shownOf(app, need).filter(item => checked(app, item));
 }
 
 /** "Allow", "Allow all 3" or "Allow 2 of 3" */
@@ -173,13 +199,11 @@ function forHowMany(verb, some, all) {
 
 function approve(app, need) {
 	const open = need.items.filter(item => !app.sent.has(item.call));
-	// Nobody allows by accident what is not on the screen.
-	const some = meant(app, open).filter(item => shownOf(app, need).includes(item));
+	const some = included(app, need);
 	const none = some.length === 0;
 	const send = (allowed, note = null) => {
 		app.refusing = undefined;
-		ask(app, open, some);
-		for (const item of some) {
+		for (const item of included(app, need)) {
 			app.sent.add(item.call);
 			app.tell({ do: 'answer', ticket: item.ticket, call: item.call, allowed, note }).then(taken => {
 				// An agent still waits for an answer that got lost on the way.
@@ -237,23 +261,25 @@ function approve(app, need) {
 // ---- out of tries ----
 
 function look(app, need) {
-	const some = meant(app, need.items);
+	const some = included(app, need);
 	const again = event => {
 		event.preventDefault();
+		const tickets = included(app, need).map(item => item.ticket);
+		if (!tickets.length) return;
 		app.tell({
-			do: 'retry', tickets: some.map(item => item.ticket),
+			do: 'retry', tickets,
 			note: new FormData(event.target).get('note') || null,
 			fresh: event.submitter?.name === 'over',
 		});
-		ask(app, need.items, some);
 		event.target.reset();
 	};
 	const several = need.items.length > 1;
 	// A recheck skips the author. A required review must still take place.
-	const checkable = some.filter(item => item.can_be_checked);
+	const canCheck = item => item.can_be_checked;
+	const checkable = some.filter(canCheck);
 	const recheck = () => {
-		app.tell({ do: 'recheck', tickets: checkable.map(item => item.ticket) });
-		ask(app, need.items, checkable);
+		const tickets = included(app, need).filter(canCheck).map(item => item.ticket);
+		if (tickets.length) app.tell({ do: 'recheck', tickets });
 	};
 	return [
 		h('h3', {}, several ? t`${need.items.length} tickets are stuck` : t`A ticket is stuck`),
