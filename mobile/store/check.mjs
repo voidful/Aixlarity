@@ -83,6 +83,7 @@ assert.equal(privacy.scope.version, version);
 assert.equal(privacy.scope.buildNumber, buildNumber);
 assert.equal(privacy.scope.configUrl, site + 'v1/config');
 assert.deepEqual(privacy.scope.flags, { recovery: true, email: false, billing: false });
+assert.equal(google.dataDeletionUrl, site + 'unlink');
 assert.equal(privacy.deletion.url, google.accountDeletionUrl);
 assert.equal(privacy.status, 'review_required');
 assert.ok(Object.values(privacy.ownerDeclarations).every(value => value === null));
@@ -92,7 +93,7 @@ for (const item of [privacy.relay, privacy.deletion, ...privacy.flows]) {
 console.log(`Aixlarity ${version}+${buildNumber} · local checks passed · owner review pending`);
 
 if (args.includes('--live')) {
-    for (const path of ['', 'privacy', 'terms', 'delete', 'v1/config']) {
+    for (const path of ['', 'privacy', 'terms', 'delete', 'unlink', 'v1/config']) {
         const url = site + path;
         const response = await fetch(url, {
             method: 'GET', redirect: 'error', credentials: 'omit', signal: AbortSignal.timeout(10000),
@@ -104,6 +105,10 @@ if (args.includes('--live')) {
             const html = await response.text();
             checkSupport(html, url);
             if (!path) assert.ok(html.includes('0.7.0'), url);
+            if (path === 'unlink') {
+                assert.ok(html.includes('select Unlink and confirm'), url);
+                assert.ok(!html.includes('<form'), url);
+            }
             if (path === 'delete') assert.ok(html.includes('id="erase"'), url);
         }
         console.log('Checked ' + url);

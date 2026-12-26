@@ -1,5 +1,11 @@
 import { check, randomToken } from './common.ts';
 
+// A deleted account cannot sign back in. Separate active records from the
+// provider's time-travel window so the two public notices stay consistent.
+const retention = `<p>刪除的資料會立即從使用中的資料庫移除。防濫用計數器分開保存，最長一天到期，系統每 15 分鐘清理一次。Cloudflare D1 的復原紀錄在免費方案保留 7 天，付費方案為 30 天。</p>
+    <p lang="en">Deleted records are immediately removed from the active database. Separate rate-limit counters expire within a day. Cleanup runs every 15 minutes. Cloudflare D1 keeps recovery history for 7 days on the free plan and 30 days on paid plans.</p>
+    <p><a href="https://developers.cloudflare.com/d1/platform/limits/">Cloudflare D1 復原期限 · Recovery limits</a></p>`;
+
 const pages: Record<string, [string, string, string]> = {
   '/': [
     '手機遠端控制',
@@ -21,9 +27,10 @@ const pages: Record<string, [string, string, string]> = {
     'Privacy',
     `<p>手機連線為選用功能。Cloudflare 代為處理請求，Aixlarity 可讀取傳送的資料。連線使用 HTTPS，未提供端對端加密。</p>
     <p>我們儲存隨機帳號、復原碼與登入憑證的雜湊值，以及裝置別名、連線時間、最近一次進度、依派工原因統計的工單數與額度、遠端指令及執行結果。請勿在別名中加入機密。電腦端不會傳送程式碼、檔案路徑、工作名稱或提示詞。限流用的網路位址雜湊值會定期清除。</p>
-    <p>登入效期為 30 天。配對碼 5 分鐘後失效，已連線的裝置離線滿一天後會自動清除。可在手機解除配對，或<a href="/delete">刪除帳號</a>及其關聯資料。備份可能保留至服務商的復原期限。啟用信箱或訂閱後，驗證身分與付款狀態會另用到電子郵件或加密的購買識別碼。商店依其規定保存交易紀錄。</p>
+    <p>登入效期為 30 天。配對碼 5 分鐘後失效，已連線的裝置離線滿一天後會自動清除。可在手機<a href="/unlink">解除配對</a>，或<a href="/delete">刪除帳號</a>及其關聯資料。啟用信箱或訂閱後，驗證身分與付款狀態會另用到電子郵件或加密的購買識別碼。商店依其規定保存交易紀錄。</p>
     <div lang="en"><p>Optional pairing uses Cloudflare and HTTPS. Aixlarity can read relay data. There is no end-to-end encryption. We store an account ID, hashed credentials, device alias, connection times, latest counts by stage and scheduling reason, budget, and the latest action and result. Avoid secrets in aliases. The bridge omits code, paths, task names and prompts. Temporary rate limits use hashed IP buckets.</p>
-    <p>Sessions last 30 days. Pairing codes expire in 5 minutes. Device records are cleaned up after a day offline. Unpair in the app or <a href="/delete">delete your account</a> and associated records. Backups may remain for the provider’s recovery period. When enabled, email sign-in uses an email address and billing uses encrypted purchase references. Store transaction retention is separate.</p></div>`,
+    <p>Sessions last 30 days. Pairing codes expire in 5 minutes. Device records are cleaned up after a day offline. <a href="/unlink">Unpair in the app</a> or <a href="/delete">delete your account</a> and associated records. When enabled, email sign-in uses an email address and billing uses encrypted purchase references. Store transaction retention is separate.</p></div>
+    ${retention}`,
   ],
   '/terms': [
     '使用條款',
@@ -33,17 +40,32 @@ const pages: Record<string, [string, string, string]> = {
     <div lang="en"><p>Use only projects you are authorized to control. Check the account before pairing. Protect your codes. Anyone with a recovery code can sign in or delete the account. Lost codes cannot be reissued.</p>
     <p>The service has usage limits and may be delayed or unavailable. Sending an action does not guarantee execution. Model charges may continue after a pause request. Verify urgent actions at the desktop. Pairing is currently free. If subscriptions become available, manage or cancel renewal at the original store. Account deletion does not cancel renewal.</p></div>`,
   ],
+  // Someone following a data-removal link should never land on a form
+  // that erases their entire account.
+  '/unlink': [
+    '移除一台電腦的資料',
+    'Remove one desktop’s data',
+    `<p>到 App 的「裝置」找到該電腦，選「解除連結」並確認。系統會移除這台電腦的連線資料、最近進度與操作紀錄，保留你的帳號。</p>
+    <p lang="en">Open Devices, find the computer, select Unlink and confirm. This removes the connection, latest progress and action record for that computer. Your account stays active.</p>
+    <p>解除連結會讓該電腦的連線憑證立即失效。其他裝置和本機專案不受影響，電腦端已啟動的工作會繼續執行。</p>
+    <p lang="en">Unlinking immediately invalidates that desktop’s connection token. Other devices and local files are unaffected. Running work continues on the desktop.</p>
+    ${retention}`,
+  ],
   '/delete': [
     '刪除帳號',
     'Delete account',
-    `<p>刪除 Aixlarity 帳號、所有登入連線、已配對的裝置、進度與訂閱權限紀錄，無法復原。電腦上的工作會繼續。若有訂閱，請先到原商店取消。</p>
+    `<p><a href="/unlink">只想移除一台電腦並保留帳號？<br>Remove a desktop and keep your account</a></p>
+    <p>刪除 Aixlarity 帳號、所有登入連線、已配對的裝置、進度與訂閱權限紀錄，無法復原。電腦上的工作會繼續。若有訂閱，請先到原商店取消。</p>
     <p lang="en">Permanently remove your account, sessions, devices, snapshots and entitlement records. Desktop work continues. Cancel any subscription at its store first.</p>
+    <p>在下方輸入復原碼，勾選確認後按「永久刪除」。也可以在 App 的「帳號」選「刪除帳號」。</p>
+    <p lang="en">Enter your recovery code, check the box and select Delete permanently. In the app you can also open Account and select Delete account.</p>
     <form id="erase" autocomplete="off">
     <label>復原碼 · Recovery code<input type="password" id="recovery" required maxlength="43" autocomplete="off"></label>
     <div id="email"></div>
     <label><input type="checkbox" required> 我了解無法復原 · I understand this is permanent</label>
     <button type="submit">永久刪除 · Delete permanently</button></form>
-    <p id="notice" role="status"></p>`,
+    <p id="notice" role="status"></p>
+    ${retention}`,
   ],
 };
 

@@ -55,6 +55,7 @@
       }
     ],
     "privacyPolicyUrl": "https://mobile.aixlarity.com/privacy",
+    "dataDeletionUrl": "https://mobile.aixlarity.com/unlink",
     "accountDeletionUrl": "https://mobile.aixlarity.com/delete",
     "supportUrl": "https://mobile.aixlarity.com/",
     "supportEmail": "support@eric-lam.com",

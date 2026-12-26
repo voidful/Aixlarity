@@ -4,7 +4,7 @@
 
 iOS 與 Android 共用的 Flutter 用戶端。手機會顯示已連結目標的工單數量、執行狀態、待處理要求、代理上限與預算。手機連線指令不會傳送程式碼、檔案路徑或提示詞。需要授權、檢查修改或驗收成果時，請回到電腦。
 
-**發行進度（2026-12-26）**　Android 1.0.0+3 已上傳到 Google Play 草稿。Apple App Store Connect 尚未建立 App 紀錄。兩個商店都還沒公開上架。手機連線目前免費，沒有販售訂閱，桌面端使用的 AI 方案與模型費用另計。
+**發行進度（2026-12-26）**　Android 1.0.0+3 已上傳到 Google Play，封閉測試版尚未送審。Apple App Store Connect 尚未建立 App 紀錄。兩個商店都還沒公開上架。手機連線目前免費，沒有販售訂閱，桌面端使用的 AI 方案與模型費用另計。
 
 [連線說明](https://mobile.aixlarity.com/) · [支援與隱私詢問](mailto:support@eric-lam.com) · [正式簽署](#signing) · [送審資料](store/README.md)
 
@@ -35,7 +35,7 @@ aixlarity mobile FULL_GOAL_ID
 
 This Flutter companion displays desktop goal counts, agent limits, requests, progress and spending in English or Traditional Chinese. Approvals and code review stay on the desktop.
 
-**Release status (2026-12-26)** Android 1.0.0+3 was uploaded to a Google Play draft. There is no Apple App Store Connect app record yet. Neither store has a public release. Pairing is free and no subscriptions are for sale. Desktop model usage may incur separate charges.
+**Release status (2026-12-26)** Android 1.0.0+3 is staged for closed testing on Google Play, pending submission. There is no Apple App Store Connect app record yet. Neither store has a public release. Pairing is free and no subscriptions are for sale. Desktop model usage may incur separate charges.
 
 [Setup guide](https://mobile.aixlarity.com/) · [Support and privacy inquiries](mailto:support@eric-lam.com) · [Signing](#signing) · [Store review packet](store/README.md)
 
@@ -105,4 +105,4 @@ The API defaults to `https://mobile.aixlarity.com`. Set `--dart-define=AIXLARITY
 
 The public relay currently disables email sign-in and billing. The code reserves `ai.aixlarity.mobile.pro.monthly` and `ai.aixlarity.mobile.pro.yearly` for the app ID `ai.aixlarity.mobile`. Purchases and restores use the same server verification with the account UUID. The server acknowledges Google Play purchases after recording them. The client finishes verified StoreKit transactions. Tests use synthetic purchase events and mocked HTTP. They do not establish store approval, live payments, email delivery or physical-device compatibility.
 
-[Privacy](https://mobile.aixlarity.com/privacy) · [Terms](https://mobile.aixlarity.com/terms) · [Account deletion](https://mobile.aixlarity.com/delete)
+[Privacy](https://mobile.aixlarity.com/privacy) · [Terms](https://mobile.aixlarity.com/terms) · [Remove one desktop](https://mobile.aixlarity.com/unlink) · [Account deletion](https://mobile.aixlarity.com/delete)

@@ -272,7 +272,7 @@ test('rejects cross-origin posts, oversized payloads and credential-bearing quer
 
 test('public mobile pages offer support and keep credentials out of public reports', async () => {
   const { env } = fixture();
-  for (const path of ['/', '/privacy', '/terms', '/delete']) {
+  for (const path of ['/', '/privacy', '/terms', '/delete', '/unlink']) {
     const page = await worker.fetch(new Request('https://relay.test' + path), env);
     assert.equal(page.status, 200);
     assert.match(page.headers.get('content-security-policy')!, /frame-ancestors 'none'/);
@@ -283,5 +283,17 @@ test('public mobile pages offer support and keep credentials out of public repor
     assert.match(html, /For privacy questions/);
     assert.ok(html.includes('href="mailto:support@eric-lam.com"'));
     if (path === '/') assert.match(html, /Refresh in Overview/);
+    if (path === '/delete' || path === '/privacy' || path === '/unlink') {
+      assert.match(html, /7 days on the free plan/);
+      assert.match(html, /最長一天到期/);
+    }
+    if (path === '/unlink') {
+      assert.match(html, /select Unlink and confirm/);
+      assert.doesNotMatch(html, /<form|<script|id="erase"/);
+    }
+    if (path === '/delete') {
+      assert.ok(html.includes('href="/unlink"'));
+      assert.match(html, /id="erase"/);
+    }
   }
 });

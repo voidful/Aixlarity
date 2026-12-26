@@ -4,7 +4,7 @@
 
 The public support and privacy contact is [support@eric-lam.com](mailto:support@eric-lam.com). The packet contains draft store fields and an engineering inventory. It contains no credentials or completed legal declarations.
 
-從儲存庫根目錄執行下列檢查。第一行離線核對版本、識別碼、語系、字數、按鈕與網頁原始碼的聯絡方式。第二行另以 GET 核對正式服務的四個公開頁面和功能設定。這些檢查不會寄信、操作帳號或連到商店。
+從儲存庫根目錄執行下列檢查。第一行離線核對版本、識別碼、語系、字數、按鈕與網頁原始碼的聯絡方式。第二行另以 GET 核對正式服務的五個公開頁面和功能設定。這些檢查不會寄信、操作帳號或連到商店。
 
 Run from the repository root. The default check is offline. The optional live check reads the public support, privacy, terms, deletion and configuration endpoints. It sends no email and makes no account or store changes.
 
@@ -24,6 +24,7 @@ node mobile/store/check.mjs --live
 | `google.reviewNotes` | Play Console → App access · 英文操作說明，勿放到公開文案。 |
 | `google.supportEmail`, `google.supportUrl` | [Google Play AppDetails](https://developers.google.com/android-publisher/api-ref/rest/v3/edits.details) · 分別對應公開的 `contactEmail` 和 `contactWebsite`。 |
 | `google.privacyPolicyUrl`, `google.accountDeletionUrl` | Play Console 隱私權政策、帳號刪除網址。這兩欄另填。 |
+| `google.dataDeletionUrl` | 在 [裝置移除說明](https://mobile.aixlarity.com/unlink) 提供只移除配對資料並保留帳號的步驟。 |
 
 Match Apple attributes by locale. On creation, supply the corresponding parent resource ID separately. On update, use the existing localization ID and omit the locale from mutable attributes. Google listing rows are per language. Keep reviewer instructions, privacy answers and support details separate from public listing fields. No script here contacts a store.
 
