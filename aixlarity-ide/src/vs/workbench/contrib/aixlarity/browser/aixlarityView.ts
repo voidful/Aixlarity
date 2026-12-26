@@ -807,8 +807,26 @@ export class AixlarityAgentViewPane extends ViewPane {
             .aixlarity-loading-dots span:nth-child(2) { animation-delay: 0.2s; }
             .aixlarity-loading-dots span:nth-child(3) { animation-delay: 0.4s; }
             .aixlarity-loading-label { font-size: 12px; color: var(--vscode-descriptionForeground); }
-            .aixlarity-conv-bar { display: flex; align-items: center; gap: 3px; padding: 4px 8px; border-bottom: 1px solid var(--vscode-panel-border); flex-shrink: 0; overflow-x: auto; }
-            .aixlarity-conv-bar::-webkit-scrollbar { display: none !important; }
+            .aixlarity-conv-bar {
+                container: aix-nav / inline-size;
+                display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+                padding: 5px 8px; border-bottom: 1px solid var(--vscode-panel-border); flex-shrink: 0;
+            }
+            /* A long title can move other conversations off screen. It cannot move navigation. */
+            .aixlarity-conv-list { display: flex; flex: 1 1 80px; min-width: 0; gap: 3px; overflow-x: auto; scrollbar-width: thin; }
+            .aixlarity-conv-views { display: flex; align-items: center; gap: 3px; max-width: 100%; flex-wrap: wrap; }
+            .aixlarity-conv-bar button { font-family: inherit; min-height: 24px; white-space: nowrap; }
+            .aixlarity-conv-bar button:focus-visible { outline: 1px solid var(--vscode-focusBorder); outline-offset: -1px; }
+            .aixlarity-conv-list .aixlarity-conv-pill { display: flex; flex: none; align-items: center; max-width: 100%; box-sizing: border-box; padding: 0; }
+            .aixlarity-conv-list button { appearance: none; font-size: inherit; background: none; border: none; padding: 0 6px; color: inherit; }
+            .aixlarity-conv-list .aixlarity-conv-title { text-overflow: ellipsis; overflow: hidden; max-width: 155px; min-width: 0; }
+            .aixlarity-conv-list button.codicon { flex: none; width: 24px; }
+            .aixlarity-conv-views button { display: inline-flex; align-items: center; gap: 3px; }
+            .aixlarity-conv-bar .aixlarity-conv-new { flex: none; white-space: nowrap; }
+            @container aix-nav (max-width: 409px) {
+                .aixlarity-conv-views { width: 100%; }
+                .aixlarity-conv-views button { padding-inline: 4px; flex: 1 0 auto; justify-content: center; }
+            }
             .aixlarity-conv-pill { padding: 2px 8px; border-radius: 6px; font-size: 11px; cursor: pointer; white-space: nowrap; transition: background 0.15s, color 0.15s; color: var(--vscode-tab-inactiveForeground, var(--vscode-descriptionForeground)); background: transparent; border: 1px solid transparent; }
             .aixlarity-conv-pill:hover { color: var(--vscode-foreground); background: var(--vscode-list-hoverBackground); }
             .aixlarity-conv-pill.active { color: var(--vscode-foreground); background: var(--vscode-tab-activeBackground, var(--vscode-editor-background)); border-color: color-mix(in srgb, var(--vscode-panel-border) 65%, transparent); }
@@ -897,6 +915,11 @@ export class AixlarityAgentViewPane extends ViewPane {
                 border-color: var(--vscode-focusBorder) !important;
                 box-shadow: 0 0 0 1px var(--vscode-focusBorder), 0 0 0 5px color-mix(in srgb, var(--vscode-focusBorder) 14%, transparent);
             }
+            .aixlarity-agent-container, .aixlarity-agent-container * {
+                scrollbar-color: var(--vscode-scrollbarSlider-background) transparent;
+                scrollbar-width: thin;
+            }
+            [data-aixlarity-provider-setup] { container-type: inline-size; }
             .aixlarity-provider-setup-steps {
                 display: grid;
                 grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -920,18 +943,27 @@ export class AixlarityAgentViewPane extends ViewPane {
                 align-items: center;
                 gap: 5px;
                 min-width: 0;
-                font-size: 10px;
-                font-weight: 700;
-                white-space: nowrap;
-                overflow: hidden;
-                text-overflow: ellipsis;
+                font-size: 11px;
+                font-weight: 600;
+                overflow-wrap: anywhere;
             }
-            .aixlarity-provider-step-status {
+            .aixlarity-provider-step-status, .aixlarity-key-hint {
                 margin-top: 3px;
-                font-size: 9px;
-                text-transform: uppercase;
-                letter-spacing: 0.4px;
-                opacity: 0.78;
+                font-size: 11px;
+                line-height: 1.45;
+                overflow-wrap: anywhere;
+            }
+            .aixlarity-key-hint:empty { margin-top: 0; }
+            @container (max-width: 390px) {
+                .aixlarity-provider-setup-steps { grid-template-columns: minmax(0, 1fr); }
+                .aixlarity-provider-step {
+                    display: grid;
+                    grid-template-columns: minmax(0, 1fr) minmax(0, 1.14fr);
+                    gap: 6px;
+                    align-items: center;
+                    padding-block: 4px;
+                }
+                .aixlarity-provider-step-status { margin-top: 0; text-align: end; }
             }
             .aixlarity-section-label {
                 font-size: 10px;
@@ -3118,11 +3150,9 @@ export class AixlarityAgentViewPane extends ViewPane {
                                         this.switchConversation(this.activeConversationId);
                                         this.appendMessage('system', aixText('Successfully forked! New Session ID: {0}\nYou may now resume executing commands.', payload.result.new_id));
                                     } else if (payload.result.api_key_present !== undefined) {
-                                        // Doctor response
-                                        this.switchConversation(this.activeConversationId);
-                                        const status = payload.result.api_key_present ? aixText('OK') : aixText('Missing API Key');
-                                        const doc = payload.result;
-                                        this.appendMessage('system', aixText('🩺 Health Check [{0}]:\nAPI Key Found: {1}\nMasked Key: {2}\nActive Scope: {3}', doc.profile.id, status, doc.masked_api_key || (aixChinese ? aixLabel('none') : 'null'), aixLabel(doc.active_scope)));
+                                        // A late reply after the local check timed out must not
+                                        // switch chats or expose even a masked key in the transcript.
+                                        continue;
                                     } else if (payload.result.transactions !== undefined) {
                                         const historyRpcId = payload.id ? String(payload.id) : '';
                                         const historyCwd = historyRpcId ? this.historyListCwdByRpcId.get(historyRpcId) : undefined;
@@ -3694,12 +3724,26 @@ export class AixlarityAgentViewPane extends ViewPane {
             const labelRow = append(step, $('div.aixlarity-provider-step-label'));
             append(labelRow, $(`span.codicon.${iconClass}`));
             append(labelRow, $('span')).textContent = label;
-            append(step, $('div.aixlarity-provider-step-status')).textContent = ready ? aixText('Ready') : detail;
+            const status = append(step, $('div.aixlarity-provider-step-status'));
+            status.textContent = detail;
+            return { step, status };
         };
+        // A configured variable name says nothing about its value in the daemon.
+        // The local check below never sends a request to the selected model.
         const providerChosen = !!activeProvider;
-        renderProviderStep(aixText('Choose Model Provider'), 'codicon-server', providerChosen, aixText('Required'));
-        renderProviderStep(aixText('Add API Key'), 'codicon-key', providerChosen && (!apiProviderSelected || !!activeProvider?.api_key_env), providerChosen ? aixText('Required') : aixText('After provider'));
-        renderProviderStep(aixText('Select Model'), 'codicon-vm', providerChosen && (!apiProviderSelected || !!activeProviderModel), providerChosen ? aixText('Required') : aixText('After provider'));
+        const usesCLI = providerChosen && !apiProviderSelected;
+        const keyEnv = String(activeProvider?.api_key_env || '').trim();
+        renderProviderStep(aixText('Provider'), 'codicon-server', providerChosen, providerChosen ? aixText('Selected') : aixText('Not selected'));
+        const keyStep = renderProviderStep(usesCLI ? aixText('Local login') : aixText('API Key'), 'codicon-key', false,
+            !providerChosen ? aixText('After provider') : usesCLI ? aixText('Managed by the CLI') : keyEnv ? aixText('Not checked') : aixText('No key variable'));
+        renderProviderStep(aixText('Model'), 'codicon-vm', apiProviderSelected && !!activeProviderModel,
+            !providerChosen ? aixText('After provider') : usesCLI ? aixText('Managed by the CLI') : activeProviderModel ? aixText('ID set') : aixText('Required'));
+        const keyHint = append(providerCard, $('div.aixlarity-key-hint', { role: 'status' }));
+        if (usesCLI) {
+            keyHint.textContent = aixText('Sign in through the CLI. Aixlarity has not checked the login.');
+        } else if (apiProviderSelected && !keyEnv) {
+            keyHint.textContent = aixText('Set a key variable in the provider settings if this API requires one.');
+        }
 
         const scopeToggle = append(providerCard, $('div.aixlarity-scope-toggle'));
         const workspaceScopeBtn = append(scopeToggle, $('button.aixlarity-action-button', { title: aixText('Switch only this workspace') }));
@@ -3735,7 +3779,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                 const option = append(providerSelect, $<HTMLOptionElement>('option'));
                 option.value = provider.id;
                 option.textContent = `${provider.label || provider.id} (${provider.model || aixText('model')})`;
-                option.selected = provider.id === selectedProviderId;
+                option.selected = provider.id === activeProvider?.id;
             }
         }
 
@@ -3759,7 +3803,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                     modelHint!.textContent = aixText('Model is required for API providers.');
                     modelHint!.style.color = 'var(--vscode-errorForeground, #f87171)';
                 } else if (nextModel === activeProviderModel) {
-                    modelHint!.textContent = aixText('Model ready.');
+                    modelHint!.textContent = aixText('Model ID set. Connection not tested.');
                     modelHint!.style.color = 'var(--vscode-descriptionForeground)';
                 } else {
                     modelHint!.textContent = aixText('Save to use this model for agent requests.');
@@ -3820,21 +3864,44 @@ export class AixlarityAgentViewPane extends ViewPane {
             syncModelSaveState();
         }
 
-        const providerStatus = append(providerCard, $('div', { style: 'font-size: 10px; color: var(--vscode-descriptionForeground); margin-top: 6px; min-height: 12px;' }));
+        const providerStatus = append(providerCard, $('div', {
+            role: 'status',
+            'data-aixlarity-switch-status': 'true',
+            style: 'font-size: 11px; color: var(--vscode-descriptionForeground); margin-top: 6px; line-height: 1.45; overflow-wrap: anywhere;'
+        }));
         providerStatus.textContent = activeProvider ? aixText('Active provider') : aixText('Provider required');
-        providerSelect.addEventListener('change', async () => {
-            const provider = providers.find((candidate: any) => candidate.id === providerSelect.value);
-            if (!provider) return;
+        const switchButtons: HTMLButtonElement[] = [];
+        const switchProvider = async (provider: any) => {
+            if (!provider || providerSelect.disabled) {
+                return;
+            }
+            // Both entry points share a single in-flight choice. Never let a
+            // rejected workspace change look like a switch or retry it globally.
+            providerSelect.disabled = true;
+            for (const button of [...switchButtons, workspaceScopeBtn, globalScopeBtn]) {
+                button.setAttribute('disabled', 'true');
+            }
+            providerStatus.style.color = 'var(--vscode-descriptionForeground)';
             providerStatus.textContent = aixText('Applying...');
             try {
                 const resolved = await this.activateProvider(provider, this.providerSwitchScope, msText);
-                const providerId = resolved.id || provider.id;
-                providerStatus.textContent = aixText('Active');
-                this.renderEssentialSettingsPanel(this.lastOverview, this.providerListCache, providerId, msText);
+                if (providerCard.isConnected) {
+                    this.renderEssentialSettingsPanel(this.lastOverview, this.providerListCache, resolved.id || provider.id, msText);
+                }
             } catch (error) {
-                providerStatus.textContent = aixText('Failed');
-                this.appendMessage('system', aixText('Provider activation failed: {0}', this.rpcErrorMessage(error)));
+                providerSelect.value = activeProvider?.id || '';
+                providerStatus.style.color = 'var(--vscode-errorForeground)';
+                providerStatus.textContent = aixText('Provider activation failed: {0}', this.rpcErrorMessage(error));
+                providerStatus.scrollIntoView({ block: 'nearest' });
+            } finally {
+                providerSelect.disabled = false;
+                for (const button of [...switchButtons, workspaceScopeBtn, globalScopeBtn]) {
+                    button.removeAttribute('disabled');
+                }
             }
+        };
+        providerSelect.addEventListener('change', () => {
+            void switchProvider(providers.find((candidate: any) => candidate.id === providerSelect.value));
         });
 
         const providerActions = append(providerCard, $('div', { style: 'display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px;' }));
@@ -3843,15 +3910,39 @@ export class AixlarityAgentViewPane extends ViewPane {
         append(addProviderBtn, $('span.codicon.codicon-add'));
         append(addProviderBtn, $('span')).textContent = aixText('Add API Key');
         addProviderBtn.addEventListener('click', () => this.showAddCustomProviderDialog(null, msText));
-        const diagnoseBtn = append(providerActions, $<HTMLButtonElement>('button.aixlarity-action-button'));
-        append(diagnoseBtn, $('span.codicon.codicon-pulse'));
-        append(diagnoseBtn, $('span')).textContent = aixText('Diagnose');
-        diagnoseBtn.disabled = !activeProvider;
-        diagnoseBtn.addEventListener('click', () => {
-            if (activeProvider?.id) {
-                this.sendRpcToDaemon('providers/doctor', { id: activeProvider.id });
-            }
-        });
+        if (apiProviderSelected && keyEnv && activeProvider?.id) {
+            const providerId = activeProvider.id;
+            const diagnoseBtn = append(providerActions, $<HTMLButtonElement>('button.aixlarity-action-button'));
+            diagnoseBtn.setAttribute('data-aixlarity-check-local-key', 'true');
+            append(diagnoseBtn, $('span.codicon.codicon-pulse'));
+            append(diagnoseBtn, $('span')).textContent = aixText('Check local key');
+            diagnoseBtn.addEventListener('click', async () => {
+                diagnoseBtn.disabled = true;
+                keyStep.step.classList.remove('ready');
+                keyStep.status.textContent = aixText('Checking...');
+                keyHint.textContent = '';
+                try {
+                    const report = await this.sendRpcToDaemonAsync('providers/doctor', { id: providerId });
+                    if (!keyHint.isConnected) {
+                        return;
+                    }
+                    if (report?.profile?.id !== providerId || report?.profile?.api_key_env !== keyEnv || typeof report?.api_key_present !== 'boolean') {
+                        throw new Error('Unexpected providers/doctor response');
+                    }
+                    const found = report.api_key_present;
+                    keyStep.step.classList.toggle('ready', found);
+                    keyStep.status.textContent = found ? aixText('Key detected') : aixText('Key not found');
+                    keyHint.textContent = found
+                        ? aixText('Found a key in {0}. No model request was sent.', keyEnv)
+                        : aixText('No key found in {0}. Check the environment of the local service.', keyEnv);
+                } catch {
+                    keyStep.status.textContent = aixText('Local check failed');
+                    keyHint.textContent = aixText('The local service could not check the key. Try again.');
+                } finally {
+                    diagnoseBtn.disabled = false;
+                }
+            });
+        }
         if (activeProvider?.api_key_env) {
             const keyBtn = append(providerActions, $('button.aixlarity-action-button'));
             keyBtn.setAttribute('data-aixlarity-key-button', 'true');
@@ -3875,23 +3966,16 @@ export class AixlarityAgentViewPane extends ViewPane {
             append(info, $('div.aixlarity-provider-quick-title')).textContent = provider.label || provider.id;
             const metaParts = [
                 provider.model || aixText('model required'),
-                providerActiveLabelComponent(provider, this.activeWorkspaceProviderId, this.activeGlobalProviderId, this.currentProviderId),
+                providerActiveLabelComponent(provider, this.activeWorkspaceProviderId, this.activeGlobalProviderId, activeProvider?.id || this.currentProviderId),
                 aixLabel(String(provider.scope || provider.source_kind || 'global')),
             ];
             append(info, $('div.aixlarity-provider-quick-meta')).textContent = metaParts.join(' · ');
             const actions = append(row, $('div.aixlarity-provider-quick-actions'));
-            const useBtn = append(actions, $('button.aixlarity-action-button', { title: aixText('Use for {0}', aixLabel(this.providerSwitchScope)) }));
+            const useBtn = append(actions, $<HTMLButtonElement>('button.aixlarity-action-button', { title: aixText('Use for {0}', aixLabel(this.providerSwitchScope)) }));
+            useBtn.setAttribute('aria-label', aixText('Use {0} for {1}', String(provider.label || provider.id), aixLabel(this.providerSwitchScope)));
             append(useBtn, $('span.codicon.codicon-check'));
-            useBtn.addEventListener('click', async () => {
-                useBtn.setAttribute('disabled', 'true');
-                try {
-                    await this.activateProvider(provider, this.providerSwitchScope, msText);
-                    this.renderEssentialSettingsPanel(this.lastOverview, this.providerListCache, this.currentProviderId, msText);
-                } catch (error) {
-                    this.appendMessage('system', aixText('Provider activation failed: {0}', this.rpcErrorMessage(error)));
-                    useBtn.removeAttribute('disabled');
-                }
-            });
+            switchButtons.push(useBtn);
+            useBtn.addEventListener('click', () => void switchProvider(provider));
             const copyBtn = append(actions, $('button.aixlarity-action-button', { title: aixText('Copy provider config JSON') }));
             append(copyBtn, $('span.codicon.codicon-copy'));
             copyBtn.addEventListener('click', async () => {
@@ -5327,10 +5411,13 @@ export class AixlarityAgentViewPane extends ViewPane {
     }
 
     private rpcErrorMessage(error: unknown): string {
-        if (error instanceof Error && error.message) {
-            return error.message;
+        const reason = error instanceof Error ? error.message : typeof error === 'string' ? error : '';
+        // Only these fixed daemon messages belong to our dictionary. Filenames,
+        // provider output and the rest of the original error remain verbatim.
+        if (/^workspace-scoped provider (switching|creation|removal) is blocked for untrusted workspaces$/.test(reason)) {
+            return aixLabel(reason);
         }
-        return typeof error === 'string' ? error : aixText('Unknown error');
+        return reason || aixText('Unknown error');
     }
 
     private appendPanelError(container: HTMLElement, message: string, replaceContent: boolean = false, onRetry?: () => void): void {
@@ -5812,6 +5899,13 @@ export class AixlarityAgentViewPane extends ViewPane {
     }
 
     private showRpcError(method: string | undefined, message: string): boolean {
+        if (method === 'agent_chat' && (
+            message === 'Invalid sandbox. Use off, read-only, workspace-write or container.' ||
+            message === 'Invalid permission level. Use suggest, auto-edit or full-auto.'
+        )) {
+            this.appendMessage('system', aixLabel(message));
+            return true;
+        }
         if (!method) {
             return false;
         }
@@ -6486,19 +6580,28 @@ export class AixlarityAgentViewPane extends ViewPane {
     private rebuildConversationBar(): void {
         if (!this.conversationBar) return;
         this.conversationBar.textContent = '';
+        const list = append(this.conversationBar, $('div.aixlarity-conv-list'));
 
         for (let i = 0; i < this.conversations.length; i++) {
             const conv = this.conversations[i];
-            const pill = append(this.conversationBar, $('span.aixlarity-conv-pill', { style: 'display: flex; align-items: center; gap: 4px;' }));
-            append(pill, $('span')).textContent = conv.title === 'New Chat' && !conv.backendSessionId && !conv.messages.length ? aixText('New Chat') : conv.title;
+            const pill = append(list, $('span.aixlarity-conv-pill'));
+            const title = append(pill, $<HTMLButtonElement>('button.aixlarity-conv-title', { type: 'button' }));
+            title.title = title.textContent = conv.title === 'New Chat' && !conv.backendSessionId && !conv.messages.length ? aixText('New Chat') : conv.title;
 
-            const closeBtn = append(pill, $('span.codicon.codicon-close', { style: 'font-size: 10px; opacity: 0.6; padding: 2px; border-radius: 4px;', title: aixText('Close conversation') }));
+            const closeBtn = append(pill, $<HTMLButtonElement>('button.codicon.codicon-close', { type: 'button', style: 'font-size: 10px; opacity: 0.6; padding: 2px; border-radius: 4px;', title: aixText('Close conversation') }));
             closeBtn.onmouseover = () => { closeBtn.style.background = 'var(--vscode-toolbar-hoverBackground)'; closeBtn.style.opacity = '1'; };
             closeBtn.onmouseout = () => { closeBtn.style.background = 'transparent'; closeBtn.style.opacity = closeBtn.dataset.armed === 'true' ? '1' : '0.6'; };
 
             if (conv.id === this.activeConversationId) {
                 pill.classList.add('active');
+                title.setAttribute('aria-current', 'true');
             }
+            closeBtn.setAttribute('aria-label', closeBtn.title);
+            closeBtn.addEventListener('keydown', event => {
+                if (event.repeat && (event.key === 'Enter' || event.key === ' ')) {
+                    event.preventDefault();
+                }
+            });
             pill.addEventListener('click', (e) => {
                 if (e.target === closeBtn) {
                    e.stopPropagation();
@@ -6511,6 +6614,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                        closeBtn.style.color = 'var(--vscode-errorForeground, #f87171)';
                        closeBtn.style.opacity = '1';
                        closeBtn.title = aixText('Click again to delete this conversation and its history');
+                       closeBtn.setAttribute('aria-label', closeBtn.title);
                        setTimeout(() => {
                            closeBtn.dataset.armed = 'false';
                            closeBtn.classList.remove('codicon-trash');
@@ -6518,6 +6622,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                            closeBtn.style.color = '';
                            closeBtn.style.opacity = '0.6';
                            closeBtn.title = aixText('Close conversation');
+                           closeBtn.setAttribute('aria-label', closeBtn.title);
                        }, 3000);
                        return;
                    }
@@ -6542,7 +6647,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         }
 
         // "+" new conversation button
-        const newBtn = append(this.conversationBar, $('span.aixlarity-conv-new'));
+        const newBtn = append(this.conversationBar, $<HTMLButtonElement>('button.aixlarity-conv-new', { type: 'button', title: aixText('New Chat') }));
         append(newBtn, $('span.codicon.codicon-add', { style: 'font-size: 10px;' }));
         append(newBtn, $('span')).textContent = aixText('New');
         newBtn.addEventListener('click', () => {
@@ -6556,11 +6661,12 @@ export class AixlarityAgentViewPane extends ViewPane {
             this.changedFiles.clear();
             this.sessionArtifacts = [];
             this.updateBottomStatus();
-            this.rebuildConversationBar();
+            this.switchConversation(this.activeConversationId);
+            this.inputElement?.focus();
         });
 
-        // Work pill
-        const mgrPill = append(this.conversationBar, $('span.aixlarity-conv-pill', { style: 'margin-left: auto;' }));
+        const views = append(this.conversationBar, $('div.aixlarity-conv-views'));
+        const mgrPill = append(views, $<HTMLButtonElement>('button.aixlarity-conv-pill', { type: 'button' }));
         mgrPill.setAttribute('data-aixlarity-nav', 'fleet');
         mgrPill.title = aixText('Work');
         append(mgrPill, $('span.codicon.codicon-list-unordered', { style: 'font-size: 11px; margin-right: 2px;' }));
@@ -6569,7 +6675,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         mgrPill.appendChild(mgrLabel);
 
         // Settings pill
-        const setPill = append(this.conversationBar, $('span.aixlarity-conv-pill', { style: 'margin-left: 2px;' }));
+        const setPill = append(views, $<HTMLButtonElement>('button.aixlarity-conv-pill', { type: 'button' }));
         setPill.setAttribute('data-aixlarity-nav', 'settings');
         setPill.title = aixText('Settings');
         append(setPill, $('span.codicon.codicon-settings-gear', { style: 'font-size: 11px; margin-right: 2px;' }));
@@ -6603,7 +6709,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             }
         });
 
-        const histPill = append(this.conversationBar, $('span.aixlarity-conv-pill.aixlarity-hist-pill', { style: 'margin-left: 2px;' }));
+        const histPill = append(views, $<HTMLButtonElement>('button.aixlarity-conv-pill.aixlarity-hist-pill', { type: 'button' }));
         histPill.setAttribute('data-aixlarity-nav', 'history');
         histPill.title = aixText('History');
         append(histPill, $('span.codicon.codicon-history', { style: 'font-size: 11px; margin-right: 2px;' }));
@@ -6627,6 +6733,13 @@ export class AixlarityAgentViewPane extends ViewPane {
                 this.showSettingsDashboard(setPill);
             }
         });
+
+        // Measure after adding navigation. Scroll only this strip so switching a
+        // conversation does not scroll the transcript or the surrounding editor.
+        const current = list.querySelector<HTMLElement>('.active');
+        if (current) {
+            list.scrollLeft = Math.max(0, current.getBoundingClientRect().right - list.getBoundingClientRect().right);
+        }
     }
 
 

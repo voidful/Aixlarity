@@ -17,7 +17,7 @@ export function providerActiveLabel(provider: any, activeWorkspaceProviderId: st
     if (id === currentProviderId) {
         return aixText('current');
     }
-    return aixText('ready');
+    return aixText('Not selected');
 }
 
 export function taskStatusMeta(status: AgentTaskStatus): { label: string; background: string; foreground: string } {
