@@ -247,7 +247,7 @@ impl GoalService {
             Goals::stores_of(&project)
                 .iter()
                 // The selected goal has its own incremental journal stream.
-                .filter(|store| !skip.as_ref().is_some_and(|id| store.id() == *id))
+                .filter(|store| skip.as_ref().is_none_or(|id| store.id() != *id))
                 .map(|store| match service.overview.get(&service, store) {
                     Ok(summary) => json!(summary),
                     Err(_) => json!({"id": store.id(), "error": "Cannot read this goal"}),
