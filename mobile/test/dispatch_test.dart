@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:ui' as ui;
+import 'package:aixlarity_mobile/dashboard.dart';
 import 'package:aixlarity_mobile/demo.dart';
 import 'package:aixlarity_mobile/main.dart';
 import 'package:aixlarity_mobile/model.dart';
@@ -28,6 +30,56 @@ const labels = {
 };
 
 void main() {
+  testWidgets(
+    'Dispatch header has its own hit target and each reason is read separately',
+    (t) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(390, 1000);
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      final s = Session(Relay(client: MockClient((_) async => fail('Offline only'))), MemoryVault())
+        ..exercise();
+      addTearDown(s.dispose);
+      await t.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(child: GoalCard(s.devices.first, session: s)),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      const title = 'Dispatch preview';
+      final header = find.bySemanticsLabel(title);
+      final closed = t.getSemantics(header);
+      expect(closed.label, title);
+      expect(closed.value, '1 ready · 2 waiting');
+      expect(closed.flagsCollection.isButton, isTrue);
+      expect(closed.flagsCollection.isExpanded, ui.Tristate.isFalse);
+      expect(closed.getSemanticsData().hasAction(ui.SemanticsAction.tap), isTrue);
+      final bounds = t.getRect(header);
+      expect(bounds.height, inInclusiveRange(44, 100));
+      expect(bounds.contains(t.getCenter(find.text(title))), isTrue);
+      // XCUITest taps the center of the accessible element, not the text.
+      await t.tapAt(bounds.center);
+      await t.pumpAndSettle();
+      final open = t.getSemantics(header);
+      expect(open.flagsCollection.isExpanded, ui.Tristate.isTrue);
+      expect(t.getRect(header).height, bounds.height);
+      final ids = {open.id};
+      for (final reason in ['Ready for the next batch', 'Waiting for prerequisites', 'Overlapping files']) {
+        final row = t.getSemantics(find.bySemanticsLabel('$reason, 1 ticket'));
+        expect(ids.add(row.id), isTrue);
+        expect(row.getSemanticsData().hasAction(ui.SemanticsAction.tap), isFalse);
+        expect(row.rect.height, lessThan(bounds.height));
+      }
+      t.semantics.tap(find.semantics.byLabel(title));
+      await t.pumpAndSettle();
+      expect(find.bySemanticsLabel('Overlapping files, 1 ticket'), findsNothing);
+      expect(t.getSemantics(header).flagsCollection.isExpanded, ui.Tristate.isFalse);
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.iOS, TargetPlatform.android}),
+  );
+
   test('Only known counts on unfinished tickets reach the preview', () {
     expect(Device.parse(machine()).goal!.dispatch, isEmpty);
     for (final malformed in [

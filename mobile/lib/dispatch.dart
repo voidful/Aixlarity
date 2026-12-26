@@ -21,49 +21,107 @@ extension on DispatchReason {
 
 /// The preview is read-only. A paused or draft goal can have a next batch
 /// without being authorized to start any of it.
-class DispatchPreview extends StatelessWidget {
+class DispatchPreview extends StatefulWidget {
   final String deviceId;
   final Map<DispatchReason, int> counts;
-  const DispatchPreview({super.key, required this.deviceId, required this.counts});
+  DispatchPreview({required this.deviceId, required this.counts})
+    : super(key: PageStorageKey('dispatch-$deviceId'));
+
+  @override
+  State<DispatchPreview> createState() => _DispatchPreviewState();
+}
+
+class _DispatchPreviewState extends State<DispatchPreview> {
+  final controller = ExpansibleController();
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext c) {
+    final counts = widget.counts;
     final ready = counts[DispatchReason.ready] ?? 0;
     final waiting = counts.values.fold(0, (sum, n) => sum + n) - ready;
-    final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
+    final title = c.t('派工預覽', 'Dispatch preview');
+    final summary = c.t('可派工 $ready 張 · 等候 $waiting 張', '$ready ready · $waiting waiting');
     final tint = Color.alphaBlend(c.colors.primary.withValues(alpha: .07), c.colors.surface);
-    return ExpansionTile(
-      key: PageStorageKey('dispatch-$deviceId'),
-      shape: shape,
-      collapsedShape: shape,
-      backgroundColor: tint,
-      collapsedBackgroundColor: tint,
-      iconColor: c.colors.primary,
-      collapsedIconColor: c.colors.primary,
-      tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
-      childrenPadding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
-      title: Text(
-        c.t('派工預覽', 'Dispatch preview'),
-        style: c.text.titleSmall?.copyWith(color: c.colors.onSurface, fontWeight: FontWeight.w700),
-      ),
-      subtitle: Text(
-        c.t('可派工 $ready 張 · 等候 $waiting 張', '$ready ready · $waiting waiting'),
-        style: c.text.bodySmall?.copyWith(color: c.subtle, height: 1.5),
-      ),
-      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Divider(height: 1, color: c.colors.outlineVariant),
-        const SizedBox(height: 6),
-        for (final entry in counts.entries) _line(c, entry.key, entry.value),
-        const SizedBox(height: 8),
-        Text(
-          c.t(
-            '預覽只顯示工單數量，實際派工時間由電腦決定。',
-            'This preview shows ticket counts only. Your desktop decides when work starts.',
+    return Material(
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      color: tint,
+      child: Expansible(
+        controller: controller,
+        headerBuilder: (context, animation) {
+          final toggle = controller.isExpanded ? controller.collapse : controller.expand;
+          // Only the header is tappable. A semantic boundary here keeps iOS
+          // from targeting the center of the entire goal card or open preview.
+          return Semantics(
+            container: true,
+            excludeSemantics: true,
+            button: true,
+            expanded: controller.isExpanded,
+            label: title,
+            value: summary,
+            onTap: toggle,
+            child: InkWell(
+              onTap: toggle,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            style: c.text.titleSmall?.copyWith(
+                              color: c.colors.onSurface,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(summary, style: c.text.bodySmall?.copyWith(color: c.subtle, height: 1.5)),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    RotationTransition(
+                      turns: animation.drive(Tween<double>(begin: 0, end: .5)),
+                      child: Icon(Icons.expand_more, color: c.colors.primary),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+        bodyBuilder: (context, animation) => Padding(
+          padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Divider(height: 1, color: c.colors.outlineVariant),
+              const SizedBox(height: 6),
+              for (final entry in counts.entries) _line(c, entry.key, entry.value),
+              const SizedBox(height: 8),
+              Semantics(
+                container: true,
+                child: Text(
+                  c.t(
+                    '預覽只顯示工單數量，實際派工時間由電腦決定。',
+                    'This preview shows ticket counts only. Your desktop decides when work starts.',
+                  ),
+                  style: c.text.bodySmall?.copyWith(color: c.subtle, height: 1.5),
+                ),
+              ),
+            ],
           ),
-          style: c.text.bodySmall?.copyWith(color: c.subtle, height: 1.5),
         ),
-      ],
+      ),
     );
   }
 
@@ -71,6 +129,7 @@ class DispatchPreview extends StatelessWidget {
     final label = reason.label(c);
     final color = reason == DispatchReason.ready ? c.colors.primary : c.colors.onSurface;
     return Semantics(
+      container: true,
       excludeSemantics: true,
       label: c.t('$label，$count 張工單', '$label, $count ${count == 1 ? 'ticket' : 'tickets'}'),
       child: Padding(
