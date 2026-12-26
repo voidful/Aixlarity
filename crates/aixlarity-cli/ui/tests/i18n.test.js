@@ -39,10 +39,20 @@ test('the program still says what we translate', () => {
 			.filter(name => name.endsWith('.rs')).map(name => readFileSync(join(core, folder, name), 'utf8')))
 		// A sentence over several lines, and signs that are written differently there.
 		.join('\n').replace(/\\\n\s*/g, '').replace(/\\"/g, '"').replace(/\\n/g, '\n');
+	// Expand just the three fixed verbs used by ensure_workspace_scope_allowed.
+	// A missing caller or a changed message must still fail the translation check.
+	const providers = readFileSync(join(core, 'aixlarity-core/src/app.rs'), 'utf8');
+	const scopeTemplate = providers.match(/"(workspace-scoped provider \{\} is blocked for untrusted workspaces)"/)?.[1];
+	const refusals = new Set([...providers.matchAll(/ensure_workspace_scope_allowed\(&trust, scope, "([^"]+)"\)/g)]
+		.map(([, action]) => scopeTemplate?.replace('{}', action)));
+	assert.equal(refusals.size, 3);
+	for (const refusal of refusals) {
+		assert.ok(program[refusal], refusal);
+	}
 	// These are put together from words, see `describe_edit`, `held_back`,
 	// `reason_to_leave_out` and `has_room`.
 	const isBuilt = sentence => /^(Add|Change|Remove) |agents? works?|agent is busy|agents are busy|^\{\} \((looks|larger|another)|^ticket '\{\}': it may|^no working directory: only/.test(sentence);
-	for (const sentence of Object.keys(program).filter(sentence => !isBuilt(sentence))) {
+	for (const sentence of Object.keys(program).filter(sentence => !isBuilt(sentence) && !refusals.has(sentence))) {
 		for (const piece of sentence.split('{}').map(piece => piece.replace(/^, /, '')).filter(piece => piece.length > 3)) {
 			assert.ok(rust.includes(piece), `${sentence}\n  nobody says: ${piece}`);
 		}
@@ -67,6 +77,7 @@ test('reads sentences of the program, and leaves alone what it does not know', (
 	assert.equal(read('destructive operation, network or dependency side effect'), '可能刪除或破壞資料，可能連上網路或安裝套件');
 	assert.equal(read('No plan: ran out of time'), '尚未產生計畫：超過時間上限');
 	assert.equal(read('Add 3 tickets, remove 1'), '增加 3 張工單，移除 1 張');
+	assert.equal(read('workspace-scoped provider switching is blocked for untrusted workspaces'), '尚未信任這個工作區，無法在這裡切換服務商。');
 	assert.equal(read('error[E0277]: something'), 'error[E0277]: something');
 	assert.equal(read("there is no ticket 'ran out of time'"), '找不到工單「ran out of time」');
 	assert.equal(read("there is no ticket '$&{0}'"), '找不到工單「$&{0}」');

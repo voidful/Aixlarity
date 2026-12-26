@@ -66,6 +66,8 @@ node experiments/locale/taiwan.mjs
 AIXLARITY_LANG=zh-TW cargo test -p aixlarity --test taiwan
 ```
 
+若已建置 Electron 開發版、`aixlarity-ide/out` 和 Rust 發行版，可執行 `node aixlarity-ide/test/aixlarity/taiwan-window.mjs`。測試會用獨立的暫存資料夾開啟繁中與英文視窗，檢查多個對話、鍵盤操作、金鑰狀態和工作區權限。它不會向模型傳送訊息。
+
 自動檢查只找常見用詞。送出前請在實際畫面讀一遍，確認數字、權限、限制和按鈕名稱都與程式行為一致。
 
 ## Skill 貢獻格式

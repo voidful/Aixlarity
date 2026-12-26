@@ -69,9 +69,26 @@ def exercise(browser, binary, goal, locale, width, screenshots):
                 require(dialog.evaluate("el => el.scrollWidth <= el.clientWidth + 1 && "
                                         "el.querySelector('.wait-body').scrollWidth <= el.clientWidth + 1"),
                         "The wait trace needs horizontal scrolling")
+                require(dialog.evaluate("""dialog => {
+                    const body = dialog.querySelector('.wait-body').getBoundingClientRect();
+                    const button = dialog.querySelector('[aria-expanded=true]').getBoundingClientRect();
+                    const path = dialog.querySelector('.wait-path').getBoundingClientRect();
+                    return button.top >= body.top - 1 && path.bottom <= body.bottom + 1;
+                }"""), "Expanded wait path or its toggle still outside the visible panel")
                 if screenshots:
                     screenshots.mkdir(exist_ok=True, parents=True)
                     p.screenshot(path=screenshots / f"trace-{locale}-{width}.png")
+                    if width == 320:
+                        # Capture the whole dialog for the phone layout on the
+                        # website. Restore the small viewport for keyboard tests.
+                        previous = p.viewport_size
+                        p.set_viewport_size({"width": 390, "height": 1280})
+                        require(dialog.locator(".wait-body").evaluate(
+                            "body => body.scrollHeight <= body.clientHeight + 1"),
+                            "The gallery image would omit part of the path")
+                        p.evaluate("() => document.fonts.ready.then(() => true)")
+                        dialog.screenshot(path=screenshots / f"trace-{locale}-compact.png")
+                        p.set_viewport_size(previous)
                 before = status()["sequence"]
                 check_terminal(2)
                 for key in ("y", "n", "g", "ArrowDown"):

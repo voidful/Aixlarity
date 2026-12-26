@@ -157,6 +157,19 @@ function route(app, trace, root) {
 			h('button', { type: 'button', onclick: change(offset + PAGE), disabled: offset + PAGE >= path.length }, t`Next`)));
 }
 
+// Reveal the new route without moving focus or scrolling the project behind
+// this dialog. For a long chain, keep the toggle and the first steps in view.
+function revealPath() {
+	const body = document.querySelector('dialog.waits[open] .wait-body');
+	const path = body?.querySelector('.wait-path');
+	const toggle = body?.querySelector('.wait-route[aria-expanded=true]');
+	if (!path || !toggle) return;
+	const frame = body.getBoundingClientRect();
+	const room = toggle.getBoundingClientRect().top - frame.top;
+	const hidden = path.getBoundingClientRect().bottom - frame.bottom;
+	if (hidden > 0) body.scrollTop += Math.min(hidden + 8, Math.max(0, room - 8));
+}
+
 function cause(app, trace, index) {
 	const row = app.rows[index], state = app.waits;
 	const open = state.expanded === row.id;
@@ -175,6 +188,7 @@ function cause(app, trace, index) {
 				onclick: () => {
 					state.expanded = open ? undefined : row.id;
 					state.offset = 0;
+					if (!open) app.afterDraw = revealPath;
 					app.schedule();
 				},
 			}, open ? t`Hide path` : t`Show path · ${digits(depth + 1)} tickets`)),
