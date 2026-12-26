@@ -6,6 +6,7 @@
 import themePickerContent from './media/theme_picker.js';
 import themePickerSmallContent from './media/theme_picker_small.js';
 import notebookProfileContent from './media/notebookProfile.js';
+import { aixChinese, aixText } from '../../aixlarity/common/aixlarityStrings.js';
 import { localize } from '../../../../nls.js';
 import { Codicon } from '../../../../base/common/codicons.js';
 import { ThemeIcon } from '../../../../base/common/themables.js';
@@ -113,8 +114,8 @@ type GettingStartedStartEntryContent = BuiltinGettingStartedStartEntry[];
 export const startEntries: GettingStartedStartEntryContent = [
 	{
 		id: 'aixlarityChooseProvider',
-		title: localize('gettingStarted.aixlarity.chooseProvider.title', "Choose Provider"),
-		description: localize('gettingStarted.aixlarity.chooseProvider.description', "Pick OpenAI, Anthropic, Gemini, a local CLI, or a custom compatible API before running an agent."),
+		title: aixChinese ? aixText("Choose Provider") : localize('gettingStarted.aixlarity.chooseProvider.title', "Choose Provider"),
+		description: aixChinese ? aixText("Pick OpenAI, Anthropic, Gemini, a local CLI, or a custom compatible API before running an agent.") : localize('gettingStarted.aixlarity.chooseProvider.description', "Pick OpenAI, Anthropic, Gemini, a local CLI, or a custom compatible API before running an agent."),
 		icon: Codicon.server,
 		content: {
 			type: 'startEntry',
@@ -123,8 +124,8 @@ export const startEntries: GettingStartedStartEntryContent = [
 	},
 	{
 		id: 'aixlarityAddApiKey',
-		title: localize('gettingStarted.aixlarity.addApiKey.title', "Add API Key"),
-		description: localize('gettingStarted.aixlarity.addApiKey.description', "Save the provider key locally or bind a workspace provider to an environment variable."),
+		title: aixChinese ? aixText("Add API Key") : localize('gettingStarted.aixlarity.addApiKey.title', "Add API Key"),
+		description: aixChinese ? aixText("Save the provider key locally or bind a workspace provider to an environment variable.") : localize('gettingStarted.aixlarity.addApiKey.description', "Save the provider key locally or bind a workspace provider to an environment variable."),
 		icon: Codicon.key,
 		content: {
 			type: 'startEntry',
@@ -133,8 +134,8 @@ export const startEntries: GettingStartedStartEntryContent = [
 	},
 	{
 		id: 'aixlaritySelectModel',
-		title: localize('gettingStarted.aixlarity.selectModel.title', "Select Model"),
-		description: localize('gettingStarted.aixlarity.selectModel.description', "Enter the exact model ID that Aixlarity should use for planning, editing, and review."),
+		title: aixChinese ? aixText("Select Model") : localize('gettingStarted.aixlarity.selectModel.title', "Select Model"),
+		description: aixChinese ? aixText("Enter the exact model ID that Aixlarity should use for planning, editing, and review.") : localize('gettingStarted.aixlarity.selectModel.description', "Enter the exact model ID that Aixlarity should use for planning, editing, and review."),
 		icon: Codicon.vm,
 		content: {
 			type: 'startEntry',
@@ -246,34 +247,34 @@ const Button = (title: string, href: string) => `[${title}](${href})`;
 export const walkthroughs: GettingStartedWalkthroughContent = [
 	{
 		id: 'Setup',
-		title: localize('gettingStarted.setup.title', "Set up Aixlarity"),
-		description: localize('gettingStarted.setup.description', "Choose a provider, add a key, select a model, then start agent work with evidence."),
+		title: aixChinese ? aixText("Set up Aixlarity") : localize('gettingStarted.setup.title', "Set up Aixlarity"),
+		description: aixChinese ? aixText("Choose a provider, add a key, select a model, then start agent work with evidence.") : localize('gettingStarted.setup.description', "Choose a provider, add a key, select a model, then start agent work with evidence."),
 		isFeatured: true,
 		icon: setupIcon,
 		when: '!isWeb',
-		walkthroughPageTitle: localize('gettingStarted.setup.walkthroughPageTitle', 'Setup Aixlarity'),
+		walkthroughPageTitle: aixChinese ? aixText('Setup Aixlarity') : localize('gettingStarted.setup.walkthroughPageTitle', 'Setup Aixlarity'),
 		next: 'Beginner',
 		content: {
 			type: 'steps',
 			steps: [
 				{
 					id: 'aixlarityProviderSetup',
-					title: localize('gettingStarted.aixlarity.providerSetup.title', "Choose Provider"),
-					description: localize('gettingStarted.aixlarity.providerSetup.description.interpolated', "Start with the model provider Aixlarity should use. This is local configuration, not an account sign-in flow.\n{0}", Button(localize('gettingStarted.aixlarity.providerSetup.button', "Choose Provider"), 'command:aixlarity.chooseProvider')),
+					title: aixChinese ? aixText("Choose Provider") : localize('gettingStarted.aixlarity.providerSetup.title', "Choose Provider"),
+					description: aixChinese ? aixText("Start with the model provider Aixlarity should use. This is local configuration, not an account sign-in flow.\n{0}", Button(aixText("Choose Provider"), 'command:aixlarity.chooseProvider')) : localize('gettingStarted.aixlarity.providerSetup.description.interpolated', "Start with the model provider Aixlarity should use. This is local configuration, not an account sign-in flow.\n{0}", Button(localize('gettingStarted.aixlarity.providerSetup.button', "Choose Provider"), 'command:aixlarity.chooseProvider')),
 					completionEvents: ['onCommand:aixlarity.chooseProvider'],
 					media: { type: 'markdown', path: 'empty' }
 				},
 				{
 					id: 'aixlarityApiKeySetup',
-					title: localize('gettingStarted.aixlarity.apiKeySetup.title', "Add API Key"),
-					description: localize('gettingStarted.aixlarity.apiKeySetup.description.interpolated', "Add an API key for the selected provider or create a workspace provider that points at an environment variable.\n{0}", Button(localize('gettingStarted.aixlarity.apiKeySetup.button', "Add API Key"), 'command:aixlarity.addApiKey')),
+					title: aixChinese ? aixText("Add API Key") : localize('gettingStarted.aixlarity.apiKeySetup.title', "Add API Key"),
+					description: aixChinese ? aixText("Add an API key for the selected provider or create a workspace provider that points at an environment variable.\n{0}", Button(aixText("Add API Key"), 'command:aixlarity.addApiKey')) : localize('gettingStarted.aixlarity.apiKeySetup.description.interpolated', "Add an API key for the selected provider or create a workspace provider that points at an environment variable.\n{0}", Button(localize('gettingStarted.aixlarity.apiKeySetup.button', "Add API Key"), 'command:aixlarity.addApiKey')),
 					completionEvents: ['onCommand:aixlarity.addApiKey'],
 					media: { type: 'markdown', path: 'empty' }
 				},
 				{
 					id: 'aixlarityModelSetup',
-					title: localize('gettingStarted.aixlarity.modelSetup.title', "Select Model"),
-					description: localize('gettingStarted.aixlarity.modelSetup.description.interpolated', "Type the exact model ID for this provider so every agent request is explicit and reproducible.\n{0}", Button(localize('gettingStarted.aixlarity.modelSetup.button', "Select Model"), 'command:aixlarity.selectModel')),
+					title: aixChinese ? aixText("Select Model") : localize('gettingStarted.aixlarity.modelSetup.title', "Select Model"),
+					description: aixChinese ? aixText("Type the exact model ID for this provider so every agent request is explicit and reproducible.\n{0}", Button(aixText("Select Model"), 'command:aixlarity.selectModel')) : localize('gettingStarted.aixlarity.modelSetup.description.interpolated', "Type the exact model ID for this provider so every agent request is explicit and reproducible.\n{0}", Button(localize('gettingStarted.aixlarity.modelSetup.button', "Select Model"), 'command:aixlarity.selectModel')),
 					completionEvents: ['onCommand:aixlarity.selectModel'],
 					media: { type: 'markdown', path: 'empty' }
 				},

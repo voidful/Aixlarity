@@ -1,3 +1,4 @@
+import { aixLabel, aixText } from '../common/aixlarityStrings.js';
 import { append, $ } from '../../../../base/browser/dom.js';
 import type { AgentArtifactKind, AgentArtifactState, AgentArtifactStatus, AgentTaskStatus } from './aixlarityArtifactModel.js';
 import type { AiDiffImpactMap } from './aixlarityDiffModel.js';
@@ -5,29 +6,29 @@ import type { AiDiffImpactMap } from './aixlarityDiffModel.js';
 export function providerActiveLabel(provider: any, activeWorkspaceProviderId: string, activeGlobalProviderId: string, currentProviderId: string): string {
     const id = String(provider?.id || '');
     if (!id) {
-        return 'not active';
+        return aixText('not active');
     }
     if (id === activeWorkspaceProviderId) {
-        return 'workspace active';
+        return aixText('workspace active');
     }
     if (id === activeGlobalProviderId) {
-        return 'user active';
+        return aixText('user active');
     }
     if (id === currentProviderId) {
-        return 'current';
+        return aixText('current');
     }
-    return 'ready';
+    return aixText('ready');
 }
 
 export function taskStatusMeta(status: AgentTaskStatus): { label: string; background: string; foreground: string } {
     switch (status) {
-        case 'queued': return { label: 'Queued', background: 'color-mix(in srgb, var(--vscode-descriptionForeground) 18%, transparent)', foreground: 'var(--vscode-descriptionForeground)' };
-        case 'running': return { label: 'Running', background: 'color-mix(in srgb, var(--vscode-textLink-foreground, #4daafc) 18%, transparent)', foreground: 'var(--vscode-textLink-foreground, #4daafc)' };
-        case 'waiting_review': return { label: 'Review', background: 'color-mix(in srgb, var(--vscode-editorWarning-foreground, #fbbf24) 18%, transparent)', foreground: 'var(--vscode-editorWarning-foreground, #fbbf24)' };
-        case 'paused': return { label: 'Paused', background: 'color-mix(in srgb, var(--vscode-editorWarning-foreground, #fbbf24) 18%, transparent)', foreground: 'var(--vscode-editorWarning-foreground, #fbbf24)' };
-        case 'completed': return { label: 'Done', background: 'color-mix(in srgb, var(--vscode-testing-iconPassed, #4ade80) 18%, transparent)', foreground: 'var(--vscode-testing-iconPassed, #4ade80)' };
-        case 'failed': return { label: 'Failed', background: 'color-mix(in srgb, var(--vscode-errorForeground, #f87171) 18%, transparent)', foreground: 'var(--vscode-errorForeground, #f87171)' };
-        case 'stopped': return { label: 'Stopped', background: 'color-mix(in srgb, var(--vscode-descriptionForeground) 16%, transparent)', foreground: 'var(--vscode-descriptionForeground)' };
+        case 'queued': return { label: aixText('Queued'), background: 'color-mix(in srgb, var(--vscode-descriptionForeground) 18%, transparent)', foreground: 'var(--vscode-descriptionForeground)' };
+        case 'running': return { label: aixText('Running'), background: 'color-mix(in srgb, var(--vscode-textLink-foreground, #4daafc) 18%, transparent)', foreground: 'var(--vscode-textLink-foreground, #4daafc)' };
+        case 'waiting_review': return { label: aixText('Review'), background: 'color-mix(in srgb, var(--vscode-editorWarning-foreground, #fbbf24) 18%, transparent)', foreground: 'var(--vscode-editorWarning-foreground, #fbbf24)' };
+        case 'paused': return { label: aixText('Paused'), background: 'color-mix(in srgb, var(--vscode-editorWarning-foreground, #fbbf24) 18%, transparent)', foreground: 'var(--vscode-editorWarning-foreground, #fbbf24)' };
+        case 'completed': return { label: aixText('Done'), background: 'color-mix(in srgb, var(--vscode-testing-iconPassed, #4ade80) 18%, transparent)', foreground: 'var(--vscode-testing-iconPassed, #4ade80)' };
+        case 'failed': return { label: aixText('Failed'), background: 'color-mix(in srgb, var(--vscode-errorForeground, #f87171) 18%, transparent)', foreground: 'var(--vscode-errorForeground, #f87171)' };
+        case 'stopped': return { label: aixText('Stopped'), background: 'color-mix(in srgb, var(--vscode-descriptionForeground) 16%, transparent)', foreground: 'var(--vscode-descriptionForeground)' };
     }
 }
 
@@ -63,30 +64,30 @@ export function artifactIconClass(kind: AgentArtifactKind): string {
 
 export function artifactKindLabel(kind: AgentArtifactKind): string {
     if (kind === 'human_harness_audit') {
-        return 'Safety Audit';
+        return aixText('Safety Audit');
     }
     if (kind === 'approval_decision') {
-        return 'Permission';
+        return aixText('Permission');
     }
     if (kind === 'context_bundle') {
-        return 'Context';
+        return aixText('Context');
     }
     if (kind === 'contrast_review') {
-        return 'Review Comparison';
+        return aixText('Review Comparison');
     }
-    return kind.split('_').map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');
+    return aixLabel(kind.split('_').map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(' '));
 }
 
 export function artifactDisplayName(artifact: AgentArtifactState): string {
     if (artifact.kind === 'human_harness_audit' && artifact.name === 'Human Harness Audit') {
-        return 'Safety Audit';
+        return aixText('Safety Audit');
     }
     return artifact.name;
 }
 
 export function renderArtifactChip(container: HTMLElement, artifact: AgentArtifactState, onOpen: (artifactId: string) => void): HTMLElement {
     const chip = append(container, $('span.aixlarity-artifact-chip', {
-        title: `${artifactKindLabel(artifact.kind)} - ${artifact.status}`
+        title: `${artifactKindLabel(artifact.kind)} - ${aixLabel(artifact.status.replace('_', ' '))}`
     }));
     append(chip, $(`span.codicon.${artifactIconClass(artifact.kind)}`, { style: 'font-size: 11px;' }));
     const name = append(chip, $('span.artifact-name'));
@@ -94,7 +95,7 @@ export function renderArtifactChip(container: HTMLElement, artifact: AgentArtifa
     const badge = append(chip, $('span', {
         style: `font-size: 9px; padding: 1px 4px; border-radius: 2px; ${artifactStatusStyle(artifact.status)}`
     }));
-    badge.textContent = artifact.status.replace('_', ' ');
+    badge.textContent = aixLabel(artifact.status.replace('_', ' '));
     chip.addEventListener('click', () => onOpen(artifact.id));
     return chip;
 }
@@ -102,10 +103,12 @@ export function renderArtifactChip(container: HTMLElement, artifact: AgentArtifa
 export function renderDiffImpactMap(container: HTMLElement, impactMap: AiDiffImpactMap): HTMLElement {
     const map = append(container, $('div.aixlarity-diff-impact-map'));
     const groups: Array<[string, string[]]> = [
-        ['Impact Map', impactMap.symbols],
-        ['Test Hints', impactMap.testCommands],
-        ['Risk Paths', impactMap.riskFiles],
-        ['Review Cues', impactMap.reviewCues],
+        // Keep program symbols, file names and commands verbatim. A symbol
+        // named "Review" is still the identifier Review in a Taiwan locale.
+        [aixText('Impact Map'), impactMap.symbols.map(s => s === 'No named symbols detected' ? aixLabel(s) : s)],
+        [aixText('Test Hints'), impactMap.testCommands.map(s => s === 'Run the nearest changed-package test suite' ? aixLabel(s) : s)],
+        [aixText('Risk Paths'), impactMap.riskFiles.map(s => s === 'No high-risk paths detected' ? aixLabel(s) : s)],
+        [aixText('Review Cues'), impactMap.reviewCues.map(aixLabel)],
     ];
     for (const [title, items] of groups) {
         const group = append(map, $('div.aixlarity-diff-impact-group'));

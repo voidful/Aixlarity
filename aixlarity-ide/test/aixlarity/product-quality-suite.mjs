@@ -6,6 +6,10 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
 const scripts = [
 	{
+		args: ['--experimental-strip-types', 'test/aixlarity/taiwan-locale.mjs'],
+		check: 'Taiwan UI strings preserve command, role and permission identifiers',
+	},
+	{
 		file: 'test/aixlarity/p1-acceptance.mjs',
 		check: 'P1 Antigravity-style IDE capability source gate passed',
 	},

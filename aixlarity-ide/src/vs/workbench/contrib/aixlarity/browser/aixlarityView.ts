@@ -1,3 +1,4 @@
+import { aixChinese, aixLabel, aixText } from '../common/aixlarityStrings.js';
 import { append, $, addDisposableListener } from '../../../../base/browser/dom.js';
 import { VSBuffer } from '../../../../base/common/buffer.js';
 import { ViewPane, IViewPaneOptions } from '../../../../workbench/browser/parts/views/viewPane.js';
@@ -333,7 +334,7 @@ export class AixlarityAgentViewPane extends ViewPane {
 		super(options, keybindingService, contextMenuService, configurationService, contextKeyService, viewDescriptorService, instantiationService, openerService, themeService, hoverService);
 
         this._register(this.workspaceTrustManagementService.onDidChangeTrust(trusted => {
-            void this.syncAixlarityTrustFromVsCode(trusted, 'Workspace Trust changed', true);
+            void this.syncAixlarityTrustFromVsCode(trusted, aixText('Workspace Trust changed'), true);
         }));
 
         // Track file saves for Local History
@@ -385,7 +386,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                     this.activeStreamRenderDisposable.dispose();
                     this.activeStreamRenderDisposable = null;
                 }
-                this.rejectPendingRequests(new Error('Aixlarity view disposed'));
+                this.rejectPendingRequests(new Error(aixText('Aixlarity view disposed')));
 	                this.historyTrackQueue.clear();
 	                this.historyListCwdByRpcId.clear();
 	                this.rpcToConversation.clear();
@@ -446,7 +447,7 @@ export class AixlarityAgentViewPane extends ViewPane {
 	            return text;
 	        }
 	        const omitted = text.length - maxChars;
-	        return `${text.slice(0, maxChars)}\n\n[${label} truncated by Aixlarity IDE: ${omitted} chars omitted]`;
+	        return aixText('{0}\n\n[{1} truncated by Aixlarity IDE: {2} chars omitted]', text.slice(0, maxChars), label, omitted);
 	    }
 
 	    private addAttachment(file: File) {
@@ -514,67 +515,67 @@ export class AixlarityAgentViewPane extends ViewPane {
 
         const repos = Array.from(scmService.repositories);
         if (repos.length === 0) {
-            this.appendMessage('system', 'No SCM repositories found.');
+            this.appendMessage('system', aixText('No SCM repositories found.'));
             return;
         }
 
         const repo: any = repos[0];
         this.pendingScmInput = repo.input;
 
-        this.submitMessage("Please write a concise git commit message based on my current staged and unstaged changes. Use the run_command tool to execute `git diff --cached` (or `git diff` if empty) to inspect the changes. ONLY output the final commit message in plain text. Do NOT execute `git commit` or any other commands.", false);
+        this.submitMessage(aixText('Please write a concise git commit message based on my current staged and unstaged changes. Use the run_command tool to execute `git diff --cached` (or `git diff` if empty) to inspect the changes. ONLY output the final commit message in plain text. Do NOT execute `git commit` or any other commands.'), false);
     }
 
     public explainSelection(): void {
         const ctx = this.getActiveEditorContext();
         if (!ctx.active_file) {
-            this.appendMessage('system', 'Open a file before asking Aixlarity to explain code.');
+            this.appendMessage('system', aixText('Open a file before asking Aixlarity to explain code.'));
             return;
         }
         const selectionBlock = ctx.selected_text
-            ? `Selected code:\n\`\`\`\n${ctx.selected_text}\n\`\`\``
-            : `No selection is active. Explain the code around line ${ctx.cursor_line || 1}.`;
+            ? aixText('Selected code:\n```\n{0}\n```', ctx.selected_text)
+            : aixText('No selection is active. Explain the code around line {0}.', ctx.cursor_line || 1);
         this.submitMessage([
-            'Explain this code clearly and concisely.',
-            `File: ${ctx.active_file}`,
-            ctx.cursor_line ? `Cursor line: ${ctx.cursor_line}` : '',
+            aixText('Explain this code clearly and concisely.'),
+            aixText('File: {0}', ctx.active_file),
+            ctx.cursor_line ? aixText('Cursor line: {0}', ctx.cursor_line) : '',
             selectionBlock,
-            'Do not modify files.'
+            aixText('Do not modify files.')
         ].filter(Boolean).join('\n\n'), false);
     }
 
     public fixSelection(): void {
         const ctx = this.getActiveEditorContext();
         if (!ctx.active_file) {
-            this.appendMessage('system', 'Open a file before asking Aixlarity to fix code.');
+            this.appendMessage('system', aixText('Open a file before asking Aixlarity to fix code.'));
             return;
         }
         const selectionBlock = ctx.selected_text
-            ? `Selected code:\n\`\`\`\n${ctx.selected_text}\n\`\`\``
-            : `No selection is active. Inspect the code around line ${ctx.cursor_line || 1}.`;
+            ? aixText('Selected code:\n```\n{0}\n```', ctx.selected_text)
+            : aixText('No selection is active. Inspect the code around line {0}.', ctx.cursor_line || 1);
         this.submitMessage([
-            'Fix the issue in this editor context. Keep the change minimal and explain the reasoning after applying it.',
-            `File: ${ctx.active_file}`,
-            ctx.cursor_line ? `Cursor line: ${ctx.cursor_line}` : '',
+            aixText('Fix the issue in this editor context. Keep the change minimal and explain the reasoning after applying it.'),
+            aixText('File: {0}', ctx.active_file),
+            ctx.cursor_line ? aixText('Cursor line: {0}', ctx.cursor_line) : '',
             selectionBlock,
-            'Use the normal Aixlarity tool approval flow for any file edits or terminal commands.'
+            aixText('Use the normal Aixlarity tool approval flow for any file edits or terminal commands.')
         ].filter(Boolean).join('\n\n'), false);
     }
 
     public draftInlineEdit(): void {
         const ctx = this.getActiveEditorContext();
         if (!ctx.active_file) {
-            this.appendMessage('system', 'Open a file before drafting an inline edit.');
+            this.appendMessage('system', aixText('Open a file before drafting an inline edit.'));
             return;
         }
         const selectionBlock = ctx.selected_text
-            ? `Selected code:\n\`\`\`\n${ctx.selected_text}\n\`\`\``
-            : `No selection is active. Draft an edit around line ${ctx.cursor_line || 1}.`;
+            ? aixText('Selected code:\n```\n{0}\n```', ctx.selected_text)
+            : aixText('No selection is active. Draft an edit around line {0}.', ctx.cursor_line || 1);
         this.submitMessage([
             '[ARTIFACT: Inline Edit Draft]',
-            'Draft a precise inline edit for this editor context.',
-            'Do not write files yet. Return a small unified diff and a short risk note so I can approve or reject it.',
-            `File: ${ctx.active_file}`,
-            ctx.cursor_line ? `Cursor line: ${ctx.cursor_line}` : '',
+            aixText('Draft a precise inline edit for this editor context.'),
+            aixText('Do not write files yet. Return a small unified diff and a short risk note so I can approve or reject it.'),
+            aixText('File: {0}', ctx.active_file),
+            ctx.cursor_line ? aixText('Cursor line: {0}', ctx.cursor_line) : '',
             selectionBlock
         ].filter(Boolean).join('\n\n'), false);
     }
@@ -582,21 +583,21 @@ export class AixlarityAgentViewPane extends ViewPane {
     public reviewCurrentFile(): void {
         const ctx = this.getActiveEditorContext();
         if (!ctx.active_file) {
-            this.appendMessage('system', 'Open a file before asking Aixlarity to review it.');
+            this.appendMessage('system', aixText('Open a file before asking Aixlarity to review it.'));
             return;
         }
         this.submitMessage([
-            'Review the current file for correctness, maintainability, performance, and security risks.',
-            `File: ${ctx.active_file}`,
-            ctx.cursor_line ? `Cursor line: ${ctx.cursor_line}` : '',
-            'Use read-only inspection unless I explicitly ask you to edit.'
+            aixText('Review the current file for correctness, maintainability, performance, and security risks.'),
+            aixText('File: {0}', ctx.active_file),
+            ctx.cursor_line ? aixText('Cursor line: {0}', ctx.cursor_line) : '',
+            aixText('Use read-only inspection unless I explicitly ask you to edit.')
         ].filter(Boolean).join('\n\n'), false);
     }
 
     public sendProblemsToAgent(markerService: any): void {
         const diagnostics = this.collectProblemDiagnostics(markerService);
         if (!diagnostics) {
-            this.appendMessage('system', 'No Problems diagnostics found for the active file or workspace.');
+            this.appendMessage('system', aixText('No Problems diagnostics found for the active file or workspace.'));
             return;
         }
         this.pendingDiagnosticsContext = {
@@ -604,8 +605,8 @@ export class AixlarityAgentViewPane extends ViewPane {
             diagnosticCount: this.countProblemDiagnostics(diagnostics),
         };
         const submitted = this.submitMessage([
-            'Analyze these IDE Problems diagnostics and propose the safest fix plan.',
-            'Group issues by root cause. If you edit files, use the normal Aixlarity approval flow and verify afterwards.',
+            aixText('Analyze these IDE Problems diagnostics and propose the safest fix plan.'),
+            aixText('Group issues by root cause. If you edit files, use the normal Aixlarity approval flow and verify afterwards.'),
             diagnostics
         ].join('\n\n'), false);
         if (!submitted) {
@@ -663,7 +664,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                     const cwd = self.workspaceFolderForFsPath(resource.fsPath);
                     const res = await self.sendRpcToDaemonAsync('history/file_revisions', { path: resource.fsPath, cwd });
                     if (!res || !res.revisions || res.revisions.length === 0) {
-                        self.appendMessage('system', `No local history found for ${resource.fsPath}`);
+                        self.appendMessage('system', aixText('No local history found for {0}', resource.fsPath));
                         return;
                     }
 
@@ -672,12 +673,12 @@ export class AixlarityAgentViewPane extends ViewPane {
                         return {
                             label: `$(history) ${date}`,
                             description: `[${tx.source}] ${tx.tool_name}`,
-                            detail: `ID: ${tx.id} | Hash: ${tx.before_hash || 'none'}`,
+                            detail: aixText('ID: {0} | Hash: {1}', tx.id, tx.before_hash || 'none'),
                             tx: tx
                         };
                     });
 
-                    const selected: any = await quickInputService.pick(picks, { placeHolder: 'Select a revision to view diff against current file' });
+                    const selected: any = await quickInputService.pick(picks, { placeHolder: aixText('Select a revision to view diff against current file') });
                     if (selected && selected.tx.before_hash) {
                         const hash = selected.tx.before_hash;
                         const basename = resource.path.split('/').pop() || 'historical_file';
@@ -688,7 +689,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                         const rightUri = resource; // Current file
 
                         // Open Native Diff Editor
-                        const title = `${basename} (Historical vs Current)`;
+                        const title = aixText('{0} (Historical vs Current)', basename);
                         accessor.get(IEditorService).openEditor({
                             original: { resource: leftUri },
                             modified: { resource: rightUri },
@@ -696,11 +697,11 @@ export class AixlarityAgentViewPane extends ViewPane {
                             options: { preserveFocus: true, preview: true }
                         } as any);
                     } else if (selected) {
-                        self.appendMessage('system', `Revision ${selected.tx.id} has no valid before_hash (file was likely created).`);
+                        self.appendMessage('system', aixText('Revision {0} has no valid before_hash (file was likely created).', selected.tx.id));
                     }
                 } catch (e) {
                     console.error("Local History Error:", e);
-                    self.appendMessage('system', `Failed to load local history: ${e}`);
+                    self.appendMessage('system', aixText('Failed to load local history: {0}', e));
                 }
             }
         }));
@@ -709,7 +710,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         this._register(MenuRegistry.appendMenuItem(MenuId.ExplorerContext, {
             command: {
                 id: 'aixlarity.showLocalHistory',
-                title: 'Aixlarity: Show Local History'
+                title: aixText('Aixlarity: Show Local History')
             },
             group: 'navigation',
             order: 10
@@ -721,7 +722,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             this._actualRenderBody(container);
         } catch (e: any) {
             console.error("RENDER ERROR:", e);
-            container.innerText = "RENDER ERROR: " + (e.stack || e.message || e);
+            container.innerText = aixText('RENDER ERROR: ') + (e.stack || e.message || e);
             container.style.color = "red";
             container.style.padding = "20px";
             container.style.whiteSpace = "pre-wrap";
@@ -771,15 +772,19 @@ export class AixlarityAgentViewPane extends ViewPane {
             .aixlarity-approval-card { flex-shrink: 0; background: var(--vscode-editorWidget-background); border: 1px solid var(--vscode-editorWarning-foreground, #cca700); border-radius: 2px; margin-bottom: 8px; overflow: hidden; }
             .aixlarity-approval-card[data-impact="high"] { border-color: var(--vscode-errorForeground, #f87171); box-shadow: 0 0 0 1px color-mix(in srgb, var(--vscode-errorForeground, #f87171) 35%, transparent); }
             .aixlarity-approval-card[data-impact="low"] { border-color: var(--vscode-panel-border); }
-            .aixlarity-approval-header { display: flex; align-items: center; gap: 8px; padding: 8px 12px; font-size: 12px; color: var(--vscode-foreground); }
+            .aixlarity-approval-header { display: flex; overflow-wrap: anywhere; align-items: center; gap: 8px; padding: 8px 12px; font-size: 12px; color: var(--vscode-foreground); }
             .aixlarity-approval-header .approval-icon { font-size: 14px; }
-            .aixlarity-approval-consequence { margin: 0 12px 6px 32px; padding: 7px 8px; border: 1px solid color-mix(in srgb, var(--vscode-panel-border) 70%, transparent); border-radius: 3px; background: color-mix(in srgb, var(--vscode-editorWidget-background) 88%, var(--vscode-list-hoverBackground)); font-size: 11px; color: var(--vscode-descriptionForeground); display: flex; flex-direction: column; gap: 3px; }
-            .aixlarity-approval-consequence-title { display: flex; gap: 6px; align-items: center; font-weight: 650; color: var(--vscode-foreground); }
+            .aixlarity-approval-consequence { line-height: 1.5; overflow-wrap: anywhere; margin: 0 12px 6px 32px; padding: 7px 8px; border: 1px solid color-mix(in srgb, var(--vscode-panel-border) 70%, transparent); border-radius: 3px; background: color-mix(in srgb, var(--vscode-editorWidget-background) 88%, var(--vscode-list-hoverBackground)); font-size: 11px; color: var(--vscode-descriptionForeground); display: flex; flex-direction: column; gap: 3px; }
+            .aixlarity-approval-consequence-title { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-weight: 650; color: var(--vscode-foreground); }
             .aixlarity-approval-consequence[data-impact="high"] .aixlarity-approval-consequence-title { color: var(--vscode-errorForeground, #f87171); }
             .aixlarity-approval-consequence[data-impact="medium"] .aixlarity-approval-consequence-title { color: var(--vscode-editorWarning-foreground, #cca700); }
-            .aixlarity-approval-consequence-source { font-size: 9px; font-weight: 550; text-transform: uppercase; letter-spacing: 0.04em; padding: 1px 5px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--vscode-panel-border) 80%, transparent); color: var(--vscode-descriptionForeground); background: color-mix(in srgb, var(--vscode-editorWidget-background) 70%, transparent); }
+            .aixlarity-approval-consequence-source { font-size: 10px; white-space: nowrap; font-weight: 550; text-transform: uppercase; letter-spacing: 0.04em; padding: 1px 5px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--vscode-panel-border) 80%, transparent); color: var(--vscode-descriptionForeground); background: color-mix(in srgb, var(--vscode-editorWidget-background) 70%, transparent); }
             .aixlarity-approval-consequence[data-impact-source="runtime"] .aixlarity-approval-consequence-source { color: var(--vscode-textLink-foreground, #3794ff); border-color: color-mix(in srgb, var(--vscode-textLink-foreground, #3794ff) 45%, transparent); }
             .aixlarity-approval-consequence[data-impact-source="estimate"] { border-style: dashed; border-color: color-mix(in srgb, var(--vscode-editorWarning-foreground, #cca700) 50%, var(--vscode-panel-border)); }
+            .aixlarity-task-card > .aixlarity-approval-consequence { line-height: 1.5; overflow-wrap: anywhere; margin: 0; }
+            .aixlarity-approval-reasons { font-weight: 550; color: var(--vscode-foreground); }
+            .aixlarity-history-link { align-self: flex-start; padding: 2px 0; background: none; border: 0; font: inherit; cursor: pointer; color: var(--vscode-textLink-foreground); }
+            .aixlarity-history-link:hover, .aixlarity-history-link:focus-visible { text-decoration: underline; }
             .aixlarity-approval-consequence-estimate-note { color: var(--vscode-editorWarning-foreground, #cca700); font-style: italic; }
             .aixlarity-approval-context { margin: 0 12px 6px 32px; padding: 7px 8px; border: 1px solid color-mix(in srgb, var(--vscode-panel-border) 60%, transparent); border-radius: 3px; background: color-mix(in srgb, var(--vscode-editorWidget-background) 80%, transparent); font-size: 11px; color: var(--vscode-descriptionForeground); display: flex; flex-direction: column; gap: 3px; }
             .aixlarity-approval-context-row { display: flex; gap: 6px; min-width: 0; }
@@ -1531,9 +1536,8 @@ export class AixlarityAgentViewPane extends ViewPane {
                 font-size: 11px;
                 line-height: 1.35;
                 color: var(--vscode-foreground);
-                overflow: hidden;
-                text-overflow: ellipsis;
-                white-space: nowrap;
+                overflow-wrap: anywhere;
+                white-space: normal;
             }
             .aixlarity-diff-header {
                 display: flex;
@@ -1620,6 +1624,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             }
             .aixlarity-diff-file-header {
                 display: flex;
+                flex-wrap: wrap;
                 justify-content: space-between;
                 gap: 8px;
                 align-items: center;
@@ -1642,7 +1647,13 @@ export class AixlarityAgentViewPane extends ViewPane {
                 gap: 6px;
                 padding: 8px 9px;
             }
-            .aixlarity-diff-hunk-review-top,
+            .aixlarity-diff-hunk-review-top {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: space-between;
+                align-items: center;
+                gap: 6px;
+            }
             .aixlarity-diff-hunk-row {
                 display: grid;
                 grid-template-columns: minmax(0, 1fr) auto;
@@ -1650,7 +1661,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                 align-items: center;
             }
             .aixlarity-diff-hunk-title {
-                font-size: 10px;
+                font-size: 11px;
                 font-weight: 750;
                 letter-spacing: 0.5px;
                 text-transform: uppercase;
@@ -1869,10 +1880,13 @@ export class AixlarityAgentViewPane extends ViewPane {
             .aixlarity-knowledge-actions,
             .aixlarity-knowledge-activation {
                 display: flex;
+                flex-wrap: wrap;
                 align-items: center;
                 justify-content: space-between;
                 gap: 8px;
             }
+            .aixlarity-knowledge-activation > span { white-space: nowrap; }
+            .aixlarity-knowledge-activation > select { flex: 1 1 9em; min-width: 0; }
             .aixlarity-knowledge-title {
                 font-size: 12px;
                 font-weight: 650;
@@ -2057,7 +2071,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         this.fleetContainer = append(this.aixlarityWrapper, $('.aixlarity-fleet-manager', {
             style: 'flex: 1; min-height: 0; overflow-y: auto; padding: 10px 12px; display: none; flex-direction: column; color: var(--vscode-foreground);'
         }));
-        append(this.fleetContainer, $('div', { style: 'opacity: 0.7; font-size: 13px; text-align: center; margin-top: 20px;' })).textContent = 'Your work items, approvals, and saved reviews will appear here.';
+        append(this.fleetContainer, $('div', { style: 'opacity: 0.7; font-size: 13px; text-align: center; margin-top: 20px;' })).textContent = aixText('Your work items, approvals, and saved reviews will appear here.');
 
         // Settings Dashboard Area (New)
         this.settingsContainer = append(this.aixlarityWrapper, $('.aixlarity-settings-dashboard', {
@@ -2090,7 +2104,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         this.inputBoxRef = inputBox;
 
 		this.inputElement = append(inputBox, $<HTMLTextAreaElement>('textarea.aixlarity-input', {
-            placeholder: 'Ask anything, @ to mention, / for workflows',
+            placeholder: aixText('Ask anything, @ to mention, / for workflows'),
             style: 'width: 100%; min-height: 48px; max-height: 250px; resize: none; padding: 12px 14px; box-sizing: border-box; background: transparent; color: var(--vscode-input-foreground); border: none; outline: none; font-family: var(--vscode-font-family); font-size: 13px; line-height: 1.5;'
         }));
 
@@ -2114,7 +2128,7 @@ export class AixlarityAgentViewPane extends ViewPane {
 
         const addContext = append(toolbarLeft, $('span.toolbar-btn', { style: 'cursor: pointer;' }));
         append(addContext, $('span.codicon.codicon-add'));
-        this.makeToolbarTrigger(addContext, 'Attach files', false);
+        this.makeToolbarTrigger(addContext, aixText('Attach files'), false);
         addContext.addEventListener('click', () => {
             const input = document.createElement('input');
             input.type = 'file';
@@ -2148,16 +2162,16 @@ export class AixlarityAgentViewPane extends ViewPane {
         const planningMode = append(toolbarRight, $('span.toolbar-btn', { style: 'cursor: pointer; display: flex; align-items: center; gap: 4px; position: relative; order: 2;' }));
         const pmChevron = append(planningMode, $('span.codicon.codicon-chevron-up'));
         const pmText = append(planningMode, $('span'));
-        pmText.textContent = ' Fast';
+        pmText.textContent = aixText(' Fast');
         pmChevron.className = 'codicon codicon-zap';
-        this.makeToolbarTrigger(planningMode, 'Conversation mode', true);
+        this.makeToolbarTrigger(planningMode, aixText('Conversation mode'), true);
 
 	        const planningDropdown = $('div.aixlarity-provider-dropdown');
 	        this.appendFloatingElement(planningDropdown);
         planningDropdown.style.padding = '8px';
 
         const cmHeader = append(planningDropdown, $('div', { style: 'font-weight: 600; font-size: 11px; margin-bottom: 8px; color: var(--vscode-descriptionForeground); padding: 0 8px;' }));
-        cmHeader.textContent = 'Conversation mode';
+        cmHeader.textContent = aixText('Conversation mode');
 
         const appendDropdownOption = (dropdown: HTMLElement, opt: { icon: string; label: string; desc: string }, onPick: (item: HTMLElement) => void): HTMLElement => {
             const item = append(dropdown, $('div.aixlarity-provider-item', { style: 'display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 6px 8px; border-radius: 6px;' }));
@@ -2178,17 +2192,17 @@ export class AixlarityAgentViewPane extends ViewPane {
 
             if (this.planningMode) {
                 planningMode.classList.add('aixlarity-planning-active');
-                pmText.textContent = ' Planning';
+                pmText.textContent = aixText(' Planning');
                 pmChevron.className = 'codicon codicon-checklist';
             } else {
                 planningMode.classList.remove('aixlarity-planning-active');
-                pmText.textContent = ' Fast';
+                pmText.textContent = aixText(' Fast');
                 pmChevron.className = 'codicon codicon-zap';
             }
         });
 
-        createModeItem('Planning', 'Agent can plan before executing tasks. Use for deep research, complex tasks, or collaborative work', true, 'checklist');
-        const fastItem = createModeItem('Fast', 'Agent will execute tasks directly. Use for simple tasks that can be completed faster', false, 'zap');
+        createModeItem(aixText('Planning'), aixText('Agent can plan before executing tasks. Use for deep research, complex tasks, or collaborative work'), true, 'checklist');
+        const fastItem = createModeItem(aixText('Fast'), aixText('Agent will execute tasks directly. Use for simple tasks that can be completed faster'), false, 'zap');
 
         fastItem.classList.add('selected'); // default to false
 
@@ -2229,29 +2243,29 @@ export class AixlarityAgentViewPane extends ViewPane {
         const modelSelect = append(toolbarRight, $('span.toolbar-btn', { style: 'cursor: pointer; display: flex; align-items: center; gap: 4px; position: relative; order: 1; max-width: 140px;' }));
         append(modelSelect, $('span.codicon.codicon-sparkle'));
         const msText = append(modelSelect, $('span', { style: 'overflow: hidden; text-overflow: ellipsis; white-space: nowrap;' }));
-        msText.textContent = ' Loading...';
+        msText.textContent = aixText(' Loading...');
         this.msTextRef = msText;
-        this.makeToolbarTrigger(modelSelect, 'Select model', true);
+        this.makeToolbarTrigger(modelSelect, aixText('Select model'), true);
 
-        const personaSelect = append(toolbarLeft, $('span.toolbar-btn', { style: 'cursor: pointer; display: flex; align-items: center; gap: 4px; position: relative;', title: `Persona: ${this.currentPersona}` }));
+        const personaSelect = append(toolbarLeft, $('span.toolbar-btn', { style: 'cursor: pointer; display: flex; align-items: center; gap: 4px; position: relative;', title: aixText('Persona: {0}', aixLabel(this.currentPersona)) }));
         append(personaSelect, $('span.codicon.codicon-account'));
         const personaLabelEl = append(personaSelect, $('span', { style: 'font-size: 11px; opacity: 0.85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 90px;' }));
-        personaLabelEl.textContent = this.currentPersona;
-        this.makeToolbarTrigger(personaSelect, 'Select persona', true);
+        personaLabelEl.textContent = aixLabel(this.currentPersona);
+        this.makeToolbarTrigger(personaSelect, aixText('Select persona'), true);
 
 	        const personaDropdown = $('div.aixlarity-provider-dropdown');
 	        this.appendFloatingElement(personaDropdown);
         // Personas matching .aixlarity/personas/ files. Icons provide quick visual identification.
         const personaEntries: Array<{id: string; label: string; icon: string}> = [
-            { id: 'General',         label: 'General',          icon: '🤖' },
-            { id: 'Architect',       label: 'Architect',        icon: '📐' },
-            { id: 'Developer',       label: 'Developer',        icon: '💻' },
-            { id: 'CodeReviewer',    label: 'Code Reviewer',    icon: '🔍' },
-            { id: 'TestEngineer',    label: 'Test Engineer',    icon: '🧪' },
-            { id: 'SecurityAuditor', label: 'Security Auditor', icon: '🛡️' },
+            { id: 'General',         label: aixText('General'),          icon: '🤖' },
+            { id: 'Architect',       label: aixText('Architect'),        icon: '📐' },
+            { id: 'Developer',       label: aixText('Developer'),        icon: '💻' },
+            { id: 'CodeReviewer',    label: aixText('Code Reviewer'),    icon: '🔍' },
+            { id: 'TestEngineer',    label: aixText('Test Engineer'),    icon: '🧪' },
+            { id: 'SecurityAuditor', label: aixText('Security Auditor'), icon: '🛡️' },
             { id: 'DevOps',          label: 'DevOps',           icon: '🚀' },
-            { id: 'TechWriter',      label: 'Tech Writer',      icon: '📝' },
-            { id: 'DataEngineer',    label: 'Data Engineer',    icon: '📊' },
+            { id: 'TechWriter',      label: aixText('Tech Writer'),      icon: '📝' },
+            { id: 'DataEngineer',    label: aixText('Data Engineer'),    icon: '📊' },
         ];
         for (const pe of personaEntries) {
             const item = append(personaDropdown, $('div.aixlarity-provider-item'));
@@ -2276,8 +2290,8 @@ export class AixlarityAgentViewPane extends ViewPane {
         this.rebuildPersonaDropdownRef = () => {
             const activeConv = this.conversations.find(c => c.id === this.activeConversationId);
             const currentP = activeConv?.selectedPersona || this.currentPersona;
-            personaSelect.title = `Persona: ${currentP}`;
             const matched = personaEntries.find(pe => pe.id === currentP);
+            personaSelect.title = aixText('Persona: {0}', aixChinese && matched ? matched.label : currentP);
             personaLabelEl.textContent = matched ? matched.label : currentP;
 
             Array.from(personaDropdown.children).forEach(c => {
@@ -2297,27 +2311,27 @@ export class AixlarityAgentViewPane extends ViewPane {
         let syncSafetyControls: () => void = () => { };
 
         // --- Sandbox Dropdown (mirrors CLI --sandbox flag) ---
-        const sandboxSelect = append(toolbarLeft, $('span.toolbar-btn', { style: 'cursor: pointer; display: flex; align-items: center; gap: 4px; position: relative;', title: 'Sandbox: write' }));
+        const sandboxSelect = append(toolbarLeft, $('span.toolbar-btn', { style: 'cursor: pointer; display: flex; align-items: center; gap: 4px; position: relative;', title: aixText('Sandbox: write') }));
         append(sandboxSelect, $('span.codicon.codicon-shield'));
-        this.makeToolbarTrigger(sandboxSelect, 'File access sandbox', true);
+        this.makeToolbarTrigger(sandboxSelect, aixText('File access sandbox'), true);
 
 	        const sandboxDropdown = $('div.aixlarity-provider-dropdown');
 	        this.appendFloatingElement(sandboxDropdown);
         sandboxDropdown.style.padding = '8px';
         const sbHeader = append(sandboxDropdown, $('div', { style: 'font-weight: 600; font-size: 11px; margin-bottom: 8px; color: var(--vscode-descriptionForeground); padding: 0 8px;' }));
-        sbHeader.textContent = 'Where can the agent work?';
+        sbHeader.textContent = aixText('Where can the agent work?');
 
         const sandboxOptions = [
-            { value: 'workspace-write', label: 'This Folder Only', desc: 'Can edit files inside this workspace (recommended)', icon: 'edit' },
-            { value: 'read-only', label: 'Read Only', desc: 'Can look around, cannot change anything', icon: 'eye' },
-            { value: 'container', label: 'Container', desc: 'Isolated inside Docker / Podman', icon: 'package' },
-            { value: 'off', label: 'Full Access', desc: 'No sandbox — fastest, least protection', icon: 'unlock' },
+            { value: 'workspace-write', label: aixText('This Folder Only'), desc: aixText('Can edit files inside this workspace (recommended)'), icon: 'edit' },
+            { value: 'read-only', label: aixText('Read Only'), desc: aixText('Can look around, cannot change anything'), icon: 'eye' },
+            { value: 'container', label: aixText('Container'), desc: aixText('Isolated inside Docker / Podman'), icon: 'package' },
+            { value: 'off', label: aixText('Full Access'), desc: aixText('No sandbox — fastest, least protection'), icon: 'unlock' },
         ];
         for (const opt of sandboxOptions) {
             const item = appendDropdownOption(sandboxDropdown, opt, el => {
                 this.currentSandbox = opt.value;
-                const shortLabels: Record<string, string> = { 'off': 'full access', 'read-only': 'read only', 'workspace-write': 'this folder', 'container': 'container' };
-                sandboxSelect.title = `Sandbox: ${shortLabels[opt.value] || opt.value}`;
+                const shortLabels: Record<string, string> = { 'off': aixText('full access'), 'read-only': aixText('read only'), 'workspace-write': aixText('this folder'), 'container': aixLabel('container') };
+                sandboxSelect.title = aixText('Sandbox: {0}', shortLabels[opt.value] || opt.value);
                 Array.from(sandboxDropdown.querySelectorAll('.aixlarity-provider-item')).forEach(c => c.classList.remove('selected'));
                 el.classList.add('selected');
                 sandboxDropdown.classList.remove('open');
@@ -2330,25 +2344,25 @@ export class AixlarityAgentViewPane extends ViewPane {
         registerDropdown(sandboxSelect, sandboxDropdown, { align: 'right', width: '220px' });
 
         // --- Permission Dropdown (mirrors CLI --permission flag) ---
-        const permissionSelect = append(toolbarLeft, $('span.toolbar-btn', { style: 'cursor: pointer; display: flex; align-items: center; gap: 4px; position: relative;', title: 'Permission: suggest' }));
+        const permissionSelect = append(toolbarLeft, $('span.toolbar-btn', { style: 'cursor: pointer; display: flex; align-items: center; gap: 4px; position: relative;', title: aixText('Permission: suggest') }));
         append(permissionSelect, $('span.codicon.codicon-lock'));
-        this.makeToolbarTrigger(permissionSelect, 'Permission mode', true);
+        this.makeToolbarTrigger(permissionSelect, aixText('Permission mode'), true);
 
 	        const permissionDropdown = $('div.aixlarity-provider-dropdown');
 	        this.appendFloatingElement(permissionDropdown);
         permissionDropdown.style.padding = '8px';
         const pmHeader2 = append(permissionDropdown, $('div', { style: 'font-weight: 600; font-size: 11px; margin-bottom: 8px; color: var(--vscode-descriptionForeground); padding: 0 8px;' }));
-        pmHeader2.textContent = 'When should it ask you?';
+        pmHeader2.textContent = aixText('When should it ask you?');
 
         const permissionOptions = [
-            { value: 'suggest', label: 'Suggest', desc: 'Anything with side effects asks first', icon: 'question' },
-            { value: 'auto-edit', label: 'Auto Edit', desc: 'File edits auto-approved; shell and high-impact ask', icon: 'edit' },
-            { value: 'full-auto', label: 'Full Auto', desc: 'Guarded: auto-approves all except high-impact actions', icon: 'rocket' },
+            { value: 'suggest', label: aixText('Suggest'), desc: aixText('Anything with side effects asks first'), icon: 'question' },
+            { value: 'auto-edit', label: aixText('Auto Edit'), desc: aixText('File edits auto-approved; shell and high-impact ask'), icon: 'edit' },
+            { value: 'full-auto', label: aixText('Full Auto'), desc: aixText('Guarded: auto-approves all except high-impact actions'), icon: 'rocket' },
         ];
         for (const opt of permissionOptions) {
             const item = appendDropdownOption(permissionDropdown, opt, el => {
                 this.currentPermission = opt.value;
-                permissionSelect.title = `Permission: ${opt.value}`;
+                permissionSelect.title = aixText('Permission: {0}', aixLabel(opt.value));
                 Array.from(permissionDropdown.querySelectorAll('.aixlarity-provider-item')).forEach(c => c.classList.remove('selected'));
                 el.classList.add('selected');
                 permissionDropdown.classList.remove('open');
@@ -2367,20 +2381,20 @@ export class AixlarityAgentViewPane extends ViewPane {
         // definitions live in aixlarityOnboardingModel.ts.
         const safetySelect = append(toolbarLeft, $('span.toolbar-btn', {
             style: 'cursor: pointer; display: flex; align-items: center; gap: 4px; position: relative;',
-            title: 'Safety: how independently the agent may work'
+            title: aixText('Safety: how independently the agent may work')
         }));
         safetySelect.setAttribute('data-aixlarity-safety-select', 'true');
         append(safetySelect, $('span.codicon.codicon-shield'));
         const safetyLabel = append(safetySelect, $('span', { style: 'font-size: 11px; opacity: 0.85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 130px;' }));
-        this.makeToolbarTrigger(safetySelect, 'Safety preset', true);
+        this.makeToolbarTrigger(safetySelect, aixText('Safety preset'), true);
 
 	        const safetyDropdown = $('div.aixlarity-provider-dropdown');
 	        this.appendFloatingElement(safetyDropdown);
         safetyDropdown.style.padding = '8px';
         const safetyHeader = append(safetyDropdown, $('div', { style: 'font-weight: 600; font-size: 11px; margin-bottom: 8px; color: var(--vscode-descriptionForeground); padding: 0 8px;' }));
-        safetyHeader.textContent = 'How independently may the agent work?';
+        safetyHeader.textContent = aixText('How independently may the agent work?');
         for (const preset of safetyPresetsModel()) {
-            const item = appendDropdownOption(safetyDropdown, { icon: preset.icon, label: preset.label, desc: preset.description }, () => {
+            const item = appendDropdownOption(safetyDropdown, { icon: preset.icon, label: aixLabel(preset.label), desc: aixLabel(preset.description) }, () => {
                 this.currentSandbox = preset.sandbox;
                 this.currentPermission = preset.permission;
                 safetyDropdown.classList.remove('open');
@@ -2392,7 +2406,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             style: 'display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 6px; border-top: 1px solid var(--vscode-panel-border); margin-top: 6px; color: var(--vscode-descriptionForeground); font-size: 11px;'
         }));
         append(advancedLink, $('span.codicon.codicon-settings-gear', { style: 'font-size: 12px;' }));
-        append(advancedLink, $('span')).textContent = 'Advanced controls (sandbox, permission, persona)';
+        append(advancedLink, $('span')).textContent = aixText('Advanced controls (sandbox, permission, persona)');
         this.makeMenuItem(advancedLink);
         this._register(addDisposableListener(advancedLink, 'click', () => {
             safetyDropdown.classList.remove('open');
@@ -2408,7 +2422,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                 style: 'display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 6px; border-top: 1px solid var(--vscode-panel-border); margin-top: 6px; color: var(--vscode-descriptionForeground); font-size: 11px;'
             }));
             append(back, $('span.codicon.codicon-arrow-left', { style: 'font-size: 12px;' }));
-            append(back, $('span')).textContent = 'Back to simple safety control';
+            append(back, $('span')).textContent = aixText('Back to simple safety control');
             this.makeMenuItem(back);
             back.addEventListener('click', () => {
                 dropdown.classList.remove('open');
@@ -2430,18 +2444,18 @@ export class AixlarityAgentViewPane extends ViewPane {
         };
         syncSafetyControls = () => {
             const preset = matchSafetyPresetModel(this.currentSandbox, this.currentPermission);
-            safetyLabel.textContent = ` ${safetyPresetSummaryLabelModel(this.currentSandbox, this.currentPermission)}`;
+            safetyLabel.textContent = ` ${aixLabel(safetyPresetSummaryLabelModel(this.currentSandbox, this.currentPermission))}`;
             safetySelect.title = preset
-                ? `Safety: ${preset.description}`
-                : `Safety: custom — sandbox ${this.currentSandbox}, permission ${this.currentPermission}`;
+                ? aixText('Safety: {0}', aixLabel(preset.description))
+                : aixText('Safety: custom — sandbox {0}, permission {1}', this.sandboxLabel(this.currentSandbox), aixLabel(this.currentPermission));
             Array.from(safetyDropdown.querySelectorAll('.aixlarity-provider-item')).forEach(node => {
                 const el = node as HTMLElement;
                 el.classList.toggle('selected', !!preset && el.dataset.presetId === preset.id);
             });
             // Keep the advanced dropdowns truthful when a preset wrote through.
-            const sandboxShortLabels: Record<string, string> = { 'off': 'full access', 'read-only': 'read only', 'workspace-write': 'this folder', 'container': 'container' };
-            sandboxSelect.title = `Sandbox: ${sandboxShortLabels[this.currentSandbox] || this.currentSandbox}`;
-            permissionSelect.title = `Permission: ${this.currentPermission}`;
+            const sandboxShortLabels: Record<string, string> = { 'off': aixText('full access'), 'read-only': aixText('read only'), 'workspace-write': aixText('this folder'), 'container': aixLabel('container') };
+            sandboxSelect.title = aixText('Sandbox: {0}', sandboxShortLabels[this.currentSandbox] || this.currentSandbox);
+            permissionSelect.title = aixText('Permission: {0}', aixLabel(this.currentPermission));
             for (const [dropdown, value] of [[sandboxDropdown, this.currentSandbox], [permissionDropdown, this.currentPermission]] as Array<[HTMLElement, string]>) {
                 Array.from(dropdown.querySelectorAll('.aixlarity-provider-item')).forEach(node => {
                     const el = node as HTMLElement;
@@ -2492,7 +2506,7 @@ export class AixlarityAgentViewPane extends ViewPane {
 
                 if (p.api_key_env) {
                     const keyBtn = append(actions, $('span.codicon.codicon-key.aixlarity-key-btn', { style: 'font-size: 14px; cursor: pointer; color: var(--vscode-icon-foreground); padding: 2px; border-radius: 4px; display: flex; align-items: center; justify-content: center; width: 20px; height: 20px;' }));
-                    keyBtn.title = `Setup API Key (${p.api_key_env})`;
+                    keyBtn.title = aixText('Setup API Key ({0})', p.api_key_env);
                     keyBtn.addEventListener('click', (e: Event) => {
                         e.stopPropagation();
                         providerDropdown.classList.remove('open');
@@ -2502,7 +2516,7 @@ export class AixlarityAgentViewPane extends ViewPane {
 
                 if (isCustom) {
                     const removeBtn = append(actions, $('span.codicon.codicon-trash.aixlarity-remove-btn'));
-                    removeBtn.title = `Remove ${p.label}`;
+                    removeBtn.title = aixText('Remove {0}', p.label);
                     removeBtn.addEventListener('click', async (e: Event) => {
                         e.stopPropagation();
                         providerDropdown.classList.remove('open');
@@ -2513,10 +2527,10 @@ export class AixlarityAgentViewPane extends ViewPane {
                                 activeConv.selectedProviderId = '';
                                 activeConv.selectedProviderLabel = '';
                             }
-                            this.appendMessage('system', `Provider ${p.label} removed.`);
+                            this.appendMessage('system', aixText('Provider {0} removed.', p.label));
                             this.sendRpcToDaemon('providers/list', {});
                         } catch (err: any) {
-                            this.appendMessage('system', `Failed to remove provider: ${this.rpcErrorMessage(err)}`);
+                            this.appendMessage('system', aixText('Failed to remove provider: {0}', this.rpcErrorMessage(err)));
                         }
                     });
                 }
@@ -2558,7 +2572,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             addItem.style.alignItems = 'center';
             this.makeMenuItem(addItem);
             const addLabel = append(addItem, $('span'));
-            addLabel.textContent = 'Add Custom API...';
+            addLabel.textContent = aixText('Add Custom API...');
             addLabel.style.cssText = 'flex: 1; text-align: center;';
             addItem.addEventListener('click', () => {
                 providerDropdown.classList.remove('open');
@@ -2585,7 +2599,7 @@ export class AixlarityAgentViewPane extends ViewPane {
 
         this.sendBtnRef = sendBtn;
         this.sendIconRef = sendIcon;
-        this.makeToolbarTrigger(sendBtn, 'Send message', false);
+        this.makeToolbarTrigger(sendBtn, aixText('Send message'), false);
 
         sendBtn.addEventListener('click', () => {
             if (!this.daemonConnected) return;
@@ -2601,7 +2615,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                     this.inputElement.value = '';
                 }
             } else if (this.devMode) {
-                this.appendMessage('system', '[DEV LOG] Send button clicked, but input is empty.');
+                this.appendMessage('system', aixText('[DEV LOG] Send button clicked, but input is empty.'));
             }
         });
 
@@ -2671,7 +2685,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                                     if (payload.error) {
                                         p.reject(new Error(payload.error.message || payload.error));
                                     } else if (payload.result?.status === 'error') {
-                                        p.reject(new Error(payload.result.error || payload.result.message || 'RPC returned an error status'));
+                                        p.reject(new Error(payload.result.error || payload.result.message || aixText('RPC returned an error status')));
                                     } else {
                                         p.resolve(payload.result);
                                     }
@@ -2710,7 +2724,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                                         }
                                         if (!this.showRpcError(errorMethod, errMsg) && isAgentError) {
                                             if (!this.appendMissingKeyCard(errMsg)) {
-                                                this.appendMessage('system', `❌ Agent Execution Error:\n${errMsg}`);
+                                                this.appendMessage('system', aixText('❌ Agent Execution Error:\n{0}', errMsg));
                                             }
                                         }
                                     });
@@ -2754,7 +2768,7 @@ export class AixlarityAgentViewPane extends ViewPane {
 	                                            this.syncSessionArtifactsFromManager();
 	                                            this.updateBottomStatus();
                                         } else if (payload.params.event && payload.params.event.event === 'provider_fallback') {
-                                            this.appendMessage('system', `⚠️ Provider Fallback: The selected provider (${payload.params.event.from_provider}) failed. Falling back to ${payload.params.event.to_provider}.\nReason: ${payload.params.event.reason || 'Unknown error'}`);
+                                            this.appendMessage('system', aixText('⚠️ Provider Fallback: The selected provider ({0}) failed. Falling back to {1}.\nReason: {2}', payload.params.event.from_provider, payload.params.event.to_provider, payload.params.event.reason || aixText('Unknown error')));
                                         }
                                     });
                                     // turn_started is intentionally not displayed to keep the UI clean
@@ -2763,7 +2777,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                                 } else if (payload.method === 'approval_closed') {
                                     const receipt = String(payload.params?.call_id || '');
                                     if (this.pendingApprovals.delete(receipt)) {
-                                        this.closeApprovalCard(receipt, 'This approval is no longer available.');
+                                        this.closeApprovalCard(receipt, aixText('This approval is no longer available.'));
                                         this.refreshAgentManagerIfVisible();
                                     }
                                 } else if (payload.result) {
@@ -2780,14 +2794,14 @@ export class AixlarityAgentViewPane extends ViewPane {
                                         continue;
                                     }
                                     if (payload.result.status === 'error') {
-                                        const errMsg = payload.result.error || payload.result.message || 'RPC returned an error status';
+                                        const errMsg = payload.result.error || payload.result.message || aixText('RPC returned an error status');
                                         if (resultRpcId) {
                                             this.rpcMethodById.delete(resultRpcId);
                                             this.historyListCwdByRpcId.delete(resultRpcId);
                                         }
                                         this.markRpcFailed(resultRpcId, errMsg);
                                         if (!this.showRpcError(resultMethod, errMsg) && !this.appendMissingKeyCard(errMsg)) {
-                                            this.appendMessage('system', `Request failed: ${errMsg}`);
+                                            this.appendMessage('system', aixText('Request failed: {0}', errMsg));
                                         }
                                         continue;
                                     }
@@ -2804,7 +2818,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                                         if (finalRpcId && payload.result.final_response !== undefined) {
                                             const task = this.getOrCreateTaskForRpc(finalRpcId, { event: 'run_completed' });
                                             if (task.status !== 'completed' && task.status !== 'failed' && task.status !== 'stopped') {
-                                                task.progressLabel = 'Final response received.';
+                                                task.progressLabel = aixText('Final response received.');
                                                 this.addTaskTimeline(task, 'final_response', 'Final response received', '', 'completed');
                                                 this.upsertAgentArtifact({
                                                     id: this.stableId(task.id, 'walkthrough', 'final-response'),
@@ -2812,7 +2826,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                                                     name: 'Walkthrough',
                                                     kind: 'walkthrough',
                                                     status: 'draft',
-                                                    summary: 'Final response captured from agent.',
+                                                    summary: aixText('Final response captured from agent.'),
                                                     body: String(payload.result.final_response || ''),
                                                 });
                                             }
@@ -2936,7 +2950,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                                     if (payload.result.providers) {
                                         this.daemonConnected = true;
                                         this.inputElement.disabled = false;
-                                        this.inputElement.placeholder = 'Ask anything, @ to mention, / for workflows';
+                                        this.inputElement.placeholder = aixText('Ask anything, @ to mention, / for workflows');
                                         this.flushHistoryTrackQueue();
 
                                         this.providerListCache = payload.result.providers;
@@ -2960,7 +2974,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                                             } else {
                                                 activeConv.selectedProviderId = '';
                                                 activeConv.selectedProviderLabel = '';
-                                                msText.textContent = 'No Provider';
+                                                msText.textContent = aixText('No Provider');
                                             }
                                         } else if (current) {
                                             msText.textContent = current.label;
@@ -3037,7 +3051,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                                             // Restore into active conversation
                                             this.chatContainer.textContent = '';
                                             const welcomeEl = append(this.chatContainer, $('div.aixlarity-welcome'));
-                                            welcomeEl.textContent = 'History restored.';
+                                            welcomeEl.textContent = aixText('History restored.');
                                             for (const turn of s.turns) {
                                                 this.appendMessage('user', turn.input);
                                                 if (turn.final_response) {
@@ -3066,8 +3080,8 @@ export class AixlarityAgentViewPane extends ViewPane {
                                             const modal = append(overlay, $('.aixlarity-settings-card', {
                                                 style: 'width: 90%; max-width: 550px; padding: 20px; display: flex; flex-direction: column; gap: 10px; background: var(--vscode-editorWidget-background); border: 1px solid var(--vscode-widget-border, var(--vscode-panel-border)); box-shadow: 0 4px 16px rgba(0,0,0,0.3); max-height: 80vh; overflow: hidden;'
                                             }));
-                                            append(modal, $('h3', { style: 'margin: 0; font-size: 15px; color: var(--vscode-foreground);' })).textContent = `Session Turns (${s.turns.length})`;
-                                            append(modal, $('div', { style: 'font-size: 11px; color: var(--vscode-descriptionForeground);' })).textContent = `Session: ${s.id}`;
+                                            append(modal, $('h3', { style: 'margin: 0; font-size: 15px; color: var(--vscode-foreground);' })).textContent = aixText('Session Turns ({0})', s.turns.length);
+                                            append(modal, $('div', { style: 'font-size: 11px; color: var(--vscode-descriptionForeground);' })).textContent = aixText('Session: {0}', s.id);
 
                                             const turnsBody = append(modal, $('div', {
                                                 style: 'flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px 0;'
@@ -3077,7 +3091,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                                                     style: 'background: var(--vscode-textCodeBlock-background); border: 1px solid var(--vscode-panel-border); border-radius: 4px; padding: 8px 10px;'
                                                 }));
                                                 const tHeader = append(tCard, $('div', { style: 'display: flex; justify-content: space-between; font-size: 10px; color: var(--vscode-descriptionForeground); margin-bottom: 4px;' }));
-                                                append(tHeader, $('span')).textContent = `Turn ${turn.index} · ${turn.mode}`;
+                                                append(tHeader, $('span')).textContent = aixText('Turn {0} · {1}', turn.index, aixLabel(turn.mode));
                                                 append(tHeader, $('span')).textContent = turn.provider_label || turn.provider_id || '';
                                                 const tInput = append(tCard, $('div', { style: 'font-size: 12px; color: var(--vscode-textLink-foreground, #4daafc); margin-bottom: 4px; white-space: pre-wrap; max-height: 60px; overflow: hidden; text-overflow: ellipsis;' }));
                                                 tInput.textContent = turn.input ? turn.input.substring(0, 300) : '';
@@ -3088,7 +3102,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                                             }
 
                                             const closeBtn = append(modal, $('button', { style: 'align-self: flex-end; background: transparent; color: var(--vscode-descriptionForeground); border: 1px solid var(--vscode-panel-border); padding: 6px 16px; border-radius: 4px; cursor: pointer; font-size: 12px;' }));
-                                            closeBtn.textContent = 'Close';
+                                            closeBtn.textContent = aixText('Close');
                                             closeBtn.addEventListener('click', () => overlay.remove());
                                             overlay.addEventListener('click', (e: Event) => { if (e.target === overlay) overlay.remove(); });
                                         }
@@ -3098,17 +3112,17 @@ export class AixlarityAgentViewPane extends ViewPane {
                                     } else if (payload.result.turns !== undefined && payload.result.selected_turn_count !== undefined) {
                                         // Replay Response
                                         this.switchConversation(this.activeConversationId);
-                                        this.appendMessage('system', `Replay Finished! Emitted ${payload.result.selected_turn_count} historical turns globally.`);
+                                        this.appendMessage('system', aixText('Replay Finished! Emitted {0} historical turns globally.', payload.result.selected_turn_count));
                                     } else if (payload.result.new_id !== undefined) {
                                         // Fork response
                                         this.switchConversation(this.activeConversationId);
-                                        this.appendMessage('system', `Successfully forked! New Session ID: ${payload.result.new_id}\nYou may now resume executing commands.`);
+                                        this.appendMessage('system', aixText('Successfully forked! New Session ID: {0}\nYou may now resume executing commands.', payload.result.new_id));
                                     } else if (payload.result.api_key_present !== undefined) {
                                         // Doctor response
                                         this.switchConversation(this.activeConversationId);
-                                        const status = payload.result.api_key_present ? "OK" : "Missing API Key";
+                                        const status = payload.result.api_key_present ? aixText('OK') : aixText('Missing API Key');
                                         const doc = payload.result;
-                                        this.appendMessage('system', `🩺 Health Check [${doc.profile.id}]:\nAPI Key Found: ${status}\nMasked Key: ${doc.masked_api_key || 'null'}\nActive Scope: ${doc.active_scope}`);
+                                        this.appendMessage('system', aixText('🩺 Health Check [{0}]:\nAPI Key Found: {1}\nMasked Key: {2}\nActive Scope: {3}', doc.profile.id, status, doc.masked_api_key || (aixChinese ? aixLabel('none') : 'null'), aixLabel(doc.active_scope)));
                                     } else if (payload.result.transactions !== undefined) {
                                         const historyRpcId = payload.id ? String(payload.id) : '';
                                         const historyCwd = historyRpcId ? this.historyListCwdByRpcId.get(historyRpcId) : undefined;
@@ -3117,10 +3131,10 @@ export class AixlarityAgentViewPane extends ViewPane {
                                         }
                                         this.historyContainer.textContent = ''; // Clear old transactions
                                         const header = append(this.historyContainer, $('div', { style: 'font-weight: 600; font-size: 14px; margin-bottom: 16px; color: var(--vscode-foreground);' }));
-                                        header.textContent = `Local History Transactions (${payload.result.transactions.length})`;
+                                        header.textContent = aixText('Local History Transactions ({0})', payload.result.transactions.length);
 
                                         if (payload.result.transactions.length === 0) {
-                                            append(this.historyContainer, $('div', { style: 'opacity: 0.6; font-size: 12px; text-align: center; margin-top: 20px;' })).textContent = 'No local history transactions recorded yet.';
+                                            append(this.historyContainer, $('div', { style: 'opacity: 0.6; font-size: 12px; text-align: center; margin-top: 20px;' })).textContent = aixText('No local history transactions recorded yet.');
                                         } else {
                                             for (const tx of payload.result.transactions) {
                                                 const card = append(this.historyContainer, $('div.aixlarity-fleet-card', {
@@ -3129,11 +3143,11 @@ export class AixlarityAgentViewPane extends ViewPane {
 
                                                 const infoRow = append(card, $('div', { style: 'display: flex; flex-direction: column; gap: 4px;' }));
                                                 append(infoRow, $('div', { style: 'font-weight: 600; font-size: 12px; color: var(--vscode-foreground);' })).textContent = tx.file_path;
-                                                append(infoRow, $('div', { style: 'font-size: 11px; opacity: 0.7;' })).textContent = `[${tx.id.substring(0,8)}] Mutated by ${tx.tool_name} at ${new Date(tx.timestamp_sec * 1000).toLocaleString()}`;
+                                                append(infoRow, $('div', { style: 'font-size: 11px; opacity: 0.7;' })).textContent = aixText('[{0}] Mutated by {1} at {2}', tx.id.substring(0,8), tx.tool_name, new Date(tx.timestamp_sec * 1000).toLocaleString());
 
                                                 const btnGroup = append(card, $('div'));
                                                 const revBtn = append(btnGroup, $('button.aixlarity-action-btn', { style: 'width: auto; padding: 4px 12px; background: rgba(244, 63, 94, 0.15); border-color: rgba(244, 63, 94, 0.3); color: var(--vscode-errorForeground, #f43f5e);' }));
-                                                revBtn.textContent = 'Revert';
+                                                revBtn.textContent = aixText('Revert');
                                                 revBtn.addEventListener('click', (e: Event) => {
                                                     e.stopPropagation();
                                                     this.revertHistoryTransaction(tx.id, historyCwd, revBtn);
@@ -3144,7 +3158,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                                                         const basename = tx.file_path.split('/').pop() || 'historical_file';
                                                         const leftUri = this.createHistoryUri(tx.before_hash, basename, historyCwd);
                                                         const rightUri = URI.file(tx.file_path);
-                                                        const title = `${basename} (Historical vs Current)`;
+                                                        const title = aixText('{0} (Historical vs Current)', basename);
 
                                                         this.editorService.openEditor({
                                                             original: { resource: leftUri },
@@ -3153,7 +3167,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                                                             options: { preserveFocus: true, preview: true }
                                                         } as any);
                                                     } else {
-                                                        this.appendMessage('system', `Transaction ${tx.id} has no valid before_hash (file was likely created).`);
+                                                        this.appendMessage('system', aixText('Transaction {0} has no valid before_hash (file was likely created).', tx.id));
                                                     }
                                                 });
                                             }
@@ -3176,13 +3190,13 @@ export class AixlarityAgentViewPane extends ViewPane {
                                         this.renderAgentManager();
                                     } else if (payload.result.status !== undefined && payload.result.path !== undefined && payload.result.matched_rule !== undefined) {
                                         this.switchConversation(this.activeConversationId);
-                                        this.appendMessage('system', `Trust Status: ${payload.result.status} (Matched: ${payload.result.matched_rule || 'none'})`);
+                                        this.appendMessage('system', aixText('Trust Status: {0} (Matched: {1})', aixLabel(payload.result.status), payload.result.matched_rule || aixLabel('none')));
                                     } else if (payload.result.rule !== undefined && payload.result.path !== undefined) {
                                         this.switchConversation(this.activeConversationId);
-                                        this.appendMessage('system', `Trust Rule Updated: ${payload.result.rule} (${payload.result.path})`);
+                                        this.appendMessage('system', aixText('Trust Rule Updated: {0} ({1})', aixLabel(payload.result.rule), payload.result.path));
                                     } else if (payload.result.trust_enabled !== undefined) {
                                         // Trust Status Response
-                                        const msg = `Trust Evaluated: ${payload.result.kind || 'unknown'} (Matched: ${payload.result.matched_path || 'none'})`;
+                                        const msg = aixText('Trust Evaluated: {0} (Matched: {1})', aixLabel(payload.result.kind || 'unknown'), payload.result.matched_path || aixLabel('none'));
                                         this.switchConversation(this.activeConversationId);
                                         this.appendMessage('system', msg);
                                     }
@@ -3193,7 +3207,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                             // If e is a TypeError, it was a bug in the UI processing code!
                             console.error('[Aixlarity UI] CRITICAL IPC HANDLER ERROR:', e);
                             if (this.devMode && typeof data === 'string' && !data.includes('ping')) {
-                                this.appendMessage('system', `[DEV ERROR] Exception: ${e}\nRaw Data: ${data}`);
+                                this.appendMessage('system', aixText('[DEV ERROR] Exception: {0}\nRaw Data: {1}', e, data));
                             }
                             if (this.devMode && typeof data === 'string') {
                                 console.warn('[Aixlarity UI] Original data that caused crash:', data.substring(0, 500));
@@ -3212,12 +3226,12 @@ export class AixlarityAgentViewPane extends ViewPane {
                     });
                 }
             } else {
-                this.appendMessage('system', 'ERROR: ipcRenderer not found.');
+                this.appendMessage('system', aixText('ERROR: ipcRenderer not found.'));
                 this.updateSendButtonState(false);
                 return;
             }
         } catch (err) {
-            this.appendMessage('system', 'ERROR attaching IPC: ' + err);
+            this.appendMessage('system', aixText('ERROR attaching IPC: {0}', err));
         }
 
         // Initial fetch of providers
@@ -3225,19 +3239,19 @@ export class AixlarityAgentViewPane extends ViewPane {
             // Check if daemon is actually running by verifying IPC handler exists
             if (!ipcRenderer || !ipcRenderer.send) {
                 this.daemonConnected = false;
-                msText.textContent = ' No IPC';
+                msText.textContent = aixText(' No IPC');
                 if (this.inputElement) {
                     this.inputElement.disabled = true;
-                    this.inputElement.placeholder = 'Daemon IPC failed to connect.';
+                    this.inputElement.placeholder = aixText('Daemon IPC failed to connect.');
                 }
                 if (this.devMode) {
-                    this.appendMessage('system', '[DEV LOG] ipcRenderer not available. Cannot communicate with daemon.');
+                    this.appendMessage('system', aixText('[DEV LOG] ipcRenderer not available. Cannot communicate with daemon.'));
                 }
                 return;
             }
 
             if (this.devMode) {
-                this.appendMessage('system', '[DEV LOG] Firing providers/list to daemon...');
+                this.appendMessage('system', aixText('[DEV LOG] Firing providers/list to daemon...'));
             }
 
             // Tell the daemon which workspace the user has open so it operates
@@ -3248,13 +3262,13 @@ export class AixlarityAgentViewPane extends ViewPane {
             setTimeout(() => {
             if (msText.textContent === ' Loading...' && !this.daemonConnected) {
                 this.daemonConnected = false;
-                msText.textContent = ' No Daemon';
+                msText.textContent = aixText(' No Daemon');
                 if (this.inputElement) {
                     this.inputElement.disabled = true;
-                    this.inputElement.placeholder = 'Daemon did not respond. Check workspace setup.';
+                    this.inputElement.placeholder = aixText('Daemon did not respond. Check workspace setup.');
                 }
                 if (this.devMode) {
-                    this.appendMessage('system', '[DEV WARN] Daemon did not respond to providers/list within 5s. Build the Aixlarity binary with `cargo build -p aixlarity` or add a custom provider via the toolbar.');
+                    this.appendMessage('system', aixText('[DEV WARN] Daemon did not respond to providers/list within 5s. Build the Aixlarity binary with `cargo build -p aixlarity` or add a custom provider via the toolbar.'));
                 }
             }
             }, 5000);
@@ -3316,18 +3330,18 @@ export class AixlarityAgentViewPane extends ViewPane {
      */
     private renderConversationWelcome(container: HTMLElement): void {
         const welcome = append(container, $('div.aixlarity-welcome'));
-        append(welcome, $('div', { style: 'font-weight: 600; margin-bottom: 2px;' })).textContent = 'What would you like to do?';
-        append(welcome, $('div', { style: 'color: var(--vscode-descriptionForeground); margin-bottom: 8px;' })).textContent = 'The agent asks before anything risky, and every change can be reviewed and undone.';
+        append(welcome, $('div', { style: 'font-weight: 600; margin-bottom: 2px;' })).textContent = aixText('What would you like to do?');
+        append(welcome, $('div', { style: 'color: var(--vscode-descriptionForeground); margin-bottom: 8px;' })).textContent = aixText('The agent asks before anything risky, and every change can be reviewed and undone.');
         const chips = append(welcome, $('div', { style: 'display: flex; flex-wrap: wrap; gap: 6px;' }));
         for (const starter of starterPromptsModel()) {
-            const chip = append(chips, $('button.aixlarity-starter-chip', { title: starter.prompt }));
+            const chip = append(chips, $('button.aixlarity-starter-chip', { title: aixLabel(starter.prompt) }));
             append(chip, $(`span.codicon.codicon-${starter.icon}`, { style: 'font-size: 12px;' }));
-            append(chip, $('span')).textContent = starter.label;
+            append(chip, $('span')).textContent = aixLabel(starter.label);
             chip.addEventListener('click', () => {
                 if (!this.inputElement) {
                     return;
                 }
-                this.inputElement.value = starter.prompt;
+                this.inputElement.value = aixLabel(starter.prompt);
                 this.inputElement.dispatchEvent(new Event('input', { bubbles: true }));
                 this.inputElement.focus();
             });
@@ -3339,9 +3353,9 @@ export class AixlarityAgentViewPane extends ViewPane {
             style: 'display: flex; align-items: center; gap: 6px; margin-top: 10px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--vscode-panel-border) 60%, transparent); font-size: 11px; color: var(--vscode-descriptionForeground);'
         }));
         append(setupHint, $('span.codicon.codicon-plug', { style: 'font-size: 12px;' }));
-        append(setupHint, $('span')).textContent = 'No model connected yet.';
+        append(setupHint, $('span')).textContent = aixText('No model connected yet.');
         const setupLink = append(setupHint, $('a', { style: 'cursor: pointer; color: var(--vscode-textLink-foreground);' }));
-        setupLink.textContent = 'Connect one in Settings';
+        setupLink.textContent = aixText('Connect one in Settings');
         setupLink.addEventListener('click', () => this.openProviderSetup('choose-provider'));
         setupHint.style.display = this.currentProviderId ? 'none' : 'flex';
     }
@@ -3374,23 +3388,23 @@ export class AixlarityAgentViewPane extends ViewPane {
         this.chatContainer.querySelectorAll('.aixlarity-plan-actions').forEach(node => node.remove());
         const row = append(this.chatContainer, $('div.aixlarity-plan-actions'));
         const approveBtn = append(row, $('button.aixlarity-starter-chip', {
-            title: 'Tell the agent the plan is approved and execution may start. Risky steps still go through the approval flow.'
+            title: aixText('Tell the agent the plan is approved and execution may start. Risky steps still go through the approval flow.')
         }));
         append(approveBtn, $('span.codicon.codicon-play', { style: 'font-size: 12px;' }));
-        append(approveBtn, $('span')).textContent = 'Approve Plan & Execute';
+        append(approveBtn, $('span')).textContent = aixText('Approve Plan & Execute');
         approveBtn.addEventListener('click', () => {
             row.remove();
-            this.submitMessage('Plan approved — proceed with the implementation. Keep using the normal approval flow for risky steps.', false);
+            this.submitMessage(aixText('Plan approved — proceed with the implementation. Keep using the normal approval flow for risky steps.'), false);
         });
         const reviseBtn = append(row, $('button.aixlarity-starter-chip', {
-            title: 'Ask for changes before anything is executed.'
+            title: aixText('Ask for changes before anything is executed.')
         }));
         append(reviseBtn, $('span.codicon.codicon-edit', { style: 'font-size: 12px;' }));
-        append(reviseBtn, $('span')).textContent = 'Ask for Changes';
+        append(reviseBtn, $('span')).textContent = aixText('Ask for Changes');
         reviseBtn.addEventListener('click', () => {
             row.remove();
             if (this.inputElement) {
-                this.inputElement.value = 'Before you execute, please change the plan: ';
+                this.inputElement.value = aixText('Before you execute, please change the plan: ');
                 this.inputElement.dispatchEvent(new Event('input', { bubbles: true }));
                 this.inputElement.focus();
             }
@@ -3410,15 +3424,15 @@ export class AixlarityAgentViewPane extends ViewPane {
         this.chatContainer.querySelectorAll('.aixlarity-plan-actions').forEach(node => node.remove());
         const row = append(this.chatContainer, $('div.aixlarity-plan-actions'));
         const note = append(row, $('span', { style: 'font-size: 11px; color: var(--vscode-descriptionForeground); align-self: center;' }));
-        note.textContent = `Stopped after ${turnsUsed} turns (budget reached).`;
+        note.textContent = aixText('Stopped after {0} turns (budget reached).', turnsUsed);
         const continueBtn = append(row, $('button.aixlarity-starter-chip', {
-            title: 'The run used its full turn budget and may be unfinished. Continue from where it stopped.'
+            title: aixText('The run used its full turn budget and may be unfinished. Continue from where it stopped.')
         }));
         append(continueBtn, $('span.codicon.codicon-debug-continue', { style: 'font-size: 12px;' }));
-        append(continueBtn, $('span')).textContent = 'Continue';
+        append(continueBtn, $('span')).textContent = aixText('Continue');
         continueBtn.addEventListener('click', () => {
             row.remove();
-            this.submitMessage('Continue from where you stopped. Re-check what is already done before redoing any step.', false);
+            this.submitMessage(aixText('Continue from where you stopped. Re-check what is already done before redoing any step.'), false);
         });
         this._smartScroll();
     }
@@ -3442,7 +3456,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             append(item, $('span.codicon.codicon-arrow-right', { style: 'font-size: 10px;' }));
             append(item, $('span')).textContent = step;
         }
-        const close = append(card, $('button.aixlarity-guide-close', { title: 'Hide guidance' }));
+        const close = append(card, $('button.aixlarity-guide-close', { title: aixText('Hide guidance') }));
         append(close, $('span.codicon.codicon-close', { style: 'font-size: 11px;' }));
         close.addEventListener('click', () => {
             try {
@@ -3513,7 +3527,7 @@ export class AixlarityAgentViewPane extends ViewPane {
     private async copyProviderBundle(): Promise<void> {
         const bundle = createProviderBundle(this.providerListCache, this.activeGlobalProviderId || null, this.activeWorkspaceProviderId || null);
         await this.clipboardService.writeText(JSON.stringify(bundle, null, 2));
-        this.appendMessage('system', `Provider bundle copied (${bundle.providers.length} custom providers, no raw API keys).`);
+        this.appendMessage('system', aixText('Provider bundle copied ({0} custom providers, no raw API keys).', bundle.providers.length));
     }
 
     private async copyKnowledgeLedgerBundle(): Promise<void> {
@@ -3527,7 +3541,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             entry_count: ledger.summary.total,
             enabled_entry_count: ledger.summary.enabled,
         });
-        this.appendMessage('system', `Knowledge ledger copied (${ledger.summary.enabled}/${ledger.summary.total} active entries).`);
+        this.appendMessage('system', aixText('Knowledge ledger copied ({0}/{1} active entries).', ledger.summary.enabled, ledger.summary.total));
     }
 
     private createProviderModal(title: string, width: string, maxWidth: string, gap: string): { overlay: HTMLElement; modal: HTMLElement } {
@@ -3543,11 +3557,11 @@ export class AixlarityAgentViewPane extends ViewPane {
     }
 
     private showImportProvidersDialog(msText: HTMLElement): void {
-        const { overlay, modal } = this.createProviderModal('Import Provider Bundle', '92%', '420px', '10px');
-        append(modal, $('div', { style: 'font-size: 11px; color: var(--vscode-descriptionForeground); line-height: 1.4;' })).textContent = 'Paste an Aixlarity provider bundle or a JSON object with a providers array. API key values are never imported here; only env var names are stored.';
+        const { overlay, modal } = this.createProviderModal(aixText('Import Provider Bundle'), '92%', '420px', '10px');
+        append(modal, $('div', { style: 'font-size: 11px; color: var(--vscode-descriptionForeground); line-height: 1.4;' })).textContent = aixText('Paste an Aixlarity provider bundle or a JSON object with a providers array. API key values are never imported here; only env var names are stored.');
         const scopeSelect = append(modal, $<HTMLSelectElement>('select.aixlarity-compact-select'));
-        append(scopeSelect, $<HTMLOptionElement>('option', { value: 'workspace' })).textContent = 'Import to Workspace';
-        append(scopeSelect, $<HTMLOptionElement>('option', { value: 'global' })).textContent = 'Import to User';
+        append(scopeSelect, $<HTMLOptionElement>('option', { value: 'workspace' })).textContent = aixText('Import to Workspace');
+        append(scopeSelect, $<HTMLOptionElement>('option', { value: 'global' })).textContent = aixText('Import to User');
         scopeSelect.value = this.providerSwitchScope;
         const textArea = append(modal, $<HTMLTextAreaElement>('textarea', {
             placeholder: `{ "schema": "${AIXLARITY_PROVIDER_BUNDLE_SCHEMA}", "providers": [...] }`,
@@ -3556,28 +3570,28 @@ export class AixlarityAgentViewPane extends ViewPane {
         const statusEl = append(modal, $('div', { style: 'font-size: 11px; min-height: 14px; color: var(--vscode-descriptionForeground);' }));
         const buttons = append(modal, $('div', { style: 'display: flex; gap: 8px; justify-content: flex-end;' }));
         const cancelBtn = append(buttons, $<HTMLButtonElement>('button.aixlarity-action-button'));
-        cancelBtn.textContent = 'Cancel';
+        cancelBtn.textContent = aixText('Cancel');
         const importBtn = append(buttons, $<HTMLButtonElement>('button.aixlarity-action-button'));
-        importBtn.textContent = 'Import';
+        importBtn.textContent = aixText('Import');
         cancelBtn.addEventListener('click', () => overlay.remove());
         importBtn.addEventListener('click', async () => {
             let parsed: any;
             try {
                 parsed = JSON.parse(textArea.value);
             } catch (error) {
-                statusEl.textContent = `Invalid JSON: ${this.rpcErrorMessage(error)}`;
+                statusEl.textContent = aixText('Invalid JSON: {0}', this.rpcErrorMessage(error));
                 statusEl.style.color = 'var(--vscode-errorForeground, #f87171)';
                 return;
             }
             const providers = Array.isArray(parsed) ? parsed : parsed?.providers;
             if (!Array.isArray(providers) || providers.length === 0) {
-                statusEl.textContent = 'No providers array found.';
+                statusEl.textContent = aixText('No providers array found.');
                 statusEl.style.color = 'var(--vscode-errorForeground, #f87171)';
                 return;
             }
             importBtn.disabled = true;
             cancelBtn.disabled = true;
-            statusEl.textContent = `Importing ${providers.length} providers...`;
+            statusEl.textContent = aixText('Importing {0} providers...', providers.length);
             statusEl.style.color = 'var(--vscode-descriptionForeground)';
             try {
                 const normalizedProviders = providers.map((provider: any, index: number) =>
@@ -3588,12 +3602,12 @@ export class AixlarityAgentViewPane extends ViewPane {
                 }
                 this.providerSwitchScope = scopeSelect.value as 'workspace' | 'global';
                 this.sendRpcToDaemon('providers/list', {});
-                msText.textContent = ' Loading...';
+                msText.textContent = aixText(' Loading...');
                 overlay.remove();
             } catch (error) {
                 importBtn.disabled = false;
                 cancelBtn.disabled = false;
-                statusEl.textContent = `Import failed: ${this.rpcErrorMessage(error)}`;
+                statusEl.textContent = aixText('Import failed: {0}', this.rpcErrorMessage(error));
                 statusEl.style.color = 'var(--vscode-errorForeground, #f87171)';
             }
         });
@@ -3605,8 +3619,8 @@ export class AixlarityAgentViewPane extends ViewPane {
 
         const header = append(this.settingsContainer, $('div.aixlarity-manager-header'));
         const titleBlock = append(header, $('div'));
-        append(titleBlock, $('div.aixlarity-manager-title')).textContent = 'Settings';
-        append(titleBlock, $('div.aixlarity-manager-subtitle')).textContent = 'Connect a model, choose safety, and manage project memory.';
+        append(titleBlock, $('div.aixlarity-manager-title')).textContent = aixText('Settings');
+        append(titleBlock, $('div.aixlarity-manager-subtitle')).textContent = aixText('Connect a model, choose safety, and manage project memory.');
 
         const activeConv = this.conversations.find(c => c.id === this.activeConversationId);
         const selectedProviderId = activeConv?.selectedProviderId || currentProviderId || overview?.current_provider?.id || '';
@@ -3623,8 +3637,8 @@ export class AixlarityAgentViewPane extends ViewPane {
         this.renderGuidanceCard(
             this.settingsContainer,
             'aixlarity.settings.guidance.hidden.v1',
-            'Setup checklist',
-            ['Choose a model', 'Trust this folder', 'Keep approvals on']
+            aixText('Setup checklist'),
+            [aixText('Choose a model'), aixText('Trust this folder'), aixText('Keep approvals on')]
         );
 
         const sectionTitle = (label: string) => {
@@ -3649,7 +3663,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             }));
             const sync = () => {
                 const enabled = isEnabled();
-                toggle.textContent = enabled ? 'ON' : 'OFF';
+                toggle.textContent = enabled ? aixText('ON') : aixText('OFF');
                 toggle.style.background = enabled ? 'var(--vscode-button-background)' : 'var(--vscode-button-secondaryBackground)';
                 toggle.style.color = enabled ? 'var(--vscode-button-foreground)' : 'var(--vscode-button-secondaryForeground)';
             };
@@ -3660,18 +3674,18 @@ export class AixlarityAgentViewPane extends ViewPane {
             sync();
         };
 
-        sectionTitle('Model');
+        sectionTitle(aixText('Model'));
         const providerCard = append(this.settingsContainer, $('div.aixlarity-settings-card'));
         providerCard.setAttribute('data-aixlarity-provider-setup', 'true');
         const providerTop = append(providerCard, $('div', { style: 'display: flex; align-items: center; gap: 8px; min-width: 0;' }));
         append(providerTop, $('span.codicon.codicon-sparkle', { style: 'color: var(--vscode-descriptionForeground);' }));
         const providerText = append(providerTop, $('div', { style: 'min-width: 0; flex: 1;' }));
         append(providerText, $('div', { style: 'font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;' })).textContent =
-            String(activeProvider?.label || activeProvider?.id || 'No provider');
+            String(activeProvider?.label || activeProvider?.id || aixText('No provider'));
         const activeProviderModel = String(activeProvider?.model || '').trim();
         const apiProviderSelected = !!activeProvider && activeProvider.family !== 'external-cli';
         append(providerText, $('div', { style: 'font-size: 10px; color: var(--vscode-descriptionForeground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px;' })).textContent =
-            activeProvider ? (activeProviderModel || (apiProviderSelected ? 'Model required for API' : 'External CLI model')) : 'Select a provider to run agents';
+            activeProvider ? (activeProviderModel || (apiProviderSelected ? aixText('Model required for API') : aixText('External CLI model'))) : aixText('Select a provider to run agents');
 
         const setupSteps = append(providerCard, $('div.aixlarity-provider-setup-steps'));
         const renderProviderStep = (label: string, iconClass: string, ready: boolean, detail: string) => {
@@ -3680,20 +3694,20 @@ export class AixlarityAgentViewPane extends ViewPane {
             const labelRow = append(step, $('div.aixlarity-provider-step-label'));
             append(labelRow, $(`span.codicon.${iconClass}`));
             append(labelRow, $('span')).textContent = label;
-            append(step, $('div.aixlarity-provider-step-status')).textContent = ready ? 'Ready' : detail;
+            append(step, $('div.aixlarity-provider-step-status')).textContent = ready ? aixText('Ready') : detail;
         };
         const providerChosen = !!activeProvider;
-        renderProviderStep('Choose Model Provider', 'codicon-server', providerChosen, 'Required');
-        renderProviderStep('Add API Key', 'codicon-key', providerChosen && (!apiProviderSelected || !!activeProvider?.api_key_env), providerChosen ? 'Required' : 'After provider');
-        renderProviderStep('Select Model', 'codicon-vm', providerChosen && (!apiProviderSelected || !!activeProviderModel), providerChosen ? 'Required' : 'After provider');
+        renderProviderStep(aixText('Choose Model Provider'), 'codicon-server', providerChosen, aixText('Required'));
+        renderProviderStep(aixText('Add API Key'), 'codicon-key', providerChosen && (!apiProviderSelected || !!activeProvider?.api_key_env), providerChosen ? aixText('Required') : aixText('After provider'));
+        renderProviderStep(aixText('Select Model'), 'codicon-vm', providerChosen && (!apiProviderSelected || !!activeProviderModel), providerChosen ? aixText('Required') : aixText('After provider'));
 
         const scopeToggle = append(providerCard, $('div.aixlarity-scope-toggle'));
-        const workspaceScopeBtn = append(scopeToggle, $('button.aixlarity-action-button', { title: 'Switch only this workspace' }));
+        const workspaceScopeBtn = append(scopeToggle, $('button.aixlarity-action-button', { title: aixText('Switch only this workspace') }));
         append(workspaceScopeBtn, $('span.codicon.codicon-folder-active'));
-        append(workspaceScopeBtn, $('span')).textContent = 'Workspace';
-        const globalScopeBtn = append(scopeToggle, $('button.aixlarity-action-button', { title: 'Switch the user default provider' }));
+        append(workspaceScopeBtn, $('span')).textContent = aixText('Workspace');
+        const globalScopeBtn = append(scopeToggle, $('button.aixlarity-action-button', { title: aixText('Switch the user default provider') }));
         append(globalScopeBtn, $('span.codicon.codicon-account'));
-        append(globalScopeBtn, $('span')).textContent = 'User';
+        append(globalScopeBtn, $('span')).textContent = aixText('User');
         const syncScopeButtons = () => {
             workspaceScopeBtn.classList.toggle('active', this.providerSwitchScope === 'workspace');
             globalScopeBtn.classList.toggle('active', this.providerSwitchScope === 'global');
@@ -3714,13 +3728,13 @@ export class AixlarityAgentViewPane extends ViewPane {
         providerSelect.setAttribute('data-aixlarity-provider-select', 'true');
         if (providers.length === 0) {
             const option = append(providerSelect, $<HTMLOptionElement>('option'));
-            option.textContent = 'No providers available';
+            option.textContent = aixText('No providers available');
             providerSelect.disabled = true;
         } else {
             for (const provider of providers) {
                 const option = append(providerSelect, $<HTMLOptionElement>('option'));
                 option.value = provider.id;
-                option.textContent = `${provider.label || provider.id} (${provider.model || 'model'})`;
+                option.textContent = `${provider.label || provider.id} (${provider.model || aixText('model')})`;
                 option.selected = provider.id === selectedProviderId;
             }
         }
@@ -3729,26 +3743,26 @@ export class AixlarityAgentViewPane extends ViewPane {
         if (apiProviderSelected) {
             const modelEditor = append(providerCard, $('div.aixlarity-model-editor'));
             const modelInput = append(modelEditor, $<HTMLInputElement>('input.aixlarity-model-input', {
-                placeholder: 'Model ID (required for API)'
+                placeholder: aixText('Model ID (required for API)')
             }));
             modelInput.setAttribute('data-aixlarity-model-input', 'true');
             modelInput.value = activeProviderModel;
-            const saveModelBtn = append(modelEditor, $<HTMLButtonElement>('button.aixlarity-action-button', { title: 'Save model' }));
+            const saveModelBtn = append(modelEditor, $<HTMLButtonElement>('button.aixlarity-action-button', { title: aixText('Save model') }));
             append(saveModelBtn, $('span.codicon.codicon-save'));
-            append(saveModelBtn, $('span')).textContent = 'Save Model';
+            append(saveModelBtn, $('span')).textContent = aixText('Save Model');
             modelHint = append(providerCard, $('div.aixlarity-model-hint'));
 
             const syncModelSaveState = () => {
                 const nextModel = modelInput.value.trim();
                 saveModelBtn.disabled = !nextModel || nextModel === activeProviderModel;
                 if (!nextModel) {
-                    modelHint!.textContent = 'Model is required for API providers.';
+                    modelHint!.textContent = aixText('Model is required for API providers.');
                     modelHint!.style.color = 'var(--vscode-errorForeground, #f87171)';
                 } else if (nextModel === activeProviderModel) {
-                    modelHint!.textContent = 'Model ready.';
+                    modelHint!.textContent = aixText('Model ready.');
                     modelHint!.style.color = 'var(--vscode-descriptionForeground)';
                 } else {
-                    modelHint!.textContent = 'Save to use this model for agent requests.';
+                    modelHint!.textContent = aixText('Save to use this model for agent requests.');
                     modelHint!.style.color = 'var(--vscode-descriptionForeground)';
                 }
             };
@@ -3762,7 +3776,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                 }
                 saveModelBtn.disabled = true;
                 modelInput.disabled = true;
-                modelHint!.textContent = 'Saving model...';
+                modelHint!.textContent = aixText('Saving model...');
                 modelHint!.style.color = 'var(--vscode-descriptionForeground)';
                 try {
                     const res = await this.sendRpcToDaemonAsync('providers/update', { id: activeProvider.id, model: nextModel });
@@ -3783,14 +3797,14 @@ export class AixlarityAgentViewPane extends ViewPane {
                     if (conversation && conversation.selectedProviderId === updatedProvider.id) {
                         conversation.selectedProviderLabel = updatedProvider.label || conversation.selectedProviderLabel;
                     }
-                    modelHint!.textContent = 'Model saved.';
+                    modelHint!.textContent = aixText('Model saved.');
                     modelHint!.style.color = 'var(--vscode-testing-iconPassed)';
                     this.sendRpcToDaemon('providers/list', {});
                     this.renderEssentialSettingsPanel(this.lastOverview, this.providerListCache, this.currentProviderId, msText);
                 } catch (error) {
                     modelInput.disabled = false;
                     saveModelBtn.disabled = !modelInput.value.trim();
-                    modelHint!.textContent = `Failed to save model: ${this.rpcErrorMessage(error)}`;
+                    modelHint!.textContent = aixText('Failed to save model: {0}', this.rpcErrorMessage(error));
                     modelHint!.style.color = 'var(--vscode-errorForeground, #f87171)';
                 }
             };
@@ -3807,19 +3821,19 @@ export class AixlarityAgentViewPane extends ViewPane {
         }
 
         const providerStatus = append(providerCard, $('div', { style: 'font-size: 10px; color: var(--vscode-descriptionForeground); margin-top: 6px; min-height: 12px;' }));
-        providerStatus.textContent = activeProvider ? 'Active provider' : 'Provider required';
+        providerStatus.textContent = activeProvider ? aixText('Active provider') : aixText('Provider required');
         providerSelect.addEventListener('change', async () => {
             const provider = providers.find((candidate: any) => candidate.id === providerSelect.value);
             if (!provider) return;
-            providerStatus.textContent = 'Applying...';
+            providerStatus.textContent = aixText('Applying...');
             try {
                 const resolved = await this.activateProvider(provider, this.providerSwitchScope, msText);
                 const providerId = resolved.id || provider.id;
-                providerStatus.textContent = 'Active';
+                providerStatus.textContent = aixText('Active');
                 this.renderEssentialSettingsPanel(this.lastOverview, this.providerListCache, providerId, msText);
             } catch (error) {
-                providerStatus.textContent = 'Failed';
-                this.appendMessage('system', `Provider activation failed: ${this.rpcErrorMessage(error)}`);
+                providerStatus.textContent = aixText('Failed');
+                this.appendMessage('system', aixText('Provider activation failed: {0}', this.rpcErrorMessage(error)));
             }
         });
 
@@ -3827,11 +3841,11 @@ export class AixlarityAgentViewPane extends ViewPane {
         const addProviderBtn = append(providerActions, $('button.aixlarity-action-button'));
         addProviderBtn.setAttribute('data-aixlarity-add-api-key', 'true');
         append(addProviderBtn, $('span.codicon.codicon-add'));
-        append(addProviderBtn, $('span')).textContent = 'Add API Key';
+        append(addProviderBtn, $('span')).textContent = aixText('Add API Key');
         addProviderBtn.addEventListener('click', () => this.showAddCustomProviderDialog(null, msText));
         const diagnoseBtn = append(providerActions, $<HTMLButtonElement>('button.aixlarity-action-button'));
         append(diagnoseBtn, $('span.codicon.codicon-pulse'));
-        append(diagnoseBtn, $('span')).textContent = 'Diagnose';
+        append(diagnoseBtn, $('span')).textContent = aixText('Diagnose');
         diagnoseBtn.disabled = !activeProvider;
         diagnoseBtn.addEventListener('click', () => {
             if (activeProvider?.id) {
@@ -3842,16 +3856,16 @@ export class AixlarityAgentViewPane extends ViewPane {
             const keyBtn = append(providerActions, $('button.aixlarity-action-button'));
             keyBtn.setAttribute('data-aixlarity-key-button', 'true');
             append(keyBtn, $('span.codicon.codicon-key'));
-            append(keyBtn, $('span')).textContent = 'API Key';
+            append(keyBtn, $('span')).textContent = aixText('API Key');
             keyBtn.addEventListener('click', () => this.showProviderKeyDialog(activeProvider));
         }
-        const exportProvidersBtn = append(providerActions, $('button.aixlarity-action-button', { title: 'Copy custom provider bundle as JSON' }));
+        const exportProvidersBtn = append(providerActions, $('button.aixlarity-action-button', { title: aixText('Copy custom provider bundle as JSON') }));
         append(exportProvidersBtn, $('span.codicon.codicon-export'));
-        append(exportProvidersBtn, $('span')).textContent = 'Export';
+        append(exportProvidersBtn, $('span')).textContent = aixText('Export');
         exportProvidersBtn.addEventListener('click', () => void this.copyProviderBundle());
-        const importProvidersBtn = append(providerActions, $('button.aixlarity-action-button', { title: 'Import provider bundle JSON' }));
+        const importProvidersBtn = append(providerActions, $('button.aixlarity-action-button', { title: aixText('Import provider bundle JSON') }));
         append(importProvidersBtn, $('span.codicon.codicon-cloud-upload'));
-        append(importProvidersBtn, $('span')).textContent = 'Import';
+        append(importProvidersBtn, $('span')).textContent = aixText('Import');
         importProvidersBtn.addEventListener('click', () => this.showImportProvidersDialog(msText));
 
         const quickList = append(providerCard, $('div.aixlarity-provider-quick-list'));
@@ -3860,13 +3874,13 @@ export class AixlarityAgentViewPane extends ViewPane {
             const info = append(row, $('div', { style: 'min-width: 0;' }));
             append(info, $('div.aixlarity-provider-quick-title')).textContent = provider.label || provider.id;
             const metaParts = [
-                provider.model || 'model required',
+                provider.model || aixText('model required'),
                 providerActiveLabelComponent(provider, this.activeWorkspaceProviderId, this.activeGlobalProviderId, this.currentProviderId),
-                String(provider.scope || provider.source_kind || 'global'),
+                aixLabel(String(provider.scope || provider.source_kind || 'global')),
             ];
             append(info, $('div.aixlarity-provider-quick-meta')).textContent = metaParts.join(' · ');
             const actions = append(row, $('div.aixlarity-provider-quick-actions'));
-            const useBtn = append(actions, $('button.aixlarity-action-button', { title: `Use for ${this.providerSwitchScope}` }));
+            const useBtn = append(actions, $('button.aixlarity-action-button', { title: aixText('Use for {0}', aixLabel(this.providerSwitchScope)) }));
             append(useBtn, $('span.codicon.codicon-check'));
             useBtn.addEventListener('click', async () => {
                 useBtn.setAttribute('disabled', 'true');
@@ -3874,18 +3888,18 @@ export class AixlarityAgentViewPane extends ViewPane {
                     await this.activateProvider(provider, this.providerSwitchScope, msText);
                     this.renderEssentialSettingsPanel(this.lastOverview, this.providerListCache, this.currentProviderId, msText);
                 } catch (error) {
-                    this.appendMessage('system', `Provider activation failed: ${this.rpcErrorMessage(error)}`);
+                    this.appendMessage('system', aixText('Provider activation failed: {0}', this.rpcErrorMessage(error)));
                     useBtn.removeAttribute('disabled');
                 }
             });
-            const copyBtn = append(actions, $('button.aixlarity-action-button', { title: 'Copy provider config JSON' }));
+            const copyBtn = append(actions, $('button.aixlarity-action-button', { title: aixText('Copy provider config JSON') }));
             append(copyBtn, $('span.codicon.codicon-copy'));
             copyBtn.addEventListener('click', async () => {
                 await this.clipboardService.writeText(JSON.stringify(this.providerExportProfile(provider), null, 2));
-                this.appendMessage('system', `Provider config copied: ${provider.label || provider.id}`);
+                this.appendMessage('system', aixText('Provider config copied: {0}', provider.label || provider.id));
             });
             if (this.providerIsCustom(provider)) {
-                const removeBtn = append(actions, $('button.aixlarity-action-button.danger', { title: `Remove ${this.providerMutationScope(provider)} provider` }));
+                const removeBtn = append(actions, $('button.aixlarity-action-button.danger', { title: aixText('Remove {0} provider', aixLabel(this.providerMutationScope(provider))) }));
                 append(removeBtn, $('span.codicon.codicon-trash'));
                 removeBtn.addEventListener('click', async () => {
                     removeBtn.setAttribute('disabled', 'true');
@@ -3894,7 +3908,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                         this.sendRpcToDaemon('providers/list', {});
                         this.renderEssentialSettingsPanel(this.lastOverview, this.providerListCache.filter((candidate: any) => candidate.id !== provider.id), this.currentProviderId, msText);
                     } catch (error) {
-                        this.appendMessage('system', `Failed to remove provider: ${this.rpcErrorMessage(error)}`);
+                        this.appendMessage('system', aixText('Failed to remove provider: {0}', this.rpcErrorMessage(error)));
                         removeBtn.removeAttribute('disabled');
                     }
                 });
@@ -3903,89 +3917,96 @@ export class AixlarityAgentViewPane extends ViewPane {
 
         this.applyPendingProviderSetupIntent();
 
-        sectionTitle('Trust');
+        sectionTitle(aixText('Trust'));
         const trustCard = append(this.settingsContainer, $('div.aixlarity-settings-card'));
-        renderInfoRow(trustCard, 'Workspace', String(overview?.workspace || this.workspaceEvidenceLabel()));
-        renderInfoRow(trustCard, 'Aixlarity', String(overview?.trust || 'unknown'));
-        renderInfoRow(trustCard, 'VS Code', this.vscodeTrustLabel());
+        renderInfoRow(trustCard, aixText('Workspace'), String(overview?.workspace || this.workspaceEvidenceLabel()));
+        renderInfoRow(trustCard, 'Aixlarity', aixLabel(String(overview?.trust || 'unknown')));
+        renderInfoRow(trustCard, 'VS Code', aixLabel(this.vscodeTrustLabel()));
         const trustActions = append(trustCard, $('div', { style: 'display: flex; gap: 6px; margin-top: 8px;' }));
         const checkTrustBtn = append(trustActions, $('button.aixlarity-action-button'));
         append(checkTrustBtn, $('span.codicon.codicon-shield'));
-        append(checkTrustBtn, $('span')).textContent = 'Check';
+        append(checkTrustBtn, $('span')).textContent = aixText('Check');
         checkTrustBtn.addEventListener('click', () => void this.checkWorkspaceTrust(checkTrustBtn));
         const grantTrustBtn = append(trustActions, $('button.aixlarity-action-button'));
         append(grantTrustBtn, $('span.codicon.codicon-check'));
-        append(grantTrustBtn, $('span')).textContent = 'Grant';
+        append(grantTrustBtn, $('span')).textContent = aixText('Grant');
         grantTrustBtn.addEventListener('click', () => void this.grantWorkspaceTrust(grantTrustBtn));
 
-        sectionTitle('Project Memory');
+        sectionTitle(aixText('Project Memory'));
         const studioState = this.ensureStudioState();
         const knowledgeLedger = createKnowledgeLedger(studioState.inventory, studioState.knowledgePolicy);
         renderKnowledgeLedgerCard(this.settingsContainer, {
             ledger: knowledgeLedger,
             onPolicyChange: policy => {
                 this.ensureStudioState().knowledgePolicy = policy;
-                void this.saveStudioState('Knowledge policy saved.');
+                void this.saveStudioState(aixText('Knowledge policy saved.'));
             },
             onExport: () => void this.copyKnowledgeLedgerBundle(),
         });
 
-        sectionTitle('Safety');
+        sectionTitle(aixText('Safety'));
         const execCard = append(this.settingsContainer, $('div.aixlarity-settings-card'));
-        renderInfoRow(execCard, 'Safety Preset', safetyPresetSummaryLabelModel(this.currentSandbox || String(overview?.default_sandbox || 'workspace-write'), this.currentPermission || 'suggest'));
-        renderInfoRow(execCard, 'File Access', this.currentSandbox || String(overview?.default_sandbox || 'workspace-write'));
-        renderInfoRow(execCard, 'Permission Mode', this.currentPermission || 'suggest');
-        renderToggleRow(execCard, 'Auto Commit', 'Commit finished changes automatically', () => this.autoGitEnabled, value => { this.autoGitEnabled = value; });
-        renderToggleRow(execCard, 'Safety Checkpoint', 'Save a recovery point before running tools', () => this.checkpointEnabled, value => { this.checkpointEnabled = value; });
+        const sandbox = this.currentSandbox || String(overview?.default_sandbox || 'workspace-write');
+        const permission = this.currentPermission || 'suggest';
+        renderInfoRow(execCard, aixText('Safety Preset'), aixLabel(safetyPresetSummaryLabelModel(sandbox, permission)));
+        renderInfoRow(execCard, aixText('File Access'), this.sandboxLabel(sandbox));
+        renderInfoRow(execCard, aixText('Permission Mode'), aixLabel(permission));
+        renderToggleRow(execCard, aixText('Auto Commit'), aixText('Commit finished changes automatically'), () => this.autoGitEnabled, value => { this.autoGitEnabled = value; });
+        renderToggleRow(execCard, aixText('Safety Checkpoint'), aixText('Save a recovery point before running tools'), () => this.checkpointEnabled, value => { this.checkpointEnabled = value; });
+    }
+
+    private sandboxLabel(id: string): string {
+        // "off" disables isolation. Never describe it as disabling access.
+        return id === 'off' && aixChinese ? aixText('Full Access') : aixLabel(id);
     }
 
     private showAddCustomProviderDialog(_unused: any, msText: HTMLElement) {
-        const { overlay, modal } = this.createProviderModal('Add Custom API', '92%', '360px', '10px');
+        const { overlay, modal } = this.createProviderModal(aixText('Add Custom API'), '92%', '360px', '10px');
 
         const inputStyle = 'width: 100%; box-sizing: border-box; background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border); color: var(--vscode-input-foreground); padding: 4px; border-radius: 4px; outline: none; margin-bottom: 2px;';
 
         const presets = this.providerPresets();
         const presetRow = append(modal, $('div'));
-        append(presetRow, $('div', { style: 'font-size: 11px; margin-bottom: 2px; color: var(--vscode-descriptionForeground);' })).textContent = 'Provider Preset';
+        append(presetRow, $('div', { style: 'font-size: 11px; margin-bottom: 2px; color: var(--vscode-descriptionForeground);' })).textContent = aixText('Provider Preset');
         const presetSel = append(presetRow, $<HTMLSelectElement>('select', { style: inputStyle }));
-        append(presetSel, $<HTMLOptionElement>('option', { value: '' })).textContent = 'Custom';
+        append(presetSel, $<HTMLOptionElement>('option', { value: '' })).textContent = aixText('Custom');
         for (const preset of presets) {
-            append(presetSel, $<HTMLOptionElement>('option', { value: preset.id })).textContent = preset.label;
+            append(presetSel, $<HTMLOptionElement>('option', { value: preset.id })).textContent = aixLabel(preset.label);
         }
 
         const scopeRow = append(modal, $('div'));
-        append(scopeRow, $('div', { style: 'font-size: 11px; margin-bottom: 2px; color: var(--vscode-descriptionForeground);' })).textContent = 'Save Scope';
+        append(scopeRow, $('div', { style: 'font-size: 11px; margin-bottom: 2px; color: var(--vscode-descriptionForeground);' })).textContent = aixText('Save Scope');
         const scopeSel = append(scopeRow, $<HTMLSelectElement>('select', { style: inputStyle }));
-        append(scopeSel, $<HTMLOptionElement>('option', { value: 'workspace' })).textContent = 'Workspace';
-        append(scopeSel, $<HTMLOptionElement>('option', { value: 'global' })).textContent = 'User';
+        append(scopeSel, $<HTMLOptionElement>('option', { value: 'workspace' })).textContent = aixText('Workspace');
+        append(scopeSel, $<HTMLOptionElement>('option', { value: 'global' })).textContent = aixText('User');
         scopeSel.value = this.providerSwitchScope;
 
         const labelRow = append(modal, $('div'));
-        append(labelRow, $('div', { style: 'font-size: 11px; margin-bottom: 2px; color: var(--vscode-descriptionForeground);' })).textContent = 'Provider Name';
-        const labelIn = append(labelRow, $<HTMLInputElement>('input', { style: inputStyle, placeholder: 'My DeepSeek' }));
+        append(labelRow, $('div', { style: 'font-size: 11px; margin-bottom: 2px; color: var(--vscode-descriptionForeground);' })).textContent = aixText('Provider Name');
+        const labelIn = append(labelRow, $<HTMLInputElement>('input', { style: inputStyle, placeholder: aixText('My DeepSeek') }));
 
         const familyRow = append(modal, $('div'));
-        append(familyRow, $('div', { style: 'font-size: 11px; margin-bottom: 2px; color: var(--vscode-descriptionForeground);' })).textContent = 'API Family';
+        append(familyRow, $('div', { style: 'font-size: 11px; margin-bottom: 2px; color: var(--vscode-descriptionForeground);' })).textContent = aixText('API Family');
         const familySel = append(familyRow, $<HTMLSelectElement>('select', { style: inputStyle }));
-        append(familySel, $<HTMLOptionElement>('option', { value: 'openai-compatible' })).textContent = 'OpenAI Compatible';
+        append(familySel, $<HTMLOptionElement>('option', { value: 'openai-compatible' })).textContent = aixText('OpenAI Compatible');
         append(familySel, $<HTMLOptionElement>('option', { value: 'anthropic' })).textContent = 'Anthropic Claude';
         append(familySel, $<HTMLOptionElement>('option', { value: 'gemini' })).textContent = 'Google Gemini';
-        append(familySel, $<HTMLOptionElement>('option', { value: 'external-cli' })).textContent = 'External CLI';
+        append(familySel, $<HTMLOptionElement>('option', { value: 'external-cli' })).textContent = aixText('External CLI');
 
         const baseRow = append(modal, $('div'));
-        append(baseRow, $('div', { style: 'font-size: 11px; margin-bottom: 2px; color: var(--vscode-descriptionForeground);' })).textContent = 'Base URL';
+        append(baseRow, $('div', { style: 'font-size: 11px; margin-bottom: 2px; color: var(--vscode-descriptionForeground);' })).textContent = aixText('Base URL');
         const baseIn = append(baseRow, $<HTMLInputElement>('input', { style: inputStyle, placeholder: 'https://api.deepseek.com/v1' }));
 
         const modelRow = append(modal, $('div'));
-        append(modelRow, $('div', { style: 'font-size: 11px; margin-bottom: 2px; color: var(--vscode-descriptionForeground);' })).textContent = 'Model ID (required)';
+        append(modelRow, $('div', { style: 'font-size: 11px; margin-bottom: 2px; color: var(--vscode-descriptionForeground);' })).textContent = aixText('Model ID (required)');
         const modelIn = append(modelRow, $<HTMLInputElement>('input', { style: inputStyle, placeholder: 'deepseek-chat, gpt-4.1, claude-sonnet-4.5' }));
 
         const envRow = append(modal, $('div'));
-        append(envRow, $('div', { style: 'font-size: 11px; margin-bottom: 2px; color: var(--vscode-descriptionForeground);' })).textContent = 'API Key Env Var Name';
+        append(envRow, $('div', { style: 'font-size: 11px; margin-bottom: 2px; color: var(--vscode-descriptionForeground);' })).textContent = aixText('API Key Env Var Name');
         const envIn = append(envRow, $<HTMLInputElement>('input', { style: inputStyle, placeholder: 'DEEPSEEK_API_KEY' }));
 
         const keyRow = append(modal, $('div'));
-        append(keyRow, $('div', { style: 'font-size: 11px; margin-bottom: 2px; color: var(--vscode-descriptionForeground);' })).textContent = 'OR Paste Raw API Key (sk-...)';
+        append(keyRow, $('div', { style: 'font-size: 11px; margin-bottom: 2px; color: var(--vscode-descriptionForeground);' })).textContent = aixText('OR Paste Raw API Key (sk-...)');
         const keyIn = append(keyRow, $<HTMLInputElement>('input', { type: 'password', style: inputStyle, placeholder: 'sk-...' }));
         const statusEl = append(modal, $('div', { style: 'font-size: 11px; min-height: 14px; color: var(--vscode-descriptionForeground);' }));
 
@@ -4005,7 +4026,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             baseIn.value = preset.apiBase;
             modelIn.value = preset.model;
             envIn.value = preset.apiKeyEnv;
-            statusEl.textContent = preset.bestFor;
+            statusEl.textContent = aixLabel(preset.bestFor);
             statusEl.style.color = 'var(--vscode-descriptionForeground)';
             syncCredentialRows();
         });
@@ -4014,50 +4035,50 @@ export class AixlarityAgentViewPane extends ViewPane {
 
         const btnRow = append(modal, $('div', { style: 'display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px;' }));
         const cancelBtn = append(btnRow, $<HTMLButtonElement>('button', { style: 'background: transparent; color: var(--vscode-button-secondaryForeground, var(--vscode-foreground)); border: 1px solid var(--vscode-button-secondaryBackground, var(--vscode-panel-border)); padding: 4px 12px; border-radius: 4px; cursor: pointer;' }));
-        cancelBtn.textContent = 'Cancel';
+        cancelBtn.textContent = aixText('Cancel');
         const saveBtn = append(btnRow, $<HTMLButtonElement>('button', { style: 'background: var(--vscode-button-background); color: var(--vscode-button-foreground); border: none; padding: 4px 12px; border-radius: 4px; cursor: pointer;' }));
-        saveBtn.textContent = 'Save';
+        saveBtn.textContent = aixText('Save');
 
         cancelBtn.addEventListener('click', () => {
             overlay.remove();
         });
 
         saveBtn.addEventListener('click', async () => {
-            const label = labelIn.value.trim() || 'Custom Provider';
+            const label = labelIn.value.trim() || aixText('Custom Provider');
             const model = modelIn.value.trim();
             const rawKey = keyIn.value.trim();
             const isExternal = familySel.value === 'external-cli';
             const defaultEnv = isExternal ? '' : `${familySel.value.toUpperCase().replace(/[^A-Z]/g, '')}_API_KEY`;
             const envVarName = isExternal ? '' : (envIn.value.trim() || defaultEnv).replace(/[^A-Za-z0-9_]/g, '_').toUpperCase();
             if (!model) {
-                statusEl.textContent = isExternal ? 'Model ID is required.' : 'Model ID is required for API providers.';
+                statusEl.textContent = isExternal ? aixText('Model ID is required.') : aixText('Model ID is required for API providers.');
                 statusEl.style.color = 'var(--vscode-errorForeground, #f87171)';
                 modelIn.focus();
                 return;
             }
             if (!isExternal && !baseIn.value.trim()) {
-                statusEl.textContent = 'Base URL is required for API providers.';
+                statusEl.textContent = aixText('Base URL is required for API providers.');
                 statusEl.style.color = 'var(--vscode-errorForeground, #f87171)';
                 baseIn.focus();
                 return;
             }
             if (!isExternal && !envVarName) {
-                statusEl.textContent = 'API key env var is required for API providers.';
+                statusEl.textContent = aixText('API key env var is required for API providers.');
                 statusEl.style.color = 'var(--vscode-errorForeground, #f87171)';
                 envIn.focus();
                 return;
             }
             if (rawKey.includes('\n') || rawKey.includes('\r')) {
-                statusEl.textContent = 'API key must be a single line.';
+                statusEl.textContent = aixText('API key must be a single line.');
                 statusEl.style.color = 'var(--vscode-errorForeground, #f87171)';
                 return;
             }
 
             saveBtn.disabled = true;
             cancelBtn.disabled = true;
-            saveBtn.textContent = 'Saving...';
+            saveBtn.textContent = aixText('Saving...');
             statusEl.textContent = '';
-            msText.textContent = ` Loading...`;
+            msText.textContent = aixText(' Loading...');
             const providerId = label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || `custom-${Date.now()}`;
 
             try {
@@ -4079,12 +4100,12 @@ export class AixlarityAgentViewPane extends ViewPane {
                     overlay.remove();
                     return;
                 }
-                throw new Error(res?.error || 'Provider was not created.');
+                throw new Error(res?.error || aixText('Provider was not created.'));
             } catch (error: any) {
                 saveBtn.disabled = false;
                 cancelBtn.disabled = false;
-                saveBtn.textContent = 'Save';
-                statusEl.textContent = error?.message || 'Failed to save provider.';
+                saveBtn.textContent = aixText('Save');
+                statusEl.textContent = error?.message || aixText('Failed to save provider.');
                 statusEl.style.color = 'var(--vscode-errorForeground, #f87171)';
             }
         });
@@ -4094,20 +4115,20 @@ export class AixlarityAgentViewPane extends ViewPane {
 
 
     private showProviderKeyDialog(provider: any) {
-        const { overlay, modal } = this.createProviderModal(`Setup ${provider.label}`, '90%', '300px', '12px');
+        const { overlay, modal } = this.createProviderModal(aixText('Setup {0}', provider.label), '90%', '300px', '12px');
 
         const inputStyle = 'width: 100%; box-sizing: border-box; background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border); color: var(--vscode-input-foreground); padding: 4px; border-radius: 4px; outline: none; margin-bottom: 2px;';
 
         const row = append(modal, $('div'));
-        append(row, $('div', { style: 'font-size: 11px; margin-bottom: 2px; color: var(--vscode-descriptionForeground);' })).textContent = `API Key (${provider.api_key_env || 'N/A'})`;
-        const keyIn = append(row, $<HTMLInputElement>('input', { type: 'password', style: inputStyle, placeholder: 'Enter API key...' }));
+        append(row, $('div', { style: 'font-size: 11px; margin-bottom: 2px; color: var(--vscode-descriptionForeground);' })).textContent = aixText('API Key ({0})', provider.api_key_env || 'N/A');
+        const keyIn = append(row, $<HTMLInputElement>('input', { type: 'password', style: inputStyle, placeholder: aixText('Enter API key...') }));
         const statusEl = append(modal, $('div', { style: 'font-size: 11px; min-height: 14px; color: var(--vscode-descriptionForeground);' }));
 
         const btnRow = append(modal, $('div', { style: 'display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px;' }));
         const cancelBtn = append(btnRow, $<HTMLButtonElement>('button', { style: 'background: transparent; color: var(--vscode-button-secondaryForeground, var(--vscode-foreground)); border: 1px solid var(--vscode-button-secondaryBackground, var(--vscode-panel-border)); padding: 4px 12px; border-radius: 4px; cursor: pointer;' }));
-        cancelBtn.textContent = 'Cancel';
+        cancelBtn.textContent = aixText('Cancel');
         const saveBtn = append(btnRow, $<HTMLButtonElement>('button', { style: 'background: var(--vscode-button-background); color: var(--vscode-button-foreground); border: none; padding: 4px 12px; border-radius: 4px; cursor: pointer;' }));
-        saveBtn.textContent = 'Save';
+        saveBtn.textContent = aixText('Save');
 
         cancelBtn.addEventListener('click', () => {
             overlay.remove();
@@ -4120,12 +4141,12 @@ export class AixlarityAgentViewPane extends ViewPane {
             }
             const key = keyIn.value.trim();
             if (!key) {
-                statusEl.textContent = 'API key is required.';
+                statusEl.textContent = aixText('API key is required.');
                 statusEl.style.color = 'var(--vscode-errorForeground, #f87171)';
                 return;
             }
             if (key.includes('\n') || key.includes('\r')) {
-                statusEl.textContent = 'API key must be a single line.';
+                statusEl.textContent = aixText('API key must be a single line.');
                 statusEl.style.color = 'var(--vscode-errorForeground, #f87171)';
                 return;
             }
@@ -4133,21 +4154,21 @@ export class AixlarityAgentViewPane extends ViewPane {
             params[provider.api_key_env] = key;
             saveBtn.disabled = true;
             cancelBtn.disabled = true;
-            saveBtn.textContent = 'Saving...';
+            saveBtn.textContent = aixText('Saving...');
             statusEl.textContent = '';
             try {
                 const res = await this.sendRpcToDaemonAsync('system/set_keys', params);
                 if (res?.status === 'success') {
-                    this.appendMessage('system', `API key saved for ${provider.label}.`);
+                    this.appendMessage('system', aixText('API key saved for {0}.', provider.label));
                     overlay.remove();
                     return;
                 }
-                throw new Error(res?.error || 'Failed to save API key.');
+                throw new Error(res?.error || aixText('Failed to save API key.'));
             } catch (error: any) {
                 saveBtn.disabled = false;
                 cancelBtn.disabled = false;
-                saveBtn.textContent = 'Save';
-                statusEl.textContent = error?.message || 'Failed to save API key.';
+                saveBtn.textContent = aixText('Save');
+                statusEl.textContent = error?.message || aixText('Failed to save API key.');
                 statusEl.style.color = 'var(--vscode-errorForeground, #f87171)';
             }
         });
@@ -4224,7 +4245,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                 (msgBox as any)._aixlarityBoxState = { text: '' };
 
                 // Copy button
-                const copyBtn = append(actionBar, $('div.aixlarity-msg-action-btn', { title: 'Copy text' }));
+                const copyBtn = append(actionBar, $('div.aixlarity-msg-action-btn', { title: aixText('Copy text') }));
                 append(copyBtn, $('span.codicon.codicon-copy'));
                 copyBtn.addEventListener('click', async () => {
                     const textToCopy = (msgBox as any)._aixlarityBoxState.text || '';
@@ -4248,7 +4269,7 @@ export class AixlarityAgentViewPane extends ViewPane {
 
                 // Revert/Reply button for user messages only
                 if (role === 'user') {
-                    const revertBtn = append(actionBar, $('div.aixlarity-msg-action-btn', { title: 'Revert / Reply' }));
+                    const revertBtn = append(actionBar, $('div.aixlarity-msg-action-btn', { title: aixText('Revert / Reply') }));
                     append(revertBtn, $('span.codicon.codicon-reply'));
                     revertBtn.addEventListener('click', () => {
                         if (this.inputElement) {
@@ -4358,12 +4379,12 @@ export class AixlarityAgentViewPane extends ViewPane {
                 chevron.style.cssText = 'transition: transform 0.2s; font-size: 10px;';
                 summary.appendChild(chevron);
                 const label = document.createElement('span');
-                label.textContent = 'Thinking...';
+                label.textContent = aixText('Thinking...');
                 summary.appendChild(label);
                 details.appendChild(summary);
                 details.addEventListener('toggle', () => {
                     chevron.style.transform = details.open ? 'rotate(90deg)' : '';
-                    label.textContent = details.open ? 'Thinking' : 'Thinking...';
+                    label.textContent = details.open ? aixText('Thinking') : aixText('Thinking...');
                 });
                 const body = document.createElement('div');
                 body.className = 'aixlarity-think-body';
@@ -4404,7 +4425,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                     name: artifactName,
                     kind: this.normalizeArtifactKind(artifactName),
                     status: 'needs_review',
-                    summary: visibleContent ? this.truncateForDisplay(visibleContent, 500, 'artifact summary') : `Review ${artifactName}`,
+                    summary: visibleContent ? this.truncateForDisplay(visibleContent, 500, aixText('artifact summary')) : aixText('Review {0}', artifactName),
                     body: visibleContent,
                 });
                 const card = document.createElement('div');
@@ -4414,7 +4435,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                 const header = document.createElement('div');
                 header.style.cssText = 'display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--vscode-textLink-foreground, #4daafc);';
                 append(header, $('span.codicon.codicon-file-code'));
-                append(header, $('span')).textContent = `Verifiable Artifact: ${artifactName}`;
+                append(header, $('span')).textContent = aixText('Verifiable Artifact: {0}', artifactName);
                 card.appendChild(header);
 
                 const actions = document.createElement('div');
@@ -4431,14 +4452,14 @@ export class AixlarityAgentViewPane extends ViewPane {
                     return btn;
                 };
 
-                actions.appendChild(createBtn('Approve Plan', 'check', 'rgba(22, 163, 74, 0.8)', '#fff', () => {
+                actions.appendChild(createBtn(aixText('Approve Plan'), 'check', 'rgba(22, 163, 74, 0.8)', '#fff', () => {
                     this.markArtifactStatus(artifact.id, 'approved');
                     if (this.sendToDaemon(`I have reviewed and approved artifact: ${artifactName}. Proceed.`)) {
                         this.updateSendButtonState(true);
                     }
                 }));
 
-                actions.appendChild(createBtn('Reject / Feedback', 'edit', 'rgba(220, 38, 38, 0.8)', '#fff', () => {
+                actions.appendChild(createBtn(aixText('Reject / Feedback'), 'edit', 'rgba(220, 38, 38, 0.8)', '#fff', () => {
                     this.markArtifactStatus(artifact.id, 'rejected');
                     if (this.sendToDaemon(`I am rejecting the artifact ${artifactName}. Please make the following corrections: `)) {
                         this.updateSendButtonState(true);
@@ -4507,11 +4528,11 @@ export class AixlarityAgentViewPane extends ViewPane {
             if (result.stderr) outputText += (outputText ? "\n" : "") + result.stderr;
             if (result.output) outputText += (outputText ? "\n" : "") + result.output;
             if (!outputText && result.message) outputText = result.message;
-            if (result.exit_code !== undefined) exitCode = `Exit code ${result.exit_code}`;
+            if (result.exit_code !== undefined) exitCode = aixText('Exit code {0}', result.exit_code);
 	        } else {
 	            outputText = typeof result === 'string' ? result : JSON.stringify(result, null, 2);
 	        }
-	        outputText = this.truncateForDisplay(outputText, 50000, 'tool output');
+	        outputText = this.truncateForDisplay(outputText, 50000, aixText('tool output'));
 
         const isBrowser = refs.isBrowser;
         if (isBrowser) {
@@ -4560,7 +4581,7 @@ export class AixlarityAgentViewPane extends ViewPane {
 
             const label = document.createElement('span');
             label.style.cssText = 'font-size: 12px; color: var(--vscode-foreground);';
-            label.textContent = result?.capture_level === 'screenshot_fallback' ? 'Screenshot fallback captured' : 'Browser evidence captured';
+            label.textContent = result?.capture_level === 'screenshot_fallback' ? aixText('Screenshot fallback captured') : aixText('Browser evidence captured');
             header.appendChild(label);
 
             refs.card.appendChild(header);
@@ -4608,7 +4629,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                 summaryEl.style.cssText = 'padding: 8px 12px; font-size: 11px; color: var(--vscode-descriptionForeground); border-top: 1px solid var(--vscode-panel-border, rgba(255,255,255,0.04));';
                 const consoleCount = Array.isArray(evidence.console) ? evidence.console.length : 0;
                 const networkCount = evidence.network?.request_count ?? evidence.network?.requests?.length ?? 0;
-                summaryEl.textContent = `DOM ${evidence.dom ? 'captured' : 'unavailable'} · Console ${consoleCount} · Network ${networkCount} · Video ${videoPath ? 'captured' : 'unavailable'}`;
+                summaryEl.textContent = aixText('DOM {0} · Console {1} · Network {2} · Video {3}', evidence.dom ? aixText('captured') : aixText('unavailable'), consoleCount, networkCount, videoPath ? aixText('captured') : aixText('unavailable'));
                 body.appendChild(summaryEl);
             }
 
@@ -4630,9 +4651,9 @@ export class AixlarityAgentViewPane extends ViewPane {
             });
         } else {
             // --- Shell/other tools: standard text output ---
-            refs.titleSpan.textContent = 'Ran command';
+            refs.titleSpan.textContent = aixText('Ran command');
             refs.outputWrapper.style.display = 'block';
-            refs.outputContent.textContent = outputText.trim() || "(no output)";
+            refs.outputContent.textContent = outputText.trim() || aixText('(no output)');
 
             if (attachments && attachments.length > 0) {
                 const attachmentsContainer = document.createElement('div');
@@ -4699,19 +4720,19 @@ export class AixlarityAgentViewPane extends ViewPane {
                 icon.style.cssText = 'margin-right: 6px; animation: aixlarity-pulse 1.5s ease-in-out infinite;';
                 titleSpan.appendChild(icon);
                 const urlText = parsedArgs?.url || '...';
-                titleSpan.appendChild(document.createTextNode(` Navigating to `));
+                titleSpan.appendChild(document.createTextNode(aixText(' Navigating to ')));
                 const urlLabel = document.createElement('span');
                 urlLabel.style.cssText = 'color: var(--vscode-textLink-foreground, #4daafc); margin-left: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;';
                 urlLabel.textContent = urlText;
                 urlLabel.title = urlText;
                 titleSpan.appendChild(urlLabel);
             } else {
-                titleSpan.textContent = 'Running command...';
+                titleSpan.textContent = aixText('Running command...');
             }
 
             const copyBtn = append(headerText, $('span.codicon.codicon-copy', {
                 style: 'cursor: pointer; font-size: 12px;',
-                title: isBrowser ? 'Copy URL' : 'Copy Command'
+                title: isBrowser ? aixText('Copy URL') : aixText('Copy Command')
             }));
 
 	            const cmdStr = isBrowser ? (parsedArgs?.url || '') : ((parsedArgs && typeof parsedArgs === 'object' && parsedArgs.command) ? parsedArgs.command : this.stringifyForDisplay(parsedArgs, 8000));
@@ -4728,7 +4749,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                 style: 'padding: 10px 12px; font-family: var(--vscode-editor-font-family); font-size: 11.5px; color: var(--vscode-editor-foreground, #e0e0e0); display: flex; align-items: flex-start; gap: 8px;'
             }));
             if (isBrowser) {
-                append(cmdLine, $('span', { style: 'color: var(--vscode-descriptionForeground); user-select: none; font-weight: bold; white-space: nowrap;' })).textContent = 'Task:';
+                append(cmdLine, $('span', { style: 'color: var(--vscode-descriptionForeground); user-select: none; font-weight: bold; white-space: nowrap;' })).textContent = aixText('Task:');
                 append(cmdLine, $('span', { style: 'flex: 1; word-break: break-all; white-space: pre-wrap;' })).textContent = parsedArgs?.task || '';
 
                 // Show a loading placeholder while screenshot is being taken
@@ -4739,7 +4760,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                 spinner.className = 'codicon codicon-loading';
                 spinner.style.cssText = 'animation: aixlarity-spin 1s linear infinite; font-size: 16px;';
                 loadingBar.appendChild(spinner);
-                loadingBar.appendChild(document.createTextNode('Capturing screenshot...'));
+                loadingBar.appendChild(document.createTextNode(aixText('Capturing screenshot...')));
                 // Store loading bar ref so completeToolAction can remove it
                 (card as any)._aixlarityLoadingBar = loadingBar;
             } else {
@@ -4756,7 +4777,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             const footer = append(outputWrapper, $('div', {
                 style: isBrowser ? 'display: none;' : 'display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; font-size: 11px; color: var(--vscode-descriptionForeground); border-top: 1px solid var(--vscode-panel-border, rgba(255,255,255,0.04));'
             }));
-            append(footer, $('span')).textContent = 'Always run ^';
+            append(footer, $('span')).textContent = aixText('Command output');
             const exitCodeSpan = append(footer, $('span'));
 
             summary.addEventListener('click', () => {
@@ -4811,12 +4832,47 @@ export class AixlarityAgentViewPane extends ViewPane {
         this._smartScroll();
     }
 
+    // A decision in Work is the same as in chat. In both places distinguish
+    // the server's verdict from an estimate and keep every reason readable.
+    private renderApprovalImpact(card: HTMLElement, consequence: ApprovalConsequenceSummary, impactSource: 'runtime' | 'estimate'): void {
+        const consequenceBox = append(card, $('div.aixlarity-approval-consequence'));
+        consequenceBox.setAttribute('data-impact', consequence.level);
+        consequenceBox.setAttribute('data-impact-source', impactSource);
+        const consequenceTitle = append(consequenceBox, $('div.aixlarity-approval-consequence-title'));
+        append(consequenceTitle, $('span.codicon.codicon-shield'));
+        append(consequenceTitle, $('span')).textContent = aixLabel(consequence.label);
+        append(consequenceTitle, $('span.aixlarity-approval-consequence-source', {
+            title: impactSource === 'runtime'
+                ? aixText('Impact verdict from the runtime permission gate that paused this call.')
+                : aixText('Impact estimated by the IDE; the connected daemon did not report a verdict.')
+        })).textContent = impactSource === 'runtime' ? aixText('runtime verdict') : aixText('estimated');
+        if (consequence.reasons.length > 0) {
+            append(consequenceBox, $('div.aixlarity-approval-reasons')).textContent = consequence.reasons.map(aixLabel).join(aixChinese ? '、' : ', ');
+        }
+        // When the verdict is the IDE's own estimate (the daemon sent none), say so
+        // loudly so the human knows this is not the gate that actually paused the call.
+        if (impactSource === 'estimate') {
+            append(consequenceBox, $('div.aixlarity-approval-consequence-estimate-note')).textContent =
+                aixText('IDE estimate — the daemon did not report a verdict. Review the command carefully.');
+        }
+        append(consequenceBox, $('div')).textContent = aixLabel(consequence.detail);
+        append(consequenceBox, $('div')).textContent = aixLabel(consequence.recovery);
+        // Reversibility at the moment of decision: the rollback path the
+        // recovery text references is one click away, not a separate hunt.
+        const recoveryLink = append(consequenceBox, $('button.aixlarity-history-link', {
+            type: 'button',
+            title: aixText('See what the agent changed so far and revert any transaction.')
+        }));
+        recoveryLink.textContent = aixText('Open Local History');
+        recoveryLink.addEventListener('click', () => this.showLocalHistoryManager());
+    }
+
     private handleApprovalRequestPayload(payload: any): void {
         const params = payload?.params || {};
         const rpcId = String(payload?.id || 'unknown');
         // Deep-bind: route approval to the correct conversation.
         const approvalTask = this.getOrCreateTaskForRpc(rpcId, { event: 'approval_request' });
-        approvalTask.progressLabel = `Waiting for approval: ${params.tool_name || 'tool'}.`;
+        approvalTask.progressLabel = aixText('Waiting for approval: {0}.', params.tool_name || 'tool');
         this.addTaskTimeline(approvalTask, 'approval_request', 'Approval required', params.tool_name || '', 'waiting_review');
         this.refreshAgentManagerIfVisible();
         this.ensureConversationActive(rpcId);
@@ -4868,36 +4924,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         // different before the text is read (yellow=medium, red=high).
         card.setAttribute('data-impact', consequence.level);
 
-        const consequenceBox = append(card, $('div.aixlarity-approval-consequence'));
-        consequenceBox.setAttribute('data-impact', consequence.level);
-        consequenceBox.setAttribute('data-impact-source', impactSource);
-        const consequenceTitle = append(consequenceBox, $('div.aixlarity-approval-consequence-title'));
-        append(consequenceTitle, $('span.codicon.codicon-shield'));
-        append(consequenceTitle, $('span')).textContent = consequence.label;
-        append(consequenceTitle, $('span.aixlarity-approval-consequence-source', {
-            title: impactSource === 'runtime'
-                ? 'Impact verdict from the runtime permission gate that paused this call.'
-                : 'Impact estimated by the IDE; the connected daemon did not report a verdict.'
-        })).textContent = impactSource === 'runtime' ? 'runtime verdict' : 'estimated';
-        if (consequence.reasons.length > 0) {
-            append(consequenceTitle, $('span', { style: 'font-weight: 400; color: var(--vscode-descriptionForeground);' })).textContent = consequence.reasons.slice(0, 2).join(', ');
-        }
-        // When the verdict is the IDE's own estimate (the daemon sent none), say so
-        // loudly so the human knows this is not the gate that actually paused the call.
-        if (impactSource === 'estimate') {
-            append(consequenceBox, $('div.aixlarity-approval-consequence-estimate-note')).textContent =
-                'IDE estimate — the daemon did not report a verdict. Review the command carefully.';
-        }
-        append(consequenceBox, $('div')).textContent = consequence.detail;
-        append(consequenceBox, $('div')).textContent = consequence.recovery;
-        // Reversibility at the moment of decision: the rollback path the
-        // recovery text references is one click away, not a separate hunt.
-        const recoveryLink = append(consequenceBox, $('a', {
-            style: 'cursor: pointer; color: var(--vscode-textLink-foreground); font-size: 11px; align-self: flex-start;',
-            title: 'See what the agent changed so far and revert any transaction.'
-        }));
-        recoveryLink.textContent = 'Open Local History';
-        recoveryLink.addEventListener('click', () => this.showLocalHistoryManager());
+        this.renderApprovalImpact(card, consequence, impactSource);
 
         // Context pillar at the decision point: the goal, the file in scope, and the
         // execution boundary, so the human can verify goal/scope/boundary before allowing
@@ -4913,26 +4940,26 @@ export class AixlarityAgentViewPane extends ViewPane {
 
         const noteInput = append(card, $('input.aixlarity-approval-note', {
             type: 'text',
-            placeholder: 'Optional note to the agent — sent with Deny so it can change course',
-            title: 'If you deny, this note is forwarded to the agent as the denial reason.'
+            placeholder: aixText('Optional note to the agent — sent with Deny so it can change course'),
+            title: aixText('If you deny, this note is forwarded to the agent as the denial reason.')
         })) as HTMLInputElement;
 
         const actions = append(card, $('div.aixlarity-approval-actions'));
         const allowBtn = append(actions, $('button.aixlarity-approval-btn.allow'));
-        allowBtn.textContent = '✓ Allow';
+        allowBtn.textContent = aixText('✓ Allow');
         const denyBtn = append(actions, $('button.aixlarity-approval-btn.deny'));
-        denyBtn.textContent = '✗ Deny';
+        denyBtn.textContent = aixText('✗ Deny');
 
         allowBtn.addEventListener('click', () => this.resolveApprovalRequest(callId, 'allow', 'Allowed'));
         denyBtn.addEventListener('click', () => this.resolveApprovalRequest(callId, 'deny', 'Denied', noteInput.value));
         if (canRemember) {
             const alwaysBtn = append(actions, $('button.aixlarity-approval-btn.always', {
-                title: 'Allow this tool for the rest of this run, up to this impact level. Higher-impact calls still require approval.'
+                title: aixText('Allow this tool for the rest of this run, up to this impact level. Higher-impact calls still require approval.')
             }));
-            alwaysBtn.textContent = 'Allow for this run';
+            alwaysBtn.textContent = aixText('Allow for this run');
             alwaysBtn.addEventListener('click', () => this.resolveApprovalRequest(callId, 'always', 'Allowed for this run'));
         } else {
-            append(actions, $('span')).textContent = 'This approval applies once.';
+            append(actions, $('span')).textContent = aixText('This approval applies once.');
         }
 
         this.chatContainer.scrollTop = this.chatContainer.scrollHeight;
@@ -4954,7 +4981,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         const evidenceValue = (label: string): string =>
             contextArtifact?.evidence.find(item => item.label === label)?.value || '';
 
-        const goal = task?.prompt ? this.truncateForDisplay(task.prompt, 160, 'task prompt') : '';
+        const goal = task?.prompt ? this.truncateForDisplay(task.prompt, 160, aixText('task prompt')) : '';
         const activeFile = evidenceValue('Active file');
         const cursorLine = evidenceValue('Cursor line');
         const selection = evidenceValue('Selection');
@@ -4964,7 +4991,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         const box = append(card, $('div.aixlarity-approval-context'));
         const title = append(box, $('div.aixlarity-approval-consequence-title'));
         append(title, $('span.codicon.codicon-info'));
-        append(title, $('span')).textContent = 'Context';
+        append(title, $('span')).textContent = aixText('Context');
         const addRow = (key: string, value: string): void => {
             if (!value) {
                 return;
@@ -4973,12 +5000,12 @@ export class AixlarityAgentViewPane extends ViewPane {
             append(row, $('span.aixlarity-approval-context-key')).textContent = key;
             append(row, $('span', { style: 'min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;' })).textContent = value;
         };
-        addRow('Goal', goal);
-        addRow('File', file);
+        addRow(aixText('Goal'), goal);
+        addRow(aixText('File'), file);
         if (selection) {
-            addRow('Selection', selection === 'captured preview' ? 'selection captured' : selection);
+            addRow(aixText('Selection'), selection === 'captured preview' ? aixText('selection captured') : selection);
         }
-        addRow('Boundary', boundary);
+        addRow(aixText('Boundary'), boundary);
     }
 
     private recordPendingApproval(callId: string, toolName: string, description: string, args: any, rpcId?: string, consequence?: ApprovalConsequenceSummary, impactSource?: 'runtime' | 'estimate', canRemember = false, toolCallId?: string): void {
@@ -5043,7 +5070,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         // The same prompt is visible in chat and Work. Only its first
         // decision should reach the agent or be recorded as an answer.
         if (!pending || (decision === 'always' && !pending.canRemember)) {
-            this.showManagerNotice('This approval is no longer available.');
+            this.showManagerNotice(aixText('This approval is no longer available.'));
             return false;
         }
         const resolvedAt = Date.now();
@@ -5055,7 +5082,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         }
         this.pendingApprovals.delete(callId);
         const icon = decision === 'deny' ? '✗' : '✓';
-        this.closeApprovalCard(callId, `${icon} ${pending.toolName} — ${label}${note ? ` — ${note.slice(0, 120)}` : ''}`);
+        this.closeApprovalCard(callId, `${icon} ${pending.toolName} — ${aixLabel(label)}${note ? ` — ${note.slice(0, 120)}` : ''}`);
         if (pending) {
             this.upsertAgentArtifact(createApprovalDecisionArtifactModel({
                 callId,
@@ -5093,12 +5120,12 @@ export class AixlarityAgentViewPane extends ViewPane {
             argument_preview: pending ? this.stringifyForDisplay(pending.arguments, 2000) : '',
             resolved_at_ms: resolvedAt,
         });
-        this.showManagerNotice(`Approval ${label.toLowerCase()}`);
+        this.showManagerNotice(aixText('Approval {0}', aixChinese ? aixLabel(label) : label.toLowerCase()));
         if (pending?.taskId) {
             const task = this.agentTasks.get(pending.taskId);
             if (task) {
                 this.addTaskTimeline(task, 'approval_response', `Approval ${label}`, pending.description, task.status);
-                task.progressLabel = `Approval ${label.toLowerCase()}: ${pending.description}`;
+                task.progressLabel = aixText('Approval {0}: {1}', aixChinese ? aixLabel(label) : label.toLowerCase(), pending.description);
             }
         }
         this.refreshAgentManagerIfVisible();
@@ -5190,7 +5217,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             attachments: attachments
         });
         if (!rpcId) {
-            this.appendMessage('system', 'Failed to send request to daemon.');
+            this.appendMessage('system', aixText('Failed to send request to daemon.'));
             return false;
         }
 
@@ -5223,7 +5250,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         append(dots, $('span'));
         append(dots, $('span'));
         append(dots, $('span'));
-        append(el, $('span.aixlarity-loading-label')).textContent = 'Thinking';
+        append(el, $('span.aixlarity-loading-label')).textContent = aixText('Thinking');
         this.loadingIndicator = el;
         this.chatContainer.scrollTop = this.chatContainer.scrollHeight;
     }
@@ -5243,14 +5270,14 @@ export class AixlarityAgentViewPane extends ViewPane {
             this.rpcToConversation.delete(rpcId);
             const taskId = this.rpcToAgentTask.get(rpcId);
             if (taskId) {
-                this.markTaskStopped(taskId, 'Stopped by user.');
+                this.markTaskStopped(taskId, aixText('Stopped by user.'));
             }
         } else {
             for (const runningRpcId of this.rpcToConversation.keys()) {
                 this.rememberStoppedRpc(runningRpcId);
                 const taskId = this.rpcToAgentTask.get(runningRpcId);
                 if (taskId) {
-                    this.markTaskStopped(taskId, 'Stopped by user.');
+                    this.markTaskStopped(taskId, aixText('Stopped by user.'));
                 }
             }
             this.rpcToConversation.clear();
@@ -5263,7 +5290,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         this.activeStreamNode = null;
         this.activeStreamText = '';
         this.activeRpcId = null;
-        this.appendMessage('system', 'Generation stopped.');
+        this.appendMessage('system', aixText('Generation stopped.'));
     }
 
     private rememberStoppedRpc(rpcId: string): void {
@@ -5303,7 +5330,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         if (error instanceof Error && error.message) {
             return error.message;
         }
-        return typeof error === 'string' ? error : 'Unknown error';
+        return typeof error === 'string' ? error : aixText('Unknown error');
     }
 
     private appendPanelError(container: HTMLElement, message: string, replaceContent: boolean = false, onRetry?: () => void): void {
@@ -5318,7 +5345,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             const retryBtn = document.createElement('button');
             retryBtn.className = 'aixlarity-action-button';
             retryBtn.style.cssText = 'margin: 0 12px 12px; align-self: flex-start;';
-            retryBtn.textContent = 'Retry';
+            retryBtn.textContent = aixText('Retry');
             retryBtn.addEventListener('click', () => onRetry());
             container.appendChild(retryBtn);
         }
@@ -5397,7 +5424,7 @@ export class AixlarityAgentViewPane extends ViewPane {
 
         this.historyContainer.textContent = '';
         const historyLoading = append(this.historyContainer, $('div', { style: 'opacity: 0.6; font-size: 12px; text-align: center; padding: 20px;' }));
-        historyLoading.textContent = 'Loading local history...';
+        historyLoading.textContent = aixText('Loading local history...');
         if (ipcRenderer) {
             const historyCwd = cwd || this.resolveRpcCwd({});
             const rpcId = this.sendRpcToDaemon('history/list', { limit: 50, cwd: historyCwd });
@@ -5406,14 +5433,14 @@ export class AixlarityAgentViewPane extends ViewPane {
             }
             if (!rpcId) {
                 historyLoading.style.color = 'var(--vscode-errorForeground, #f87171)';
-                historyLoading.textContent = 'Unable to load local history. The daemon is unavailable.';
+                historyLoading.textContent = aixText('Unable to load local history. The daemon is unavailable.');
                 const retryBtn = append(this.historyContainer, $('button.aixlarity-action-button', { style: 'margin: 12px auto 0; align-self: center;' }));
-                retryBtn.textContent = 'Retry';
+                retryBtn.textContent = aixText('Retry');
                 retryBtn.addEventListener('click', () => this.showLocalHistoryManager());
             }
         } else {
             historyLoading.style.color = 'var(--vscode-errorForeground, #f87171)';
-            historyLoading.textContent = 'Unable to load local history. IPC is unavailable.';
+            historyLoading.textContent = aixText('Unable to load local history. IPC is unavailable.');
         }
     }
 
@@ -5509,34 +5536,34 @@ export class AixlarityAgentViewPane extends ViewPane {
         }));
         const titleRow = append(card, $('div', { style: 'display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--vscode-foreground); margin-bottom: 6px;' }));
         append(titleRow, $('span.codicon.codicon-workspace-untrusted', { style: 'font-size: 14px; color: #f59e0b;' }));
-        append(titleRow, $('span')).textContent = 'Workspace trust attention needed';
+        append(titleRow, $('span')).textContent = aixText('Workspace trust attention needed');
 
         const detail = append(card, $('div', { style: 'font-size: 12px; line-height: 1.45; color: var(--vscode-descriptionForeground); margin-bottom: 10px;' }));
         if (!vscodeTrusted) {
-            detail.textContent = 'VS Code is in Restricted Mode. Aixlarity will not load project workflows or skills until the workspace is trusted.';
+            detail.textContent = aixText('VS Code is in Restricted Mode. Aixlarity will not load project workflows or skills until the workspace is trusted.');
         } else {
-            detail.textContent = 'VS Code trusts this workspace, but Aixlarity trust is still unknown or denied. Project workflows and skills are intentionally disabled.';
+            detail.textContent = aixText('VS Code trusts this workspace, but Aixlarity trust is still unknown or denied. Project workflows and skills are intentionally disabled.');
         }
 
         const counts = overview?.counts || {};
         if (restricted && Number(counts.commands || 0) === 0 && Number(counts.skills || 0) === 0) {
             const reason = append(card, $('div', { style: 'font-size: 11px; line-height: 1.4; color: var(--vscode-descriptionForeground); margin-bottom: 10px;' }));
-            reason.textContent = 'Commands and skills show 0 because project configuration is blocked by trust, not because the files are missing.';
+            reason.textContent = aixText('Commands and skills show 0 because project configuration is blocked by trust, not because the files are missing.');
         }
 
         const actions = append(card, $('div', { style: 'display: flex; gap: 8px; flex-wrap: wrap;' }));
         const trustBtn = append(actions, $('button.aixlarity-action-btn', { style: 'width: auto; min-width: 120px;' }));
-        trustBtn.textContent = vscodeTrusted ? 'Sync Trust' : 'Trust Workspace...';
+        trustBtn.textContent = vscodeTrusted ? aixText('Sync Trust') : aixText('Trust Workspace...');
         trustBtn.addEventListener('click', () => {
             if (vscodeTrusted) {
-                void this.syncAixlarityTrustFromVsCode(true, 'Manual sync', true);
+                void this.syncAixlarityTrustFromVsCode(true, aixText('Manual sync'), true);
             } else {
                 void this.grantWorkspaceTrust(trustBtn);
             }
         });
 
         const checkBtn = append(actions, $('button.aixlarity-action-btn', { style: 'width: auto; min-width: 110px;' }));
-        checkBtn.textContent = 'Check Trust';
+        checkBtn.textContent = aixText('Check Trust');
         checkBtn.addEventListener('click', () => {
             void this.checkWorkspaceTrust(checkBtn);
         });
@@ -5551,7 +5578,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         if (!this.daemonConnected || !this.workspaceTrustManagementService.isWorkspaceTrusted()) {
             return;
         }
-        await this.syncAixlarityTrustFromVsCode(true, 'Workspace already trusted by VS Code', false);
+        await this.syncAixlarityTrustFromVsCode(true, aixText('Workspace already trusted by VS Code'), false);
     }
 
     private async syncAixlarityTrustFromVsCode(trusted: boolean, reason: string, showFeedback: boolean): Promise<void> {
@@ -5579,12 +5606,12 @@ export class AixlarityAgentViewPane extends ViewPane {
             if (showFeedback) {
                 const vscodeState = trusted ? 'trusted' : 'restricted';
                 const action = alreadySynced ? 'already matches' : 'synced';
-                this.showWorkspaceNotice(`VS Code workspace trust is ${vscodeState}; Aixlarity trust ${action} (${finalStatus}).`, trusted ? 'success' : 'warning');
+                this.showWorkspaceNotice(aixText('VS Code workspace trust is {0}; Aixlarity trust {1} ({2}).', aixLabel(vscodeState), aixLabel(action), aixLabel(finalStatus)), trusted ? 'success' : 'warning');
             }
 
             this.sendRpcToDaemon('overview', {});
         } catch (error) {
-            const message = `Workspace trust sync failed (${reason}): ${this.rpcErrorMessage(error)}`;
+            const message = aixText('Workspace trust sync failed ({0}): {1}', reason, this.rpcErrorMessage(error));
             if (showFeedback) {
                 this.showWorkspaceNotice(message, 'error');
             } else {
@@ -5638,11 +5665,11 @@ export class AixlarityAgentViewPane extends ViewPane {
 
         const picks: any[] = [];
         if (!this.daemonConnected) {
-            picks.push({ label: 'Aixlarity daemon is not ready', detail: 'Workflows cannot be loaded until the daemon is connected.', pickable: false, disabled: true });
+            picks.push({ label: aixText('Aixlarity daemon is not ready'), detail: aixText('Workflows cannot be loaded until the daemon is connected.'), pickable: false, disabled: true });
         } else if (restricted) {
-            picks.push({ label: 'Project workflows are disabled by trust', detail: `Aixlarity trust is ${trust}. Commands and skills are intentionally hidden.`, pickable: false, disabled: true });
-            picks.push({ label: 'Trust Workspace...', description: 'Use VS Code Workspace Trust first', action: 'trust' });
-            picks.push({ label: 'Reload Workflows', description: 'Refresh after trust changes', action: 'reload' });
+            picks.push({ label: aixText('Project workflows are disabled by trust'), detail: aixText('Aixlarity trust is {0}. Commands and skills are intentionally hidden.', aixLabel(trust)), pickable: false, disabled: true });
+            picks.push({ label: aixText('Trust Workspace...'), description: aixText('Use VS Code Workspace Trust first'), action: 'trust' });
+            picks.push({ label: aixText('Reload Workflows'), description: aixText('Refresh after trust changes'), action: 'reload' });
         } else if (commands.length > 0) {
             for (const command of commands) {
                 picks.push({
@@ -5654,12 +5681,12 @@ export class AixlarityAgentViewPane extends ViewPane {
                 });
             }
         } else {
-            picks.push({ label: 'No workflows found', detail: loadError || 'Add .toml files under .aixlarity/commands or your global Aixlarity commands directory.', pickable: false, disabled: true });
-            picks.push({ label: 'Reload Workflows', description: 'Refresh command and skill catalog', action: 'reload' });
+            picks.push({ label: aixText('No workflows found'), detail: loadError || aixText('Add .toml files under .aixlarity/commands or your global Aixlarity commands directory.'), pickable: false, disabled: true });
+            picks.push({ label: aixText('Reload Workflows'), description: aixText('Refresh command and skill catalog'), action: 'reload' });
         }
 
         const selected: any = await this.quickInputService.pick(picks, {
-            placeHolder: 'Select an Aixlarity workflow',
+            placeHolder: aixText('Select an Aixlarity workflow'),
             matchOnDescription: true,
             matchOnDetail: true
         });
@@ -5685,8 +5712,8 @@ export class AixlarityAgentViewPane extends ViewPane {
             const relative = this.relativeWorkspacePath(editorContext.active_file);
             picks.push({
                 label: `@${relative}`,
-                description: 'Active file',
-                detail: editorContext.cursor_line ? `Line ${editorContext.cursor_line}` : '',
+                description: aixText('Active file'),
+                detail: editorContext.cursor_line ? aixText('Line {0}', editorContext.cursor_line) : '',
                 action: 'insert',
                 token: `@${relative}`
             });
@@ -5695,8 +5722,8 @@ export class AixlarityAgentViewPane extends ViewPane {
         if (editorContext.selected_text) {
             picks.push({
                 label: '@selection',
-                description: 'Current editor selection',
-                detail: 'The selected text is sent as IDE context with your next message.',
+                description: aixText('Current editor selection'),
+                detail: aixText('The selected text is sent as IDE context with your next message.'),
                 action: 'insert',
                 token: '@selection'
             });
@@ -5713,11 +5740,11 @@ export class AixlarityAgentViewPane extends ViewPane {
         }
 
         if (picks.length === 0) {
-            picks.push({ label: 'No active file or workspace context', detail: 'Open a workspace folder or editor file to mention it.', pickable: false, disabled: true });
+            picks.push({ label: aixText('No active file or workspace context'), detail: aixText('Open a workspace folder or editor file to mention it.'), pickable: false, disabled: true });
         }
 
         const selected: any = await this.quickInputService.pick(picks, {
-            placeHolder: 'Mention IDE context',
+            placeHolder: aixText('Mention IDE context'),
             matchOnDescription: true,
             matchOnDetail: true
         });
@@ -5772,13 +5799,13 @@ export class AixlarityAgentViewPane extends ViewPane {
             return false;
         }
         const card = append(this.chatContainer, $('div.aixlarity-welcome'));
-        append(card, $('div', { style: 'font-weight: 600; margin-bottom: 2px;' })).textContent = 'The model is not connected yet';
+        append(card, $('div', { style: 'font-weight: 600; margin-bottom: 2px;' })).textContent = aixText('The model is not connected yet');
         append(card, $('div', { style: 'color: var(--vscode-descriptionForeground); margin-bottom: 8px;' })).textContent
-            = `This provider needs an API key (${missingKey[1]}) before it can run. Add the key in Settings, then send your message again.`;
+            = aixText('This provider needs an API key ({0}) before it can run. Add the key in Settings, then send your message again.', missingKey[1]);
         const actions = append(card, $('div', { style: 'display: flex; gap: 6px;' }));
         const openBtn = append(actions, $('button.aixlarity-starter-chip'));
         append(openBtn, $('span.codicon.codicon-key', { style: 'font-size: 12px;' }));
-        append(openBtn, $('span')).textContent = 'Open Model Settings';
+        append(openBtn, $('span')).textContent = aixText('Open Model Settings');
         openBtn.addEventListener('click', () => this.openProviderSetup('add-api-key'));
         this._smartScroll();
         return true;
@@ -5791,34 +5818,34 @@ export class AixlarityAgentViewPane extends ViewPane {
 
         if (method === 'history/track') {
             if (this.devMode) {
-                this.appendMessage('system', `Local History tracking failed: ${message}`);
+                this.appendMessage('system', aixText('Local History tracking failed: {0}', message));
             }
             return true;
         }
 
         if (method === 'history/list' || method === 'history/get_blob' || method === 'history/file_revisions' || method === 'history/revert') {
-            this.appendPanelError(this.historyContainer, `Local History Error: ${message}`, method === 'history/list', method === 'history/list' ? () => this.showLocalHistoryManager() : undefined);
+            this.appendPanelError(this.historyContainer, aixText('Local History Error: {0}', message), method === 'history/list', method === 'history/list' ? () => this.showLocalHistoryManager() : undefined);
             return true;
         }
 
         if (method === 'sessions/list' || method === 'checkpoints/list' || method.startsWith('sessions/')) {
-            this.appendPanelError(this.fleetContainer, `Work Error: ${message}`);
+            this.appendPanelError(this.fleetContainer, aixText('Work Error: {0}', message));
             return true;
         }
 
         if (method.startsWith('providers/')) {
             if (method === 'providers/list' && this.msTextRef && this.msTextRef.textContent === ' Loading...') {
-                this.msTextRef.textContent = ' Provider Error';
+                this.msTextRef.textContent = aixText(' Provider Error');
             }
-            this.appendMessage('system', `Provider request failed: ${message}`);
+            this.appendMessage('system', aixText('Provider request failed: {0}', message));
             return true;
         }
 
         if (method === 'overview' || method === 'commands/reload' || method.startsWith('trust/')) {
             if (this.settingsContainer && this.settingsContainer.style.display === 'flex') {
-                this.appendPanelError(this.settingsContainer, `Workspace request failed: ${message}`);
+                this.appendPanelError(this.settingsContainer, aixText('Workspace request failed: {0}', message));
             } else {
-                this.appendMessage('system', `Workspace request failed: ${message}`);
+                this.appendMessage('system', aixText('Workspace request failed: {0}', message));
             }
             return true;
         }
@@ -5827,19 +5854,19 @@ export class AixlarityAgentViewPane extends ViewPane {
     }
 
     private async checkWorkspaceTrust(button?: HTMLElement): Promise<void> {
-        const label = button?.textContent || 'Check Trust';
+        const label = button?.textContent || aixText('Check Trust');
         if (button) {
-            this.setActionButtonBusy(button, 'Checking...', true);
+            this.setActionButtonBusy(button, aixText('Checking...'), true);
         }
         try {
             const res = await this.sendRpcToDaemonAsync('trust/status', { path: '.' });
             const status = res?.status || 'unknown';
             const suffix = this.isAixlarityProjectConfigRestricted(status)
-                ? ' Project commands and skills are disabled until the workspace is trusted.'
+                ? aixText(' Project commands and skills are disabled until the workspace is trusted.')
                 : '';
-            this.showWorkspaceNotice(`Trust Status: Aixlarity ${status} (matched: ${res?.matched_rule || 'none'}); VS Code ${this.vscodeTrustLabel()}.${suffix}`, this.isAixlarityProjectConfigRestricted(status) ? 'warning' : 'info');
+            this.showWorkspaceNotice(aixText('Trust Status: Aixlarity {0} (matched: {1}); VS Code {2}.{3}', aixLabel(status), res?.matched_rule || aixLabel('none'), aixLabel(this.vscodeTrustLabel()), suffix), this.isAixlarityProjectConfigRestricted(status) ? 'warning' : 'info');
         } catch (error) {
-            this.showWorkspaceNotice(`Trust check failed: ${this.rpcErrorMessage(error)}`, 'error');
+            this.showWorkspaceNotice(aixText('Trust check failed: {0}', this.rpcErrorMessage(error)), 'error');
         } finally {
             if (button) {
                 this.restoreActionButton(button, label);
@@ -5848,26 +5875,26 @@ export class AixlarityAgentViewPane extends ViewPane {
     }
 
     private async grantWorkspaceTrust(button?: HTMLElement): Promise<void> {
-        const label = button?.textContent || 'Grant Trust';
+        const label = button?.textContent || aixText('Grant Trust');
         if (button) {
-            this.setActionButtonBusy(button, 'Opening...', true);
+            this.setActionButtonBusy(button, aixText('Opening...'), true);
         }
         try {
             const trusted = await this.workspaceTrustRequestService.requestWorkspaceTrust({
-                message: 'Aixlarity needs workspace trust before it can load project workflows, skills, and instructions from this folder.'
+                message: aixText('Aixlarity needs workspace trust before it can load project workflows, skills, and instructions from this folder.')
             });
             if (trusted === undefined) {
-                this.showWorkspaceNotice('Workspace trust request was canceled. Aixlarity project workflows and skills remain disabled.', 'warning');
+                this.showWorkspaceNotice(aixText('Workspace trust request was canceled. Aixlarity project workflows and skills remain disabled.'), 'warning');
                 return;
             }
             if (!trusted) {
-                await this.syncAixlarityTrustFromVsCode(false, 'Workspace trust denied', false);
-                this.showWorkspaceNotice('VS Code remains in Restricted Mode. Aixlarity marked this workspace untrusted and will keep project workflows and skills disabled.', 'warning');
+                await this.syncAixlarityTrustFromVsCode(false, aixText('Workspace trust denied'), false);
+                this.showWorkspaceNotice(aixText('VS Code remains in Restricted Mode. Aixlarity marked this workspace untrusted and will keep project workflows and skills disabled.'), 'warning');
                 return;
             }
-            await this.syncAixlarityTrustFromVsCode(true, 'Workspace trust granted', true);
+            await this.syncAixlarityTrustFromVsCode(true, aixText('Workspace trust granted'), true);
         } catch (error) {
-            this.showWorkspaceNotice(`Trust grant failed: ${this.rpcErrorMessage(error)}`, 'error');
+            this.showWorkspaceNotice(aixText('Trust grant failed: {0}', this.rpcErrorMessage(error)), 'error');
         } finally {
             if (button) {
                 this.restoreActionButton(button, label);
@@ -5876,9 +5903,9 @@ export class AixlarityAgentViewPane extends ViewPane {
     }
 
     private async reloadWorkspaceCommands(button?: HTMLElement): Promise<void> {
-        const label = button?.textContent || 'Reload Commands';
+        const label = button?.textContent || aixText('Reload Commands');
         if (button) {
-            this.setActionButtonBusy(button, 'Reloading...', true);
+            this.setActionButtonBusy(button, aixText('Reloading...'), true);
         }
         try {
             const res = await this.sendRpcToDaemonAsync('commands/reload', {});
@@ -5886,13 +5913,13 @@ export class AixlarityAgentViewPane extends ViewPane {
             const commands = res?.commands ?? '?';
             const skills = res?.skills ?? '?';
             if (this.isAixlarityProjectConfigRestricted(trust) && Number(commands || 0) === 0 && Number(skills || 0) === 0) {
-                this.showWorkspaceNotice(`Reload complete, but project workflows are disabled by trust (${trust}). Commands: ${commands}, skills: ${skills}.`, 'warning');
+                this.showWorkspaceNotice(aixText('Reload complete, but project workflows are disabled by trust ({0}). Commands: {1}, skills: {2}.', aixLabel(trust), commands, skills), 'warning');
             } else {
-                this.showWorkspaceNotice(`Reload complete: ${commands} commands, ${skills} skills.`, 'success');
+                this.showWorkspaceNotice(aixText('Reload complete: {0} commands, {1} skills.', commands, skills), 'success');
             }
             this.sendRpcToDaemon('overview', {});
         } catch (error) {
-            this.showWorkspaceNotice(`Reload failed: ${this.rpcErrorMessage(error)}`, 'error');
+            this.showWorkspaceNotice(aixText('Reload failed: {0}', this.rpcErrorMessage(error)), 'error');
         } finally {
             if (button) {
                 this.restoreActionButton(button, label);
@@ -5901,15 +5928,15 @@ export class AixlarityAgentViewPane extends ViewPane {
     }
 
     private async revertHistoryTransaction(txId: string, historyCwd: string | undefined, button: HTMLElement): Promise<void> {
-        const label = button.textContent || 'Revert';
-        this.setActionButtonBusy(button, 'Reverting...', true);
+        const label = button.textContent || aixText('Revert');
+        this.setActionButtonBusy(button, aixText('Reverting...'), true);
         try {
             const res = await this.sendRpcToDaemonAsync('history/revert', { id: txId, cwd: historyCwd });
             if (res?.status === 'error') {
-                throw new Error(res.error || 'History revert failed.');
+                throw new Error(res.error || aixText('History revert failed.'));
             }
-            const message = res?.message || `Successfully reverted history transaction ${txId}`;
-            button.textContent = 'Reverted';
+            const message = res?.message || aixText('Successfully reverted history transaction {0}', txId);
+            button.textContent = aixText('Reverted');
             button.style.opacity = '0.7';
             if (button instanceof HTMLButtonElement) {
                 button.disabled = true;
@@ -5924,7 +5951,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             }
         } catch (error) {
             this.restoreActionButton(button, label);
-            this.appendMessage('system', `History revert failed: ${this.rpcErrorMessage(error)}`);
+            this.appendMessage('system', aixText('History revert failed: {0}', this.rpcErrorMessage(error)));
         }
     }
 
@@ -6051,7 +6078,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             path: '/' + safeName,
         });
         this.diffSnapshotDocuments.set(this.diffSnapshotDocumentKey(uri), {
-            content: this.truncateForDisplay(content, this.diffSnapshotDocumentBodyLimit, 'diff snapshot'),
+            content: this.truncateForDisplay(content, this.diffSnapshotDocumentBodyLimit, aixText('diff snapshot')),
             path: filePath,
         });
         while (this.diffSnapshotDocuments.size > this.diffSnapshotDocumentLimit) {
@@ -6265,19 +6292,30 @@ export class AixlarityAgentViewPane extends ViewPane {
 
     private handleDaemonStatus(params: any): void {
         const status = typeof params?.status === 'string' ? params.status : 'unknown';
-        const message = typeof params?.message === 'string' ? params.message : '';
-        const statusKey = `${status}:${message}`;
+        const rawMessage = typeof params?.message === 'string' ? params.message : '';
+        // Keep raw IPC and diagnostic values intact. Translate only our own daemon notices.
+        const failurePrefix = 'Aixlarity daemon failed to start: ';
+        const message = rawMessage.startsWith(failurePrefix)
+            ? aixText('Aixlarity daemon failed to start: {0}', rawMessage.slice(failurePrefix.length))
+            : [
+                'No Aixlarity daemon binary found. Reinstall Aixlarity or build with `cargo build --release -p aixlarity`.',
+                'Aixlarity daemon exited; restarting...',
+                'Aixlarity daemon exited.',
+                'Aixlarity daemon is not running.',
+                'Failed to start Aixlarity daemon.',
+            ].includes(rawMessage) ? aixLabel(rawMessage) : rawMessage;
+        const statusKey = `${status}:${rawMessage}`;
         const isRepeatedStatus = this.lastDaemonStatus === statusKey;
         this.lastDaemonStatus = statusKey;
 
         if (status === 'starting') {
             this.daemonConnected = false;
             if (this.msTextRef) {
-                this.msTextRef.textContent = ' Starting...';
+                this.msTextRef.textContent = aixText(' Starting...');
             }
             if (this.inputElement) {
                 this.inputElement.disabled = true;
-                this.inputElement.placeholder = 'Starting Aixlarity daemon...';
+                this.inputElement.placeholder = aixText('Starting Aixlarity daemon...');
             }
             return;
         }
@@ -6285,11 +6323,11 @@ export class AixlarityAgentViewPane extends ViewPane {
         if (status === 'ready') {
             this.daemonConnected = true;
             if (this.msTextRef && !isRepeatedStatus) {
-                this.msTextRef.textContent = ' Loading...';
+                this.msTextRef.textContent = aixText(' Loading...');
             }
             if (this.inputElement) {
                 this.inputElement.disabled = false;
-                this.inputElement.placeholder = 'Ask anything, @ to mention, / for workflows';
+                this.inputElement.placeholder = aixText('Ask anything, @ to mention, / for workflows');
             }
             if (!isRepeatedStatus) {
                 void this.refreshDaemonWorkspaceProvidersAndState();
@@ -6311,16 +6349,16 @@ export class AixlarityAgentViewPane extends ViewPane {
             this.rpcMethodById.clear();
             this.stoppedRpcIds.clear();
             this.historyListCwdByRpcId.clear();
-            this.rejectPendingRequests(new Error(message || 'Aixlarity daemon is unavailable'));
+            this.rejectPendingRequests(new Error(message || aixText('Aixlarity daemon is unavailable')));
             if (this.msTextRef) {
-                this.msTextRef.textContent = status === 'error' ? ' Daemon Error' : ' No Daemon';
+                this.msTextRef.textContent = status === 'error' ? aixText(' Daemon Error') : aixText(' No Daemon');
             }
             if (this.inputElement) {
                 this.inputElement.disabled = true;
-                this.inputElement.placeholder = message || 'Aixlarity daemon is unavailable.';
+                this.inputElement.placeholder = message || aixText('Aixlarity daemon is unavailable.');
             }
             if (!isRepeatedStatus || this.devMode) {
-                this.appendMessage('system', message || 'Aixlarity daemon is unavailable.');
+                this.appendMessage('system', message || aixText('Aixlarity daemon is unavailable.'));
             }
         }
     }
@@ -6342,7 +6380,7 @@ export class AixlarityAgentViewPane extends ViewPane {
 
     private sendRpcToDaemon(method: string, params: any = {}): string {
         if (!ipcRenderer || !ipcRenderer.send) {
-            this.handleDaemonStatus({ status: 'error', message: 'Daemon IPC is unavailable.' });
+            this.handleDaemonStatus({ status: 'error', message: aixText('Daemon IPC is unavailable.') });
             return '';
         }
         const rpcParams = this.withWorkspaceParams(params);
@@ -6359,7 +6397,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             ipcRenderer.send('vscode:aixlarity:daemonIn', JSON.stringify(payload) + '\n');
             this.rememberRpcMethod(rpcId, method);
         } catch (error) {
-            this.handleDaemonStatus({ status: 'error', message: error instanceof Error ? error.message : 'Failed to send RPC to daemon.' });
+            this.handleDaemonStatus({ status: 'error', message: error instanceof Error ? error.message : aixText('Failed to send RPC to daemon.') });
             return '';
         }
         return rpcId;
@@ -6368,7 +6406,7 @@ export class AixlarityAgentViewPane extends ViewPane {
     private sendRpcToDaemonAsync(method: string, params: any = {}): Promise<any> {
         return new Promise((resolve, reject) => {
             if (!ipcRenderer || !ipcRenderer.send) {
-                return reject(new Error('No ipcRenderer available'));
+                return reject(new Error(aixText('No ipcRenderer available')));
             }
             const rpcParams = this.withWorkspaceParams(params);
             const id = this.nextRpcId();
@@ -6383,7 +6421,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                 if (this.pendingRequests.has(id)) {
                     this.pendingRequests.delete(id);
                     this.rpcMethodById.delete(id);
-                    reject(new Error(`RPC Timeout: ${method}`));
+                    reject(new Error(aixText('RPC Timeout: {0}', method)));
                 }
             }, timeoutMs);
             this.pendingRequests.set(id, {resolve, reject, timer});
@@ -6452,9 +6490,9 @@ export class AixlarityAgentViewPane extends ViewPane {
         for (let i = 0; i < this.conversations.length; i++) {
             const conv = this.conversations[i];
             const pill = append(this.conversationBar, $('span.aixlarity-conv-pill', { style: 'display: flex; align-items: center; gap: 4px;' }));
-            append(pill, $('span')).textContent = conv.title;
+            append(pill, $('span')).textContent = conv.title === 'New Chat' && !conv.backendSessionId && !conv.messages.length ? aixText('New Chat') : conv.title;
 
-            const closeBtn = append(pill, $('span.codicon.codicon-close', { style: 'font-size: 10px; opacity: 0.6; padding: 2px; border-radius: 4px;', title: 'Close conversation' }));
+            const closeBtn = append(pill, $('span.codicon.codicon-close', { style: 'font-size: 10px; opacity: 0.6; padding: 2px; border-radius: 4px;', title: aixText('Close conversation') }));
             closeBtn.onmouseover = () => { closeBtn.style.background = 'var(--vscode-toolbar-hoverBackground)'; closeBtn.style.opacity = '1'; };
             closeBtn.onmouseout = () => { closeBtn.style.background = 'transparent'; closeBtn.style.opacity = closeBtn.dataset.armed === 'true' ? '1' : '0.6'; };
 
@@ -6472,14 +6510,14 @@ export class AixlarityAgentViewPane extends ViewPane {
                        closeBtn.classList.add('codicon-trash');
                        closeBtn.style.color = 'var(--vscode-errorForeground, #f87171)';
                        closeBtn.style.opacity = '1';
-                       closeBtn.title = 'Click again to delete this conversation and its history';
+                       closeBtn.title = aixText('Click again to delete this conversation and its history');
                        setTimeout(() => {
                            closeBtn.dataset.armed = 'false';
                            closeBtn.classList.remove('codicon-trash');
                            closeBtn.classList.add('codicon-close');
                            closeBtn.style.color = '';
                            closeBtn.style.opacity = '0.6';
-                           closeBtn.title = 'Close conversation';
+                           closeBtn.title = aixText('Close conversation');
                        }, 3000);
                        return;
                    }
@@ -6506,7 +6544,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         // "+" new conversation button
         const newBtn = append(this.conversationBar, $('span.aixlarity-conv-new'));
         append(newBtn, $('span.codicon.codicon-add', { style: 'font-size: 10px;' }));
-        append(newBtn, $('span')).textContent = 'New';
+        append(newBtn, $('span')).textContent = aixText('New');
         newBtn.addEventListener('click', () => {
             this.createConversation();
             // Clear chat for new conversation
@@ -6524,18 +6562,18 @@ export class AixlarityAgentViewPane extends ViewPane {
         // Work pill
         const mgrPill = append(this.conversationBar, $('span.aixlarity-conv-pill', { style: 'margin-left: auto;' }));
         mgrPill.setAttribute('data-aixlarity-nav', 'fleet');
-        mgrPill.title = 'Work';
+        mgrPill.title = aixText('Work');
         append(mgrPill, $('span.codicon.codicon-list-unordered', { style: 'font-size: 11px; margin-right: 2px;' }));
         const mgrLabel = document.createElement('span');
-        mgrLabel.textContent = 'Work';
+        mgrLabel.textContent = aixText('Work');
         mgrPill.appendChild(mgrLabel);
 
         // Settings pill
         const setPill = append(this.conversationBar, $('span.aixlarity-conv-pill', { style: 'margin-left: 2px;' }));
         setPill.setAttribute('data-aixlarity-nav', 'settings');
-        setPill.title = 'Settings';
+        setPill.title = aixText('Settings');
         append(setPill, $('span.codicon.codicon-settings-gear', { style: 'font-size: 11px; margin-right: 2px;' }));
-        append(setPill, $('span')).textContent = 'Settings';
+        append(setPill, $('span')).textContent = aixText('Settings');
 
         mgrPill.addEventListener('click', () => {
             const isManager = this.fleetContainer.style.display === 'flex';
@@ -6567,9 +6605,9 @@ export class AixlarityAgentViewPane extends ViewPane {
 
         const histPill = append(this.conversationBar, $('span.aixlarity-conv-pill.aixlarity-hist-pill', { style: 'margin-left: 2px;' }));
         histPill.setAttribute('data-aixlarity-nav', 'history');
-        histPill.title = 'History';
+        histPill.title = aixText('History');
         append(histPill, $('span.codicon.codicon-history', { style: 'font-size: 11px; margin-right: 2px;' }));
-        append(histPill, $('span')).textContent = 'History';
+        append(histPill, $('span')).textContent = aixText('History');
 
         histPill.addEventListener('click', () => {
             const isHistory = this.historyContainer.style.display === 'flex';
@@ -6608,11 +6646,11 @@ export class AixlarityAgentViewPane extends ViewPane {
         const scopeRow = append(container, $('div', { style: 'display: flex; gap: 6px; margin-bottom: 10px;' }));
 
         const userBtn = append(scopeRow, $('button.aixlarity-action-button', { style: 'flex: 1; font-size: 11px; justify-content: center;' }));
-        userBtn.textContent = '👤 User (~/)';
+        userBtn.textContent = aixText('👤 User (~/)');
         userBtn.classList.add('primary');
 
         const projBtn = append(scopeRow, $('button.aixlarity-action-button', { style: 'flex: 1; font-size: 11px; justify-content: center;' }));
-        projBtn.textContent = '📁 Project (./)';
+        projBtn.textContent = aixText('📁 Project (./)');
 
         const contentArea = append(container, $('div'));
 
@@ -6624,7 +6662,7 @@ export class AixlarityAgentViewPane extends ViewPane {
 
             contentArea.textContent = '';
             const loadingEl = append(contentArea, $('div', { style: 'font-size: 11px; color: var(--vscode-descriptionForeground); padding: 8px;' }));
-            loadingEl.textContent = '⏳ Loading config...';
+            loadingEl.textContent = aixText('⏳ Loading config...');
 
             self.sendRpcToDaemonAsync('external-cli/read', { cli: cli.cli, scope }).then((res: any) => {
                 contentArea.textContent = '';
@@ -6635,11 +6673,11 @@ export class AixlarityAgentViewPane extends ViewPane {
                         self.renderRawConfigEditor(contentArea, cli, scope, res.content);
                     }
                 } else {
-                    append(contentArea, $('div', { style: 'color: var(--vscode-errorForeground, #ff6b6b); font-size: 11px;' })).textContent = `Error: ${res?.error || 'Unknown error'}`;
+                    append(contentArea, $('div', { style: 'color: var(--vscode-errorForeground, #ff6b6b); font-size: 11px;' })).textContent = aixText('Error: {0}', res?.error || aixText('Unknown error'));
                 }
             }).catch((error: unknown) => {
                 contentArea.textContent = '';
-                append(contentArea, $('div', { style: 'color: var(--vscode-errorForeground, #ff6b6b); font-size: 11px;' })).textContent = `Failed to read config: ${self.rpcErrorMessage(error)}`;
+                append(contentArea, $('div', { style: 'color: var(--vscode-errorForeground, #ff6b6b); font-size: 11px;' })).textContent = aixText('Failed to read config: {0}', self.rpcErrorMessage(error));
             });
         };
 
@@ -6652,7 +6690,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             const instrRow = append(container, $('div', { style: 'display: flex; gap: 6px; align-items: center;' }));
             const instrBtn = append(instrRow, $('button.aixlarity-action-button'));
             const instrFileName = cli.instruction_file.split('/').pop() || 'instructions';
-            instrBtn.textContent = `📄 Open ${instrFileName}`;
+            instrBtn.textContent = aixText('📄 Open {0}', instrFileName);
             instrBtn.addEventListener('click', () => {
                 const uri = URI.file(self.resolveWorkspaceFilePath(cli.instruction_file));
                 self.editorService.openEditor({ resource: uri });
@@ -6660,7 +6698,7 @@ export class AixlarityAgentViewPane extends ViewPane {
 
             if (!cli.instruction_file_exists) {
                 const createBtn = append(instrRow, $('button.aixlarity-action-button')) as HTMLButtonElement;
-                createBtn.textContent = `✨ Create ${instrFileName}`;
+                createBtn.textContent = aixText('✨ Create {0}', instrFileName);
                 createBtn.addEventListener('click', () => {
                     // Create a minimal instruction file
                     const defaultContent = cli.cli === 'claude'
@@ -6670,23 +6708,23 @@ export class AixlarityAgentViewPane extends ViewPane {
                         : '# Project Instructions\n\n## Development\n- Describe your project conventions here.\n';
 
                     createBtn.disabled = true;
-                    createBtn.textContent = 'Creating...';
+                    createBtn.textContent = aixText('Creating...');
                     self.sendRpcToDaemonAsync('external-cli/write-instruction', {
                         cli: cli.cli,
                         content: defaultContent
                     }).then((res: any) => {
                         if (res && res.status === 'success' && res.path) {
-                            createBtn.textContent = '✅ Created!';
+                            createBtn.textContent = aixText('✅ Created!');
                             createBtn.style.opacity = '0.6';
                             const uri = URI.file(res.path);
                             self.editorService.openEditor({ resource: uri });
                             return;
                         }
                         createBtn.disabled = false;
-                        createBtn.textContent = '❌ Failed';
+                        createBtn.textContent = aixText('❌ Failed');
                     }).catch((error: unknown) => {
                         createBtn.disabled = false;
-                        createBtn.textContent = '❌ Failed';
+                        createBtn.textContent = aixText('❌ Failed');
                         createBtn.title = self.rpcErrorMessage(error);
                     });
                 });
@@ -6710,7 +6748,7 @@ export class AixlarityAgentViewPane extends ViewPane {
 
         // --- Model field (common to all JSON CLIs) ---
         const modelRow = append(container, $('div', { style: 'display: flex; align-items: center; gap: 8px; margin-bottom: 8px;' }));
-        append(modelRow, $('label', { style: 'font-size: 11px; color: var(--vscode-descriptionForeground); min-width: 50px;' })).textContent = 'Model';
+        append(modelRow, $('label', { style: 'font-size: 11px; color: var(--vscode-descriptionForeground); min-width: 50px;' })).textContent = aixText('Model');
         const modelInput = append(modelRow, $<HTMLInputElement>('input', {
             type: 'text',
             value: config.model || '',
@@ -6725,17 +6763,17 @@ export class AixlarityAgentViewPane extends ViewPane {
         if (cli.cli === 'claude') {
             append(container, $('div', { style: 'height: 6px;' }));
             const permHeader = append(container, $('div', { style: 'font-size: 11px; font-weight: 600; color: var(--vscode-descriptionForeground); margin-bottom: 4px;' }));
-            permHeader.textContent = 'Permissions';
+            permHeader.textContent = aixText('Permissions');
 
             if (!config.permissions) config.permissions = { allow: [], deny: [] };
 
             for (const key of ['allow', 'deny'] as const) {
                 const permRow = append(container, $('div', { style: 'display: flex; align-items: flex-start; gap: 8px; margin-bottom: 4px;' }));
                 const label = append(permRow, $('label', { style: `font-size: 10px; min-width: 36px; padding-top: 6px; color: ${key === 'allow' ? 'var(--vscode-testing-iconPassed, #4ade80)' : 'var(--vscode-errorForeground, #f87171)'};` }));
-                label.textContent = key === 'allow' ? '✅ Allow' : '🚫 Deny';
+                label.textContent = key === 'allow' ? aixText('✅ Allow') : aixText('🚫 Deny');
                 const textarea = append(permRow, $<HTMLTextAreaElement>('textarea', {
                     style: 'flex: 1; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-panel-border); border-radius: 4px; padding: 4px 8px; font-size: 10px; font-family: var(--vscode-editor-font-family); min-height: 36px; resize: vertical; outline: none;',
-                    placeholder: 'e.g. Bash(npm test), Read(./src/**)'
+                    placeholder: aixText('e.g. Bash(npm test), Read(./src/**)')
                 }));
                 textarea.value = (config.permissions[key] || []).join('\n');
                 textarea.addEventListener('change', () => {
@@ -6748,7 +6786,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         if (cli.cli === 'gemini') {
             append(container, $('div', { style: 'height: 6px;' }));
             const themeRow = append(container, $('div', { style: 'display: flex; align-items: center; gap: 8px; margin-bottom: 8px;' }));
-            append(themeRow, $('label', { style: 'font-size: 11px; color: var(--vscode-descriptionForeground); min-width: 50px;' })).textContent = 'Theme';
+            append(themeRow, $('label', { style: 'font-size: 11px; color: var(--vscode-descriptionForeground); min-width: 50px;' })).textContent = aixText('Theme');
             const themeSelect = append(themeRow, $<HTMLSelectElement>('select', {
                 style: 'flex: 1; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-panel-border); border-radius: 4px; padding: 4px 8px; font-size: 11px; outline: none;'
             }));
@@ -6767,28 +6805,28 @@ export class AixlarityAgentViewPane extends ViewPane {
         append(container, $('div', { style: 'height: 8px;' }));
         const saveRow = append(container, $('div', { style: 'display: flex; gap: 6px; align-items: center;' }));
         const saveBtn = append(saveRow, $('button.aixlarity-action-button.primary', { style: 'font-size: 11px;' }));
-        saveBtn.textContent = '💾 Save Config';
+        saveBtn.textContent = aixText('💾 Save Config');
         const statusEl = append(saveRow, $('span', { style: 'font-size: 11px; color: var(--vscode-descriptionForeground);' }));
 
         saveBtn.addEventListener('click', () => {
             const jsonStr = JSON.stringify(config, null, 2);
-            saveBtn.textContent = '⏳ Saving...';
+            saveBtn.textContent = aixText('⏳ Saving...');
             self.sendRpcToDaemonAsync('external-cli/write', {
                 cli: cli.cli,
                 scope: scope,
                 content: jsonStr
             }).then((res: any) => {
                 if (res && res.status === 'success') {
-                    saveBtn.textContent = '✅ Saved!';
+                    saveBtn.textContent = aixText('✅ Saved!');
                     statusEl.textContent = `→ ${res.path}`;
-                    setTimeout(() => { saveBtn.textContent = '💾 Save Config'; }, 2000);
+                    setTimeout(() => { saveBtn.textContent = aixText('💾 Save Config'); }, 2000);
                 } else {
-                    saveBtn.textContent = '❌ Error';
-                    statusEl.textContent = res?.error || 'Unknown error';
+                    saveBtn.textContent = aixText('❌ Error');
+                    statusEl.textContent = res?.error || aixText('Unknown error');
                     statusEl.style.color = 'var(--vscode-errorForeground, #f87171)';
                 }
             }).catch((error: unknown) => {
-                saveBtn.textContent = '❌ Failed';
+                saveBtn.textContent = aixText('❌ Failed');
                 statusEl.textContent = self.rpcErrorMessage(error);
                 statusEl.style.color = 'var(--vscode-errorForeground, #f87171)';
             });
@@ -6797,7 +6835,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         // --- Raw JSON toggle (for advanced users) ---
         append(container, $('div', { style: 'height: 6px;' }));
         const rawToggle = append(container, $('div', { style: 'font-size: 10px; color: var(--vscode-textLink-foreground); cursor: pointer; user-select: none;' }));
-        rawToggle.textContent = '▶ Show raw JSON';
+        rawToggle.textContent = aixText('▶ Show raw JSON');
         const rawArea = append(container, $<HTMLTextAreaElement>('textarea', {
             style: 'display: none; width: 100%; min-height: 120px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-panel-border); border-radius: 4px; padding: 8px; font-size: 10px; font-family: var(--vscode-editor-font-family); resize: vertical; margin-top: 4px; box-sizing: border-box; outline: none;'
         }));
@@ -6806,7 +6844,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         rawToggle.addEventListener('click', () => {
             const isVisible = rawArea.style.display !== 'none';
             rawArea.style.display = isVisible ? 'none' : 'block';
-            rawToggle.textContent = isVisible ? '▶ Show raw JSON' : '▼ Hide raw JSON';
+            rawToggle.textContent = isVisible ? aixText('▶ Show raw JSON') : aixText('▼ Hide raw JSON');
             if (!isVisible) rawArea.value = JSON.stringify(config, null, 2);
         });
     }
@@ -6815,7 +6853,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         const self = this;
 
         const formatLabel = append(container, $('div', { style: 'font-size: 10px; color: var(--vscode-descriptionForeground); margin-bottom: 4px;' }));
-        formatLabel.textContent = `Format: ${cli.config_format?.toUpperCase() || 'TEXT'} — Edit directly below`;
+        formatLabel.textContent = aixText('Format: {0} — Edit directly below', cli.config_format?.toUpperCase() || aixText('TEXT'));
 
         const textarea = append(container, $<HTMLTextAreaElement>('textarea', {
             style: 'width: 100%; min-height: 160px; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-panel-border); border-radius: 4px; padding: 8px; font-size: 11px; font-family: var(--vscode-editor-font-family); resize: vertical; box-sizing: border-box; outline: none;',
@@ -6825,27 +6863,27 @@ export class AixlarityAgentViewPane extends ViewPane {
         append(container, $('div', { style: 'height: 8px;' }));
         const saveRow = append(container, $('div', { style: 'display: flex; gap: 6px; align-items: center;' }));
         const saveBtn = append(saveRow, $('button.aixlarity-action-button.primary', { style: 'font-size: 11px;' }));
-        saveBtn.textContent = '💾 Save Config';
+        saveBtn.textContent = aixText('💾 Save Config');
         const statusEl = append(saveRow, $('span', { style: 'font-size: 11px; color: var(--vscode-descriptionForeground);' }));
 
         saveBtn.addEventListener('click', () => {
-            saveBtn.textContent = '⏳ Saving...';
+            saveBtn.textContent = aixText('⏳ Saving...');
             self.sendRpcToDaemonAsync('external-cli/write', {
                 cli: cli.cli,
                 scope: scope,
                 content: textarea.value
             }).then((res: any) => {
                 if (res && res.status === 'success') {
-                    saveBtn.textContent = '✅ Saved!';
+                    saveBtn.textContent = aixText('✅ Saved!');
                     statusEl.textContent = `→ ${res.path}`;
-                    setTimeout(() => { saveBtn.textContent = '💾 Save Config'; }, 2000);
+                    setTimeout(() => { saveBtn.textContent = aixText('💾 Save Config'); }, 2000);
                 } else {
-                    saveBtn.textContent = '❌ Error';
-                    statusEl.textContent = res?.error || 'Unknown error';
+                    saveBtn.textContent = aixText('❌ Error');
+                    statusEl.textContent = res?.error || aixText('Unknown error');
                     statusEl.style.color = 'var(--vscode-errorForeground, #f87171)';
                 }
             }).catch((error: unknown) => {
-                saveBtn.textContent = '❌ Failed';
+                saveBtn.textContent = aixText('❌ Failed');
                 statusEl.textContent = self.rpcErrorMessage(error);
                 statusEl.style.color = 'var(--vscode-errorForeground, #f87171)';
             });
@@ -7071,7 +7109,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         this.renderAgentManager();
         if (!ipcRenderer) {
             this.managerLoading = false;
-            this.managerError = 'IPC is unavailable.';
+            this.managerError = aixText('IPC is unavailable.');
             this.renderAgentManager();
             return;
         }
@@ -7081,12 +7119,12 @@ export class AixlarityAgentViewPane extends ViewPane {
                 const artifactsRpcId = this.sendRpcToDaemon('artifacts/list', {});
                 if (!artifactsRpcId) {
                     this.managerLoading = false;
-                    this.managerError = 'Daemon is unavailable.';
+                    this.managerError = aixText('Daemon is unavailable.');
                     this.renderAgentManager();
                 }
             } catch (error) {
                 this.managerLoading = false;
-                this.managerError = `Unable to refresh Work: ${this.rpcErrorMessage(error)}`;
+                this.managerError = aixText('Unable to refresh Work: {0}', this.rpcErrorMessage(error));
                 this.renderAgentManager();
             }
         })();
@@ -7124,13 +7162,13 @@ export class AixlarityAgentViewPane extends ViewPane {
 
         const header = append(this.fleetContainer, $('div.aixlarity-manager-header'));
         const titleBlock = append(header, $('div'));
-        append(titleBlock, $('div.aixlarity-manager-title')).textContent = 'Work';
-        append(titleBlock, $('div.aixlarity-manager-subtitle')).textContent = 'Tasks, approvals, and saved reviews.';
+        append(titleBlock, $('div.aixlarity-manager-title')).textContent = aixText('Work');
+        append(titleBlock, $('div.aixlarity-manager-subtitle')).textContent = aixText('Tasks, approvals, and saved reviews.');
 
         const actions = append(header, $('div.aixlarity-manager-actions'));
         const newTaskBtn = append(actions, $('button.aixlarity-action-button'));
         append(newTaskBtn, $('span.codicon.codicon-add'));
-        append(newTaskBtn, $('span')).textContent = 'Ask';
+        append(newTaskBtn, $('span')).textContent = aixText('Ask');
         newTaskBtn.addEventListener('click', () => {
             this.switchConversation(this.activeConversationId);
             this.inputElement.focus();
@@ -7138,19 +7176,19 @@ export class AixlarityAgentViewPane extends ViewPane {
 
         const refreshBtn = append(actions, $('button.aixlarity-action-button'));
         append(refreshBtn, $('span.codicon.codicon-refresh'));
-        append(refreshBtn, $('span')).textContent = this.managerLoading ? 'Refreshing' : 'Refresh';
+        append(refreshBtn, $('span')).textContent = this.managerLoading ? aixText('Refreshing') : aixText('Refresh');
         refreshBtn.addEventListener('click', () => this.requestAgentManagerRefresh());
 
         const exportBtn = append(actions, $('button.aixlarity-action-button'));
-        exportBtn.title = 'Copy review bundle';
+        exportBtn.title = aixText('Copy review bundle');
         append(exportBtn, $('span.codicon.codicon-json'));
-        append(exportBtn, $('span')).textContent = 'Export';
+        append(exportBtn, $('span')).textContent = aixText('Export');
         exportBtn.addEventListener('click', () => {
             void this.copyAgentEvidenceBundle();
         });
 
         const stats = append(this.fleetContainer, $('div.aixlarity-metric-strip'));
-        for (const [label, value] of [['Running', runningCount], ['Needs review', reviewCount], ['Saved', artifactCount]] as Array<[string, number]>) {
+        for (const [label, value] of [[aixText('Running'), runningCount], [aixText('Needs review'), reviewCount], [aixText('Saved'), artifactCount]] as Array<[string, number]>) {
             const item = append(stats, $('div.aixlarity-metric-item'));
             append(item, $('div.aixlarity-metric-value')).textContent = String(value);
             append(item, $('div.aixlarity-metric-label')).textContent = label;
@@ -7161,8 +7199,8 @@ export class AixlarityAgentViewPane extends ViewPane {
         this.renderGuidanceCard(
             this.fleetContainer,
             'aixlarity.fleet.guidance.hidden.v1',
-            'Simple workflow',
-            ['Ask Aixlarity', 'Review changes', 'Approve or recover']
+            aixText('Simple workflow'),
+            [aixText('Ask Aixlarity'), aixText('Review changes'), aixText('Approve or recover')]
         );
 
         if (this.managerNotice) {
@@ -7181,7 +7219,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             loading.style.justifyContent = 'center';
             loading.style.gap = '8px';
             append(loading, $('span.aixlarity-refresh-spinner'));
-            append(loading, $('span')).textContent = 'Refreshing work...';
+            append(loading, $('span')).textContent = aixText('Refreshing work...');
         }
 
         if (this.managerTab === 'artifacts') {
@@ -7191,7 +7229,7 @@ export class AixlarityAgentViewPane extends ViewPane {
 
         if (pendingApprovals.length > 0) {
             const approvalsHeader = append(this.fleetContainer, $('div.aixlarity-manager-section-title'));
-            append(approvalsHeader, $('span')).textContent = 'Needs Permission';
+            append(approvalsHeader, $('span')).textContent = aixText('Needs Permission');
             append(approvalsHeader, $('span')).textContent = `${pendingApprovals.length}`;
             const approvalsGrid = append(this.fleetContainer, $('div.aixlarity-manager-grid'));
             for (const approval of pendingApprovals) {
@@ -7200,13 +7238,13 @@ export class AixlarityAgentViewPane extends ViewPane {
         }
 
         const liveHeader = append(this.fleetContainer, $('div.aixlarity-manager-section-title'));
-        append(liveHeader, $('span')).textContent = 'In Progress';
+        append(liveHeader, $('span')).textContent = aixText('In Progress');
         append(liveHeader, $('span')).textContent = `${activeTasks.length}`;
 
         const liveGrid = append(this.fleetContainer, $('div.aixlarity-manager-grid'));
         if (activeTasks.length === 0) {
             const empty = append(liveGrid, $('div.aixlarity-empty-state'));
-            empty.textContent = 'No work running. Ask Aixlarity to explain, edit, test, or review something.';
+            empty.textContent = aixText('No work running. Ask Aixlarity to explain, edit, test, or review something.');
         } else {
             for (const task of activeTasks) {
                 this.renderAgentTaskCard(liveGrid, task);
@@ -7214,11 +7252,11 @@ export class AixlarityAgentViewPane extends ViewPane {
         }
 
         const artifactsHeader = append(this.fleetContainer, $('div.aixlarity-manager-section-title'));
-        append(artifactsHeader, $('span')).textContent = 'Ready To Review';
+        append(artifactsHeader, $('span')).textContent = aixText('Ready To Review');
         append(artifactsHeader, $('span')).textContent = `${reviewArtifacts.length}`;
         const artifactsGrid = append(this.fleetContainer, $('div.aixlarity-manager-grid'));
         if (reviewArtifacts.length === 0) {
-            append(artifactsGrid, $('div.aixlarity-empty-state')).textContent = 'Nothing needs review yet. Plans, diffs, tests, and screenshots will appear here.';
+            append(artifactsGrid, $('div.aixlarity-empty-state')).textContent = aixText('Nothing needs review yet. Plans, diffs, tests, and screenshots will appear here.');
         } else {
             for (const artifact of reviewArtifacts) {
                 this.renderArtifactReviewCard(artifactsGrid, artifact);
@@ -7229,8 +7267,8 @@ export class AixlarityAgentViewPane extends ViewPane {
     private renderFleetCoreTabs(): void {
         const tabs = append(this.fleetContainer, $('div.aixlarity-segmented'));
         const items: Array<[AgentManagerTab, string, string]> = [
-            ['mission', 'Tasks', 'list-unordered'],
-            ['artifacts', 'Review', 'references'],
+            ['mission', aixText('Tasks'), 'list-unordered'],
+            ['artifacts', aixText('Review'), 'references'],
         ];
         for (const [tab, label, icon] of items) {
             const btn = append(tabs, $('button.aixlarity-segment-button'));
@@ -7251,7 +7289,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         }));
         const search = append(controls, $<HTMLInputElement>('input', {
             value: this.managerSearchQuery,
-            placeholder: 'Search tasks, reviews, approvals...',
+            placeholder: aixText('Search tasks, reviews, approvals...'),
             style: 'width: 100%; min-width: 0; box-sizing: border-box; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-panel-border); border-radius: 4px; padding: 6px 8px; font-size: 12px; outline: none;'
         }));
         search.addEventListener('keydown', (event: KeyboardEvent) => {
@@ -7265,14 +7303,14 @@ export class AixlarityAgentViewPane extends ViewPane {
             style: 'background: var(--vscode-dropdown-background); color: var(--vscode-dropdown-foreground); border: 1px solid var(--vscode-dropdown-border, var(--vscode-panel-border)); border-radius: 4px; padding: 5px 7px; font-size: 12px;'
         }));
         for (const [value, label] of [
-            ['all', 'All status'],
-            ['active', 'Active'],
-            ['waiting_review', 'Review'],
-            ['paused', 'Paused'],
-            ['completed', 'Completed'],
-            ['failed', 'Failed'],
-            ['approved', 'Approved'],
-            ['rejected', 'Rejected'],
+            ['all', aixText('All status')],
+            ['active', aixText('Active')],
+            ['waiting_review', aixText('Review')],
+            ['paused', aixText('Paused')],
+            ['completed', aixText('Completed')],
+            ['failed', aixText('Failed')],
+            ['approved', aixText('Approved')],
+            ['rejected', aixText('Rejected')],
         ]) {
             const option = append(status, $<HTMLOptionElement>('option'));
             option.value = value;
@@ -7288,16 +7326,16 @@ export class AixlarityAgentViewPane extends ViewPane {
             style: 'background: var(--vscode-dropdown-background); color: var(--vscode-dropdown-foreground); border: 1px solid var(--vscode-dropdown-border, var(--vscode-panel-border)); border-radius: 4px; padding: 5px 7px; font-size: 12px;'
         }));
         for (const [value, label] of [
-            ['all', 'All kinds'],
-            ['implementation_plan', 'Plan'],
-            ['task_list', 'Tasks'],
-            ['walkthrough', 'Walkthrough'],
-            ['code_diff', 'Diff'],
-            ['test_report', 'Tests'],
-            ['terminal_transcript', 'Terminal'],
-            ['browser_recording', 'Browser'],
-            ['screenshot', 'Screenshot'],
-            ['file_change', 'File'],
+            ['all', aixText('All kinds')],
+            ['implementation_plan', aixText('Plan')],
+            ['task_list', aixText('Tasks')],
+            ['walkthrough', aixText('Walkthrough')],
+            ['code_diff', aixText('Diff')],
+            ['test_report', aixText('Tests')],
+            ['terminal_transcript', aixText('Terminal')],
+            ['browser_recording', aixText('Browser')],
+            ['screenshot', aixText('Screenshot')],
+            ['file_change', aixText('File')],
         ]) {
             const option = append(kind, $<HTMLOptionElement>('option'));
             option.value = value;
@@ -7311,7 +7349,7 @@ export class AixlarityAgentViewPane extends ViewPane {
 
         const apply = append(controls, $('button.aixlarity-action-button'));
         append(apply, $('span.codicon.codicon-search'));
-        append(apply, $('span')).textContent = 'Apply';
+        append(apply, $('span')).textContent = aixText('Apply');
         apply.addEventListener('click', () => {
             this.managerSearchQuery = search.value.trim();
             this.renderAgentManager();
@@ -7320,7 +7358,7 @@ export class AixlarityAgentViewPane extends ViewPane {
 
     renderWorkspaceIndexSection(): void {
         const workspaces = this.managerWorkspaceIndex.length > 0 ? this.managerWorkspaceIndex : [{
-            name: 'Current Workspace',
+            name: aixText('Current Workspace'),
             path: this.workspaceEvidenceLabel(),
             task_count: this.agentTasks.size,
             artifact_count: this.agentArtifacts.size,
@@ -7329,7 +7367,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             updated_at_ms: Date.now(),
         }];
         const header = append(this.fleetContainer, $('div.aixlarity-manager-section-title'));
-        append(header, $('span')).textContent = 'Workspace Index';
+        append(header, $('span')).textContent = aixText('Workspace Index');
         append(header, $('span')).textContent = `${workspaces.length}`;
         const grid = append(this.fleetContainer, $('div.aixlarity-manager-grid'));
         for (const workspace of workspaces.slice(0, 24)) {
@@ -7337,10 +7375,10 @@ export class AixlarityAgentViewPane extends ViewPane {
             card.setAttribute('data-kind', 'workspace');
             const top = append(card, $('div.aixlarity-task-top'));
             const left = append(top, $('div', { style: 'min-width: 0; flex: 1;' }));
-            append(left, $('div.aixlarity-task-title')).textContent = String(workspace.name || workspace.path || 'Workspace');
+            append(left, $('div.aixlarity-task-title')).textContent = String(workspace.name || workspace.path || aixText('Workspace'));
             append(left, $('div.aixlarity-task-progress')).textContent = String(workspace.path || '');
             const status = append(top, $('span.aixlarity-task-status', { style: 'background: rgba(59,130,246,0.16); color: var(--vscode-textLink-foreground, #93c5fd);' }));
-            status.textContent = workspace.exists === false ? 'missing' : 'indexed';
+            status.textContent = workspace.exists === false ? aixText('missing') : aixText('indexed');
             const meta = append(card, $('div.aixlarity-task-meta'));
             append(meta, $('span.aixlarity-task-badge')).textContent = `${Number(workspace.task_count || 0)} tasks`;
             append(meta, $('span.aixlarity-task-badge')).textContent = `${Number(workspace.artifact_count || 0)} artifacts`;
@@ -7349,13 +7387,13 @@ export class AixlarityAgentViewPane extends ViewPane {
             const actions = append(card, $('div', { style: 'display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap;' }));
             const copyBtn = append(actions, $('button.aixlarity-action-button'));
             append(copyBtn, $('span.codicon.codicon-copy'));
-            append(copyBtn, $('span')).textContent = 'Copy Path';
+            append(copyBtn, $('span')).textContent = aixText('Copy Path');
             copyBtn.addEventListener('click', async () => {
                 await this.clipboardService.writeText(String(workspace.path || ''));
             });
             const openBtn = append(actions, $('button.aixlarity-action-button.warning'));
             append(openBtn, $('span.codicon.codicon-folder-opened'));
-            append(openBtn, $('span')).textContent = 'Use Workspace';
+            append(openBtn, $('span')).textContent = aixText('Use Workspace');
             openBtn.addEventListener('click', () => {
                 const path = String(workspace.path || '');
                 if (path) {
@@ -7368,7 +7406,7 @@ export class AixlarityAgentViewPane extends ViewPane {
 
     private renderArtifactWorkspace(): void {
         this.renderAiEditTimeline(Array.from(this.agentArtifacts.values()));
-        this.renderArtifactReviewSection('Saved Reviews', Array.from(this.agentArtifacts.values()));
+        this.renderArtifactReviewSection(aixText('Saved Reviews'), Array.from(this.agentArtifacts.values()));
     }
 
     private renderAiEditTimeline(artifacts: AgentArtifactState[]): void {
@@ -7381,16 +7419,16 @@ export class AixlarityAgentViewPane extends ViewPane {
         }
 
         const header = append(this.fleetContainer, $('div.aixlarity-manager-section-title'));
-        append(header, $('span')).textContent = 'Edit History';
+        append(header, $('span')).textContent = aixText('Edit History');
         append(header, $('span')).textContent = `${diffArtifacts.length}`;
         if (diffArtifacts.length > 1) {
             const compare = append(this.fleetContainer, $('div.aixlarity-edit-compare'));
-            const fromSelect = append(compare, $<HTMLSelectElement>('select', { 'aria-label': 'Compare from round' } as any));
-            const toSelect = append(compare, $<HTMLSelectElement>('select', { 'aria-label': 'Compare to round' } as any));
+            const fromSelect = append(compare, $<HTMLSelectElement>('select', { 'aria-label': aixText('Compare from round') } as any));
+            const toSelect = append(compare, $<HTMLSelectElement>('select', { 'aria-label': aixText('Compare to round') } as any));
             const addRoundOption = (select: HTMLSelectElement, artifact: AgentArtifactState, index: number) => {
                 const option = append(select, $<HTMLOptionElement>('option'));
                 option.value = artifact.id;
-                option.textContent = `Round ${diffArtifacts.length - index}: ${artifact.name}`;
+                option.textContent = aixText('Round {0}: {1}', diffArtifacts.length - index, artifact.name);
             };
             diffArtifacts.forEach((artifact, index) => {
                 addRoundOption(fromSelect, artifact, index);
@@ -7400,7 +7438,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             toSelect.value = diffArtifacts[0].id;
             const compareBtn = append(compare, $('button.aixlarity-action-button'));
             append(compareBtn, $('span.codicon.codicon-compare-changes'));
-            append(compareBtn, $('span')).textContent = 'Compare Edits';
+            append(compareBtn, $('span')).textContent = aixText('Compare Edits');
             compareBtn.addEventListener('click', () => this.openDiffRoundCompare(fromSelect.value, toSelect.value));
         }
         const timeline = append(this.fleetContainer, $('div.aixlarity-edit-timeline'));
@@ -7410,18 +7448,18 @@ export class AixlarityAgentViewPane extends ViewPane {
             const round = append(timeline, $('div.aixlarity-edit-round'));
             const left = append(round, $('div', { style: 'min-width: 0;' }));
             append(left, $('div.aixlarity-edit-round-title')).textContent =
-                `Round ${diffArtifacts.length - index}: ${artifact.name}`;
+                aixText('Round {0}: {1}', diffArtifacts.length - index, artifact.name);
             const meta = append(left, $('div.aixlarity-edit-round-meta'));
             append(meta, $('span.aixlarity-task-badge')).textContent = `${summary.files.length} files`;
             append(meta, $('span.aixlarity-task-badge')).textContent = `+${summary.additions}`;
             append(meta, $('span.aixlarity-task-badge')).textContent = `-${summary.deletions}`;
             append(meta, $('span.aixlarity-task-badge')).textContent = this.formatShortTime(artifact.updatedAt);
             if (task?.title) {
-                append(meta, $('span.aixlarity-task-badge', { title: task.title })).textContent = this.truncateForDisplay(task.title, 36, 'task title');
+                append(meta, $('span.aixlarity-task-badge', { title: task.title })).textContent = this.truncateForDisplay(task.title, 36, aixText('task title'));
             }
             const inspectBtn = append(round, $('button.aixlarity-action-button'));
             append(inspectBtn, $('span.codicon.codicon-diff'));
-            append(inspectBtn, $('span')).textContent = 'Review';
+            append(inspectBtn, $('span')).textContent = aixText('Review');
             inspectBtn.addEventListener('click', () => this.openArtifactInspector(artifact.id));
         });
     }
@@ -7432,7 +7470,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         append(header, $('span')).textContent = `${artifacts.length}`;
         const grid = append(this.fleetContainer, $('div.aixlarity-manager-grid'));
         if (artifacts.length === 0) {
-            append(grid, $('div.aixlarity-empty-state')).textContent = 'No saved review items yet. Plans, diffs, test reports, screenshots, and terminal output will appear here.';
+            append(grid, $('div.aixlarity-empty-state')).textContent = aixText('No saved review items yet. Plans, diffs, test reports, screenshots, and terminal output will appear here.');
             return;
         }
         for (const artifact of artifacts.sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 100)) {
@@ -7447,7 +7485,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         append(header, $('span')).textContent = `${filtered.length}`;
         const grid = append(this.fleetContainer, $('div.aixlarity-manager-grid'));
         if (filtered.length === 0) {
-            append(grid, $('div.aixlarity-empty-state')).textContent = 'No matching audit events yet.';
+            append(grid, $('div.aixlarity-empty-state')).textContent = aixText('No matching audit events yet.');
             return;
         }
         for (const event of filtered.slice(0, 30)) {
@@ -7461,8 +7499,8 @@ export class AixlarityAgentViewPane extends ViewPane {
         this.renderBrowserPolicyEditor(policy);
         const browserArtifacts = Array.from(this.agentArtifacts.values())
             .filter(artifact => (artifact.kind === 'browser_recording' || artifact.kind === 'screenshot') && this.managerArtifactMatchesFilters(artifact));
-        this.renderArtifactReviewSection('Browser Evidence Playback', browserArtifacts);
-        this.renderAuditLogSection('Browser Audit', this.managerAuditEvents.filter(event => String(event?.tool_name || event?.kind || '').includes('browser')));
+        this.renderArtifactReviewSection(aixText('Browser Evidence Playback'), browserArtifacts);
+        this.renderAuditLogSection(aixText('Browser Audit'), this.managerAuditEvents.filter(event => String(event?.tool_name || event?.kind || '').includes('browser')));
     }
 
     private renderBrowserPolicyEditor(policy: Record<string, any>): void {
@@ -7470,23 +7508,23 @@ export class AixlarityAgentViewPane extends ViewPane {
         card.setAttribute('data-kind', 'browser_policy');
         const top = append(card, $('div.aixlarity-task-top'));
         const left = append(top, $('div', { style: 'min-width: 0; flex: 1;' }));
-        append(left, $('div.aixlarity-task-title')).textContent = 'Managed Browser Policy';
-        append(left, $('div.aixlarity-task-progress')).textContent = 'Controls DOM, console, network, screenshot, video capture, and URL allow/block lists for browser_subagent evidence.';
+        append(left, $('div.aixlarity-task-title')).textContent = aixText('Managed Browser Policy');
+        append(left, $('div.aixlarity-task-progress')).textContent = aixText('Controls DOM, console, network, screenshot, video capture, and URL allow/block lists for browser_subagent evidence.');
         const toggles = append(card, $('div', { style: 'display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px;' }));
         for (const key of ['captureDom', 'captureConsole', 'captureNetwork', 'captureScreenshot', 'captureVideo']) {
             this.renderPolicyCheckbox(toggles, key, policy[key] !== false, value => policy[key] = value);
         }
         const lists = append(card, $('div', { style: 'display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px;' }));
-        const allowed = this.renderPolicyTextarea(lists, 'Allowed Domains', (policy.allowedDomains || []).join('\n'));
-        const blocked = this.renderPolicyTextarea(lists, 'Blocked Domains', (policy.blockedDomains || []).join('\n'));
+        const allowed = this.renderPolicyTextarea(lists, aixText('Allowed Domains'), (policy.allowedDomains || []).join('\n'));
+        const blocked = this.renderPolicyTextarea(lists, aixText('Blocked Domains'), (policy.blockedDomains || []).join('\n'));
         const actions = append(card, $('div', { style: 'display: flex; gap: 8px; justify-content: flex-end;' }));
         const saveBtn = append(actions, $('button.aixlarity-action-button'));
         append(saveBtn, $('span.codicon.codicon-save'));
-        append(saveBtn, $('span')).textContent = 'Save Browser Policy';
+        append(saveBtn, $('span')).textContent = aixText('Save Browser Policy');
         saveBtn.addEventListener('click', () => {
             policy.allowedDomains = this.splitPolicyLines(allowed.value);
             policy.blockedDomains = this.splitPolicyLines(blocked.value);
-            void this.saveStudioState('Browser policy saved.');
+            void this.saveStudioState(aixText('Browser policy saved.'));
         });
     }
 
@@ -7498,7 +7536,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             .filter(approval => approval.toolName === 'shell' || approval.toolName === 'bash');
         if (pendingShellApprovals.length > 0) {
             const approvalsHeader = append(this.fleetContainer, $('div.aixlarity-manager-section-title'));
-            append(approvalsHeader, $('span')).textContent = 'Terminal Approvals';
+            append(approvalsHeader, $('span')).textContent = aixText('Terminal Approvals');
             append(approvalsHeader, $('span')).textContent = `${pendingShellApprovals.length}`;
             const approvalsGrid = append(this.fleetContainer, $('div.aixlarity-manager-grid'));
             for (const approval of pendingShellApprovals) {
@@ -7507,8 +7545,8 @@ export class AixlarityAgentViewPane extends ViewPane {
         }
         const terminalArtifacts = Array.from(this.agentArtifacts.values())
             .filter(artifact => artifact.kind === 'terminal_transcript' && this.managerArtifactMatchesFilters(artifact));
-        this.renderArtifactReviewSection('Terminal Replay', terminalArtifacts);
-        this.renderAuditLogSection('Terminal Audit', this.managerAuditEvents.filter(event => String(event?.tool_name || event?.kind || '').includes('shell') || String(event?.tool_name || '').includes('bash')));
+        this.renderArtifactReviewSection(aixText('Terminal Replay'), terminalArtifacts);
+        this.renderAuditLogSection(aixText('Terminal Audit'), this.managerAuditEvents.filter(event => String(event?.tool_name || event?.kind || '').includes('shell') || String(event?.tool_name || '').includes('bash')));
     }
 
     private renderTerminalPolicyEditor(policy: Record<string, any>): void {
@@ -7516,8 +7554,8 @@ export class AixlarityAgentViewPane extends ViewPane {
         card.setAttribute('data-kind', 'terminal_policy');
         const top = append(card, $('div.aixlarity-task-top'));
         const left = append(top, $('div', { style: 'min-width: 0; flex: 1;' }));
-        append(left, $('div.aixlarity-task-title')).textContent = 'Terminal Policy / Replay';
-        append(left, $('div.aixlarity-task-progress')).textContent = 'Defines approval mode, capture fields, command allow/deny patterns, and transcript limits.';
+        append(left, $('div.aixlarity-task-title')).textContent = aixText('Terminal Policy / Replay');
+        append(left, $('div.aixlarity-task-progress')).textContent = aixText('Defines approval mode, capture fields, command allow/deny patterns, and transcript limits.');
         const controls = append(card, $('div', { style: 'display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px;' }));
         const mode = append(controls, $<HTMLSelectElement>('select', {
             style: 'background: var(--vscode-dropdown-background); color: var(--vscode-dropdown-foreground); border: 1px solid var(--vscode-dropdown-border, var(--vscode-panel-border)); border-radius: 4px; padding: 6px 7px; font-size: 12px;'
@@ -7525,7 +7563,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         for (const value of ['review_all', 'review_risky', 'allow_safe', 'manual_only']) {
             const option = append(mode, $<HTMLOptionElement>('option'));
             option.value = value;
-            option.textContent = value.replace(/_/g, ' ');
+            option.textContent = aixLabel(value.replace(/_/g, ' '));
             option.selected = String(policy.approvalMode || 'review_risky') === value;
         }
         const timeout = append(controls, $<HTMLInputElement>('input', {
@@ -7534,23 +7572,23 @@ export class AixlarityAgentViewPane extends ViewPane {
             min: '1',
             style: 'background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-panel-border); border-radius: 4px; padding: 6px 7px; font-size: 12px;'
         }));
-        timeout.title = 'Timeout seconds';
+        timeout.title = aixText('Timeout seconds');
         for (const key of ['captureCwd', 'captureEnv', 'captureStdout', 'captureStderr']) {
             this.renderPolicyCheckbox(controls, key, policy[key] !== false, value => policy[key] = value);
         }
         const lists = append(card, $('div', { style: 'display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px;' }));
-        const allow = this.renderPolicyTextarea(lists, 'Allow Patterns', (policy.allowPatterns || []).join('\n'));
-        const deny = this.renderPolicyTextarea(lists, 'Deny Patterns', (policy.denyPatterns || []).join('\n'));
+        const allow = this.renderPolicyTextarea(lists, aixText('Allow Patterns'), (policy.allowPatterns || []).join('\n'));
+        const deny = this.renderPolicyTextarea(lists, aixText('Deny Patterns'), (policy.denyPatterns || []).join('\n'));
         const actions = append(card, $('div', { style: 'display: flex; gap: 8px; justify-content: flex-end;' }));
         const saveBtn = append(actions, $('button.aixlarity-action-button'));
         append(saveBtn, $('span.codicon.codicon-save'));
-        append(saveBtn, $('span')).textContent = 'Save Terminal Policy';
+        append(saveBtn, $('span')).textContent = aixText('Save Terminal Policy');
         saveBtn.addEventListener('click', () => {
             policy.approvalMode = mode.value;
             policy.timeoutSeconds = Math.max(1, Number(timeout.value || 120));
             policy.allowPatterns = this.splitPolicyLines(allow.value);
             policy.denyPatterns = this.splitPolicyLines(deny.value);
-            void this.saveStudioState('Terminal policy saved.');
+            void this.saveStudioState(aixText('Terminal policy saved.'));
         });
     }
 
@@ -7561,12 +7599,12 @@ export class AixlarityAgentViewPane extends ViewPane {
             status.textContent = this.studioSaveStatus;
         }
         this.renderMissionPolicyEditor(state.missionPolicy);
-        this.renderInventorySection('Rules', state.inventory?.rules || [], 'root AGENTS/AIXLARITY/CLAUDE/GEMINI rules detected for effective prompt review');
-        this.renderInventorySection('Workflows', state.inventory?.workflows || [], '.aixlarity/commands workflow files');
-        this.renderInventorySection('Memory', state.inventory?.memories || [], 'MEMORY.md and USER.md stores visible to the agent');
-        this.renderInventorySection('MCP Servers', state.inventory?.mcpServers || [], '.aixlarity/mcp.json configuration');
-        this.renderInventorySection('Permissions', state.inventory?.permissions || [], '.aixlarity/permissions.json tool-permission rules (deny/ask/allow), enforced by the runtime gate', {
-            label: 'Edit',
+        this.renderInventorySection('Rules', state.inventory?.rules || [], aixText('root AGENTS/AIXLARITY/CLAUDE/GEMINI rules detected for effective prompt review'));
+        this.renderInventorySection('Workflows', state.inventory?.workflows || [], aixText('.aixlarity/commands workflow files'));
+        this.renderInventorySection('Memory', state.inventory?.memories || [], aixText('MEMORY.md and USER.md stores visible to the agent'));
+        this.renderInventorySection('MCP Servers', state.inventory?.mcpServers || [], aixText('.aixlarity/mcp.json configuration'));
+        this.renderInventorySection('Permissions', state.inventory?.permissions || [], aixText('.aixlarity/permissions.json tool-permission rules (deny/ask/allow), enforced by the runtime gate'), {
+            label: aixText('Edit'),
             run: () => void this.openOrCreatePermissionsConfig(),
         });
     }
@@ -7576,8 +7614,8 @@ export class AixlarityAgentViewPane extends ViewPane {
         card.setAttribute('data-kind', 'mission_policy');
         const top = append(card, $('div.aixlarity-task-top'));
         const left = append(top, $('div', { style: 'min-width: 0; flex: 1;' }));
-        append(left, $('div.aixlarity-task-title')).textContent = 'Plan Gate / Review Policy';
-        append(left, $('div.aixlarity-task-progress')).textContent = 'Controls which artifacts the agent must produce before editing or declaring a mission complete.';
+        append(left, $('div.aixlarity-task-title')).textContent = aixText('Plan Gate / Review Policy');
+        append(left, $('div.aixlarity-task-progress')).textContent = aixText('Controls which artifacts the agent must produce before editing or declaring a mission complete.');
         const grid = append(card, $('div', { style: 'display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px;' }));
         for (const key of ['requirePlanBeforeEdit', 'requireTaskList', 'requireTestReportBeforeComplete', 'requireEvidenceBundle', 'blockDestructiveWithoutApproval']) {
             this.renderPolicyCheckbox(grid, key, policy[key] !== false, value => policy[key] = value);
@@ -7585,11 +7623,12 @@ export class AixlarityAgentViewPane extends ViewPane {
         const actions = append(card, $('div', { style: 'display: flex; gap: 8px; justify-content: flex-end;' }));
         const saveBtn = append(actions, $('button.aixlarity-action-button'));
         append(saveBtn, $('span.codicon.codicon-save'));
-        append(saveBtn, $('span')).textContent = 'Save Studio Policy';
-        saveBtn.addEventListener('click', () => void this.saveStudioState('Mission policy saved.'));
+        append(saveBtn, $('span')).textContent = aixText('Save Studio Policy');
+        saveBtn.addEventListener('click', () => void this.saveStudioState(aixText('Mission policy saved.')));
     }
 
-    private renderInventorySection(title: string, items: any[], description: string, edit?: { label: string; run: () => void }): void {
+    private renderInventorySection(section: 'Rules' | 'Workflows' | 'Memory' | 'MCP Servers' | 'Permissions', items: any[], description: string, edit?: { label: string; run: () => void }): void {
+        const title = aixText(section);
         const header = append(this.fleetContainer, $('div.aixlarity-manager-section-title'));
         append(header, $('span')).textContent = title;
         append(header, $('span')).textContent = `${items.length}`;
@@ -7601,12 +7640,12 @@ export class AixlarityAgentViewPane extends ViewPane {
         }
         const grid = append(this.fleetContainer, $('div.aixlarity-manager-grid'));
         if (items.length === 0) {
-            append(grid, $('div.aixlarity-empty-state')).textContent = `No ${title.toLowerCase()} found. ${description}.`;
+            append(grid, $('div.aixlarity-empty-state')).textContent = aixText('No {0} found. {1}.', title.toLowerCase(), description);
             return;
         }
         for (const item of items.slice(0, 30)) {
             const card = append(grid, $('div.aixlarity-task-card'));
-            card.setAttribute('data-kind', title.toLowerCase().replace(/\s+/g, '_'));
+            card.setAttribute('data-kind', section.toLowerCase().replace(/\s+/g, '_'));
             const top = append(card, $('div.aixlarity-task-top'));
             const left = append(top, $('div', { style: 'min-width: 0; flex: 1;' }));
             append(left, $('div.aixlarity-task-title')).textContent = String(item.name || item.path || title);
@@ -7623,7 +7662,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             const actions = append(card, $('div', { style: 'display: flex; gap: 6px; justify-content: flex-end;' }));
             const copyBtn = append(actions, $('button.aixlarity-action-button'));
             append(copyBtn, $('span.codicon.codicon-copy'));
-            append(copyBtn, $('span')).textContent = 'Copy';
+            append(copyBtn, $('span')).textContent = aixText('Copy');
             copyBtn.addEventListener('click', async () => this.clipboardService.writeText(String(item.preview || '')));
         }
     }
@@ -7636,7 +7675,7 @@ export class AixlarityAgentViewPane extends ViewPane {
     private async openOrCreatePermissionsConfig(): Promise<void> {
         const root = this.resolveRpcCwd({});
         if (!root) {
-            this.showManagerNotice('Open a workspace folder to configure tool-permission rules.');
+            this.showManagerNotice(aixText('Open a workspace folder to configure tool-permission rules.'));
             return;
         }
         const uri = URI.joinPath(URI.file(root), '.aixlarity', 'permissions.json');
@@ -7646,7 +7685,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             }
             await this.editorService.openEditor({ resource: uri });
         } catch (err) {
-            this.showManagerNotice(`Could not open permissions.json: ${this.rpcErrorMessage(err)}`);
+            this.showManagerNotice(aixText('Could not open permissions.json: {0}', this.rpcErrorMessage(err)));
         }
     }
 
@@ -7657,7 +7696,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         const input = append(row, $<HTMLInputElement>('input', { type: 'checkbox' }));
         input.checked = checked;
         input.addEventListener('change', () => onChange(input.checked));
-        append(row, $('span', { style: 'word-break: break-word;' })).textContent = this.humanizePolicyKey(label);
+        append(row, $('span', { style: 'word-break: break-word;' })).textContent = aixChinese && aixLabel(label) !== label ? aixLabel(label) : this.humanizePolicyKey(label);
         return input;
     }
 
@@ -7741,7 +7780,7 @@ export class AixlarityAgentViewPane extends ViewPane {
     private async saveStudioState(message: string): Promise<void> {
         const state = this.ensureStudioState();
         state.savedAt = Date.now();
-        this.studioSaveStatus = 'Saving Studio policy...';
+        this.studioSaveStatus = aixText('Saving Studio policy...');
         this.renderStudioPolicySurfaces();
         try {
             if (this.daemonConnected) {
@@ -7752,7 +7791,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             }
             this.studioSaveStatus = message;
         } catch (error) {
-            this.studioSaveStatus = `Failed to save Studio policy: ${error instanceof Error ? error.message : String(error)}`;
+            this.studioSaveStatus = aixText('Failed to save Studio policy: {0}', error instanceof Error ? error.message : String(error));
         }
         this.renderStudioPolicySurfaces();
     }
@@ -7883,7 +7922,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         const status = append(top, $('span.aixlarity-task-status', {
             style: 'background: rgba(234,179,8,0.18); color: var(--vscode-editorWarning-foreground, #facc15);'
         }));
-        status.textContent = 'approval';
+        status.textContent = aixText('approval');
 
         const pre = append(card, $('pre', {
             style: 'margin: 0; padding: 8px; max-height: 150px; overflow: auto; white-space: pre-wrap; font-size: 11px; font-family: var(--vscode-editor-font-family); background: var(--vscode-textCodeBlock-background); border: 1px solid var(--vscode-panel-border); border-radius: 4px;'
@@ -7891,54 +7930,36 @@ export class AixlarityAgentViewPane extends ViewPane {
         pre.tabIndex = 0;
         pre.textContent = this.stringifyForDisplay(approval.arguments, Infinity);
         if (approval.consequence) {
-            const consequence = append(card, $('div', {
-                style: 'border: 1px solid var(--vscode-panel-border); border-radius: 4px; padding: 8px; display: flex; flex-direction: column; gap: 3px; background: color-mix(in srgb, var(--vscode-editorWidget-background) 88%, var(--vscode-list-hoverBackground)); font-size: 11px; color: var(--vscode-descriptionForeground);'
-            }));
-            const title = append(consequence, $('div', {
-                style: `display: flex; align-items: center; gap: 6px; font-weight: 650; color: ${approval.consequence.level === 'high' ? 'var(--vscode-errorForeground, #f87171)' : approval.consequence.level === 'medium' ? 'var(--vscode-editorWarning-foreground, #cca700)' : 'var(--vscode-foreground)'};`
-            }));
-            append(title, $('span.codicon.codicon-shield'));
-            append(title, $('span')).textContent = approval.consequence.label;
-            if (approval.consequence.reasons.length > 0) {
-                append(title, $('span', { style: 'font-weight: 400; color: var(--vscode-descriptionForeground);' })).textContent = approval.consequence.reasons.slice(0, 2).join(', ');
-            }
-            append(consequence, $('div')).textContent = approval.consequence.detail;
-            append(consequence, $('div')).textContent = approval.consequence.recovery;
-            const recoveryLink = append(consequence, $('a', {
-                style: 'cursor: pointer; color: var(--vscode-textLink-foreground); font-size: 11px; align-self: flex-start;',
-                title: 'See what the agent changed so far and revert any transaction.'
-            }));
-            recoveryLink.textContent = 'Open Local History';
-            recoveryLink.addEventListener('click', () => this.showLocalHistoryManager());
+            this.renderApprovalImpact(card, approval.consequence, approval.impactSource ?? 'estimate');
         }
 
         const noteInput = append(card, $('input.aixlarity-approval-note', {
             type: 'text',
-            placeholder: 'Optional note to the agent — sent with Deny so it can change course',
-            title: 'If you deny, this note is forwarded to the agent as the denial reason.',
+            placeholder: aixText('Optional note to the agent — sent with Deny so it can change course'),
+            title: aixText('If you deny, this note is forwarded to the agent as the denial reason.'),
             style: 'margin: 0; width: 100%;'
         })) as HTMLInputElement;
 
         const actions = append(card, $('div', { style: 'display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;' }));
         const allowBtn = append(actions, $('button.aixlarity-action-button'));
         append(allowBtn, $('span.codicon.codicon-check'));
-        append(allowBtn, $('span')).textContent = 'Allow';
+        append(allowBtn, $('span')).textContent = aixText('Allow');
         allowBtn.addEventListener('click', () => this.resolveApprovalRequest(approval.callId, 'allow', 'Allowed'));
 
         const denyBtn = append(actions, $('button.aixlarity-action-button.danger'));
         append(denyBtn, $('span.codicon.codicon-close'));
-        append(denyBtn, $('span')).textContent = 'Deny';
+        append(denyBtn, $('span')).textContent = aixText('Deny');
         denyBtn.addEventListener('click', () => this.resolveApprovalRequest(approval.callId, 'deny', 'Denied', noteInput.value));
 
         if (approval.canRemember) {
             const alwaysBtn = append(actions, $('button.aixlarity-action-button.warning', {
-                title: 'Allow this tool for the rest of this run, up to this impact level. Higher-impact calls still require approval.'
+                title: aixText('Allow this tool for the rest of this run, up to this impact level. Higher-impact calls still require approval.')
             }));
             append(alwaysBtn, $('span.codicon.codicon-shield'));
-            append(alwaysBtn, $('span')).textContent = 'Allow for this run';
+            append(alwaysBtn, $('span')).textContent = aixText('Allow for this run');
             alwaysBtn.addEventListener('click', () => this.resolveApprovalRequest(approval.callId, 'always', 'Allowed for this run'));
         } else {
-            append(actions, $('span')).textContent = 'This approval applies once.';
+            append(actions, $('span')).textContent = aixText('This approval applies once.');
         }
     }
 
@@ -7953,44 +7974,44 @@ export class AixlarityAgentViewPane extends ViewPane {
         append(meta, $('span.aixlarity-task-badge')).textContent = artifactKindLabel(artifact.kind);
         append(meta, $('span.aixlarity-task-badge')).textContent = `${artifact.evidence.length} evidence`;
         append(meta, $('span.aixlarity-task-badge')).textContent = `${artifact.comments.length} comments`;
-        append(meta, $('span.aixlarity-task-badge')).textContent = `${artifact.reviewThreads.filter(thread => thread.status !== 'resolved').length} open threads`;
+        append(meta, $('span.aixlarity-task-badge')).textContent = aixText('{0} open threads', artifact.reviewThreads.filter(thread => thread.status !== 'resolved').length);
         const status = append(top, $('span.aixlarity-task-status', {
             style: artifactStatusStyle(artifact.status)
         }));
-        status.textContent = artifact.status.replace('_', ' ');
+        status.textContent = aixLabel(artifact.status.replace('_', ' '));
 
         const summary = append(card, $('div.aixlarity-task-progress'));
-        summary.textContent = artifact.summary || artifact.path || 'Artifact captured for review.';
+        summary.textContent = artifact.summary || artifact.path || aixText('Artifact captured for review.');
 
         if (artifact.evidence.length > 0) {
             const strip = append(card, $('div.aixlarity-artifact-strip'));
             for (const ev of artifact.evidence.slice(0, 4)) {
                 const pill = append(strip, $('span.aixlarity-artifact-chip', { title: ev.value }));
                 append(pill, $('span.codicon.codicon-info', { style: 'font-size: 11px;' }));
-                append(pill, $('span.artifact-name')).textContent = `${ev.label}: ${this.truncateForDisplay(ev.value, 48, 'evidence')}`;
+                append(pill, $('span.artifact-name')).textContent = `${aixLabel(ev.label)}: ${this.truncateForDisplay(ev.value, 48, 'evidence')}`;
             }
         }
 
         const actions = append(card, $('div', { style: 'display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;' }));
         const inspectBtn = append(actions, $('button.aixlarity-action-button'));
         append(inspectBtn, $('span.codicon.codicon-eye'));
-        append(inspectBtn, $('span')).textContent = 'Inspect';
+        append(inspectBtn, $('span')).textContent = aixText('Inspect');
         inspectBtn.addEventListener('click', () => this.openArtifactInspector(artifact.id));
 
         const approveBtn = append(actions, $('button.aixlarity-action-button'));
         append(approveBtn, $('span.codicon.codicon-check'));
-        append(approveBtn, $('span')).textContent = 'Approve';
+        append(approveBtn, $('span')).textContent = aixText('Approve');
         approveBtn.addEventListener('click', () => {
             const approved = this.approveArtifactWithReviewGate(artifact);
             if (!approved) {
                 const lastComment = artifact.comments[artifact.comments.length - 1];
-                this.showManagerNotice(lastComment || 'Review gate blocked approval.');
+                this.showManagerNotice(lastComment || aixText('Review gate blocked approval.'));
             }
         });
 
         const rejectBtn = append(actions, $('button.aixlarity-action-button.warning'));
         append(rejectBtn, $('span.codicon.codicon-comment'));
-        append(rejectBtn, $('span')).textContent = 'Feedback';
+        append(rejectBtn, $('span')).textContent = aixText('Feedback');
         rejectBtn.addEventListener('click', () => this.openArtifactInspector(artifact.id, { focusFeedback: true }));
     }
 
@@ -8009,8 +8030,8 @@ export class AixlarityAgentViewPane extends ViewPane {
         const left = append(top, $('div', { style: 'min-width: 0; flex: 1;' }));
         append(left, $('div.aixlarity-task-title')).textContent = this.auditEventLabel(kind, status);
         const meta = append(left, $('div.aixlarity-task-meta'));
-        append(meta, $('span.aixlarity-task-badge')).textContent = kind.replace(/_/g, ' ');
-        if (status) append(meta, $('span.aixlarity-task-badge')).textContent = status.replace(/_/g, ' ');
+        append(meta, $('span.aixlarity-task-badge')).textContent = aixLabel(kind.replace(/_/g, ' '));
+        if (status) append(meta, $('span.aixlarity-task-badge')).textContent = aixLabel(status.replace(/_/g, ' '));
         if (toolName) append(meta, $('span.aixlarity-task-badge')).textContent = toolName;
         if (artifactId) append(meta, $('span.aixlarity-task-badge')).textContent = artifactId;
         append(meta, $('span.aixlarity-task-badge')).textContent = this.formatShortTime(createdAt);
@@ -8022,21 +8043,21 @@ export class AixlarityAgentViewPane extends ViewPane {
                     ? 'background: rgba(239,68,68,0.18); color: var(--vscode-errorForeground, #fca5a5);'
                     : 'background: rgba(234,179,8,0.18); color: var(--vscode-editorWarning-foreground, #facc15);'
         }));
-        badge.textContent = status || 'recorded';
+        badge.textContent = aixLabel(status || 'recorded');
 
         if (description) {
             const detail = append(card, $('div.aixlarity-task-progress'));
-            detail.textContent = this.truncateForDisplay(description, 500, 'audit detail');
+            detail.textContent = this.truncateForDisplay(description, 500, aixText('audit detail'));
         }
 
         const rows = [
-            ['Call', event?.call_id],
+            [aixText('Call'), event?.call_id],
             ['RPC', event?.rpc_id],
-            ['Task', event?.task_id],
-            ['Artifact', artifactId],
-            ['Thread', event?.thread_id],
-            ['Anchor', event?.anchor ? this.stringifyForDisplay(event.anchor, 300) : undefined],
-            ['Comment', event?.comment],
+            [aixText('Task'), event?.task_id],
+            [aixText('Artifact'), artifactId],
+            [aixText('Thread'), event?.thread_id],
+            [aixText('Anchor'), event?.anchor ? this.stringifyForDisplay(event.anchor, 300) : undefined],
+            [aixText('Comment'), event?.comment],
         ].filter(([, value]) => value !== undefined && value !== null && String(value).trim());
         if (rows.length > 0) {
             const rowBox = append(card, $('div', {
@@ -8045,7 +8066,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             for (const [label, value] of rows) {
                 append(rowBox, $('span', { style: 'font-weight: 650;' })).textContent = String(label);
                 append(rowBox, $('span', { style: 'word-break: break-word; color: var(--vscode-foreground);' })).textContent =
-                    this.truncateForDisplay(String(value), 240, 'audit field');
+                    this.truncateForDisplay(String(value), 240, aixText('audit field'));
             }
         }
 
@@ -8053,22 +8074,22 @@ export class AixlarityAgentViewPane extends ViewPane {
         if (artifactId && this.agentArtifacts.has(artifactId)) {
             const inspectBtn = append(actions, $('button.aixlarity-action-button'));
             append(inspectBtn, $('span.codicon.codicon-eye'));
-            append(inspectBtn, $('span')).textContent = 'Inspect';
+            append(inspectBtn, $('span')).textContent = aixText('Inspect');
             inspectBtn.addEventListener('click', () => this.openArtifactInspector(artifactId));
         }
         const copyBtn = append(actions, $('button.aixlarity-action-button'));
         append(copyBtn, $('span.codicon.codicon-json'));
-        append(copyBtn, $('span')).textContent = 'Copy JSON';
+        append(copyBtn, $('span')).textContent = aixText('Copy JSON');
         copyBtn.addEventListener('click', async () => {
             await this.clipboardService.writeText(JSON.stringify(event, null, 2));
         });
     }
 
     private auditEventLabel(kind: string, status: string): string {
-        if (kind === 'approval_request') return 'Approval requested';
-        if (kind === 'approval_response') return `Approval ${status || 'resolved'}`;
-        if (kind === 'artifact_review') return `Artifact ${status || 'reviewed'}`;
-        return kind.replace(/_/g, ' ');
+        if (kind === 'approval_request') return aixText('Approval requested');
+        if (kind === 'approval_response') return aixText('Approval {0}', aixLabel(status || 'resolved'));
+        if (kind === 'artifact_review') return aixText('Artifact {0}', aixLabel(status || 'reviewed'));
+        return aixLabel(kind.replace(/_/g, ' '));
     }
 
     private renderAgentTaskCard(container: HTMLElement, task: AgentTaskState): void {
@@ -8080,12 +8101,12 @@ export class AixlarityAgentViewPane extends ViewPane {
         const left = append(top, $('div', { style: 'min-width: 0; flex: 1;' }));
         append(left, $('div.aixlarity-task-title')).textContent = task.title;
         const meta = append(left, $('div.aixlarity-task-meta'));
-        append(meta, $('span.aixlarity-task-badge')).textContent = task.provider || 'provider pending';
+        append(meta, $('span.aixlarity-task-badge')).textContent = task.provider || aixText('provider pending');
         if (task.model) append(meta, $('span.aixlarity-task-badge')).textContent = task.model;
-        if (task.mode) append(meta, $('span.aixlarity-task-badge')).textContent = task.mode;
-        if (task.sandbox) append(meta, $('span.aixlarity-task-badge')).textContent = task.sandbox;
-        if (task.permission) append(meta, $('span.aixlarity-task-badge')).textContent = task.permission;
-        if (task.checkpoint) append(meta, $('span.aixlarity-task-badge')).textContent = 'checkpoint';
+        if (task.mode) append(meta, $('span.aixlarity-task-badge')).textContent = aixLabel(task.mode);
+        if (task.sandbox) append(meta, $('span.aixlarity-task-badge')).textContent = this.sandboxLabel(task.sandbox);
+        if (task.permission) append(meta, $('span.aixlarity-task-badge')).textContent = aixLabel(task.permission);
+        if (task.checkpoint) append(meta, $('span.aixlarity-task-badge')).textContent = aixText('checkpoint');
         append(meta, $('span.aixlarity-task-badge')).textContent = `${task.turnCount} turns`;
         append(meta, $('span.aixlarity-task-badge')).textContent = `${task.toolCallCount} tools`;
 
@@ -8095,7 +8116,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         status.textContent = statusMeta.label;
 
         const progress = append(card, $('div.aixlarity-task-progress'));
-        progress.textContent = task.lastError || task.progressLabel || 'Waiting for agent activity.';
+        progress.textContent = task.lastError || task.progressLabel || aixText('Waiting for agent activity.');
 
         const taskArtifacts = task.artifactIds
             .map(id => this.agentArtifacts.get(id))
@@ -8116,7 +8137,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         const strip = append(card, $('div.aixlarity-artifact-strip'));
         if (reviewArtifacts.length === 0) {
             const empty = append(strip, $('span', { style: 'font-size: 11px; color: var(--vscode-descriptionForeground);' }));
-            empty.textContent = 'No artifacts yet';
+            empty.textContent = aixText('No artifacts yet');
         } else {
             for (const artifact of reviewArtifacts) {
                 renderArtifactChipComponent(strip, artifact, id => this.openArtifactInspector(id));
@@ -8161,16 +8182,16 @@ export class AixlarityAgentViewPane extends ViewPane {
                 const row = append(timeline, $('div.aixlarity-timeline-row'));
                 append(row, $('span.aixlarity-timeline-time')).textContent = this.formatShortTime(item.timestamp);
                 const text = append(row, $('span', { style: 'min-width: 0; white-space: pre-wrap;' }));
-                text.textContent = item.detail ? `${item.label}: ${item.detail}` : item.label;
+                text.textContent = item.detail ? `${aixLabel(item.label)}: ${item.detail}` : aixLabel(item.label);
             }
             // Walkthrough (task end) is the closing timeline entry — a summary you can
             // open in full, rather than a separate artifact chip to chase down.
             if (walkthrough) {
                 const row = append(timeline, $('div.aixlarity-timeline-row', { style: 'cursor: pointer;' }));
-                row.title = 'Open the full walkthrough';
+                row.title = aixText('Open the full walkthrough');
                 append(row, $('span.aixlarity-timeline-time', { style: 'color: var(--vscode-testing-iconPassed, #4ade80);' })).textContent = '✓';
                 const text = append(row, $('span', { style: 'min-width: 0; white-space: pre-wrap; color: var(--vscode-foreground);' }));
-                text.textContent = `Walkthrough: ${walkthrough.summary || 'Final summary ready.'}`;
+                text.textContent = aixText('Walkthrough: {0}', walkthrough.summary || aixText('Final summary ready.'));
                 row.addEventListener('click', () => this.openArtifactInspector(walkthrough.id));
             }
         }
@@ -8178,7 +8199,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         const actions = append(card, $('div', { style: 'display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end;' }));
         const openBtn = append(actions, $('button.aixlarity-action-button'));
         append(openBtn, $('span.codicon.codicon-comment-discussion'));
-        append(openBtn, $('span')).textContent = 'Open';
+        append(openBtn, $('span')).textContent = aixText('Open');
         openBtn.addEventListener('click', () => {
             if (task.conversationId) {
                 this.switchConversation(task.conversationId);
@@ -8191,27 +8212,27 @@ export class AixlarityAgentViewPane extends ViewPane {
         if (task.status === 'running' || task.status === 'waiting_review' || task.status === 'queued') {
             const pauseBtn = append(actions, $('button.aixlarity-action-button'));
             append(pauseBtn, $('span.codicon.codicon-debug-pause'));
-            append(pauseBtn, $('span')).textContent = 'Pause';
+            append(pauseBtn, $('span')).textContent = aixText('Pause');
             pauseBtn.addEventListener('click', () => this.pauseAgentTask(task));
 
             const stopBtn = append(actions, $('button.aixlarity-action-button.danger'));
             append(stopBtn, $('span.codicon.codicon-debug-stop'));
-            append(stopBtn, $('span')).textContent = 'Cancel';
-            stopBtn.addEventListener('click', () => this.cancelAgentTask(task, 'Canceled by user from Agent Manager.'));
+            append(stopBtn, $('span')).textContent = aixText('Cancel');
+            stopBtn.addEventListener('click', () => this.cancelAgentTask(task, aixText('Canceled by user from Agent Manager.')));
         } else if (task.status === 'paused') {
             const resumeBtn = append(actions, $('button.aixlarity-action-button'));
             append(resumeBtn, $('span.codicon.codicon-debug-continue'));
-            append(resumeBtn, $('span')).textContent = 'Resume';
+            append(resumeBtn, $('span')).textContent = aixText('Resume');
             resumeBtn.addEventListener('click', () => this.resumeAgentTask(task));
 
             const cancelBtn = append(actions, $('button.aixlarity-action-button.danger'));
             append(cancelBtn, $('span.codicon.codicon-debug-stop'));
-            append(cancelBtn, $('span')).textContent = 'Cancel';
-            cancelBtn.addEventListener('click', () => this.cancelAgentTask(task, 'Canceled while paused from Agent Manager.'));
+            append(cancelBtn, $('span')).textContent = aixText('Cancel');
+            cancelBtn.addEventListener('click', () => this.cancelAgentTask(task, aixText('Canceled while paused from Agent Manager.')));
         } else if (task.prompt) {
             const retryBtn = append(actions, $('button.aixlarity-action-button'));
             append(retryBtn, $('span.codicon.codicon-debug-rerun'));
-            append(retryBtn, $('span')).textContent = 'Retry';
+            append(retryBtn, $('span')).textContent = aixText('Retry');
             retryBtn.addEventListener('click', () => {
                 if (task.conversationId) {
                     this.switchConversation(task.conversationId);
@@ -8240,7 +8261,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         chevron.style.cssText = 'transition: transform 0.2s; font-size: 10px;';
         summary.appendChild(chevron);
         const summaryLabel = document.createElement('span');
-        summaryLabel.textContent = 'Context';
+        summaryLabel.textContent = aixText('Context');
         summary.appendChild(summaryLabel);
         details.appendChild(summary);
         details.addEventListener('toggle', () => {
@@ -8250,9 +8271,9 @@ export class AixlarityAgentViewPane extends ViewPane {
         const body = append(details, $('div.aixlarity-task-context-body'));
         if (task.prompt) {
             const goal = append(body, $('div.aixlarity-task-context-row'));
-            append(goal, $('span.aixlarity-task-context-key')).textContent = 'Goal';
+            append(goal, $('span.aixlarity-task-context-key')).textContent = aixText('Goal');
             append(goal, $('span', { style: 'min-width: 0; white-space: pre-wrap; word-break: break-word;' })).textContent =
-                this.truncateForDisplay(task.prompt, 600, 'task prompt');
+                this.truncateForDisplay(task.prompt, 600, aixText('task prompt'));
         }
         const shownAsBadge = new Set(['Provider', 'Model', 'Mode', 'Sandbox', 'Permission']);
         for (const item of artifact.evidence) {
@@ -8260,14 +8281,14 @@ export class AixlarityAgentViewPane extends ViewPane {
                 continue;
             }
             const row = append(body, $('div.aixlarity-task-context-row'));
-            append(row, $('span.aixlarity-task-context-key')).textContent = item.label;
+            append(row, $('span.aixlarity-task-context-key')).textContent = aixLabel(item.label);
             append(row, $('span', { style: 'min-width: 0; white-space: pre-wrap; word-break: break-word;' })).textContent = item.value;
         }
         const viewFull = append(body, $('span', {
             style: 'cursor: pointer; color: var(--vscode-textLink-foreground); font-size: 10px; align-self: flex-start;',
         }));
-        viewFull.title = 'Open the full context passport';
-        viewFull.textContent = 'View full passport';
+        viewFull.title = aixText('Open the full context passport');
+        viewFull.textContent = aixText('View full passport');
         viewFull.addEventListener('click', () => this.openArtifactInspector(artifact.id));
 
         card.appendChild(details);
@@ -8290,7 +8311,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             permission: this.currentPermission,
             checkpoint: this.checkpointEnabled,
             status: 'running',
-            progressLabel: 'Request accepted by daemon.',
+            progressLabel: aixText('Request accepted by daemon.'),
             createdAt: now,
             updatedAt: now,
             artifactIds: [],
@@ -8310,7 +8331,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             activeFile: editorContext?.active_file || null,
             cursorLine: editorContext?.cursor_line || null,
             selectedTextPreview: editorContext?.selected_text
-                ? this.truncateForDisplay(String(editorContext.selected_text), 4000, 'selected text')
+                ? this.truncateForDisplay(String(editorContext.selected_text), 4000, aixText('selected text'))
                 : null,
             attachmentCount,
             provider: task.provider,
@@ -8324,7 +8345,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         this.recordAuditEventToDaemon('context_passport_captured', {
             task_id: task.id,
             artifact_id: contextArtifact.id,
-            artifact_name: 'Context Passport',
+            artifact_name: aixText('Context Passport'),
             active_file: editorContext?.active_file || '',
             workspace: task.workspace || '',
             sandbox: task.sandbox || '',
@@ -8378,7 +8399,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                 task.provider = event.provider_label || event.provider_id || task.provider;
                 task.mode = event.mode || task.mode;
                 task.sandbox = event.sandbox || task.sandbox;
-                task.progressLabel = `Prepared ${event.mode || 'execution'} in ${event.trust || 'unknown'} trust.`;
+                task.progressLabel = aixText('Prepared {0} in {1} trust.', aixLabel(event.mode || 'execution'), aixLabel(event.trust || 'unknown'));
                 this.addTaskTimeline(task, event.event, 'Execution prepared', `${task.provider || ''} ${event.sandbox || ''}`.trim(), 'running');
                 break;
             case 'run_started':
@@ -8387,31 +8408,31 @@ export class AixlarityAgentViewPane extends ViewPane {
                 task.mode = event.planning ? 'Planning' : (task.mode || 'Fast');
                 task.sandbox = event.sandbox || task.sandbox;
                 task.permission = event.permission || task.permission;
-                task.progressLabel = `Running with ${task.model || task.provider || 'selected model'}.`;
+                task.progressLabel = aixText('Running with {0}.', task.model || task.provider || aixText('selected model'));
                 this.updateTaskStatus(task, 'running');
                 this.addTaskTimeline(task, event.event, 'Run started', task.progressLabel, 'running');
                 break;
             case 'turn_started':
                 task.turnCount = Math.max(task.turnCount, Number(event.turn || 0));
-                task.progressLabel = `Turn ${event.turn || task.turnCount} of ${event.max_turns || '?'}.`;
+                task.progressLabel = aixText('Turn {0} of {1}.', event.turn || task.turnCount, event.max_turns || '?');
                 this.addTaskTimeline(task, event.event, 'Turn started', task.progressLabel, 'running');
                 break;
             case 'provider_called':
-                task.progressLabel = `Calling ${event.protocol || 'provider'} with ${event.message_count || 0} messages.`;
+                task.progressLabel = aixText('Calling {0} with {1} messages.', event.protocol || 'provider', event.message_count || 0);
                 this.addTaskTimeline(task, event.event, 'Provider called', task.progressLabel, 'running');
                 break;
             case 'tool_call_requested':
                 task.toolCallCount += 1;
-                task.progressLabel = `Requested tool: ${event.tool_name || 'unknown'}.`;
+                task.progressLabel = aixText('Requested tool: {0}.', event.tool_name || 'unknown');
                 this.addTaskTimeline(task, event.event, 'Tool requested', this.toolEventLabel(event), 'running');
                 break;
             case 'tool_call_denied':
-                task.progressLabel = `Tool denied: ${event.tool_name || 'unknown'}.`;
+                task.progressLabel = aixText('Tool denied: {0}.', event.tool_name || 'unknown');
                 this.addTaskTimeline(task, event.event, 'Tool denied', this.toolEventLabel(event), 'waiting_review');
                 this.updateTaskStatus(task, 'waiting_review');
                 break;
             case 'tool_call_completed':
-                task.progressLabel = `Completed tool: ${event.tool_name || 'unknown'}.`;
+                task.progressLabel = aixText('Completed tool: {0}.', event.tool_name || 'unknown');
                 this.addTaskTimeline(task, event.event, 'Tool completed', this.toolEventLabel(event), 'running');
                 this.captureToolArtifact(task, event);
                 this.updateTaskStatus(task, 'running');
@@ -8420,19 +8441,19 @@ export class AixlarityAgentViewPane extends ViewPane {
                 this.upsertAgentArtifact({
                     id: this.stableId(task.id, event.artifact_type || 'artifact', event.path || event.summary || 'artifact'),
                     taskId: task.id,
-                    name: event.summary || this.basename(event.path) || 'Artifact',
+                    name: event.summary || this.basename(event.path) || aixText('Artifact'),
                     kind: this.normalizeArtifactKind(event.artifact_type),
                     status: 'needs_review',
-                    summary: event.summary || event.path || 'Artifact updated',
+                    summary: event.summary || event.path || aixText('Artifact updated'),
                     path: event.path,
                     evidence: event.path ? [{ label: 'Path', value: event.path }] : [],
                 });
-                task.progressLabel = `Artifact updated: ${event.summary || event.path || 'artifact'}.`;
+                task.progressLabel = aixText('Artifact updated: {0}.', event.summary || event.path || 'artifact');
                 this.addTaskTimeline(task, event.event, 'Artifact updated', event.summary || event.path || '', 'waiting_review');
                 break;
             case 'checkpoint_saved':
                 task.checkpoint = true;
-                task.progressLabel = `Checkpoint saved: ${event.path || 'prompt snapshot'}.`;
+                task.progressLabel = aixText('Checkpoint saved: {0}.', event.path || aixText('prompt snapshot'));
                 this.upsertAgentArtifact(createCheckpointEvidenceArtifactModel({
                     id: this.stableId(task.id, 'checkpoint', event.path || 'checkpoint'),
                     taskId: task.id,
@@ -8445,16 +8466,16 @@ export class AixlarityAgentViewPane extends ViewPane {
                 this.addTaskTimeline(task, event.event, 'Checkpoint saved', event.path || '', 'running');
                 break;
             case 'assistant_message':
-                task.progressLabel = `Assistant response with ${event.tool_call_count || 0} tool calls.`;
+                task.progressLabel = aixText('Assistant response with {0} tool calls.', event.tool_call_count || 0);
                 this.addTaskTimeline(task, event.event, 'Assistant message', task.progressLabel, 'running');
                 break;
             case 'provider_fallback':
-                task.progressLabel = `Fallback from ${event.from_provider} to ${event.to_provider}.`;
+                task.progressLabel = aixText('Fallback from {0} to {1}.', event.from_provider, event.to_provider);
                 this.addTaskTimeline(task, event.event, 'Provider fallback', event.reason || '', 'running');
                 break;
             case 'session_persisted':
                 task.backendSessionId = event.id || task.backendSessionId;
-                task.progressLabel = `Session ${event.action || 'persisted'} (${event.turn_count || 0} turns).`;
+                task.progressLabel = aixText('Session {0} ({1} turns).', event.action || 'persisted', event.turn_count || 0);
                 this.addTaskTimeline(task, event.event, 'Session persisted', String(event.id || ''), task.status);
                 break;
             case 'coordinator_started':
@@ -8479,7 +8500,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                 task.turnCount = event.turns_used || task.turnCount;
                 task.toolCallCount = event.tool_invocation_count || task.toolCallCount;
                 task.tokenCount = event.total_tokens || task.tokenCount;
-                task.progressLabel = `Completed in ${task.turnCount} turns with ${task.toolCallCount} tool calls.`;
+                task.progressLabel = aixText('Completed in {0} turns with {1} tool calls.', task.turnCount, task.toolCallCount);
                 this.upsertAgentArtifact({
                     id: this.stableId(task.id, 'walkthrough', 'final'),
                     taskId: task.id,
@@ -8516,7 +8537,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                 name: command ? `Terminal: ${this.truncateForDisplay(command, 80, 'command').split('\n')[0]}` : 'Terminal Transcript',
                 kind: 'terminal_transcript',
                 status: 'draft',
-                summary: exitCode !== undefined ? `Command exited with ${exitCode}.` : 'Command completed.',
+                summary: exitCode !== undefined ? aixText('Command exited with {0}.', exitCode) : aixText('Command completed.'),
                 path: cwd || undefined,
                 body: this.formatTerminalTranscript(event.result, event.arguments),
                 evidence: this.terminalEvidenceRows(event.result, event.arguments),
@@ -8544,7 +8565,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                 name: videoPath ? 'Browser Recording' : (attachments.length > 0 ? 'Browser Evidence' : 'Browser Result'),
                 kind: videoPath ? 'browser_recording' : (attachments.length > 0 ? 'screenshot' : 'other'),
                 status: 'draft',
-                summary: `${captureLevel}: ${consoleCount} console events, ${networkCount} network requests, ${attachments.length} media artifact(s).`,
+                summary: aixText('{0}: {1} console events, {2} network requests, {3} media artifact(s).', captureLevel, consoleCount, networkCount, attachments.length),
                 body,
                 attachments,
                 evidence: evidenceRows,
@@ -8560,7 +8581,7 @@ export class AixlarityAgentViewPane extends ViewPane {
                 name: this.basename(path) || `${toolName} change`,
                 kind: 'file_change',
                 status: 'needs_review',
-                summary: path ? `Changed ${path}` : `${toolName} completed.`,
+                summary: path ? aixText('Changed {0}', path) : aixText('{0} completed.', toolName),
                 path,
                 body: event.result?.diff_preview || event.result?.diff || '',
                 evidence: path ? [{ label: 'Path', value: path }] : [{ label: 'Tool', value: toolName }],
@@ -8574,7 +8595,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         const artifact: AgentArtifactState = {
             id: input.id,
             taskId: input.taskId ?? existing?.taskId,
-            name: input.name || existing?.name || 'Artifact',
+            name: input.name || existing?.name || aixText('Artifact'),
             kind: input.kind || existing?.kind || 'other',
             status: input.status || existing?.status || 'draft',
             summary: input.summary ?? existing?.summary ?? '',
@@ -8613,47 +8634,47 @@ export class AixlarityAgentViewPane extends ViewPane {
             style: 'width: 85%; max-width: 500px; padding: 20px; display: flex; flex-direction: column; gap: 12px; background: var(--vscode-editorWidget-background); border: 1px solid var(--vscode-widget-border, var(--vscode-panel-border)); box-shadow: 0 4px 16px rgba(0,0,0,0.3);'
         }));
 
-        append(modal, $('h3', { style: 'margin: 0; font-size: 16px; color: var(--vscode-foreground);' })).textContent = `Session Inspector`;
+        append(modal, $('h3', { style: 'margin: 0; font-size: 16px; color: var(--vscode-foreground);' })).textContent = aixText('Session Inspector');
 
         const r1 = append(modal, $('div.aixlarity-settings-row'));
-        append(r1, $('span.aixlarity-settings-label')).textContent = 'ID:';
+        append(r1, $('span.aixlarity-settings-label')).textContent = aixText('ID:');
         append(r1, $('span.aixlarity-settings-value')).textContent = s.id;
 
         const r2 = append(modal, $('div.aixlarity-settings-row'));
-        append(r2, $('span.aixlarity-settings-label')).textContent = 'Turns:';
+        append(r2, $('span.aixlarity-settings-label')).textContent = aixText('Turns:');
         append(r2, $('span.aixlarity-settings-value')).textContent = `${s.turn_count}`;
 
         const r4 = append(modal, $('div.aixlarity-settings-row'));
-        append(r4, $('span.aixlarity-settings-label')).textContent = 'Mode:';
+        append(r4, $('span.aixlarity-settings-label')).textContent = aixText('Mode:');
         append(r4, $('span.aixlarity-settings-value')).textContent = `${s.latest_mode}`;
 
         const box = append(modal, $('div', { style: 'background: var(--vscode-textCodeBlock-background); padding: 8px; border-radius: 6px; font-size: 12px; max-height: 200px; overflow-y: auto; color: var(--vscode-descriptionForeground);' }));
-        box.textContent = `Goal: ${s.latest_task}\n\nEvents (${s.latest_event_count}):\n` + JSON.stringify(s.latest_events || [], null, 2);
+        box.textContent = aixText('Goal: {0}\n\nEvents ({1}):\n', s.latest_task, s.latest_event_count) + JSON.stringify(s.latest_events || [], null, 2);
 
         const btnRow = append(modal, $('div', { style: 'display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px;' }));
 
         const closeBtn = append(btnRow, $('button', { style: 'background: transparent; color: var(--vscode-descriptionForeground); border: 1px solid var(--vscode-panel-border); padding: 6px 12px; border-radius: 4px; cursor: pointer;' }));
-        closeBtn.textContent = 'Close';
+        closeBtn.textContent = aixText('Close');
         closeBtn.addEventListener('click', () => overlay.remove());
 
         const replayBtn = append(btnRow, $('button.aixlarity-action-btn', { style: 'width: auto; padding: 6px 16px; background: rgba(255, 160, 0, 0.15); border-color: rgba(255, 160, 0, 0.3); color: var(--vscode-editorWarning-foreground, #fbbf24);' }));
-        replayBtn.textContent = '⏪ Replay Events';
+        replayBtn.textContent = aixText('⏪ Replay Events');
         replayBtn.addEventListener('click', () => {
             this.sendRpcToDaemon('sessions/replay', { id: s.id });
             overlay.remove();
-            this.appendMessage('system', `Replaying structured events from session ${s.id.substring(0,8)}...`);
+            this.appendMessage('system', aixText('Replaying structured events from session {0}...', s.id.substring(0,8)));
         });
 
         const forkBtn = append(btnRow, $('button.aixlarity-action-btn', { style: 'width: auto; padding: 6px 16px;' }));
-        forkBtn.textContent = '🌿 Fork Context';
+        forkBtn.textContent = aixText('🌿 Fork Context');
         forkBtn.addEventListener('click', () => {
             this.sendRpcToDaemon('sessions/fork', { id: s.id });
             overlay.remove();
-            this.appendMessage('system', `Forking session ${s.id.substring(0,8)}...`);
+            this.appendMessage('system', aixText('Forking session {0}...', s.id.substring(0,8)));
         });
 
         const turnsBtn2 = append(btnRow, $('button.aixlarity-action-btn', { style: 'width: auto; padding: 6px 16px; background: rgba(77, 170, 252, 0.15); border-color: rgba(77, 170, 252, 0.3); color: var(--vscode-textLink-foreground, #4daafc);' }));
-        turnsBtn2.textContent = '📋 View Turns';
+        turnsBtn2.textContent = aixText('📋 View Turns');
         turnsBtn2.addEventListener('click', () => {
             this.sendRpcToDaemon('sessions/turns', { id: s.id });
             overlay.remove();
@@ -8802,7 +8823,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         append(titleBlock, $('div', { style: 'font-size: 11px; color: var(--vscode-descriptionForeground); margin-top: 3px;' })).textContent = subtitle;
         const closeBtn = append(header, $('button.aixlarity-action-button'));
         append(closeBtn, $('span.codicon.codicon-close'));
-        append(closeBtn, $('span')).textContent = 'Close';
+        append(closeBtn, $('span')).textContent = aixText('Close');
         closeBtn.addEventListener('click', () => overlay.remove());
 
         const body = append(modal, $('div.aixlarity-artifact-modal-body'));
@@ -8819,7 +8840,7 @@ export class AixlarityAgentViewPane extends ViewPane {
 
         const { overlay, modal, body } = this.openManagerModal(
             artifactDisplayName(artifact),
-            `${artifactKindLabel(artifact.kind)} - ${artifact.status.replace('_', ' ')}`
+            `${artifactKindLabel(artifact.kind)} - ${aixLabel(artifact.status.replace('_', ' '))}`
         );
         if (artifact.summary) {
             const summary = append(body, $('div.aixlarity-task-progress'));
@@ -8831,7 +8852,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             append(pathRow, $('span.aixlarity-task-badge')).textContent = artifact.path;
             const openPathBtn = append(pathRow, $('button.aixlarity-action-button'));
             append(openPathBtn, $('span.codicon.codicon-go-to-file'));
-            append(openPathBtn, $('span')).textContent = 'Open File';
+            append(openPathBtn, $('span')).textContent = aixText('Open File');
             openPathBtn.addEventListener('click', () => {
                 const resolved = this.resolveWorkspaceFilePath(artifact.path!);
                 this.editorService.openEditor({ resource: URI.file(resolved) });
@@ -8840,10 +8861,10 @@ export class AixlarityAgentViewPane extends ViewPane {
 
         if (artifact.evidence.length > 0) {
             const evidenceCard = append(body, $('div', { style: 'border: 1px solid var(--vscode-panel-border); border-radius: 4px; padding: 10px;' }));
-            append(evidenceCard, $('div', { style: 'font-size: 11px; font-weight: 700; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--vscode-descriptionForeground);' })).textContent = 'Evidence';
+            append(evidenceCard, $('div', { style: 'font-size: 11px; font-weight: 700; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--vscode-descriptionForeground);' })).textContent = aixText('Evidence');
             for (const ev of artifact.evidence) {
                 const row = append(evidenceCard, $('div', { style: 'display: flex; justify-content: space-between; gap: 12px; font-size: 11px; padding: 3px 0;' }));
-                append(row, $('span', { style: 'color: var(--vscode-descriptionForeground);' })).textContent = ev.label;
+                append(row, $('span', { style: 'color: var(--vscode-descriptionForeground);' })).textContent = aixLabel(ev.label);
                 append(row, $('span', { style: 'color: var(--vscode-foreground); text-align: right; word-break: break-word;' })).textContent = ev.value;
             }
         }
@@ -8890,17 +8911,17 @@ export class AixlarityAgentViewPane extends ViewPane {
                 const bodyPre = append(body, $('pre', {
                     style: 'margin: 0; padding: 10px; background: var(--vscode-textCodeBlock-background); border-radius: 4px; border: 1px solid var(--vscode-panel-border); max-height: 260px; overflow: auto; white-space: pre-wrap; font-size: 11px; font-family: var(--vscode-editor-font-family);'
                 }));
-                bodyPre.textContent = this.truncateForDisplay(artifact.body, 30000, 'artifact body');
+                bodyPre.textContent = this.truncateForDisplay(artifact.body, 30000, aixText('artifact body'));
             }
         }
 
         const comments = append(body, $('div', { style: 'display: flex; flex-direction: column; gap: 6px;' }));
-        append(comments, $('div', { style: 'font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--vscode-descriptionForeground);' })).textContent = 'Review Comments';
+        append(comments, $('div', { style: 'font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--vscode-descriptionForeground);' })).textContent = aixText('Review Comments');
         const commentsList = append(comments, $('div', { style: 'display: flex; flex-direction: column; gap: 5px;' }));
         const renderComments = () => {
             commentsList.textContent = '';
             if (artifact.comments.length === 0) {
-                append(commentsList, $('div', { style: 'font-size: 11px; color: var(--vscode-descriptionForeground);' })).textContent = 'No comments yet.';
+                append(commentsList, $('div', { style: 'font-size: 11px; color: var(--vscode-descriptionForeground);' })).textContent = aixText('No comments yet.');
             } else {
                 for (const comment of artifact.comments) {
                     append(commentsList, $('div', { style: 'font-size: 11px; padding: 7px 8px; border: 1px solid var(--vscode-panel-border); border-radius: 3px; white-space: pre-wrap;' })).textContent = comment;
@@ -8910,17 +8931,17 @@ export class AixlarityAgentViewPane extends ViewPane {
         renderComments();
 
         const feedbackInput = append(comments, $<HTMLTextAreaElement>('textarea', {
-            placeholder: 'Add focused review feedback for the agent...',
+            placeholder: aixText('Add focused review feedback for the agent...'),
             style: 'width: 100%; min-height: 64px; box-sizing: border-box; resize: vertical; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-panel-border); border-radius: 4px; padding: 8px; font-size: 12px; font-family: var(--vscode-font-family); outline: none;'
         }));
 
         const threadBox = append(body, $('div', { style: 'display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--vscode-panel-border); border-radius: 4px; padding: 10px;' }));
-        append(threadBox, $('div', { style: 'font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--vscode-descriptionForeground);' })).textContent = 'Anchored Review Threads';
+        append(threadBox, $('div', { style: 'font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--vscode-descriptionForeground);' })).textContent = aixText('Anchored Review Threads');
         const threadList = append(threadBox, $('div', { style: 'display: flex; flex-direction: column; gap: 7px;' }));
         const renderThreads = () => {
             threadList.textContent = '';
             if (artifact.reviewThreads.length === 0) {
-                append(threadList, $('div', { style: 'font-size: 11px; color: var(--vscode-descriptionForeground);' })).textContent = 'No anchored threads yet.';
+                append(threadList, $('div', { style: 'font-size: 11px; color: var(--vscode-descriptionForeground);' })).textContent = aixText('No anchored threads yet.');
                 return;
             }
             for (const thread of artifact.reviewThreads.slice().sort((a, b) => b.updatedAt - a.updatedAt)) {
@@ -8929,14 +8950,14 @@ export class AixlarityAgentViewPane extends ViewPane {
                 append(rowTop, $('span', { style: 'font-size: 12px; font-weight: 650; color: var(--vscode-foreground); word-break: break-word;' })).textContent =
                     `${thread.anchor.kind}: ${thread.anchor.label}`;
                 const badge = append(rowTop, $('span.aixlarity-task-badge'));
-                badge.textContent = thread.status;
+                badge.textContent = aixLabel(thread.status);
                 for (const comment of thread.comments) {
                     append(row, $('div', { style: 'font-size: 11px; white-space: pre-wrap; color: var(--vscode-foreground);' })).textContent = comment.body;
                 }
                 if (thread.status !== 'resolved') {
                     const resolveBtn = append(row, $('button.aixlarity-action-button'));
                     append(resolveBtn, $('span.codicon.codicon-check'));
-                    append(resolveBtn, $('span')).textContent = 'Resolve Thread';
+                    append(resolveBtn, $('span')).textContent = aixText('Resolve Thread');
                     resolveBtn.addEventListener('click', () => {
                         void this.updateArtifactReviewThread(artifact, {
                             threadId: thread.id,
@@ -8958,16 +8979,16 @@ export class AixlarityAgentViewPane extends ViewPane {
             option.textContent = value;
         }
         const anchorTarget = append(anchorRow, $<HTMLInputElement>('input', {
-            placeholder: 'Anchor label, path:line, selector, URL, or video time',
+            placeholder: aixText('Anchor label, path:line, selector, URL, or video time'),
             style: 'background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-panel-border); border-radius: 4px; padding: 6px 7px; font-size: 12px; outline: none; min-width: 0;'
         }));
         const threadInput = append(threadBox, $<HTMLTextAreaElement>('textarea', {
-            placeholder: 'Add an anchored comment for this artifact...',
+            placeholder: aixText('Add an anchored comment for this artifact...'),
             style: 'width: 100%; min-height: 58px; box-sizing: border-box; resize: vertical; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-panel-border); border-radius: 4px; padding: 8px; font-size: 12px; font-family: var(--vscode-font-family); outline: none;'
         }));
         const addThreadBtn = append(threadBox, $('button.aixlarity-action-button'));
         append(addThreadBtn, $('span.codicon.codicon-comment-add'));
-        append(addThreadBtn, $('span')).textContent = 'Add Anchored Thread';
+        append(addThreadBtn, $('span')).textContent = aixText('Add Anchored Thread');
         addThreadBtn.addEventListener('click', () => {
             const comment = threadInput.value.trim();
             if (!comment) return;
@@ -8983,10 +9004,10 @@ export class AixlarityAgentViewPane extends ViewPane {
         const gateNotice = append(modal, $('div', { style: 'display: none; font-size: 11px; color: var(--vscode-errorForeground, #f87171); text-align: right;' }));
         const copyJsonBtn = append(actionRow, $('button.aixlarity-action-button'));
         append(copyJsonBtn, $('span.codicon.codicon-json'));
-        append(copyJsonBtn, $('span')).textContent = 'Copy JSON';
+        append(copyJsonBtn, $('span')).textContent = aixText('Copy JSON');
         copyJsonBtn.addEventListener('click', async () => {
             await this.clipboardService.writeText(JSON.stringify(this.createAgentEvidenceBundle(artifact), null, 2));
-            this.flashButtonLabel(copyJsonBtn, 'Copied');
+            this.flashButtonLabel(copyJsonBtn, aixText('Copied'));
         });
 
         if (artifact.kind === 'terminal_transcript') {
@@ -8994,15 +9015,15 @@ export class AixlarityAgentViewPane extends ViewPane {
             const cwd = this.artifactEvidenceValue(artifact, 'CWD');
             const copyCommandBtn = append(actionRow, $('button.aixlarity-action-button'));
             append(copyCommandBtn, $('span.codicon.codicon-copy'));
-            append(copyCommandBtn, $('span')).textContent = 'Copy Command';
+            append(copyCommandBtn, $('span')).textContent = aixText('Copy Command');
             copyCommandBtn.addEventListener('click', async () => {
                 await this.clipboardService.writeText(command || artifact.body || '');
-                this.flashButtonLabel(copyCommandBtn, 'Copied');
+                this.flashButtonLabel(copyCommandBtn, aixText('Copied'));
             });
 
             const replayBtn = append(actionRow, $('button.aixlarity-action-button.warning'));
             append(replayBtn, $('span.codicon.codicon-debug-rerun'));
-            append(replayBtn, $('span')).textContent = 'Replay';
+            append(replayBtn, $('span')).textContent = aixText('Replay');
             replayBtn.addEventListener('click', () => {
                 const instruction = [
                     'Replay this terminal command through the normal Aixlarity approval flow.',
@@ -9023,7 +9044,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         }
         const approveBtn = append(actionRow, $('button.aixlarity-action-button'));
         append(approveBtn, $('span.codicon.codicon-check'));
-        append(approveBtn, $('span')).textContent = 'Approve';
+        append(approveBtn, $('span')).textContent = aixText('Approve');
         approveBtn.addEventListener('click', () => {
             const approved = this.approveArtifactWithReviewGate(artifact);
             if (approved && task) {
@@ -9033,14 +9054,14 @@ export class AixlarityAgentViewPane extends ViewPane {
                 overlay.remove();
             } else {
                 renderComments();
-                gateNotice.textContent = 'Review gate blocked - see comments.';
+                gateNotice.textContent = aixText('Review gate blocked - see comments.');
                 gateNotice.style.display = 'block';
             }
         });
 
         const feedbackBtn = append(actionRow, $('button.aixlarity-action-button.warning'));
         append(feedbackBtn, $('span.codicon.codicon-comment'));
-        append(feedbackBtn, $('span')).textContent = 'Send Feedback';
+        append(feedbackBtn, $('span')).textContent = aixText('Send Feedback');
         feedbackBtn.addEventListener('click', () => {
             const feedback = feedbackInput.value.trim();
             const openThreads = artifact.reviewThreads.filter(thread => thread.status !== 'resolved');
@@ -9049,7 +9070,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             if (!feedback && openThreads.length === 0) {
                 return;
             }
-            this.markArtifactStatus(artifact.id, 'rejected', feedback || `${openThreads.length} open review thread(s)`);
+            this.markArtifactStatus(artifact.id, 'rejected', feedback || aixText('{0} open review thread(s)', openThreads.length));
             renderComments();
             if (task) {
                 // Bundle the note + every open review thread so the agent sees the full
@@ -9071,14 +9092,14 @@ export class AixlarityAgentViewPane extends ViewPane {
         }));
         const title = append(recoveryBox, $('div', { style: 'display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 700; color: var(--vscode-foreground);' }));
         append(title, $('span.codicon.codicon-law'));
-        append(title, $('span')).textContent = 'Recovery';
+        append(title, $('span')).textContent = aixText('Recovery');
         append(recoveryBox, $('div', { style: 'font-size: 11px; color: var(--vscode-descriptionForeground); line-height: 1.45;' })).textContent =
-            'Use the workspace Local History tied to this audit before accepting or recovering risky changes.';
+            aixText('Use the workspace Local History tied to this audit before accepting or recovering risky changes.');
 
         const actionBar = append(recoveryBox, $('div', { style: 'display: flex; gap: 6px; flex-wrap: wrap;' }));
         const historyBtn = append(actionBar, $('button.aixlarity-action-button', { 'data-aixlarity-action': 'open-local-history' }));
         append(historyBtn, $('span.codicon.codicon-history'));
-        append(historyBtn, $('span')).textContent = 'Open Local History';
+        append(historyBtn, $('span')).textContent = aixText('Open Local History');
         historyBtn.addEventListener('click', () => {
             closeOverlay();
             const cwd = this.resolveAuditHistoryCwd(task, artifact);
@@ -9242,7 +9263,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             snapshot,
             riskProfile,
             impactMap,
-            readReviewGate: () => artifact ? this.diffReviewGate(artifact, parsed) : { label: 'Review Gate: transient', blocked: false, reason: 'No persisted artifact.' },
+            readReviewGate: () => artifact ? this.diffReviewGate(artifact, parsed) : { label: aixText('Review Gate: transient'), blocked: false, reason: aixText('No persisted artifact.') },
             buildSnapshotFile: file => this.buildDiffSnapshotFile(file),
             appendHighlightedText: (target, text, compareText, side) => this.appendDiffHighlightedText(target, text, compareText, side),
             hunkReviewState: (targetArtifact, hunkId) => this.hunkReviewState(targetArtifact, hunkId),
@@ -9337,7 +9358,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         void this.editorService.openEditor({
             original: { resource: beforeUri },
             modified: { resource: afterUri },
-            label: `${this.basename(snapshot.path) || snapshot.path} (AI Before / After)`,
+            label: aixText('{0} (AI Before / After)', this.basename(snapshot.path) || snapshot.path),
             options: { preserveFocus: false, preview: true }
         } as any);
     }
@@ -9432,7 +9453,7 @@ export class AixlarityAgentViewPane extends ViewPane {
     private openDiffHunkSource(hunk: AiDiffHunk): void {
         const fsPath = this.resolveDiffSourceFile(hunk.filePath);
         if (!fsPath) {
-            this.appendMessage('system', `Unable to resolve source file for ${hunk.filePath}`);
+            this.appendMessage('system', aixText('Unable to resolve source file for {0}', hunk.filePath));
             return;
         }
         void this.editorService.openEditor({
@@ -9463,18 +9484,18 @@ export class AixlarityAgentViewPane extends ViewPane {
         const fromArtifact = this.agentArtifacts.get(fromArtifactId);
         const toArtifact = this.agentArtifacts.get(toArtifactId);
         if (!fromArtifact || !toArtifact || !fromArtifact.body || !toArtifact.body) {
-            this.appendMessage('system', 'Cannot compare selected AI edit rounds because one diff artifact is missing.');
+            this.appendMessage('system', aixText('Cannot compare selected AI edit rounds because one diff artifact is missing.'));
             return;
         }
         const fromSnapshot = this.buildDiffSnapshot(fromArtifact, this.parseUnifiedDiff(fromArtifact.body, fromArtifact.path));
         const toSnapshot = this.buildDiffSnapshot(toArtifact, this.parseUnifiedDiff(toArtifact.body, toArtifact.path));
         const compareDiff = this.createSnapshotCompareDiff(fromSnapshot, toSnapshot);
 
-        const { body } = this.openManagerModal('Compare Edits', `${fromSnapshot.name} -> ${toSnapshot.name}`);
+        const { body } = this.openManagerModal(aixText('Compare Edits'), `${fromSnapshot.name} -> ${toSnapshot.name}`);
         if (compareDiff.trim()) {
             this.renderArtifactDiffViewer(body, compareDiff);
         } else {
-            append(body, $('div.aixlarity-empty-state')).textContent = 'No snapshot differences between selected rounds.';
+            append(body, $('div.aixlarity-empty-state')).textContent = aixText('No snapshot differences between selected rounds.');
         }
     }
 
@@ -9648,7 +9669,7 @@ export class AixlarityAgentViewPane extends ViewPane {
 
     private pauseAgentTask(task: AgentTaskState): void {
         this.detachTaskRpc(task, 'pause');
-        this.markTaskPaused(task.id, 'Paused by user from Agent Manager.');
+        this.markTaskPaused(task.id, aixText('Paused by user from Agent Manager.'));
     }
 
     private resumeAgentTask(task: AgentTaskState): void {
@@ -9698,7 +9719,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             attachments: undefined
         });
         if (!rpcId) {
-            this.appendMessage('system', 'Failed to resume task through daemon.');
+            this.appendMessage('system', aixText('Failed to resume task through daemon.'));
             return false;
         }
 
@@ -9706,7 +9727,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         task.conversationId = task.conversationId || this.activeConversationId || undefined;
         task.backendSessionId = conv?.backendSessionId ?? task.backendSessionId ?? null;
         task.lastError = undefined;
-        task.progressLabel = 'Resume request accepted by daemon.';
+        task.progressLabel = aixText('Resume request accepted by daemon.');
         this.rpcToAgentTask.set(rpcId, task.id);
         if (task.conversationId) {
             this.rpcToConversation.set(rpcId, task.conversationId);
@@ -9731,12 +9752,12 @@ export class AixlarityAgentViewPane extends ViewPane {
             id: taskId,
             rpcId,
             conversationId: this.rpcToConversation.get(rpcId) || this.activeConversationId || undefined,
-            title: this.eventLabel(event?.event || 'Background task'),
+            title: this.eventLabel(event?.event || aixText('Background task')),
             prompt: '',
             workspace: event?.workspace,
             provider: event?.provider_label || event?.provider_id,
             status: 'running',
-            progressLabel: 'Receiving agent events.',
+            progressLabel: aixText('Receiving agent events.'),
             createdAt: now,
             updatedAt: now,
             artifactIds: [],
@@ -10034,7 +10055,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             try {
                 const exported = await this.sendRpcToDaemonAsync('artifacts/export', { bundle });
                 if (exported?.path) {
-                    savedSuffix = ` Saved durable bundle: ${exported.path}`;
+                    savedSuffix = aixText(' Saved durable bundle: {0}', exported.path);
                 }
             } catch (error) {
                 if (this.devMode) {
@@ -10043,10 +10064,10 @@ export class AixlarityAgentViewPane extends ViewPane {
             }
         }
         const readiness = bundle.summary.readiness;
-        const missing = readiness?.missing?.length ? `, missing: ${readiness.missing.join(', ')}` : '';
-        const readinessSuffix = readiness ? ` Harness ${readiness.status} ${readiness.score}%${missing}.` : '';
-        this.appendMessage('system', `Copied ${bundle.summary.artifactCount} artifact(s) and ${bundle.summary.taskCount} task(s) as Aixlarity evidence JSON.${readinessSuffix}${savedSuffix}`);
-        this.showManagerNotice('Evidence copied');
+        const missing = readiness?.missing?.length ? aixText(', missing: {0}', readiness.missing.map(aixLabel).join(aixChinese ? '、' : ', ')) : '';
+        const readinessSuffix = readiness ? aixText(' Harness {0} {1}%{2}.', aixLabel(readiness.status), readiness.score, missing) : '';
+        this.appendMessage('system', aixText('Copied {0} artifact(s) and {1} task(s) as Aixlarity evidence JSON.{2}{3}', bundle.summary.artifactCount, bundle.summary.taskCount, readinessSuffix, savedSuffix));
+        this.showManagerNotice(aixText('Evidence copied'));
     }
 
     private terminalEvidenceRows(result: any, args: any): Array<{ label: string; value: string }> {
@@ -10233,7 +10254,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             }
         }
 
-        return this.truncateForDisplay(lines.join('\n'), 50000, 'browser evidence');
+        return this.truncateForDisplay(lines.join('\n'), 50000, aixText('browser evidence'));
     }
 
     private decodeBase64Text(dataBase64: string): string {
@@ -10244,7 +10265,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             try {
                 return atob(dataBase64);
             } catch {
-                return '[Unable to decode attachment]';
+                return aixText('[Unable to decode attachment]');
             }
         }
     }
@@ -10281,7 +10302,7 @@ export class AixlarityAgentViewPane extends ViewPane {
 
     private makeTaskTitle(prompt: string): string {
         const compact = prompt.replace(/\s+/g, ' ').trim();
-        return compact.length > 80 ? `${compact.slice(0, 77)}...` : (compact || 'Agent task');
+        return compact.length > 80 ? `${compact.slice(0, 77)}...` : (compact || aixText('Agent task'));
     }
 
     private basename(path: string | undefined): string {
@@ -10323,17 +10344,17 @@ export class AixlarityAgentViewPane extends ViewPane {
     }
 
     private coordinatorProgressLabel(event: any): string {
-        if (event.event === 'coordinator_started') return `Coordinator started ${event.task_count || 0} tasks.`;
-        if (event.event === 'coordinator_task_completed') return `${event.task_name || 'Task'} completed: ${event.status || 'done'}.`;
-        if (event.event === 'coordinator_completed') return `Coordinator completed ${event.completed_count || 0}, failed ${event.failed_count || 0}.`;
+        if (event.event === 'coordinator_started') return aixText('Coordinator started {0} tasks.', event.task_count || 0);
+        if (event.event === 'coordinator_task_completed') return aixText('{0} completed: {1}.', event.task_name || aixText('Task'), event.status || aixLabel('done'));
+        if (event.event === 'coordinator_completed') return aixText('Coordinator completed {0}, failed {1}.', event.completed_count || 0, event.failed_count || 0);
         return event.task_name || this.eventLabel(event.event);
     }
 
     private mergeProgressLabel(event: any): string {
-        if (event.event === 'patch_conflict') return `${event.task_name || 'Patch'} conflict: ${event.error || ''}`;
-        if (event.event === 'patch_applied') return `${event.task_name || 'Patch'} applied to ${(event.changed_files || []).length} files.`;
-        if (event.event === 'worktree_created') return `Worktree created: ${event.worktree_path || ''}`;
-        if (event.event === 'worktree_collected') return `Collected ${event.changed_file_count || 0} changed files.`;
+        if (event.event === 'patch_conflict') return aixText('{0} conflict: {1}', event.task_name || aixText('Patch'), event.error || '');
+        if (event.event === 'patch_applied') return aixText('{0} applied to {1} files.', event.task_name || aixText('Patch'), (event.changed_files || []).length);
+        if (event.event === 'worktree_created') return aixText('Worktree created: {0}', event.worktree_path || '');
+        if (event.event === 'worktree_collected') return aixText('Collected {0} changed files.', event.changed_file_count || 0);
         return this.eventLabel(event.event);
     }
 
@@ -10348,7 +10369,7 @@ export class AixlarityAgentViewPane extends ViewPane {
 	        // click from where the change count is noticed.
 	        if (this.changedFiles.size > 0) {
 	            const section = append(this.bottomStatusBar, $('div.aixlarity-status-section'));
-	            append(section, $('span.aixlarity-status-section-label')).textContent = 'Changed';
+	            append(section, $('span.aixlarity-status-section-label')).textContent = aixText('Changed');
 	            const files = Array.from(this.changedFiles);
 	            const visibleFiles = files.slice(-8);
 	            for (const file of visibleFiles) {
@@ -10356,13 +10377,13 @@ export class AixlarityAgentViewPane extends ViewPane {
 	                const basename = file.split('/').pop() || file;
 	                pill.textContent = basename;
 	                if (file.startsWith('/')) {
-	                    pill.title = `Open ${file}`;
+	                    pill.title = aixText('Open {0}', file);
 	                    pill.style.cursor = 'pointer';
 	                    pill.addEventListener('click', () => {
 	                        void this.editorService.openEditor({ resource: URI.file(file) });
 	                    });
 	                } else {
-	                    pill.title = `Modified: ${file}`;
+	                    pill.title = aixText('Modified: {0}', file);
 	                }
 	            }
 	            if (files.length > visibleFiles.length) {
@@ -10371,30 +10392,30 @@ export class AixlarityAgentViewPane extends ViewPane {
 	                more.textContent = `+${hiddenFiles.length} more`;
 	                const hiddenNames = hiddenFiles.slice(0, 20).map(file => file.split('/').pop() || file);
 	                if (hiddenFiles.length > 20) {
-	                    hiddenNames.push(`…and ${hiddenFiles.length - 20} more`);
+	                    hiddenNames.push(aixText('…and {0} more', hiddenFiles.length - 20));
 	                }
 	                more.title = hiddenNames.join('\n');
 	                more.addEventListener('click', () => this.showLocalHistoryManager());
 	            }
 	            const review = append(section, $('span.aixlarity-file-pill', {
 	                style: 'cursor: pointer; color: var(--vscode-textLink-foreground, #4daafc);',
-	                title: 'Review every change the agent made and revert any transaction.'
+	                title: aixText('Review every change the agent made and revert any transaction.')
 	            }));
 	            append(review, $('span.codicon.codicon-history', { style: 'font-size: 10px; margin-right: 3px;' }));
-	            append(review, $('span')).textContent = 'Review';
+	            append(review, $('span')).textContent = aixText('Review');
 	            review.addEventListener('click', () => this.showLocalHistoryManager());
 	        }
 
 	        // Artifacts section
 	        if (this.sessionArtifacts.length > 0) {
 	            const section = append(this.bottomStatusBar, $('div.aixlarity-status-section'));
-	            append(section, $('span.aixlarity-status-section-label')).textContent = 'Artifacts';
+	            append(section, $('span.aixlarity-status-section-label')).textContent = aixText('Artifacts');
 	            const visibleArtifacts = this.sessionArtifacts.slice(-8);
 	            for (const artifact of visibleArtifacts) {
 	                const pill = append(section, $('span.aixlarity-artifact-pill'));
 	                append(pill, $('span.codicon.codicon-file-code', { style: 'font-size: 10px;' }));
 	                append(pill, $('span')).textContent = artifact.name;
-	                pill.title = `Type: ${artifact.type}${artifact.status ? ` · ${artifact.status}` : ''}`;
+	                pill.title = aixText('Type: {0}{1}', artifact.type, artifact.status ? ` · ${artifact.status}` : '');
 	                if (artifact.id) {
 	                    pill.addEventListener('click', () => this.openArtifactInspector(artifact.id!));
 	                }
@@ -10406,7 +10427,7 @@ export class AixlarityAgentViewPane extends ViewPane {
 	                append(more, $('span')).textContent = `+${hiddenArtifacts.length} more`;
 	                const hiddenNames = hiddenArtifacts.slice(0, 20).map(item => item.name);
 	                if (hiddenArtifacts.length > 20) {
-	                    hiddenNames.push(`…and ${hiddenArtifacts.length - 20} more`);
+	                    hiddenNames.push(aixText('…and {0} more', hiddenArtifacts.length - 20));
 	                }
 	                more.title = hiddenNames.join('\n');
 	            }
