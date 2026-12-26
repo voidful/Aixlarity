@@ -3,6 +3,7 @@ mod desktop;
 mod door;
 mod goal;
 mod goal_service;
+mod help;
 mod http;
 mod mobile;
 mod overview;
@@ -224,7 +225,7 @@ enum SessionCommands {
 // ---------------------------------------------------------------------------
 
 fn main() -> anyhow::Result<()> {
-    let cli = Cli::parse();
+    let cli = help::parse();
     if let Some(Commands::App { .. }) = cli.command {
         desktop::take_environment_of_shell();
     }

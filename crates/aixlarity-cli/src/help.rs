@@ -1,0 +1,314 @@
+//! Localize what people read, leaving clap responsible for the grammar. A translated
+//! flag name would silently break scripts and the IDE's stdio transport.
+use crate::Cli;
+use aixlarity_core::locale::chinese;
+use clap::error::{ContextKind as C, ErrorKind as E};
+use clap::{Command, CommandFactory, FromArgMatches, Parser};
+use std::process;
+
+pub(super) fn parse() -> Cli {
+    if !chinese() {
+        return Cli::parse();
+    }
+    let mut command = translated(Cli::command(), "");
+    let matches = command.try_get_matches_from_mut(std::env::args_os());
+    match matches.and_then(|mut matches| Cli::from_arg_matches_mut(&mut matches)) {
+        Ok(cli) => cli,
+        Err(error) => {
+            let output = render(&error);
+            if error.use_stderr() {
+                eprint!("{output}");
+            } else {
+                print!("{output}");
+            }
+            process::exit(error.exit_code());
+        }
+    }
+}
+
+fn translated(command: Command, parent: &str) -> Command {
+    let name = command.get_name().to_owned();
+    let mut command = command;
+    if let Some(description) = about(parent, &name) {
+        command = command.about(description);
+    }
+    if parent == "goal" && name == "measure" {
+        command = command.long_about("比較單一代理和不同規模團隊的表現。\n\n各組在相同限制下執行同一批任務，再用代理事先沒看過的測試驗收。實驗設計請參閱 Aixlarity 儲存庫的 experiments/。");
+    }
+    command
+        .mut_args(|arg| {
+            if let Some(help) = argument(&name, arg.get_id().as_str()) {
+                arg.help(help)
+            } else {
+                arg
+            }
+        })
+        .mut_subcommands(|sub| translated(sub, &name))
+}
+
+fn about(parent: &str, name: &str) -> Option<&'static str> {
+    Some(match (parent, name) {
+        ("", "aixlarity") => "Aixlarity 讓多個 AI 代理在同一個專案分工。輸入 aixlarity ui 開啟協作畫面。",
+        ("aixlarity", "overview") => "查看工作區和目前設定",
+        ("aixlarity", "providers") => "管理語言模型服務商",
+        ("aixlarity", "commands") => "管理工作區的自訂指令和技能",
+        ("aixlarity", "trust") => "管理工作區的信任設定",
+        ("aixlarity", "checkpoints") => "查看提示詞檢查點",
+        ("aixlarity", "sessions") => "管理工作階段",
+        ("aixlarity", "exec") => "使用指定的服務商執行開發任務",
+        ("aixlarity", "goal") => "讓多個代理在同一個專案分工，追蹤工單和進度",
+        ("aixlarity", "mobile") => "與手機分享一個目標的統計資料，開放有限的遠端操作。按 Ctrl-C 結束分享",
+        ("aixlarity", "ui") => "在瀏覽器開啟協作畫面",
+        ("aixlarity", "app") => "在獨立視窗開啟桌面版",
+        ("aixlarity", "serve") => "透過標準輸入和輸出啟動 IDE 使用的 JSON-RPC 背景服務",
+        ("providers", "list") => "列出已登錄及可用的服務商",
+        ("providers", "current") => "查看目前使用的服務商",
+        ("providers", "show") => "查看指定服務商的詳細資料",
+        ("providers", "use") => "切換服務商",
+        ("providers", "doctor") => "檢查服務商的 API 設定",
+        ("commands", "reload") => "重新載入自訂指令和技能設定",
+        ("trust", "status") => "查看目前的信任狀態",
+        ("trust", "set") => "設定指定路徑的信任規則",
+        ("checkpoints", "list") => "列出已儲存的檢查點",
+        ("sessions", "list") => "列出過去的工作階段",
+        ("sessions", "show") => "查看指定工作階段的詳細資料",
+        ("sessions", "replay") => "重播工作階段的事件紀錄",
+        ("sessions", "fork") => "從指定工作階段另開分支",
+        ("goal", "run") => "從 JSON 檔案建立並執行目標",
+        ("goal", "plan") => "說明想完成的目標，讓代理拆成工單",
+        ("goal", "adopt") => "採用代理規劃的工單",
+        ("goal", "dismiss") => "撤回上次的規劃請求，代理規劃中也能撤回",
+        ("goal", "edit") => r#"用 JSON 檔案新增、修改或移除工單，格式為 {"add": [], "change": [], "remove": []}"#,
+        ("goal", "resume") => "繼續執行目標，程式意外中斷後也可接續",
+        ("goal", "status") => "查看進度和等你處理的事項",
+        ("goal", "list") => "列出這個專案的目標",
+        ("goal", "ticket") => "查看單張工單的內容、進度和等待原因",
+        ("goal", "approve") => "核准指定工單正在等候的指令",
+        ("goal", "deny") => "拒絕指定工單正在等候的指令",
+        ("goal", "retry") => "讓已用完重試次數的工單再試一次",
+        ("goal", "recheck") => "重新檢查同一批檔案。若已啟用交叉審查，也會重新審查，可能產生費用",
+        ("goal", "tell") => "傳送補充說明給代理，執行中也能傳送",
+        ("goal", "unsay") => "撤回給代理的補充說明",
+        ("goal", "findings") => "查看代理彼此分享的發現",
+        ("goal", "hold") => "暫緩指定工單",
+        ("goal", "release") => "恢復暫緩中的工單",
+        ("goal", "first") => "優先處理指定工單和必要的前置工單",
+        ("goal", "drop") => "從清單移除指定工單",
+        ("goal", "agents") => "調整同時工作的代理數上限。預設先少量啟動，運作順利再逐步增加",
+        ("goal", "quotas") => "重新設定這個目標各工具的用量上限，執行中的代理會繼續工作",
+        ("goal", "budget") => "調整目標的預算上限",
+        ("goal", "drain") => "收尾，完成手上的工作後不再接新工單",
+        ("goal", "pause") => "讓代理儲存工作階段後暫停",
+        ("goal", "stop") => "立即停止所有工作",
+        ("goal", "diff") => "以修補檔格式顯示已整合的變更",
+        ("goal", "open") => "在編輯器開啟成果。找不到編輯器時，顯示資料夾路徑",
+        ("goal", "issue") => "讀取 GitHub 或 GitLab 議題，產生 goal plan 的輸入文字。任何人都能撰寫議題，請先檢查內容",
+        ("goal", "accept") => "將已整合的變更套用到專案，不會建立 Git 提交紀錄",
+        ("goal", "undo") => "從專案復原先前套用的變更",
+        ("goal", "push") => "將已整合的變更推送到 origin 的分支，保留專案現況",
+        ("goal", "remove") => "刪除目標和代理為此目標建立的所有成果",
+        ("goal", "measure") => "比較單一代理和不同規模團隊的表現",
+        ("goal", "try") => "在乾淨的副本和沙箱中執行檢查指令，使用 .aixlarity/services.json 指定的服務，不啟動代理",
+        ("goal", "probe") => "測試代理能否越過沙箱限制",
+        ("goal", "gate") => "供代理的掛鉤程式檢查單次工具呼叫",
+        _ => return None,
+    })
+}
+
+fn argument(command: &str, id: &str) -> Option<&'static str> {
+    Some(match (command, id) {
+        (_, "json") => "以 JSON 格式輸出",
+        (_, "jsonl") => "以 JSON Lines 格式逐行輸出",
+        ("exec", "provider") => "指定服務商 ID",
+        ("exec", "sandbox") => "沙箱模式，可選 off、read-only、workspace-write 或 container",
+        ("exec", "skill") => "指定必須使用的技能",
+        ("exec", "checkpoint") => "執行前建立檢查點",
+        ("exec", "resume") => "從指定的工作階段 ID 繼續",
+        ("exec", "fork") => "從指定的工作階段 ID 另開分支",
+        ("exec", "no_session") => "不儲存這個工作階段",
+        ("exec", "no_prompt") => "不顯示組合後的提示詞",
+        ("exec", "permission") => "權限等級，可選 suggest、auto-edit 或 full-auto",
+        ("exec", "no_stream") => "關閉串流輸出",
+        ("exec", "git") => "執行後自動將變更提交至 Git",
+        ("exec", "plan") => "先規劃，再執行",
+        ("exec", "task") => "要執行的任務說明",
+        ("ui", "port") => "本機連接埠。預設為 4767，若已占用則另選可用的連接埠",
+        ("ui", "no_open") => "只顯示連結，不開啟瀏覽器",
+        ("ui", "background") => "關閉終端機後仍在背景執行",
+        ("ui", "stop") => "結束背景服務，無論從哪裡啟動",
+        ("ui", "at") => {
+            "讓其他裝置經由自有通道連線的網址，例如 tailscale serve 提供的網址。下次會沿用"
+        }
+        ("app", "shell") => "與顯示視窗的程式通訊",
+        ("mobile", "goal") => "這個專案中 aixlarity goal list 列出的完整目標 ID",
+        ("mobile", "label") => "配對帳號看得到的別名，請勿填寫姓名或機密資料",
+        ("mobile", "allow_resume") => "允許 Pro 使用者從手機繼續手動暫停的工作，可能產生費用",
+        ("mobile", "server") => "受信任的 HTTPS 轉送服務網址。僅限本機開發時可用 HTTP",
+        ("use", "global") => "套用至所有工作區",
+        ("replay", "turn") => "只重播指定回合",
+        ("plan", "text") => "用自己的話描述目標",
+        ("plan", "goal") => "在現有目標追加工作",
+        ("plan", "budget") => "以 API 牌價估算的預算上限，單位為美元",
+        ("plan", "agents") => "同時工作的代理數上限",
+        ("plan", "executor") => {
+            "執行工具，可選 claude、codex、gemini、antigravity 或 copilot。選 fake 可免費模擬"
+        }
+        ("plan", "team") => "也將新工單分派給這個工具，可重複指定",
+        ("plan", "model") => "執行工單的模型",
+        ("plan", "planner_model") => "需要其他模型規劃時，在此指定",
+        ("plan", "reviewer") => {
+            "在整合前審查每項已通過檢查的變更。審查代理自己的工單由主要代理審查，共用同一筆預算"
+        }
+        ("plan", "reviewer_model") => "審查模型。若使用同一套執行工具，請選擇兩個不同模型",
+        ("plan", "folders") => "只開放專案中的指定資料夾，可重複指定",
+        ("plan", "pictures") => "提供圖片給規劃代理轉交，可重複指定",
+        (_, "yes") => "略過啟動前的確認",
+        (_, "accept_failed_probe") => "即使沙箱測試失敗仍繼續執行，請全程留意操作",
+        (_, "quota") => {
+            "為各工具設定美元額度和代理數上限。每個工具各指定一次，獨立審查工具也要設定"
+        }
+        (_, "goal") => "目標 ID 或開頭幾個字元，預設使用最新的目標",
+        ("deny", "note") => "告訴代理拒絕的原因或建議的做法",
+        ("retry", "fresh") => "改由新代理從最新的程式碼重新開始",
+        ("retry", "note") => "提供提示給代理",
+        ("tell", "text") => "要補充的說明",
+        ("tell", "tickets") => "預設通知所有代理，包含稍後才啟動的代理",
+        ("tell", "pictures") => "一併提供圖片，可重複指定",
+        ("unsay", "number") => "status 或 ticket 顯示的說明編號",
+        ("findings", "forget") => "撤下這筆發現，提醒代理別再採用",
+        ("release", "tickets") => "預設恢復所有暫緩中的工單",
+        ("first", "not") => "取消優先順序，回到原本的排程",
+        ("agents", "count") => "代理數上限",
+        ("agents", "exactly") => "固定使用指定數量，不自動增減",
+        ("budget", "usd") => "預算上限，單位為美元",
+        ("open", "editor") => "編輯器名稱，例如 VS Code。預設使用第一個找到的編輯器",
+        ("issue", "address") => "複製瀏覽器網址列中的議題網址",
+        ("accept", "partial") => "還有未整合的工單時，先套用已整合的部分",
+        ("push", "partial") => "還有未整合的工單時，先推送已整合的部分",
+        ("remove", "force") => "即使尚未套用成果也要刪除",
+        ("measure", "file") => "記載比較項目的 JSON 檔案",
+        ("measure", "out") => "結果資料夾，預設在檔案旁的 results/<檔名>",
+        ("measure", "report") => "只重新產生報告",
+        ("try", "command") => "要執行的指令，例如 npm test",
+        ("try", "ports") => "允許這個指令啟動的伺服器開啟本機連接埠",
+        ("probe", "executor") => "要測試的工具",
+        ("run", "file") => "目標的 JSON 檔案",
+        ("edit", "file") => "工單異動的 JSON 檔案",
+        (_, "ticket") => "工單 ID",
+        (_, "tickets") => "一個或多個工單 ID",
+        _ => return None,
+    })
+}
+
+// Only fixed help produced by clap passes through here. Never run replacements over
+// an arbitrary bad value (a file name or task may happen to contain "Options:").
+fn headings(help: &str) -> String {
+    help.replace("Usage: ", "用法：")
+        .replace("Options:\n", "選項：\n")
+        .replace("Arguments:\n", "參數：\n")
+        .replace("Commands:\n", "指令：\n")
+        .replace("<COMMAND>", "<指令>")
+        .replace("[COMMAND]", "[指令]")
+        .replace("[OPTIONS]", "[選項]")
+        .replace("[default: ", "[預設值：")
+        .replace(
+            "Print this message or the help of the given subcommand(s)",
+            "顯示說明或指定子指令的用法",
+        )
+        .replace(
+            "Print help (see more with '--help')",
+            "顯示簡短說明，用 --help 查看完整說明",
+        )
+        .replace(
+            "Print help (see a summary with '-h')",
+            "顯示完整說明，用 -h 查看摘要",
+        )
+        .replace("Print help", "顯示說明")
+        .replace("Print version", "顯示版本")
+}
+
+fn render(error: &clap::Error) -> String {
+    let field = |key| error.get(key).map(ToString::to_string).unwrap_or_default();
+    let argument = field(C::InvalidArg);
+    let subcommand = field(C::InvalidSubcommand);
+    let value = field(C::InvalidValue);
+    let prior = field(C::PriorArg);
+    let description = match error.kind() {
+        E::DisplayHelp | E::DisplayHelpOnMissingArgumentOrSubcommand => {
+            return headings(&error.to_string())
+        }
+        E::MissingRequiredArgument => format!("缺少必要參數 {argument}"),
+        E::MissingSubcommand => format!("請在 {subcommand} 後加上子指令"),
+        E::InvalidSubcommand => format!("找不到子指令「{subcommand}」"),
+        E::UnknownArgument => format!("無法辨識參數「{argument}」"),
+        E::ArgumentConflict if argument == prior => format!("{argument} 只能指定一次"),
+        E::ArgumentConflict => format!("{argument} 和 {prior} 不能同時使用"),
+        E::InvalidValue | E::ValueValidation if value.is_empty() => {
+            format!("請提供 {argument} 的值")
+        }
+        E::InvalidValue | E::ValueValidation => {
+            let mut message = format!("{argument} 的值「{value}」無效");
+            if let Some(reason) = std::error::Error::source(error) {
+                let note = match reason.to_string().as_str() {
+                    "invalid digit found in string" => "請輸入整數".to_owned(),
+                    "invalid float literal" => "請輸入數字".to_owned(),
+                    "number too large to fit in target type" => "數字超出可用範圍".to_owned(),
+                    _ => reason.to_string(),
+                };
+                message.push_str(&format!("，{note}"));
+            }
+            message
+        }
+        E::TooManyValues => format!("{argument} 的值太多，請移除多餘的「{value}」"),
+        E::TooFewValues | E::WrongNumberOfValues => format!("請確認 {argument} 的參數個數"),
+        _ => return error.to_string(),
+    };
+    let mut message = format!("錯誤：{description}\n");
+    for key in [C::SuggestedSubcommand, C::SuggestedArg, C::SuggestedValue] {
+        if let Some(hint) = error.get(key) {
+            message.push_str(&format!("您可能想用「{hint}」。\n"));
+        }
+    }
+    if let Some(usage) = error.get(C::Usage) {
+        message.push_str(&format!("\n{}\n", headings(&usage.to_string())));
+    }
+    message.push_str("\n加上 --help 查看詳細說明。\n");
+    message
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn all_public_commands_and_described_options_have_taiwan_help() {
+        fn check(command: &Command, parent: &str) {
+            let name = command.get_name();
+            assert!(about(parent, name).is_some(), "{parent} {name}");
+            for arg in command
+                .get_arguments()
+                .filter(|arg| arg.get_help().is_some())
+            {
+                let id = arg.get_id().as_str();
+                assert!(argument(name, id).is_some(), "{name} {id}");
+            }
+            for sub in command.get_subcommands() {
+                check(sub, name);
+            }
+        }
+        let command = Cli::command();
+        check(&command, "");
+        translated(command, "").debug_assert();
+    }
+
+    #[test]
+    fn bad_values_are_not_treated_as_messages() {
+        let error = translated(Cli::command(), "")
+            .try_get_matches_from(["aixlarity", "ui", "--port", "Print help [OPTIONS]"])
+            .unwrap_err();
+        let message = render(&error);
+        assert!(message.contains("「Print help [OPTIONS]」"), "{message}");
+        assert!(message.contains("--port"));
+        assert_eq!(error.exit_code(), 2);
+    }
+}

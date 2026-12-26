@@ -2,6 +2,7 @@
 //! system proxies or server-selected destinations. Never echo response bodies.
 use std::time::Duration;
 
+use aixlarity_core::locale::text;
 use anyhow::{bail, ensure, Result};
 use reqwest::header::{HeaderValue, AUTHORIZATION};
 use reqwest::{Client, RequestBuilder, Response, StatusCode, Url};
@@ -57,7 +58,7 @@ impl Link {
                                 && suffix.bytes().all(|c| c.is_ascii_alphabetic())
                         })
                 }),
-            "Invalid relay account"
+            text("轉送服務回傳的帳號無效", "Invalid relay account")
         );
         Ok(())
     }
@@ -69,7 +70,7 @@ impl Link {
                 && token
                     .bytes()
                     .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_')),
-            "Invalid relay token"
+            text("轉送服務回傳的權杖無效", "Invalid relay token")
         );
         let mut header = HeaderValue::from_str(&format!("Bearer {token}"))?;
         header.set_sensitive(true);
@@ -95,8 +96,12 @@ pub(super) struct Relay {
 }
 
 fn origin(server: &str) -> Result<Url> {
-    let invalid =
-        || anyhow::anyhow!("Use an HTTPS origin, or HTTP on a loopback IP for development");
+    let invalid = || {
+        anyhow::anyhow!(text(
+            "請使用 HTTPS 網址，僅限本機開發時使用 HTTP 回送位址",
+            "Use an HTTPS origin, or HTTP on a loopback IP for development"
+        ))
+    };
     let authority = server.split_once("://").ok_or_else(invalid)?.1;
     if authority
         .trim_end_matches('/')
@@ -135,14 +140,19 @@ async fn decode<T: DeserializeOwned>(mut response: Response) -> Result<Option<T>
         match response.chunk().await {
             Err(_) => break Ok(None),
             Ok(None) => {
-                break serde_json::from_slice(&body)
-                    .map(Some)
-                    .map_err(|_| anyhow::anyhow!("Invalid relay reply"))
+                break serde_json::from_slice(&body).map(Some).map_err(|_| {
+                    anyhow::anyhow!(text("轉送服務回傳的資料格式有誤", "Invalid relay reply"))
+                })
             }
             Ok(Some(chunk)) if body.len() + chunk.len() <= 16 * 1024 => {
                 body.extend_from_slice(&chunk)
             }
-            _ => break Err(anyhow::anyhow!("Relay reply too large")),
+            _ => {
+                break Err(anyhow::anyhow!(text(
+                    "轉送服務回傳的資料量過大",
+                    "Relay reply too large"
+                )))
+            }
         }
     };
     body.fill(0);
@@ -175,14 +185,20 @@ impl Relay {
             .json(&json!({"code": code, "label": label, "allowResume": allow_resume}))
             .send()
             .await
-            .map_err(|_| anyhow::anyhow!("Could not reach the relay"))?;
+            .map_err(|_| anyhow::anyhow!(text("無法連上轉送服務", "Could not reach the relay")))?;
         ensure!(
             response.status().is_success(),
-            "Pairing failed. Check the relay and request a new code on your phone."
+            text(
+                "配對失敗。請確認轉送服務是否正常，並在手機上取得新配對碼。",
+                "Pairing failed. Check the relay and request a new code on your phone."
+            )
         );
-        let link: Link = decode(response)
-            .await?
-            .ok_or_else(|| anyhow::anyhow!("Incomplete pairing reply"))?;
+        let link: Link = decode(response).await?.ok_or_else(|| {
+            anyhow::anyhow!(text(
+                "轉送服務回傳的配對資料不完整",
+                "Incomplete pairing reply"
+            ))
+        })?;
         link.authorization()?;
         Ok(link)
     }
@@ -212,7 +228,10 @@ impl Relay {
             return Ok(Sync::Retry);
         }
         if !status.is_success() {
-            bail!("Relay refused the sync request");
+            bail!(text(
+                "轉送服務拒絕了同步請求",
+                "Relay refused the sync request"
+            ));
         }
         Ok(decode(response).await?.map_or(Sync::Retry, Sync::Received))
     }

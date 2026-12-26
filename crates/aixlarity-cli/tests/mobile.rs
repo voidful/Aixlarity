@@ -47,7 +47,7 @@ impl Process {
             .unwrap();
         assert!(status.success(), "{text}");
         assert!(text.contains("test@example.org"));
-        assert!(!text.contains(TOKEN) && !text.contains("12345"));
+        assert!(!text.contains(TOKEN) && !text.contains("23456"));
         text
     }
 }
@@ -56,7 +56,8 @@ fn cli(root: &std::path::Path) -> Command {
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_aixlarity"));
     cmd.current_dir(root.join("project"))
         .env("HOME", root.join("home"))
-        .env("AIXLARITY_TRUST", "1");
+        .env("AIXLARITY_TRUST", "1")
+        .env("AIXLARITY_LANG", "en");
     cmd
 }
 
@@ -161,7 +162,12 @@ impl Room {
     }
 
     fn connect(&self, allow: bool) -> (Process, TcpStream) {
+        self.connect_in(allow, "en")
+    }
+
+    fn connect_in(&self, allow: bool, language: &str) -> (Process, TcpStream) {
         let mut cmd = cli(&self.root);
+        cmd.env("AIXLARITY_LANG", language);
         cmd.args([
             "mobile",
             &self.id,
@@ -177,11 +183,11 @@ impl Room {
                 .spawn()
                 .unwrap(),
         );
-        writeln!(child.0.stdin.as_mut().unwrap(), "abcde-12345").unwrap();
+        writeln!(child.0.stdin.as_mut().unwrap(), "abcde-23456").unwrap();
         let (link, body) = self.read("link");
         assert_eq!(
             body,
-            json!({"code":"ABCDE12345","label":"Aixlarity","allowResume":allow})
+            json!({"code":"ABCDE23456","label":"Aixlarity","allowResume":allow})
         );
         (child, link)
     }
@@ -391,6 +397,25 @@ fn pairing_must_be_confirmed_locally_and_ctrl_c_unlinks_without_killing_the_desk
     writeln!(child.0.stdin.as_mut().unwrap(), "no").unwrap();
     room.unlink();
     assert!(child.done().contains("cancelled"));
+    // A translated confirmation is not a new authorization keyword. The next
+    // request must be unlink, with no status, even when Pro resume was enabled.
+    let (mut child, link) = room.connect_in(true, "zh-TW");
+    reply(
+        link,
+        200,
+        json!({"id":Uuid::new_v4().to_string(),"owner":"test@example.org","token":TOKEN}),
+    );
+    writeln!(child.0.stdin.as_mut().unwrap(), "是").unwrap();
+    room.unlink();
+    let message = child.done();
+    for required in [
+        "帳號：test@example.org",
+        "可能產生費用",
+        "輸入 yes",
+        "已取消配對",
+    ] {
+        assert!(message.contains(required), "{message}");
+    }
     let mut child = room.mobile(false);
     writeln!(child.0.stdin.as_mut().unwrap(), "yes").unwrap();
     let (stream, body) = room.read("sync");

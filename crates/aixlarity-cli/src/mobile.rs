@@ -14,6 +14,7 @@ use aixlarity_core::goals::scheduler::{explain, Reason};
 use aixlarity_core::goals::store::Store;
 use aixlarity_core::goals::view::{self, GoalView, RequestStage, State};
 use aixlarity_core::goals::Goals;
+use aixlarity_core::locale::{chinese, text};
 use aixlarity_core::App;
 use anyhow::{ensure, Result};
 use serde::{Deserialize, Serialize};
@@ -116,7 +117,7 @@ fn uuid(id: &str) -> Result<Uuid> {
         .filter(|v| {
             v.get_version_num() == 4 && v.get_variant() == uuid::Variant::RFC4122 && id.len() == 36
         })
-        .ok_or_else(|| anyhow::anyhow!("Invalid relay identifier"))
+        .ok_or_else(|| anyhow::anyhow!(text("轉送服務的識別碼無效", "Invalid relay identifier")))
 }
 
 impl Request {
@@ -191,7 +192,13 @@ impl Target {
         let goals = Goals::open(app).await?;
         goals.check_trust()?;
         let store = goals.find(Some(&options.goal))?;
-        ensure!(store.id() == options.goal, "Use the full goal ID");
+        ensure!(
+            store.id() == options.goal,
+            text(
+                "請輸入完整目標 ID，可透過 aixlarity goal list 查看",
+                "Use the full goal ID"
+            )
+        );
         let service = GoalService::new();
         let created_at = service.look(&store)?.created_at;
         Ok(Self {
@@ -212,7 +219,7 @@ impl Target {
         let view = view::goal(&board, running, now);
         ensure!(
             view.created_at == self.created_at && view.id == self.store.id(),
-            "The linked goal has changed"
+            text("連結的目標已變更", "The linked goal has changed")
         );
         Ok(Status::snapshot(&board, &view, now))
     }
@@ -339,23 +346,41 @@ impl Target {
             // The pairing may outlive a trust rule. Reload the rule even for
             // read-only heartbeats and retries, before sending any counters.
             if app.trust_state(&self.project)?.restricts_project_config() {
-                eprintln!("This project is no longer trusted. Ending the phone link.");
+                eprintln!(
+                    "{}",
+                    text(
+                        "這個專案已不受信任，正在中斷手機連線。",
+                        "This project is no longer trusted. Ending the phone link."
+                    )
+                );
                 return Ok(());
             }
             match relay.sync(link, &status, ack.as_ref()).await? {
                 Sync::Revoked => {
-                    eprintln!("The phone link has been revoked or expired.");
+                    eprintln!(
+                        "{}",
+                        text(
+                            "手機連線已撤銷或到期。",
+                            "The phone link has been revoked or expired."
+                        )
+                    );
                     return Ok(());
                 }
                 Sync::Retry => {
                     if !offline {
-                        eprintln!("Relay unavailable. Retrying in 10 seconds.");
+                        eprintln!(
+                            "{}",
+                            text(
+                                "暫時無法連上轉送服務，10 秒後重試。",
+                                "Relay unavailable. Retrying in 10 seconds."
+                            )
+                        );
                         offline = true;
                     }
                 }
                 Sync::Received(reply) => {
                     if offline {
-                        eprintln!("Relay reconnected.");
+                        eprintln!("{}", text("已重新連上轉送服務。", "Relay reconnected."));
                         offline = false;
                     }
                     // Only a successful reply consumes an ack. A lost reply
@@ -371,7 +396,10 @@ impl Target {
                         } else {
                             ensure!(
                                 seen.len() < 8192,
-                                "Start a new link to receive more commands"
+                                text(
+                                    "請重新配對，才能繼續接收手機指令",
+                                    "Start a new link to receive more commands"
+                                )
                             );
                             let result = self
                                 .apply(app, &request, reply.pro, status.sequence)
@@ -382,7 +410,17 @@ impl Target {
                                 id: request.id,
                                 result,
                             });
-                            eprintln!("Phone command: {result:?}");
+                            if chinese() {
+                                let message = match result {
+                                    Outcome::Applied => "已執行",
+                                    Outcome::Stale => "請求已過期或狀態已變更",
+                                    Outcome::Denied => "已拒絕",
+                                    Outcome::Failed => "執行失敗",
+                                };
+                                eprintln!("手機指令：{message}");
+                            } else {
+                                eprintln!("Phone command: {result:?}");
+                            }
                             continue; // deliver an ack promptly
                         }
                     }
@@ -402,7 +440,7 @@ async fn input() -> Result<String> {
         let _ = tx.send(result.map(|_| line));
     });
     let line = rx.await??;
-    ensure!(line.len() < 128, "Input too long");
+    ensure!(line.len() < 128, text("輸入內容過長", "Input too long"));
     Ok(line)
 }
 
@@ -412,25 +450,48 @@ fn pairing_code(line: &str) -> Result<String> {
         .replace([' ', '-'], "")
         .to_ascii_uppercase();
     ensure!(
-        code.len() == 10 && code.bytes().all(|b| b.is_ascii_alphanumeric()),
-        "Enter the 10-character code shown on your phone"
+        // Match cloud/src/relay.ts before using a network request. In particular,
+        // 0 and 1 can look like letters when the code is copied from a phone.
+        code.len() == 10 && code.bytes().all(|b| matches!(b, b'A'..=b'Z' | b'2'..=b'9')),
+        text(
+            "請輸入手機顯示的 10 碼配對碼，僅限英文字母和數字 2 到 9",
+            "Enter the 10-character code shown on your phone"
+        )
     );
     Ok(code)
 }
 
 async fn confirm(target: &Target, app: &App, relay: &Relay, link: &Link) -> Result<()> {
     link.validate()?;
-    eprintln!("Account: {}", link.owner);
-    eprintln!("Share status, ticket counts by stage and scheduling reason, worker limit, spending and budget. This account can pause work and, with Pro, finish work in progress.");
+    eprintln!("{}{}", text("帳號：", "Account: "), link.owner);
+    eprintln!("{}", text("將分享目前狀態、各階段和各種排程原因的工單數、代理數上限、支出和預算。此帳號可暫停工作，Pro 也可要求收尾。", "Share status, ticket counts by stage and scheduling reason, worker limit, spending and budget. This account can pause work and, with Pro, finish work in progress."));
     if target.allow_resume {
-        eprintln!("You also allow Pro to resume manually paused work. This may spend money.");
+        eprintln!(
+            "{}",
+            text(
+                "你也允許 Pro 使用者從手機繼續手動暫停的工作，可能產生費用。",
+                "You also allow Pro to resume manually paused work. This may spend money."
+            )
+        );
     }
-    eprintln!("Only continue if this is your account. Type yes to share:");
+    eprintln!(
+        "{}",
+        text(
+            "請比對手機上的帳號。確認是自己的帳號後，輸入 yes 才會開始分享。",
+            "Only continue if this is your account. Type yes to share:"
+        )
+    );
     if input().await?.trim() != "yes" {
-        eprintln!("Pairing cancelled.");
+        eprintln!("{}", text("已取消配對。", "Pairing cancelled."));
         return Ok(());
     }
-    eprintln!("Sharing until Ctrl-C. Keep this terminal open.");
+    eprintln!(
+        "{}",
+        text(
+            "分享中。請保持終端機開啟，按 Ctrl-C 即可結束分享。",
+            "Sharing until Ctrl-C. Keep this terminal open."
+        )
+    );
     target.watch(app, relay, link).await
 }
 
@@ -443,11 +504,25 @@ pub async fn run(app: &App, options: Options) -> Result<()> {
                 .chars()
                 .all(|c| c.is_alphanumeric() || " ._-".contains(c))
             && !label.contains(&options.goal),
-        "Use a short alias without goal IDs, paths or secrets"
+        text(
+            "請使用 1 到 40 個字元的別名，避免包含目標 ID、路徑或機密資料",
+            "Use a short alias without goal IDs, paths or secrets"
+        )
     );
     let target = Target::open(app, &options).await?;
-    eprintln!("Relay: {}   Public alias: {label}", options.server);
-    eprintln!("Enter the pairing code shown on your phone:");
+    eprintln!(
+        "{}{}   {}{label}",
+        text("轉送服務：", "Relay: "),
+        options.server,
+        text("配對帳號看得到的別名：", "Public alias: ")
+    );
+    eprintln!(
+        "{}",
+        text(
+            "請輸入手機顯示的配對碼。",
+            "Enter the pairing code shown on your phone:"
+        )
+    );
     // Start listening before linking. If Ctrl-C arrives while the server is
     // creating the device, wait for its token and revoke it before exiting.
     let stop = tokio::signal::ctrl_c();
@@ -466,7 +541,13 @@ pub async fn run(app: &App, options: Options) -> Result<()> {
     };
     let (unlinked, ()) = tokio::join!(relay.unlink(&link), target.service.close());
     if !unlinked {
-        eprintln!("Could not confirm unlink. Remove the link on your phone.");
+        eprintln!(
+            "{}",
+            text(
+                "無法確認是否已解除連結，請在手機上移除這個連結。",
+                "Could not confirm unlink. Remove the link on your phone."
+            )
+        );
     }
     result
 }

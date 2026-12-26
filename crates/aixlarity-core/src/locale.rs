@@ -32,6 +32,19 @@ pub fn text<'a>(tw: &'a str, en: &'a str) -> &'a str {
     }
 }
 
+/// Both layouts are checked by the compiler. Only the selected branch evaluates
+/// its arguments. Let each language put the same values in a natural order.
+#[macro_export]
+macro_rules! local_format {
+    ($tw:literal, $en:literal $(, $value:expr)* $(,)?) => {
+        if $crate::locale::chinese() {
+            format!($tw $(, $value)*)
+        } else {
+            format!($en $(, $value)*)
+        }
+    };
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

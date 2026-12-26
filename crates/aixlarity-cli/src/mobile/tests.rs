@@ -26,9 +26,12 @@ fn request(action: &str) -> Request {
 
 #[test]
 fn codes_and_ids_are_strict() {
-    assert_eq!(pairing_code("abc-12 34-xyz\r\n").unwrap(), "ABC1234XYZ");
+    assert_eq!(pairing_code("abc-23 45-xyz\r\n").unwrap(), "ABC2345XYZ");
     for invalid in [
         "A2345678",
+        "ABCDE01234",
+        "ABCDE12345",
+        "ABCDE02345",
         "ABCDEFGHIJK",
         "123456789!",
         "12345678é",
