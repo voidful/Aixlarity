@@ -14,6 +14,7 @@ use super::scope::Holders;
 mod explain;
 #[cfg(test)]
 mod explain_tests;
+pub(crate) use explain::waiting_on;
 use explain::Report;
 pub use explain::{explain, Dispatch, Reason};
 

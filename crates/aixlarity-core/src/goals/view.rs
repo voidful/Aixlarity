@@ -208,6 +208,9 @@ pub enum RequestStage {
 pub struct Need {
     pub kind: NeedKind,
     pub title: String,
+    /// Distinct tickets waiting on any item, even through several paths.
+    /// Other prerequisites may still remain after the user decides.
+    pub holds_up: usize,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub items: Vec<Item>,
 }
@@ -245,7 +248,7 @@ pub struct Item {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub call: Option<String>,
     pub since: u64,
-    /// Tickets that cannot start before this one is integrated.
+    /// Tickets currently waiting to start or be checked, directly or indirectly.
     pub holds_up: usize,
     /// Its work is there and only failed its checks. If something else was wrong,
     /// it can be judged once more without an agent.
@@ -520,6 +523,58 @@ fn is_quiet(counts: &Counts) -> bool {
     counts.working + counts.claimed + counts.verified == counts.early
 }
 
+/// The plan's transitive closure also includes agents that can already work.
+/// Build just the live dependency edges, only when there is a decision. Reuse
+/// the marks across walks so a thousand unrelated questions cost linear time.
+struct Waiters {
+    children: Vec<Vec<usize>>,
+    seen: Vec<usize>,
+    walk: usize,
+    queue: Vec<usize>,
+}
+
+impl Waiters {
+    fn new(board: &Board) -> Self {
+        let n = board.tickets.len();
+        let mut children = vec![Vec::new(); n];
+        for child in 0..n {
+            if let Some((_, names)) = super::scheduler::waiting_on(board, child) {
+                for parent in names.iter().filter_map(|id| board.position(id)) {
+                    if board.tickets[parent].is_unfinished() {
+                        children[parent].push(child);
+                    }
+                }
+            }
+        }
+        Self {
+            children,
+            seen: vec![0; n],
+            walk: 0,
+            queue: Vec::new(),
+        }
+    }
+
+    fn count(&mut self, roots: impl IntoIterator<Item = usize>) -> usize {
+        self.walk += 1;
+        self.queue.clear();
+        for root in roots {
+            self.seen[root] = self.walk;
+            self.queue.push(root);
+        }
+        let mut count = 0;
+        while let Some(index) = self.queue.pop() {
+            for &next in &self.children[index] {
+                if self.seen[next] != self.walk {
+                    self.seen[next] = self.walk;
+                    count += 1;
+                    self.queue.push(next);
+                }
+            }
+        }
+        count
+    }
+}
+
 fn needs(
     board: &Board,
     counts: &Counts,
@@ -527,6 +582,7 @@ fn needs(
     running: bool,
 ) -> Vec<Need> {
     let mut groups: BTreeMap<(NeedKind, String), Vec<Item>> = BTreeMap::new();
+    let mut waits = None;
     for (index, ticket) in board.tickets.iter().enumerate() {
         let (key, detail, said, call) = match &ticket.phase {
             // The user knows, and wants to deal with it later.
@@ -557,29 +613,43 @@ fn needs(
             said,
             call,
             since: ticket.since,
-            holds_up: board.behind(&[index]).len(),
+            holds_up: waits
+                .get_or_insert_with(|| Waiters::new(board))
+                .count([index]),
             can_be_checked: ticket.can_be_judged_again(),
         });
     }
     let mut needs: Vec<Need> = groups
         .into_iter()
-        .map(|((kind, title), items)| Need { kind, title, items })
+        .map(|((kind, title), items)| {
+            let holds_up = if items.len() == 1 {
+                items[0].holds_up
+            } else {
+                let roots = items.iter().filter_map(|item| board.position(&item.ticket));
+                waits.as_mut().expect("a group has items").count(roots)
+            };
+            Need {
+                kind,
+                title,
+                items,
+                holds_up,
+            }
+        })
         .collect();
-    // The decision that sets most work free comes first.
-    needs.sort_by_key(|need| {
-        let behind: usize = need.items.iter().map(|item| item.holds_up).sum();
-        std::cmp::Reverse(behind)
-    });
+    // Two approvals can hold up the very same release.
+    needs.sort_by_key(|need| std::cmp::Reverse(need.holds_up));
 
     let single = |kind, title: String| Need {
         kind,
         title,
+        holds_up: 0,
         items: Vec::new(),
     };
     if let Some(request) = request {
         match &request.stage {
             RequestStage::Ready => needs.push(Need {
                 kind: NeedKind::Suggestion,
+                holds_up: 0,
                 title: describe_edit(request),
                 items: suggested(board),
             }),
@@ -628,6 +698,7 @@ fn needs(
         let title = "All tickets are integrated. The result is not in your project yet.";
         needs.push(Need {
             kind: NeedKind::Accept,
+            holds_up: 0,
             title: title.to_string(),
             items: to_look_at(board),
         });
@@ -950,6 +1021,83 @@ mod tests {
         assert_eq!(approve.items[1].detail, "rm -rf b");
         assert_eq!(approve.items[1].call.as_deref(), Some("call-t2"));
         assert_eq!(view.needs[1].title, "ran out of time");
+    }
+
+    fn ask(board: &mut Board, id: &str, cause: &str) {
+        let step = start(board, id);
+        let ask = Ask {
+            call: format!("call-{id}"),
+            tool: "Bash".into(),
+            action: format!("publish {id}"),
+            cause: cause.into(),
+        };
+        end(board, &step, TurnOutcome::Asked { ask }).unwrap();
+    }
+
+    #[test]
+    fn shared_waiters_count_once_when_ranking_decisions() {
+        let mut b = board(&[
+            ("web", &[], "w"),
+            ("api", &[], "a"),
+            ("preview", &["web", "api"], "p"),
+            ("deploy", &["preview"], "d"),
+            ("schema", &[], "s"),
+            ("docs", &["schema"], "q"),
+            ("ios", &["schema"], "i"),
+            ("android", &["schema"], "g"),
+        ]);
+        set_mode(&mut b, Mode::Running);
+        ask(&mut b, "web", "publish");
+        ask(&mut b, "api", "publish");
+        ask(&mut b, "schema", "update");
+        let needs = goal(&b, true, 0).needs;
+        assert_eq!(needs[0].title, "update", "3 distinct tickets before 2");
+        assert_eq!((needs[0].holds_up, needs[1].holds_up), (3, 2));
+        assert_eq!(needs[1].items.len(), 2);
+        assert!(needs[1].items.iter().all(|item| item.holds_up == 2));
+    }
+
+    #[test]
+    fn impact_stops_at_holds_and_counts_promises_only_when_checks_wait() {
+        let mut b = board(&[
+            ("schema", &[], "s"),
+            ("web", &[], "w"),
+            ("preview", &["web"], "p"),
+            ("ios", &["schema"], "i"),
+            ("store", &["ios"], "u"),
+        ]);
+        let mut change = b.spec.tickets.clone();
+        change[0].promise = Some("load()".into());
+        change[1].relies_on = vec!["schema".into()];
+        put(
+            &mut b,
+            Event::Edited {
+                command: "c".into(),
+                edit: Box::new(Edit {
+                    change,
+                    ..Edit::default()
+                }),
+            },
+        )
+        .unwrap();
+        set_mode(&mut b, Mode::Running);
+        ask(&mut b, "schema", "update");
+        let count = |board: &Board| goal(board, true, 0).needs[0].items[0].holds_up;
+        assert_eq!(count(&b), 2, "web can start");
+        let step = start(&mut b, "web");
+        assert_eq!(count(&b), 2, "web is working");
+        end(&mut b, &step, claimed()).unwrap();
+        assert_eq!(count(&b), 4, "web needs the schema to run checks");
+        put(
+            &mut b,
+            Event::Held {
+                command: "pause-ios".into(),
+                tickets: vec!["ios".into()],
+                on: true,
+            },
+        )
+        .unwrap();
+        assert_eq!(count(&b), 2, "ios has an independent hold");
     }
 
     #[test]

@@ -152,8 +152,8 @@ function tickets(app, need, content, canDiffer = false) {
 	const { items } = need;
 	const shown = shownOf(app, need);
 	const now = app.now();
-	const [{ holds_up }] = items;
-	const alike = items.length > 1 && items.every(item => item.holds_up === holds_up);
+	const grouped = items.length > 1 && need.holds_up > 0;
+	const alike = grouped && items.every(item => item.holds_up === items[0].holds_up);
 	const selected = app.rows?.[app.selected]?.id;
 	const tick = item => h('input', {
 		type: 'checkbox', 'aria-label': t`Include ${item.title}`, checked: checked(app, item), disabled: app.sent.has(item.call),
@@ -162,7 +162,10 @@ function tickets(app, need, content, canDiffer = false) {
 			app.schedule();
 		},
 	});
-	return [h('ol.tickets', {},
+	return [grouped && h('p.dim.group-impact', {},
+		t`Waiting on this group · ${count(need.holds_up, 'ticket')}`, ' ',
+		items.reduce((n, item) => n + item.holds_up, 0) > need.holds_up && t`Shared tickets count once.`),
+	h('ol.tickets', {},
 		// A new question must not inherit a browser checkbox toggled just before this draw.
 		shown.map(item => h('li', { key: `${item.ticket} ${item.call ?? ''} ${item.since}` },
 			h('div.which', { 'data-ticket': item.ticket },
@@ -180,8 +183,7 @@ function tickets(app, need, content, canDiffer = false) {
 				app.schedule();
 			},
 		}, t`Show ${digits(items.length - shown.length)} more`))),
-	need.checklist && h('p.dim', {}, t`${digits(included(app, need).length)} of ${digits(items.length)} selected`),
-	alike && holds_up > 0 && h('p.dim', {}, t`Each holds up ${count(holds_up, 'ticket')}.`)];
+	need.checklist && h('p.dim', {}, t`${digits(included(app, need).length)} of ${digits(items.length)} selected`)];
 }
 
 /** Re-read the checkboxes at submission too: the next paint may still be pending. */

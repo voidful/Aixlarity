@@ -47,6 +47,27 @@ pub fn explain(board: &Board, workers: usize, now: u64) -> Vec<Option<Dispatch>>
     report.0
 }
 
+/// A promise can let two authors work at once. Only count it when the
+/// dependent actually has to wait for judgement. A hold takes precedence.
+/// Keep the reasons on a row and the impact of user decisions in agreement.
+pub(crate) fn waiting_on(board: &Board, i: usize) -> Option<(Reason, &[String])> {
+    let ticket = &board.tickets[i];
+    if ticket.held || !ticket.is_unfinished() {
+        None
+    } else if ticket.phase.stage() == Stage::Waiting && ticket.waiting_for > 0 {
+        Some((Reason::Prerequisite, &board.ticket_spec(i).depends_on))
+    } else if ticket.promised > 0
+        && matches!(
+            ticket.phase,
+            Phase::Claimed | Phase::Verified { .. } | Phase::Review { running: false, .. }
+        )
+    {
+        Some((Reason::CheckDependency, &board.ticket_spec(i).relies_on))
+    } else {
+        None
+    }
+}
+
 /// Ordinary dispatch passes an empty report. It neither allocates rows nor
 /// walks dependency lists to explain a decision that nobody requested.
 #[derive(Default)]
@@ -70,21 +91,8 @@ impl Report {
             let waiting = ticket.phase.stage() == Stage::Waiting;
             let (reason, other) = if ticket.held && ticket.is_unfinished() {
                 (Reason::Held, None)
-            } else if waiting && ticket.waiting_for > 0 {
-                (
-                    Reason::Prerequisite,
-                    missing(&board.ticket_spec(i).depends_on),
-                )
-            } else if ticket.promised > 0
-                && matches!(
-                    ticket.phase,
-                    Phase::Claimed | Phase::Verified { .. } | Phase::Review { running: false, .. }
-                )
-            {
-                (
-                    Reason::CheckDependency,
-                    missing(&board.ticket_spec(i).relies_on),
-                )
+            } else if let Some((reason, names)) = waiting_on(board, i) {
+                (reason, missing(names))
             } else if !waiting {
                 continue;
             } else if board.mode == Mode::Draining && ticket.attempt == 0 {

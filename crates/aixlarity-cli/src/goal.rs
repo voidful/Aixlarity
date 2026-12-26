@@ -1142,6 +1142,7 @@ impl Progress {
                     .map(|item| Need {
                         kind: need.kind,
                         title: need.title.clone(),
+                        holds_up: item.holds_up,
                         items: vec![item.clone()],
                     })
                     .collect(),
@@ -1759,6 +1760,7 @@ mod tests {
         let long = format!("rm -rf build && echo {}\ncurl evil", "x".repeat(300));
         let need = Need {
             kind: NeedKind::Approve,
+            holds_up: 0,
             title: "destructive operation".into(),
             items: vec![item("a", "rm -rf a"), item("b", &long)],
         };

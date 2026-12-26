@@ -21,8 +21,8 @@ function panel(kind, count) {
 		needs: [], sent: new Set(), spared: new Set(), unfolded: new Set(), instead: '',
 		schedule() {}, now: () => 100, async tell(command) { sent.push(command); return true; },
 	};
-	function draw(next = app.goal.needs[0].items) {
-		app.goal.needs = [{ kind, title: 'Question', items: next }];
+	function draw(next = app.goal.needs[0].items, holds_up = 0) {
+		app.goal.needs = [{ kind, title: 'Question', items: next, holds_up }];
 		arrange(app, false);
 		render(root, decision(app, app.needs[0]));
 	}
@@ -44,6 +44,20 @@ function panel(kind, count) {
 	draw();
 	return { app, items, root, sent, draw, boxes, check, button, submit };
 }
+
+test('group impact is the union, independent of which commands the user selects', () => {
+	const { items, root, draw, boxes, check, submit, sent } = panel('look', 2);
+	for (const item of items) item.holds_up = 2;
+	draw(items, 2);
+	assert.match(root.text, /Waiting on this group · 2 tickets Shared tickets count once\./);
+	check(boxes()[0], false);
+	draw(items, 2);
+	assert.match(root.text, /Waiting on this group · 2 tickets/);
+	submit();
+	assert.deepEqual(sent[0].tickets, ['task-2']);
+	draw(items, 4);
+	assert.doesNotMatch(root.text, /Shared tickets count once/);
+});
 
 for (const count of [7, 20]) {
 	test(`retry, start over and recheck are limited to the six visible rows out of ${count}`, () => {
