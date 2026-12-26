@@ -24,7 +24,7 @@ const KEYS = [
 export function help(app) {
 	return [
 		h('h2', {}, t`Keys`),
-		h('dl.keys', {}, KEYS.map(([keys, does]) => [
+		h('dl.keys', {}, app.overview && [h('dt', {}, h('kbd', {}, 'G')), h('dd', {}, t`Other goals`)], KEYS.map(([keys, does]) => [
 			h('dt', {}, keys.map(key => h('kbd', {}, key))), h('dd', {}, does)])),
 		h('p.dim', {}, t`With the mouse: drag over tickets or Shift-click them to select several.`),
 		calling(app),

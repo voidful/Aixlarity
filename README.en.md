@@ -38,6 +38,8 @@ It is teaching material as well: the website explains [how to build a harness fo
 
 Open **Team** to trace dependent work across agents. Sort by impact or recent activity, inspect a handoff and see which reviews need attention. Filter **Dispatch preview** to find the next batch or follow a link to overlapping work. Open **Catch up** to find reassignments, setbacks and integrations since you last marked the goal as read. [Share your experience](https://aixlarity.com/feedback/index.html?lang=en)
 
+Press **G** or choose **Other goals** to [check recent projects](https://aixlarity.com/en/many-agents/#overview). See which goal holds up the most downstream work and switch directly to it. Opening the list leaves permissions unchanged.
+
 ## Follow a goal on your phone
 
 Try the [iOS and Android preview](mobile/README.md) offline or link one computer for free. Check progress, spending and pending requests, or ask agents to pause. Pair with `aixlarity mobile` in CLI 0.7.0 or later to see ticket counts by scheduling reason. Reviews and approvals stay on the computer.

@@ -174,6 +174,7 @@ class Replay(Visit):
         elif method in {
             "goals/recap",
             "goals/recap_seen",
+            "projects/list",
             "goals/list",
             "goals/files",
             "goals/sizes",

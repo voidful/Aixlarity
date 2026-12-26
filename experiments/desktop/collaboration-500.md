@@ -1,5 +1,25 @@
 # 多代理協作的 500 個桌面操作情境
 
+## 0.8.0 的跨專案進度總覽
+
+2026-12-26 在 Apple 晶片 Mac 上，以 Chrome 連到打包後的本機程式。25 個產品各跑 20 項操作。**首輪 496／500 通過**。同時執行千張工單的壓力測試時，離線筆記的情境 16 在 5 秒內沒看到失敗提示。離線筆記、文件與議題管理的情境 18 在 9 秒內沒看到套用選項。單憑這次重疊執行，無法確認延遲的原因。
+
+壓力測試結束後，用同一份程式和原本的逾時設定，將這三個產品的 60 項操作全部重跑，60 項都通過。以產品和情境編號配對，每組只保留最後一次，500 組的逐欄比對與[既有紀錄](collaboration-500-recap.json)相同。包含 300 組草稿、150 組直接整合、25 組失敗後恢復及 25 組正確攔下越界寫入。這些是操作測試，沒有計入真人評分。
+
+- [跨專案測試](overview.py) 以兩個暫存專案和四個模擬目標，跑繁中與英文各 390、1280 像素。檢查更新、篩選、鍵盤切換、草稿保留、暫時中斷及復原。另從 CLI 確認狀態和事件序號沒有改變。
+- [大型草稿](large_team.py) 分別開啟 1,000 張和 5,000 張工單，核對相依數並開啟最後一張。[中斷復原](../../crates/aixlarity-cli/tests/goals.rs) 另以 100 個模擬代理執行 1,000 張工單，強制中斷後重啟並核對每張工單與兩次進度回顧，通過，耗時 272.69 秒。
+- [派工預覽](dispatch.py) 六組和[跨視窗進度回顧](recap.py)兩組也通過。沒有向模型供應商派工。不能據此推論真人滿意度或同時執行大量目標時的延遲上限。
+
+本機打包的執行檔 SHA-256 為 `1ae37dacd7723074ee7395f0df6554dabe5424674a4d4d676ccea6294cd2b6ed`。GitHub 另行建置，請用該版的 SHASUMS256.txt 核對下載檔。
+
+```sh
+helper=dist/app-v0.8.0/Aixlarity.app/Contents/Helpers/aixlarity
+python3 -B experiments/desktop/overview.py --binary "$helper"
+python3 -B experiments/desktop/collaboration_500.py --binary "$helper" --recap --output /tmp/aix-080.json
+python3 -B experiments/desktop/large_team.py --binary "$helper"
+cargo test -p aixlarity --test goals -- --ignored
+```
+
 ## 0.7.0 的派工預覽
 
 2026-12-26 在 Apple 晶片 Mac 上，用 Chrome 連到封裝後的桌面程式。25 個產品範例各跑 20 種操作，全部通過。逐筆比對產品、工作、語言、畫面設定、回顧狀態與結果，和 [0.6.0 的 500 筆紀錄](collaboration-500-recap.json) 完全相同。兩批測試在寫出結果後關閉瀏覽器時停住，拆成四批重跑這 260 個情境，全部正常結束。重跑不重複計數。

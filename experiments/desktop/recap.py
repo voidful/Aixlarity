@@ -107,6 +107,7 @@ class DesktopTab:
                 self.drop_next_receipt = False
                 return route.abort()
         if method in {
+            "projects/list",
             "goals/list",
             "goals/sizes",
             "goals/files",

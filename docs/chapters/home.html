@@ -1,7 +1,7 @@
 <div class="hero">
     <div class="wrap intro">
         <div class="hero-copy">
-            <a class="release-link" href="https://github.com/voidful/Aixlarity/releases/tag/app-v0.7.0"><b>v0.7.0</b>派工預覽與手機連線<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+            <a class="release-link" href="https://github.com/voidful/Aixlarity/releases/tag/app-v0.8.0"><b>v0.8.0</b>跨專案進度總覽<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
             <h1>多個 AI 分工， <span>彼此把關。</span></h1>
             <p class="hero-pitch">寫下目標，讓 Claude、Codex 和 Antigravity 分工。Aixlarity 依各家額度派工，也能讓模型互相審查。最後由你決定是否套用。</p>
             <div class="hero-actions">
@@ -80,7 +80,8 @@
                 <h2 id="preview-title">一個畫面，掌握所有工單</h2>
             </div>
             <div class="view-picker" role="group" aria-label="切換畫面" hidden>
-                <button type="button" aria-controls="shot-dispatch" aria-pressed="true">派工預覽</button>
+                <button type="button" aria-controls="shot-overview" aria-pressed="true">跨專案進度</button>
+                <button type="button" aria-controls="shot-dispatch" aria-pressed="false">派工預覽</button>
                 <button type="button" aria-controls="shot-coordination" aria-pressed="false">協作概況</button>
                 <button type="button" aria-controls="shot-recap" aria-pressed="false">進度回顧</button>
                 <button type="button" aria-controls="shot-goal" aria-pressed="false">目標模式</button>
@@ -89,6 +90,15 @@
                 <button type="button" aria-controls="shot-team" aria-pressed="false">三方協作</button>
             </div>
         </div>
+        <figure id="shot-overview">
+            <a href="/assets/aixlarity-ui-zh-overview.png">
+                <picture>
+                    <source media="(max-width: 620px)" srcset="/assets/aixlarity-ui-zh-overview-compact.png" width="372" height="530">
+                    <img src="/assets/aixlarity-ui-zh-overview.png" alt="模擬代理實測。在結帳專案按 G，就能看到公車到站時間等你核准、離線筆記驗收失敗，還有電子書版稅已經可以檢視成果。" width="1280" height="820" loading="lazy" decoding="async">
+                </picture>
+            </a>
+            <figcaption>模擬代理實測。在結帳專案按 G，就能看到公車到站時間等你核准、離線筆記驗收失敗，還有電子書版稅已經可以檢視成果。 <a href="/many-agents/#overview">查看操作步驟</a></figcaption>
+        </figure>
         <figure id="shot-dispatch">
             <a href="/assets/aixlarity-ui-zh-dispatch.png">
                 <img src="/assets/aixlarity-ui-zh-dispatch.png" alt="兩個代理名額，哪些工單能先做？這份範例可以同時更新價目表和編排收據。優惠條件和價目表的修改範圍重疊，會分批執行。" width="1280" height="820" loading="lazy" decoding="async">

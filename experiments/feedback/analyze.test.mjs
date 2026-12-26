@@ -76,6 +76,23 @@ test('build choices are closed and compatible with the surface and real mobile u
     }
 });
 
+test('0.8.0 follows the existing desktop release family and retains reviewed 0.7.0 records', () => {
+    const build = 'app-v0.8.0';
+    const surfaces = ['desktop', 'browser', 'cli'];
+    for (const surface of surfaces) {
+        const versions = schema.builds(surface).map(([id]) => id);
+        assert.equal(versions[0], build);
+        assert.ok(versions.includes('app-v0.7.0'));
+    }
+    const entries = [current(1), ...surfaces.map((surface, i) => current(i + 2, { surface, build }))];
+    const result = analyze(entries, checked(entries));
+    assert.equal(result.reviewed.byBuild[build].n, 3);
+    assert.equal(result.reviewed.byBuild['app-v0.7.0'].n, 1);
+    assert.equal(result.goal.singleBuild, null);
+    for (const surface of ['ide', 'ios', 'android', 'other'])
+        assert.ok(!schema.builds(surface).some(([id]) => id === build));
+});
+
 test('separate phone previews and desktop releases from project type, keeping failed connections', () => {
     const entries = [
         fixture(1), current(2, { ...phone, source: 'demo' }), current(3, { ...phone, source: 'simulation' }),
@@ -201,6 +218,25 @@ test('target arithmetic requires every reviewed comparison, including the last r
     assert.equal(analyze(entries, checked(entries)).goal.met, false);
 });
 
+test('an unchecked or unpaired 500th response cannot satisfy the target on 0.8.0', () => {
+    const build = 'app-v0.8.0';
+    const entries = Array.from({ length: 500 }, (_, i) => current(i + 1, { build }));
+    const sheet = checked(entries);
+    assert.equal(analyze(entries, sheet).goal.singleBuildMet, true);
+    sheet.at(-1).checkedRealUse = false;
+    const pending = analyze(entries, sheet);
+    assert.equal(pending.review.unconfirmedReceipts, 1);
+    assert.equal(pending.goal.reviewedPeople, 499);
+    assert.equal(pending.goal.met, false);
+    entries[499] = current(500, { build, alternative: 'none' });
+    const unpaired = analyze(entries, checked(entries));
+    assert.equal(unpaired.goal.reviewedPeople, 500);
+    assert.equal(unpaired.goal.topAndPreferred, 499);
+    assert.equal(unpaired.reviewed.paired, 499);
+    assert.equal(unpaired.goal.met, false);
+    assert.equal(unpaired.goal.singleBuildMet, false);
+});
+
 test('consent, paired questions, allowed codes and the exact schema are required', () => {
     for (const overrides of [
         {schema: 'v2'}, {consent: false}, {consent: 'yes'}, {project: 'private'}, {id: 'contact'},
@@ -283,13 +319,19 @@ test('GitHub import requires an explicit public opt-in and omits identities', ()
     const withdrawn = fromIssues([{ ...issue, body: issue.body.replace(consent, 'I withdraw consent.') }]);
     assert.equal(analyze(withdrawn, checked(entries)).review.stale, 1);
     assert.equal(analyze(withdrawn, checked(entries)).reviewed.n, 0);
+    // An edited response containing two contradictory answers must not
+    // still match an existing check just because the last field is unchanged.
+    const ambiguous = fromIssues([{ ...issue, body: issue.body.replace('"alternative":',
+        '"alternative": "none", "alternative":') }]);
+    assert.equal(analyze(ambiguous, checked(entries)).reviewed.n, 0);
+    assert.equal(analyze(ambiguous, checked(entries)).review.stale, 1);
 });
 
 test('CLI can match local evidence after reformatting but detects edits and missing sources', t => {
     const dir = mkdtempSync(join(tmpdir(), 'aix-feedback-'));
     t.after(() => rmSync(dir, { recursive: true, force: true }));
     const cli = (...args) => JSON.parse(execFileSync(process.execPath,
-        [fileURLToPath(new URL('analyze.mjs', import.meta.url)), ...args], { encoding: 'utf8' }));
+        [fileURLToPath(new URL('analyze.mjs', import.meta.url)), ...args], { encoding: 'utf8', stdio: 'pipe' }));
     const file = join(dir, 'private-1.json');
     const review = join(dir, 'review.txt');
     const { answer } = fixture(1);
@@ -301,6 +343,19 @@ test('CLI can match local evidence after reformatting but detects edits and miss
     const reviewed = cli('--responses', dir, '--review', review);
     assert.equal(reviewed.reviewed.n, 1);
     assert.equal(reviewed.goal.met, false);
+    const approved = readFileSync(review, 'utf8');
+    writeFileSync(review, approved.replace('"checkedRealUse":true',
+        '"checkedReal\\u0055se":false,"checkedRealUse":true'));
+    assert.throws(() => cli('--responses', dir, '--review', review), /duplicate keys/);
+    writeFileSync(review, approved);
+    const issues = join(dir, 'issues.txt');
+    writeFileSync(issues, JSON.stringify([{ title: 'Other issue', body: 'Note: "a:b" \\ path' }]));
+    assert.equal(cli('--responses', dir, '--review', review, '--issues', issues).reviewed.n, 1);
+    writeFileSync(file, JSON.stringify(answer).replace('"consent":true', '"consent":false,"consent":true'));
+    const conflicting = cli('--responses', dir, '--review', review);
+    assert.equal(conflicting.intake.invalid, 1);
+    assert.equal(conflicting.review.stale, 1);
+    assert.equal(conflicting.reviewed.n, 0);
     writeFileSync(file, JSON.stringify({ ...answer, choice: 'tie' }));
     assert.equal(cli('--responses', dir, '--review', review).review.stale, 1);
     assert.equal(cli('--review', review).reviewed.n, 0);

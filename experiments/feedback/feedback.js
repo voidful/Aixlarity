@@ -103,7 +103,7 @@ const legacyQuestions = {
 };
 
 const schemaName = 'aixlarity.feedback.v2';
-const releases = ['0.7.0', '0.6.0', '0.5.0', '0.4.0', '0.3.0', '0.2.1', '0.2.0']
+const releases = ['0.8.0', '0.7.0', '0.6.0', '0.5.0', '0.4.0', '0.3.0', '0.2.1', '0.2.0']
     .map(version => ['app-v' + version, 'Release ' + version, '發行版 ' + version]);
 // The stores can receive different builds. Keep the newest first for the
 // guide links, and retain older builds so reviewed responses stay valid.

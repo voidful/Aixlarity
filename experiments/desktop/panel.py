@@ -241,6 +241,7 @@ class Visit:
                 self.errors.append("unexpected paid operation")
                 return route.abort()
         elif method not in {
+            "projects/list",
             "goals/list",
             "goals/files",
             "goals/sizes",

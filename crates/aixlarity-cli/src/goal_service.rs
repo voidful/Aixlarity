@@ -244,10 +244,9 @@ impl GoalService {
     async fn summaries(&self, project: PathBuf, skip: Option<String>) -> io::Result<Vec<Value>> {
         let service = self.clone();
         tokio::task::spawn_blocking(move || {
-            Goals::stores_of(&project)
+            crate::overview::stores(&project, skip.as_deref())
+                .0
                 .iter()
-                // The selected goal has its own incremental journal stream.
-                .filter(|store| skip.as_ref().is_none_or(|id| store.id() != *id))
                 .map(|store| match service.overview.get(&service, store) {
                     Ok(summary) => json!(summary),
                     Err(_) => json!({"id": store.id(), "error": "Cannot read this goal"}),

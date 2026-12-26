@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { activity, otherGoals, overview, refreshOverview, watchOverview } from '../overview.js';
+import { activity, otherGoals, overview, refreshOverview, switcher, watchOverview } from '../overview.js';
 
 const goal = (id, needs = [], more = {}) => ({
 	id, title: id, needs, running: true, state: 'running', updated_at: 4,
@@ -55,6 +55,16 @@ test('identical goal names open the correct project, even after filtering and pa
 	assert.equal(tab(app, 'review').props.disabled, true);
 });
 
+test('duplicate project names retain full paths, including while filtered', () => {
+	const app = page({ ...project('/team/site', done('done')), name: 'site' },
+		{ ...project('/client/site', goal('release')), name: 'site' },
+		{ ...project('/client/notebook', goal('release')), name: 'notebook' });
+	tab(app, 'running').props.onclick();
+	assert.match(text(rows(app)[0]), /\/client\/site/);
+	assert.match(text(rows(app)[1]), /notebook/);
+	assert.doesNotMatch(text(rows(app)[1]), /\/client/);
+});
+
 test('a project updates permissions and failures without replacing trust or opening a goal', async () => {
 	const app = page();
 	app.project = '/project';
@@ -71,26 +81,74 @@ test('a project updates permissions and failures without replacing trust or open
 	await poll(goal('a'), done('b'));
 	assert.equal(tab(app, 'attention').props.disabled, true);
 	assert.equal(text(overview(app)).includes('Permission needed'), false);
-	assert.deepEqual(calls[0], ['goals/list', { summary: true, skip: undefined }, '/project']);
+	assert.deepEqual(calls[0], ['goals/list', { summary: true }, '/project']);
 	assert.deepEqual(app.opened, []);
 });
 
-test('the header counts only other urgent goals and distinguishes a failed read from zero', async () => {
+test('the switcher omits the current goal, never a matching ID in another project', async () => {
 	const app = page();
 	Object.assign(app, { project: '/project', id: 'current' });
-	const poll = (...goals) => refreshOverview(app, (method, params) => {
-		assert.equal(method, 'goals/list');
-		assert.deepEqual(params, { summary: true, skip: 'current' });
-		return { goals };
+	const calls = [];
+	await refreshOverview(app, (...args) => {
+		calls.push(args);
+		return { projects: [
+			project('/project', goal('current', [permission]), goal('waiting', [permission]), goal('active'), done('done')),
+			project('/another', goal('current', [permission])),
+		] };
 	});
-	await poll(goal('current', [permission]), goal('waiting', [permission]), goal('active'), done('done'));
-	assert.equal(text(otherGoals(app)), '1');
-	await poll({ error: true });
-	assert.equal(text(otherGoals(app)), '!');
-	await refreshOverview(app, () => { throw Error('offline'); });
-	assert.match(otherGoals(app).props['aria-label'], /unavailable/);
-	await poll(goal('active'));
+	assert.deepEqual(calls, [['projects/list', { current: '/project', skip: 'current' }]]);
+	const button = otherGoals(app);
+	assert.equal(text(button), 'Other goals2');
+	button.props.onclick();
+	assert.equal(app.overview.open, true);
+	assert.equal(switcher(app).tag, 'dialog');
+	assert.equal(rows(app).length, 4);
+	tab(app, 'attention').props.onclick();
+	assert.equal(rows(app).length, 2);
+	rows(app)[1].props.onclick();
+	assert.deepEqual(app.opened, [['/another', 'current']]);
+	switcher(app).props.oncancel();
+	assert.equal(app.overview.open, false);
+	otherGoals(app).props.onclick();
+	assert.equal(rows(app).length, 4);
+});
+
+test('a failed read stays distinct from zero, and a late reply cannot follow the owner into a guest view', async () => {
+	const app = page();
+	Object.assign(app, { project: '/project', id: 'current' });
+	assert.match(text(overview(app)), /Reading/);
+	const offline = () => { throw Error('offline'); };
+	await refreshOverview(app, offline);
+	assert.match(text(overview(app)), /unavailable/);
+	assert.equal(text(otherGoals(app)), 'Other goals!');
+	await refreshOverview(app, () => ({ projects: [{ unreadable: 2 }, project('/a', done('ready'))] }));
+	assert.equal(text(otherGoals(app)), 'Other goals!');
+	assert.match(text(overview(app)), /Could not read 2 goals/);
+	await refreshOverview(app, offline);
+	assert.match(text(overview(app)), /Updates interrupted.*ready/);
+	await refreshOverview(app, () => ({ projects: [project('/project')] }));
+	assert.match(text(overview(app)), /No other goals/);
+	assert.equal(text(otherGoals(app)), 'Other goals');
+	const late = Promise.withResolvers();
+	const request = refreshOverview(app, () => late.promise);
+	app.overview = undefined;
+	late.resolve({ projects: [project('/secret', goal('private'))] });
+	await request;
 	assert.equal(otherGoals(app), undefined);
+});
+
+test('a switcher can inspect other goals but cannot discard local edits', async () => {
+	const app = page();
+	Object.assign(app, { project: '/project', id: 'current' });
+	await refreshOverview(app, () => ({ projects: [project('/other', done('ready'))] }));
+	for (const edit of [{ words: { plan: 'keep' } }, { remarks: ['keep'] }, { pictures: { tell: ['keep'] } },
+		{ form: {} }, { refusing: 'command', instead: 'no' }]) {
+		const editing = { ...app, ...edit };
+		assert.match(text(switcher(editing)), /finish or discard/);
+		assert.equal(rows(editing)[0].props.disabled, true);
+	}
+	assert.equal(rows(app)[0].props.disabled, false);
+	assert.deepEqual(app.opened, []);
 });
 
 test('a slow poll cannot overlap, restore a forgotten project or write into a new route', async () => {

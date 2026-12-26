@@ -694,6 +694,13 @@ fn recap_requires_the_owner_and_an_exact_goal_and_sequence() {
     assert!(guest_view.get("seen_through").is_none());
     let info = json!({"goal": goal, "with_position": true});
     assert!(page.try_call("goals/view", &info)["error"].is_string());
+    let elsewhere = json!({"goal": goal, "current": page.project, "skip": goal});
+    let answer = page.try_call("projects/list", &elsewhere);
+    assert_eq!(
+        answer["error"],
+        "You can look at this goal, but not change it"
+    );
+    assert!(answer.get("result").is_none());
     for method in methods {
         let answer = page.try_call(method, &params);
         assert_eq!(
@@ -951,6 +958,16 @@ fn project_overview_keeps_older_questions_and_refreshes_their_summaries() {
     };
     let waiting = check(json!([{"kind": "approve", "tickets": 2, "most_held_up": 2}]));
     assert_eq!(waiting["state"], "needs_you");
+    let others = |id: &str| {
+        let params = json!({"current": page.project, "skip": id});
+        page.call("projects/list", params)["projects"][0].clone()
+    };
+    let omitted = others(goal);
+    assert_eq!(omitted["goals"], 5);
+    assert_eq!(omitted["needs"], 0);
+    assert_eq!(omitted["activity"], json!([]));
+    assert_eq!(omitted["unreadable"], 0);
+    assert_eq!(others(&goal[..goal.len() - 1]), project());
     let list = summaries();
     assert_eq!(list["goals"][5]["id"], goal);
     assert_eq!(
@@ -982,6 +999,7 @@ fn project_overview_keeps_older_questions_and_refreshes_their_summaries() {
     answer("two");
     page.wait_for(goal, "work resumed", |v, _| v["counts"]["working"] == 1);
     assert_eq!(check(json!([]))["running"], true);
+    assert_eq!(others(goal)["running"], false);
     page.tell(goal, json!({"do": "say", "text": "say private-prompt"}));
     page.wait_for(goal, "ready to accept", |v, _| {
         v["running"] == false && v["state"] == "finished"
@@ -990,11 +1008,34 @@ fn project_overview_keeps_older_questions_and_refreshes_their_summaries() {
     page.call("goals/accept", json!({"goal": goal}));
     assert_eq!(check(json!([]))["accepted"], true);
 
+    // A runner can acquire or lose the lock before writing a single event.
+    // Reusing an unchanged journal's summary must still notice both edges.
+    let draft = room.folder("draft1").unwrap();
+    let lock = fs::File::options()
+        .write(true)
+        .open(draft.join("lock"))
+        .unwrap();
+    lock.try_lock().unwrap();
+    fs::write(draft.join("owner"), "0").unwrap();
+    assert_eq!(project()["running"], true);
+    drop(lock);
+    assert_eq!(project()["running"], false);
+
     // A parse error may quote the unreadable journal. Count this goal, but
     // never return the raw error or a previously cached draft in its place.
     let file = room.folder("draft0").unwrap().join("journal.jsonl");
+    let original = fs::read(&file).unwrap();
     let bad = json!({"seq": 1, "at": 1, "event": {"type": "private-action"}});
-    fs::write(file, format!("{bad}\n")).unwrap();
+    fs::write(&file, format!("{bad}\n")).unwrap();
+    // Looking up the engine lock would clear a stale owner file. Skipping
+    // the selected goal must happen before the lock or journal is opened.
+    let owner = file.with_file_name("owner");
+    fs::write(&owner, "0").unwrap();
+    let without_bad = others(drafts[0]["id"].as_str().unwrap());
+    assert_eq!(without_bad["unreadable"], 0);
+    assert_eq!(without_bad["goals"], 5);
+    assert!(owner.exists());
+    assert_eq!(others(goal)["unreadable"], 1);
     let p = project();
     assert_eq!(p["goals"], 6);
     assert_eq!(p["unreadable"], 1);
@@ -1010,6 +1051,93 @@ fn project_overview_keeps_older_questions_and_refreshes_their_summaries() {
         assert!(rows.contains(&unreadable));
         assert!(!list.to_string().contains("private-action"));
     }
+    fs::write(file, original).unwrap();
+    assert_eq!(others(goal)["unreadable"], 0);
+}
+
+#[test]
+fn project_activity_skips_only_the_selected_goal_even_after_forgetting_its_project() {
+    let room = Room::new("across");
+    let mut page = Page::open(&room, "project");
+    let current = room.0.join("project");
+    let other = room.0.join("second");
+    fs::create_dir(&other).unwrap();
+    page.call("goals/trust", json!({}));
+    let waiting = |title: &str| {
+        let plan = room.plan(
+            title,
+            json!([{
+                "id": "a", "title": "private-title",
+                "instructions": "ask private-tool private-action\nwrite a.txt ok",
+                "mandate": {"write": ["a.txt"]},
+                "checks": [{"name": "done", "run": "grep -q ok a.txt"}]
+            }]),
+        );
+        let made = page.call("goals/create", json!({"path": plan}));
+        let id = made["goal"]["id"].as_str().unwrap();
+        page.tell(id, json!({"do": "mode", "mode": "running"}));
+        page.wait_for(id, "an approval", |v, _| {
+            v["running"] == false && v["counts"]["blocked"] == 1
+        });
+        id.to_owned()
+    };
+    let selected = waiting("focus");
+    let remaining = waiting("remaining");
+    let focus = room.folder("focus").unwrap();
+    page.call("projects/begin", json!({"path": other}));
+    page.project = Some(other.to_str().unwrap().to_string());
+    page.call("goals/demo", json!({}));
+    // Reproduce the same goal ID in a second workspace without running a
+    // second engine. Only the project/goal pair identifies a selected row.
+    let workspace = list(&room.0.join("home/.aixlarity/workspaces"))
+        .into_iter()
+        .find(|path| {
+            path.file_name()
+                .unwrap()
+                .to_string_lossy()
+                .starts_with("second-")
+        })
+        .unwrap();
+    let twin = workspace.join("goals").join(&selected);
+    fs::create_dir(&twin).unwrap();
+    fs::copy(focus.join("journal.jsonl"), twin.join("journal.jsonl")).unwrap();
+    page.project = Some(current.to_str().unwrap().to_string());
+    let projects = |params| page.call("projects/list", params)["projects"].clone();
+    let params = json!({"current": current, "skip": selected});
+    let all = projects(json!({}));
+    assert_eq!(all[0]["path"], json!(other));
+    assert_eq!(all[0]["activity"][0]["id"], selected);
+    assert_eq!(all[1]["needs"], 2);
+    assert_eq!(projects(json!({"skip": selected})), all);
+    assert_eq!(projects(json!({"current": current})), all);
+    let filtered = projects(params.clone());
+    assert_eq!(filtered[0], all[0]);
+    assert_eq!(filtered[1]["goals"], 1);
+    assert_eq!(filtered[1]["needs"], 1);
+    assert_eq!(filtered[1]["activity"][0]["id"], remaining);
+    assert!(!filtered.to_string().contains("private-"));
+
+    // A deep link to a goal can outlive its entry in Recent. Polling its
+    // siblings must not put it back in every other window's project list.
+    let forgotten = page.call("projects/forget", json!({"path": current}));
+    assert_eq!(forgotten["projects"], json!([all[0]]));
+    let linked = projects(params.clone());
+    assert_eq!(linked, json!([filtered[1], all[0]]));
+    assert_eq!(projects(json!({})), forgotten["projects"]);
+    for invalid in [
+        json!({"current": current}),
+        json!({"current": "project", "skip": selected}),
+        json!({"current": room.0.join("unknown"), "skip": selected}),
+        json!({"current": current, "skip": &selected[..selected.len()-1]}),
+        json!({"current": current, "skip": "unrelated"}),
+        json!({"current": other, "skip": "unrelated"}),
+    ] {
+        assert_eq!(projects(invalid), forgotten["projects"]);
+    }
+    // The stale journal alone is insufficient if git now finds a different
+    // repository in an ancestor of the original workspace.
+    fs::rename(current.join(".git"), room.0.join(".git")).unwrap();
+    assert_eq!(projects(params), forgotten["projects"]);
 }
 
 /// As when somebody clicks the icon of the app: it starts in no project at all.

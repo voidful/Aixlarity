@@ -17,7 +17,9 @@ export function header(app) {
 	const { goal } = app;
 	const mine = !isGuest();
 	return h('header.head', {},
-		mine && h('button.back', { type: 'button', onclick: app.close, title: t`All goals` }, wordmark(true), t`Goals`, otherGoals(app)),
+		mine && h('div.goal-nav', {},
+			h('button.back', { type: 'button', onclick: app.close, title: t`All goals` }, wordmark(true), t`Goals`),
+			otherGoals(app)),
 		h('div.name', {},
 			h('h1', { title: goal.title }, goal.title),
 			h('p', { role: 'status' }, sentence(goal))),

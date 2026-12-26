@@ -1,5 +1,17 @@
 # Team view across 25 sample products
 
+## Across recent projects in 0.8.0
+
+On December 26, 2026, Chrome connected to the packaged desktop service on an Apple silicon Mac. **496 of 500 scenarios passed on the first run**. During a concurrent 1,000-ticket stress test, case 16 on notes did not show the failure card within five seconds. Case 18 on notes, docs and issues did not show the acceptance card within nine seconds. The overlap alone cannot establish the cause.
+
+After the stress test, all 60 scenarios on the three affected products passed with the same binary and timeouts. Counting the latest result per product and scenario once, all 500 records matched the [reference data](collaboration-500-recap.json) field for field. There were 300 drafts, 150 direct integrations, 25 recoveries and 25 correctly blocked writes. None measure human satisfaction.
+
+- The [cross-project test](overview.py) used two disposable projects and four simulated goals at 390 and 1280 pixels in Traditional Chinese and English. It covered updates, filtering, keyboard navigation, draft protection and a simulated read outage. The CLI confirmed that goal states and journal positions were unchanged.
+- [Large drafts](large_team.py) with 1,000 and 5,000 tickets showed the expected downstream counts and allowed navigation to the final ticket. The [recovery test](../../crates/aixlarity-cli/tests/goals.rs) interrupted 100 simulated agents working on 1,000 tickets, restarted the process and checked the tickets and both recaps. It passed in 272.69 seconds.
+- Six [dispatch](dispatch.py) and two [multi-window recap](recap.py) runs also passed. No work was sent to model vendors. The results do not establish a latency bound under load.
+
+See the [commands and local helper checksum](collaboration-500.md) for reproduction. Use SHASUMS256.txt on the release page for the separate GitHub builds.
+
 ## Catch up in 0.6.0
 
 On December 26, 2026, all [500 product and task pairs](collaboration-500-recap.json) passed again on the packaged Apple silicon build. We ran the same matrix in five batches. This run provides no additional participants or satisfaction ratings.

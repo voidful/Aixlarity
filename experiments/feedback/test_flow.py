@@ -31,8 +31,15 @@ def exercise(page, lang):
     assert page.locator("select[name=satisfaction]").input_value() == ""
     assert not page.locator("input[name=consent]").is_checked()
     assert not page.locator("form").evaluate("form => form.checkValidity()")
+    page.goto(url + "#surface=desktop&build=app-v0.8.0")
+    page.reload()
+    assert page.locator("select[name=build]").input_value() == "app-v0.8.0"
+    assert page.locator("option[value='app-v0.8.0']").text_content() == (
+        "發行版 0.8.0" if lang == "zh-TW" else "Release 0.8.0"
+    )
+    assert page.locator("option[value='app-v0.7.0']").count() == 1
     answers = dict(source="simulation", domain="mobile", task="fix", surface="desktop",
-                   build="app-v0.7.0",
+                   build="app-v0.8.0",
                    progress="no", action="yes", blocker="conflict", outcome="stopped",
                    satisfaction="2", alternative="cursor", otherSatisfaction="4", choice="alternative")
     for key, value in answers.items():
@@ -142,7 +149,7 @@ def exercise(page, lang):
     assert page.locator("select[name=build]").input_value() == ""
     page.locator("select[name=surface]").select_option("android")
     assert page.locator("select[name=connection]").input_value() == ""
-    assert not page.locator("select[name=build] option[value='app-v0.7.0']").count()
+    assert not page.locator("select[name=build] option[value^='app-v']").count()
     assert not page.locator("select[name=build] option[value='mobile-1.0.0-4']").count()
     phone = dict(build="mobile-1.0.0-5", domain="web", task="monitor", progress="na", action="no",
                  blocker="pairing", outcome="blocked", satisfaction="1", alternative="none")

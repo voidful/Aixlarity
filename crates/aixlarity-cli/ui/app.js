@@ -15,7 +15,7 @@ import { besides, list, showLine } from './list.js';
 import { arrange, needs } from './needs.js';
 import { take } from './news.js';
 import { callAbout } from './notify.js';
-import { watchOverview } from './overview.js';
+import { openSwitcher, switcher, watchOverview } from './overview.js';
 import { hearHall, nothingChosen, openFolder, projects } from './projects.js';
 import { recap } from './recap.js';
 import { result } from './result.js';
@@ -358,7 +358,7 @@ let told = {};
 /** Give the goal a command, see `Command` in the program. */
 async function tell(command, more) {
 	// Until the news arrive a button is still there, and some people click twice.
-	const text = JSON.stringify([app.id, command]);
+	const text = JSON.stringify([app.project, app.id, command]);
 	if (text === told.text && Date.now() - told.at < TWICE_MS) {
 		return;
 	}
@@ -559,7 +559,8 @@ function screen() {
 			h('div.stage', {}, view(app), (app.form || app.selected !== undefined) && ticket(app), app.toast && toast()),
 			app.view !== 'result' && !app.form && !isGuest() && desk(app)),
 		isGuest() ? looksOn(app) : app.goal.mode === 'draft' ? before(app) : needs(app),
-		app.recap && recap(app));
+		app.recap && recap(app),
+		app.overview?.open && switcher(app));
 }
 
 function toast() {
@@ -642,7 +643,7 @@ function reveal() {
 
 document.onkeydown = event => {
 	// Leave Escape and Tab to the modal. In particular, no approval shortcuts.
-	if (app.recap) return;
+	if (app.recap || app.overview?.open) return;
 	const field = event.target.closest('input:not([type=checkbox]), textarea, select');
 	const withKey = event.metaKey || event.ctrlKey;
 	if (event.key === 'Escape') {
@@ -659,6 +660,9 @@ document.onkeydown = event => {
 		event.preventDefault();
 		app.popover = app.popover === 'help' ? undefined : 'help';
 		schedule();
+	} else if (event.key === 'g' && app.overview) {
+		event.preventDefault();
+		openSwitcher(app);
 	} else if (event.key === 't') {
 		event.preventDefault();
 		focusDesk();

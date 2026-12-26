@@ -1,7 +1,7 @@
 <div class="hero">
     <div class="wrap intro">
         <div class="hero-copy">
-            <a class="release-link" href="https://github.com/voidful/Aixlarity/releases/tag/app-v0.7.0"><b>v0.7.0</b>See why tickets wait<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+            <a class="release-link" href="https://github.com/voidful/Aixlarity/releases/tag/app-v0.8.0"><b>v0.8.0</b>Track goals across projects<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
             <h1>One project. <span>One AI team.</span></h1>
             <p class="hero-pitch">Set a goal and let Aixlarity distribute work across Claude, Codex and Antigravity within your limits. Enable peer review and decide which changes to apply.</p>
             <div class="hero-actions">
@@ -80,7 +80,8 @@
                 <h2 id="preview-title">Every ticket in view</h2>
             </div>
             <div class="view-picker" role="group" aria-label="Choose a view" hidden>
-                <button type="button" aria-controls="shot-dispatch" aria-pressed="true">Dispatch preview</button>
+                <button type="button" aria-controls="shot-overview" aria-pressed="true">Other goals</button>
+                <button type="button" aria-controls="shot-dispatch" aria-pressed="false">Dispatch preview</button>
                 <button type="button" aria-controls="shot-coordination" aria-pressed="false">Team view</button>
                 <button type="button" aria-controls="shot-recap" aria-pressed="false">Catch up</button>
                 <button type="button" aria-controls="shot-goal" aria-pressed="false">Goal mode</button>
@@ -89,6 +90,15 @@
                 <button type="button" aria-controls="shot-team" aria-pressed="false">Three agents</button>
             </div>
         </div>
+        <figure id="shot-overview">
+            <a href="/assets/aixlarity-ui-overview.png">
+                <picture>
+                    <source media="(max-width: 620px)" srcset="/assets/aixlarity-ui-overview-compact.png" width="372" height="530">
+                    <img src="/assets/aixlarity-ui-overview.png" alt="A run with simulated agents. From checkout, press G to see the transit project waiting for permission, a failed notebook check and an ebook report ready for review." width="1280" height="820" loading="lazy" decoding="async">
+                </picture>
+            </a>
+            <figcaption>A run with simulated agents. From checkout, press G to see the transit project waiting for permission, a failed notebook check and an ebook report ready for review. <a href="/en/many-agents/#overview">See how it works</a></figcaption>
+        </figure>
         <figure id="shot-dispatch">
             <a href="/assets/aixlarity-ui-dispatch.png">
                 <img src="/assets/aixlarity-ui-dispatch.png" alt="Sample plan with two agent slots. The price list and receipt can start together. Promotion rules need the same files as the price list, so the scheduler separates them." width="1280" height="820" loading="lazy" decoding="async">

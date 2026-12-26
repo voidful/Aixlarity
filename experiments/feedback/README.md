@@ -18,6 +18,8 @@
 3. 執行下方指令產生待核對清單。主辦人核對原始回覆、本人實際使用的依據與同意狀態，例如已取得同意的觀察紀錄。以 `p1`、`p2` 等代號辨識不同的人。同一人跨管道沿用同一代號。每人事先約定一筆主要回覆，僅該筆填入 `person` 並將 `checkedRealUse` 改成 `true`。無法核對就保留 `false`。公開議題、隨機碼或雜湊值本身都無法證明是不同真人。若收到撤回要求，移除來源和相對應的核對列，再重新統計。
 4. 用相同的來源檔和核對清單重新分析。回覆被修改、消失或與核對紀錄不符時，`review.stale` 會增加，該筆不列入。若同一人有多份相異的主要回覆，或同一代碼對應多人，請先查清楚再重跑。不要覆寫已核對的清單。對外只公布適當彙整的結果，小樣本請合併或省略，切勿上傳原始檔、清單或可追溯個人的明細。事先約定保存期限，到期刪除私下資料。
 
+核對比較結果時，確認本人確實在相近條件下使用過兩款工具處理同一項任務。沒有比較經驗的回覆仍保留在整體分母。若 JSON 內同一欄位重複出現，分析工具會排除該份回覆。若核對清單或整份議題匯出檔有重複欄位，分析會停止。請回查原始資料，勿自行挑選其中一個答案。
+
 ## Commands · 操作指令
 
 Node.js 20+ • offline • no API credentials. Run from the repository root. Use a private study folder outside this repository. Replace the path below. Omit either input flag if unused.
@@ -62,6 +64,8 @@ Check the **Aixlarity interface and build** first. For example, when tracking a 
 3. Run the commands above. Review the original receipt, consent and evidence of personal use, such as a consented observation. Assign the same local `person` alias (e.g. `p1`) across channels. Mark `checkedRealUse` true for one preselected primary response per person. Leave uncertain entries unchecked. Public posts, random codes and content hashes alone cannot verify unique people. For withdrawals, remove the source and its review row and rerun.
 4. Preserve the reviewed sheet. Each checked receipt binds to a SHA-256 digest of its normalized answers. Edited or missing sources become stale and are excluded. Resolve conflicting people or multiple different approved responses per person before reporting. Agree on a deletion date, then remove private records. Publish only aggregates. Suppress small groups, raw responses and the review sheet.
 
+For comparisons, check that the person used both tools on the same task under similar conditions. Keep unpaired responses in the overall denominator. An answer with duplicate JSON keys is excluded. Duplicate keys in a review sheet or the issue export itself stop the analysis. Check the original source before resolving any conflict.
+
 Report both all-participant and paired denominators, plus unconfirmed receipts. Shares are fractions or `null` for empty groups. With no inputs the tool counts zero. The reviewed cohort meets the target only if at least 500 people were checked, every one meets `topAndPreferred`, and no reviewed sources are stale or disputed. This describes that cohort alone.
 
 `goal.met` covers the whole cohort and may span versions. A single-build claim also requires `goal.singleBuildMet`. It holds only when everyone reviewed selected the same identified build (`goal.singleBuild`). Verify the reported build during the agreed review. The v2 reader accepts original v1 responses and review sheets unchanged. Leave legacy answers intact. Mobile builds describe the phone app only. The linked desktop version is not collected.
@@ -72,7 +76,7 @@ Report both all-participant and paired denominators, plus unconfirmed receipts. 
 
 Organizers can append one of these fragments to a form link to suggest an editable interface and build. Only listed selections are accepted. Leave out codes, accounts and identifiers. Fragments stay off the server and cannot fill in ratings, real-use claims or consent.
 
-- [桌面版 · Desktop](index.html?lang=zh-TW#surface=desktop&build=app-v0.7.0)
+- 桌面版 · Desktop [0.8.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.8.0) · [0.7.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.7.0)
 - iOS 預覽版 · iOS preview [1.0.0+5](index.html?lang=en#surface=ios&build=mobile-1.0.0-5) · [1.0.0+4](index.html?lang=en#surface=ios&build=mobile-1.0.0-4) · [1.0.0+3](index.html?lang=en#surface=ios&build=mobile-1.0.0-3) · [1.0.0+2](index.html?lang=en#surface=ios&build=mobile-1.0.0-2) · [1.0.0+1](index.html?lang=en#surface=ios&build=mobile-1.0.0-1)
 - Android 預覽版 · Android preview [1.0.0+5](index.html?lang=en#surface=android&build=mobile-1.0.0-5) · [1.0.0+3](index.html?lang=en#surface=android&build=mobile-1.0.0-3) · [1.0.0+2](index.html?lang=en#surface=android&build=mobile-1.0.0-2) · [1.0.0+1](index.html?lang=en#surface=android&build=mobile-1.0.0-1)
 

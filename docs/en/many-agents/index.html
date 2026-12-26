@@ -142,6 +142,7 @@
             <a class="toc-item toc-h3" href="#section-10">Rules of your team</a>
             <a class="toc-item toc-h3" href="#section-11">Checks that need a database or a server</a>
             <a class="toc-item toc-h2" href="#section-12">Manage and adjust</a>
+            <a class="toc-item toc-h3" href="#overview">Which project needs me first?</a>
             <a class="toc-item toc-h3" href="#dispatch">Why is a ticket waiting?</a>
             <a class="toc-item toc-h3" href="#section-13">What changed while I was away?</a>
             <a class="toc-item toc-h3" href="#section-14">Which ticket needs attention first?</a>
@@ -151,7 +152,7 @@
             <a class="toc-item toc-h2" href="#section-17">Only the terminal</a>
             <a class="toc-item toc-h2" href="#section-18">Agents on another machine</a>
         </nav>
-        <p class="rail-meta">14 min to read<br>Updated <time datetime="2026-12-26">2026-12-26</time></p>
+        <p class="rail-meta">15 min to read<br>Updated <time datetime="2026-12-26">2026-12-26</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -334,6 +335,10 @@ aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</cod
     <p>Tests that start a server themselves need no <code>services.json</code>. Tick <strong>They start a server and may open ports on this computer</strong> in the ticket. The planning agent ticks it when it sees the need, and the plan says so. Checks cannot reach servers and databases that you already have running. To try such a command first, add <code>--ports</code>.</p>
 
     <h2 id="section-12">Manage and adjust</h2>
+    <h3 id="overview">Which project needs me first?</h3>
+    <p>Start in <strong>Across recent projects</strong> on the desktop. Open a project to narrow <strong>Goal activity</strong> to that project. Inside a goal, press <kbd>G</kbd> or choose <strong>Other goals</strong> to see work across recent projects on the same computer. The orange count excludes the goal on screen. An exclamation mark means some statuses are unavailable.</p>
+    <p>Choose <strong>Needs you</strong> for requests, failed checks and allocation issues. Goals are sorted by the largest number of downstream tickets held up by a single ticket in each goal. This avoids counting shared dependencies twice. Use <strong>Running</strong> for other ongoing work and <strong>Ready to review</strong> for plans and results. Choose a filter again to clear it.</p>
+    <p>Select a row to switch goals or press <kbd>Esc</kbd> to return. You can look while editing a ticket or composing a message with attachments. Finish or discard those edits before switching. Viewing the list leaves permissions and read positions unchanged. Guests see only the goal shared with them.</p>
     <h3 id="dispatch">Why is a ticket waiting?</h3>
     <p>In <strong>Team</strong>, choose a filter under <strong>Dispatch preview</strong>. Select it again to clear it. The counts cover the entire goal. Your search and stage filters still narrow the cards below.</p>
     <p>If two tickets need to edit the same files, choose <strong>Overlapping files</strong> and follow the link to the other ticket. Adding agents cannot resolve this conflict. If <strong>No free agents</strong> is the main constraint, check the current parallel limit before raising it. <strong>Low quota</strong> concerns an eligible service. <strong>Spending limit</strong> concerns the goal as a whole.</p>

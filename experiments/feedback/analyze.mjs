@@ -11,7 +11,25 @@ import schema from './feedback.js';
 const publicConsent = 'I am sharing my own experience publicly and agree to aggregate reporting. 我自願公開自己的使用經驗，並同意納入彙整統計。';
 
 function parse(text) {
-    try { return JSON.parse(text); } catch { return null; }
+    try {
+        // JSON.parse keeps only the last value of a repeated key. Otherwise
+        // a contradictory consent, comparison or review decision could be
+        // silently discarded before checking the normalized answer digest.
+        let keys = 0;
+        const data = JSON.parse(text, (_, value) => {
+            if (value && typeof value === 'object' && !Array.isArray(value)) keys += Object.keys(value).length;
+            return value;
+        });
+        // In valid JSON every colon outside a string introduces one member.
+        // Compare with the decoded count to catch escaped spellings too.
+        let members = 0, quoted = false;
+        for (let i = 0; i < text.length; i++) {
+            if (quoted && text[i] === '\\') i++;
+            else if (text[i] === '"') quoted = !quoted;
+            else if (!quoted && text[i] === ':') members++;
+        }
+        return members === keys ? data : null;
+    } catch { return null; }
 }
 
 // Keep GitHub accounts, comments and file contents out of both the report and
@@ -112,7 +130,7 @@ export function draft(entries) {
 }
 
 function reviewSources(eligible, sheet) {
-    if (!Array.isArray(sheet)) throw Error('Expected an array of review rows.');
+    if (!Array.isArray(sheet)) throw Error('Expected a JSON array of review rows without duplicate keys.');
     const current = new Map(eligible.map(entry => [entry.receipt, entry]));
     const accepted = [];
     let stale = 0;

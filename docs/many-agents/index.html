@@ -166,6 +166,7 @@
             <a class="toc-item toc-h3" href="#section-10">團隊的規則</a>
             <a class="toc-item toc-h3" href="#section-11">驗收需要資料庫或伺服器</a>
             <a class="toc-item toc-h2" href="#section-12">追蹤進度與核准操作</a>
+            <a class="toc-item toc-h3" href="#overview">同時跑好幾個專案，先看哪一個？</a>
             <a class="toc-item toc-h3" href="#dispatch">為什麼工單還沒開始？</a>
             <a class="toc-item toc-h3" href="#section-13">離開後，怎麼知道代理做了什麼？</a>
             <a class="toc-item toc-h3" href="#section-14">先看哪張工單？</a>
@@ -383,6 +384,10 @@ aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</cod
     <p>如果測試會自己啟動伺服器，不必寫 <code>services.json</code>。勾選工單裡的 <strong>這些指令會啟動伺服器，可以使用這台電腦的連接埠</strong> 就好；規劃代理發現有需要時會先勾好，並寫在計畫裡讓你看到。你原本就開著的伺服器和資料庫，檢查碰不到。要先試一次，在上面的指令加上 <code>--ports</code>。</p>
 
     <h2 id="section-12">追蹤進度與核准操作</h2>
+    <h3 id="overview">同時跑好幾個專案，先看哪一個？</h3>
+    <p>開啟桌面版，在 <strong>近期專案進度</strong> 查看各專案的目標。進入專案後，<strong>目標進度總覽</strong> 只列出這個專案的動態。已經在看某個目標時，按 <kbd>G</kbd> 或點 <strong>其他目標</strong>，就能查看同一台電腦上近期專案的其他工作。橘色數字表示有幾個其他目標等你處理。驚嘆號表示部分狀態無法讀取。</p>
+    <p>選 <strong>等你處理</strong> 找出授權、驗收失敗或額度不足等問題。每個目標以影響最多後續工單的那一張來排序，避免重複計算共同的後續工作。選 <strong>進行中</strong> 查看其餘執行中的目標，選 <strong>待確認</strong> 檢視計畫或成果。再按一次可取消篩選。</p>
+    <p>點選一列切換目標，或按 <kbd>Esc</kbd> 回到原處。文字、圖片或工單還沒編輯完時，可以先查看進度，完成或取消編輯後再切換。檢視總覽不會核准指令或標示已讀。唯讀訪客只能看分享給他的目標。</p>
     <h3 id="dispatch">為什麼工單還沒開始？</h3>
     <p>開啟 <strong>協作</strong>，在 <strong>派工預覽</strong> 點選原因即可篩選，再點一次就取消。數字涵蓋整個目標，下方工單還會依搜尋文字和執行狀態篩選。</p>
     <p>例如更新價目表和設定優惠條件都會改到同一個資料夾。選 <strong>檔案範圍重疊</strong>，點選工單裡的連結就能查看另一張工單。這時增加代理也要分批執行。若顯示 <strong>代理名額已滿</strong>，可先查看目前同時執行的人數上限。<strong>額度不足</strong> 表示可用服務的額度受限，<strong>預算上限</strong> 則是整個目標的剩餘預算不足。</p>

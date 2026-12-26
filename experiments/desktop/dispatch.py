@@ -94,6 +94,7 @@ class Dispatch(DesktopTab):
                 self.commands.append(command)
                 return route.continue_()
         if method in {
+            "projects/list",
             "goals/list",
             "goals/sizes",
             "goals/files",

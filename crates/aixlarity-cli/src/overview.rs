@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 use std::fs;
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime};
 
@@ -15,6 +15,19 @@ use aixlarity_core::goals::Goals;
 use serde::Serialize;
 
 use crate::goal_service::GoalService;
+
+/// The selected goal already has its own incremental journal stream. Omit
+/// only its exact ID, before checking the lock or reading any records. A
+/// caller following a deep link also needs to know whether that ID existed.
+pub fn stores(project: &Path, skip: Option<&str>) -> (Vec<Store>, bool) {
+    let mut stores = Goals::stores_of(project);
+    let count = stores.len();
+    if let Some(id) = skip {
+        stores.retain(|store| store.dir.file_name() != Some(id.as_ref()));
+    }
+    let found = stores.len() != count;
+    (stores, found)
+}
 
 #[derive(Clone, Serialize)]
 pub struct Summary {
@@ -111,26 +124,23 @@ impl Overview {
             }
         }
         let view = Goals::look(store, running)?;
-        // Provider limits can change as usage expires even without a write.
-        let stable = !running && (view.quotas.is_empty() || view.accepted);
+        // The full view includes time-sensitive provider windows and retry
+        // hints. Summary omits both. Its counts, state and decisions depend
+        // only on the journal and the running flag, even during a long turn.
         let summary = Summary::from(view);
         let mut saved = self.0.lock().unwrap();
-        if stable {
-            if saved.len() >= 4096 {
-                saved.retain(|_, item| fresh(item));
-            }
-            if saved.len() < 4096 {
-                saved.insert(
-                    store.dir.clone(),
-                    Saved {
-                        stamp,
-                        at: now,
-                        summary: summary.clone(),
-                    },
-                );
-            }
-        } else {
-            saved.remove(&store.dir);
+        if saved.len() >= 4096 {
+            saved.retain(|_, item| fresh(item));
+        }
+        if saved.len() < 4096 || saved.contains_key(&store.dir) {
+            saved.insert(
+                store.dir.clone(),
+                Saved {
+                    stamp,
+                    at: now,
+                    summary: summary.clone(),
+                },
+            );
         }
         Ok(summary)
     }

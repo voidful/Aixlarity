@@ -1,6 +1,7 @@
 //! What the page can ask for before it has a project, GitHub included.
 //!
-//! - `projects/list`: those opened before
+//! - `projects/list`: those opened before. Optional `{current, skip}` omits a
+//!   goal already on screen, only in the project it belongs to.
 //! - `projects/browse {path}`: the folders in a folder
 //! - `projects/open {path}` finds the repository around a folder and remembers it,
 //!   `projects/begin {path}` makes one, `projects/forget {path}`
@@ -16,6 +17,7 @@ use std::sync::Arc;
 use aixlarity_core::app::AppCommand;
 use aixlarity_core::github::{Account, GitHub, Source, SIGN_IN_PAGE};
 use aixlarity_core::goals::repo::Project;
+use aixlarity_core::goals::store::Store;
 use aixlarity_core::goals::Goals;
 use aixlarity_core::projects::{self, Recent};
 use aixlarity_core::trust::TrustRuleKind;
@@ -25,6 +27,7 @@ use serde_json::{json, Value};
 use tokio::sync::{watch, Notify};
 
 use crate::goal_service::GoalService;
+use crate::overview;
 
 /// What takes its time, and what nobody should have to wait for.
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
@@ -76,7 +79,14 @@ impl ProjectService {
             path.ok_or_else(|| io::Error::other("params.path is missing"))
         };
         match method {
-            "projects/list" => self.list().await,
+            "projects/list" => {
+                let selected = params["current"]
+                    .as_str()
+                    .map(PathBuf::from)
+                    .filter(|path| path.is_absolute())
+                    .zip(params["skip"].as_str().map(String::from));
+                self.list(selected).await
+            }
             "projects/browse" => {
                 let path = params["path"].as_str().map(PathBuf::from);
                 // A folder on another computer can take its time.
@@ -91,7 +101,7 @@ impl ProjectService {
             }
             "projects/forget" => {
                 recent().remove(&folder()?)?;
-                self.list().await
+                self.list(None).await
             }
             "projects/example" => {
                 let (path, is_new) = projects::example().await?;
@@ -123,15 +133,51 @@ impl ProjectService {
         }
     }
 
-    async fn list(&self) -> io::Result<Value> {
+    async fn list(&self, selected: Option<(PathBuf, String)>) -> io::Result<Value> {
         let service = self.goals.clone();
         let read = move || {
-            let paths = recent().list().into_iter();
-            paths.map(|path| describe(&service, &path)).collect()
+            let paths = recent().list();
+            let mut projects = Vec::with_capacity(paths.len());
+            for path in &paths {
+                let skip = selected
+                    .as_ref()
+                    .filter(|(current, _)| current == path)
+                    .map(|(_, id)| id.as_str());
+                let (stores, _) = overview::stores(path, skip);
+                projects.push(describe(&service, path, stores));
+            }
+            // A tab may outlive its entry in Recent. Do not probe arbitrary
+            // folders with git, or search any other local workspaces.
+            let direct =
+                selected
+                    .filter(|(path, _)| !paths.contains(path))
+                    .and_then(|(path, id)| {
+                        let (stores, found) = overview::stores(&path, Some(&id));
+                        found.then_some((path, stores))
+                    });
+            (projects, direct)
         };
-        let projects: Vec<Value> = tokio::task::spawn_blocking(read)
+        let (mut projects, direct) = tokio::task::spawn_blocking(read)
             .await
             .map_err(io::Error::other)?;
+        if let Some((path, stores)) = direct {
+            // The same project lookup and trust context as goals/view, without
+            // adding it back to Recent or disclosing why a stale link failed.
+            let app = App::new(path.clone());
+            if Goals::open(&app)
+                .await
+                .is_ok_and(|goals| goals.project.root == path)
+            {
+                let service = self.goals.clone();
+                let read = move || describe(&service, &path, stores);
+                projects.insert(
+                    0,
+                    tokio::task::spawn_blocking(read)
+                        .await
+                        .map_err(io::Error::other)?,
+                );
+            }
+        }
         Ok(json!({
             "projects": projects, "shelf": projects::shelf(), "sign_in_page": SIGN_IN_PAGE,
         }))
@@ -207,19 +253,31 @@ async fn open(path: &Path) -> io::Result<Value> {
     Ok(json!({"path": path, "name": name, "repository": repository}))
 }
 
-fn describe(service: &GoalService, project: &Path) -> Value {
-    let stores = Goals::stores_of(project);
-    let views: Vec<_> = stores
-        .iter()
-        .filter_map(|store| service.overview.get(service, store).ok())
-        .collect();
+fn describe(service: &GoalService, project: &Path, stores: Vec<Store>) -> Value {
+    let mut activity = Vec::new();
+    let mut running = false;
+    let mut needs = 0;
+    let mut unreadable = 0;
+    for store in &stores {
+        let Ok(view) = service.overview.get(service, store) else {
+            unreadable += 1;
+            continue;
+        };
+        running |= view.running;
+        if !view.accepted {
+            needs += view.needs.len();
+        }
+        if view.active() {
+            activity.push(view);
+        }
+    }
     json!({
         "path": project,
         "name": projects::name(project),
         "goals": stores.len(),
-        "unreadable": stores.len() - views.len(),
-        "activity": views.iter().filter(|view| view.active()).collect::<Vec<_>>(),
-        "running": views.iter().any(|view| view.running),
-        "needs": views.iter().filter(|view| !view.accepted).map(|view| view.needs.len()).sum::<usize>(),
+        "unreadable": unreadable,
+        "activity": activity,
+        "running": running,
+        "needs": needs,
     })
 }

@@ -6,6 +6,22 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.8.0] — 2026-12-26
+
+### 跨專案進度總覽
+
+- 在目標中按 **G** 或點 **其他目標**，就能看見近期專案中等你核准、驗收失敗、進行中或待確認的工作。影響最多後續工單的待辦會排在最前面。
+- 點選一列切換目標，按 **Esc** 回到原處。有未送出的內容時可先查看進度，完成或取消編輯後再切換。唯讀訪客只看得到分享的目標。
+- 批次核准與重試只處理畫面上勾選的工單。派工預覽會區分預算不足、代理名額已滿及服務暫時限流。
+- [操作指南](https://aixlarity.com/many-agents/#overview) · [操作測試](https://github.com/voidful/Aixlarity/blob/main/experiments/desktop/collaboration-500.md) · [分享實際使用經驗](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=desktop&build=app-v0.8.0)
+
+### Track goals across projects
+
+- Press **G** or choose **Other goals** to find requests, failed checks, ongoing work and results across recent projects. See the requests holding up the most downstream work first.
+- Choose a row to switch or press **Esc** to return. You can look with a draft open. Finish or discard edits before switching. Read-only guests still see only their shared goal.
+- Batch approvals and retries cover only selected tickets on screen. Dispatch preview distinguishes budget shortfalls, full agent slots and temporary service limits.
+- [Guide](https://aixlarity.com/en/many-agents/#overview) · [Desktop tests](https://github.com/voidful/Aixlarity/blob/main/experiments/desktop/collaboration-500.en.md) · [Share your experience](https://aixlarity.com/feedback/index.html?lang=en#surface=desktop&build=app-v0.8.0)
+
 ## [0.7.0] — 2026-12-26
 
 ### 派工預覽與手機連線
