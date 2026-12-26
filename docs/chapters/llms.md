@@ -4,7 +4,7 @@
 
 Facts, as of the date in the sitemap:
 
-- Runs on the user's own computer or in their own GitHub Codespace. There is no server of the project and no telemetry.
+- Runs on the user's own computer or in their own GitHub Codespace. Desktop goals run locally. The optional [iOS and Android source preview](https://aixlarity.com/en/many-agents/#mobile) pairs one goal with a Cloudflare relay for status and pause. It requires a new CLI build. Store billing is disabled.
 - macOS has been tried completely. Linux was tried on GitHub's machines, with and without a desktop. On Windows it runs in WSL2, tried on Windows Server 2025.
 - [Browser exercise](https://aixlarity.com/en/try/) with six downloadable practice projects. Replays recorded outcomes from the built-in scripted executor. The page runs no commands and calls no AI.
 - Version 0.6.0 adds Catch up. Owners can review reassignments, failed attempts, peer reviews and integrations since the last explicit read. Team traces handoffs and recent activity. Rate-limited reviews retry within the configured budget and attempt limits.
