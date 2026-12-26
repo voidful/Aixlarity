@@ -1,46 +1,46 @@
 <div class="chapter-header">
     <span class="chapter-number">使用說明</span>
-    <h1>網頁版：不必安裝</h1>
-    <p class="chapter-desc">打開你的 repository，貼上一行指令，輸入 API key 就能用。它在你自己的 GitHub Codespace 裡執行，我們沒有伺服器。</p>
+    <h1>在瀏覽器使用 Aixlarity</h1>
+    <p class="chapter-desc">用 GitHub Codespaces 開啟儲存庫，再執行安裝指令並輸入 API 金鑰。程式在你的 Codespace 中執行，電腦上不用另外安裝。</p>
 </div>
 
 <div class="content-body">
     <div class="callout callout-info">
         <div class="callout-title">測試狀態</div>
-        <p>2026-12-25 在真正的 2 核心 Codespace 只用瀏覽器走完過：自動安裝、打開頁面、假代理做完工單、結果送成分支、做到一半停機再接續。同一天也在 GitHub 的預設環境試過下面那一行指令：40 秒裝好，假代理做完 4 張工單。</p>
-        <p>請用 0.2.1 或更新的版本，0.2.0 在 Codespace 裡無法驗收工單。還沒試過的是在頁面輸入真正的 API key。</p>
+        <p>2026-12-25 在雙核心 Codespace 實測自動安裝、執行模擬工單、推送分支及中斷復原。在 GitHub 預設環境中，安裝耗時 40 秒，模擬代理完成了 4 張工單。</p>
+        <p>請用 0.2.1 或更新的版本，0.2.0 在 Codespace 裡無法驗收工單。尚未在頁面輸入真實的 API 金鑰測試。</p>
     </div>
 
     <h2>三步開始</h2>
     <ol class="web-steps">
         <li>
-            <h3>打開你的 repository</h3>
+            <h3>開啟你的儲存庫</h3>
             <form class="repo-form" data-codespace-form method="get" action="https://codespaces.new/" target="_blank" rel="noreferrer" novalidate>
                 <input type="hidden" name="quickstart" value="1">
                 <label>
-                    <span>你的 GitHub repository</span>
+                    <span>你的 GitHub 儲存庫</span>
                     <input type="text" data-repository placeholder="owner/name" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="repo-hint">
                 </label>
-                <button class="btn btn-primary" type="submit">在 Codespace 打開</button>
+                <button class="btn btn-primary" type="submit">在 Codespace 開啟</button>
                 <p id="repo-hint" class="repo-hint" role="status">也可以貼上網址。GitHub 會請你登入，再替你開一台雲端電腦。</p>
             </form>
         </li>
         <li>
             <h3>貼上這一行</h3>
-            <p>Codespace 打開後，在下方的終端機貼上。如果沒有適合的檔案，會改從原始碼建置，要等好幾分鐘。</p>
+            <p>Codespace 開啟後，在下方的終端機貼上。如果沒有適合的檔案，會改從原始碼建置，要等好幾分鐘。</p>
             <div class="code-window slim">
                 <div class="window-header"><span class="window-title">Codespace 的終端機</span></div>
                 <div class="window-body"><pre><code class="language-bash">curl -fsSL https://raw.githubusercontent.com/voidful/Aixlarity/main/packaging/codespaces/install.sh | sh &amp;&amp; aixlarity ui</code></pre></div>
             </div>
         </li>
         <li>
-            <h3>輸入 API key</h3>
-            <p>點終端機印出的連結，在頁面貼上 Anthropic 的 API key。建議另外建一把<a href="https://platform.claude.com/docs/en/manage-claude/api-keys">會到期的 key</a> 給它用。接下來和電腦版相同，照著<a href="/many-agents/">使用說明</a>做。GitHub 已經連好了：做完後按 <strong>送到 …</strong>，結果會變成你 repository 裡的新分支。</p>
+            <h3>輸入 API 金鑰</h3>
+            <p>點終端機印出的連結，在頁面貼上 Anthropic 的 API 金鑰。建議另外建立一組<a href="https://platform.claude.com/docs/en/manage-claude/api-keys">有使用期限的金鑰</a>。接下來的步驟與桌面版相同，照著<a href="/many-agents/">使用說明</a>做。GitHub 已經連好了：做完後按 <strong>送到 …</strong>，結果會變成你儲存庫裡的新分支。</p>
         </li>
     </ol>
 
     <h2>常用的話，讓它自動啟動</h2>
-    <p>在你的 repository 新增 <code>.devcontainer/aixlarity/devcontainer.json</code>，貼上下面的內容。之後建立 Codespace 時，在 GitHub 的選項裡把 dev container 換成 <strong>Aixlarity</strong>，它就會自己安裝和啟動。這個檔案不影響專案原有的開發環境。</p>
+    <p>在你的儲存庫中新增 <code>.devcontainer/aixlarity/devcontainer.json</code>，貼上下面的內容。之後建立 Codespace 時，在 GitHub 的選項裡把 dev container 換成 <strong>Aixlarity</strong>，它就會自己安裝和啟動。這個檔案不影響專案原有的開發環境。</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">.devcontainer/aixlarity/devcontainer.json</span></div>
         <div class="window-body"><pre><code class="language-json">{
@@ -86,11 +86,11 @@
                 </tr>
                 <tr>
                     <td><strong>什麼時候會停？</strong></td>
-                    <td>30 分鐘沒有動靜就停，最長 12 小時。代理工作時，Aixlarity 會定時在終端機印出進度，避免被當成閒置。停了以後重新打開，執行 <code>aixlarity ui</code>，打開那個目標再按 <strong>繼續</strong>，就會接著做</td>
+                    <td>30 分鐘沒有動靜就停，最長 12 小時。代理工作時，Aixlarity 會定時在終端機印出進度，避免被當成閒置。停了以後重新開啟，執行 <code>aixlarity ui</code>，開啟那個目標再按 <strong>繼續</strong>，就會接著做</td>
                 </tr>
                 <tr>
                     <td><strong>可以用在別人的專案嗎？</strong></td>
-                    <td>GitHub 規定 Codespace 要用來開發它所屬的 repository，所以請從你自己的 repository 或 fork 打開</td>
+                    <td>GitHub 規定 Codespace 要用來開發它所屬的儲存庫，所以請從你自己的儲存庫或 fork 開啟</td>
                 </tr>
             </tbody>
         </table>
@@ -107,12 +107,12 @@
             <tbody>
                 <tr>
                     <td><strong>全部在瀏覽器分頁裡</strong></td>
-                    <td>最簡單，但不能執行原廠的代理程式，也跑不了多數專案的測試。只靠網頁也無法完成 GitHub 登入，各家也不建議把 API key 放在網頁裡</td>
+                    <td>最簡單，但不能執行原廠的代理程式，也跑不了多數專案的測試。只靠網頁也無法完成 GitHub 登入，各家也不建議把 API 金鑰放在網頁裡</td>
                     <td>不採用</td>
                 </tr>
                 <tr>
                     <td><strong>你自己的 Codespace</strong></td>
-                    <td>有真的電腦，GitHub 也已經連好。每月有免費額度，之後付費</td>
+                    <td>有獨立執行環境，已串接 GitHub。每月有免費額度，之後付費</td>
                     <td><strong>採用</strong></td>
                 </tr>
                 <tr>
@@ -130,5 +130,5 @@
     </div>
 
     <h2>只想看看畫面</h2>
-    <p>不必用自己的專案：在 <a href="https://codespaces.new/voidful/Aixlarity?quickstart=1">Aixlarity 的 repository</a> 開一個 Codespace，等它編譯完，打開印出的連結，再按 <strong>試試示範</strong>。示範不需要 API key。</p>
+    <p>不必用自己的專案：在 <a href="https://codespaces.new/voidful/Aixlarity?quickstart=1">Aixlarity 的儲存庫</a> 開一個 Codespace，等它編譯完，開啟印出的連結，再按 <strong>試試示範</strong>。示範不需要 API 金鑰。</p>
 </div>

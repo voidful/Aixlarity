@@ -1,12 +1,12 @@
 # Aixlarity
 
-> Aixlarity is a free, open-source IDE (Apache-2.0, written in Rust) in which many AI coding agents work on one project at the same time. It cuts a goal into tickets, gives them to agents such as Claude Code, Codex, or Gemini CLI, checks every result in a clean copy, merges one ticket at a time, and changes the user's project only after they accept.
+> Aixlarity is a free, open-source IDE (Apache-2.0, written in Rust) in which many AI coding agents work on one project at the same time. It cuts a goal into tickets, gives them to agents such as Claude Code, Codex or Antigravity, checks every result in a clean copy, merges one ticket at a time, and changes the user's project only after they accept.
 
 Facts, as of the date in the sitemap:
 
 - Runs on the user's own computer or in their own GitHub Codespace. There is no server of the project and no telemetry.
 - macOS has been tried completely. Linux was tried on GitHub's machines, with and without a desktop. On Windows it runs in WSL2, tried on Windows Server 2025.
-- Claude Code and Codex (with an OpenAI API key and the model gpt-6-luna) have done real work. Gemini CLI, Google Antigravity, and Copilot CLI are connected, but were tried only with stand-ins, and so was one goal that mixes agents of several vendors. A demo with pretend agents is free and needs no account.
+- Version 0.3.0 adds parallel teams and optional peer review. Signed-in Claude Code, Codex and Antigravity ran together on macOS. A reviewer can reject changes after tests pass. Review shares the budget and can still miss defects. Gemini CLI and Copilot CLI have only been tested with stand-ins. A demo with pretend agents is free and needs no account.
 - Install on macOS and Linux: `curl -fsSL https://aixlarity.com/install.sh | sh`. On Windows, in PowerShell: `irm https://aixlarity.com/install.ps1 | iex`. The first release for many agents is 0.2.0, from December 2026. Release v0.1.3 is an earlier editor for one agent.
 - Whether many agents are faster than one depends on the work. Measured on 2026-12-25 with Codex and gpt-6-luna, three runs each, medians: for 40 unrelated small modules, 16 agents took 2.3 minutes and one agent 6.2, at about 2.5 times the cost. For one small change through all files of a 300-line program, teams took 3.4 to 3.6 minutes and one agent 2.1, at about three times the cost. Large projects and better models have not been measured.
 - The interface is in English and Traditional Chinese. The course is in Traditional Chinese.

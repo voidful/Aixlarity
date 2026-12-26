@@ -5,7 +5,7 @@
 <h1 align="center">Aixlarity IDE</h1>
 
 <p align="center">
-  <strong>One project, many agents at work.</strong>
+  <strong>One project. One AI team.</strong>
 </p>
 
 <p align="center">
@@ -21,7 +21,8 @@
 </p>
 
 <p align="center">
-  <a href="https://aixlarity.com"><img src="https://img.shields.io/badge/Website-aixlarity.com-0f766e?style=for-the-badge" alt="Website"></a>
+  <a href="https://github.com/voidful/Aixlarity/releases/latest"><img src="https://img.shields.io/github/v/release/voidful/Aixlarity?label=Download&color=006e6b&style=for-the-badge" alt="Download"></a>
+  <a href="https://aixlarity.com/en/"><img src="https://img.shields.io/badge/Website-aixlarity.com-0f766e?style=for-the-badge" alt="Website"></a>
   <a href="https://github.com/voidful/Aixlarity/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-2f855a?style=for-the-badge" alt="License"></a>
 </p>
 
@@ -29,11 +30,13 @@
   <img src="docs/assets/aixlarity-ui-timeline.webp" alt="30 tickets on one timeline: folders on the left, a line for now, and what needs you on the right">
 </p>
 
-You write what should be done. Aixlarity splits it into tickets and gives them to many AI agents at the same time. Each agent has a directory of its own, and only what passes the checks is integrated. Your project does not change until you accept the result.
+Aixlarity is an open-source IDE for **Claude Code, Codex and Antigravity**. Assign tickets to multiple agents, each with its own working copy. Enable **peer review** to let another model request corrections after tests pass. You decide when to apply the changes.
 
 It is teaching material as well: the website explains [how to build a harness for many agents](https://aixlarity.com/en/harness/) and how to control their tool use. The [full course](https://aixlarity.com/learn/), with real output and source code, is in Traditional Chinese.
 
 ## Quick Start
+
+[Mac (Apple silicon)](https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-app-mac-arm64.dmg) · [Mac (Intel)](https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-app-mac-x64.dmg) · [GitHub Releases](https://github.com/voidful/Aixlarity/releases/latest) · [Parallel team and review tests](experiments/desktop/README.md)
 
 On macOS and Linux:
 

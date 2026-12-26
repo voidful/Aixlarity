@@ -1,190 +1,197 @@
 <div class="hero">
-    <div class="hero-words">
-        <h1><span>一個專案，</span><span>很多代理同時做。</span></h1>
-    </div>
-    <div class="hero-next">
-        <p class="hero-pitch">寫下你要什麼，Aixlarity 把它拆成工單，交給很多 AI 代理同時進行。每張工單通過驗收才整合；你同意之前，專案不會改變。</p>
-        <div class="hero-actions">
-            <a class="btn btn-primary" href="/many-agents/">開始使用</a>
-            <a class="btn" href="/web-version/">網頁版</a>
+    <div class="wrap intro">
+        <div class="hero-copy">
+            <a class="release-link" href="https://github.com/voidful/Aixlarity/releases/tag/app-v0.3.0"><b>v0.3.0</b>新增並行協作與模型互審<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+            <h1>多個 AI 分工， <span>彼此把關。</span></h1>
+            <p class="hero-pitch">Aixlarity 讓 Claude、Codex 和 Antigravity 在同一個專案分頭寫程式。開啟模型互審，讓另一個 AI 檢查修改，最後由你決定是否套用。</p>
+            <div class="hero-actions">
+                <a class="btn btn-primary" href="#install"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>下載桌面版</a>
+                <a class="btn" href="/many-agents/">使用說明<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+            </div>
+            <p class="hero-note">免費開源<i></i>macOS · Linux · Windows (WSL 2)</p>
         </div>
-        <p class="hero-note">開源，在你自己的電腦上執行。</p>
-        <noscript><style>.score, .score-note { display: none; }</style></noscript>
-    </div>
-
-    <div class="score" id="score">
-        <div class="score-lanes" data-lanes aria-hidden="true"></div>
-        <div class="score-now" aria-hidden="true"><b data-count>7</b></div>
-        <div class="score-ask" data-ask hidden>
-            <p><span>可以執行嗎？</span><code data-command></code></p>
-            <button type="button" data-answer="yes">可以</button>
-            <button type="button" data-answer="no">不行</button>
+        <div class="demo-wrap">
+            <section class="score" id="score" aria-label="食譜搜尋功能的協作示範">
+                <div class="score-bar">
+                    <span aria-hidden="true"><i></i><i></i><i></i></span>
+                    <span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 5v14m0-5c8 0 12-2 12-8"/><circle cx="6" cy="20" r="2"/><circle cx="6" cy="4" r="2"/><circle cx="18" cy="4" r="2"/></svg>recipe-search</span>
+                    <button type="button" data-pause hidden>暫停動畫</button>
+                </div>
+                <div class="stage">
+                    <div class="score-title"><b>協作時間軸</b><span>互動示範</span></div>
+                    <div class="timeline">
+                        <div class="scale" aria-hidden="true"><span>0s</span><span>15s</span><span>30s</span><span>45s</span><span>60s</span></div>
+                <div class="track">
+                    <b><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>Claude</b>
+                    <div class="rail"><div class="ticket"><span>設計搜尋列</span></div></div>
+                </div>
+                <div class="track">
+                    <b><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m7 9 3 3-3 3m6 0h4"/></svg>Codex</b>
+                    <div class="rail"><div class="ticket"><span>更新搜尋索引</span></div></div>
+                </div>
+                <div class="track">
+                    <b><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 3h6m-5 0v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M7 14h10"/></svg>Antigravity</b>
+                    <div class="rail"><div class="ticket"><span>測試食材搜尋</span></div></div>
+                </div>
+                        <div class="playhead" aria-hidden="true"></div>
+                    </div>
+                    <div class="question">
+                        <div role="status">
+                            <p data-news>Codex 想刪除舊索引，是否允許？</p>
+                            <code data-command>rm -rf .cache/search-index</code>
+                        </div>
+                        <div class="choices" hidden>
+                            <button type="button" data-answer="no">拒絕</button>
+                            <button type="button" data-answer="yes">允許這次</button>
+                            <button type="button" data-reset hidden>再試一次</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <p class="demo-note">試著回覆 Codex，看看其他工單的進度。示範不會執行指令。</p>
+            <noscript><p>這是靜態示意圖，開啟 JavaScript 即可操作示範。</p></noscript>
         </div>
     </div>
-    <p class="score-note">
-        <span data-news role="status">示意動畫。一條長條是一張工單，直線是現在，環裡是正在工作的代理數。</span>
-        <button type="button" data-pause hidden>暫停動畫</button>
-    </p>
 </div>
 
-<section class="band night screen" aria-labelledby="screen-title">
-    <div class="band-head">
-        <h2 id="screen-title"><span>三十張工單，</span><span>一個畫面</span></h2>
-        <p>沒有人讀得完十段同時進行的對話，所以這裡看的是工單。左邊是資料夾，中間是時間，右邊只放需要你決定的事。</p>
-    </div>
-    <figure class="screen-picture">
-        <picture>
-            <source type="image/webp" media="(max-width: 720px)" srcset="/assets/aixlarity-ui-zh-timeline-phone.webp" width="1520" height="1590">
-            <source type="image/webp"
-                srcset="/assets/aixlarity-ui-zh-timeline-960.webp 960w, /assets/aixlarity-ui-zh-timeline-1440.webp 1440w, /assets/aixlarity-ui-zh-timeline.webp 2880w"
-                sizes="(max-width: 920px) calc(100vw - 2.5rem), min(calc(100vw - 7rem), 84rem)">
-            <img src="/assets/aixlarity-ui-zh-timeline.webp" alt="Aixlarity 的時間軸：30 張工單依資料夾分區，9 個代理正在工作，右欄問你能不能執行一個刪除資料夾的指令。" width="2880" height="1800" loading="lazy" decoding="async">
-        </picture>
-        <figcaption>內建的示範，由 10 個照腳本走的假代理演出。不用帳號，也不花錢。</figcaption>
-    </figure>
-
-    <h3 class="path-title">一張工單會走過的路</h3>
-    <ol class="path">
-        <li>
-            <i class="mark waiting" aria-hidden="true"></i>
-            <h4>等待</h4>
-            <p>它需要的工單整合後才開始，而且從最新的程式碼開始。</p>
-        </li>
-        <li>
-            <i class="mark working" aria-hidden="true"></i>
-            <h4>進行</h4>
-            <p>每個代理有自己的工作目錄，不會蓋掉彼此的修改。</p>
-        </li>
-        <li>
-            <i class="mark asking" aria-hidden="true">1</i>
-            <h4>等你決定</h4>
-            <p>只有危險指令和卡住的工單會停下來。其他代理照常工作。</p>
-        </li>
-        <li>
-            <i class="mark ring" aria-hidden="true"></i>
-            <h4>驗收</h4>
-            <p>系統在乾淨的複本裡重新跑檢查。沒過就退回去重做。</p>
-        </li>
-        <li>
-            <i class="mark integrated" aria-hidden="true"></i>
-            <h4>整合</h4>
-            <p>一次一張，和目前全部的成果放在一起，再檢查一次。</p>
-        </li>
-    </ol>
+<section class="features wrap" aria-label="協作方式">
+        <article>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="9" width="6" height="6" rx="1.5"/><rect x="16" y="2" width="6" height="6" rx="1.5"/><rect x="16" y="16" width="6" height="6" rx="1.5"/><path d="M8 12h2q2 0 2-2V7q0-2 2-2h2M8 12h2q2 0 2 2v3q0 2 2 2h2"/></svg>
+            <h2>同步開發</h2>
+            <p>每個 AI 都有獨立的工作目錄。互不相依的工單可以同時進行，不用排隊等候。</p>
+        </article>
+        <article>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 7 4-4m-4 4 4 4M3 7h12a6 6 0 0 1 6 6m0 4-4-4m4 4-4 4m4-4H9a6 6 0 0 1-6-6"/></svg>
+            <h2>模型互審</h2>
+            <p>通過測試後，可請另一個模型比對需求與程式碼。有問題就退回修改，無法判斷時再請你確認。</p>
+        </article>
+        <article>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2a18 18 0 0 0 9 4v5q0 7-9 11-9-4-9-11V6a18 18 0 0 0 9-4Z"/><path d="m8 12 3 3 5-6"/></svg>
+            <h2>由你決定</h2>
+            <p>高風險指令逐次徵求同意。你看過修改內容、確認套用後，才會更新原本的專案。</p>
+        </article>
 </section>
 
-<section class="band hands" aria-label="發任務、管理、微調">
-    <article>
-        <div>
-            <h2>發任務</h2>
-            <p>用一段話寫下要做什麼，填上費用上限。代理會先讀過你的專案，再把工作拆成工單給你看。</p>
-            <p>不滿意就留評語，請它重排。你按下開始，才會動工。</p>
+<section class="showcase band" id="preview" aria-labelledby="preview-title">
+    <div class="wrap">
+        <div class="showcase-head">
+            <div>
+                <p class="eyebrow">桌面版介面</p>
+                <h2 id="preview-title">一個畫面，掌握所有工單</h2>
+            </div>
+            <div class="view-picker" role="group" aria-label="切換畫面" hidden>
+                <button type="button" aria-controls="shot-timeline" aria-pressed="true">時間軸</button>
+                <button type="button" aria-controls="shot-list" aria-pressed="false">工單清單</button>
+                <button type="button" aria-controls="shot-team" aria-pressed="false">三方協作</button>
+            </div>
         </div>
-        <figure><img src="/assets/aixlarity-ui-zh-send.webp" alt="任務表單：寫下「在食譜頁加上搜尋」，選擇代理和模型，費用上限 5 美元。" width="1520" height="626" loading="lazy" decoding="async"></figure>
-    </article>
-    <article>
-        <div>
-            <h2>管理</h2>
-            <p>需要你的事排成一列：要不要准許危險指令、哪張工單卡住、哪份成果可以收。</p>
-            <p>很多代理問同一個問題時，會合成一張，一次答完。</p>
-        </div>
-        <figure><img src="/assets/aixlarity-ui-zh-answer.webp" alt="時間軸上有一張橘色的工單，右欄寫著它想執行 rm -rf，可以准許，或告訴它換個做法。" width="1776" height="644" loading="lazy" decoding="async"></figure>
-    </article>
-    <article>
-        <div>
-            <h2>微調</h2>
-            <p>做到一半想法變了，不必全部停下來。圈選幾張工單，就能先做、暫緩、移除，或只對那幾個代理說話。</p>
-            <p>工單的內容也能改。正在做的代理會先停下來，再得知改了什麼。</p>
-        </div>
-        <figure><img src="/assets/aixlarity-ui-zh-tune.webp" alt="選了兩張工單，底部出現先做、暫緩、移除，以及只告訴這兩個代理的輸入框。" width="1520" height="634" loading="lazy" decoding="async"></figure>
-    </article>
-</section>
-
-<section class="band mist rules" aria-labelledby="rules-title">
-    <h2 id="rules-title"><span>敢放手，</span><span>是因為規則先定好了</span></h2>
-    <dl>
-        <div>
-            <dt>代理說完成，不算完成</dt>
-            <dd>檢查由系統自己跑，在代理沒碰過的目錄裡。沒通過就連同原因退回去。<a href="/judging/">驗收怎麼做</a></dd>
-        </div>
-        <div>
-            <dt>刪東西，每次都問</dt>
-            <dd>高風險指令沒有「以後都允許」這個選項。你的回答只算在畫面上看得到的那幾件事。<a href="/tools/">閘門怎麼判斷</a></dd>
-        </div>
-        <div>
-            <dt>中斷了，接著做</dt>
-            <dd>每一步都先寫進磁碟。程式被強制結束後重新打開，會從停下的地方繼續。<a href="/recovery/">怎麼接續</a></dd>
-        </div>
-        <div>
-            <dt>最後一步是你</dt>
-            <dd>全部完成後，你看過差異，再決定要不要放進專案。放進去之後也能拿出來。<a href="/steering/">人怎麼管</a></dd>
-        </div>
-    </dl>
-</section>
-
-<section class="band brand tried" aria-labelledby="tried-title">
-    <div class="band-head">
-        <h2 id="tried-title"><span>試過的，</span><span>和還沒試過的</span></h2>
-        <p>實線是做過的事，虛線是還沒做到的事。沒有證據的，我們不會寫成已經可以。</p>
-    </div>
-    <div class="tried-columns">
-        <ul class="done">
-            <li><strong>1,000 張工單、100 個假代理</strong>做到一半強制結束，重新打開後全部整合，沒有遺漏或重複。</li>
-            <li><strong>5 個真實的 Claude 代理</strong>8 張工單全部整合，花費 0.42 美元。過程中人回答 3 次，要求重試 1 次。</li>
-            <li><strong>16 個真實的 Codex 代理</strong>40 個互不相干的小模組，中位數 2.3 分鐘做完，一個代理要 6.2 分鐘。費用約 2.5 倍。<a href="/scale/">看全部的數字</a></li>
-            <li><strong>三家一起做</strong>用本機登入的 Claude、Codex 和 Antigravity 平行寫三個模組，再由 Codex 組合。四張都整合，另一次實測三張工單都通過互審。<a href="/many-agents/">設定並行協作</a></li>
-            <li><strong>macOS</strong>在 Chrome、Firefox 和 WebKit 各走完整個流程，app 和安裝程式也試過。</li>
-            <li><strong>Linux、Windows、SSH</strong>在 GitHub 的機器上安裝、打開，並讓假代理做完工作。Windows 用的是內建的 Linux。</li>
-            <li><strong>GitHub、GitLab、Forgejo</strong>結果送成真正的分支，也開過 merge request。Codeberg 用的就是 Forgejo。</li>
-            <li><strong>真正的 Codespace</strong>只用瀏覽器做完工單，結果送成分支。做到一半停機，重新打開後接著做。</li>
-            <li><strong>用聽的操作</strong>macOS 的 VoiceOver 會唸出代理在等你，也能找到問題並回答。</li>
-            <li><strong>需要資料庫的測試</strong>每次驗收都啟動一份全新的 PostgreSQL，用完就關掉。</li>
-        </ul>
-        <ul class="open">
-            <li><strong>每一種工作都比較快</strong>各部分互相牽連時，團隊比一個代理慢。大型專案和更好的模型還沒有量過。</li>
-            <li><strong>模型互審的準確度</strong>可選另一個模型在整合前核對需求和修改。Antigravity 曾攔下只測正數時漏掉的負數錯誤。還沒量過整體漏判率。<a href="/many-agents/">如何開啟</a></li>
-            <li><strong>Gemini CLI、Copilot CLI</strong>都接上了。只用替身程式測過，還沒用真正的帳號跑過。</li>
-            <li><strong>在頁面貼上 Claude 的 API key</strong>輸入和檢查都做好了，只用假的服務測過，還沒用過真的金鑰。</li>
-            <li><strong>真的手機</strong>從網際網路連過，也在模擬的 iPhone 上回答過代理。還沒用真的手機試，傳訊息也只用替身試過。</li>
-        </ul>
+        <figure id="shot-timeline">
+            <a href="/assets/aixlarity-ui-zh-timeline.webp" aria-label="開啟大圖 · 時間軸">
+                <picture>
+                    <source media="(max-width: 620px)" srcset="/assets/aixlarity-ui-zh-timeline-phone.webp" width="1520" height="1590">
+                    <source srcset="/assets/aixlarity-ui-zh-timeline-960.webp 960w, /assets/aixlarity-ui-zh-timeline-1440.webp 1440w, /assets/aixlarity-ui-zh-timeline.webp 2880w" sizes="(max-width: 1250px) 90vw, 1152px">
+                    <img src="/assets/aixlarity-ui-zh-timeline.webp" alt="內建示範有 30 張工單。左側依資料夾分組，中間顯示各項進度，右側列出等你處理的事項。" width="2880" height="1800" loading="lazy" decoding="async">
+                </picture>
+            </a>
+            <figcaption>內建示範有 30 張工單。左側依資料夾分組，中間顯示各項進度，右側列出等你處理的事項。</figcaption>
+        </figure>
+        <figure id="shot-list">
+            <a href="/assets/aixlarity-ui-zh-list.webp" aria-label="開啟大圖 · 工單清單">
+                <picture>
+                    <source srcset="/assets/aixlarity-ui-zh-list-960.webp 960w, /assets/aixlarity-ui-zh-list-1440.webp 1440w, /assets/aixlarity-ui-zh-list.webp 2880w" sizes="(max-width: 1250px) 90vw, 1152px">
+                    <img src="/assets/aixlarity-ui-zh-list.webp" alt="快速找出卡住的工單，查看負責的代理、目前進度、執行時間與失敗次數。" width="2880" height="1800" loading="lazy" decoding="async">
+                </picture>
+            </a>
+            <figcaption>快速找出卡住的工單，查看負責的代理、目前進度、執行時間與失敗次數。</figcaption>
+        </figure>
+        <figure id="shot-team">
+            <a href="/assets/aixlarity-ui-zh-team.png" aria-label="開啟大圖 · 三方協作">
+                <img src="/assets/aixlarity-ui-zh-team.png" alt="macOS 實測畫面。Claude、Codex 和 Antigravity 各完成一張工單，通過模型互審後整合。" width="2560" height="1640" loading="lazy" decoding="async">
+            </a>
+            <figcaption>macOS 實測畫面。Claude、Codex 和 Antigravity 各完成一張工單，通過模型互審後整合。</figcaption>
+        </figure>
+        <p class="after-shots"><a href="/many-agents/">從第一張工單開始<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a><a href="/compare/">比較其他開發工具<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></p>
     </div>
 </section>
 
-<section class="band begin" aria-labelledby="begin-title">
+<section class="review wrap band" aria-labelledby="review-title">
     <div>
-        <h2 id="begin-title">開始</h2>
-        <p>一行指令裝好，之後在你的專案資料夾打開。</p>
-        <div class="code-window">
-            <div class="window-header"><span class="window-title">終端機</span></div>
-            <div class="window-body"><pre><code class="language-bash">curl -fsSL https://aixlarity.com/install.sh | sh
-aixlarity ui</code></pre></div>
-        </div>
-        <p>畫面打開後按 <strong>試試示範</strong>，先看 10 個假代理做一次。要接上真正的代理，看<a href="/many-agents/">使用說明</a>。</p>
+        <p class="eyebrow">模型互審實測</p>
+        <h2 id="review-title">測試都過了，<br>負數卻算錯了。</h2>
+        <p>我們刻意放入一段有錯的程式碼。測試只檢查正數，所以沒發現問題。Antigravity 審查時指出，輸入 −4 應該得到 −8，原本的寫法卻算出 8。</p>
+        <p>第一版被退回，修正後才通過互審。這是單次實測，模型仍可能漏掉其他問題。</p>
+        <a href="https://github.com/voidful/Aixlarity/tree/main/experiments/desktop">看測試方法與紀錄</a>
     </div>
-    <div class="begin-other">
-        <h3>不想安裝</h3>
-        <p>網頁版跑在你自己的 GitHub Codespace：打開 repository，貼上一行指令，輸入 API key。我們沒有伺服器，看不到你的金鑰和程式碼。</p>
-        <p><a href="/web-version/">打開網頁版</a></p>
-        <h3>用 Windows</h3>
-        <p>在 PowerShell 貼上 <code>irm https://aixlarity.com/install.ps1 | iex</code>。它裝在 Windows 內建的 Linux 裡，因為代理的指令要關在沙箱裡執行。在 Windows Server 2025 上試過。</p>
-        <p><a href="/many-agents/">看使用說明</a></p>
+    <div class="diff-example">
+        <div><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg> double.py <small>−1 &nbsp; +1</small></div>
+        <pre><code><span>  <b>def</b> double(n):</span>
+<del>−     return 2 * abs(n)</del>
+<ins>+     return 2 * n</ins></code></pre>
+        <p><code>double(4) → 8</code><span>✓ 原有測試</span></p>
+        <p><code>double(-4) → -8</code><span>✓ 修正後</span></p>
     </div>
 </section>
 
-<footer class="site-foot night">
+<section class="evidence band" aria-labelledby="tested">
+    <div class="wrap">
+        <p class="eyebrow">驗證紀錄</p>
+        <h2 id="tested">我們實際測了什麼？</h2>
+        <dl class="numbers">
+            <div><dt>跨模型協作</dt><dd><b>3</b> 款開發工具</dd><dd>三套工具透過 Mac 上已登入的帳號各寫一個模組，再由 Codex 組合。共 4 張工單，全數整合。</dd></div>
+            <div><dt>中斷復原測試</dt><dd><b>1,000</b> 張工單</dd><dd>100 個模擬代理同時分工。中途強制關閉再啟動，每張工單都完成，沒有遺漏或重複。</dd></div>
+            <div><dt>桌面操作模擬</dt><dd><b>200</b> 個情境</dd><dd>20 種角色各執行 10 項任務。第二輪全數通過五項操作檢查，涵蓋中英文介面。這項測試沒有蒐集真人評分。</dd></div>
+        </dl>
+        <details>
+            <summary>其他實測結果與限制</summary>
+            <ul>
+                <li>Claude 實測最多同時執行 5 個代理，8 張工單共花 0.42 美元。Codex 以 16 個代理處理 40 個獨立模組，耗時中位數從 6.2 分鐘降至 2.3 分鐘，費用約為原本的 2.5 倍。相依性高的工作可能更慢。<a href="/scale/">看效能比較</a></li>
+                <li>已在 macOS 測試 App、VoiceOver、Chrome、Firefox 和 WebKit。Linux、Windows 的 WSL 2 與 GitHub Codespaces 使用模擬代理測試。另已測試 SSH、GitHub、GitLab、Forgejo 分支與 PostgreSQL 驗收環境。</li>
+                <li>Gemini CLI、Copilot CLI、網頁輸入 Claude API 金鑰與通知服務只測過模擬環境。手機操作僅測過 iPhone 模擬器。</li>
+            </ul>
+        </details>
+    </div>
+</section>
+
+<section class="install band wrap" id="install" aria-labelledby="install-title">
+    <div>
+        <p class="eyebrow">下載與安裝</p>
+        <h2 id="install-title">開始使用 Aixlarity</h2>
+        <p>在 Mac 上下載磁碟映像檔，將 Aixlarity 拖到「應用程式」。首次開啟若遇到系統提示，請參閱<a href="/many-agents/">安裝說明</a>。</p>
+        <div class="hero-actions">
+            <a class="btn btn-primary" href="https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-app-mac-arm64.dmg"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Mac 版 · Apple 晶片</a>
+            <a class="btn" href="https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-app-mac-x64.dmg">Mac 版 · Intel</a>
+        </div>
+        <p>開啟後選「試試示範」，免登入就能體驗。串接 AI 工具後，會使用各家服務的額度。</p>
+        <p><a href="https://github.com/voidful/Aixlarity/releases/latest">所有版本與檔案檢查碼</a> · <a href="/web-version/">使用網頁版</a></p>
+    </div>
+    <div>
+        <h3>用指令安裝</h3>
+        <div class="code-window">
+                    <div class="window-header"><span class="window-title">macOS / Linux</span></div>
+                    <div class="window-body"><pre><code class="language-bash">curl -fsSL https://aixlarity.com/install.sh | sh</code></pre></div>
+                </div>
+        <div class="code-window">
+                    <div class="window-header"><span class="window-title">Windows · PowerShell / WSL 2</span></div>
+                    <div class="window-body"><pre><code class="language-bash">irm https://aixlarity.com/install.ps1 | iex</code></pre></div>
+                </div>
+        <p>在專案資料夾執行 <code>aixlarity ui</code>，即可用瀏覽器開啟。</p>
+    </div>
+</section>
+
+<footer class="site-foot">
     <nav aria-label="網站地圖">
         <div>
             <h3>使用說明</h3>
-            <a href="/many-agents/">指揮很多代理</a>
+            <a href="/many-agents/">設定多模型協作</a>
             <a href="/web-version/">網頁版</a>
-            <a href="/compare/">和其他工具比較</a>
+            <a href="/compare/">工具比較</a>
             <a href="/faq/">常見問題</a>
             <a href="/roadmap/">開發計畫</a>
         </div>
         <div>
             <h3>教學</h3>
             <a href="/learn/">課程總覽</a>
-            <a href="/harness/">做一個多代理 harness</a>
+            <a href="/harness/">多代理協作架構</a>
             <a href="/tools/">管理工具使用</a>
         </div>
         <div>
@@ -193,7 +200,7 @@ aixlarity ui</code></pre></div>
             <a href="https://github.com/voidful/Aixlarity/blob/main/docs/project-definition.md">專案定義</a>
             <a href="https://github.com/voidful/Aixlarity/releases/tag/v0.1.3">v0.1.3 編輯器版</a>
         </div>
-        <p>v0.1.3 是較早的版本，以 VS Code 為基礎，適合和一個代理合作，還沒有這裡介紹的多代理畫面。</p>
+        <p>Aixlarity 採用 Apache 2.0 授權。舊版 VS Code 編輯器僅支援單一代理。</p>
     </nav>
     <svg class="big-wordmark" role="img" aria-label="Aixlarity"><use href="#wordmark"/></svg>
 </footer>

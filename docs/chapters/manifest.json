@@ -15,8 +15,8 @@
                   "id": "home",
                   "icon": "",
                   "label": "產品",
-                  "title": "Aixlarity：讓很多 AI 代理同時開發一個專案的開源 IDE",
-                  "description": "開源的多代理 IDE。寫下你要什麼，Aixlarity 把它拆成工單，交給很多 Claude Code 代理同時進行。每張工單通過驗收才整合；你同意之前，專案不會改變。"
+                  "title": "Aixlarity｜多模型協作與程式碼互審的開源 IDE",
+                  "description": "在同一個專案中使用 Claude Code、Codex 和 Antigravity 平行開發。Aixlarity 會分配工單、執行測試，還能讓模型互相審查。支援 macOS、Linux 和 Windows 的 WSL 2。"
                 }
               ]
             }
@@ -32,22 +32,22 @@
                 {
                   "id": "many-agents",
                   "icon": "01",
-                  "label": "指揮很多代理",
-                  "title": "使用說明：同時指揮很多個 Claude Code 代理",
-                  "description": "從安裝、發任務、回答代理的問題，到把結果放進自己的專案。附免費示範：30 張工單、10 個假代理，不用帳號。"
+                  "label": "多模型協作入門",
+                  "title": "使用說明｜設定 Claude、Codex 和 Antigravity 並行協作",
+                  "description": "安裝桌面版、串接 AI 工具、設定模型互審，並將驗收通過的修改套用到專案。免登入即可體驗 30 張工單的內建示範。"
                 },
                 {
                   "id": "web-version",
                   "icon": "02",
                   "label": "網頁版：用 GitHub 執行",
-                  "title": "網頁版：在 GitHub Codespaces 同時跑很多 AI 代理",
-                  "description": "打開你的 repository，貼上一行指令，輸入 API key。Aixlarity 在你自己的 GitHub Codespace 裡執行，不經過我們的伺服器。"
+                  "title": "網頁版｜在 GitHub Codespaces 使用多個 AI 代理",
+                  "description": "在 GitHub Codespaces 開啟專案儲存庫，透過瀏覽器安裝 Aixlarity，並使用自己的 API 金鑰執行任務。"
                 },
                 {
                   "id": "compare",
                   "icon": "03",
-                  "label": "該用哪一個：和其他工具比較",
-                  "title": "同時跑多個 AI 代理的工具比較：Aixlarity、Conductor、Paradev 等",
+                  "label": "開發工具比較",
+                  "title": "多代理開發工具比較｜Aixlarity、Conductor、Paradev 等",
                   "description": "Conductor、Paradev、Paseo、Emdash、Claude Squad、Claude Code agent teams 和 Aixlarity 差在哪裡：工作由誰拆、成果由誰驗收、你看的是對話還是工單。"
                 },
                 {
@@ -79,8 +79,8 @@
                   "id": "learn",
                   "icon": "",
                   "label": "課程總覽",
-                  "title": "教學：自己做一個多代理 harness",
-                  "description": "模型外面的程式叫做 harness。這門課用真實的輸出和原始碼，說明怎麼讓很多 AI 代理一起做同一個專案，以及怎麼管理工具使用。"
+                  "title": "教學｜打造多代理協作系統",
+                  "description": "模型外面的程式叫做 harness。這門課用真實的輸出和原始碼，說明如何讓多個 AI 代理共同開發一個專案，以及怎麼管理工具使用。"
                 }
               ]
             },
@@ -90,7 +90,7 @@
                 {
                   "id": "harness",
                   "icon": "H1",
-                  "label": "全貌：一個變成很多個",
+                  "label": "多代理架構概覽",
                   "title": "多代理 harness 是什麼？從一個代理到很多個",
                   "description": "包在模型外面的程式叫做 harness。代理變多以後，它還要分工、驗收、整合，並且記得每件事做到哪裡。看一個目標從頭跑到完。"
                 },
@@ -209,8 +209,8 @@
                   "id": "home",
                   "icon": "",
                   "label": "Product",
-                  "title": "Aixlarity: the open-source IDE for many AI coding agents at once",
-                  "description": "Run many Claude Code agents on one project. Aixlarity cuts your goal into tickets, checks each result in a clean copy, and merges only what passes. Free and open source."
+                  "title": "Aixlarity | Open-source IDE for parallel agents and code review",
+                  "description": "Run Claude Code, Codex and Antigravity in parallel. Coordinate tickets, test changes and enable peer review before applying them to your project."
                 }
               ]
             }
@@ -226,9 +226,9 @@
                 {
                   "id": "many-agents",
                   "icon": "01",
-                  "label": "Direct many agents",
-                  "title": "Guide: run many Claude Code agents in parallel",
-                  "description": "Install Aixlarity, run the free demo, connect Claude Code, plan work, answer agents, and put the result into your project."
+                  "label": "Set up a team",
+                  "title": "Guide | Set up Claude Code, Codex and Antigravity",
+                  "description": "Install Aixlarity, connect your coding tools, assign tickets and set up peer review. Explore a 30-ticket demo without an account."
                 },
                 {
                   "id": "compare",

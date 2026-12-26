@@ -5,7 +5,7 @@
 <h1 align="center">Aixlarity IDE</h1>
 
 <p align="center">
-  <strong>一個專案，很多代理同時做。</strong>
+  <strong>多個 AI 分工，彼此把關。</strong>
 </p>
 
 <p align="center">
@@ -23,7 +23,8 @@
 </p>
 
 <p align="center">
-  <a href="https://aixlarity.com"><img src="https://img.shields.io/badge/Website-aixlarity.com-0f766e?style=for-the-badge" alt="Website"></a>
+  <a href="https://github.com/voidful/Aixlarity/releases/latest"><img src="https://img.shields.io/github/v/release/voidful/Aixlarity?label=Download&color=006e6b&style=for-the-badge" alt="Download"></a>
+  <a href="https://aixlarity.com/"><img src="https://img.shields.io/badge/Website-aixlarity.com-0f766e?style=for-the-badge" alt="Website"></a>
   <a href="https://github.com/voidful/Aixlarity/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-2f855a?style=for-the-badge" alt="License"></a>
 </p>
 
@@ -31,13 +32,15 @@
   <img src="docs/assets/aixlarity-ui-zh-timeline.webp" alt="時間軸上的 30 張工單：左邊依資料夾分區，中間的直線是現在，右欄是需要你決定的事">
 </p>
 
-寫下你要什麼，Aixlarity 把它拆成工單，交給很多 AI 代理同時進行。每個代理有自己的工作目錄，每張工單通過系統驗收才整合。你同意之前，專案不會改變。
+Aixlarity 是支援多模型協作的開源 IDE。你可以讓 **Claude Code、Codex 和 Antigravity** 同時開發一個專案。每個代理在獨立的工作目錄中處理工單。開啟**模型互審**後，另一個模型會在測試通過後核對需求，發現問題就退回修改。最後由你決定是否套用到專案。
 
 它也是一份教材：[網站](https://aixlarity.com/harness/)用真實的輸出和原始碼，說明怎麼做一個多代理協作的 harness，以及怎麼管理代理的工具使用。
 
 ## 快速開始
 
-macOS 和 Linux 在終端機執行：
+[Mac 版下載（Apple 晶片）](https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-app-mac-arm64.dmg) · [Mac 版下載（Intel）](https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-app-mac-x64.dmg) · [GitHub 發行版本](https://github.com/voidful/Aixlarity/releases/latest) · [三方協作與互審實測](experiments/desktop/README.md)
+
+macOS 和 Linux 也可以在終端機執行以下指令安裝。
 
 ```bash
 curl -fsSL https://aixlarity.com/install.sh | sh
@@ -57,7 +60,7 @@ irm https://aixlarity.com/install.ps1 | iex
 aixlarity ui
 ```
 
-瀏覽器會打開一個只有這台電腦連得到的頁面。想先看看，按 **打開示範**：30 張工單、10 個假代理，不需要帳號，也不花錢。
+瀏覽器會打開一個只有這台電腦連得到的頁面。想先看看，按 **打開示範**：30 張工單、10 個模擬代理，不需要帳號，也不花錢。
 
 - **發任務**：寫下要做什麼和費用上限，規劃代理讀過專案後切成工單。
 - **模型互審**（選用）可指定另一個模型，在整合前對照需求和實際修改。偏離需求就附理由退回。審查也會讀取專案，並計入工單預算。
@@ -74,8 +77,8 @@ aixlarity ui
 |------|----------|------|
 | macOS | `~/Applications` 裡的 app，或 `aixlarity ui` | Implemented，實測過 |
 | Linux | `aixlarity ui`，或用 `aixlarity app` 開獨立視窗 | Implemented，在 GitHub 的 Linux 機器上安裝過，也從桌面的選單打開過 |
-| [網頁版](https://aixlarity.com/web-version/) | 在你自己的 GitHub Codespace 裡執行，輸入 API key 就能用 | Implemented，在真正的 Codespace 用假代理走完過；需要 0.2.1 或更新的版本 |
-| Windows | 開始功能表裡的 Aixlarity，在 WSL2 裡執行，因為 Windows 沒有能用的沙箱 | Implemented，在 Windows Server 2025 上安裝過，假代理也在沙箱裡做完工作 |
+| [網頁版](https://aixlarity.com/web-version/) | 在你自己的 GitHub Codespace 裡執行，輸入 API 金鑰就能用 | Implemented，在真正的 Codespace 用模擬代理走完過；需要 0.2.1 或更新的版本 |
+| Windows | 開始功能表裡的 Aixlarity，在 WSL2 裡執行，因為 Windows 沒有能用的沙箱 | Implemented，在 Windows Server 2025 上安裝過，模擬代理也在沙箱裡做完工作 |
 | 手機、同事 | 經過 Tailscale 之類的加密通道，用連結打開同一個畫面 | Implemented，經過通道從網際網路連過，也在模擬的 iPhone 上用 Safari 操作過；還沒用真的手機 |
 
 ### 做到哪裡了
@@ -85,7 +88,7 @@ aixlarity ui
 | 規劃、派工、驗收、整合、中斷後接續 | Implemented |
 | 模型互審 | Implemented，實測三方交叉審查。Antigravity 攔下過一個測試漏掉的負數錯誤。尚未量過整體辨識率 |
 | 用你登入的 Claude Code 當代理 | Implemented，最多同時 20 個，在 macOS 上實際跑過 5 個 |
-| 改用 Anthropic API key | Implemented，還沒有用真實的金鑰測過 |
+| 改用 Anthropic API 金鑰 | Implemented，還沒有用真實的金鑰測過 |
 | 從 GitHub 取得專案，把結果送回成新分支 | Implemented，結果送到真正的 GitHub 成為分支過；從 GitHub 挑選專案只用替身測過 |
 | 用 Codex 當代理 | Implemented，最多同時 20 個，用 OpenAI API 金鑰和 `gpt-6-luna` 實際跑過 16 個 |
 | macOS 並行協作 | Implemented，用已登入的 Claude Code、Codex 和 Antigravity 同時完成三張工單，再做相依的第四張。[實測與桌面模擬](experiments/desktop/README.md) |
@@ -166,7 +169,7 @@ aixlarity ui
 
 ## 動手做
 
-兩個練習都用照腳本走的假代理，不需要帳號，也不花錢：
+兩個練習都用照腳本走的模擬代理，不需要帳號，也不花錢：
 
 1. [指揮很多代理](exercises/01-many-agents/README.md)：10 個代理、30 張工單，處理三種一定會遇到的狀況。
 2. [自己寫一個目標](exercises/02-own-goal/README.md)：四張工單，看代理說謊、闖出範圍，再被系統抓到。
@@ -189,7 +192,7 @@ crates/aixlarity-core/src/
 │   ├── executor.rs     # 接上一家代理的介面
 │   ├── claude.rs       # 接上 Claude Code
 │   ├── vendors/        # 接上 Codex、Gemini CLI、Antigravity、Copilot CLI
-│   └── fake.rs         # 照腳本走的假代理
+│   └── fake.rs         # 照腳本走的模擬代理
 ├── agent.rs            # 內建的單一代理迴圈
 └── tools/              # 內建代理的工具，包含呼叫子代理的 coordinator.rs
 crates/aixlarity-cli/
@@ -200,7 +203,7 @@ packaging/              # 安裝程式、macOS app、Linux 安裝包、Windows�
 
 模組之間的關係見[架構說明](docs/architecture.md)。要改程式的話，請先看[貢獻指南](CONTRIBUTING.md)。
 
-## 這個 repository 還有什麼
+## 儲存庫中的其他專案
 
 - **內建的單一代理**：設定 `GEMINI_API_KEY`、`OPENAI_API_KEY` 或 `ANTHROPIC_API_KEY` 後執行 `aixlarity`，就能在終端機和一個代理對話。
 - **較早的編輯器版**（`aixlarity-ide/`）：以 VS Code 為基礎，適合逐段審核一個代理的修改，沒有上面的多代理畫面。v0.1.3 可以在 [GitHub Releases](https://github.com/voidful/Aixlarity/releases/tag/v0.1.3) 下載。

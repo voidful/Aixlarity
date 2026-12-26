@@ -4,8 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>使用說明：同時指揮很多個 Claude Code 代理 | Aixlarity</title>
-    <meta name="description" content="從安裝、發任務、回答代理的問題，到把結果放進自己的專案。附免費示範：30 張工單、10 個假代理，不用帳號。">
+    <title>使用說明｜設定 Claude、Codex 和 Antigravity 並行協作 | Aixlarity</title>
+    <meta name="description" content="安裝桌面版、串接 AI 工具、設定模型互審，並將驗收通過的修改套用到專案。免登入即可體驗 30 張工單的內建示範。">
     <meta name="robots" content="index,follow,max-image-preview:large">
     <meta name="theme-color" content="#131924">
     <link rel="canonical" href="https://aixlarity.com/many-agents/">
@@ -15,19 +15,19 @@
     <meta property="og:type" content="article">
     <meta property="og:locale" content="zh_TW">
     <meta property="og:site_name" content="Aixlarity">
-    <meta property="og:title" content="使用說明：同時指揮很多個 Claude Code 代理">
-    <meta property="og:description" content="從安裝、發任務、回答代理的問題，到把結果放進自己的專案。附免費示範：30 張工單、10 個假代理，不用帳號。">
+    <meta property="og:title" content="使用說明｜設定 Claude、Codex 和 Antigravity 並行協作">
+    <meta property="og:description" content="安裝桌面版、串接 AI 工具、設定模型互審，並將驗收通過的修改套用到專案。免登入即可體驗 30 張工單的內建示範。">
     <meta property="og:url" content="https://aixlarity.com/many-agents/">
     <meta property="og:image" content="https://aixlarity.com/assets/aixlarity-card.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Aixlarity：一個專案，很多代理同時做。">
+    <meta property="og:image:alt" content="Aixlarity 多個 AI 分工，彼此把關。Claude、Codex 和 Antigravity 的協作時間軸。">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <link rel="stylesheet" href="/style.css?v=3870fe88e869">
+    <link rel="stylesheet" href="/style.css?v=f9a36ebcb7dc">
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -36,14 +36,14 @@
       "@type": "TechArticle",
       "@id": "https://aixlarity.com/many-agents/",
       "url": "https://aixlarity.com/many-agents/",
-      "headline": "使用說明：同時指揮很多個 Claude Code 代理",
+      "headline": "使用說明｜設定 Claude、Codex 和 Antigravity 並行協作",
       "author": {
         "@type": "Person",
         "name": "voidful",
         "url": "https://github.com/voidful"
       },
       "image": "https://aixlarity.com/assets/aixlarity-card.png",
-      "description": "從安裝、發任務、回答代理的問題，到把結果放進自己的專案。附免費示範：30 張工單、10 個假代理，不用帳號。",
+      "description": "安裝桌面版、串接 AI 工具、設定模型互審，並將驗收通過的修改套用到專案。免登入即可體驗 30 張工單的內建示範。",
       "inLanguage": "zh-Hant",
       "dateModified": "2026-12-26",
       "isPartOf": {
@@ -69,7 +69,7 @@
         {
           "@type": "ListItem",
           "position": 2,
-          "name": "指揮很多代理",
+          "name": "多模型協作入門",
           "item": "https://aixlarity.com/many-agents/"
         }
       ]
@@ -106,8 +106,8 @@
             <a href="/many-agents/" aria-current="page">使用說明</a>
             <a href="/learn/">教學</a>
         </nav>
-        <a class="bar-link language" href="/en/many-agents/" hreflang="en" lang="en">English</a>
-        <a class="bar-link" href="https://github.com/voidful/Aixlarity" rel="noreferrer">GitHub</a>
+        <a class="bar-link language" href="/en/many-agents/" hreflang="en" lang="en"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/></svg>English</a>
+        <a class="bar-link repo-link" href="https://github.com/voidful/Aixlarity" rel="noreferrer">GitHub<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
     </header>
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-search">
@@ -117,9 +117,9 @@
         <nav class="sidebar-nav" id="sidebarNav" aria-label="章節導覽">
             <div class="nav-group" data-tab="guide">
                 <div class="nav-group-title">使用說明</div>
-                <a href="/many-agents/" class="nav-item active" aria-current="page"><span class="nav-icon">01</span><span>指揮很多代理</span></a>
+                <a href="/many-agents/" class="nav-item active" aria-current="page"><span class="nav-icon">01</span><span>多模型協作入門</span></a>
                 <a href="/web-version/" class="nav-item"><span class="nav-icon">02</span><span>網頁版：用 GitHub 執行</span></a>
-                <a href="/compare/" class="nav-item"><span class="nav-icon">03</span><span>該用哪一個：和其他工具比較</span></a>
+                <a href="/compare/" class="nav-item"><span class="nav-icon">03</span><span>開發工具比較</span></a>
                 <a href="/faq/" class="nav-item"><span class="nav-icon">04</span><span>常見問題</span></a>
                 <a href="/roadmap/" class="nav-item"><span class="nav-icon">05</span><span>開發計畫</span></a>
             </div>
@@ -129,7 +129,7 @@
             </div>
             <div class="nav-group" data-tab="learn">
                 <div class="nav-group-title">做一個多代理 harness</div>
-                <a href="/harness/" class="nav-item"><span class="nav-icon">H1</span><span>全貌：一個變成很多個</span></a>
+                <a href="/harness/" class="nav-item"><span class="nav-icon">H1</span><span>多代理架構概覽</span></a>
                 <a href="/tickets/" class="nav-item"><span class="nav-icon">H2</span><span>切工單</span></a>
                 <a href="/scheduling/" class="nav-item"><span class="nav-icon">H3</span><span>派工</span></a>
                 <a href="/judging/" class="nav-item"><span class="nav-icon">H4</span><span>驗收與整合</span></a>
@@ -154,22 +154,22 @@
     <aside class="chapter-rail" aria-label="本章內容">
         <div class="rail-label">本章內容</div>
         <nav class="chapter-toc" id="chapterToc">
-            <a class="toc-item toc-h2" href="#section-1">打開畫面</a>
-            <a class="toc-item toc-h3" href="#section-2">關掉終端機也繼續</a>
-            <a class="toc-item toc-h2" href="#section-3">先跑一次示範</a>
-            <a class="toc-item toc-h2" href="#section-4">接上代理</a>
-            <a class="toc-item toc-h3" href="#section-5">一個目標用好幾家</a>
-            <a class="toc-item toc-h3" href="#section-6">讓兩個模型互相審查</a>
-            <a class="toc-item toc-h2" href="#section-7">發任務</a>
-            <a class="toc-item toc-h3" href="#section-8">很大的專案</a>
+            <a class="toc-item toc-h2" href="#section-1">安裝與啟動</a>
+            <a class="toc-item toc-h3" href="#section-2">在背景執行</a>
+            <a class="toc-item toc-h2" href="#section-3">試用內建示範</a>
+            <a class="toc-item toc-h2" href="#section-4">連接 AI 開發工具</a>
+            <a class="toc-item toc-h3" href="#section-5">設定並行協作</a>
+            <a class="toc-item toc-h3" href="#section-6">開啟模型互審</a>
+            <a class="toc-item toc-h2" href="#section-7">建立任務與分配工單</a>
+            <a class="toc-item toc-h3" href="#section-8">縮小大型專案的工作範圍</a>
             <a class="toc-item toc-h3" href="#section-9">團隊的規則</a>
             <a class="toc-item toc-h3" href="#section-10">驗收需要資料庫或伺服器</a>
-            <a class="toc-item toc-h2" href="#section-11">管理</a>
-            <a class="toc-item toc-h3" href="#section-12">離開畫面時也叫得到你</a>
+            <a class="toc-item toc-h2" href="#section-11">追蹤進度與核准操作</a>
+            <a class="toc-item toc-h3" href="#section-12">設定通知</a>
             <a class="toc-item toc-h3" href="#section-13">用手機看，或分享給同事</a>
-            <a class="toc-item toc-h3" href="#section-14">換成清單來看</a>
-            <a class="toc-item toc-h2" href="#section-15">微調</a>
-            <a class="toc-item toc-h2" href="#section-16">拿回結果</a>
+            <a class="toc-item toc-h3" href="#section-14">切換清單檢視</a>
+            <a class="toc-item toc-h2" href="#section-15">調整進行中的工作</a>
+            <a class="toc-item toc-h2" href="#section-16">檢視與套用成果</a>
             <a class="toc-item toc-h2" href="#section-17">常見問題</a>
             <a class="toc-item toc-h3" href="#section-18">頁面顯示「這一頁需要新的連結」怎麼辦？</a>
             <a class="toc-item toc-h3" href="#section-19">顯示「這台電腦沒有可用的沙箱」怎麼辦？</a>
@@ -189,8 +189,8 @@
 <!--email_off-->
 <div class="chapter-header">
     <span class="chapter-number">使用說明</span>
-    <h1>一次指揮很多代理</h1>
-    <p class="chapter-desc">從安裝、發任務，到把結果放進自己的專案。先跑一次免費的示範，不需要帳號。</p>
+    <h1>多模型協作入門</h1>
+    <p class="chapter-desc">從安裝桌面版到設定分工與模型互審，一步步把修改套用到專案。想先試用，可以直接開啟內建示範，免登入。</p>
 </div>
 
 <div class="content-body">
@@ -205,20 +205,21 @@
         <figcaption>底部發任務，中間看進度，右欄做決定。畫面有繁體中文和英文，會跟著瀏覽器的語言，也可以按右上角的 <strong>?</strong> 切換。</figcaption>
     </figure>
 
-    <h2 id="section-1">打開畫面</h2>
+    <h2 id="section-1">安裝與啟動</h2>
+    <p>使用 Mac 可以<a href="/#install">下載桌面版</a>。在蘋果選單選「關於這台 Mac」，看到 Apple M 系列晶片請選 Apple 晶片版，看到 Intel 處理器就選 Intel 版。開啟磁碟映像檔，把 Aixlarity 拖到「應用程式」即可。</p>
     <p>macOS 和 Linux 在終端機貼上這一行：</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">macOS、Linux</span></div>
         <div class="window-body"><pre><code class="language-bash">curl -fsSL https://aixlarity.com/install.sh | sh</code></pre></div>
     </div>
-    <p>Windows 在 PowerShell 貼上這一行。它會裝進 Windows 內建的 Linux（WSL2），需要新增 Linux 時會先問你：</p>
+    <p>Windows 在 PowerShell 貼上這一行。它會裝進 Windows 內建的 Linux（WSL 2），需要新增 Linux 時會先問你：</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">Windows</span></div>
         <div class="window-body"><pre><code class="language-bash">irm https://aixlarity.com/install.ps1 | iex</code></pre></div>
     </div>
-    <p>安裝程式會核對檔案，再把 <code>aixlarity</code> 放進 <code>~/.local/bin</code>；macOS 還會把 app 放進 <code>~/Applications</code>。要用到管理員權限時一定先問你。如果沒有適合你系統的檔案，它會改從原始碼建置，要等幾分鐘。</p>
-    <p>不想用終端機，就從 <a class="external-link" href="https://github.com/voidful/Aixlarity/releases/latest" rel="noreferrer">GitHub 的下載頁</a>拿檔案：Mac 拿 <code>.dmg</code>（Apple 晶片選 arm64，Intel 選 x64），把 app 拖進「應用程式」；Ubuntu 和 Debian 拿 <code>.deb</code>。這個 app 沒有付費簽章，所以 macOS 第一次會擋下它：打開「系統設定」的「隱私權與安全性」，往下捲，按「強制打開」。</p>
-    <p>接著到你的專案資料夾執行：</p>
+    <p>安裝程式會核對檔案，再把 <code>aixlarity</code> 放進 <code>~/.local/bin</code>；macOS 還會把 App 放進 <code>~/Applications</code>。要用到管理員權限時一定先問你。如果沒有適合你系統的檔案，它會改從原始碼建置，要等幾分鐘。</p>
+    <p>也可以從 <a class="external-link" href="https://github.com/voidful/Aixlarity/releases/latest" rel="noreferrer">GitHub 發行頁面</a>下載檔案並核對檢查碼。Ubuntu 和 Debian 請下載 <code>.deb</code>。macOS 若因簽章而阻擋首次啟動，請先確認下載來源和檢查碼，再到「系統設定」的「隱私權與安全性」選擇「強制打開」。</p>
+    <p>若想用瀏覽器操作，請在專案資料夾執行：</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">啟動</span></div>
         <div class="window-body"><pre><code class="language-bash">aixlarity ui</code></pre></div>
@@ -228,12 +229,12 @@
     <div class="comparison-table" data-plain>
         <table>
             <thead>
-                <tr><th>系統</th><th>怎麼打開</th><th>測試狀態</th></tr>
+                <tr><th>系統</th><th>啟動方式</th><th>測試狀態</th></tr>
             </thead>
             <tbody>
                 <tr>
                     <td><strong>macOS</strong></td>
-                    <td>打開 <code>~/Applications</code> 裡的 Aixlarity，或執行 <code>aixlarity ui</code></td>
+                    <td>開啟 <code>~/Applications</code> 裡的 Aixlarity，或執行 <code>aixlarity ui</code></td>
                     <td>實測過。Chrome、Firefox 和 Safari 使用的 WebKit 都走完整個流程</td>
                 </tr>
                 <tr>
@@ -244,18 +245,18 @@
                 <tr>
                     <td><strong>Windows</strong></td>
                     <td>開始功能表裡的 Aixlarity。專案放在 Linux 的家目錄裡會快很多</td>
-                    <td>在 Windows Server 2025 上安裝過，畫面打得開，假代理也做完工作</td>
+                    <td>在 Windows Server 2025 上安裝過，畫面打得開，模擬代理也做完工作</td>
                 </tr>
                 <tr>
                     <td><strong>不想安裝</strong></td>
                     <td><a href="/web-version/">網頁版</a>，在你自己的 GitHub Codespace 裡執行</td>
-                    <td>在真正的 Codespace 裡用假代理走完過，還沒用過真的 API key</td>
+                    <td>在真正的 Codespace 裡用模擬代理走完過，尚未使用真實的 API 金鑰測試</td>
                 </tr>
             </tbody>
         </table>
     </div>
 
-    <h3 id="section-2">關掉終端機也繼續</h3>
+    <h3 id="section-2">在背景執行</h3>
     <p>加上 <code>--background</code>，關掉終端機之後代理照樣工作。再執行一次 <code>aixlarity ui</code> 就能打開同一個畫面，要結束時用 <code>--stop</code>：</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">在背景執行</span></div>
@@ -264,8 +265,8 @@ aixlarity ui --stop</code></pre></div>
     </div>
     <p>app 也一樣：關掉視窗時如果代理還在工作，它們會繼續做，點 Dock 上的圖示就能回來。</p>
 
-    <h2 id="section-3">先跑一次示範</h2>
-    <p>還沒選專案時按 <strong>試試示範</strong>，已經在專案裡就按頁面下方的 <strong>打開示範</strong>。示範有 30 張工單和 10 個照腳本走的假代理，不用 AI、不用登入，也不花錢，一分鐘左右跑完。</p>
+    <h2 id="section-3">試用內建示範</h2>
+    <p>還沒選專案時按 <strong>試試示範</strong>，已經在專案裡就按頁面下方的 <strong>打開示範</strong>。示範有 30 張工單和 10 個模擬代理，不用 AI、不用登入，也不花錢，一分鐘左右跑完。</p>
     <p>按 <strong>開始，派 10 個代理</strong> 之後，會遇到三件事：</p>
     <ul>
         <li>有代理想執行 <code>rm -rf</code>，停下來問你。</li>
@@ -274,7 +275,7 @@ aixlarity ui --stop</code></pre></div>
     </ul>
     <p>想知道每一步要觀察什麼，照著<a class="external-link" href="https://github.com/voidful/Aixlarity/tree/main/exercises/01-many-agents" rel="noreferrer">練習 01</a> 做。</p>
 
-    <h2 id="section-4">接上代理</h2>
+    <h2 id="section-4">連接 AI 開發工具</h2>
     <p>Aixlarity 啟動的是你自己安裝的原廠程式。帳號是你的，費用也直接付給各家。</p>
     <div class="comparison-table" data-plain>
         <table>
@@ -284,7 +285,7 @@ aixlarity ui --stop</code></pre></div>
             <tbody>
                 <tr>
                     <td><strong>Claude Code</strong></td>
-                    <td>按畫面上的 <strong>安裝</strong> 和 <strong>登入</strong>，會執行 Anthropic 自己的指令；登入適合一般個人使用，要同時開很多代理時，改用 API key</td>
+                    <td>按畫面上的 <strong>安裝</strong> 和 <strong>登入</strong>，會執行 Anthropic 自己的指令；登入適合一般個人使用，要同時開很多代理時，改用 API 金鑰</td>
                     <td>實際跑過，最多 5 個同時工作</td>
                 </tr>
                 <tr>
@@ -294,7 +295,7 @@ aixlarity ui --stop</code></pre></div>
                 </tr>
                 <tr>
                     <td><strong>Gemini CLI</strong></td>
-                    <td><a class="external-link" href="https://aistudio.google.com/apikey" rel="noreferrer">Google AI Studio</a> 的 API key</td>
+                    <td><a class="external-link" href="https://aistudio.google.com/apikey" rel="noreferrer">Google AI Studio</a> 的 API 金鑰</td>
                     <td>只用替身程式測過，還沒用真正的帳號跑過</td>
                 </tr>
                 <tr>
@@ -316,17 +317,17 @@ aixlarity ui --stop</code></pre></div>
         <p>金鑰只留在記憶體裡，不寫進檔案，只送到發出它的那一家，Aixlarity 結束後就要重新輸入。代理讀到的程式碼會送到那個代理的廠商。用 Google 沒有開啟計費的金鑰時，內容可能被拿去改進產品，也可能有人看到，所以不要用在私人專案。</p>
     </div>
 
-    <h3 id="section-5">一個目標用好幾家</h3>
+    <h3 id="section-5">設定並行協作</h3>
     <p>在 <strong>並行協作</strong> 勾選成員，或按 <strong>一起使用 Claude、Codex 和 Antigravity</strong>。<strong>由誰來做</strong> 指定負責規劃的代理。選取的服務會收到專案內容，共用一筆預算。有成員還沒就緒時，可以先登入或取消勾選。使用本機登入仍會用到各家的雲端服務與額度。</p>
     <p>系統先分配能獨立開始的工單，輪流交給成員。相依的工作會等候，改到同一個檔案的工作也可能要排隊。按 <strong>工單分配</strong> 下的名稱就能一次選取那個代理的工單。在終端機用 <code>aixlarity goal plan "製作三個獨立模組和整合測試" --executor claude --with codex --with antigravity --budget 5</code>。可加 <code>--reviewer antigravity</code> 開啟互審。</p>
-    <p>開始前選的代理是預設值。想把其中幾張交給別家，就選取工單，再按 <strong>代理</strong>；也可以在 <strong>編輯</strong> 裡一張一張改。各家的人數和用量分開計算，某一家用完額度時，其他家會繼續做。Claude 會說一張工單花了多少；Codex 會說用了多少 token，畫面依 OpenAI 的 API 價格換算。其他代理兩樣都不說，不在價格表裡的 Codex 模型也算不出來，這時畫面上的費用是估計值。</p>
+    <p>若要改派工單，先選取工單，按 <strong>代理</strong>，或在 <strong>編輯</strong> 中逐張修改。各家服務的用量分開計算，一家用完額度時，其他服務仍可繼續。Claude 會回報費用，Codex 依 token 用量和 OpenAI 的 API 價格換算。若缺少用量或單價，畫面會顯示估計費用。</p>
 
-    <h3 id="section-6">讓兩個模型互相審查</h3>
+    <h3 id="section-6">開啟模型互審</h3>
     <p>建立目標時，在 <strong>模型互審</strong> 選審查代理。預設關閉。選 Claude 做、Codex 審時，交給 Codex 做的工單就換 Claude 審。若兩邊用同一個代理程式，請在 <strong>模型</strong> 和 <strong>審查用的模型</strong> 指定不同的名稱。兩邊都能讀取專案，費用合計在工單和目標的上限內。</p>
     <p>每張工單通過檢查後，審查代理會在獨立複本中對照你的要求、後續指示和實際差異。點開工單就能看審查理由。要求修改時，原代理會在嘗試次數和預算內修正，再經過檢查和互審。審查無法判斷、逾時或回覆格式有誤時，工單會停下來等你處理。更換執行模型會讓這張工單從頭開始。</p>
     <p>終端機可用 <code>aixlarity goal plan "讓食譜也能用食材搜尋" --executor claude --reviewer codex --budget 5</code>。用 <code>--reviewer-model</code> 指定審查模型。若使用 JSON 目標檔，在最外層加入 <code>"reviewer": {"executor": "codex"}</code>，也可以在物件裡指定 <code>model</code>。</p>
 
-    <h2 id="section-7">發任務</h2>
+    <h2 id="section-7">建立任務與分配工單</h2>
     <ol>
         <li><strong>選專案。</strong>在 <strong>從 GitHub</strong> 輸入 <code>owner/name</code>，或按 <strong>選擇資料夾…</strong>。</li>
         <li><strong>確認你信任它。</strong>代理會載入專案的設定，驗收會執行專案的程式碼。知道來源才按 <strong>我信任這個專案</strong>。</li>
@@ -337,7 +338,7 @@ aixlarity ui --stop</code></pre></div>
         <li><strong>選代理數。</strong>右欄會比較開幾個要多久。選好後按 <strong>開始</strong>。</li>
     </ol>
 
-    <h3 id="section-8">很大的專案</h3>
+    <h3 id="section-8">縮小大型專案的工作範圍</h3>
     <p>打開 <strong>只給代理部分資料夾</strong>，勾選有關的資料夾。代理的複本就只有這些和最上層的檔案，建立得更快，也佔較少空間。git 子模組會一起放進複本，代理改了它，結果也會放回子模組。</p>
     <h3 id="section-9">團隊的規則</h3>
     <p>專案裡的 <code>AGENTS.md</code>、<code>CLAUDE.md</code>、<code>GEMINI.md</code> 和 <code>AIXLARITY.md</code> 會交給每一個代理，不管它自己支不支援。所以同一套規則，換一家代理也有效。</p>
@@ -361,7 +362,7 @@ aixlarity ui --stop</code></pre></div>
     </div>
     <p>如果測試會自己啟動伺服器，不必寫 <code>services.json</code>。勾選工單裡的 <strong>這些指令會啟動伺服器，可以使用這台電腦的連接埠</strong> 就好；規劃代理發現有需要時會先勾好，並寫在計畫裡讓你看到。你原本就開著的伺服器和資料庫，檢查碰不到。要先試一次，在上面的指令加上 <code>--ports</code>。</p>
 
-    <h2 id="section-11">管理</h2>
+    <h2 id="section-11">追蹤進度與核准操作</h2>
     <p>需要你的事都在右欄的 <strong>等你處理</strong>，先列會卡住工作的。按空白鍵跳到下一件，按 <kbd>Y</kbd> 同意，按 <kbd>N</kbd> 拒絕並告訴它該怎麼做。按 <kbd>?</kbd> 會列出全部按鍵。</p>
     <div class="comparison-table" data-plain>
         <table>
@@ -393,7 +394,7 @@ aixlarity ui --stop</code></pre></div>
         </table>
     </div>
 
-    <h3 id="section-12">離開畫面時也叫得到你</h3>
+    <h3 id="section-12">設定通知</h3>
     <p>在 <strong>?</strong> 裡勾選 <strong>需要我或全部完成時通知我</strong>，頁面不在眼前時，瀏覽器會跳出通知。app 會在 Dock 圖示上標出來，只用終端機時則會響一聲。代理工作時，電腦不會因為閒置而睡著；蓋上筆電的螢幕還是會。</p>
 
     <h3 id="section-13">用手機看，或分享給同事</h3>
@@ -408,9 +409,9 @@ aixlarity ui --stop</code></pre></div>
         <li><strong>給別人看的連結</strong>：只看得到這個目標和裡面的程式碼，什麼都不能改。隨時可以讓連結失效。</li>
         <li><strong>需要我時傳訊息</strong>：有事等了一分鐘，就傳到 ntfy、Slack、Teams、Mattermost 或 Discord。訊息裡不會寫是什麼事。</li>
     </ul>
-    <p>經過通道從網際網路連進來，以及用模擬的 iPhone 回答代理，都試過；還沒用真的手機。傳訊息只用替身試過。</p>
+    <p>經過通道從網際網路連進來，以及用模擬的 iPhone 回答代理，都試過；還沒用實體手機。傳訊息只用替身試過。</p>
 
-    <h3 id="section-14">換成清單來看</h3>
+    <h3 id="section-14">切換清單檢視</h3>
     <p>右上角可以在 <strong>時間軸</strong> 和 <strong>清單</strong> 之間切換。清單依「接下來輪到誰」分組，需要你看的排在最前面，<strong>現況</strong> 欄寫著每個代理此刻在做什麼。兩種檢視能做的事相同，畫面會記住你上次用哪一種。</p>
     <figure class="screen-picture">
         <picture>
@@ -423,7 +424,7 @@ aixlarity ui --stop</code></pre></div>
         <figcaption>同一個目標的清單檢視。</figcaption>
     </figure>
 
-    <h2 id="section-15">微調</h2>
+    <h2 id="section-15">調整進行中的工作</h2>
     <p>先選工單：點一下、按住 Shift 再點、拖出一個框，或點資料夾名稱選整區。</p>
     <div class="comparison-table" data-plain>
         <table>
@@ -467,7 +468,7 @@ aixlarity ui --stop</code></pre></div>
         </table>
     </div>
 
-    <h2 id="section-16">拿回結果</h2>
+    <h2 id="section-16">檢視與套用成果</h2>
     <p>在成果中可依檔名篩選。選 <strong>完整檔案</strong> 會顯示整合版本的文字檔，支援到 512 KiB。放進專案前，點行號就能把檔名和行號帶到後續工作的草稿，寫好再送出。</p>
     <p>全部整合後，按 <strong>查看成果</strong> 看差異，也可以用 VS Code、Cursor、Zed 等編輯器打開一份成果的複本。每個檔案都能連回修改它的工單。沒有測試能判斷的事，例如文字順不順，畫面會另外列出來，請你親自看過。接著選一種：</p>
     <ul>

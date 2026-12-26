@@ -31,13 +31,13 @@ const WORDS = {
 		locale: 'zh_TW', skip: '跳到主要內容', menu: '章節選單', home: 'Aixlarity 首頁', tabs: '網站分頁',
 		find: '找章節（按 /）', findLabel: '找章節', chapters: '章節導覽', here: '本章內容', top: '回到頂端',
 		minutes: count => `約 ${count} 分鐘讀完`, updated: date => `更新於 ${date}`, before: '← ', after: '下一頁：',
-		other: 'English', card: 'aixlarity-card.png', cardText: 'Aixlarity：一個專案，很多代理同時做。',
+		other: 'English', card: 'aixlarity-card.png', cardText: 'Aixlarity 多個 AI 分工，彼此把關。Claude、Codex 和 Antigravity 的協作時間軸。',
 	},
 	en: {
 		locale: 'en_US', skip: 'Skip to the text', menu: 'Pages', home: 'Aixlarity, front page', tabs: 'Parts of this site',
 		find: 'Find a page (press /)', findLabel: 'Find a page', chapters: 'Pages', here: 'On this page', top: 'Back to the top',
 		minutes: count => `${count} min to read`, updated: date => `Updated ${date}`, before: '← ', after: 'Next: ',
-		other: '中文', card: 'aixlarity-card-en.png', cardText: 'Aixlarity: one project, many agents at once.',
+		other: '繁中', card: 'aixlarity-card-en.png', cardText: 'Aixlarity. One project. One AI team. A timeline with Claude, Codex and Antigravity.',
 	},
 };
 
@@ -202,8 +202,8 @@ function bar(page) {
         <nav class="tabs" aria-label="${words.tabs}">
             ${tabs.map(tab => `<a href="${first(tab).address}"${tab.id === page.tab ? ' aria-current="page"' : ''}>${tab.label}</a>`).join('\n            ')}
         </nav>
-        ${twin ? `<a class="bar-link language" href="${twin.address}" hreflang="${twin.language}" lang="${twin.language}">${words.other}</a>` : ''}
-        <a class="bar-link" href="${REPOSITORY}" rel="noreferrer">GitHub</a>
+        ${twin ? `<a class="bar-link language" href="${twin.address}" hreflang="${twin.language}" lang="${twin.language}"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/></svg>${words.other}</a>` : ''}
+        <a class="bar-link repo-link" href="${REPOSITORY}" rel="noreferrer">GitHub<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
     </header>`;
 }
 

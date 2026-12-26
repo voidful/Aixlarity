@@ -4,27 +4,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>教學：自己做一個多代理 harness | Aixlarity</title>
-    <meta name="description" content="模型外面的程式叫做 harness。這門課用真實的輸出和原始碼，說明怎麼讓很多 AI 代理一起做同一個專案，以及怎麼管理工具使用。">
+    <title>教學｜打造多代理協作系統 | Aixlarity</title>
+    <meta name="description" content="模型外面的程式叫做 harness。這門課用真實的輸出和原始碼，說明如何讓多個 AI 代理共同開發一個專案，以及怎麼管理工具使用。">
     <meta name="robots" content="index,follow,max-image-preview:large">
     <meta name="theme-color" content="#131924">
     <link rel="canonical" href="https://aixlarity.com/learn/">
     <meta property="og:type" content="article">
     <meta property="og:locale" content="zh_TW">
     <meta property="og:site_name" content="Aixlarity">
-    <meta property="og:title" content="教學：自己做一個多代理 harness">
-    <meta property="og:description" content="模型外面的程式叫做 harness。這門課用真實的輸出和原始碼，說明怎麼讓很多 AI 代理一起做同一個專案，以及怎麼管理工具使用。">
+    <meta property="og:title" content="教學｜打造多代理協作系統">
+    <meta property="og:description" content="模型外面的程式叫做 harness。這門課用真實的輸出和原始碼，說明如何讓多個 AI 代理共同開發一個專案，以及怎麼管理工具使用。">
     <meta property="og:url" content="https://aixlarity.com/learn/">
     <meta property="og:image" content="https://aixlarity.com/assets/aixlarity-card.png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="Aixlarity：一個專案，很多代理同時做。">
+    <meta property="og:image:alt" content="Aixlarity 多個 AI 分工，彼此把關。Claude、Codex 和 Antigravity 的協作時間軸。">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <link rel="stylesheet" href="/style.css?v=3870fe88e869">
+    <link rel="stylesheet" href="/style.css?v=f9a36ebcb7dc">
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -33,16 +33,16 @@
       "@type": "TechArticle",
       "@id": "https://aixlarity.com/learn/",
       "url": "https://aixlarity.com/learn/",
-      "headline": "教學：自己做一個多代理 harness",
+      "headline": "教學｜打造多代理協作系統",
       "author": {
         "@type": "Person",
         "name": "voidful",
         "url": "https://github.com/voidful"
       },
       "image": "https://aixlarity.com/assets/aixlarity-card.png",
-      "description": "模型外面的程式叫做 harness。這門課用真實的輸出和原始碼，說明怎麼讓很多 AI 代理一起做同一個專案，以及怎麼管理工具使用。",
+      "description": "模型外面的程式叫做 harness。這門課用真實的輸出和原始碼，說明如何讓多個 AI 代理共同開發一個專案，以及怎麼管理工具使用。",
       "inLanguage": "zh-Hant",
-      "dateModified": "2026-12-24",
+      "dateModified": "2026-12-26",
       "isPartOf": {
         "@type": "WebSite",
         "@id": "https://aixlarity.com/#site",
@@ -103,8 +103,8 @@
             <a href="/many-agents/">使用說明</a>
             <a href="/learn/" aria-current="page">教學</a>
         </nav>
-        <a class="bar-link language" href="/en/" hreflang="en" lang="en">English</a>
-        <a class="bar-link" href="https://github.com/voidful/Aixlarity" rel="noreferrer">GitHub</a>
+        <a class="bar-link language" href="/en/" hreflang="en" lang="en"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/></svg>English</a>
+        <a class="bar-link repo-link" href="https://github.com/voidful/Aixlarity" rel="noreferrer">GitHub<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
     </header>
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-search">
@@ -114,9 +114,9 @@
         <nav class="sidebar-nav" id="sidebarNav" aria-label="章節導覽">
             <div class="nav-group" data-tab="guide">
                 <div class="nav-group-title">使用說明</div>
-                <a href="/many-agents/" class="nav-item"><span class="nav-icon">01</span><span>指揮很多代理</span></a>
+                <a href="/many-agents/" class="nav-item"><span class="nav-icon">01</span><span>多模型協作入門</span></a>
                 <a href="/web-version/" class="nav-item"><span class="nav-icon">02</span><span>網頁版：用 GitHub 執行</span></a>
-                <a href="/compare/" class="nav-item"><span class="nav-icon">03</span><span>該用哪一個：和其他工具比較</span></a>
+                <a href="/compare/" class="nav-item"><span class="nav-icon">03</span><span>開發工具比較</span></a>
                 <a href="/faq/" class="nav-item"><span class="nav-icon">04</span><span>常見問題</span></a>
                 <a href="/roadmap/" class="nav-item"><span class="nav-icon">05</span><span>開發計畫</span></a>
             </div>
@@ -126,7 +126,7 @@
             </div>
             <div class="nav-group" data-tab="learn">
                 <div class="nav-group-title">做一個多代理 harness</div>
-                <a href="/harness/" class="nav-item"><span class="nav-icon">H1</span><span>全貌：一個變成很多個</span></a>
+                <a href="/harness/" class="nav-item"><span class="nav-icon">H1</span><span>多代理架構概覽</span></a>
                 <a href="/tickets/" class="nav-item"><span class="nav-icon">H2</span><span>切工單</span></a>
                 <a href="/scheduling/" class="nav-item"><span class="nav-icon">H3</span><span>派工</span></a>
                 <a href="/judging/" class="nav-item"><span class="nav-icon">H4</span><span>驗收與整合</span></a>
@@ -155,14 +155,14 @@
             <a class="toc-item toc-h2" href="#section-2">工具使用</a>
             <a class="toc-item toc-h2" href="#section-3">動手做</a>
         </nav>
-        <p class="rail-meta">約 1 分鐘讀完<br>更新於 <time datetime="2026-12-24">2026-12-24</time></p>
+        <p class="rail-meta">約 1 分鐘讀完<br>更新於 <time datetime="2026-12-26">2026-12-26</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
 <div class="chapter-header">
     <span class="chapter-number">教學</span>
-    <h1><span>自己做一個</span><span>多代理 harness</span></h1>
-    <p class="chapter-desc">模型外面的程式叫做 harness。代理從一個變成很多個時，它要多做的事都寫在這裡，每一章都附上真實的輸出和原始碼。</p>
+    <h1>打造多代理協作系統</h1>
+    <p class="chapter-desc">負責安排模型工作、管理工具權限與驗收成果的程式，稱為 harness。這套教學從一張工單出發，帶你讀原始碼，對照實際執行結果。</p>
 </div>
 
 <div class="content-body">
@@ -195,7 +195,7 @@
 </div>
         <nav class="chapter-nav">
             <span></span>
-            <a class="btn btn-primary" rel="next" href="/harness/">下一頁：全貌：一個變成很多個 →</a>
+            <a class="btn btn-primary" rel="next" href="/harness/">下一頁：多代理架構概覽 →</a>
         </nav>
         </article>
     </main>
