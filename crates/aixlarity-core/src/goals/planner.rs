@@ -84,6 +84,8 @@ pub struct Planned {
 /// What everybody who takes part in a plan has cost.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Bill {
+    pub window: Option<super::allocation::Window>,
+    pub limited: Option<Option<u64>>,
     pub usd: f64,
     /// Somebody was cut off before they could say, and their part is a guess.
     pub estimated: bool,
@@ -91,6 +93,8 @@ pub struct Bill {
 
 impl std::ops::AddAssign for Bill {
     fn add_assign(&mut self, other: Self) {
+        self.window = other.window.or(self.window);
+        self.limited = other.limited.max(self.limited);
         self.usd += other.usd;
         self.estimated |= other.estimated;
     }
@@ -157,6 +161,7 @@ impl Job {
                     ),
                     // What the user has seen and agrees with stays as it is.
                     doubt: match self.request.before {
+                        _ if !self.board.spec.limits.quotas.is_empty() => None,
                         Some(_) => None,
                         None => divided_for_nothing(&self.board, &self.request.text, cut, &files),
                     },
@@ -170,7 +175,20 @@ impl Job {
         } else {
             areas::plan(self, cut, stop, bill).await?
         };
-        distribute(&self.board, &mut edit)?;
+        // The draft should account for what planning itself just used. The
+        // authoritative invoice reaches the live board through PlanEnded.
+        if self.board.spec.limits.quotas.is_empty() {
+            distribute(&self.board, &mut edit)?;
+        } else {
+            let mut paid = self.board.clone();
+            let lead = paid.spec.executor.clone();
+            paid.updated_at = now_ms();
+            *paid.charges.entry(lead.clone()).or_default() += bill.usd;
+            if let Some(window) = bill.window {
+                paid.windows.insert(lead, window);
+            }
+            distribute(&paid, &mut edit)?;
+        }
         Ok((edit, note))
     }
 
@@ -265,7 +283,12 @@ impl Job {
                 spent + turn.cap_usd * share_of_time(began, turn.deadline, now_ms())
             });
             *bill += Bill {
-                usd: so_far - spent,
+                window: report.window,
+                limited: match &report.end {
+                    End::RateLimited { until, .. } => Some(*until),
+                    _ => None,
+                },
+                usd: (so_far - spent).max(0.0),
                 estimated: report.session_usd.is_none(),
             };
             spent = so_far;
@@ -631,9 +654,25 @@ fn distribute(board: &Board, edit: &mut Edit) -> Result<(), String> {
             std::cmp::Reverse(planned.chain(index)),
         )
     });
+    let allocations = board.allocations(board.updated_at);
+    let mut assigned = vec![0; team.len() + 1];
     for (slot, at) in order.into_iter().enumerate() {
         let ticket = &mut edit.add[at];
-        let which = slot % (team.len() + 1);
+        let mut which = slot % (team.len() + 1);
+        if !allocations.is_empty() {
+            if ticket.model.is_some() {
+                continue;
+            }
+            let mut best = 0.0;
+            for (i, a) in allocations.iter().take(assigned.len()).enumerate() {
+                let score = a.weight(assigned[i]);
+                if a.resting_until.is_none() && score > best {
+                    best = score;
+                    which = i;
+                }
+            }
+            assigned[which] += 1;
+        }
         if which > 0 {
             ticket.executor = Some(team[which - 1].clone());
             // Model names supplied by the planner belong to its own program.
@@ -861,8 +900,13 @@ fn prompt(board: &Board, request: &Request, seen: &str) -> String {
 /// What a planner has to know about how its tickets are worked on.
 fn conditions(board: &Board) -> String {
     let limits = &board.spec.limits;
+    let parallel = if limits.quotas.is_empty() {
+        ""
+    } else {
+        "Goal mode: maximize useful parallel work. Split independent, separately testable parts into tickets with disjoint write paths. Use only real dependencies. Leave model unset for automatic allocation. Do not invent filler tickets or expand the user's scope.\n"
+    };
     format!(
-        "\n# How the tickets are worked on\n\
+        "\n# How the tickets are worked on\n{parallel}\
          \n\
          - Up to {workers} agents work at the same time, each on one ticket and in its own copy of \
          the files. They cannot talk to each other. What an agent has to know must be in its \

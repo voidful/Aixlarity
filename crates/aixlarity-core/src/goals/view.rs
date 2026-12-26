@@ -20,6 +20,10 @@ use super::throttle::{room, Brake, Room};
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct GoalView {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub requested_workers: Option<usize>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub quotas: Vec<super::allocation::Allocation>,
     pub id: String,
     pub title: String,
     pub workspace: String,
@@ -217,6 +221,7 @@ pub enum NeedKind {
     Suggestion,
     /// The user's words did not become tickets.
     NoPlan,
+    Quotas,
     Budget,
     /// Nothing is left but tickets on hold.
     Held,
@@ -307,7 +312,27 @@ pub fn goal(board: &Board, running: bool, now: u64) -> GoalView {
         } += 1;
     }
     let request = request(board);
+    let mut quotas = board.allocations(now);
+    let workers = agents(board);
+    let room = room(board, workers);
+    if !quotas.is_empty() && board.mode == Mode::Draft && !board.planning_busy() {
+        for q in &mut quotas {
+            q.next = Some(0);
+        }
+        for start in super::scheduler::preview(board, room.agents, now) {
+            let index = start.route.or_else(|| {
+                quotas
+                    .iter()
+                    .position(|q| q.executor == board.next_executor(start.ticket))
+            });
+            if let Some(index) = index {
+                *quotas[index].next.get_or_insert(0) += 1;
+            }
+        }
+    }
     GoalView {
+        requested_workers: (!quotas.is_empty()).then_some(board.workers),
+        quotas,
         id: board.goal.clone(),
         title: board.spec.title.clone(),
         workspace: board.workspace.clone(),
@@ -319,8 +344,8 @@ pub fn goal(board: &Board, running: bool, now: u64) -> GoalView {
         mode_reason: board.mode_reason.clone(),
         running,
         counts,
-        workers: agents(board),
-        room: room(board, agents(board)),
+        workers,
+        room,
         exactly: board.spec.limits.exactly,
         most_workers: most_workers(board),
         spent_usd: board.spent_usd(),
@@ -363,7 +388,18 @@ pub fn agents(board: &Board) -> usize {
 /// Together, if several kinds work on this goal.
 fn most_workers(board: &Board) -> usize {
     let kinds = board.spec.executors();
-    let all: usize = kinds.into_iter().map(launch::most_workers).sum();
+    let all: usize = kinds
+        .into_iter()
+        .map(|name| {
+            let most = launch::most_workers(name);
+            board
+                .spec
+                .limits
+                .quotas
+                .get(name)
+                .map_or(most, |q| q.workers.min(most))
+        })
+        .sum();
     all.min(MAX_WORKERS)
 }
 
@@ -532,10 +568,17 @@ fn needs(
     if let (Mode::Paused, Some(reason)) = (board.mode, &board.mode_reason) {
         needs.push(single(NeedKind::Paused, reason.clone()));
     }
-    let out_of_money = is_quiet(counts) && {
-        let next = plan(board, usize::MAX);
-        next.starts.is_empty() && next.unaffordable > 0
-    };
+    let blocked = is_quiet(counts)
+        .then(|| plan(board, usize::MAX))
+        .filter(|next| next.starts.is_empty());
+    let quota_blocked = blocked.as_ref().is_some_and(|next| next.quota_blocked > 0);
+    if board.mode == Mode::Running && quota_blocked {
+        needs.push(single(
+            NeedKind::Quotas,
+            "Provider limits reached. Adjust the allocation.".into(),
+        ));
+    }
+    let out_of_money = blocked.as_ref().is_some_and(|next| next.unaffordable > 0);
     if board.mode == Mode::Running && out_of_money {
         let title = format!(
             "${:.2} of ${:.2} is left. That is too little for the next ticket",
@@ -544,10 +587,7 @@ fn needs(
         );
         needs.push(single(NeedKind::Budget, title));
     }
-    let only_held = counts.held > 0
-        && counts.blocked == 0
-        && is_quiet(counts)
-        && plan(board, usize::MAX).starts.is_empty();
+    let only_held = counts.held > 0 && counts.blocked == 0 && blocked.is_some() && !quota_blocked;
     if board.mode == Mode::Running && only_held && !out_of_money && !is_planning(board) {
         let title = match counts.held {
             1 => "Nothing is left to do but a ticket on hold".to_string(),
@@ -660,6 +700,9 @@ fn bottleneck(board: &Board, counts: &Counts, now: u64) -> Option<String> {
     }
     let workers = agents(board);
     let next = plan(board, workers);
+    if next.quota_blocked > 0 && next.starts.is_empty() {
+        return Some("Provider limits reached. Adjust the allocation.".into());
+    }
     if board.mode == Mode::Draft {
         return (next.unaffordable > 0).then(|| {
             format!(

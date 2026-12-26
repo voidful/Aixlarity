@@ -120,6 +120,14 @@ You read the changes, then put them into your project or send them to GitHub
 
 On macOS, sign in to Claude Code, Codex and Antigravity (`agy login`). Open the project, choose **Use Claude, Codex and Antigravity** under **Parallel team**, set the budget and press **Plan it**. Under **Ticket assignments**, click an agent to select its tickets. Dependent tickets wait for their prerequisites. A small change can stay with one agent. The terminal equivalent is `aixlarity goal plan "Build three separate modules and an integration test" --executor claude --with codex --with antigravity --budget 5`.
 
+**Goal mode** prioritizes programs with more budget remaining. It starts up to 12 agents in parallel by default. Set individual budgets and concurrency limits per program. Costs are estimated at API prices. The scheduler also takes remaining subscription usage into account when the tool reports it. Adjust limits in the sidebar while work runs. A budget of zero pauses new assignments. Explicit owners, models and peer review rules remain in effect.
+
+```bash
+aixlarity goal plan "Build search, add tests and update the guide" --executor claude --with codex --budget 20 --agents 10 --quota claude=12,6 --quota codex=8,4
+aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6
+```
+
+
 Choose **Peer review** when creating a goal, or run `aixlarity goal plan "Search recipes by ingredient" --executor claude --reviewer codex --budget 5`. Codex reviews Claude’s tickets, and Claude reviews tickets assigned to Codex. To use one executor with two different models, specify both `--model` and `--reviewer-model`.
 
 Two rules run through all of it:

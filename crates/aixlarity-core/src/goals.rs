@@ -25,6 +25,7 @@
 
 pub mod accept;
 pub mod activity;
+pub mod allocation;
 mod awake;
 pub mod board;
 mod brought;
@@ -129,6 +130,8 @@ pub struct Goals {
 /// What the user wants, in their own words, and what it may take.
 #[derive(Clone, Debug, serde::Deserialize)]
 pub struct Wish {
+    #[serde(default)]
+    pub quotas: spec::Quotas,
     pub text: String,
     pub executor: String,
     #[serde(default)]
@@ -217,6 +220,14 @@ impl Goals {
             "tickets": [],
         }))?;
         let limits = &mut spec.limits;
+        limits.quotas = wish.quotas;
+        if limits
+            .quotas
+            .get(&spec.executor)
+            .is_some_and(|q| q.usd == 0.0)
+        {
+            return Err(failed("The planner needs a positive budget."));
+        }
         limits.workers = wish.workers.unwrap_or(limits.workers);
         limits.budget_usd = wish.budget_usd;
         if let Some(budget) = wish.budget_usd {
@@ -759,6 +770,7 @@ mod tests {
     async fn words_are_enough_to_begin_with() {
         let (_sample, goals) = goals().await;
         let wish = |text: &str, executor: &str, budget_usd| Wish {
+            quotas: Default::default(),
             text: text.into(),
             executor: executor.into(),
             model: None,
@@ -835,6 +847,7 @@ mod tests {
             data: data.to_vec(),
         };
         let wish = |pictures: Vec<Picture>| Wish {
+            quotas: Default::default(),
             text: "The button is cut off".into(),
             executor: "fake".into(),
             model: None,
@@ -877,6 +890,7 @@ mod tests {
     async fn agents_can_get_a_part_of_a_large_project() {
         let (sample, goals) = goals().await;
         let wish = |folders: &[&str]| Wish {
+            quotas: Default::default(),
             text: "Tidy up".into(),
             executor: "fake".into(),
             model: None,

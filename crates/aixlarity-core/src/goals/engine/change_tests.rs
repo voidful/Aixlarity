@@ -863,3 +863,36 @@ async fn orders_survive_an_engine_that_is_cut_off() {
     assert_eq!(world.file("late/x"), "1");
     assert_eq!(world.failures(), [], "{}", world.story());
 }
+
+#[tokio::test]
+async fn goal_mode_fans_out_after_confirmation_and_replays_the_planners_bill() {
+    let world = world(
+        json!({"limits":{"workers":12, "budget_usd":30, "quotas":{
+            "fake":{"workers":10,"usd":24}
+        }}}),
+        &[],
+    )
+    .await;
+    let tickets = (0..12)
+        .map(|i| draft(&format!("step{i}"), &[]))
+        .collect::<Vec<_>>();
+    let answer = plan(json!(tickets));
+    world.tell(request(&format!("cost 0.2\nanswer {answer}")));
+    let mut engine = world.open().await;
+    assert_eq!(within(engine.run()).await, Outcome::Paused);
+    let b = engine.board();
+    assert_eq!(b.automatic.len(), 12, "{:?}", b.request);
+    assert_eq!(b.charges["fake"], b.planning_usd);
+    assert!(b.planning_usd > 0.0);
+    assert!(turns_to_start(b, 12, now_ms()).is_empty());
+    assert_eq!(crate::goals::scheduler::plan(b, 12).starts.len(), 10);
+    let view = crate::goals::view::goal(b, false, now_ms());
+    assert_eq!(view.quotas[0].next, Some(10));
+    assert_eq!(view.requested_workers, Some(12));
+    drop(engine);
+    let (_, outcome) = world.start().await;
+    assert_eq!(outcome, Outcome::Done, "{}", world.story());
+    let replayed = world.now();
+    assert_eq!(replayed.tickets.len(), 12);
+    assert!((replayed.spent_usd() - replayed.charges["fake"]).abs() < 1e-8);
+}

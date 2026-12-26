@@ -2,6 +2,7 @@
 // Every other module turns this state into a part of the page.
 
 import { address, call, enter, follow, here, isGuest, Locked, Lost, whereabouts } from './api.js';
+import { initAppearance } from './appearance.js';
 import { choose, chooseOpen, toggle } from './choice.js';
 import { desk } from './desk.js';
 import { h, render } from './dom.js';
@@ -23,6 +24,7 @@ import { agents, standing } from './words.js';
 
 const root = document.getElementById('app');
 document.documentElement.lang = language;
+initAppearance();
 const VIEW = 'aixlarity-view';
 
 const app = {

@@ -116,7 +116,7 @@ const STORY = {
 	review_rejected: t`Reviewer requested changes`, review_incomplete: t`Review needs your attention`,
 	reopened: t`Went back to its agent, because you had something to say`, told: t`You said`, untold: t`You took back`,
 	added: t`Added to the plan`,
-	changed: t`You changed it`, removed: t`You removed it`, held: t`You put it on hold`, released: t`You let it go on`,
+	routed: t`Automatically reassigned to`, changed: t`You changed it`, removed: t`You removed it`, held: t`You put it on hold`, released: t`You let it go on`,
 	first: t`You put it first`,
 };
 

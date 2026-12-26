@@ -6,6 +6,23 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-12-26
+
+### 目標模式與桌面版更新
+
+- 開啟「目標模式」，選好 Claude、Codex 或 Antigravity 等工具，寫下目標與驗收條件。確認計畫後，系統會同時啟動能獨立進行的工單。預設上限為 12 個代理，可調整為 1 到 100 個。
+- 在側欄查看首批人數、執行進度、已用和預留的額度。可以隨時調整各家預算與人數，將預算設為 0 即可暫停派工。已開始的工作、手動指定的負責人和互審規則會保留。
+- 金額依 API 價格估算，包含規劃與審查。工具有回報方案用量時，排程器會參考剩餘比例。沒有資料時，畫面會明確標示。
+- 桌面版新增淺色、深色與跟隨系統的外觀選項，更新台灣繁體中文介面。[使用說明](https://aixlarity.com/many-agents/) · [桌面操作模擬](https://github.com/voidful/Aixlarity/tree/app-v0.4.0/experiments/desktop)
+
+### Goal mode and desktop updates
+
+- Review the plan, then dispatch independent tickets in parallel. Set a global ceiling of 1 to 100 agents, defaulting to 12. File conflicts, dependencies and service limits still apply.
+- Set budgets and concurrency for each selected program. Track spending and reservations in the sidebar. A zero budget pauses new work. Running tickets, pinned assignments and peer review rules stay in place.
+- Costs use estimates at API prices. The scheduler also weighs remaining subscription usage when local tools report it. Missing usage is marked as unknown.
+- Use `--quota claude=12,6 --quota codex=8,4` with `aixlarity goal plan --executor claude --with codex --budget 20` and a goal description. Update limits with `aixlarity goal quotas`.
+- Choose light, dark or system appearance in the desktop app. [Read the guide](https://aixlarity.com/en/many-agents/).
+
 ## [0.3.0] — 2026-12-26
 
 ### 桌面版更新

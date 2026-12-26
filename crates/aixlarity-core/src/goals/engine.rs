@@ -774,6 +774,11 @@ impl Engine {
         let workers = room(&self.board, most).agents;
         for start in turns_to_start(&self.board, workers, now_ms()) {
             if self.is_free(start.ticket) {
+                if let Some(i) = start.route {
+                    let executor = self.board.spec.executors()[i].to_owned();
+                    let ticket = self.board.ticket_spec(start.ticket).id.clone();
+                    self.record(Event::Routed { ticket, executor })?;
+                }
                 if matches!(self.board.tickets[start.ticket].phase, Phase::Review { .. }) {
                     self.start_review(start)?;
                 } else {
@@ -831,7 +836,16 @@ impl Engine {
             .board
             .budget_usd
             .map_or(f64::INFINITY, |all| all - spent);
-        let cap_usd = planner::ceiling(&self.board).min(left).max(0.0);
+        let mut cap_usd = planner::ceiling(&self.board).min(left).max(0.0);
+        if let Some(lead) = self.board.allocations(now_ms()).first() {
+            if self.board.planning_workers() == 0 {
+                return Ok(());
+            }
+            cap_usd = cap_usd.min(lead.remaining_usd);
+            if lead.resting_until.is_some() {
+                cap_usd = 0.0;
+            }
+        }
         let deadline = planner::deadline(&self.board);
         let job = planner::Job::new(
             &self.store,
@@ -849,7 +863,11 @@ impl Engine {
             reserved_usd: cap_usd,
         })?;
         if cap_usd == 0.0 {
-            let why = "nothing is left of the limit for this goal".to_string();
+            let why = if self.board.spec.limits.quotas.is_empty() {
+                "nothing is left of the limit for this goal"
+            } else {
+                "The planner has no available budget or is rate limited. Check the allocation and retry."
+            }.to_string();
             return self.plan_ended(PlanOutcome::Failed { why }, Some(Bill::default()), now_ms());
         }
         let (stop, stopped) = watch::channel(false);
@@ -1095,6 +1113,40 @@ impl Engine {
     }
 
     /// Does nothing if nobody was planning.
+    fn note_window(
+        &mut self,
+        executor: String,
+        window: Option<super::allocation::Window>,
+        limited: Option<Option<u64>>,
+    ) -> io::Result<()> {
+        if self.board.spec.limits.quotas.is_empty() {
+            return Ok(());
+        }
+        let now = now_ms();
+        if let Some(window) = window.filter(|w| w.until > now) {
+            self.record(Event::Availability {
+                executor: executor.clone(),
+                window,
+            })?;
+        }
+        let full = window
+            .filter(|w| w.percent_left <= 0.0 && w.until > now)
+            .map(|w| w.until);
+        if let Some(until) = limited
+            .map(|until| until.unwrap_or(now + DEFAULT_PAUSE_MS))
+            .or(full)
+        {
+            if !super::scheduler::rests(&self.board, &executor, now) {
+                self.record(Event::UsageLimit {
+                    executor: Some(executor),
+                    until,
+                    reason: "The provider reported a usage limit.".into(),
+                })?;
+            }
+        }
+        Ok(())
+    }
+
     fn plan_ended(
         &mut self,
         mut outcome: PlanOutcome,
@@ -1119,7 +1171,9 @@ impl Engine {
         let bill = bill.unwrap_or_else(|| Bill {
             usd: reserved_usd * share_of_time(since, deadline, end),
             estimated: true,
+            ..Bill::default()
         });
+        self.note_window(self.board.spec.executor.clone(), bill.window, bill.limited)?;
         self.record(Event::PlanEnded {
             outcome,
             session_usd: bill.usd,
@@ -1258,6 +1312,11 @@ impl Engine {
         mut outcome: TurnOutcome,
         end: u64,
     ) -> io::Result<()> {
+        self.note_window(
+            self.board.executor_of(index).to_owned(),
+            report.window,
+            None,
+        )?;
         let (session_usd, estimated) = self.cost(index, report, end);
         let got_through = matches!(
             report.end,

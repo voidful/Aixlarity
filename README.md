@@ -60,7 +60,7 @@ irm https://aixlarity.com/install.ps1 | iex
 aixlarity ui
 ```
 
-瀏覽器會打開一個只有這台電腦連得到的頁面。想先看看，按 **打開示範**：30 張工單、10 個模擬代理，不需要帳號，也不花錢。
+瀏覽器會打開一個只有這台電腦連得到的頁面。想先看看，按 **開啟示範**：30 張工單、10 個模擬代理，不需要帳號，也不花錢。
 
 - **發任務**：寫下要做什麼和費用上限，規劃代理讀過專案後切成工單。
 - **模型互審**（選用）可指定另一個模型，在整合前對照需求和實際修改。偏離需求就附理由退回。審查也會讀取專案，並計入工單預算。
@@ -121,6 +121,14 @@ aixlarity ui
 ```
 
 在 macOS 上登入 Claude Code、Codex 和 Antigravity（`agy login`），打開專案，在 **並行協作** 按 **一起使用 Claude、Codex 和 Antigravity**。確認預算後按 **開始規劃**。在 **工單分配** 點代理名稱可一次選取它的工單。相依的工單會等前面的工作整合，單一工作不會硬拆成三份。終端機可用 `aixlarity goal plan "分別實作三個獨立模組和整合測試" --executor claude --with codex --with antigravity --budget 5`。
+
+**目標模式** 會優先把可獨立驗收的工單分給可用額度較多的工具。預設最多同時啟動 12 個代理，可以依工具調整預算與人數。金額依 API 價格估算。若工具有回報方案用量，也會依剩餘比例分配。執行中可在側欄調整，預算設為 0 即可暫停派工。手動指定的代理、模型及互審規則會保留。
+
+```bash
+aixlarity goal plan "實作搜尋、補測試並更新說明" --executor claude --with codex --budget 20 --agents 10 --quota claude=12,6 --quota codex=8,4
+aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6
+```
+
 
 在建立目標時選 **模型互審**，或執行 `aixlarity goal plan "讓食譜也能用食材搜尋" --executor claude --reviewer codex --budget 5`。Claude 做的工單由 Codex 審查，改派給 Codex 的工單由 Claude 審查。同一個代理程式搭配兩個不同模型時，請同時指定 `--model` 和 `--reviewer-model`。
 

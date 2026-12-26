@@ -1,6 +1,7 @@
 // The keys, and what the user can set for this page: its language, and whether it
 // calls them.
 
+import { appearance, wordmark } from './appearance.js';
 import { h } from './dom.js';
 import { language, LANGUAGES, speakIn, t } from './i18n.js';
 import { callMe, canCall, willCall } from './notify.js';
@@ -27,7 +28,7 @@ export function help(app) {
 			h('dt', {}, keys.map(key => h('kbd', {}, key))), h('dd', {}, does)])),
 		h('p.dim', {}, t`With the mouse: drag over tickets or Shift-click them to select several.`),
 		calling(app),
-		languages(),
+		h('div.preferences', {}, appearance(), languages()),
 	];
 }
 
@@ -46,4 +47,8 @@ export function calling(app) {
 export function languages() {
 	return h('p.languages', { key: 'languages' }, Object.entries(LANGUAGES).map(([id, name]) =>
 		h('button.link', { key: id, type: 'button', lang: id, 'aria-pressed': String(id === language), disabled: id === language, onclick: () => speakIn(id) }, name)));
+}
+
+export function masthead() {
+	return h('header.masthead', {}, wordmark(), h('div.preferences', {}, appearance(), languages()));
 }

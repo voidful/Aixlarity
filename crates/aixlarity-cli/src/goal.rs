@@ -19,7 +19,7 @@ use aixlarity_core::goals::launch::{self, Kit};
 use aixlarity_core::goals::measure::{self, Experiment, Finish, Lab};
 use aixlarity_core::goals::pictures::Picture;
 use aixlarity_core::goals::price::Price;
-use aixlarity_core::goals::spec::{Edit, Reviewer};
+use aixlarity_core::goals::spec::{Edit, Quota, Quotas, Reviewer};
 use aixlarity_core::goals::store::Store;
 use aixlarity_core::goals::view::{
     describe_check, findings, FindingView, GoalView, Need, NeedKind, RequestStage, State,
@@ -48,7 +48,7 @@ pub enum GoalCommands {
         /// In your own words
         text: String,
         /// More work for this goal instead of a new one
-        #[arg(long, conflicts_with_all = ["budget", "agents", "executor", "model", "planner_model", "team", "reviewer", "reviewer_model", "folders"])]
+        #[arg(long, conflicts_with_all = ["budget", "quota", "agents", "executor", "model", "planner_model", "team", "reviewer", "reviewer_model", "folders"])]
         goal: Option<String>,
         /// The most the goal may cost, in US dollars at API prices
         #[arg(long)]
@@ -63,6 +63,8 @@ pub enum GoalCommands {
         /// Also distribute new tickets to this agent. Repeat for several agents.
         #[arg(long = "with", value_name = "EXECUTOR")]
         team: Vec<String>,
+        #[command(flatten)]
+        allocation: Box<AllocationFlags>,
         /// Model for the tickets
         #[arg(long)]
         model: Option<String>,
@@ -217,6 +219,13 @@ pub enum GoalCommands {
         #[arg(long)]
         goal: Option<String>,
     },
+    /// Replace the limits for all programs of a goal without interrupting active agents
+    Quotas {
+        #[arg(long, value_name = "EXECUTOR=USD,AGENTS", required = true)]
+        quota: Vec<String>,
+        #[arg(long)]
+        goal: Option<String>,
+    },
     /// Change the spending limit of a goal
     Budget {
         usd: f64,
@@ -303,6 +312,13 @@ pub enum GoalCommands {
         #[arg(long)]
         policy: PathBuf,
     },
+}
+
+#[derive(clap::Args, Debug)]
+pub struct AllocationFlags {
+    /// Goal mode. Repeat for each selected program, including a separate reviewer.
+    #[arg(long, value_name = "EXECUTOR=USD,AGENTS")]
+    quota: Vec<String>,
 }
 
 #[derive(clap::Args, Debug)]
@@ -421,6 +437,7 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
             text,
             budget,
             agents,
+            allocation,
             executor,
             team,
             model,
@@ -440,7 +457,10 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
                 )));
             }
             goals.check_trust()?;
+            let quotas = parse_quotas(allocation.quota)?;
+            let agents = agents.or((!quotas.is_empty()).then_some(12));
             let wish = Wish {
+                quotas,
                 text,
                 executor,
                 team,
@@ -593,6 +613,11 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
             let store = goals.find(goal.as_deref())?;
             tell(&goals, &store, vec![Command::Workers { count, exactly }]).await
         }
+        GoalCommands::Quotas { quota, goal } => {
+            let store = goals.find(goal.as_deref())?;
+            let quotas = parse_quotas(quota)?;
+            tell(&goals, &store, vec![Command::Quotas { quotas }]).await
+        }
         GoalCommands::Budget { usd, goal } => {
             let store = goals.find(goal.as_deref())?;
             tell(&goals, &store, vec![Command::Budget { usd }]).await
@@ -681,6 +706,24 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
             unreachable!("handled above")
         }
     }
+}
+
+fn parse_quotas(items: Vec<String>) -> io::Result<Quotas> {
+    let mut quotas = Quotas::new();
+    for item in items {
+        let invalid =
+            || io::Error::other("use --quota EXECUTOR=USD,AGENTS once per selected program");
+        let (name, amounts) = item.split_once('=').ok_or_else(invalid)?;
+        let (usd, workers) = amounts.split_once(',').ok_or_else(invalid)?;
+        let quota = Quota {
+            usd: usd.parse().map_err(|_| invalid())?,
+            workers: workers.parse().map_err(|_| invalid())?,
+        };
+        if name.is_empty() || quotas.insert(name.to_owned(), quota).is_some() {
+            return Err(invalid());
+        }
+    }
+    Ok(quotas)
 }
 
 fn what_tickets_cost(price: Price) -> String {
@@ -1211,6 +1254,19 @@ fn describe(view: &GoalView) -> String {
         view.id,
         numbers(view)
     );
+    for q in &view.quotas {
+        let mut usage = q.window.map_or_else(
+            || "plan usage unknown".to_owned(),
+            |w| format!("{:.0}% left in usage window", w.percent_left),
+        );
+        if q.resting_until.is_some() {
+            usage = "rate limited".into();
+        }
+        text += &format!(
+            "  {}  {}/{} active  ${:.2} used  ${:.2} reserved  ${:.2} left  {usage}\n",
+            q.executor, q.active, q.capacity, q.spent_usd, q.reserved_usd, q.remaining_usd
+        );
+    }
     let says_why = view.running || view.state == State::Draft;
     if let Some(bottleneck) = view.bottleneck.as_ref().filter(|_| says_why) {
         text += &format!("  {bottleneck}\n");
@@ -1327,6 +1383,9 @@ fn describe_need(need: &Need, goal: &str) -> String {
             format!("dismiss {goal}"),
         ],
         NeedKind::Held => vec![format!("release --goal {goal}")],
+        NeedKind::Quotas => vec![format!(
+            "quotas --goal {goal} --quota <executor>=<usd>,<agents> ..."
+        )],
         NeedKind::Budget => vec![format!("budget <usd> --goal {goal}")],
         NeedKind::Paused => vec![format!("resume {goal}")],
         NeedKind::Accept => vec![format!("diff {goal}"), format!("accept {goal}")],
@@ -1587,8 +1646,25 @@ mod tests {
     use aixlarity_core::goals::throttle::Room;
     use aixlarity_core::goals::view::{Counts, Item};
 
+    #[test]
+    fn goal_mode_accepts_each_program_only_once() {
+        let one = "codex=0.75,2".to_owned();
+        let limits = parse_quotas(vec![one.clone()]).unwrap();
+        assert_eq!(
+            limits["codex"],
+            Quota {
+                usd: 0.75,
+                workers: 2
+            }
+        );
+        assert!(parse_quotas(vec![one.clone(), one]).is_err());
+        assert!(parse_quotas(vec!["claude=2".into()]).is_err());
+    }
+
     fn view() -> GoalView {
         GoalView {
+            requested_workers: None,
+            quotas: Vec::new(),
             id: "g-1".into(),
             title: "G".into(),
             workspace: "/w".into(),

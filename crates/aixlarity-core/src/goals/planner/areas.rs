@@ -137,7 +137,7 @@ pub(super) async fn plan(
     let shared = edit.clone();
     let plans = stream::iter(0..areas.len())
         .map(|index| plan_one(job, &areas, index, &shared, share, stop))
-        .buffered(job.board.workers.clamp(1, MOST));
+        .buffered(job.board.planning_workers().clamp(1, MOST));
     let plans: Vec<_> = plans.collect().await;
 
     let mut notes = vec![note];

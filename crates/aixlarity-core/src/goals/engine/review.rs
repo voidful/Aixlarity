@@ -175,6 +175,15 @@ impl Engine {
         report: Report,
         end: u64,
     ) -> io::Result<()> {
+        let limited = match &report.end {
+            End::RateLimited { until, .. } => Some(*until),
+            _ => None,
+        };
+        self.note_window(
+            self.board.next_executor(index).to_owned(),
+            report.window,
+            limited,
+        )?;
         let ticket = &self.board.tickets[index];
         let Phase::Review {
             commit,

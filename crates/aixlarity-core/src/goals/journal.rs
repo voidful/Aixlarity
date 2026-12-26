@@ -210,6 +210,18 @@ pub enum Event {
         command: String,
         why: String,
     },
+    Quotas {
+        command: String,
+        quotas: super::spec::Quotas,
+    },
+    Routed {
+        ticket: String,
+        executor: String,
+    },
+    Availability {
+        executor: String,
+        window: super::allocation::Window,
+    },
     Budget {
         command: String,
         usd: f64,

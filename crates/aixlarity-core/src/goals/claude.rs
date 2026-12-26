@@ -432,6 +432,7 @@ impl Executor for ClaudeExecutor {
 /// What matters in Claude Code's `stream-json` output.
 #[derive(Debug, Default)]
 struct Stream {
+    window: Option<super::allocation::Window>,
     started: bool,
     result: Option<Value>,
     /// A usage limit was reached; ends at this time if known.
@@ -454,8 +455,18 @@ impl Stream {
             }
             (Some("rate_limit_event"), _) => {
                 let info = &message["rate_limit_info"];
-                self.limit = (info["status"] == "rejected")
-                    .then(|| info["resetsAt"].as_u64().map(|seconds| seconds * 1000));
+                self.window = info["utilization"].as_f64().and_then(|fraction| {
+                    super::allocation::Window::from_usage(
+                        fraction * 100.0,
+                        info["resetsAt"].as_u64(),
+                        super::journal::now_ms(),
+                    )
+                });
+                self.limit = (info["status"] == "rejected").then(|| {
+                    info["resetsAt"]
+                        .as_u64()
+                        .map(|seconds| seconds.saturating_mul(1000))
+                });
             }
             (Some("result"), _) => self.result = Some(message),
             _ => {}
@@ -471,7 +482,9 @@ impl Stream {
             .and_then(|result| result["total_cost_usd"].as_f64());
         let nothing_happened = !self.started && self.result.is_none();
         let usd = usd.or(nothing_happened.then_some(0.0));
-        Report::new(self.end(stopped, errors), usd)
+        let mut report = Report::new(self.end(stopped, errors), usd);
+        report.window = self.window;
+        report
     }
 
     fn end(&self, stopped: bool, errors: &str) -> End {

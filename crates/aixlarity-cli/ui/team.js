@@ -1,5 +1,6 @@
 // The user chooses which local programs get the project. The planner can
 // split work but cannot recruit another provider by writing a name in a ticket.
+import { icon } from './appearance.js';
 import { choose } from './choice.js';
 import { h } from './dom.js';
 import { t } from './i18n.js';
@@ -22,7 +23,7 @@ export function teamPicker(app) {
 	};
 	const group = [...new Set([lead, ...trio, ...executors.map(agent => agent.id), ...chosen])].filter(id => id !== 'fake');
 	return h('fieldset.local-team', { key: 'team' },
-		h('legend', {}, t`Parallel team`),
+		h('legend', {}, icon('team'), t`Parallel team`),
 		h('div.members', {}, group.map(id => {
 			const offer = executors.find(one => one.id === id);
 			const ready = offer && !offer.problem;
@@ -38,7 +39,7 @@ export function teamPicker(app) {
 			trio.includes(lead) && h('button.link', { type: 'button', onclick: () => pick(all
 				? chosen.filter(id => !extra.includes(id)) : [...new Set([...chosen, ...extra])]) },
 				all ? t`Remove the two partners` : t`Use Claude, Codex and Antigravity`),
-			h('span.dim', { role: 'status' }, chosen.length
+			h('span.dim', { role: 'status' }, wish.goalMode ? t`All selected programs can see the project. Limits apply to each program and the whole goal.` : chosen.length
 				? t`New tickets rotate among ${chosen.length + 1} local programs. Independent tickets can run together. All selected providers see the project and share the budget.`
 				: t`Select more agents to share new tickets. You can change assignments before starting.`)));
 }

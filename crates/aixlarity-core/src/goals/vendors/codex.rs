@@ -268,9 +268,20 @@ impl Executor for CodexExecutor {
         };
         let begins = matches!(turn.input, Input::Start(_));
         let mut bill = Bill::new(&model, begins);
-        let end = converse(&mut caged.line, &turn, thread, &mut bill, &mut stop).await;
+        let mut window = None;
+        let end = converse(
+            &mut caged.line,
+            &turn,
+            thread,
+            &mut bill,
+            &mut stop,
+            &mut window,
+        )
+        .await;
         caged.line.close().await;
-        Report::new(end, bill.session_usd())
+        let mut report = Report::new(end, bill.session_usd());
+        report.window = window;
+        report
     }
 }
 
@@ -339,6 +350,7 @@ async fn converse(
     thread: String,
     bill: &mut Bill,
     stop: &mut watch::Receiver<bool>,
+    window: &mut Option<super::super::allocation::Window>,
 ) -> End {
     let mut talk = Talk {
         referee: Referee::new(turn),
@@ -447,6 +459,12 @@ async fn converse(
                 }
             }
             Heard::Told { method, params } => {
+                if method == "account/rateLimits/updated" {
+                    *window = super::super::allocation::Window::codex(
+                        &params["rateLimits"],
+                        super::super::journal::now_ms(),
+                    );
+                }
                 talk.follow(&method, params);
                 // Only when another try has failed: silence may be a long thought.
                 match &talk.cut_off {
@@ -624,7 +642,7 @@ impl Talk<'_> {
                 self.resets_at = full
                     .filter_map(|name| limits[name]["resetsAt"].as_u64())
                     .max()
-                    .map(|seconds| seconds * 1000);
+                    .map(|seconds| seconds.saturating_mul(1000));
             }
             _ => {}
         }

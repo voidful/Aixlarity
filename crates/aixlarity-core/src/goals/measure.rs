@@ -509,6 +509,7 @@ impl Lab {
         let name = format!("{}-plan-{round}", task.id);
         let goals = self.copy(task, &name).await?;
         let wish = Wish {
+            quotas: Default::default(),
             text: task.wish.clone(),
             executor: self.experiment.executor.clone(),
             model: self.experiment.model.clone(),

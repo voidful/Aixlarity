@@ -1192,6 +1192,8 @@ body[data-tab="product"] .back-to-top {
 .showcase-head { align-items: end; flex-wrap: wrap; margin-bottom: 2rem; gap: 1.45rem; }
 .view-picker {
     display: inline-flex;
+    max-width: 100%;
+    flex-wrap: wrap;
     padding: .24rem;
     border: 1px solid #c7d6d8;
     background: #e2ebec;
@@ -1626,4 +1628,9 @@ body[data-tab="product"] .back-to-top {
         width: 7.4rem;
         height: 1.9rem;
     }
+}
+
+@media (max-width: 520px) {
+    .view-picker { width: 100%; }
+    .view-picker button { flex: 1 1 45%; min-height: 2.65rem; }
 }

@@ -1,10 +1,12 @@
 // Before a goal runs: saying what should be done, looking at the plan, and what to
 // know before many agents see the project.
 
+import { allocation, dashboard, goalMode } from './allocation.js';
+import { icon } from './appearance.js';
 import { isPlanning, plannerDoes, stopPlanning } from './desk.js';
 import { h } from './dom.js';
 import { limit, moreAgents, strip } from './header.js';
-import { languages } from './help.js';
+import { masthead } from './help.js';
 import { fromProgram, language, place, t } from './i18n.js';
 import { decision, deletion } from './needs.js';
 import { key, obstacle } from './offer.js';
@@ -45,11 +47,13 @@ export function start(app) {
 		return h('main.start', {}, strip(app), !app.problem && h('p.dim', {}, t`Reading…`));
 	}
 	const { goals } = workspace;
-	return h('main.start', {},
-		strip(app),
-		h('p.where', {},
-			h('button', { type: 'button', onclick: () => app.go(), title: t`All projects` }, t`Projects`),
-			h('span.mono', {}, workspace.workspace)),
+	const name = workspace.workspace.split(/[\\/]/).filter(Boolean).at(-1);
+	return h('main.start.setup', {},
+		masthead(), strip(app),
+		h('div.where', {},
+			h('button.link', { type: 'button', onclick: () => app.go(), title: t`All projects` }, icon('back'), t`Projects`),
+			name && h('b.project-name', { title: workspace.workspace }, name),
+			h('span.mono', { title: workspace.workspace }, workspace.workspace)),
 		h('h1', {}, t`What should be done?`),
 		!workspace.trusted && trust(app),
 		wish(app),
@@ -68,8 +72,7 @@ export function start(app) {
 				create(app, 'goals/create', { json: new FormData(event.target).get('json') });
 			} },
 				h('textarea', { name: 'json', rows: 10, required: true, spellcheck: 'false', 'aria-label': t`Goal as JSON` }),
-				h('button', { type: 'submit' }, t`Show the plan`))),
-		languages());
+				h('button', { type: 'submit' }, t`Show the plan`))));
 }
 
 // ---- in the user's own words ----
@@ -117,7 +120,7 @@ function wish(app) {
 		let answer;
 		try {
 			answer = await create(app, 'goals/plan', {
-				text, executor, team,
+				text, executor, team, ...allocation(app),
 				model: model.trim() || null,
 				planning_model: planning_model.trim() || null,
 				reviewer: peer ? { executor: peer.id, model: wish.reviewer_model.trim() || null } : null,
@@ -132,6 +135,8 @@ function wish(app) {
 		if (answer) {
 			wish.text = '';
 			wish.folders = [];
+			wish.goalMode = false;
+			wish.limits = undefined;
 			wish.team = [];
 			wish.reviewer = '';
 			wish.reviewer_model = '';
@@ -165,14 +170,14 @@ function wish(app) {
 	const untrusted = !app.workspace.trusted && t`Say first whether you trust this project.`;
 	return h('form.wish', { onsubmit: submit },
 		h('textarea', {
-			name: 'text', rows: 5, required: true, value: wish.text, oninput: set('text'),
+			name: 'text', rows: 3, required: true, value: wish.text, oninput: set('text'),
 			placeholder: t`Add a search to the recipe pages. It should find ingredients too, and work without JavaScript.`,
 			'aria-label': t`What should be done?`, ...takes(app, 'wish'),
 		}),
-		pictures(app, 'wish'),
+		h('div.extras', {}, pictures(app, 'wish'), costs && examples(app)),
 		ADDRESS.test(wish.text.trim()) ? fromAddress(app) : app.workspace.github && issues(app),
-		!wish.text.trim() && costs && examples(app),
 		teamPicker(app),
+		costs && goalMode(app),
 		h('div.fields', {},
 			h('label', {}, h('span', {}, t`Who does it`),
 				h('select', { value: wish.executor, onchange: choose },
@@ -190,7 +195,7 @@ function wish(app) {
 				type: 'number', min: '0.01', step: 'any', required: true, value: wish.usd, oninput: set('usd'),
 				title: t`For the whole goal, plan included. Counted at API prices, also with a subscription.`,
 			})),
-			h('button.primary', { type: 'submit', disabled }, wish.submitting ? t`Reading…` : t`Plan it`)),
+			h('button.primary', { type: 'submit', disabled }, wish.submitting ? t`Reading…` : t`Plan it`, icon('arrow'))),
 		partners.map((one, index) => !one
 			? h('p.warn', { key: team[index], role: 'alert' }, t`${agents(team[index])} is unavailable. Remove it or try again.`)
 			: one.id !== peer?.id && h('div.partner', { key: one.id },
@@ -245,15 +250,20 @@ function likely(app) {
 
 /** Wishes that fall into many parts, which is where many agents help. */
 const EXAMPLES = [
-	t`Write tests for every module that has none, one ticket for each module.`,
-	t`Do what the TODO comments in the code ask for, one ticket for each.`,
-	t`Write a page of documentation for every command, with examples that work.`,
+	[t`Add tests`, t`Write tests for every module that has none, one ticket for each module.`],
+	[t`Resolve TODOs`, t`Do what the TODO comments in the code ask for, one ticket for each.`],
+	[t`Write docs`, t`Write a page of documentation for every command, with examples that work.`],
 ];
 
 function examples(app) {
+	// Keep the row in place when typing, and never replace a draft with a template.
 	return h('ul.examples', { key: 'examples', 'aria-label': t`Suits many agents` },
 		h('li.dim', { key: 'title' }, t`Suits many agents:`),
-		EXAMPLES.map(text => h('li', { key: text }, h('button.link', { type: 'button', onclick: () => fill(app, text) }, text))));
+		EXAMPLES.map(([label, text]) => h('li', { key: text },
+			h('button', { type: 'button', title: text, onclick: () => {
+				const draft = app.wish.text;
+				fill(app, draft ? draft + '\n' + text : text);
+			} }, label))));
 }
 
 function fill(app, text) {
@@ -442,6 +452,7 @@ export function before(app) {
 			h('h2', {}, planning ? t`Making the plan` : t`No plan yet`),
 			decisions,
 			planning && h('p', {}, t`The agent can read, but it can change nothing. Its tickets show up here, and nobody starts before you say so.`),
+			dashboard(app),
 			seen(info),
 			h('div.buttons', {},
 				planning && h('button', { key: 'stop', type: 'button', onclick: () => stopPlanning(app) }, t`Stop`), away));
@@ -449,12 +460,14 @@ export function before(app) {
 	// Theirs alone would hide that somebody else gets to see the project, too.
 	const own = [agents(goal.executor), info.model].filter(Boolean).join(', ');
 	const who = [own, ...othersHere(app).map(agents)].join(' + ');
+	const firstBatch = goal.quotas?.reduce((sum, q) => sum + (q.next ?? 0), 0);
 	const note = goal.request?.stage === 'adopted' && goal.request.note;
 	return h('aside.side', { key: 'before', 'aria-label': t`Before it starts` },
 		h('h2', {}, t`Before it starts`),
 		!info.trusted && trust(app),
 		decisions,
 		note && h('div.says', {}, prose(note)),
+		dashboard(app),
 		assignments(app),
 		h('h3', {}, t`Agents at the same time`),
 		h('div.at-once', {}, moreAgents(app)),
@@ -475,7 +488,8 @@ export function before(app) {
 		h('p', {}, t`Your project changes only when you put the result in.`),
 		h('div.buttons.last', {},
 			h('button.primary', { type: 'button', disabled: planning || !info.trusted, onclick: () => app.tell({ do: 'mode', mode: 'running' }) },
-				t`Start ${count(Math.min(goal.workers, goal.counts.total), 'agent')}`),
+				firstBatch === 0 ? t`Start when ready`
+					: t`Start ${count(firstBatch ?? Math.min(goal.workers, goal.counts.total), 'agent')}`),
 			away,
 			h('p.dim', {}, t`${count(goal.counts.total, 'ticket')} for ${who}`,
 				goal.budget_usd !== null ? t`, at most ${money(goal.budget_usd)}.` : t`. It costs nothing.`)));

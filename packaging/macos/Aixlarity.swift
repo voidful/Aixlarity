@@ -98,8 +98,8 @@ final class Screen: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDelega
 		// `--paper` in `style.css`, so that nothing flashes before the page is there.
 		let paper = NSColor(name: nil) { look in
 			look.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-				? NSColor(srgbRed: 16 / 255, green: 27 / 255, blue: 35 / 255, alpha: 1)
-				: NSColor(srgbRed: 247 / 255, green: 242 / 255, blue: 232 / 255, alpha: 1)
+				? NSColor(srgbRed: 13 / 255, green: 24 / 255, blue: 38 / 255, alpha: 1)
+				: NSColor(srgbRed: 246 / 255, green: 249 / 255, blue: 251 / 255, alpha: 1)
 		}
 		page.underPageBackgroundColor = paper
 		window.backgroundColor = paper
@@ -199,7 +199,7 @@ final class Aixlarity: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
 	private func start() {
 		do {
-			engine = try Engine { [unowned self] in stopped("The program behind this window has ended.") }
+			engine = try Engine { [unowned self] in stopped(NSLocalizedString("The program behind this window has ended.", comment: "")) }
 		} catch {
 			stopped(error.localizedDescription)
 		}
@@ -211,10 +211,10 @@ final class Aixlarity: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 			Trial.end(why)
 		}
 		let question = NSAlert()
-		question.messageText = "Aixlarity has stopped"
-		question.informativeText = why + " Nothing is lost: goals can go on from where they were."
-		question.addButton(withTitle: "Start Again")
-		question.addButton(withTitle: "Quit")
+		question.messageText = NSLocalizedString("Aixlarity has stopped", comment: "")
+		question.informativeText = why + "\n" + NSLocalizedString("You can resume your goals after restarting.", comment: "")
+		question.addButton(withTitle: NSLocalizedString("Start Again", comment: ""))
+		question.addButton(withTitle: NSLocalizedString("Quit", comment: ""))
 		guard question.runModal() == .alertFirstButtonReturn else { return NSApp.terminate(nil) }
 		start()
 		screens.forEach { $0.webViewWebContentProcessDidTerminate($0.page) }
@@ -266,8 +266,8 @@ final class Aixlarity: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 		dialog.canChooseFiles = false
 		dialog.canChooseDirectories = true
 		dialog.canCreateDirectories = true
-		dialog.message = "Agents work on a git repository."
-		dialog.prompt = "Open"
+		dialog.message = NSLocalizedString("Choose a project folder. You can set up Git after opening it.", comment: "")
+		dialog.prompt = NSLocalizedString("Open", comment: "")
 		if dialog.runModal() == .OK, let folder = dialog.url {
 			show(folder.path, in: screen)
 		}
@@ -318,10 +318,10 @@ final class Aixlarity: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 		guard let engine else { return .terminateNow }
 		if engine.isBusy {
 			let question = NSAlert()
-			question.messageText = "Agents are at work"
-			question.informativeText = "Quitting stops them. They can go on later from where they were."
-			question.addButton(withTitle: "Quit")
-			question.addButton(withTitle: "Cancel").keyEquivalent = "\u{1b}"
+			question.messageText = NSLocalizedString("Agents are at work", comment: "")
+			question.informativeText = NSLocalizedString("Quitting stops them. They can go on later from where they were.", comment: "")
+			question.addButton(withTitle: NSLocalizedString("Quit", comment: ""))
+			question.addButton(withTitle: NSLocalizedString("Cancel", comment: "")).keyEquivalent = "\u{1b}"
 			if question.runModal() != .alertFirstButtonReturn {
 				return .terminateCancel
 			}
@@ -346,44 +346,44 @@ final class Aixlarity: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 			return item
 		}
 		_ = add("Aixlarity", [
-			item("About Aixlarity", #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
+			item(NSLocalizedString("About Aixlarity", comment: ""), #selector(NSApplication.orderFrontStandardAboutPanel(_:))),
 			.separator(),
-			item("Hide Aixlarity", #selector(NSApplication.hide(_:)), "h"),
-			item("Hide Others", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
-			item("Show All", #selector(NSApplication.unhideAllApplications(_:))),
+			item(NSLocalizedString("Hide Aixlarity", comment: ""), #selector(NSApplication.hide(_:)), "h"),
+			item(NSLocalizedString("Hide Others", comment: ""), #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
+			item(NSLocalizedString("Show All", comment: ""), #selector(NSApplication.unhideAllApplications(_:))),
 			.separator(),
-			item("Quit Aixlarity", #selector(NSApplication.terminate(_:)), "q"),
+			item(NSLocalizedString("Quit Aixlarity", comment: ""), #selector(NSApplication.terminate(_:)), "q"),
 		])
-		_ = add("File", [
-			item("New Window", #selector(newWindow(_:)), "n"),
-			item("Open Project…", #selector(openProject(_:)), "o"),
+		_ = add(NSLocalizedString("File", comment: ""), [
+			item(NSLocalizedString("New Window", comment: ""), #selector(newWindow(_:)), "n"),
+			item(NSLocalizedString("Open Project…", comment: ""), #selector(openProject(_:)), "o"),
 			.separator(),
-			item("Close Window", #selector(NSWindow.performClose(_:)), "w"),
+			item(NSLocalizedString("Close Window", comment: ""), #selector(NSWindow.performClose(_:)), "w"),
 		])
 		// Without these, a page gets no copy and paste.
-		_ = add("Edit", [
-			item("Undo", Selector(("undo:")), "z"),
-			item("Redo", Selector(("redo:")), "z", [.command, .shift]),
+		_ = add(NSLocalizedString("Edit", comment: ""), [
+			item(NSLocalizedString("Undo", comment: ""), Selector(("undo:")), "z"),
+			item(NSLocalizedString("Redo", comment: ""), Selector(("redo:")), "z", [.command, .shift]),
 			.separator(),
-			item("Cut", #selector(NSText.cut(_:)), "x"),
-			item("Copy", #selector(NSText.copy(_:)), "c"),
-			item("Paste", #selector(NSText.paste(_:)), "v"),
-			item("Select All", #selector(NSText.selectAll(_:)), "a"),
+			item(NSLocalizedString("Cut", comment: ""), #selector(NSText.cut(_:)), "x"),
+			item(NSLocalizedString("Copy", comment: ""), #selector(NSText.copy(_:)), "c"),
+			item(NSLocalizedString("Paste", comment: ""), #selector(NSText.paste(_:)), "v"),
+			item(NSLocalizedString("Select All", comment: ""), #selector(NSText.selectAll(_:)), "a"),
 		])
-		_ = add("View", [
-			item("Reload", #selector(reload(_:)), "r"),
+		_ = add(NSLocalizedString("View", comment: ""), [
+			item(NSLocalizedString("Reload", comment: ""), #selector(reload(_:)), "r"),
 			.separator(),
-			item("Actual Size", #selector(actualSize(_:)), "0"),
-			item("Zoom In", #selector(zoomIn(_:)), "+"),
-			item("Zoom Out", #selector(zoomOut(_:)), "-"),
+			item(NSLocalizedString("Actual Size", comment: ""), #selector(actualSize(_:)), "0"),
+			item(NSLocalizedString("Zoom In", comment: ""), #selector(zoomIn(_:)), "+"),
+			item(NSLocalizedString("Zoom Out", comment: ""), #selector(zoomOut(_:)), "-"),
 			.separator(),
-			item("Enter Full Screen", #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control]),
+			item(NSLocalizedString("Enter Full Screen", comment: ""), #selector(NSWindow.toggleFullScreen(_:)), "f", [.command, .control]),
 		])
-		NSApp.windowsMenu = add("Window", [
-			item("Minimize", #selector(NSWindow.performMiniaturize(_:)), "m"),
-			item("Zoom", #selector(NSWindow.performZoom(_:))),
+		NSApp.windowsMenu = add(NSLocalizedString("Window", comment: ""), [
+			item(NSLocalizedString("Minimize", comment: ""), #selector(NSWindow.performMiniaturize(_:)), "m"),
+			item(NSLocalizedString("Zoom", comment: ""), #selector(NSWindow.performZoom(_:))),
 			.separator(),
-			item("Bring All to Front", #selector(NSApplication.arrangeInFront(_:))),
+			item(NSLocalizedString("Bring All to Front", comment: ""), #selector(NSApplication.arrangeInFront(_:))),
 		])
 		return bar
 	}

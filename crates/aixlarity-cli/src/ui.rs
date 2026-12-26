@@ -79,6 +79,7 @@ const ASSETS: &[(&str, &str, &str, &str)] = assets![
     "/icon.svg", "image/svg+xml", "icon.svg";
     "/api.js", JS, "api.js";
     "/app.js", JS, "app.js";
+    "/appearance.js", JS, "appearance.js";
     "/choice.js", JS, "choice.js";
     "/desk.js", JS, "desk.js";
     "/diff.js", JS, "diff.js";
@@ -103,6 +104,7 @@ const ASSETS: &[(&str, &str, &str, &str)] = assets![
     "/score.js", JS, "score.js";
     "/share.js", JS, "share.js";
     "/start.js", JS, "start.js";
+    "/allocation.js", JS, "allocation.js";
     "/team.js", JS, "team.js";
     "/ticket.js", JS, "ticket.js";
     "/words.js", JS, "words.js";

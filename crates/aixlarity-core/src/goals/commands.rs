@@ -85,6 +85,9 @@ pub enum Command {
     Mode {
         mode: Mode,
     },
+    Quotas {
+        quotas: super::spec::Quotas,
+    },
     Budget {
         usd: f64,
     },
@@ -104,7 +107,11 @@ impl Command {
     pub fn fit(mut self, board: &Board) -> Result<Self, String> {
         let is_work = !matches!(
             self,
-            Self::Dismiss | Self::Mode { .. } | Self::Budget { .. } | Self::Workers { .. }
+            Self::Dismiss
+                | Self::Mode { .. }
+                | Self::Budget { .. }
+                | Self::Quotas { .. }
+                | Self::Workers { .. }
         );
         if is_work && board.accepted.is_some() {
             return Err(
@@ -207,6 +214,12 @@ impl Command {
                     return Err("there is no ticket left to work on".to_string());
                 }
             }
+            Self::Quotas { quotas } => {
+                if board.spec.limits.quotas.is_empty() {
+                    return Err("This goal does not use provider limits.".into());
+                }
+                board.spec.validate_quotas(quotas)?;
+            }
             Self::Budget { usd } => {
                 if !usd.is_finite() || *usd <= 0.0 {
                     return Err("the limit must be more than 0 dollars".to_string());
@@ -243,7 +256,11 @@ impl Command {
     pub fn may_overtake(&self) -> bool {
         matches!(
             self,
-            Self::Answer { .. } | Self::Mode { .. } | Self::Budget { .. } | Self::Workers { .. }
+            Self::Answer { .. }
+                | Self::Mode { .. }
+                | Self::Budget { .. }
+                | Self::Quotas { .. }
+                | Self::Workers { .. }
         )
     }
 
@@ -309,6 +326,7 @@ impl Command {
                 reason: None,
                 command: Some(command),
             },
+            Self::Quotas { quotas } => Event::Quotas { command, quotas },
             Self::Budget { usd } => Event::Budget { command, usd },
             Self::Workers { count, exactly } => Event::Workers {
                 command,

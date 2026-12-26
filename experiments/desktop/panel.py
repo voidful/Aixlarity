@@ -175,6 +175,8 @@ class Visit:
         self.tabs = 0
         self.completed = False
         self.layout_ok = True
+        self.shift = None
+        self.in_view = None
         self.folder = folder
         self.errors, self.actions, self.lags, self.sent = [], [], [], []
         page.on("pageerror", lambda e: self.errors.append(str(e)[:120]))
@@ -225,7 +227,10 @@ class Visit:
                 "model": params["model"],
                 "reviewer": params.get("reviewer"),
                 "tickets": tickets,
-                "limits": {"budget_usd": params["budget_usd"]},
+                "limits": {
+                    key: params[key]
+                    for key in ("budget_usd", "quotas", "workers") if key in params
+                },
             }
             body.update(method="goals/create", params={"json": json.dumps(spec)})
             return route.continue_(post_data=json.dumps(body))
@@ -278,7 +283,7 @@ class Visit:
 
     def layout(self):
         bad = self.page.evaluate("""() => {
-          const clipped = [...document.querySelectorAll('.member,.assignment,.fields button,.fields select,.source-tabs button')]
+          const clipped = [...document.querySelectorAll('.member,.assignment,.quota-card,.quota-fields,.quota-editor,.fields button,.fields select,.source-tabs button')]
             .filter(el => el.clientWidth && el.scrollWidth > el.clientWidth + 2).map(el=>el.className);
           if(document.documentElement.scrollWidth>innerWidth+1)clipped.push('window');
           if(document.querySelector('.strip.bad'))clipped.push('app error');
@@ -295,8 +300,21 @@ class Visit:
             expect(submit).to_be_disabled()
             use(".trust button")
         self.layout()
+        # A template row that vanishes on the first keystroke moves every
+        # control below it. Compare form-relative positions, not page scroll.
+        def controls():
+            return page.evaluate("""async () => {
+              await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+              const form = document.querySelector('form.wish');
+              const submit = form.querySelector('button.primary[type=submit]').getBoundingClientRect();
+              return [submit.top - form.getBoundingClientRect().top, submit.bottom <= innerHeight && submit.top >= 0];
+            }""")
+
+        before, self.in_view = controls()
         title = f"{self.label} change {j}"
         use("textarea[name=text]", "fill", title)
+        after, _ = controls()
+        self.shift = round(abs(after - before))
         fields = page.locator("form.wish .fields select")
         if self.lead != "claude":
             use(fields.nth(0), "select_option", self.lead)
@@ -488,7 +506,7 @@ def cohort(browser, args, number, report):
                     elapsed = round((time.monotonic() - start) * 1000)
                     checks = {
                         "task": visit.completed,
-                        "layout": visit.layout_ok,
+                        "layout": visit.layout_ok and (visit.shift or 0) <= 2 and visit.in_view is not False,
                         "runtime": not visit.errors,
                         "effort": len(visit.actions) <= budget,
                         "responsiveness": max(visit.lags, default=0)
@@ -505,6 +523,8 @@ def cohort(browser, args, number, report):
                             "theme": theme,
                             "lead": visit.lead if j < 7 else "fake",
                             "reduced_motion": number % 3 == 0,
+                            "plan_shift_px": visit.shift,
+                            "plan_in_view": visit.in_view,
                             "actions": len(visit.actions),
                             "focus_tabs": visit.tabs,
                             "allowed": budget,

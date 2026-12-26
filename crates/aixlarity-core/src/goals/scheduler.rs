@@ -15,6 +15,8 @@ use super::scope::Occupied;
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Start {
     pub ticket: usize,
+    /// Index in the approved team. Only a new, unpinned ticket may move.
+    pub route: Option<usize>,
     /// The most this turn may cost: all that its ticket still may, or a share of
     /// what the goal has left. See [`Purse`].
     pub cap_usd: f64,
@@ -39,6 +41,7 @@ pub struct Plan {
     pub clashing: usize,
     /// Ready, but the rest of the goal's budget is spent or set aside for others.
     pub unaffordable: usize,
+    pub quota_blocked: usize,
 }
 
 /// What is left of the goal's budget, for turns that begin together.
@@ -108,13 +111,17 @@ pub fn turns_to_start(board: &Board, workers: usize, now: u64) -> Vec<Start> {
     if !matches!(board.mode, Mode::Running | Mode::Draining) {
         return Vec::new();
     }
-    plan_with(board, workers, |name| !rests(board, name, now)).starts
+    preview(board, workers, now)
+}
+
+pub fn preview(board: &Board, workers: usize, now: u64) -> Vec<Start> {
+    plan_with(board, workers, now, |name| !rests(board, name, now)).starts
 }
 
 /// The same without looking at whether the goal is running, for those who want
 /// to know what would happen.
 pub fn plan(board: &Board, workers: usize) -> Plan {
-    plan_with(board, workers, |_| true)
+    plan_with(board, workers, board.updated_at, |_| true)
 }
 
 /// Whether the service of these agents has asked us to wait.
@@ -152,11 +159,11 @@ impl<'a> Seats<'a> {
     }
 }
 
-fn plan_with(board: &Board, workers: usize, may_begin: impl Fn(&str) -> bool) -> Plan {
+fn plan_with(board: &Board, workers: usize, now: u64, may_begin: impl Fn(&str) -> bool) -> Plan {
     let working = count(board, |phase| phase.stage() == Stage::Working);
     let mut free = workers.saturating_sub(working);
     let mut plan = Plan::default();
-    if free == 0 {
+    if free == 0 || (!board.spec.limits.quotas.is_empty() && board.planning_busy()) {
         return plan;
     }
 
@@ -177,17 +184,55 @@ fn plan_with(board: &Board, workers: usize, may_begin: impl Fn(&str) -> bool) ->
         }
     }
     let mut seats = Seats::of(board);
-    let mut purse = Purse::new(board.money_left(), board.typical_usd());
+    let typical = board.typical_usd();
+    let mut purse = Purse::new(board.money_left(), typical);
+    let allocations = board.allocations(now);
+    let mut purses: Vec<_> = allocations
+        .iter()
+        .map(|a| Purse::new(a.remaining_usd, typical))
+        .collect();
+    let mut assigned = vec![0; allocations.len()];
+    let mut providers = Vec::new();
     for index in candidates {
         if free == 0 {
             break;
         }
         let ticket = &board.tickets[index];
         let executor = board.next_executor(index);
-        if !may_begin(executor) || *seats.left(executor) == 0 {
-            continue;
-        }
         let most = board.ticket_money_left(index);
+        let mut provider = None;
+        if allocations.is_empty() {
+            if !may_begin(executor) || *seats.left(executor) == 0 {
+                continue;
+            }
+        } else {
+            let flexible = board.flexible(index);
+            let mut best = -1.0;
+            let mut blocked = false;
+            for (i, a) in allocations.iter().enumerate() {
+                let eligible = if flexible {
+                    i <= board.spec.team.len()
+                } else {
+                    a.executor == executor
+                };
+                if !eligible || !may_begin(&a.executor) || a.active + assigned[i] >= a.capacity {
+                    continue;
+                }
+                if !purses[i].has_room(most) {
+                    blocked = true;
+                    continue;
+                }
+                let score = a.weight(assigned[i]);
+                if score > best || (score == best && a.executor == executor) {
+                    provider = Some(i);
+                    best = score;
+                }
+            }
+            if provider.is_none() {
+                plan.quota_blocked += usize::from(blocked);
+                continue;
+            }
+        }
         if !purse.has_room(most) {
             plan.unaffordable += 1;
             continue;
@@ -201,15 +246,26 @@ fn plan_with(board: &Board, workers: usize, may_begin: impl Fn(&str) -> bool) ->
         }
         occupied.add(board.scope(index));
         purse.add(most);
-        seats.take(executor);
+        if let Some(i) = provider {
+            purses[i].add(most);
+            assigned[i] += 1;
+        } else {
+            seats.take(executor);
+        }
+        providers.push(provider);
         free -= 1;
         plan.starts.push(Start {
             ticket: index,
+            route: provider.filter(|&i| allocations[i].executor != executor),
             cap_usd: most,
         });
     }
-    for start in &mut plan.starts {
-        start.cap_usd = purse.share(start.cap_usd);
+    for (start, provider) in plan.starts.iter_mut().zip(providers) {
+        let most = start.cap_usd;
+        start.cap_usd = purse.share(most);
+        if let Some(i) = provider {
+            start.cap_usd = start.cap_usd.min(purses[i].share(most));
+        }
     }
     plan
 }
@@ -250,7 +306,7 @@ pub fn why_stuck(board: &Board, now: u64) -> Stuck {
     // A ready ticket can also be held up by one that waits for an answer and
     // keeps its files meanwhile. More money would not help there.
     let next = plan(board, usize::MAX);
-    if next.starts.is_empty() && next.unaffordable > 0 {
+    if next.starts.is_empty() && next.unaffordable + next.quota_blocked > 0 {
         Stuck::Budget
     } else {
         Stuck::NeedsYou

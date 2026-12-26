@@ -356,6 +356,9 @@ pub struct Board {
     pub tickets: Vec<Ticket>,
     /// Kinds of agents that may not begin before a time, and why. One service that
     /// wants a rest does not stop the agents of another.
+    pub automatic: HashSet<String>,
+    pub charges: BTreeMap<String, f64>,
+    pub windows: BTreeMap<String, super::allocation::Window>,
     pub resting: BTreeMap<String, (u64, String)>,
     pub budget_usd: Option<f64>,
     /// Agents the user wants at the same time.
@@ -436,10 +439,13 @@ impl Board {
                     ..Ticket::new(record.at)
                 })
                 .collect(),
+            automatic: HashSet::new(),
+            charges: BTreeMap::new(),
+            windows: BTreeMap::new(),
             resting: BTreeMap::new(),
             budget_usd: spec.limits.budget_usd,
             workers: spec.limits.workers,
-            throttle: Throttle::default(),
+            throttle: Throttle::initial(spec, spec.limits.workers),
             accepted: None,
             published: None,
             guidance: Vec::new(),
@@ -967,6 +973,10 @@ impl Board {
                     return Err(format!("'{}' was not running", step.ticket));
                 }
                 ticket.reserved_usd = 0.0;
+                // Resuming a session reports its cumulative bill again.
+                let name = self.spec.executor_of(&self.spec.tickets[index]);
+                *self.charges.entry(name.to_owned()).or_default() +=
+                    (session_usd - ticket.session_usd).max(0.0);
                 ticket.session_usd = ticket.session_usd.max(*session_usd);
                 ticket.estimated |= *estimated;
                 ticket.worked_ms += at.saturating_sub(ticket.turn_started);
@@ -1099,6 +1109,7 @@ impl Board {
                     ));
                 }
                 ticket.reserved_usd = 0.0;
+                *self.charges.entry(reviewer.executor.clone()).or_default() += usd;
                 ticket.earlier_usd += usd;
                 ticket.estimated |= *estimated;
                 match outcome {
@@ -1317,6 +1328,7 @@ impl Board {
                 ..
             } => {
                 self.request_in(|state| matches!(state, Planning::Busy { .. }))?;
+                *self.charges.entry(self.spec.executor.clone()).or_default() += session_usd;
                 self.planning_usd += session_usd;
                 let state = match outcome {
                     // Nothing starts from a draft before the user says so, and
@@ -1356,6 +1368,24 @@ impl Board {
                 self.refused = Some((at, why.clone()));
                 self.note_command(Some(command));
             }
+            Event::Quotas { command, quotas } => {
+                self.spec.validate_quotas(quotas)?;
+                self.spec.limits.quotas.clone_from(quotas);
+                self.note_command(Some(command));
+            }
+            Event::Availability { executor, window } => {
+                self.windows.insert(executor.clone(), *window);
+            }
+            Event::Routed { ticket, executor } => {
+                let index = self.unfinished(ticket)?;
+                if !self.flexible(index) {
+                    return Err(format!("cannot reassign '{ticket}'"));
+                }
+                let mut spec = self.ticket_spec(index).clone();
+                spec.executor = (executor != &self.spec.executor).then(|| executor.clone());
+                self.spec.validate_ticket(&spec)?;
+                self.spec.tickets[index] = spec;
+            }
             Event::Budget { command, usd } => {
                 self.budget_usd = Some(*usd);
                 self.note_command(Some(command));
@@ -1373,7 +1403,7 @@ impl Board {
                 self.workers = *count;
                 self.spec.limits.exactly = *exactly;
                 // The user has looked at it, and may have put right what was wrong.
-                self.throttle = Throttle::default();
+                self.throttle = Throttle::initial(&self.spec, self.workers);
                 self.note_command(Some(command));
             }
             Event::UsageLimit {
@@ -1449,6 +1479,9 @@ impl Board {
         for ticket in &edit.add {
             if let Some(index) = self.position(&ticket.id) {
                 self.tickets[index].wish.clone_from(&wish);
+                if !self.spec.limits.quotas.is_empty() && ticket.model.is_none() {
+                    self.automatic.insert(ticket.id.clone());
+                }
             }
         }
         Ok(())
@@ -1460,6 +1493,10 @@ impl Board {
         let ids = |list: &'_ [TicketSpec]| -> Vec<String> {
             list.iter().map(|ticket| ticket.id.clone()).collect()
         };
+        // A manual edit pins the user's choice, even if the agent is unchanged.
+        for name in ids(&edit.change).iter().chain(&edit.remove) {
+            self.automatic.remove(name);
+        }
         let mut mentioned = HashSet::new();
         for name in [ids(&edit.add), ids(&edit.change), edit.remove.clone()].concat() {
             if !mentioned.insert(name.clone()) {

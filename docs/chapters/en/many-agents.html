@@ -16,6 +16,8 @@
         <figcaption>Send work at the bottom, see the progress in the middle, decide on the right.</figcaption>
     </figure>
 
+    <p>Use the controls at the top right of the project page to switch languages or choose <strong>System theme</strong>, <strong>Light</strong> or <strong>Dark</strong>. In the ticket view, find them under <strong>?</strong>. Native macOS menus follow the language macOS sets for the app.</p>
+
     <h2>Install and launch</h2>
     <p>On macOS, <a href="/en/#install">download the app</a> for Apple silicon or Intel. Open the disk image and drag Aixlarity into Applications.</p>
     <p>On macOS and Linux, paste this line into a terminal:</p>
@@ -117,8 +119,16 @@ aixlarity ui --stop</code></pre></div>
 
     <h3>Choose a parallel team</h3>
     <p>Choose members under <strong>Parallel team</strong> or press <strong>Use Claude, Codex and Antigravity</strong>. The agent under <strong>Who does it</strong> plans the work. All selected providers see the project and share the budget. If a member is unavailable, sign in or clear its checkbox. Using a local login still consumes the provider’s cloud quota.</p>
-    <p>New tickets go to the selected agents in rotation, starting with tickets that can run independently. Dependencies and overlapping files can make a ticket wait. Click a name under <strong>Ticket assignments</strong> to select that agent’s tickets. In a terminal, run <code>aixlarity goal plan "Build three independent modules and an integration test" --executor claude --with codex --with antigravity --budget 5</code>. Add <code>--reviewer antigravity</code> for peer review.</p>
+    <p>By default, new tickets go to the selected agents in rotation, starting with tickets that can run independently. Dependencies and overlapping files can make a ticket wait. Click a name under <strong>Ticket assignments</strong> to select that agent’s tickets. In a terminal, run <code>aixlarity goal plan "Build three independent modules and an integration test" --executor claude --with codex --with antigravity --budget 5</code>. Add <code>--reviewer antigravity</code> for peer review.</p>
     <p>The agent that you choose at the start is the default. To give some tickets to another maker, select them and press <strong>Agent</strong>, or change it in <strong>Edit</strong>. Each maker has its own number of agents and its own limits: when one runs out, the others go on. Claude reports what a ticket costs. Codex reports its tokens, and the page turns them into money with the prices of OpenAI’s API. The others report neither, and some models of Codex have no known price: there the page shows estimates.</p>
+
+    <h3>Goal mode and provider limits</h3>
+    <p>Select your programs, turn on <strong>Goal mode</strong> and describe the outcome and how to check it. Review the plan before starting independent tickets in parallel. The default ceiling is 12 concurrent agents. You can choose 1 to 100. The first batch accounts for dependencies, overlapping files and available budgets.</p>
+    <p>For example, with a total of US$24, allow Claude $14 and six agents, Codex $8 and four, and Antigravity $2 and two. Blank fields inherit the overall limits at creation. Each program also has its own concurrency limit. Planning and reviews count toward the budgets. These are estimates at API prices. Your subscription has separate usage limits.</p>
+    <p>The sidebar shows spending and reservations. New tickets favor programs with more available budget, weighted by remaining usage when the local tool reports it. Unknown usage is labelled. A rate limit pauses dispatch to that program. Open <strong>Adjust allocation</strong> and press <strong>Apply limits</strong> to change the allocation. Set a budget to zero to pause new work. Active turns keep their reservations. Only unstarted tickets without a pinned agent or model can move. Peer review rules still apply.</p>
+    <p>In the terminal, give a <code>--quota</code> for every selected program, including a separate reviewer, with a dollar limit followed by an agent count. Include all programs when changing the limits.</p>
+    <pre><code>aixlarity goal plan "Build search, add tests and update the guide" --executor claude --with codex --budget 20 --agents 10 --quota claude=12,6 --quota codex=8,4
+aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</code></pre>
 
     <h3>Enable peer review</h3>
     <p>Choose an agent under <strong>Peer review</strong> when creating a goal. It is off by default. If Claude does the work and Codex reviews it, Claude reviews any tickets you assign to Codex. To use the same agent program on both sides, select different names under <strong>Model</strong> and <strong>Review model</strong>. Both agents see the project and share the ticket and goal budgets.</p>
@@ -129,7 +139,7 @@ aixlarity ui --stop</code></pre></div>
     <ol>
         <li><strong>Choose a project</strong> from GitHub or from this computer.</li>
         <li><strong>Say that you trust it.</strong> Agents load its settings, and the checks run its code.</li>
-        <li><strong>Write what should be done</strong>, and how one can tell that it is. For example: “Add a search to the recipe pages. It should find ingredients too, and work without JavaScript.” You can also begin with an issue: choose one of your project, or paste its address on GitHub or GitLab, and read it before you send it. Paste pictures, or drop them into the box.</li>
+        <li><strong>Describe the work</strong> and how to verify it. The <strong>Add tests</strong>, <strong>Resolve TODOs</strong> and <strong>Write docs</strong> buttons append examples to your draft. For example: “Add a search to the recipe pages. It should find ingredients too, and work without JavaScript.” You can also begin with an issue: choose one of your project, or paste its address on GitHub or GitLab, and read it before you send it. Paste pictures, or drop them into the box.</li>
         <li><strong>Set “At most US$”.</strong> It covers the whole goal. No new ticket starts when the limit is near. With one agent and peer review off, the page estimates how many tickets that might cover based on earlier tickets here.</li>
         <li><strong>Read the plan.</strong> Click a ticket to see which files it may change and how it will be checked. Leave remarks, and press <strong>Plan again</strong>.</li>
         <li><strong>Start.</strong> The right side compares how long it takes with more or fewer agents.</li>

@@ -2,6 +2,7 @@
 // Whatever waits for the user is not here but in the column on the right.
 
 import { call, isAtGitHub, isAway, isGuest } from './api.js';
+import { wordmark } from './appearance.js';
 import { choose } from './choice.js';
 import { h } from './dom.js';
 import { help } from './help.js';
@@ -15,7 +16,7 @@ export function header(app) {
 	const { goal } = app;
 	const mine = !isGuest();
 	return h('header.head', {},
-		mine && h('button.back', { type: 'button', onclick: app.close, title: t`All goals` }, t`Goals`),
+		mine && h('button.back', { type: 'button', onclick: app.close, title: t`All goals` }, wordmark(true), t`Goals`),
 		h('div.name', {},
 			h('h1', { title: goal.title }, goal.title),
 			h('p', { role: 'status' }, sentence(goal))),
@@ -107,6 +108,20 @@ function findings(app) {
 /** The number is chosen by what each number would give. */
 export function moreAgents(app) {
 	const { goal } = app;
+	if (goal.quotas?.length) {
+		// The legacy time comparison assumes interchangeable providers and
+		// would overpromise when some of the selected programs are capped.
+		return h('form.limit', { onsubmit: event => {
+			event.preventDefault();
+			const count = Number(new FormData(event.target).get('workers'));
+			app.tell({ do: 'workers', count, exactly: false });
+		} },
+			h('label', {}, t`Up to `, h('input', {
+				name: 'workers', type: 'number', min: 1, max: 100, required: true,
+				value: String(goal.requested_workers ?? goal.workers),
+			})),
+			h('button', { type: 'submit' }, t`Set`));
+	}
 	if (app.times?.at !== app.forecast.at) {
 		// The old numbers stay until the new ones are here.
 		app.times = { ...app.times, at: app.forecast.at };

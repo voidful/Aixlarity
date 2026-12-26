@@ -159,6 +159,7 @@ pub enum Input {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Report {
+    pub window: Option<super::allocation::Window>,
     pub end: End,
     /// Cost of the whole session so far. `None` if the agent was cut off
     /// before it could say; the engine then counts the ceiling.
@@ -201,6 +202,10 @@ pub async fn told_to_stop(stop: &mut watch::Receiver<bool>) {
 
 impl Report {
     pub fn new(end: End, session_usd: Option<f64>) -> Self {
-        Self { end, session_usd }
+        Self {
+            end,
+            session_usd,
+            window: None,
+        }
     }
 }

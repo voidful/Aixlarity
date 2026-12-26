@@ -27,7 +27,7 @@
     <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <link rel="stylesheet" href="/style.css?v=f9a36ebcb7dc">
+    <link rel="stylesheet" href="/style.css?v=a9a6bae0f6ef">
     <script>
         // Links from before every page had its own address, such as /#tools
         { const [, old] = location.hash.match(/^#([\w-]+)$/) ?? []; if (/^(many-agents|web-version|compare|faq|roadmap|learn|harness|tickets|scheduling|judging|teamwork|recovery|steering|scale|tools|sandbox|executors|subagents|refs)$/.test(old)) location.replace(`/${old}/`); }
@@ -70,6 +70,7 @@
       "sameAs": "https://github.com/voidful/Aixlarity",
       "image": "https://aixlarity.com/assets/aixlarity-icon-512.png",
       "screenshot": [
+        "https://aixlarity.com/assets/aixlarity-ui-zh-goal.png",
         "https://aixlarity.com/assets/aixlarity-ui-zh-timeline.webp",
         "https://aixlarity.com/assets/aixlarity-ui-zh-list.webp",
         "https://aixlarity.com/assets/aixlarity-ui-zh-team.png"
@@ -125,9 +126,9 @@
 <div class="hero">
     <div class="wrap intro">
         <div class="hero-copy">
-            <a class="release-link" href="https://github.com/voidful/Aixlarity/releases/tag/app-v0.3.0"><b>v0.3.0</b>新增並行協作與模型互審<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+            <a class="release-link" href="https://github.com/voidful/Aixlarity/releases/tag/app-v0.4.0"><b>v0.4.0</b>新增目標模式與額度調度<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
             <h1>多個 AI 分工， <span>彼此把關。</span></h1>
-            <p class="hero-pitch">Aixlarity 讓 Claude、Codex 和 Antigravity 在同一個專案分頭寫程式。開啟模型互審，讓另一個 AI 檢查修改，最後由你決定是否套用。</p>
+            <p class="hero-pitch">寫下目標，讓 Claude、Codex 和 Antigravity 分工。Aixlarity 依各家額度派工，也能讓模型互相審查。最後由你決定是否套用。</p>
             <div class="hero-actions">
                 <a class="btn btn-primary" href="#install"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>下載桌面版</a>
                 <a class="btn" href="/many-agents/">使用說明<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
@@ -181,8 +182,8 @@
 <section class="features wrap" aria-label="協作方式">
         <article>
             <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="9" width="6" height="6" rx="1.5"/><rect x="16" y="2" width="6" height="6" rx="1.5"/><rect x="16" y="16" width="6" height="6" rx="1.5"/><path d="M8 12h2q2 0 2-2V7q0-2 2-2h2M8 12h2q2 0 2 2v3q0 2 2 2h2"/></svg>
-            <h2 id="section-1">同步開發</h2>
-            <p>每個 AI 都有獨立的工作目錄。互不相依的工單可以同時進行，不用排隊等候。</p>
+            <h2 id="section-1">目標模式</h2>
+            <p>確認計畫後，多個代理各自在獨立的工作目錄同步開發。你可以隨時調整各家預算和代理人數。</p>
         </article>
         <article>
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 7 4-4m-4 4 4 4M3 7h12a6 6 0 0 1 6 6m0 4-4-4m4 4-4 4m4-4H9a6 6 0 0 1-6-6"/></svg>
@@ -204,11 +205,18 @@
                 <h2 id="preview-title">一個畫面，掌握所有工單</h2>
             </div>
             <div class="view-picker" role="group" aria-label="切換畫面" hidden>
-                <button type="button" aria-controls="shot-timeline" aria-pressed="true">時間軸</button>
+                <button type="button" aria-controls="shot-goal" aria-pressed="true">目標模式</button>
+                <button type="button" aria-controls="shot-timeline" aria-pressed="false">時間軸</button>
                 <button type="button" aria-controls="shot-list" aria-pressed="false">工單清單</button>
                 <button type="button" aria-controls="shot-team" aria-pressed="false">三方協作</button>
             </div>
         </div>
+        <figure id="shot-goal">
+            <a href="/assets/aixlarity-ui-zh-goal.png" aria-label="開啟大圖 · 目標模式">
+                <img src="/assets/aixlarity-ui-zh-goal.png" alt="目標模式範例。12 張獨立工單分給 Claude、Codex 和 Antigravity。右側列出各家預算、預留額度和首批啟動人數。" width="1440" height="960" loading="lazy" decoding="async">
+            </a>
+            <figcaption>目標模式範例。12 張獨立工單分給 Claude、Codex 和 Antigravity。右側列出各家預算、預留額度和首批啟動人數。</figcaption>
+        </figure>
         <figure id="shot-timeline">
             <a href="/assets/aixlarity-ui-zh-timeline.webp" aria-label="開啟大圖 · 時間軸">
                 <picture>
@@ -330,7 +338,7 @@
 </footer>
         </div>
     </main>
-    <script defer src="/score.js?v=4e37c9bc8a4d"></script>
+    <script defer src="/score.js?v=76e0c8af3bb7"></script>
     <script defer src="/script.js?v=91ac59221f42"></script>
 </body>
 </html>

@@ -70,6 +70,15 @@ impl Default for Throttle {
 }
 
 impl Throttle {
+    pub fn initial(spec: &super::spec::GoalSpec, workers: usize) -> Self {
+        let mut throttle = Self::default();
+        if !spec.limits.quotas.is_empty() {
+            // Goal mode starts wide, but failures and service limits still slow it down.
+            throttle.agents = workers as f64;
+        }
+        throttle
+    }
+
     /// A result passed its checks while `busy` agents were at work. If that is
     /// fewer than allowed, it says nothing about more of them.
     pub fn good(&mut self, busy: usize) {

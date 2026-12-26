@@ -101,6 +101,11 @@ pub(super) async fn look_around(
         Some(count) => count.min(ALL),
         None => how_many(job.hub.count_files(&job.board.head).await.unwrap_or(0)),
     };
+    let count = if job.board.spec.limits.quotas.is_empty() {
+        count
+    } else {
+        count.min(job.board.planning_workers())
+    };
     if count == 0 {
         return String::new();
     }

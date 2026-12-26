@@ -1,9 +1,10 @@
 // Which project: one that was open before, one from GitHub, or a folder here.
 
+import { icon } from './appearance.js';
 import { call } from './api.js';
 import { h } from './dom.js';
 import { strip } from './header.js';
-import { languages } from './help.js';
+import { masthead } from './help.js';
 import { fromProgram, language, t } from './i18n.js';
 import { count } from './words.js';
 
@@ -30,20 +31,31 @@ export function projects(app) {
 		return h('main.start', {}, strip(app), !app.problem && h('p.dim', {}, t`Reading…`));
 	}
 	const { projects: known } = hall.known;
-	return h('main.start', {},
-		strip(app),
-		h('h1', {}, t`Which project?`),
-		known.length > 0
-			? h('ul.goals', {}, known.map(project => entry(app, project)))
-			: h('p', {}, t`Agents work on a git repository. Bring one from GitHub or choose a folder. Or look around first: `,
-				demoLink(app), '.'),
-		h('h2', {}, t`From GitHub`),
-		fromGitHub(app),
-		h('h2', {}, t`From this computer`),
-		fromHere(app),
-		known.length > 0 && h('p.last', {}, demoLink(app),
-			t`: 30 tickets and 10 pretend agents that follow a script. No AI, no login, no cost.`),
-		languages());
+	return h('main.start.welcome', {},
+		masthead(), strip(app),
+		h('div.launch', {},
+			h('section.local', {},
+				h('p.kicker', {}, icon('folder'), t`From this computer`),
+				h('h1', {}, t`Which project?`),
+				h('p.intro', {}, t`Open a folder to plan work with your AI tools. Review the changes before applying them to the project.`),
+				fromHere(app)),
+			preview(app)),
+		known.length > 0 && h('section.recent', {},
+			h('h2', {}, icon('clock'), t`Recent projects`),
+			h('ul.goals', {}, known.map(project => entry(app, project)))),
+		h('section.remote', {},
+			h('h2', {}, icon('branch'), t`From GitHub`),
+			fromGitHub(app)));
+}
+
+// A decorative sample of the built-in recipe demo. No project or provider
+// is opened until the person explicitly chooses what to do.
+function preview(app) {
+	return h('section.preview', {},
+		h('div.preview-head', {}, h('h2', {}, t`Team timeline`), h('code', {}, 'recipe-search')),
+		h('div.sample', { 'aria-hidden': 'true' },
+			['api', 'web', 'tests'].map(part => h('div', {}, h('span', {}, 'demo/', h('b', {}, part)), h('i')))),
+		h('div.try', {}, h('p', {}, t`30 tickets, 10 simulated agents. No login or AI usage.`), demoLink(app)));
 }
 
 function demoLink(app) {
@@ -55,7 +67,7 @@ function demoLink(app) {
 		}
 	};
 	// The app looks for this mark when it tests itself, in whatever language the page is.
-	return h('button.link', { type: 'button', 'data-demo': '', onclick: begin }, t`Try the demo`);
+	return h('button.link', { type: 'button', 'data-demo': '', onclick: begin }, icon('play'), t`Try the demo`);
 }
 
 function entry(app, { path, name, goals, running, needs }) {
@@ -189,8 +201,8 @@ function fromHere(app) {
 				app.schedule();
 			} }, t`Choose another`)),
 		dialog
-			? h('button', { key: 'dialog', type: 'button', onclick: () => dialog.postMessage(null) }, t`Choose a folder…`)
-			: !listing && h('button', { key: 'look', type: 'button', onclick: () => look() }, t`Choose a folder…`),
+			? h('button.primary', { key: 'dialog', type: 'button', onclick: () => dialog.postMessage(null) }, t`Choose a folder…`, icon('arrow'))
+			: !listing && h('button.primary', { key: 'look', type: 'button', onclick: () => look() }, t`Choose a folder…`, icon('arrow')),
 		listing && h('div.folders', { key: 'folders' },
 			h('header', {},
 				h('button', { type: 'button', disabled: !listing.above, onclick: () => look(listing.above) }, t`Up`),

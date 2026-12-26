@@ -103,6 +103,9 @@ impl std::fmt::Display for Reviewer {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Limits {
+    /// Empty retains explicit assignments and round-robin planning.
+    #[serde(skip_serializing_if = "Quotas::is_empty")]
+    pub quotas: Quotas,
     /// Most agents working at the same time. A goal begins with a few and adds
     /// more as long as the results hold up, see [`super::throttle`].
     pub workers: usize,
@@ -126,9 +129,20 @@ pub struct Limits {
     pub explorers: Option<usize>,
 }
 
+pub type Quotas = std::collections::BTreeMap<String, Quota>;
+
+/// A spending ceiling for this goal, independent of any subscription price.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Quota {
+    pub usd: f64,
+    pub workers: usize,
+}
+
 impl Default for Limits {
     fn default() -> Self {
         Self {
+            quotas: Quotas::new(),
             workers: 4,
             exactly: false,
             checkers: 2,
@@ -338,6 +352,9 @@ impl GoalSpec {
             independent(&self.executor, self.model.as_deref(), peer)?;
         }
         self.validate_limits()?;
+        if !self.limits.quotas.is_empty() {
+            self.validate_quotas(&self.limits.quotas)?;
+        }
         if self.tickets.len() > MAX_TICKETS {
             return Err(format!("at most {MAX_TICKETS} tickets per goal"));
         }
@@ -436,6 +453,26 @@ impl GoalSpec {
         })
     }
 
+    pub fn validate_quotas(&self, quotas: &Quotas) -> Result<(), String> {
+        // Changing an allocation must never grant a new program access to the project.
+        let allowed: HashSet<_> = std::iter::once(&self.executor)
+            .chain(&self.team)
+            .chain(self.reviewer.iter().map(|peer| &peer.executor))
+            .collect();
+        if self.limits.budget_usd.is_none() || quotas.keys().collect::<HashSet<_>>() != allowed {
+            return Err("Set a total budget and limits for exactly the selected agents.".into());
+        }
+        for quota in quotas.values() {
+            if !(1..=MAX_WORKERS).contains(&quota.workers)
+                || !quota.usd.is_finite()
+                || quota.usd < 0.0
+            {
+                return Err("Use a non-negative budget and 1 to 100 agents per provider.".into());
+            }
+        }
+        Ok(())
+    }
+
     fn validate_limits(&self) -> Result<(), String> {
         let limits = &self.limits;
         if !(1..=MAX_WORKERS).contains(&limits.workers) {
@@ -472,6 +509,15 @@ impl GoalSpec {
         }
         if ticket.title.trim().is_empty() || ticket.instructions.trim().is_empty() {
             return fail("needs a title and instructions");
+        }
+        if !self.limits.quotas.is_empty()
+            && self.executor_of(ticket) != self.executor
+            && !self
+                .team
+                .iter()
+                .any(|name| name == self.executor_of(ticket))
+        {
+            return fail("only selected workers may write tickets in goal mode");
         }
         if let Some(name) = ticket.executor.as_deref() {
             if !EXECUTORS.contains(&name) {

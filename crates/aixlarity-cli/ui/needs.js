@@ -5,6 +5,7 @@
 // different things, and only the first one costs time. So they do not mix.
 
 import { above, forgetPlan, planAgain } from './desk.js';
+import { dashboard } from './allocation.js';
 import { h } from './dom.js';
 import { assignments } from './team.js';
 import { editor } from './editor.js';
@@ -21,7 +22,7 @@ import { CAUSES, count, digits, duration, money } from './words.js';
 const LONGEST = 6;
 
 /** Work stands still until these are decided. */
-const URGENT = new Set(['approve', 'look', 'budget', 'paused', 'held']);
+const URGENT = new Set(['approve', 'look', 'quotas', 'budget', 'paused', 'held']);
 const isUrgent = need => URGENT.has(need.kind);
 
 const nameOf = need => `${need.kind} ${need.title}`;
@@ -59,6 +60,7 @@ export function needs(app) {
 		urgent.map(need => decision(app, need)),
 		urgent.length > 0 && others.length > 0 && h('h2.later', { key: 'later' }, t`When it suits you`),
 		others.map(need => decision(app, need)),
+		dashboard(app),
 		assignments(app),
 		goal.accepted && accepted(app),
 		lately(app),
@@ -92,7 +94,7 @@ function calm(goal) {
 }
 
 export function decision(app, need) {
-	const body = { approve, look, suggestion, no_plan, held, budget, paused, accept }[need.kind];
+	const body = { approve, look, suggestion, no_plan, held, quotas, budget, paused, accept }[need.kind];
 	const first = need.items?.[0];
 	return h('section.decision', {
 		key: `${need.kind} ${need.title}`, class: need.kind, tabindex: -1,
@@ -331,6 +333,10 @@ function held(app, need) {
 }
 
 // ---- the goal as a whole ----
+
+function quotas(app, need) {
+	return h('h3', {}, fromProgram(need.title));
+}
 
 function budget(app, need) {
 	return [h('h3', {}, t`The spending limit is reached`), h('p', {}, fromProgram(need.title)), limit(app)];

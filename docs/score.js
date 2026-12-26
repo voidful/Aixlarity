@@ -1,5 +1,5 @@
 // An interactive illustration only. Nothing here can reach a shell or a model.
-// Leave all three screenshots in the document when scripts are turned off.
+// Leave all screenshots in the document when scripts are turned off.
 (function () {
     'use strict';
 

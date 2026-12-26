@@ -297,6 +297,7 @@ pub struct Entry {
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum What {
+    Routed,
     /// A new agent with a fresh copy of the project.
     Started,
     /// The same agent went on.
@@ -441,6 +442,10 @@ pub fn story(records: &[Record], ticket: &str) -> Vec<Entry> {
                 mode = *new;
                 continue;
             }
+            Event::Routed {
+                ticket: id,
+                executor,
+            } if id == ticket => (What::Routed, executor.clone(), Vec::new()),
             Event::Edited { edit, .. } => match edited(edit, ticket) {
                 Some(what) => (what, String::new(), Vec::new()),
                 None => continue,

@@ -383,3 +383,78 @@ async fn a_rejected_agents_directions_cannot_reach_other_tickets() {
         Some("changed")
     );
 }
+
+#[tokio::test]
+async fn goal_mode_bills_a_separate_reviewer_and_resumes_after_a_quota_change() {
+    let mut setup = options();
+    setup["limits"]["quotas"] = json!({
+        "claude": {"usd": 3, "workers": 1}, "codex": {"usd": 0, "workers": 1}
+    });
+    let world = one(setup).await;
+    let script = Script::default();
+    let mut engine = script.open(&world, &[]).await;
+    assert_eq!(within(engine.run()).await, Outcome::Waiting(Stuck::Budget));
+    assert_eq!(script.seen.lock().unwrap().len(), 1);
+    let mut quotas = engine.board().spec.limits.quotas.clone();
+    quotas.get_mut("codex").unwrap().usd = 1.0;
+    drop(engine);
+    world.tell(Command::Quotas { quotas });
+    let mut engine = script.open(&world, &[OK]).await;
+    assert_eq!(
+        within(engine.run()).await,
+        Outcome::Done,
+        "{}",
+        world.story()
+    );
+    let replayed = Board::replay(&world.events()).unwrap();
+    assert_eq!(replayed.charges["claude"], 0.25);
+    assert_eq!(replayed.charges["codex"], 0.125);
+    assert_eq!(replayed.spent_usd(), 0.375);
+    assert_eq!(script.seen.lock().unwrap().len(), 2);
+}
+
+#[tokio::test]
+async fn goal_mode_routes_a_planned_ticket_to_the_other_agent_and_records_why() {
+    const PROPOSAL: &str = r#"{"title":"Tests","note":"","add":[{"id":"a","title":"Test a","instructions":"write a/x 1\ncost 0.25","write":["a"],"checks":[{"name":"exists","run":"test -f a/x"}]}],"remove":[],"change":[]}"#;
+    let world = world(
+        json!({
+            "executor":"claude","team":["codex"],
+            "limits":{"workers":4,"budget_usd":9,"quotas":{
+                "claude":{"usd":7,"workers":2}, "codex":{"usd":2,"workers":2}
+            }}
+        }),
+        &[],
+    )
+    .await;
+    let script = Script::default();
+    world.tell(Command::Request {
+        text: "Write a/x".into(),
+        about: vec![],
+    });
+    let mut engine = script.open(&world, &[PROPOSAL]).await;
+    assert_eq!(within(engine.run()).await, Outcome::Paused);
+    assert_eq!(engine.board().tickets.len(), 1, "{}", world.story());
+    assert_eq!(engine.board().executor_of(0), "claude");
+    let mut quotas = engine.board().spec.limits.quotas.clone();
+    quotas.get_mut("claude").unwrap().usd = 0.0;
+    drop(engine);
+    world.tell(Command::Quotas { quotas });
+    world.tell(Command::Mode {
+        mode: Mode::Running,
+    });
+    let mut engine = script.open(&world, &[]).await;
+    assert_eq!(
+        within(engine.run()).await,
+        Outcome::Done,
+        "{}",
+        world.story()
+    );
+    let board = Board::replay(&world.events()).unwrap();
+    assert_eq!(board.executor_of(0), "codex");
+    assert_eq!(board.charges["codex"], 0.25);
+    assert_eq!(board.charges["claude"], 0.125);
+    let events = story(&world.events(), "a");
+    assert!(events
+        .iter()
+        .any(|entry| entry.what == What::Routed && entry.text == "codex"));
+}

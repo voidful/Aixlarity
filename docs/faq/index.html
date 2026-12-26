@@ -27,7 +27,7 @@
     <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <link rel="stylesheet" href="/style.css?v=f9a36ebcb7dc">
+    <link rel="stylesheet" href="/style.css?v=a9a6bae0f6ef">
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -163,7 +163,7 @@
           "name": "代理會弄壞我的專案嗎？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "每個代理都在自己的複本裡工作。全部完成後，你看過差異，按下 放進我的專案 才會寫入，不會自動 commit，之後也能一次復原。"
+            "text": "每個代理都在自己的複本裡工作。全部完成後，你看過差異，按下 套用到專案 才會寫入。Git 不會自動提交，之後也可以按 復原套用。"
           }
         },
         {
@@ -375,7 +375,7 @@
     <h3 id="section-19">我的程式碼和金鑰會傳到哪裡？</h3>
     <p>代理讀到的程式碼會傳給那個代理的廠商，或你的 Claude Code 所設定的雲端服務。金鑰只留在記憶體裡，只傳給發出它的那一家。用 Google 沒有開啟計費的金鑰時，內容可能被用來改進產品，所以不要用在私人專案。我們沒有伺服器，也沒有遙測。</p>
     <h3 id="section-20">代理會弄壞我的專案嗎？</h3>
-    <p>每個代理都在自己的複本裡工作。全部完成後，你看過差異，按下 <strong>放進我的專案</strong> 才會寫入，不會自動 commit，之後也能一次復原。</p>
+    <p>每個代理都在自己的複本裡工作。全部完成後，你看過差異，按下 <strong>套用到專案</strong> 才會寫入。Git 不會自動提交，之後也可以按 <strong>復原套用</strong>。</p>
     <h3 id="section-21">代理想執行危險的指令怎麼辦？</h3>
     <p>刪除檔案、使用特殊權限、改動遠端這類指令，每次都會停下來問你，沒有「以後都允許」。其他指令關在沙箱裡執行。判斷的方式見<a href="/tools/">工具與閘門</a>。</p>
     <h3 id="section-22">兩個代理改到同一個檔案會怎樣？</h3>

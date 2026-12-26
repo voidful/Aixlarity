@@ -168,7 +168,15 @@ export function clock(ms) {
 
 /** Kinds of agents that have tickets of this goal, apart from the goal's own. */
 export function othersHere(app) {
-	return [...new Set(app.rows.filter(row => row.stage !== 'dropped').map(row => row.executor).filter(Boolean))];
+	// The lead is already named. Show all selected partners even when the
+	// first batch has no tickets for them, since later work can move.
+	const others = new Set(app.goal.team ?? []);
+	for (const row of app.rows) {
+		if (row.stage !== 'dropped' && row.executor && row.executor !== app.goal.executor) {
+			others.add(row.executor);
+		}
+	}
+	return [...others];
 }
 
 /** The name of a part of the project. */

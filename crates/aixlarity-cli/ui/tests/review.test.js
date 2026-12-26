@@ -143,3 +143,39 @@ test('a missing planner stays visible and must be replaced explicitly', async ()
 	pick('Who does it', 'codex');
 	assert.equal(disabled(), false);
 });
+
+test('a template can extend a draft without replacing the user’s directions', () => {
+	const { app, form, calls } = setup();
+	const templates = () => find(form(), item => item.props?.class === 'examples');
+	const insert = () => find(templates(), item => item.tag === 'button').props.onclick();
+	app.wish.text = '';
+	insert();
+	assert.match(app.wish.text, /^Write tests/);
+	app.wish.text = 'Keep the public API unchanged.';
+	insert();
+	assert.match(app.wish.text, /^Keep the public API unchanged\.\nWrite tests/);
+	assert.equal(calls.length, 0);
+});
+
+test('goal mode follows the selected programs and keeps a review-only limit separate', async () => {
+	const { form, calls, submit, pick, app } = setup();
+	const input = name => find(form(), node => node.props?.name === name).props;
+	input('goal-mode').onchange({ target: { checked: true } });
+	pick('Peer review', 'codex');
+	input('parallel').oninput(change('15'));
+	input('usd-claude').oninput(change('2.5'));
+	input('agents-codex').oninput(change('1'));
+	await submit();
+	assert.deepEqual(calls[0].args.quotas, {
+		claude: { usd: 2.5, workers: 15 }, codex: { usd: 3, workers: 1 },
+	});
+	assert.equal(calls[0].args.workers, 15);
+	assert.deepEqual(calls[0].args.team, []);
+	pick('Peer review', '');
+	await submit();
+	assert.deepEqual(Object.keys(calls[1].args.quotas), ['claude']);
+	app.wish.goalMode = false;
+	await submit();
+	assert.equal(calls[2].args.quotas, undefined);
+	assert.equal(calls[2].args.workers, undefined);
+});
