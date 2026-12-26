@@ -13,7 +13,9 @@ export const program = Object.fromEntries([
 	["The planner needs a positive budget.","負責規劃的工具需要大於 0 的預算。"],
 	["Set a total budget and limits for exactly the selected agents.","請設定總預算，以及所有已選工具的額度。"],
 	["Use a non-negative budget and 1 to 100 agents per provider.","各家預算不得小於 0，代理數請設定在 1 到 100 之間。"],
+	["Use the full goal ID to compare or apply limits.","試算或套用額度時，請提供完整的目標識別碼。"],
 	["This goal does not use provider limits.","這個目標沒有設定各家額度。"],
+	["The provider limits changed. Compare them again before applying.","各家額度已變更。請重新比對後再套用。"],
 	// view.rs: why it is not faster
 	["The budget is enough for only {} of {} agents at the same time: each begins with at least a quarter of what its ticket may cost","你設定了 {1} 個代理，目前的預算最多只夠 {0} 個同時執行。每張工單開始前須預留至少四分之一的工單預算"],
 	["{} cannot work for {} min: {}","{0} 還要等 {1} 分鐘才能繼續，原因是{+2}"],

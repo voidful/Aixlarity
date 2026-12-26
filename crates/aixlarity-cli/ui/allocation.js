@@ -2,6 +2,7 @@
 // Default limits track the whole goal until a provider gets its own value.
 import { h } from './dom.js';
 import { t } from './i18n.js';
+import { forgetLimits, limits, previewLimits, previewPanel, previewStatus, same } from './quota-preview.js';
 import { agents, money } from './words.js';
 
 function selected(wish) {
@@ -73,36 +74,80 @@ export function goalMode(app) {
 		]);
 }
 
+export function focusLimits() {
+	const editor = document.querySelector('.quota-editor');
+	if (!editor) return;
+	editor.open = true;
+	// A repeated Enter on Start should not also confirm or discard a budget.
+	const target = editor.querySelector('[role=alert]') ?? editor.querySelector('input:not(:disabled)') ?? editor.querySelector('summary');
+	target.focus();
+	target.scrollIntoView({ block: 'center' });
+}
+
+export function reviewLimits(app, command) {
+	if (!app.quotaEdit || command.do !== 'mode' || command.mode !== 'running') return false;
+	app.quotaEdit.review = true;
+	app.popover = undefined;
+	app.afterDraw = focusLimits;
+	app.schedule();
+	return true;
+}
+
 function editor(app) {
-	const id = app.goal.id;
+	const { id, quotas } = app.goal;
 	const saving = app.savingAllocation === id;
+	const edit = app.quotaEdit;
+	const status = previewStatus(app);
+	const previous = edit?.previous ?? limits(quotas);
+	const values = edit?.values ?? previous;
+	const field = (name, key) => ({
+		required: true, disabled: saving,
+		oninput(event) {
+			if (app.savingAllocation === id) return;
+			// Two keystrokes can land between paints. Always copy the latest
+			// field text, but keep the baseline visible when editing began.
+			const current = app.quotaEdit?.values ?? values;
+			previewLimits(app, app.quotaEdit?.previous ?? previous, {
+				...current, [name]: { ...current[name], [key]: event.target.value },
+			});
+		},
+	});
+	const canApply = () => ['ready', 'older'].includes(previewStatus(app));
 	const submit = async event => {
 		event.preventDefault();
-		if (app.savingAllocation === id) {
-			return;
-		}
-		const values = new FormData(event.target);
-		const quotas = Object.fromEntries(app.goal.quotas.map(({ executor: id }) => [id, {
-			usd: Number(values.get(`usd-${id}`)), workers: Number(values.get(`agents-${id}`)),
-		}]));
-		// Keep the response from an earlier save from replacing the user's
-		// next edit. A draft's provider limits update asynchronously.
+		if (app.savingAllocation === id || app.quotaEdit !== edit || !canApply()) return;
 		app.savingAllocation = id;
 		app.schedule();
 		try {
-			await app.tell({ do: 'quotas', quotas });
+			const result = await app.tell({ do: 'adjust_quotas', previous, quotas: edit.quotas });
+			if (app.quotaEdit !== edit || !result) return;
+			const current = limits(app.goal.quotas);
+			// A busy engine may acknowledge the command before applying it.
+			// The live cards always show the journal, never optimistic values.
+			if (same(edit.quotas, current) || same(previous, current)) {
+				forgetLimits(app);
+				if (!same(edit.quotas, current)) app.report(t`Sent the limits. Waiting for the goal to update.`);
+			}
 		} finally {
-			if (app.savingAllocation === id) {
+			if (app.savingAllocation === id && (!app.quotaEdit || app.quotaEdit === edit)) {
 				app.savingAllocation = undefined;
 				app.schedule();
 			}
 		}
 	};
-	return h('details.quota-editor', {}, h('summary', {}, t`Adjust allocation`),
+	return h('details.quota-editor', {}, h('summary', {}, t`Adjust allocation`,
+		edit && !saving && h('span.warn', {}, ' · ', t`Not applied`)),
 		h('form', { onsubmit: submit },
-			app.goal.quotas.map(q => inputs(q.executor, q, { required: true, disabled: saving }, { required: true, disabled: saving })),
+			quotas.map(q => inputs(q.executor, values[q.executor] ?? q, field(q.executor, 'usd'), field(q.executor, 'workers'))),
 			h('p.dim', {}, t`Set a limit to zero to pause new work. Running tickets keep their reservations. Your total budget still applies.`),
-			h('button.primary', { type: 'submit', disabled: saving }, saving ? t`Applying limits…` : t`Apply limits`)));
+			saving ? null : previewPanel(app, status),
+			edit?.review && !saving && h('p.warn', { role: 'alert', tabindex: -1 },
+				t`Apply the new limits or load the current ones, then start or resume.`),
+			edit && !saving && ['running', 'draining'].includes(app.goal.mode) &&
+				h('p.dim', {}, t`Applying limits can start eligible work immediately and use your budget.`),
+			h('div.quota-actions', {},
+				h('button.primary', { type: 'submit', disabled: saving || !canApply() }, saving ? t`Applying limits…` : t`Apply limits`),
+				edit && h('button', { type: 'button', disabled: saving, onclick: () => forgetLimits(app) }, t`Load current limits`))));
 }
 
 export function dashboard(app) {

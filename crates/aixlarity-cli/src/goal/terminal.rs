@@ -390,6 +390,97 @@ fn dispatch_reason(why: Reason) -> &'static str {
     }
 }
 
+// Small reservations may differ by less than one cent. A comparison that
+// rounds both to the same amount would hide the only effect of the edit.
+fn preview_usd(amount: f64) -> String {
+    let value = format!("{amount:.9}");
+    let Some((whole, fraction)) = value.split_once('.') else {
+        return value;
+    };
+    let digits = fraction.trim_end_matches('0').len().max(2);
+    format!("{whole}.{}", &fraction[..digits])
+}
+
+pub(super) fn describe_allocation(preview: &aixlarity_core::goals::allocation::Preview) -> String {
+    use aixlarity_core::goals::allocation::Effect;
+    use aixlarity_core::goals::view::TicketDispatch;
+    let (before, after) = (&preview.before, &preview.after);
+    let mut text = local_format!(
+        "試算下一批派工，未變更額度或啟動代理。\n  可派工 {} → {} 張，這一批預留上限 US${} → US${}。\n",
+        "Next batch preview. No limits changed or agents started.\n  {} → {} tickets, up to ${} → ${} reserved for this batch.\n",
+        before.starts, after.starts, preview_usd(before.reserve_usd), preview_usd(after.reserve_usd)
+    );
+    for (a, b) in before.providers.iter().zip(&after.providers) {
+        text += &local_format!(
+            "  {}  可派工 {} → {} 張，執行中 {} 個代理，已預留 US${}。\n",
+            "  {}  {} → {} tickets, {} active, ${} already reserved.\n",
+            b.executor,
+            a.next.unwrap_or_default(),
+            b.next.unwrap_or_default(),
+            b.active,
+            preview_usd(b.reserved_usd)
+        );
+    }
+    if preview.changes.is_empty() {
+        text.push_str(tr(
+            "  下一批派工不變。\n",
+            "  The next batch is unchanged.\n",
+        ));
+    }
+    let describe = |d: &TicketDispatch, cap: Option<f64>| {
+        let executor = d.executor.as_deref().unwrap_or_default();
+        if let Some(cap) = cap {
+            format!("{executor} US${}", preview_usd(cap))
+        } else {
+            format!("{} {executor}", dispatch_reason(d.reason))
+                .trim_end()
+                .to_string()
+        }
+    };
+    for change in preview.changes.iter().take(LONGEST_LIST) {
+        let effect = match change.effect {
+            Effect::Wait => tr("改為等候", "Now waiting"),
+            Effect::Switch => tr("改派", "Reassigned"),
+            Effect::Start => tr("可開始執行", "Newly eligible"),
+            Effect::Resize => tr("預留金額變更", "Reservation changed"),
+        };
+        let review = if change.review {
+            tr("（審查）", " (review)")
+        } else {
+            ""
+        };
+        text += &format!(
+            "  {effect}{review} · {} {} · {} → {}\n",
+            change.ticket,
+            change.title,
+            describe(&change.before, change.before_usd),
+            describe(&change.after, change.after_usd)
+        );
+    }
+    let more = preview.changes.len().saturating_sub(LONGEST_LIST);
+    if more > 0 {
+        text += &local_format!(
+            "  另有 {} 張工單，加入 --json 可查看全部。\n",
+            "  {} more tickets. Add --json to see them all.\n",
+            more
+        );
+    }
+    if !before.waiting.is_empty() || !after.waiting.is_empty() {
+        text.push_str(tr(
+            "等候原因與工單數（目前 → 調整後）\n",
+            "Waiting tickets by reason (current → proposed)\n",
+        ));
+        let reasons: std::collections::BTreeSet<_> =
+            before.waiting.keys().chain(after.waiting.keys()).collect();
+        for why in reasons {
+            let was = before.waiting.get(why).copied().unwrap_or_default();
+            let next = after.waiting.get(why).copied().unwrap_or_default();
+            text += &format!("  {was} → {next} · {}\n", dispatch_reason(*why));
+        }
+    }
+    text
+}
+
 fn show_trace(trace: &WaitTrace) -> String {
     let mut text = tr(
         "  追查等待原因（箭頭指向要等的工單）\n",
@@ -571,4 +662,19 @@ pub(super) fn describe_ticket(ticket: &TicketView) -> String {
         text += &local_format!("  工作目錄：{directory}\n", "  Directory: {directory}\n");
     }
     text
+}
+
+#[cfg(test)]
+mod tests {
+    use super::preview_usd;
+
+    #[test]
+    fn reservations_keep_cents_and_distinguish_subcent_edits() {
+        assert_eq!(preview_usd(0.0), "0.00");
+        assert_eq!(preview_usd(12.5), "12.50");
+        assert_eq!(preview_usd(2.01), "2.01");
+        assert_eq!(preview_usd(2.010_000_001), "2.010000001");
+        assert_eq!(preview_usd(0.000_001), "0.000001");
+        assert_eq!(preview_usd(0.1 + 0.2), "0.30");
+    }
 }

@@ -443,21 +443,31 @@ impl GoalSpec {
         ticket.model.as_ref().or(common).cloned()
     }
 
-    /// Tickets assigned to the second agent are reviewed by the first. For two
-    /// models of one executor the explicit model names distinguish the roles.
+    /// A newly assigned author may be the designated reviewer. The lead
+    /// reviews those tickets instead, including in a hypothetical schedule.
+    pub(crate) fn review_executor(&self, author: &str) -> Option<&str> {
+        let peer = self.reviewer.as_ref()?;
+        Some(if author == peer.executor {
+            &self.executor
+        } else {
+            &peer.executor
+        })
+    }
+
+    /// For two models of one executor the explicit names distinguish the roles.
     pub fn reviewer_for(&self, ticket: &TicketSpec) -> Option<Reviewer> {
         let peer = self.reviewer.as_ref()?;
-        let same_executor = self.executor_of(ticket) == peer.executor;
-        let reverse = same_executor
+        let author = self.executor_of(ticket);
+        let reverse = author == peer.executor
             && (self.executor != peer.executor
                 || same_model(self.model_of(ticket).as_deref(), peer.model.as_deref()));
-        Some(if reverse {
-            Reviewer {
-                executor: self.executor.clone(),
-                model: self.model.clone(),
-            }
-        } else {
-            peer.clone()
+        Some(Reviewer {
+            executor: self.review_executor(author)?.to_owned(),
+            model: if reverse {
+                self.model.clone()
+            } else {
+                peer.model.clone()
+            },
         })
     }
 

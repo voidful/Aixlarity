@@ -95,7 +95,7 @@ fn about(parent: &str, name: &str) -> Option<&'static str> {
         ("goal", "first") => "優先處理指定工單和必要的前置工單",
         ("goal", "drop") => "從清單移除指定工單",
         ("goal", "agents") => "調整同時工作的代理數上限。預設先少量啟動，運作順利再逐步增加",
-        ("goal", "quotas") => "重新設定這個目標各工具的用量上限，執行中的代理會繼續工作",
+        ("goal", "quotas") => "試算或調整各家工具的預算與代理數上限，不影響執行中的工單",
         ("goal", "budget") => "調整目標的預算上限",
         ("goal", "drain") => "收尾，完成手上的工作後不再接新工單",
         ("goal", "pause") => "讓代理儲存工作階段後暫停",
@@ -164,6 +164,7 @@ fn argument(command: &str, id: &str) -> Option<&'static str> {
         ("plan", "pictures") => "提供圖片給規劃代理轉交，可重複指定",
         (_, "yes") => "略過啟動前的確認",
         (_, "accept_failed_probe") => "即使沙箱測試失敗仍繼續執行，請全程留意操作",
+        ("quotas", "preview") => "試算下一批派工，不套用額度，也不啟動代理",
         (_, "quota") => {
             "為各工具設定美元額度和代理數上限。每個工具各指定一次，獨立審查工具也要設定"
         }

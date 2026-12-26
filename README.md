@@ -140,9 +140,13 @@ aixlarity ui
 
 **目標模式** 會優先把可獨立驗收的工單分給可用額度較多的工具。預設最多同時啟動 12 個代理，可以依工具調整預算與人數。金額依 API 價格估算。若工具有回報方案用量，也會依剩餘比例分配。執行中可在側欄調整，預算設為 0 即可暫停派工。手動指定的代理、模型及互審規則會保留。
 
+展開**調整各家額度**，輸入預算或名額，先看哪些工單會改派、開始或等候。開啟工單核對後，再按**套用額度**。若其他視窗先改了設定，可以保留自己改過的欄位，重新試算。[免安裝試算結帳範例](https://aixlarity.com/try/#allocation) · [操作說明](https://aixlarity.com/many-agents/#allocation)
+
+在終端機加上 `--preview` 只會試算。要取代原設定，請先確認各家額度，再移除 `--preview` 執行一次。
+
 ```bash
 aixlarity goal plan "實作搜尋、補測試並更新說明" --executor claude --with codex --budget 20 --agents 10 --quota claude=12,6 --quota codex=8,4
-aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6
+aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex=10,6
 ```
 
 

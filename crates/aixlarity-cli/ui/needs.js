@@ -5,7 +5,7 @@
 // different things, and only the first one costs time. So they do not mix.
 
 import { above, forgetPlan, planAgain } from './desk.js';
-import { dashboard } from './allocation.js';
+import { dashboard, focusLimits } from './allocation.js';
 import { spotlight } from './coordination.js';
 import { h } from './dom.js';
 import { assignments } from './team.js';
@@ -311,7 +311,7 @@ function look(app, need) {
 function suggestion(app, need) {
 	const { request, running, budget_usd } = app.goal;
 	const { forecast } = app;
-	const longer = forecast?.without === undefined || forecast.pace.basis === 0 || !running
+	const longer = forecast?.without === undefined || forecast.pace.basis === 0 || forecast.unaffordable || app.goal.counts.held || !running
 		? undefined : forecast.finish - forecast.without;
 	const costs = [
 		longer !== undefined && (longer > 1000 ? t`about ${duration(longer)} longer` : t`no longer than now`),
@@ -368,7 +368,10 @@ function held(app, need) {
 // ---- the goal as a whole ----
 
 function quotas(app, need) {
-	return h('h3', {}, fromProgram(need.title));
+	return [
+		h('h3', {}, fromProgram(need.title)),
+		app.goal.quotas?.length > 0 && !app.goal.accepted && h('button.primary', { type: 'button', onclick: focusLimits }, t`Adjust allocation`),
+	];
 }
 
 function budget(app, need) {

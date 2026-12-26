@@ -196,6 +196,7 @@ const guideControls = [
   'Overlapping files', 'Catch up', 'Show newer activity', 'Mark as read', 'Team', 'Latest activity',
   'Impact', 'Trace wait', 'Open ticket', 'Show path · {} tickets', 'Try the demo', 'Open the demo',
   'Light', 'Dark', 'System theme', 'Goal mode', 'Adjust allocation', 'Apply limits', 'Add tests',
+  'Next batch preview', 'Keep my edits and compare', 'Load current limits', 'Refresh preview',
   'Resolve TODOs', 'Write docs', 'Who does it', 'At most US$', 'Review model', 'Plan it',
   'Put into my project', 'Take it out again', 'Check again', 'Give agents only some folders',
   'Link for my phone', 'Link to look on', 'A message when I am needed', 'Use an API key',
@@ -226,6 +227,8 @@ const homepageChecks = [
       const fallback = html.match(/<noscript>([\s\S]*?)<\/noscript>/)[1];
       return front.includes('href="/' + prefix + 'try/"') && html.includes("connect-src 'none'")
         && html.includes('data-draft') && data.cases.length === 6
+        && data.batches.length === 4 && html.includes('id="allocation"')
+        && front.includes('href="/' + prefix + 'try/#allocation"')
         && data.cases.every(({ id, goal, url, steps }) => url === '/' + prefix + 'try/goals/' + id + '.json'
           && fallback.includes('href="' + url + '"') && Object.keys(steps).length === 8
           && built.get(url.slice(1)) === JSON.stringify(goal, null, 2) + '\n');

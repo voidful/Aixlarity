@@ -4,7 +4,7 @@
 
 ## 重現結果
 
-在專案根目錄執行下列指令。需要 Node.js、Python 3.9 以上版本、Git、grep、Aixlarity 支援的檢查沙箱，以及已打包的 0.5.0 執行檔。Python 只用標準函式庫。預設使用 `dist/app-v0.5.0/Aixlarity.app/Contents/Helpers/aixlarity`。其他安裝位置可加上 `--binary /path/to/aixlarity`，請指定可信任的執行檔。
+在專案根目錄執行下列指令。需要 Node.js、Python 3.9 以上版本、Git、grep、Aixlarity 支援的檢查沙箱，以及已打包的 0.11.0 執行檔。Python 只用標準函式庫。預設使用 `dist/app-v0.11.0/Aixlarity.app/Contents/Helpers/aixlarity`。其他安裝位置可加上 `--binary /path/to/aixlarity`，請指定可信任的執行檔。
 
 ```sh
 node experiments/try/scenarios.mjs | python3 experiments/try/verify.py --check
@@ -30,11 +30,24 @@ node docs/validate.mjs
 
 ## Reproducing the website exercises
 
-Run the first command above from the repository root to verify the checked-in data. Use a trusted packaged 0.5.0 CLI, Node.js, Python 3.9 or newer, Git, grep and a supported check sandbox. Pass `--binary /path/to/aixlarity` to select a different installation. The second command block regenerates the data and rebuilds the site.
+Run the first command above from the repository root to verify the checked-in data. Use a trusted packaged 0.11.0 CLI, Node.js, Python 3.9 or newer, Git, grep and a supported check sandbox. Pass `--binary /path/to/aixlarity` to select a different installation. The second command block regenerates the data and rebuilds the site.
 
 Each of 12 bilingual fixtures has four independent runs. Answer the permission question before or after retrying the failed check, choosing either allow or deny. At all three checkpoints the verifier compares the event history, the CLI view, the integrated files and the unchanged original Git project. Only the fixture digest, public identifiers, decisions and ticket states accompany the CLI version in the output.
 
 The built-in fake agent records both permission decisions. It never runs the optional line count. Git and the full-line grep checks run locally. The exercise measures the workflow with scripted inputs and cannot establish real model quality, subscription costs or user satisfaction.
+
+## 免安裝試算 · Allocation exercise
+
+[結帳範例](https://aixlarity.com/try/#allocation)採用同一份五張工單的草稿。規劃內容由測試程式提供，指定收據交給 Codex，四組額度都交由正式排程器試算。網頁只讀取事先產生的結果，切換選項不會送出資料或啟動任何代理。這項測試無法推論方案餘額、實際扣款、模型品質或真人偏好。
+
+```sh
+cargo test --locked --example quota_lesson
+python3 -B experiments/try/test_browser.py --allocation-only
+```
+
+要更新資料，執行 `cargo run --locked --quiet --example quota_lesson > experiments/try/quotas.json` 後，核對四組派工與解說，再執行 `node docs/build.mjs` 和 `node docs/validate.mjs`。
+
+The [checkout example](https://aixlarity.com/en/try/#allocation) uses a scripted plan of five tickets. One manual edit pins receipts to Codex. The production scheduler computes four allocations. The commands above compare those results with the recorded data and test the browser experience. No agents, model services or study participants are involved.
 
 ## 瀏覽器與桌面版操作 · Browser and desktop checks
 

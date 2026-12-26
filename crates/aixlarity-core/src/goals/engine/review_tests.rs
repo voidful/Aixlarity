@@ -635,6 +635,39 @@ async fn goal_mode_bills_a_separate_reviewer_and_resumes_after_a_quota_change() 
 }
 
 #[tokio::test]
+async fn two_owners_editing_the_same_limits_cannot_silently_overwrite_each_other() {
+    let mut setup = options();
+    setup["limits"]["quotas"] = json!({
+        "claude": {"usd": 3, "workers": 1}, "codex": {"usd": 1, "workers": 1}
+    });
+    let world = one(setup).await;
+    let script = Script::default();
+    let mut engine = script.open(&world, &[]).await;
+    let previous = engine.board().spec.limits.quotas.clone();
+    for usd in [2.0, 4.0] {
+        let mut quotas = previous.clone();
+        quotas.get_mut("codex").unwrap().usd = usd;
+        world.tell(Command::AdjustQuotas {
+            previous: previous.clone(),
+            quotas,
+        });
+    }
+    engine.read_inbox().await.unwrap();
+    let events = world.events();
+    let applied = events
+        .iter()
+        .filter(|r| matches!(r.event, Event::Quotas { .. }))
+        .count();
+    assert_eq!(applied, 1);
+    assert!(
+        matches!(&events.last().unwrap().event, Event::Refused {why, ..} if why.contains("changed"))
+    );
+    let replay = Board::replay(&events).unwrap();
+    assert_eq!(replay.spec.limits.quotas, engine.board().spec.limits.quotas);
+    assert!(script.seen.lock().unwrap().is_empty());
+}
+
+#[tokio::test]
 async fn goal_mode_routes_a_planned_ticket_to_the_other_agent_and_records_why() {
     const PROPOSAL: &str = r#"{"title":"Tests","note":"","add":[{"id":"a","title":"Test a","instructions":"write a/x 1\ncost 0.25","write":["a"],"checks":[{"name":"exists","run":"test -f a/x"}]}],"remove":[],"change":[]}"#;
     let world = world(

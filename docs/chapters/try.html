@@ -3,6 +3,7 @@
         <p class="practice-kicker">免安裝體驗</p>
         <h1>哪張工單在等你？</h1>
         <p>選一個專案，點「等你授權」或「驗收失敗」的工單。沿著箭頭看下去，找出哪些工作能接著做。</p>
+        <a class="try-allocation" href="#allocation">試算調整額度後的派工 ↓</a>
     </div>
 
     <section id="lab" aria-label="協作練習" hidden>
@@ -59,4 +60,24 @@
             <textarea data-fallback hidden readonly rows="5" spellcheck="false" aria-label="手動複製工單 JSON"></textarea>
         </div>
     </div>
+
+    <section id="allocation" aria-labelledby="allocation-title">
+        <p class="practice-kicker">試算下一批派工</p>
+        <h2 id="allocation-title">同樣派出三張工單，為什麼結帳驗收得等？</h2>
+        <p>驗收結帳金額前，要先更新價目表、編排收據並設定優惠規則。收據指定由 Codex 處理，其他工單可自動分派。總預算為 8 美元，最多同時執行 3 個代理。Claude 有 3 個名額，Codex 有 2 個。</p>
+        <div class="budget-lab" hidden>
+            <div class="budget-options" role="group" aria-label="選擇兩家工具的預算上限（美元）"></div>
+            <div class="batch-report" role="status" aria-atomic="true">
+                <p data-batch-metrics></p>
+                <p data-batch-reason></p>
+            </div>
+            <table class="batch-table">
+                <caption>各張工單在下一批的安排</caption>
+                <thead><tr><th scope="col">工單</th><th scope="col">原訂安排</th><th scope="col">試算結果</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+        <noscript><p>把 Codex 的預算從 2 美元改成 0 美元，Claude 就會先更新說明。首批仍可派出三張工單，但收據還在等 Codex 的額度，結帳驗收也得等。</p></noscript>
+        <p class="allocation-note">切換選項會顯示排程器事先算好的結果。預留金額是這一批的支出上限。練習不會連線到模型服務或扣款。 <a href="/many-agents/#allocation">在桌面版試算自己的目標 →</a></p>
+    </section>
 </div>

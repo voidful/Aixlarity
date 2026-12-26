@@ -262,6 +262,7 @@ mod tests {
             "goals/recap",
             "goals/recap_seen",
             "goals/command",
+            "goals/preview_quotas",
             "goals/accept",
             "goals/remove",
             "goals/open",

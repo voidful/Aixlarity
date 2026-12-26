@@ -89,7 +89,7 @@ class Dispatch(DesktopTab):
             return route.continue_()
         if method == "goals/command":
             command = params["command"]
-            allowed = {"mode", "answer"} if self.live else {"hold", "workers", "quotas"}
+            allowed = {"mode", "answer"} if self.live else {"hold", "workers", "adjust_quotas"}
             if command["do"] in allowed:
                 self.commands.append(command)
                 return route.continue_()
@@ -99,6 +99,7 @@ class Dispatch(DesktopTab):
             "goals/sizes",
             "goals/files",
             "goals/view",
+            "goals/preview_quotas",
             "goals/agents",
             "goals/dossier",
             "goals/ticket_diff",
@@ -297,6 +298,17 @@ class Dispatch(DesktopTab):
         expect(p.locator(CARDS)).to_have_count(4)
         require(not self.commands, "Inspecting the plan changed it")
 
+        # A requested team size can exceed every provider slot put together.
+        # Editing it must preserve both the requested number and throttle mode.
+        p.fill(".at-once input[name=workers]", "100")
+        p.click(".at-once button")
+        hint = p.locator(".at-once .team-limit")
+        expect(hint).to_contain_text("合計最多" if self.zh else "service limits add up")
+        expect(hint.locator("input")).to_have_value("100")
+        capped = json.loads(self.cli("status", "--json"))
+        require(capped["requested_workers"] == 100 and capped["exactly"] == self.zh,
+                "the global ceiling edit changed the throttle policy")
+
         # A worker limit is evaluated before scope overlap. Only the third
         # ticket can take the free slot after the conflicting one is skipped.
         self.seats(1)
@@ -318,7 +330,7 @@ class Dispatch(DesktopTab):
         p.click(".quota-editor summary")
         for limit in (0, 4):
             p.fill(f".quota-editor [name=usd-{AGENTS[2]}]", str(limit))
-            p.click(".quota-editor button")
+            p.click(".quota-editor button[type=submit]")
             self.verify(["ready", "overlap", "quota", "prerequisite"] if not limit else original)
             if not limit:
                 self.choose("quota", [2])
@@ -345,7 +357,7 @@ class Dispatch(DesktopTab):
         require(status["mode"] == "draft" and not status["running"], "A real agent was started")
         require(
             [cmd["do"] for cmd in self.commands]
-            == ["workers", "workers", "hold", "hold", "quotas", "quotas"],
+            == ["workers", "workers", "workers", "hold", "hold", "adjust_quotas", "adjust_quotas"],
             "Unexpected changes to the draft",
         )
 
@@ -373,6 +385,8 @@ def run(browser, binary, locale, width, live, screenshots):
             cli = partial(command, binary, "goal")
             tab = Dispatch(browser, address(service, folder, None), locale, width, live, cli, screenshots)
             try:
+                if not live:
+                    tab.goal["limits"]["exactly"] = tab.zh
                 tab.create()
                 if live:
                     tab.in_progress()

@@ -4,7 +4,7 @@ import { h } from './dom.js';
 import { place, t } from './i18n.js';
 import { agents, BRAKES, digits, STAGES } from './words.js';
 
-const reasons = {
+export const reasons = {
 	ready: t`Next batch`,
 	prerequisite: t`Prerequisites`,
 	check_dependency: t`Checks on hold`,

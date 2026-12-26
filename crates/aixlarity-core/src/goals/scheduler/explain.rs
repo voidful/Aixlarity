@@ -36,15 +36,25 @@ pub struct Dispatch {
 /// Indexed like `board.tickets`. A preview, like [super::preview]: a pause or
 /// draft prevents actual dispatch but still lets the user inspect the queue.
 pub fn explain(board: &Board, workers: usize, now: u64) -> Vec<Option<Dispatch>> {
+    with_plan(board, workers, now).1
+}
+
+/// A what-if comparison needs both spending caps and reasons for waiting.
+/// Capture them in the same pass so a contested slot has only one winner.
+pub(crate) fn with_plan(
+    board: &Board,
+    workers: usize,
+    now: u64,
+) -> (super::Plan, Vec<Option<Dispatch>>) {
     let mut report = Report(vec![None; board.tickets.len()]);
-    plan_with(
+    let plan = plan_with(
         board,
         workers,
         now,
         |name| !rests(board, name, now),
         &mut report,
     );
-    report.0
+    (plan, report.0)
 }
 
 /// A promise can let two authors work at once. Only count it when the

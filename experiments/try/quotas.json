@@ -1,0 +1,145 @@
+{
+  "batches": [
+    {
+      "limits": [
+        6,
+        2
+      ],
+      "reserve": 6.0,
+      "rows": [
+        {
+          "executor": "claude",
+          "id": "prices",
+          "why": "ready"
+        },
+        {
+          "executor": "codex",
+          "id": "receipt",
+          "why": "ready"
+        },
+        {
+          "executor": "claude",
+          "id": "coupon",
+          "why": "ready"
+        },
+        {
+          "executor": null,
+          "id": "guide",
+          "why": "workers"
+        },
+        {
+          "executor": null,
+          "id": "total",
+          "why": "prerequisite"
+        }
+      ],
+      "starts": 3
+    },
+    {
+      "limits": [
+        6,
+        0
+      ],
+      "reserve": 6.0,
+      "rows": [
+        {
+          "executor": "claude",
+          "id": "prices",
+          "why": "ready"
+        },
+        {
+          "executor": "codex",
+          "id": "receipt",
+          "why": "quota"
+        },
+        {
+          "executor": "claude",
+          "id": "coupon",
+          "why": "ready"
+        },
+        {
+          "executor": "claude",
+          "id": "guide",
+          "why": "ready"
+        },
+        {
+          "executor": null,
+          "id": "total",
+          "why": "prerequisite"
+        }
+      ],
+      "starts": 3
+    },
+    {
+      "limits": [
+        0,
+        2
+      ],
+      "reserve": 2.0,
+      "rows": [
+        {
+          "executor": "codex",
+          "id": "prices",
+          "why": "ready"
+        },
+        {
+          "executor": "codex",
+          "id": "receipt",
+          "why": "ready"
+        },
+        {
+          "executor": "codex",
+          "id": "coupon",
+          "why": "provider_capacity"
+        },
+        {
+          "executor": "codex",
+          "id": "guide",
+          "why": "provider_capacity"
+        },
+        {
+          "executor": null,
+          "id": "total",
+          "why": "prerequisite"
+        }
+      ],
+      "starts": 2
+    },
+    {
+      "limits": [
+        2,
+        6
+      ],
+      "reserve": 6.0,
+      "rows": [
+        {
+          "executor": "codex",
+          "id": "prices",
+          "why": "ready"
+        },
+        {
+          "executor": "codex",
+          "id": "receipt",
+          "why": "ready"
+        },
+        {
+          "executor": "claude",
+          "id": "coupon",
+          "why": "ready"
+        },
+        {
+          "executor": null,
+          "id": "guide",
+          "why": "workers"
+        },
+        {
+          "executor": null,
+          "id": "total",
+          "why": "prerequisite"
+        }
+      ],
+      "starts": 3
+    }
+  ],
+  "version": "0.11.0"
+}

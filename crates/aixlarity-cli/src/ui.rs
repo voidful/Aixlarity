@@ -112,6 +112,7 @@ const ASSETS: &[(&str, &str, &str, &str)] = assets![
     "/share.js", JS, "share.js";
     "/start.js", JS, "start.js";
     "/allocation.js", JS, "allocation.js";
+    "/quota-preview.js", JS, "quota-preview.js";
     "/team.js", JS, "team.js";
     "/ticket.js", JS, "ticket.js";
     "/words.js", JS, "words.js";

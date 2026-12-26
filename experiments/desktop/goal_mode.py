@@ -77,7 +77,7 @@ def run(page, folder, link, number, case):
     page.click(".quota-editor summary")
     changed = 0 if case == 6 else price if case == 7 else price / 4
     page.fill(f".quota-editor [name=usd-{lead}]", str(changed))
-    page.click(".quota-editor button")
+    page.click(".quota-editor button[type=submit]")
     card = page.locator(".quota-card").filter(has_text=NAMES[lead])
     balance = card.locator("small").first
     expect(balance).to_contain_text(f"${changed:.2f}")
@@ -85,7 +85,7 @@ def run(page, folder, link, number, case):
         # Do not match the zero already shown for spending or reservations.
         expect(card.locator(".warn")).to_be_visible()
         page.fill(f".quota-editor [name=usd-{lead}]", "7.5")
-        page.click(".quota-editor button")
+        page.click(".quota-editor button[type=submit]")
         expect(balance).to_contain_text("$7.50")
         expect(card.locator(".warn")).to_have_count(0)
     visit.layout()

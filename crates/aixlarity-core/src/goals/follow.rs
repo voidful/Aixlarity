@@ -164,13 +164,19 @@ impl Follower {
         }
 
         let at_work = running && self.board.mode != Mode::Draft;
-        let of = |board: &Board| forecast(board, view::agents(board), now);
+        let of = |board: &Board| {
+            let workers = super::throttle::room(board, view::agents(board)).agents;
+            forecast(board, workers, now)
+        };
         let after = self.suggestion.as_ref().map(|(_, after)| after);
         let is_old = |known: &Forecast| at_work && now >= known.at + OLD_MS;
         let known = self.forecast.take();
         let known = known.filter(|known| news.is_empty() && !is_old(known));
         let is_new = known.is_none();
-        let finish_without = after.filter(|_| is_new).map(|_| of(&self.board).finish);
+        let finish_without = after.filter(|_| is_new).and_then(|_| {
+            let before = of(&self.board);
+            (before.unaffordable == 0).then_some(before.finish)
+        });
         let forecast = known.unwrap_or_else(|| of(after.unwrap_or(&self.board)));
         let present = if at_work { now } else { self.board.updated_at };
         let idle = &self.board.idle;

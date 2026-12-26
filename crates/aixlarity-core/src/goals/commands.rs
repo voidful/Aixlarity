@@ -97,6 +97,12 @@ pub enum Command {
     Quotas {
         quotas: super::spec::Quotas,
     },
+    /// What the editor saw before the first keystroke. Compare the limits,
+    /// not the journal cursor: ordinary agent progress need not block an edit.
+    AdjustQuotas {
+        previous: super::spec::Quotas,
+        quotas: super::spec::Quotas,
+    },
     Budget {
         usd: f64,
     },
@@ -120,6 +126,7 @@ impl Command {
                 | Self::Mode { .. }
                 | Self::Budget { .. }
                 | Self::Quotas { .. }
+                | Self::AdjustQuotas { .. }
                 | Self::Workers { .. }
         );
         if is_work && board.accepted.is_some() {
@@ -244,6 +251,19 @@ impl Command {
                     return Err("there is no ticket left to work on".to_string());
                 }
             }
+            Self::AdjustQuotas { previous, quotas } => {
+                if *previous != board.spec.limits.quotas {
+                    return Err(
+                        "The provider limits changed. Compare them again before applying.".into(),
+                    );
+                }
+                // This check runs again under the engine lock. Keep the
+                // original journal event format and all ordinary validation.
+                return Self::Quotas {
+                    quotas: std::mem::take(quotas),
+                }
+                .fit(board);
+            }
             Self::Quotas { quotas } => {
                 if board.spec.limits.quotas.is_empty() {
                     return Err("This goal does not use provider limits.".into());
@@ -358,6 +378,7 @@ impl Command {
                 command: Some(command),
             },
             Self::Quotas { quotas } => Event::Quotas { command, quotas },
+            Self::AdjustQuotas { .. } => unreachable!("fit replaces the checked command"),
             Self::Budget { usd } => Event::Budget { command, usd },
             Self::Workers { count, exactly } => Event::Workers {
                 command,

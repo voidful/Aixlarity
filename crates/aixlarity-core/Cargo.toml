@@ -1,8 +1,13 @@
 [package]
 name = "aixlarity-core"
-version = "0.10.0"
+version = "0.11.0"
 edition = "2021"
 license = "Apache-2.0"
+
+# Keep the public walkthrough in sync with the scheduler on every cargo test.
+[[example]]
+name = "quota_lesson"
+test = true
 
 [dependencies]
 serde = { version = "1.0", features = ["derive"] }

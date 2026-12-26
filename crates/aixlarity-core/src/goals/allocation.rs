@@ -1,5 +1,8 @@
 //! Per-program budgets belong to a goal. A provider's usage window is a
 //! separate, advisory signal. A percentage is never converted into dollars.
+mod preview;
+pub use preview::{compare, Batch, Change, Effect, Preview};
+
 use super::board::{Board, Phase, Planning, Stage};
 use super::launch::most_workers;
 use serde::{Deserialize, Serialize};
@@ -63,6 +66,27 @@ impl Allocation {
     pub fn weight(&self, assigned: usize) -> f64 {
         let ratio = self.window.map_or(1.0, |w| w.percent_left / 100.0);
         self.remaining_usd * ratio / (assigned + 1) as f64
+    }
+}
+
+/// A review can occupy a different provider's seat than the author.
+pub(crate) fn count_starts(
+    board: &Board,
+    quotas: &mut [Allocation],
+    starts: &[super::scheduler::Start],
+) {
+    for q in quotas.iter_mut() {
+        q.next = Some(0);
+    }
+    for start in starts {
+        let index = start.route.or_else(|| {
+            quotas
+                .iter()
+                .position(|q| q.executor == board.next_executor(start.ticket))
+        });
+        if let Some(q) = index.and_then(|i| quotas.get_mut(i)) {
+            *q.next.get_or_insert(0) += 1;
+        }
     }
 }
 
@@ -151,6 +175,8 @@ impl Board {
 
 #[cfg(test)]
 mod tests {
+    mod forecasts;
+    mod previews;
     use super::*;
     use crate::goals::board::tests::{board, claimed, end, put, start};
     use crate::goals::commands::Command;
@@ -186,6 +212,25 @@ mod tests {
         )
         .unwrap();
         b
+    }
+
+    #[test]
+    fn preview_keeps_capacity_elsewhere_when_one_provider_is_already_over_its_new_limit() {
+        let mut board = team();
+        board.workers = 4;
+        board.spec.limits.exactly = true;
+        start(&mut board, "a");
+        start(&mut board, "b");
+        let mut quotas = board.spec.limits.quotas.clone();
+        quotas.get_mut("claude").unwrap().workers = 1;
+        let preview = compare(board.clone(), quotas.clone(), 10_000).unwrap();
+        board.spec.limits.quotas = quotas;
+        let actual = turns_to_start(&board, 4, 10_000);
+        assert_eq!(actual.len(), 2);
+        assert_eq!(preview.after.starts, actual.len());
+        assert_eq!(preview.after.providers[0].active, 2);
+        assert_eq!(preview.after.providers[0].reserved_usd, 2.0);
+        assert_eq!(preview.after.providers[1].next, Some(2));
     }
 
     #[test]

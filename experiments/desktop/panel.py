@@ -246,6 +246,7 @@ class Visit:
             "goals/files",
             "goals/sizes",
             "goals/view",
+            "goals/preview_quotas",
             "goals/agents",
             "goals/specs",
             "goals/dossier",

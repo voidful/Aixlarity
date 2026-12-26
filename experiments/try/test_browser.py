@@ -9,6 +9,7 @@ from contextlib import contextmanager
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
+import re
 from pathlib import Path
 from threading import Thread
 from urllib.parse import urlsplit
@@ -300,6 +301,38 @@ class Visit:
         assert self.draft().input_value() == text
         return original
 
+    def allocation(self, record=None):
+        before = self.draft().input_value()
+        self.activate('.try-allocation')
+        expect(self.page.locator('.language')).to_have_attribute(
+            'href', re.compile(r"#allocation$"))
+        table = self.page.locator(".batch-table")
+        expect(table.locator("tbody tr")).to_have_count(5)
+        results = [
+            (0, 3, 6, [], "Claude"),
+            (1, 3, 6, ["receipt", "guide"], "Claude"),
+            (2, 2, 2, ["prices", "coupon", "guide"], "Codex"),
+            (3, 3, 6, ["prices"], "Codex"),
+        ]
+        for preset, starts, dollars, changed, author in results:
+            self.activate(f'button[data-batch="{preset}"]')
+            selected = self.page.locator('button[data-batch][aria-pressed="true"]')
+            expect(selected).to_have_attribute("data-batch", str(preset))
+            numbers = self.page.locator("[data-batch-metrics]").inner_text()
+            assert re.findall(r"\d+", numbers) == [str(starts), str(dollars)]
+            assert table.locator("td.changed").evaluate_all(
+                "cells => cells.map(td => td.parentElement.dataset.job)") == changed
+            expect(table.locator('[data-job="prices"] td:last-child')).to_contain_text(author)
+            if preset == 1:
+                expect(table.locator('[data-job="receipt"] td:last-child')).to_contain_text(
+                    "額度不足" if self.zh else "Low quota")
+                if record:
+                    record.mkdir(parents=True, exist_ok=True)
+                    name = ("zh-TW" if self.zh else "en") + f"-{self.width}.png"
+                    self.page.locator("#allocation").screenshot(path=record / name)
+            self.check()
+        assert self.draft().input_value() == before
+
     def reopen(self, original):
         # A fresh document must resolve a shared hash even without prior page state.
         for fragment, expected in (("shop", "shop"), ("archive", "archive"), ("unknown-product", "shop")):
@@ -318,6 +351,8 @@ class Visit:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--screenshots", type=Path, help="Save the allocation preview at each size")
+    parser.add_argument("--allocation-only", action="store_true")
     parser.add_argument("--base", help="Use an existing website instead of serving docs/ on loopback.")
     args = parser.parse_args()
     with site(args.base) as base, sync_playwright() as pw:
@@ -328,15 +363,21 @@ def main():
                     visit = Visit(browser, base, language, width)
                     try:
                         visit.open(language)
+                        if args.allocation_only:
+                            visit.allocation(args.screenshots)
+                            print(f"{language} · {width}px · {visit.scheme} · 4 allocations passed", flush=True)
+                            continue
                         for product in PRODUCTS:
                             for decision in ("allow", "deny"):
                                 visit.run(product, decision)
                         original = visit.private_draft()
+                        visit.allocation(args.screenshots)
                         visit.reopen(original)
                         print(f"{language} · {width}px · {visit.scheme} · 12 paths + private draft passed", flush=True)
                     finally:
                         visit.context.close()
-    print("48 browser paths and 4 private draft flows passed. Only icons and explicit JSON downloads allowed.")
+    if not args.allocation_only:
+        print("48 browser paths, 4 private drafts and 16 allocation previews passed. Only icons and explicit JSON downloads allowed.")
 
 
 if __name__ == "__main__":

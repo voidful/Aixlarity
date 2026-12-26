@@ -237,3 +237,45 @@
 #adapt .btn:hover { background: var(--contrast); }
 #adapt [role=status] { color: var(--muted); font-size: .9rem; }
 .respond [data-adapt] { color: var(--active); border-color: var(--active); }
+
+/* Recorded allocation exercise. The changed cells are also marked with an
+   arrow, so a change remains visible without color. */
+.practice .try-allocation { display: inline-block; margin-top: .65rem; font-weight: 600; color: var(--active); }
+.practice-intro > p + p { margin-top: .65rem; }
+#allocation { margin-top: 2.6rem; border-top: 1px solid var(--line); padding-top: 2rem; scroll-margin-top: calc(var(--bar-h) + .5rem); }
+#allocation > p:not(.practice-kicker) { margin-top: .65rem; line-height: 1.7; max-width: 85ch; }
+#allocation > h2 { font-size: clamp(1.4rem, 2.4vw, 1.85rem); letter-spacing: -.02em; }
+.budget-lab { margin: 1.2rem 0 .9rem; padding: clamp(.75rem, 2vw, 1.25rem); border-radius: 1.05rem; background: var(--card); border: 1px solid var(--line); }
+.budget-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; }
+.budget-options button { display: flex; flex-direction: column; justify-content: center; gap: .4rem; align-items: flex-start; font: inherit; text-align: left; padding: .8rem; min-height: 3rem; background: var(--card); border: 1px solid var(--line); color: var(--contrast); border-radius: .7rem; cursor: pointer; }
+.budget-options button[aria-pressed="true"] { color: var(--active); border-color: var(--active); background: var(--near); box-shadow: inset 0 0 0 1px var(--active); }
+.budget-options button:hover { border-color: var(--active); }
+.budget-options button b { font-size: .96rem; }
+.budget-pair { display: flex; flex-wrap: wrap; gap: .12rem .75rem; }
+.budget-pair span { white-space: nowrap; }
+.budget-options button span { color: var(--muted); font-size: .81rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.batch-report { padding: 1.15rem .2rem; }
+.batch-report [data-batch-metrics] { font-weight: 670; color: var(--active); font-size: 1.12rem; }
+.batch-report [data-batch-reason] { margin-top: .35rem; }
+.batch-table { width: 100%; table-layout: fixed; border-spacing: 0; font-size: .94rem; text-align: left; }
+.batch-table caption { text-align: left; font-size: .875rem; color: var(--muted); margin-bottom: .5rem; }
+.batch-table th, .batch-table td { padding: .6rem .75rem; border-top: 1px solid var(--line); text-align: left; }
+.batch-table th { font-weight: 600; }
+.batch-table thead { font-size: .86rem; background: var(--ground); }
+.batch-table td { color: var(--muted); }
+.batch-table td.changed { color: var(--active); background: var(--near); font-weight: 650; }
+.allocation-note { font-size: .9rem; }
+@media (max-width: 56rem) {
+    .budget-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 32rem) {
+    .budget-lab { padding: .65rem; }
+    .budget-options { gap: .4rem; }
+    .budget-options button { padding: .55rem; gap: .25rem; justify-content: flex-start; }
+    .budget-options button b, .batch-table th, .batch-table td { font-size: .825rem; }
+    .batch-table th, .batch-table td { padding: .5rem .15rem; }
+    .budget-options button span { font-size: .775rem; }
+    .budget-options .budget-pair { flex-direction: column; }
+    .batch-report [data-batch-metrics] { font-size: .98rem; }
+    .batch-report [data-batch-reason] { font-size: .9rem; }
+}

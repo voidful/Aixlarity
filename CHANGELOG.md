@@ -6,6 +6,24 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.11.0] — 2026-12-27
+
+### 先看哪些工單會等，再調整額度
+
+- 在目標模式展開**調整各家額度**。輸入預算或代理數後，就能試算下一批派工。即使派工張數相同，也能看出哪張工單會改派、開始或等候。點工單可查看詳情，按**套用額度**才會變更設定。
+- 若其他視窗先調整了額度，桌面版會保留你的輸入。可重新試算，沿用其他視窗更新過、你沒改動的欄位。
+- 時間軸會考慮各家可用名額、預算、用量恢復時間和模型互審。若部分工單還無法排入時程，剩餘時間會標示「未定」。
+- 命令列支援 `aixlarity goal quotas --preview`。試算不會啟動代理。金額依 API 價格估算，訂閱方案的實際用量請向各家服務商確認。
+- [免安裝試算](https://aixlarity.com/try/#allocation) · [操作說明](https://aixlarity.com/many-agents/#allocation) · [分享實際使用經驗](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=desktop&build=app-v0.11.0)
+
+### Preview the next batch before changing limits
+
+- In Goal mode, open **Adjust allocation**. Edit a spending limit or agent count to see which tickets would start, wait or move, even when the batch size stays the same. Inspect a ticket and press **Apply limits** when ready.
+- If another window changed the limits, compare again. Keep your edits and use the latest values for untouched fields.
+- The timeline now accounts for program budgets, seats, cooldowns and peer review. The finish estimate is withheld when some work cannot be scheduled.
+- The CLI supports `aixlarity goal quotas --preview`. A preview starts no agents. Budget estimates use API pricing. Check the provider for actual plan usage.
+- [Try the checkout exercise](https://aixlarity.com/en/try/#allocation) · [Guide](https://aixlarity.com/en/many-agents/#allocation) · [Share a real experience](https://aixlarity.com/feedback/index.html?lang=en#surface=desktop&build=app-v0.11.0)
+
 ## [0.10.0] — 2026-12-27
 
 ### 查出工單在等誰

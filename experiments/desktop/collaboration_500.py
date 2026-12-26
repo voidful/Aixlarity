@@ -168,7 +168,7 @@ class Replay(Visit):
             if verb in (
                 {"answer", "retry", "mode", "forget"}
                 if self.scripted
-                else {"first", "hold", "edit", "quotas", "workers", "budget", "say", "unsay"}
+                else {"first", "hold", "edit", "adjust_quotas", "workers", "budget", "say", "unsay"}
             ):
                 return route.continue_()
         elif method in {
@@ -179,6 +179,7 @@ class Replay(Visit):
             "goals/files",
             "goals/sizes",
             "goals/view",
+            "goals/preview_quotas",
             "goals/agents",
             "goals/specs",
             "goals/dossier",
@@ -345,7 +346,7 @@ class Replay(Visit):
             p.click(".quota-editor summary")
             for amount in (0, 6):
                 p.fill(f".quota-editor [name=usd-{self.peer}]", str(amount))
-                p.click(".quota-editor button")
+                p.click(".quota-editor button[type=submit]")
                 expect(card.locator(".warn")).to_have_count(int(amount == 0))
                 expect(card.locator("small").first).to_contain_text(f"${amount}.00")
                 slash = "／" if self.zh else "/"

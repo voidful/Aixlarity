@@ -22,7 +22,8 @@ import { practice } from './practice.mjs';
 
 const docs = path.dirname(fileURLToPath(import.meta.url));
 const chapters = path.join(docs, 'chapters');
-const exercises = practice(scenarios, JSON.parse(fs.readFileSync(path.join(docs, '../experiments/try/runs.json'), 'utf8')));
+const recording = name => JSON.parse(fs.readFileSync(path.join(docs, '../experiments/try', name), 'utf8'));
+const exercises = practice(scenarios, recording('runs.json'), recording('quotas.json'));
 const DATES = path.join(chapters, 'dates.json');
 export const SITE = 'https://aixlarity.com';
 const REPOSITORY = 'https://github.com/voidful/Aixlarity';

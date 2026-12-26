@@ -312,17 +312,26 @@ pub struct TicketDispatch {
     pub trace: Option<WaitTrace>,
 }
 
+impl TicketDispatch {
+    /// Numeric row positions are local to one scheduler pass. Give command
+    /// line and UI clients the stable ticket ID instead.
+    pub(crate) fn from_decision(board: &Board, d: &super::scheduler::Dispatch) -> Self {
+        Self {
+            reason: d.reason,
+            executor: d.executor.clone(),
+            until: d.until,
+            other: d.other.map(|i| board.ticket_spec(i).id.clone()),
+            trace: None,
+        }
+    }
+}
+
 pub fn dispatch(board: &Board, index: usize, now: u64) -> Option<TicketDispatch> {
     let workers = room(board, agents(board)).agents;
     let decisions = super::scheduler::explain(board, workers, now);
-    let decision = decisions.get(index)?.as_ref()?;
-    Some(TicketDispatch {
-        reason: decision.reason,
-        executor: decision.executor.clone(),
-        until: decision.until,
-        other: decision.other.map(|i| board.ticket_spec(i).id.clone()),
-        trace: waits::trace(board, &decisions, index),
-    })
+    let mut dispatch = TicketDispatch::from_decision(board, decisions.get(index)?.as_ref()?);
+    dispatch.trace = waits::trace(board, &decisions, index);
+    Some(dispatch)
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -355,19 +364,8 @@ pub fn goal(board: &Board, running: bool, now: u64) -> GoalView {
     let workers = agents(board);
     let room = room(board, workers);
     if !quotas.is_empty() && board.mode == Mode::Draft && !board.planning_busy() {
-        for q in &mut quotas {
-            q.next = Some(0);
-        }
-        for start in super::scheduler::preview(board, room.agents, now) {
-            let index = start.route.or_else(|| {
-                quotas
-                    .iter()
-                    .position(|q| q.executor == board.next_executor(start.ticket))
-            });
-            if let Some(index) = index {
-                *quotas[index].next.get_or_insert(0) += 1;
-            }
-        }
+        let starts = super::scheduler::preview(board, room.agents, now);
+        super::allocation::count_starts(board, &mut quotas, &starts);
     }
     GoalView {
         sequence: board.sequence,
@@ -427,20 +425,16 @@ pub fn agents(board: &Board) -> usize {
 
 /// Together, if several kinds work on this goal.
 fn most_workers(board: &Board) -> usize {
-    let kinds = board.spec.executors();
-    let all: usize = kinds
+    // Match Crew::max_workers. Per-provider ceilings are applied by the
+    // scheduler, not a second time against the whole team. Otherwise two
+    // agents finishing under a newly lowered limit steal another team's slot.
+    board
+        .spec
+        .executors()
         .into_iter()
-        .map(|name| {
-            let most = launch::most_workers(name);
-            board
-                .spec
-                .limits
-                .quotas
-                .get(name)
-                .map_or(most, |q| q.workers.min(most))
-        })
-        .sum();
-    all.min(MAX_WORKERS)
+        .map(launch::most_workers)
+        .sum::<usize>()
+        .min(MAX_WORKERS)
 }
 
 fn request(board: &Board) -> Option<RequestView> {

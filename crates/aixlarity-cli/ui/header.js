@@ -114,16 +114,23 @@ export function moreAgents(app) {
 	if (goal.quotas?.length) {
 		// The legacy time comparison assumes interchangeable providers and
 		// would overpromise when some of the selected programs are capped.
-		return h('form.limit', { onsubmit: event => {
+		const requested = goal.requested_workers ?? goal.workers;
+		const capacity = goal.quotas.reduce((sum, q) => sum + q.capacity, 0);
+		return h('form.team-limit', { onsubmit: event => {
 			event.preventDefault();
-			const count = Number(new FormData(event.target).get('workers'));
-			app.tell({ do: 'workers', count, exactly: false });
+			const count = event.currentTarget.elements.workers.valueAsNumber;
+			// Editing the ceiling is independent of an owner's decision
+			// to use a fixed or an adaptive limit.
+			app.tell({ do: 'workers', count, exactly: Boolean(goal.exactly) });
 		} },
-			h('label', {}, t`Up to `, h('input', {
-				name: 'workers', type: 'number', min: 1, max: 100, required: true,
-				value: String(goal.requested_workers ?? goal.workers),
-			})),
-			h('button', { type: 'submit' }, t`Set`));
+			h('div.limit', {},
+				h('label', {}, t`Up to `, h('input', {
+					name: 'workers', type: 'number', min: 1, max: 100, required: true,
+					value: String(requested),
+				})),
+				h('button', { type: 'submit' }, t`Set`)),
+			capacity < requested && h('p.dim', {}, t`The current service limits add up to ${count(capacity, 'agent')}.`),
+			goal.exactly && h('p.dim', {}, t`Automatic slowdowns are off. Service and spending limits still apply.`));
 	}
 	if (app.times?.at !== app.forecast.at) {
 		// The old numbers stay until the new ones are here.
@@ -196,10 +203,17 @@ export function limit(app) {
 		h('button', { type: 'submit' }, t`Set`));
 }
 
-function timeLeft(app) {
+export function timeLeft(app) {
 	const { goal, forecast } = app;
 	if (!isGoing(goal) || !forecast || goal.counts.integrated === goal.counts.total) {
 		return null;
+	}
+	// The timeline can still show eligible tickets when others have no
+	// start. A duration for that subset is not a finish time for the goal.
+	if (forecast.unaffordable > 0 || goal.counts.held || goal.mode === 'draining' || goal.request?.stage === 'busy') {
+		const why = t`Some work is on hold or cannot be scheduled yet. A finish time is unavailable.`;
+		return h('div.dial.still', { title: why, 'aria-label': why },
+			h('strong', {}, t`Unknown`), h('span', {}, t`time left`));
 	}
 	if (forecast.pace.basis === 0) {
 		return h('div.dial.still', { title: t`Comes with the first finished ticket` },
@@ -208,8 +222,8 @@ function timeLeft(app) {
 	const left = forecast.at + forecast.finish - Date.now();
 	const waits = goal.counts.blocked > 0 ? t`left, if you answer now` : t`left`;
 	return h('div.dial.still', { title: t`Based on ${count(forecast.pace.basis, 'finished ticket')}` },
-		h('strong', {}, left > 0 ? `≈ ${duration(left)}` : t`soon`),
-		h('span', {}, left > 0 ? waits : t`done`));
+		h('strong', {}, left > 0 ? `≈ ${duration(left)}` : t`Updating`),
+		h('span', {}, left > 0 ? waits : t`time left`));
 }
 
 // ---- pause, resume, stop ----

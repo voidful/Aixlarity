@@ -3,7 +3,7 @@
 (() => {
     'use strict';
     const $ = selector => document.querySelector(selector);
-    const { cases, version } = JSON.parse($('#practice-data').textContent);
+    const { cases, version, batches } = JSON.parse($('#practice-data').textContent);
     const zh = document.documentElement.lang.startsWith('zh');
     const say = (tw, en) => zh ? tw : en;
     const el = (tag, text, cls) => {
@@ -277,7 +277,74 @@
         }
     };
 
+    // The browser chooses between four scheduler snapshots. Keep budgets
+    // here independent of the six simulated projects and any private draft.
+    const options = [
+        [say('原訂額度', 'Original limits'),
+            say('Codex 負責收據，Claude 同時更新價目表和優惠規則。這三張工單完成後就能驗收結帳金額。',
+                'Codex handles receipts. Claude updates prices and discounts. Once those three tickets land, checkout can be verified.')],
+        [say('暫停派給 Codex', 'Pause Codex'),
+            say('「更新說明」補上空出的名額，首批仍有三張。但收據指定由 Codex 處理，必須等它恢復派工，才能完成結帳驗收。',
+                'The guide fills the open slot. Three tickets can start, but only Codex can handle receipts, so checkout has to wait.')],
+        [say('暫停派給 Claude', 'Pause Claude'),
+            say('價目表改由 Codex 處理。兩個名額都用完了，優惠規則和說明得等下一批。每張工單可預留的金額也減少了。',
+                'Prices move to Codex. Both slots are taken, so discounts and the guide wait. Each new ticket gets a smaller reservation.')],
+        [say('多分給 Codex', 'Favor Codex'),
+            say('價目表改由 Codex 處理，Claude 接下優惠規則。三張必要工單仍可同時開始，更新說明留到下一批。',
+                'Prices move to Codex and Claude handles discounts. All three checkout tickets can start together. The guide waits.')],
+    ];
+    const names = {
+        prices: say('更新價目表', 'Update prices'), receipt: say('編排收據', 'Format receipts'),
+        coupon: say('設定優惠規則', 'Set discounts'), guide: say('更新說明', 'Edit the guide'),
+        total: say('驗收結帳金額', 'Check totals'),
+    };
+    const waits = {
+        quota: say('額度不足', 'Low quota'), workers: say('代理名額已滿', 'No free slots'),
+        provider_capacity: say('服務名額已滿', 'Service full'), prerequisite: say('等前置工單', 'Waiting on work'),
+    };
+    const result = row => row.why === 'ready' ? (row.executor === 'claude' ? 'Claude' : 'Codex') : waits[row.why];
+    const presets = batches.map((batch, i) => {
+        const node = button('batch', i, '', () => preview(i));
+        const [claude, codex] = batch.limits;
+        const amounts = el('span', '', 'budget-pair');
+        amounts.append(el('span', 'Claude $' + claude), el('span', 'Codex $' + codex));
+        node.append(el('b', options[i][0]), amounts);
+        $('.budget-options').append(node);
+        return node;
+    });
+    function preview(index) {
+        const batch = batches[index];
+        presets.forEach((node, i) => node.setAttribute('aria-pressed', String(index === i)));
+        $('[data-batch-metrics]').textContent = say(
+            '首批 ' + batch.starts + ' 張工單 · 最多預留 ' + batch.reserve + ' 美元',
+            batch.starts + ' tickets · up to US$' + batch.reserve + ' reserved');
+        $('[data-batch-reason]').textContent = options[index][1];
+        const rows = batch.rows.map((item, i) => {
+            const tr = el('tr');
+            tr.dataset.job = item.id;
+            const label = el('th', names[item.id]);
+            label.scope = 'row';
+            const original = result(batches[0].rows[i]);
+            const next = result(item);
+            const final = el('td', next);
+            if (original !== next) {
+                final.className = 'changed';
+                final.prepend(el('span', '→ '));
+            }
+            tr.append(label, el('td', original), final);
+            return tr;
+        });
+        $('.batch-table tbody').replaceChildren(...rows);
+    }
+    preview(1);
+    $('.budget-lab').hidden = false;
+
     function fromAddress() {
+        if (location.hash === '#allocation') {
+            if (!current) choose(cases[0]);
+            language.hash = 'allocation';
+            return;
+        }
         const project = cases.find(c => c.id === location.hash.slice(1));
         if (location.hash !== '#mainContent' || !current) choose(project ?? cases[0]);
     }

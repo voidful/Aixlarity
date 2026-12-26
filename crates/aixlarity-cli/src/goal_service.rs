@@ -17,6 +17,7 @@
 //! - `goals/plan {text, executor, ...}`, `goals/create {path | json}`,
 //!   `goals/demo` and `goals/view` tell what the user should know before starting
 //! - `goals/command {command}` for everything in [`Command`]
+//! - `goals/preview_quotas {quotas}` compares two dispatches without starting a goal
 //! - `goals/recap {through}` and `goals/recap_seen {through}`: ticket changes through
 //!   the sequence on screen, and the last sequence acknowledged by the owner
 //! - `goals/agents`: how long it would take with more or fewer agents
@@ -448,6 +449,23 @@ impl GoalService {
                 let diff = goals.ticket_diff(&store, text("ticket")?, LONGEST_DIFF);
                 json!({"diff": diff.await?})
             }
+            "goals/preview_quotas" => {
+                if store.id() != goal {
+                    return Err(io::Error::other(
+                        "Use the full goal ID to compare or apply limits.",
+                    ));
+                }
+                // Intentionally separate from goals/command: no inbox entry,
+                // start, permission decision or contact with an executor.
+                let quotas = serde_json::from_value(params["quotas"].clone())?;
+                let preview = aixlarity_core::goals::allocation::compare(
+                    goals.board(&store)?,
+                    quotas,
+                    now_ms(),
+                )
+                .map_err(io::Error::other)?;
+                json!(preview)
+            }
             "goals/agents" => {
                 let board = goals.board(&store)?;
                 let most = self.view(&goals, &store)?.most_workers;
@@ -473,6 +491,11 @@ impl GoalService {
             }
             "goals/command" => {
                 let command: Command = serde_json::from_value(params["command"].clone())?;
+                if matches!(command, Command::AdjustQuotas { .. }) && store.id() != goal {
+                    return Err(io::Error::other(
+                        "Use the full goal ID to compare or apply limits.",
+                    ));
+                }
                 let pictures = match &params["pictures"] {
                     Value::Null => Vec::new(),
                     pictures => serde_json::from_value(pictures.clone())?,

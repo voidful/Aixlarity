@@ -2,6 +2,7 @@
 // Every other module turns this state into a part of the page.
 
 import { address, call, enter, follow, here, isGuest, Locked, Lost, whereabouts } from './api.js';
+import { reviewLimits } from './allocation.js';
 import { initAppearance } from './appearance.js';
 import { choose, chooseOpen, toggle } from './choice.js';
 import { coordination } from './coordination.js';
@@ -92,6 +93,7 @@ function nothingOpen() {
 		/** Elements that are drawn on their own, and the part of the picture that is. */
 		layers: {}, window: undefined,
 		filter: '', only: undefined, dispatchFilter: undefined,
+		quotaEdit: undefined, savingAllocation: undefined,
 		handoffs: undefined, expandedTeam: undefined, teamLimit: undefined, teamChildren: undefined, recentFirst: false,
 		teamOrder: undefined, teamInUse: 0,
 		/** The list: what it is sorted by, what is folded, and its order while it is in use. */
@@ -358,6 +360,9 @@ let told = {};
 
 /** Give the goal a command, see `Command` in the program. */
 async function tell(command, more) {
+	// A draft estimate can be much lower than the saved limits. Never start
+	// or resume in this window while that choice is still unresolved.
+	if (reviewLimits(app, command)) return;
 	// Until the news arrive a button is still there, and some people click twice.
 	const text = JSON.stringify([app.project, app.id, command]);
 	if (text === told.text && Date.now() - told.at < TWICE_MS) {

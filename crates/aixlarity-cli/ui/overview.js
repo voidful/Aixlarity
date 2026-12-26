@@ -122,7 +122,7 @@ export function otherGoals(app) {
 // Inspecting another project's activity must leave local drafts intact.
 // Let the owner return to finish editing before changing routes.
 function editing(app) {
-	return app.form || app.remarks?.length || app.refusing && app.instead?.trim()
+	return app.form || app.quotaEdit || app.remarks?.length || app.refusing && app.instead?.trim()
 		|| Object.values(app.words || {}).some(text => text.trim())
 		|| Object.values(app.pictures || {}).some(images => images.length);
 }

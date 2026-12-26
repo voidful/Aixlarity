@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-VERSION = "0.5.0"
+VERSION = "0.11.0"
 PACKAGE = HERE.parents[1] / "dist" / f"app-v{VERSION}" / "Aixlarity.app/Contents/Helpers/aixlarity"
 OUTPUT = HERE / "runs.json"
 CASES = {"shop", "transit", "notes", "audio", "archive", "access"}

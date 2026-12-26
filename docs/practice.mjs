@@ -7,7 +7,22 @@ const ids = ['shop', 'transit', 'notes', 'audio', 'archive', 'access'];
 const graph = { source: [], permission: [], check: ['source'], join: ['permission'], finish: ['check', 'join'] };
 const paths = ['allow,retry', 'deny,retry', 'retry,allow', 'retry,deny'];
 
-export function practice(scenarios, { version, runs }) {
+export function practice(scenarios, { version, runs }, allocation) {
+    // Keep the explanation and the recorded seats in sync. The Rust example
+    // checks the same fixture against the real scheduler in CI.
+    assert.equal(allocation.version, version);
+    assert.deepEqual(allocation.batches.map(b => [b.limits, b.starts, b.reserve]), [
+        [[6, 2], 3, 6], [[6, 0], 3, 6], [[0, 2], 2, 2], [[2, 6], 3, 6],
+    ]);
+    assert.deepEqual(allocation.batches.map(b => b.rows.map(r => r.why === 'ready' ? r.executor : r.why)), [
+        ['claude', 'codex', 'claude', 'workers', 'prerequisite'],
+        ['claude', 'quota', 'claude', 'claude', 'prerequisite'],
+        ['codex', 'codex', 'provider_capacity', 'provider_capacity', 'prerequisite'],
+        ['codex', 'codex', 'claude', 'workers', 'prerequisite'],
+    ]);
+    for (const { rows } of allocation.batches) {
+        assert.deepEqual(rows.map(r => r.id), ['prices', 'receipt', 'coupon', 'guide', 'total']);
+    }
     assert.equal(scenarios.length, 2 * ids.length);
     assert.equal(runs.length, paths.length * scenarios.length);
     assert.match(version, /^\d+\.\d+\.\d+$/);
@@ -50,7 +65,7 @@ export function practice(scenarios, { version, runs }) {
     }
     function markup(lang) {
         const list = cases.get(lang);
-        const data = JSON.stringify({ version, cases: list }).replaceAll('<', '\\u003c');
+        const data = JSON.stringify({ version, cases: list, batches: allocation.batches }).replaceAll('<', '\\u003c');
         return '<script type="application/json" id="practice-data">' + data + '</script>';
     }
     function fallback(lang) {

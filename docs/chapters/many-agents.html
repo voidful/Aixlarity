@@ -140,16 +140,20 @@ aixlarity ui --stop</code></pre></div>
     <p>一般模式會先分配能獨立開始的工單，輪流交給成員。相依的工作會等候，改到同一個檔案的工作也可能要排隊。按 <strong>工單分配</strong> 下的名稱就能一次選取那個代理的工單。在終端機用 <code>aixlarity goal plan "製作三個獨立模組和整合測試" --executor claude --with codex --with antigravity --budget 5</code>。可加 <code>--reviewer antigravity</code> 開啟互審。</p>
     <p>若要改派工單，先選取工單，按 <strong>代理</strong>，或在 <strong>編輯</strong> 中逐張修改。各家服務的用量分開計算，一家用完額度時，其他服務仍可繼續。Claude 會回報費用，Codex 依 token 用量和 OpenAI 的 API 價格換算。若缺少用量或單價，畫面會顯示估計費用。</p>
 
-    <h3>目標模式與各家額度</h3>
-    <p>先選好工具，開啟 <strong>目標模式</strong>，寫下目標和驗收條件。系統會規劃能分開驗收的工單，等你確認才開始執行。預設最多同時啟動 12 個代理，可以設為 1 到 100 個。首批人數會扣掉需要等候、會改到同一份檔案，或預算不足的工作。</p>
+    <h3 id="allocation">目標模式與各家額度</h3>
+    <p>先選好工具，開啟 <strong>目標模式</strong>，寫下目標和驗收條件。系統會規劃能分開驗收的工單，等你確認才開始執行。預設最多同時啟動 12 個代理，可以設為 1 到 100 個。總上限高於各家可同時執行的代理數加總時，畫面也會列出合計名額。調整總上限會保留原本的自動調節設定。首批人數會扣掉需要等候、會改到同一份檔案，或預算不足的工作。</p>
     <p>例如總預算設為 24 美元，Claude 設 14 美元、6 個代理，Codex 設 8 美元、4 個代理，Antigravity 設 2 美元、2 個代理。各家欄位留空時，建立目標會沿用整體上限，實際人數還受工具限制。規劃和審查也會用到額度。這些金額依 API 價格估算，訂閱方案另有用量限制。</p>
     <p>側欄會列出各家已用和預留的金額。排程器優先派給可用預算較多的工具。若工具回報本期用量，也會依剩餘比例調整。沒有用量資料時，畫面會註明。工具回報已達用量上限時，系統會暫停向它派工。</p>
-    <p>按 <strong>調整各家額度</strong>，修改後按 <strong>套用額度</strong>。例如，想把 Codex 的剩餘用量留給其他專案，可以把它在這個目標的預算設為 0。已開始的工作會繼續，尚未開始且未指定代理或模型的工單可以自動改派。需要 Codex 審查的工單，仍須等 Codex 核准後才能整合。</p>
+    <p>在側欄展開 <strong>調整各家額度</strong>，輸入預算或代理數。<strong>試算下一批派工</strong> 會列出調整前後可派出的工單數、預留金額上限和各家分工。「等候原因與工單數」也會顯示每個原因影響的張數。點工單名稱可查看詳細內容。試算不會啟動代理或變更額度。開始或繼續執行前，請先套用額度，或載入目前的設定。執行中的目標套用額度後，可能立即派工。</p>
+    <p>例如，想把 Codex 的額度留給別的專案，就把它在這個目標的預算設為 0。先看哪些工單會改為等候。即使首批張數相同，關鍵工單也可能排不進去。<a href="/try/#allocation">用結帳範例試算</a>，看看下一批換了哪張工單。</p>
+    <p>確認後按 <strong>套用額度</strong>。已開始的工單會保留原先預留的金額。只有還沒開始、也沒指定代理或模型的工單可以改派。指定由 Codex 審查的工單，仍須等 Codex 核准才能整合。</p>
+    <p>進度有變動時，按 <strong>重新試算</strong> 查看最新結果。如果其他視窗先改了額度，按 <strong>保留我的修改，重新試算</strong>，可沿用其他視窗更新過、你沒改動的欄位。要放棄這次修改，請按 <strong>載入目前額度</strong>。若還有工單無法排入時程，剩餘時間會標示「未定」。</p>
+    <p>在終端機加上 <code>--preview</code> 只會試算。加上 <code>--json</code> 可查看所有異動。確認後，移除 <code>--preview</code> 再執行一次，就會取代原本的額度設定。多人操作同一目標時，建議從桌面版比對再套用。</p>
     <p>終端機也能啟用目標模式。每個工具各寫一個 <code>--quota</code>，依序填入預算和代理數。只負責審查的工具也要列入。調整時請一次列出全部工具。</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">設定與調整各家額度</span></div>
         <div class="window-body"><pre><code class="language-bash">aixlarity goal plan "實作搜尋、補測試並更新說明" --executor claude --with codex --budget 20 --agents 10 --quota claude=12,6 --quota codex=8,4
-aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</code></pre></div>
+aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</code></pre></div>
     </div>
 
     <h3>開啟模型互審</h3>

@@ -16,6 +16,8 @@ use super::board::{Board, Phase, Stage, Ticket};
 use super::scheduler::{priority, Purse};
 use super::scope::Occupied;
 
+mod limits;
+
 /// Without a finished ticket to learn from, each counts as one step of this
 /// length. The order means something then, the time does not.
 pub const STEP_MS: u64 = 60_000;
@@ -44,7 +46,8 @@ pub struct Forecast {
     /// gets it as places in the picture, see [`super::picture`].
     #[serde(skip)]
     pub plan: Vec<(usize, u64, u64)>,
-    /// Tickets the budget will not be enough for.
+    /// Tickets that have no finish in this estimate, including dependents
+    /// of a ticket whose service budget cannot pay for its next turn.
     pub unaffordable: usize,
 }
 
@@ -116,6 +119,7 @@ pub fn forecast(board: &Board, workers: usize, now: u64) -> Forecast {
     let mut time = 0u64;
     // More can be at work than there should be, after the user asked for fewer.
     let mut busy = 0;
+    let planning = !board.spec.limits.quotas.is_empty() && board.planning_busy();
     let mut free_checkers = board.spec.limits.checkers;
     let mut merging = false;
     let mut to_check: VecDeque<usize> = VecDeque::new();
@@ -134,7 +138,7 @@ pub fn forecast(board: &Board, workers: usize, now: u64) -> Forecast {
         shared.any(|&other| !over[other])
     };
     let mut start: Vec<Option<u64>> = vec![None; count];
-    let mut set_aside = vec![0.0; count];
+    let mut limits = limits::Limits::new(board, now, pace);
     let mut doing = vec![Doing::Work; count];
     let mut plan = Vec::new();
     // Sorted by priority, which does not change while a ticket waits.
@@ -161,10 +165,9 @@ pub fn forecast(board: &Board, workers: usize, now: u64) -> Forecast {
             Phase::Working | Phase::Review { running: true, .. } => {
                 busy += 1;
                 start[index] = Some(0);
-                set_aside[index] = ticket.reserved_usd;
                 // The longer it has taken, the longer it may still take.
                 let used = board.worked_ms(ticket.since, now);
-                let left = pace.work_ms.saturating_sub(used).max(used / 4);
+                let left = limits.turn_ms.saturating_sub(used).max(used / 4);
                 events.push(Reverse((left, index)));
             }
             Phase::Verified { .. } if promised[index] == 0 => {
@@ -182,7 +185,9 @@ pub fn forecast(board: &Board, workers: usize, now: u64) -> Forecast {
             | Phase::Review { running: false, .. }
             | Phase::Asking(_)
             | Phase::Parked(_) => {
-                if waiting_for[index] == 0 {
+                if limits.reviewing(index) && promised[index] != 0 {
+                    early[index] = true;
+                } else if waiting_for[index] == 0 {
                     ready.insert((priority(board, index), index));
                 }
             }
@@ -195,7 +200,7 @@ pub fn forecast(board: &Board, workers: usize, now: u64) -> Forecast {
             if let Some(index) = to_merge.pop_front() {
                 merging = true;
                 doing[index] = Doing::Merge;
-                events.push(Reverse((time + pace.merge_ms, index)));
+                events.push(Reverse((time.saturating_add(pace.merge_ms), index)));
             }
         }
         while free_checkers > 0 {
@@ -204,29 +209,43 @@ pub fn forecast(board: &Board, workers: usize, now: u64) -> Forecast {
             };
             free_checkers -= 1;
             doing[index] = Doing::Check;
-            events.push(Reverse((time + pace.check_ms, index)));
+            events.push(Reverse((time.saturating_add(pace.check_ms), index)));
         }
-        if busy < workers {
+        let mut wake: Option<u64> = None;
+        if !planning && busy < workers && !ready.is_empty() {
+            let at = now.saturating_add(time);
+            let mut batch = limits.batch(at);
             let mut purse = Purse::new(money_left, typical_usd);
             let mut started = Vec::new();
             for entry in &ready {
                 let index = entry.1;
                 let ticket = &board.tickets[index];
-                let most = board.ticket_money_left(index);
+                if board.mode == super::journal::Mode::Draining && ticket.attempt == 0 {
+                    continue;
+                }
+                let most = limits.left(index);
                 let clashes = !board.spec.allow_overlap
+                    && !holds[index]
                     && !ticket.holds_files()
                     && (in_its_own_way(index, &over) || occupied.clashes_with(board.scope(index)));
                 if !purse.has_room(most) || clashes {
                     continue;
                 }
-                if !ticket.holds_files() {
+                if let Err(wait) = limits.assign(&mut batch, index, at) {
+                    if let Some(until) = wait.filter(|&until| until > at) {
+                        let retry = until - now;
+                        wake = Some(wake.map_or(retry, |earlier| earlier.min(retry)));
+                    }
+                    continue;
+                }
+                if !holds[index] && !ticket.holds_files() {
                     holds[index] = true;
                     occupied.add(board.scope(index));
                 }
                 purse.add(most);
-                start[index] = Some(time);
+                start[index].get_or_insert(time);
                 doing[index] = Doing::Work;
-                events.push(Reverse((time + pace.work_ms, index)));
+                events.push(Reverse((time.saturating_add(limits.turn_ms), index)));
                 started.push(index);
                 busy += 1;
                 if busy == workers {
@@ -235,11 +254,18 @@ pub fn forecast(board: &Board, workers: usize, now: u64) -> Forecast {
             }
             for index in started {
                 ready.remove(&(priority(board, index), index));
-                set_aside[index] = purse.share(board.ticket_money_left(index));
-                money_left -= set_aside[index];
+                money_left -= limits.reserve(&batch, index, &purse);
             }
         }
 
+        // A service can become available before the next turn ends, even
+        // if no other work is running. Wake once per distinct deadline.
+        if let Some(retry) =
+            wake.filter(|&when| events.peek().is_none_or(|Reverse((next, _))| when < *next))
+        {
+            time = retry;
+            continue;
+        }
         let Some(Reverse((at, index))) = events.pop() else {
             break;
         };
@@ -247,18 +273,20 @@ pub fn forecast(board: &Board, workers: usize, now: u64) -> Forecast {
         match doing[index] {
             Doing::Work => {
                 busy -= 1;
-                money_left += set_aside[index] - pace.usd.min(set_aside[index]);
+                money_left += limits.release(index);
                 match promised[index] {
-                    0 if matches!(board.tickets[index].phase, Phase::Review { .. }) => {
-                        to_merge.push_back(index)
-                    }
+                    0 if limits.reviewing(index) => to_merge.push_back(index),
                     0 => to_check.push_back(index),
                     _ => early[index] = true,
                 }
             }
             Doing::Check => {
                 free_checkers += 1;
-                to_merge.push_back(index);
+                if limits.queue_review(index) {
+                    ready.insert((priority(board, index), index));
+                } else {
+                    to_merge.push_back(index);
+                }
             }
             Doing::Merge => {
                 merging = false;
@@ -272,7 +300,11 @@ pub fn forecast(board: &Board, workers: usize, now: u64) -> Forecast {
                     if !board.ticket_spec(next).depends_on.contains(name) {
                         promised[next] -= 1;
                         if promised[next] == 0 && std::mem::take(&mut early[next]) {
-                            to_check.push_back(next);
+                            if limits.reviewing(next) {
+                                ready.insert((priority(board, next), next));
+                            } else {
+                                to_check.push_back(next);
+                            }
                         }
                         continue;
                     }

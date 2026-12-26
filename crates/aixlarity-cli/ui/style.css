@@ -1234,7 +1234,26 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .quota-card small { grid-column: 2; font-size: 12px; overflow-wrap: anywhere; }
 .quota-editor summary { padding: 10px 0; cursor: pointer; color: var(--work); font-weight: 600; }
 .quota-editor .quota-fields { margin-bottom: 6px; }
-.quota-editor .primary { margin-top: 8px; }
+.quota-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.quota-actions button, .quota-preview button { white-space: normal; min-height: 34px; max-width: 100%; }
+.quota-preview { margin: 10px 0; padding: 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 10px; font-size: 13px; line-height: 1.5; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.quota-preview strong { color: var(--work); font-size: 14px; }
+.quota-preview [role=status] { color: var(--dim); }
+.quota-preview > button, .decision.quotas button { margin-top: 8px; }
+.quota-pair { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 6px; padding: 2px 0; }
+.quota-pair b { margin-left: auto; }
+.quota-totals { margin: 6px 0; padding: 5px 0; border-block: 1px solid var(--line); }
+.quota-changes { list-style: none; padding: 0; margin: 6px 0 0; }
+.quota-changes li { border-top: 1px solid var(--line); padding: 6px 0; }
+.quota-changes li > b { font-size: 12px; }
+.quota-changes li > b:not(.warn) { color: var(--work); }
+.quota-changes button.link { display: block; color: var(--work); font-size: 13px; line-height: 1.5; min-height: 26px; text-decoration: underline; text-underline-offset: 3px; }
+.quota-route { display: flex; flex-wrap: wrap; gap: 2px 5px; }
+.quota-waits { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.quota-actions button:disabled { cursor: default; }
+@media (pointer: coarse) {
+	.quota-actions button, .quota-preview button, .quota-editor .quota-fields input { min-height: 44px; }
+}
 
 /* A row can wait to begin or only wait to be checked. The lines below a
    ticket trace those handoffs, using the same status marks as the timeline. */

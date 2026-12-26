@@ -221,10 +221,13 @@ pub enum GoalCommands {
         #[arg(long)]
         goal: Option<String>,
     },
-    /// Replace the limits for all programs of a goal without interrupting active agents
+    /// Preview or replace service limits without interrupting active agents
     Quotas {
         #[arg(long, value_name = "EXECUTOR=USD,AGENTS", required = true)]
         quota: Vec<String>,
+        /// Compare the next batch without changing limits or starting work
+        #[arg(long)]
+        preview: bool,
         #[arg(long)]
         goal: Option<String>,
     },
@@ -630,9 +633,26 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
             let store = goals.find(goal.as_deref())?;
             tell(&goals, &store, vec![Command::Workers { count, exactly }]).await
         }
-        GoalCommands::Quotas { quota, goal } => {
+        GoalCommands::Quotas {
+            quota,
+            goal,
+            preview,
+        } => {
             let store = goals.find(goal.as_deref())?;
             let quotas = parse_quotas(quota)?;
+            if preview {
+                let result = aixlarity_core::goals::allocation::compare(
+                    goals.board(&store)?,
+                    quotas,
+                    aixlarity_core::goals::journal::now_ms(),
+                )
+                .map_err(io::Error::other)?;
+                match format {
+                    Format::Text => print!("{}", terminal::describe_allocation(&result)),
+                    _ => println!("{}", to_json(&result)),
+                }
+                return Ok(DONE);
+            }
             tell(&goals, &store, vec![Command::Quotas { quotas }]).await
         }
         GoalCommands::Budget { usd, goal } => {

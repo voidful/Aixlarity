@@ -12,11 +12,13 @@ use super::launch::most_workers;
 use super::scope::Holders;
 
 mod explain;
+mod providers;
+pub(crate) use providers::Shares;
 #[cfg(test)]
 mod explain_tests;
-pub(crate) use explain::waiting_on;
 use explain::Report;
 pub use explain::{explain, Dispatch, Reason};
+pub(crate) use explain::{waiting_on, with_plan};
 
 /// A turn may begin.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -151,10 +153,10 @@ pub fn rests(board: &Board, executor: &str, now: u64) -> bool {
 }
 
 /// How many more of each kind may begin.
-struct Seats<'a>(Vec<(&'a str, usize)>);
+pub(crate) struct Seats<'a>(Vec<(&'a str, usize)>);
 
 impl<'a> Seats<'a> {
-    fn of(board: &'a Board) -> Self {
+    pub(crate) fn of(board: &'a Board) -> Self {
         let mut seats = Self(Vec::new());
         for index in 0..board.tickets.len() {
             if board.tickets[index].phase.stage() == Stage::Working {
@@ -164,7 +166,7 @@ impl<'a> Seats<'a> {
         seats
     }
 
-    fn left(&mut self, name: &'a str) -> &mut usize {
+    pub(crate) fn left(&mut self, name: &'a str) -> &mut usize {
         let known = self.0.iter().position(|(other, _)| *other == name);
         let at = known.unwrap_or_else(|| {
             self.0.push((name, most_workers(name)));
@@ -173,9 +175,13 @@ impl<'a> Seats<'a> {
         &mut self.0[at].1
     }
 
-    fn take(&mut self, name: &'a str) {
+    pub(crate) fn take(&mut self, name: &'a str) {
         let left = self.left(name);
         *left = left.saturating_sub(1);
+    }
+
+    pub(crate) fn release(&mut self, name: &'a str) {
+        *self.left(name) += 1;
     }
 }
 
@@ -215,11 +221,7 @@ fn plan_with(
     let typical = board.typical_usd();
     let mut purse = Purse::new(board.money_left(), typical);
     let allocations = board.allocations(now);
-    let mut purses: Vec<_> = allocations
-        .iter()
-        .map(|a| Purse::new(a.remaining_usd, typical))
-        .collect();
-    let mut assigned = vec![0; allocations.len()];
+    let mut shares = Shares::new(&allocations, typical);
     let mut providers = Vec::new();
     for index in candidates {
         if free == 0 {
@@ -249,59 +251,18 @@ fn plan_with(
                 continue;
             }
         } else {
-            let flexible = board.flexible(index);
-            let mut best = -1.0;
-            let mut cooling = None;
-            let mut full = None;
-            let mut depleted = None;
-            let mut blocked = false;
-            for (i, a) in allocations.iter().enumerate() {
-                let eligible = if flexible {
-                    i <= board.spec.team.len()
-                } else {
-                    a.executor == executor
-                };
-                if !eligible {
-                    continue;
-                }
-                let available = may_begin(&a.executor);
-                // Even a pinned executor needs a seat and enough quota when
-                // its cooldown ends. Only available routes count in the plan.
-                if a.active + assigned[i] >= a.capacity {
-                    full.get_or_insert(a.executor.as_str());
-                    continue;
-                }
-                if !purses[i].has_room(most) {
-                    depleted.get_or_insert(a.executor.as_str());
-                    blocked |= available;
-                    continue;
-                }
-                if !available {
-                    if let Some(until) = a.resting_until {
-                        if cooling.is_none_or(|(first, _)| until < first) {
-                            cooling = Some((until, a.executor.as_str()));
-                        }
+            let team = board.flexible(index).then_some(board.spec.team.len());
+            match shares.choose(&allocations, executor, team, most, &may_begin) {
+                Ok(i) => provider = Some(i),
+                Err(wait) => {
+                    plan.quota_blocked += usize::from(wait.quota_blocked);
+                    if let Some(until) = wait.until {
+                        cooldown(wait.executor.unwrap_or(executor), Some(until));
+                    } else {
+                        report.record(index, wait.reason, wait.executor, None, None);
                     }
                     continue;
                 }
-                let score = a.weight(assigned[i]);
-                if score > best || (score == best && a.executor == executor) {
-                    provider = Some(i);
-                    best = score;
-                }
-            }
-            if provider.is_none() {
-                plan.quota_blocked += usize::from(blocked);
-                // For an automatic assignment a refusal by one service does
-                // not block the ticket until all eligible routes have failed.
-                if let Some((until, name)) = cooling {
-                    cooldown(name, Some(until));
-                } else if full.is_some() {
-                    report.record(index, Reason::ProviderCapacity, full, None, None);
-                } else {
-                    report.record(index, Reason::Quota, depleted, None, None);
-                }
-                continue;
             }
         }
         if !purse.has_room(most) {
@@ -322,8 +283,7 @@ fn plan_with(
         occupied.add(board.scope(index), index);
         purse.add(most);
         if let Some(i) = provider {
-            purses[i].add(most);
-            assigned[i] += 1;
+            shares.add(i, most);
         } else {
             seats.take(executor);
         }
@@ -339,10 +299,7 @@ fn plan_with(
     }
     for (start, provider) in plan.starts.iter_mut().zip(providers) {
         let most = start.cap_usd;
-        start.cap_usd = purse.share(most);
-        if let Some(i) = provider {
-            start.cap_usd = start.cap_usd.min(purses[i].share(most));
-        }
+        start.cap_usd = shares.cap(provider, most, &purse);
     }
     plan
 }

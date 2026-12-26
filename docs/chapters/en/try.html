@@ -3,6 +3,7 @@
         <p class="practice-kicker">Try in your browser</p>
         <h1>Which ticket needs you?</h1>
         <p>Pick a project. Open “Your approval” or “Check failed” and follow the arrows to see what can move ahead.</p>
+        <a class="try-allocation" href="#allocation">Try changing the budgets ↓</a>
     </div>
 
     <section id="lab" aria-label="Team exercise" hidden>
@@ -59,4 +60,24 @@
             <textarea data-fallback hidden readonly rows="5" spellcheck="false" aria-label="Copy ticket JSON manually"></textarea>
         </div>
     </div>
+
+    <section id="allocation" aria-labelledby="allocation-title">
+        <p class="practice-kicker">Next batch preview</p>
+        <h2 id="allocation-title">Three tickets either way. What delays checkout?</h2>
+        <p>Checkout needs updated prices, receipts and discount rules. Only Codex can work on receipts. The other tickets can move. The project allows US$8 and three agents at once, with up to three on Claude and two on Codex.</p>
+        <div class="budget-lab" hidden>
+            <div class="budget-options" role="group" aria-label="Choose program budgets in US dollars"></div>
+            <div class="batch-report" role="status" aria-atomic="true">
+                <p data-batch-metrics></p>
+                <p data-batch-reason></p>
+            </div>
+            <table class="batch-table">
+                <caption>Next batch by ticket</caption>
+                <thead><tr><th scope="col">Ticket</th><th scope="col">Original</th><th scope="col">Preview</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+        <noscript><p>Reducing the Codex budget from $2 to $0 gives Claude the guide. Three tickets can still start, but receipts and checkout have to wait for Codex.</p></noscript>
+        <p class="allocation-note">Each option shows a recorded scheduler result. The reservation caps spending for this batch. This exercise never contacts a model or charges you. <a href="/en/many-agents/#allocation">Preview your own goal on desktop →</a></p>
+    </section>
 </div>

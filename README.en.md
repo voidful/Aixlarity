@@ -138,9 +138,13 @@ On macOS, sign in to Claude Code, Codex and Antigravity (`agy login`). Open the 
 
 **Goal mode** prioritizes programs with more budget remaining. It starts up to 12 agents in parallel by default. Set individual budgets and concurrency limits per program. Costs are estimated at API prices. The scheduler also takes remaining subscription usage into account when the tool reports it. Adjust limits in the sidebar while work runs. A budget of zero pauses new assignments. Explicit owners, models and peer review rules remain in effect.
 
+Open **Adjust allocation** to see which tickets would start, wait or move. Click a ticket to inspect it before pressing **Apply limits**. If another window changes the limits, compare again while keeping your own edits. [Try the checkout example](https://aixlarity.com/en/try/#allocation) · [Guide](https://aixlarity.com/en/many-agents/#allocation)
+
+In the terminal, `--preview` only compares. To replace the current limits, confirm your choices and run the command again without `--preview`.
+
 ```bash
 aixlarity goal plan "Build search, add tests and update the guide" --executor claude --with codex --budget 20 --agents 10 --quota claude=12,6 --quota codex=8,4
-aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6
+aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex=10,6
 ```
 
 

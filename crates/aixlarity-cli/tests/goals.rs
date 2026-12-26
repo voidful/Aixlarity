@@ -652,6 +652,105 @@ impl Drop for Page {
 }
 
 #[test]
+fn previewing_provider_limits_is_read_only_and_matches_the_cli_in_both_languages() {
+    let room = Room::new("preview-quotas");
+    let mut page = Page::open(&room, "project");
+    page.call("goals/trust", json!({}));
+    let limits = json!({"claude":{"usd":4,"workers":2},"codex":{"usd":4,"workers":2}});
+    let ticket = |id: &str, executor: &str| {
+        json!({
+            "id": id, "title": id, "instructions": "check", "executor": executor,
+            "mandate":{"write": [id]}, "checks":[{"name":"ok","run":"true"}]
+        })
+    };
+    let spec = json!({
+        "title":"preview", "executor":"claude", "team":["codex"],
+        "limits":{"budget_usd":8, "workers":2, "quotas":limits},
+        "tickets":[ticket("a","claude"),ticket("b","codex")]
+    });
+    let made = page.call("goals/create", json!({"json":spec.to_string()}));
+    let goal = made["goal"]["id"].as_str().unwrap();
+    let events = room.events("preview");
+    assert!(!events.is_empty());
+    let next = json!({"claude":{"usd":0,"workers":2},"codex":{"usd":4,"workers":2}});
+    let method = "goals/preview_quotas";
+    let response = page.call(method, json!({"goal":goal,"quotas":next}));
+    assert_eq!(response["before"]["starts"], 2);
+    assert_eq!(response["after"]["starts"], 1);
+    assert_eq!(response["changes"][0]["effect"], "wait");
+    assert_eq!(response["changes"][0]["ticket"], "a");
+    assert_eq!(response["changes"][0]["after"]["reason"], "quota");
+    let command = json!({"do":"adjust_quotas","previous":limits,"quotas":next});
+    let prefix = &goal[..goal.len() - 1];
+    for (method, invalid) in [
+        (method, json!({"goal":goal,"quotas":{}})),
+        (method, json!({"goal":prefix,"quotas":next})),
+        ("goals/command", json!({"goal":prefix,"command":command})),
+    ] {
+        assert!(page.try_call(method, &invalid)["error"].is_string());
+    }
+    let args = [
+        "quotas",
+        "--preview",
+        "--goal",
+        goal,
+        "--quota",
+        "claude=0,2",
+        "--quota",
+        "codex=4,2",
+    ];
+    for (language, phrase) in [("zh-TW", "改為等候"), ("en", "Now waiting")] {
+        let output = room
+            .goal(&args)
+            .env("AIXLARITY_LANG", language)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let text = String::from_utf8_lossy(&output.stdout);
+        assert!(text.contains(phrase));
+        assert!(text.contains("0 → 1 · "));
+        let output = room
+            .goal(&args)
+            .env("AIXLARITY_LANG", language)
+            .arg("--json")
+            .output()
+            .unwrap();
+        let json: Value = serde_json::from_slice(&output.stdout).unwrap();
+        for key in ["sequence", "mode", "before", "after", "changes"] {
+            assert_eq!(json[key], response[key], "{key} in {language}");
+        }
+    }
+    assert_eq!(room.events("preview"), events);
+    // A guest with a live link must not see or change the owner's proposal.
+    page.call(
+        "share/address",
+        json!({"address":"https://preview.invalid"}),
+    );
+    let link = page.call("share/link", json!({"guest":true,"goal":goal}));
+    let fragment = link["link"]
+        .as_str()
+        .unwrap()
+        .split_once("#enter=")
+        .unwrap()
+        .1;
+    let guest = page.post("/api/enter", fragment.split('&').next().unwrap());
+    let owner = std::mem::replace(&mut page.key, guest["key"].as_str().unwrap().to_owned());
+    assert!(page.try_call(method, &json!({"goal": goal,"quotas":next}))["error"].is_string());
+    page.key = owner;
+    page.tell(goal, command.clone());
+    let stale = page.try_call("goals/command", &json!({"goal":goal, "command":command}));
+    assert!(stale["error"].as_str().unwrap().contains("changed"));
+    let status = room.status(goal);
+    assert_eq!(status["mode"], "draft");
+    assert_eq!(status["running"], false);
+    assert_eq!(status["quotas"][0]["usd"], 0.0);
+}
+
+#[test]
 fn recap_requires_the_owner_and_an_exact_goal_and_sequence() {
     let room = Room::new("recap-access");
     let mut page = Page::open(&room, "project");

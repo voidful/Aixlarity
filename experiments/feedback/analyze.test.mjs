@@ -135,12 +135,13 @@ test('build choices are closed and compatible with the surface and real mobile u
     }
 });
 
-test('0.10.0 follows the existing desktop release family and retains reviewed 0.7.0 records', () => {
-    const build = 'app-v0.10.0';
+test('0.11.0 follows the existing desktop release family and retains reviewed 0.7.0 records', () => {
+    const build = 'app-v0.11.0';
     const surfaces = ['desktop', 'browser', 'cli'];
     for (const surface of surfaces) {
         const versions = schema.builds(surface).map(([id]) => id);
         assert.equal(versions[0], build);
+        assert.ok(versions.includes('app-v0.10.0'));
         assert.ok(versions.includes('app-v0.9.0'));
         assert.ok(versions.includes('app-v0.8.0'));
         assert.ok(versions.includes('app-v0.7.0'));
