@@ -7,9 +7,15 @@
 本次測試版本為 **1.0.0 第 5 版**。看到 Pro 方案時，請核對月繳與年繳的當地價格，看到價格就停下來。[封閉測試也可能實際扣款](https://developer.android.com/google/play/billing/test)，請勿下單。
 
 1. **先試離線示範。** 點「離線試用，不用登入」，展開「派工預覽」。試著找出哪些工單在等候、下一步需要誰處理。要求暫停，查看結果，再重設示範。
-2. **有電腦再試配對。** 依[連線說明](https://mobile.aixlarity.com/)建立免費帳號，私下保存復原碼。想避免消耗模型額度，可在電腦的專案清單選「試試示範」。在 Mac 或 Linux 的終端機輸入 `cd "$HOME/Aixlarity/example"`，再執行 `aixlarity goal list`。找出剛建立的食譜網站示範，將 `aixlarity mobile FULL_GOAL_ID` 的 `FULL_GOAL_ID` 換成該目標的完整 ID 後執行。核對手機和電腦的帳號相同才確認配對，再從電腦啟動示範。
-3. **確認指令結果。** 要求暫停後，分辨「等待電腦回覆」與「已暫停」。對照桌面狀態。使用免費方案時，請從電腦繼續執行。解除連結後，確認裝置從清單消失。解除連結不會停止電腦上的工作。
+2. **配對電腦（選用）。** 依[連線說明](https://mobile.aixlarity.com/)建立免費帳號，妥善保存復原碼。請用下方的食譜示範試看同步進度，不會消耗模型額度。
+3. **核對指令結果。** 電腦執行中才可要求暫停。「暫停 · 等待確認」表示還在等電腦回覆。看到「暫停 · 已執行」後，請對照桌面是否顯示「已暫停」。如果進度已變更，舊要求會失效。重新整理後，仍有工作執行中才重試。示範很快就會跑完，沒趕上也可用離線示範練習。免費方案請從電腦繼續執行。
 4. **留下回饋。** 即使配對失敗，也可以填寫[Android 回饋表](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=android&build=mobile-1.0.0-5)。若用示範目標，請選「示範或教學練習」。請核對實際安裝的版本。若未列出，請選「其他版本或不確定」。預覽後可下載 JSON，視意願自行附檔寄給支援團隊。表單不會自動送出。也可來信 [support@eric-lam.com](mailto:support@eric-lam.com)，說明哪一步與預期不同。請勿附上帳號、復原碼、配對碼、專案內容或完整紀錄。
+
+### 用食譜示範連結手機
+
+1. 在電腦的專案清單選「試試示範」，先別開始執行。若只從 DMG 安裝 Mac App，可將下列指令開頭的 `aixlarity` 換成 `"/Applications/Aixlarity.app/Contents/Helpers/aixlarity"`，路徑依實際安裝位置調整。
+2. 在 Mac 或 Linux 的終端機執行 `cd "$HOME/Aixlarity/example" && aixlarity goal list`。找到剛建立的食譜網站示範，將 `aixlarity mobile FULL_GOAL_ID` 的 `FULL_GOAL_ID` 換成該目標的完整 ID 後執行。若找不到示範，請停在這一步。
+3. 在手機選「裝置」→「連結電腦」。在電腦輸入配對碼，核對兩邊的完整帳號相同才輸入 `yes`。保持終端機開啟，從電腦啟動示範。試完按 `Ctrl+C` 並確認連結已從手機移除。解除連結不會停止電腦上的工作。
 
 ## English
 
@@ -18,6 +24,12 @@ Use the invited Google account to [join the closed test](https://play.google.com
 This guide covers **1.0.0 build 5**. If Pro appears, check the local monthly and annual prices and stop there. [Closed tests can incur real charges](https://developer.android.com/google/play/billing/test). Please do not place an order.
 
 1. **Start offline.** Choose **Try demo without signing in** and expand **Dispatch preview**. Find out what is waiting and who needs to act next. Request a pause, check the result and reset the demo.
-2. **Pair a desktop if you have one.** Follow the [setup guide](https://mobile.aixlarity.com/) and keep the recovery code private. To avoid model charges, select **Try the demo** in the desktop project list. On macOS or Linux, run `cd "$HOME/Aixlarity/example"` and then `aixlarity goal list`. Find the new recipe site demo and run `aixlarity mobile FULL_GOAL_ID` with its full goal ID. Only confirm pairing if the account IDs match. Start the demo from the desktop.
-3. **Verify the result.** Request a pause. Can you tell when the desktop has acknowledged it? Compare the phone with the desktop. On the free plan, resume from the computer. Unlink and check that the device disappears. Unlinking leaves desktop work running.
+2. **Pair a desktop (optional).** Follow the [setup guide](https://mobile.aixlarity.com/) and keep your recovery code private. Try the recipe demo below to watch progress without using model credits.
+3. **Verify the result.** Request a pause while work is running. “Pause · Pending confirmation” means the desktop has yet to respond. Once you see “Pause · Applied”, check for “Paused” on the desktop. If progress changes, the request becomes stale. Refresh and retry only if work is still running. The recipe demo is quick. If it finishes first, you can practice offline. On the free plan, resume from the desktop.
 4. **Share feedback.** Even if pairing failed, try the [Android feedback form](https://aixlarity.com/feedback/index.html?lang=en#surface=android&build=mobile-1.0.0-5). If you used the demo, select “Demo or tutorial”. Confirm the installed build or “Other version or not sure” if missing. Review the JSON. You can download it and attach it to an email to support if you choose. Nothing is submitted automatically. You can also tell [support@eric-lam.com](mailto:support@eric-lam.com) which step behaved differently than expected. Omit account details, recovery and pairing codes, project content and logs.
+
+### Pair the recipe demo
+
+1. In the desktop project list, choose **Try the demo**. Wait to start it until after pairing. If you installed just the Mac app from a DMG, replace the `aixlarity` command below with `"/Applications/Aixlarity.app/Contents/Helpers/aixlarity"`, adjusting for your installation path.
+2. In a macOS or Linux terminal, run `cd "$HOME/Aixlarity/example" && aixlarity goal list`. Locate the new recipe site demo and run `aixlarity mobile FULL_GOAL_ID` with its full goal ID. Stop if you cannot find the demo.
+3. Select **Devices** → **Link desktop** on the phone. Enter the pairing code on the desktop. Type `yes` only if the full account IDs match. Keep the terminal open and start the demo from the desktop. When done, press `Ctrl+C` and check that the link disappears from the phone. Unlinking leaves desktop work running.
