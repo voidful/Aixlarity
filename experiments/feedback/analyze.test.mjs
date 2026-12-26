@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -123,16 +123,21 @@ test('duplicates, changed copies and multiple reports from one person cannot add
 
 test('GitHub import requires an explicit public opt-in and omits identities', () => {
     const answer = fixture(1).answer;
+    const template = readFileSync(new URL('../../.github/ISSUE_TEMPLATE/feedback.yml', import.meta.url), 'utf8');
+    const consent = template.match(/- label: (I am sharing .+)/)[1];
     const issue = {
         number: 7, title: '[Task feedback] Aixlarity', author: 'private-username',
         body: ['### Aixlarity JSON', '', '```json', JSON.stringify(answer, null, 2), '```', '',
-            '### Public response / 公開回覆', '', '- [x] I agree'].join('\r\n'),
+            '### Public response / 公開回覆', '', '- [x] ' + consent].join('\r\n'),
     };
     const entries = fromIssues([issue, { ...issue, title: 'unrelated' }]);
     assert.deepEqual(entries, [{ receipt: 'issue-7', answer }]);
     assert.ok(!JSON.stringify(analyze(entries, checked(entries))).includes(answer.id));
     const unchecked = fromIssues([{ ...issue, body: issue.body.replace('[x]', '[ ]') }]);
     assert.equal(analyze(unchecked).intake.invalid, 1);
+    const withdrawn = fromIssues([{ ...issue, body: issue.body.replace(consent, 'I withdraw consent.') }]);
+    assert.equal(analyze(withdrawn, checked(entries)).review.stale, 1);
+    assert.equal(analyze(withdrawn, checked(entries)).reviewed.n, 0);
 });
 
 test('CLI can match local evidence after reformatting but detects edits and missing sources', t => {

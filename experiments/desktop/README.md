@@ -2,6 +2,12 @@
 
 2026-12-26 在 Apple Silicon 上分三部分驗證。真實模型只接觸臨時的算術專案。桌面操作模擬使用獨立測試專案，不會讓 200 次操作消耗模型額度。
 
+## 協作檢視操作測試
+
+[新版 500 個情境](collaboration-500.md) · [English report](collaboration-500.en.md) · [逐筆結果](collaboration-500.json)
+
+這一輪以 25 個範例專案分別檢查 20 種操作，包含跨代理的相依關係、授權、額度調整及復原。若你想分享自己專案的經驗，請使用[自願回饋表單](https://aixlarity.com/feedback/index.html?lang=zh-TW)。自動測試不會列入真人回覆。
+
 ## 本機登入實測
 
 用 Claude Code 2.1.357、Codex CLI 0.180.0 和 Antigravity CLI 1.6.4 的本機登入，未提供 API 金鑰。這些程式仍會使用廠商的雲端服務。下表依[事件摘要](observed.json)整理，時間自各目標建立起算。三方重疊時間從最後一個執行者開始工作，計到第一個結束。它包含程式啟動和等待回應，不代表三家同時產生文字的時長。

@@ -6,6 +6,10 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import schema from './feedback.js';
 
+// Markdown in an issue remains editable after the form is submitted. A
+// checked box under a different statement cannot attest to this consent.
+const publicConsent = 'I am sharing my own experience publicly and agree to aggregate reporting. 我自願公開自己的使用經驗，並同意納入彙整統計。';
+
 function parse(text) {
     try { return JSON.parse(text); } catch { return null; }
 }
@@ -18,7 +22,7 @@ export function fromIssues(issues) {
         const lines = String(issue.body).split(/\r?\n/).map(line => line.trim()).filter(Boolean);
         const agreed = lines[0] === '### Aixlarity JSON' && lines[1] === '```json' &&
             lines.at(-3) === '```' && lines.at(-2) === '### Public response / 公開回覆' &&
-            /^- \[[xX]\] /.test(lines.at(-1));
+            /^- \[[xX]\] /.test(lines.at(-1)) && lines.at(-1).slice(6) === publicConsent;
         return { receipt: 'issue-' + issue.number, answer: agreed ? parse(lines.slice(2, -3).join('\n')) : null };
     });
 }

@@ -173,7 +173,19 @@ for (const [name, source] of [['script.js', scriptJs], ['score.js', scoreJs]]) {
 const app = JSON.parse(indexHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'].find((part) => part['@type'] === 'SoftwareApplication');
 const faqs = pages.filter(({ id }) => id === 'faq').map(({ address }) => read(`docs${address}index.html`));
 
+// A retry, duplicate or partial batch cannot support a full matrix on the site.
+// These entries test the UI. They are never read by the participant survey.
+const scenarios = JSON.parse(read('experiments/desktop/collaboration-500.json'));
+const products = new Set(scenarios.map(row => row.product));
+const pairs = new Set(scenarios.map(row => JSON.stringify([row.product, row.case])));
 const homepageChecks = [
+  ['the desktop evidence covers 25 products and 20 distinct tasks per product',
+    products.size === 25 && scenarios.length === 500 && pairs.size === 500
+    && scenarios.every(row => Number.isInteger(row.case) && row.case >= 0 && row.case < 20
+      && row.team_view === true && row.passed === true)],
+  ['feedback is optional and separate from the automated results',
+    [indexHtml, englishHtml].every(html => html.includes('collaboration-500') && html.includes('/feedback/index.html?lang='))
+    && built.get('feedback/index.html').includes("connect-src 'none'")],
   ['docs/assets/aixlarity-icon.ai source exists', fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-icon.ai'))],
   ['docs/assets/aixlarity-icon.png exists', fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-icon.png'))],
   ['docs/favicon.ico exists for root browser favicon requests', fs.existsSync(path.join(docsDir, 'favicon.ico'))],
@@ -195,10 +207,10 @@ const homepageChecks = [
   ['everybody is told the same lines to install it', [readmeZh, readmeEn, ...pages.filter(({ id }) => id === 'home' || id === 'many-agents').map(({ address }) => read(`docs${address}index.html`))].every((text) => text.includes('curl -fsSL https://aixlarity.com/install.sh | sh') && text.includes('irm https://aixlarity.com/install.ps1 | iex'))],
   ['both homepages and READMEs link to the two Mac installers', [indexHtml, englishHtml, readmeZh, readmeEn].every(text =>
     ['arm64', 'x64'].every(arch => text.includes(`https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-app-mac-${arch}.dmg`)))],
-  ['the screenshot controls point to the four app views in both languages', [indexHtml, englishHtml].every(html =>
-    ['goal', 'timeline', 'list', 'team'].every(view => html.includes(`aria-controls="shot-${view}"`) && html.includes(`id="shot-${view}"`)))],
+  ['the screenshot controls point to the five app views in both languages', [indexHtml, englishHtml].every(html =>
+    ['coordination', 'goal', 'timeline', 'list', 'team'].every(view => html.includes(`aria-controls="shot-${view}"`) && html.includes(`id="shot-${view}"`)))],
   ['the installer finds the files that a release has', ['aixlarity-cli-', 'Aixlarity-app-mac-', 'SHASUMS256.txt'].every((name) => read('docs/install.sh').includes(name) && read('.github/workflows/app-release.yml').concat(read('packaging/macos/build.sh')).includes(name))],
-  ['the guide shows the names of buttons as the page does', ['試試示範', '開啟示範', '淺色', '深色', '跟隨系統', '目標模式', '調整各家額度', '套用額度', '補上測試', '處理 TODO', '撰寫文件', '主代理', '預算上限（美元）', '審查模型', '開始規劃', '套用到專案', '復原套用', '重新檢查', '指定代理可讀取的資料夾', '手機操作連結', '唯讀分享連結', '需要我時傳訊息', '使用 API 金鑰'].every((name) => read('docs/chapters/many-agents.html').includes(name) && read('crates/aixlarity-cli/ui/zh.js').includes(`'${name}'`))],
+  ['the guide shows the names of buttons as the page does', ['協作', '最新動態', '影響範圍', '試試示範', '開啟示範', '淺色', '深色', '跟隨系統', '目標模式', '調整各家額度', '套用額度', '補上測試', '處理 TODO', '撰寫文件', '主代理', '預算上限（美元）', '審查模型', '開始規劃', '套用到專案', '復原套用', '重新檢查', '指定代理可讀取的資料夾', '手機操作連結', '唯讀分享連結', '需要我時傳訊息', '使用 API 金鑰'].every((name) => read('docs/chapters/many-agents.html').includes(name) && read('crates/aixlarity-cli/ui/zh.js').includes(`'${name}'`))],
   ['the course overview links to every chapter about the harness and about tools', chinese.filter(({ icon }) => /^[HT]\d/.test(icon)).every(({ address }) => learnHtml.includes(`href="${address}"`))],
   ['home links to the guide and to the web version', homeHtml.includes('href="/many-agents/"') && homeHtml.includes('href="/web-version/"')],
   ['web version page shows the dev container file that we ship', shownText.includes(devContainer)],
