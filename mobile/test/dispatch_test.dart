@@ -23,7 +23,7 @@ const labels = {
   'planning': ('等候新計畫', 'Waiting for the new plan'),
   'workers': ('代理名額已滿', 'No free agents'),
   'provider_capacity': ('服務名額已滿', 'Service at capacity'),
-  'cooldown': ('服務暫時限流', 'Service rate limit'),
+  'cooldown': ('服務暫時限制用量', 'Service rate limit'),
   'quota': ('服務額度不足', 'Low service quota'),
   'budget': ('目標剩餘預算不足', 'Low goal budget'),
   'overlap': ('檔案範圍重疊', 'Overlapping files'),

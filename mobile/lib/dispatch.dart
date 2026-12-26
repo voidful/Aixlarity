@@ -10,7 +10,7 @@ extension on DispatchReason {
     DispatchReason.overlap => c.t('檔案範圍重疊', 'Overlapping files'),
     DispatchReason.workers => c.t('代理名額已滿', 'No free agents'),
     DispatchReason.providerCapacity => c.t('服務名額已滿', 'Service at capacity'),
-    DispatchReason.cooldown => c.t('服務暫時限流', 'Service rate limit'),
+    DispatchReason.cooldown => c.t('服務暫時限制用量', 'Service rate limit'),
     DispatchReason.quota => c.t('服務額度不足', 'Low service quota'),
     DispatchReason.budget => c.t('目標剩餘預算不足', 'Low goal budget'),
     DispatchReason.held => c.t('已暫緩', 'On hold'),

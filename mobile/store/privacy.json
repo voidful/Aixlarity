@@ -266,7 +266,7 @@
     {
       "id": "abuse_prevention",
       "description": {
-        "zh-Hant": "連線服務使用來源 IP 進行限流，以短期雜湊值記錄次數。須核對服務商另存的原始紀錄。",
+        "zh-Hant": "連線服務依來源 IP 限制請求頻率，短期保留雜湊值以統計次數。須核對服務商另存的原始紀錄。",
         "en-US": "The edge receives IP addresses. The Worker uses a time-bucketed hash for rate limits on auth, link and web deletion. Confirm the actual IP use and any provider logs before choosing an identifier or location category."
       },
       "route": "Phone or desktop → Cloudflare → Worker",

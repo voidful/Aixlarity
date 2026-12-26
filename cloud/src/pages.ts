@@ -52,7 +52,7 @@ const pages: Record<string, [string, string, string]> = {
     '隱私權說明',
     'Privacy',
     `<p>手機連線為選用功能。Cloudflare 代為處理請求，Aixlarity 可讀取傳送的資料。連線使用 HTTPS，未提供端對端加密。</p>
-    <p>我們儲存隨機帳號、復原碼與登入憑證的雜湊值，以及裝置別名、連線時間、最近一次進度、依派工原因統計的工單數與額度、遠端指令及執行結果。請勿在別名中加入機密。電腦端不會傳送程式碼、檔案路徑、工作名稱或提示詞。限流用的網路位址雜湊值會定期清除。</p>
+    <p>我們儲存隨機帳號、復原碼與登入憑證的雜湊值，以及裝置別名、連線時間、最近一次進度、依派工原因統計的工單數與額度、遠端指令及執行結果。請勿在別名中加入機密。電腦端不會傳送程式碼、檔案路徑、工作名稱或提示詞。用來限制請求頻率的網路位址雜湊值會定期清除。</p>
     <p>登入效期為 30 天。配對碼 5 分鐘後失效，已連線的裝置離線滿一天後會自動清除。使用電子郵件登入時，我們會保存信箱地址，驗證碼效期為 10 分鐘。可在手機<a href="/unlink">解除配對</a>，或<a href="/delete">刪除帳號</a>及其關聯資料。</p>
     <div lang="en"><p>Optional pairing uses Cloudflare and HTTPS. Aixlarity can read relay data. There is no end-to-end encryption. We store an account ID, hashed credentials, device alias, connection times, latest counts by stage and scheduling reason, budget, and the latest action and result. Avoid secrets in aliases. The bridge omits code, paths, task names and prompts. Temporary rate limits use hashed IP buckets.</p>
     <p>Sessions last 30 days. Pairing codes expire in 5 minutes. Device records are cleaned up after a day offline. If you use email sign-in, we store your email address. Verification codes expire in 10 minutes. <a href="/unlink">Unpair in the app</a> or <a href="/delete">delete your account</a> and associated records.</p></div>

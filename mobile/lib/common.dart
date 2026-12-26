@@ -30,13 +30,19 @@ extension Words on BuildContext {
     'interrupted' => t('執行中斷', 'Interrupted'),
     'paused' => t('已暫停', 'Paused'),
     'stopped' => t('已停止', 'Stopped'),
-    'finished' => t('已完成', 'Finished'),
-    'accepted' => t('已驗收', 'Accepted'),
+    'finished' => t('已全部整合，待套用', 'Integrated, awaiting acceptance'),
+    'accepted' => t('已套用到專案', 'Applied to project'),
     _ => t('等候同步', 'Awaiting update'),
   };
   String message(String? code) => switch (code) {
-    'invalid_code' ||
-    'invalid_recovery' => t('驗證失敗。請確認代碼是否正確，或重新取得驗證碼。', 'Check your code or request a new one.'),
+    'invalid_code' => t(
+      '驗證碼無效。請確認信中的 6 位數驗證碼，或重新申請。',
+      'Check the six digits in your email or request a new code.',
+    ),
+    'invalid_recovery' => t(
+      '復原碼無效。請輸入建立帳號時儲存的完整復原碼，包含英文大小寫。復原碼無法補發。',
+      'Enter the complete recovery code saved at registration. It is case-sensitive and cannot be reissued.',
+    ),
     'invalid_email' => t('請填寫有效的電子郵件地址。', 'Enter a valid email address.'),
     'pro_required' => t('這項操作需要有效的 Pro 訂閱。', 'An active Pro subscription is required.'),
     'device_limit' => t('已達連結上限，請先解除其他連結。', 'Unlink another desktop to make room.'),

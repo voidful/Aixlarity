@@ -162,7 +162,7 @@ class Dashboard extends StatelessWidget {
             runSpacing: 6,
             children: [
               Text(
-                c.t('$online 台電腦在線', online == 1 ? '1 desktop online' : '$online desktops online'),
+                c.t('$online 台電腦已連線', online == 1 ? '1 desktop online' : '$online desktops online'),
                 style: c.text.labelLarge,
               ),
               if (!s.demo && s.updated != null)
@@ -229,7 +229,7 @@ class DeviceHeading extends StatelessWidget {
       ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 112),
         child: Tag(
-          device.online ? c.t('在線', 'Online') : c.t('離線', 'Offline'),
+          device.online ? c.t('已連線', 'Online') : c.t('離線', 'Offline'),
           shade: device.online ? const Color(0x2138ceab) : const Color(0x279399aa),
           fg: dark ? (device.online ? mint : Colors.white) : c.colors.onSurface,
         ),

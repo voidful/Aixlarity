@@ -26,6 +26,47 @@ Future<void> press(WidgetTester t, String title, {bool last = false}) async {
 }
 
 void main() {
+  for (final recovery in [true, false]) {
+    testWidgets('zh-TW distinguishes ${recovery ? "recovery" : "email"} errors and next steps', (t) async {
+      final paths = <String>[];
+      final vault = MemoryVault();
+      final s = Session(
+        Relay(
+          client: MockClient((request) async {
+            paths.add(request.url.path);
+            if (request.url.path == '/v1/config') {
+              return http.Response(jsonEncode({'recovery': true, 'email': true, 'billing': false}), 200);
+            }
+            if (request.url.path == '/v1/auth/start') return http.Response('{"ok":true}', 200);
+            return http.Response('{"error":"invalid_code"}', 400);
+          }),
+        ),
+        vault,
+      );
+      await t.pumpWidget(Aixlarity(s, initialLocale: const Locale('zh', 'TW')));
+      await t.pumpAndSettle();
+      await press(t, '免費註冊或登入');
+      await press(t, recovery ? '已有復原碼？登入' : '以電子郵件登入或註冊');
+      if (!recovery) {
+        await t.enterText(find.byType(TextField), 'user@example.invalid');
+        await press(t, '寄送驗證碼');
+      }
+      await t.enterText(find.byType(TextField), recovery ? 'not-a-recovery-code' : '123456');
+      await press(t, '登入');
+      expect(paths.last, recovery ? '/v1/auth/recover' : '/v1/auth/verify');
+      expect(vault.token, isNull);
+      expect(find.textContaining('復原碼無法補發'), recovery ? findsOneWidget : findsNothing);
+      expect(find.textContaining('驗證碼無效'), recovery ? findsNothing : findsOneWidget);
+      const again = '返回信箱設定，重新申請驗證碼';
+      expect(find.text(again), recovery ? findsNothing : findsOneWidget);
+      if (!recovery) {
+        await press(t, again);
+        expect(find.text('寄送驗證碼'), findsOneWidget);
+        expect(paths.where((path) => path == '/v1/auth/start'), hasLength(1));
+      }
+    });
+  }
+
   for (final lang in ['zh', 'en']) {
     testWidgets('$lang offline demo works on narrow screens without requests', (t) async {
       t.view.devicePixelRatio = 1;

@@ -59,6 +59,9 @@ class _AccessPageState extends State<AccessPage> {
       await work();
     } catch (e) {
       problem = issue(e);
+      // The service deliberately uses one rejection for both secrets. Only
+      // this screen knows whether requesting a fresh email code is possible.
+      if (problem == 'invalid_code' && step == _Step.recovery) problem = 'invalid_recovery';
     } finally {
       if (mounted) setState(() => saving = false);
     }
@@ -241,6 +244,11 @@ class _AccessPageState extends State<AccessPage> {
                 onPressed: saving ? null : _submit,
                 child: Text(deleting ? c.t('確認刪除', 'Review deletion') : c.t('登入', 'Sign in')),
               ),
+              if (otp)
+                TextButton(
+                  onPressed: saving ? null : () => _step(_Step.email),
+                  child: Text(c.t('返回信箱設定，重新申請驗證碼', 'Return to email to request a new code')),
+                ),
               if (otp)
                 TextButton(
                   onPressed: saving ? null : () => _step(_Step.email),

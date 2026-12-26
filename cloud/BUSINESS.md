@@ -60,16 +60,16 @@ Each desktop reports every 10 seconds. Each foreground phone polls every 10 seco
 
 [Workers 免費額度](https://developers.cloudflare.com/workers/platform/limits/)每日 10 萬次請求。[D1 計價](https://developers.cloudflare.com/d1/platform/pricing/)免費額度每日讀取 500 萬列、寫入 10 萬列。達到上限會影響整個帳戶的服務。建議先開放約 50 人試用，觀察帳戶實際用量。任一項達每日 70% 時，先縮減閒置同步，保留暫停與解除配對的容量，再決定是否升級。這些是營運建議，尚未自動調整。緊急停止請在電腦端確認。
 
-依 [Workers 計價](https://developers.cloudflare.com/workers/platform/pricing/)，若未來核准升級，每月最低 US$5。以 30 天計，500 人每日各連線一小時、手機查看十分鐘，約 630 萬次請求及 540 萬次更新，在付費方案每月包含的 1,000 萬次請求與 5,000 萬列寫入內。若每人全天都在線，約 2.592 億次請求與 1.296 億列更新。按每百萬次額外請求 US$0.30、每百萬列額外寫入 US$1 計，基本費加這兩項約 US$159.36／月。還須另計超出內含額度的 CPU 時間、讀取、儲存及其他用量。[信箱驗證](https://developers.cloudflare.com/email-service/platform/pricing/)暫不啟用，免費方案只能寄給已驗證的收件地址。
+依 [Workers 計價](https://developers.cloudflare.com/workers/platform/pricing/)，若未來核准升級，每月最低 US$5。以 30 天計，500 人每日各連線一小時、手機查看十分鐘，約 630 萬次請求及 540 萬次更新，在付費方案每月包含的 1,000 萬次請求與 5,000 萬列寫入內。若每人全天都保持連線，約 2.592 億次請求與 1.296 億列更新。按每百萬次額外請求 US$0.30、每百萬列額外寫入 US$1 計，基本費加這兩項約 US$159.36／月。還須另計超出內含額度的 CPU 時間、讀取、儲存及其他用量。[信箱驗證](https://developers.cloudflare.com/email-service/platform/pricing/)暫不啟用，免費方案只能寄給已驗證的收件地址。
 
 The free tier allows 100,000 Worker requests, 5 million D1 rows read and 100,000 rows written per day. In the 500-user scenario even part-time use exceeds the free tier. At the linked rates, the 30-day part-time estimate fits the paid plan’s included requests and writes. The continuous-use estimate is US$159.36 including the US$5 base fee, before extra CPU, reads, storage and other costs. Check the account’s measured usage before expanding.
 
 ## 各平台上線前的驗證 · Launch checks for each store
 
 1. 先找 50 名願意測試的開發者，觀察第一次配對是否成功、多久看懂卡住的工作、是否誤以為已暫停、第二週是否還會回來。可用自願回報，預設不收集專案內容與行為追蹤。500 帳號模擬僅檢查隔離與控制邏輯。
-2. 讓多專案使用者試用收尾與受限恢復。實際訪談為何願意付費、哪一項替他們省下時間。若只有一次配對後就不再使用，先改善高價值提醒與跨專案摘要。推播尚未實作。
+2. 請同時管理多個專案的人試用「做完手邊工作再停」和電腦授權後的「繼續執行」。訪談時詢問哪些操作省下時間，以及願意付費的原因。若只有一次配對後就不再使用，先改善高價值提醒與跨專案摘要。推播尚未實作。
 3. 依平台完成合約、稅務、商品、金鑰與簽署。依[設定說明](README.md)指定獨立的審查帳號，確認一般帳號無法使用測試交易。依 [Apple 沙盒審查說明](https://developer.apple.com/help/app-review/before-submitting-for-review/configure-in-app-purchases/)測試 App Store 購買，並以 [Google Play 授權測試人員](https://developer.android.com/google/play/billing/test)驗證 Android。分別測試購買、待付款、重裝後回復、換方案、續訂、退款、過期、帳號不符、刪除後重購與復原碼遺失。商店即時通知、異常告警與 Apple 憑證線上撤銷檢查仍待補齊。
 4. 依 [Apple 審查規範](https://developer.apple.com/app-store/review/guidelines/)及 [Google Play 付款政策](https://support.google.com/googleplay/android-developer/answer/9858738)核對數位訂閱、持續服務價值、各地續訂價格和管理入口。核對 [Google 帳號刪除要求](https://support.google.com/googleplay/android-developer/answer/13327111)、App 內刪除、[網頁刪除](https://mobile.aixlarity.com/delete)、隱私權揭露與客服管道。刪除帳號不會取消商店續訂。
-5. 確認用量預算、故障復原與續驗容量。預設排程每 15 分鐘最多檢查五筆，六小時上限 120 筆，重試會占用名額。伺服器端離線測試使用模擬商店回應，尚須實測商店交易與實體裝置。
+5. 確認用量預算、故障復原與續驗容量。預設排程每 15 分鐘最多檢查五筆，六小時上限 120 筆，重試會佔用名額。伺服器端離線測試使用模擬商店回應，尚須實測商店交易與實體裝置。
 
 For each platform, complete the agreements, taxes, products, signing and store permissions. Configure a dedicated relay reviewer account per the [setup guide](README.md). Check that ordinary accounts reject test purchases. Test purchases, pending payments, restores, plan changes, renewals, refunds, expiry, account mismatches, deletion and loss of recovery access with the actual stores and devices. Verify privacy disclosures, cancellation and deletion links before submission. The default scheduler can recheck at most 120 receipts per six hours before retries. Store notifications, alerts and online Apple certificate revocation checks remain outstanding. Local tests use simulated store responses.
