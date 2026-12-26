@@ -111,11 +111,12 @@ class Dashboard extends StatelessWidget {
               children: [
                 DeviceHeading(d),
                 const SizedBox(height: 14),
-                Text(
-                  d.allowResume
-                      ? c.t('電腦允許遠端繼續，需使用 Pro。', 'Remote resume allowed with Pro.')
-                      : c.t('電腦未開放遠端繼續。', 'Remote resume is disabled on this desktop.'),
-                ),
+                if (s.demo || s.billingEnabled || s.account!.entitled)
+                  Text(
+                    d.allowResume
+                        ? c.t('電腦允許遠端繼續，需使用 Pro。', 'Remote resume allowed with Pro.')
+                        : c.t('電腦未開放遠端繼續。', 'Remote resume is disabled on this desktop.'),
+                  ),
                 if (d.lastSeen != null)
                   Text(
                     c.t('上次連線  ${_when(c, d.lastSeen!)}', 'Last seen  ${_when(c, d.lastSeen!)}'),
@@ -365,10 +366,7 @@ class GoalCard extends StatelessWidget {
                     spacing: 14,
                     runSpacing: 9,
                     children: [
-                      Text(
-                        c.t('代理上限 ${g.workers} 個', 'Agent limit ${g.workers}'),
-                        style: c.text.labelLarge,
-                      ),
+                      Text(c.t('代理上限 ${g.workers} 個', 'Agent limit ${g.workers}'), style: c.text.labelLarge),
                       Text(
                         'USD ${g.spentUsd.toStringAsFixed(2)}${g.budgetUsd == null ? '' : ' / ${g.budgetUsd!.toStringAsFixed(2)}'}',
                         style: c.text.labelLarge,
@@ -396,10 +394,12 @@ class GoalCard extends StatelessWidget {
                     Text(c.t('已達預算上限，請到電腦查看。', 'Budget reached. Review it on the desktop.'))
                   else if (g.state == 'paused' && (!d.allowResume || !s.account!.entitled))
                     Text(
-                      c.t(
-                        '請在電腦上繼續執行。遠端繼續需 Pro 和電腦端授權。',
-                        'Resume on desktop. Remote resume needs Pro and desktop permission.',
-                      ),
+                      !s.demo && !s.billingEnabled && !s.account!.entitled
+                          ? c.t('請在電腦上繼續執行。', 'Resume on your desktop.')
+                          : c.t(
+                              '請在電腦上繼續執行。遠端繼續需 Pro 和電腦端授權。',
+                              'Resume on desktop. Remote resume needs Pro and desktop permission.',
+                            ),
                     ),
                   if (d.command case final receipt?)
                     Semantics(
@@ -422,9 +422,7 @@ class GoalCard extends StatelessWidget {
                                 )
                               : FilledButton.icon(
                                   onPressed: s.busy ? null : () => operate(c, s, d, a),
-                                  icon: Icon(
-                                    a == 'resume' ? Icons.play_arrow_rounded : Icons.pause_rounded,
-                                  ),
+                                  icon: Icon(a == 'resume' ? Icons.play_arrow_rounded : Icons.pause_rounded),
                                   label: Text(c.action(a)),
                                 ),
                         ),
@@ -539,12 +537,13 @@ class _PairPageState extends State<PairPage> {
             ],
           ),
           const SizedBox(height: 16),
-          Text(
-            c.t(
-              '只有想讓手機遠端繼續時，才加上 --allow-resume。這項功能需要 Pro，可能耗用 AI 額度。',
-              'Only add --allow-resume to allow remote resume. It requires Pro and may consume your AI allowance.',
+          if (widget.session.billingEnabled || widget.session.account?.entitled == true)
+            Text(
+              c.t(
+                '只有想讓手機遠端繼續時，才加上 --allow-resume。這項功能需要 Pro，可能耗用 AI 額度。',
+                'Only add --allow-resume to allow remote resume. It requires Pro and may consume your AI allowance.',
+              ),
             ),
-          ),
           const SizedBox(height: 20),
           Text(c.t('在電腦上確認配對', 'Confirm pairing on your desktop'), style: c.text.titleLarge),
           const SizedBox(height: 14),

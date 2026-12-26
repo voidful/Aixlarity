@@ -100,6 +100,7 @@ void main() {
     await t.pumpAndSettle();
     await press(t, 'Link a desktop');
     await press(t, 'Link desktop');
+    expect(find.textContaining('--allow-resume'), findsNothing);
     devices.add({...machine(online: false), 'status': null});
     await s.refresh();
     await t.pump(const Duration(seconds: 2));
@@ -111,6 +112,10 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('#${user['id']}'), findsNothing);
     expect(find.text('Linked desktops'), findsOneWidget);
+    expect(find.textContaining('Pro'), findsNothing);
+    await press(t, 'Account');
+    expect(find.text('Free plan'), findsOneWidget);
+    expect(find.text('Aixlarity Pro'), findsNothing);
     await t.pumpWidget(const SizedBox());
   });
 }

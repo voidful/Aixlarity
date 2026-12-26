@@ -1,0 +1,330 @@
+{
+  "schemaVersion": 1,
+  "status": "review_required",
+  "scope": {
+    "app": "ai.aixlarity.mobile",
+    "version": "1.0.0",
+    "buildNumber": 3,
+    "privacyContact": "support@eric-lam.com",
+    "configurationObservedOn": "2026-12-26",
+    "configUrl": "https://mobile.aixlarity.com/v1/config",
+    "flags": {
+      "recovery": true,
+      "email": false,
+      "billing": false
+    }
+  },
+  "notice": {
+    "zh-Hant": "依程式與公開服務設定整理的送審核對清單。各分類皆為候選項，須由帳號持有人以正式安裝檔、服務商合約與實際資料流核對後填寫。",
+    "en-US": "Inventory from code and public service settings. All categories are candidates for owner review against the final binary, provider agreements and actual data flows."
+  },
+  "ownerDeclarations": {
+    "applePrivacyDetails": null,
+    "tracking": null,
+    "googleDataSafety": null,
+    "thirdPartySharing": null,
+    "allTrafficEncryptedInTransit": null,
+    "independentSecurityReview": null,
+    "exportCompliance": null
+  },
+  "relay": {
+    "processorToReview": "Cloudflare Workers and D1",
+    "transport": "The production mobile client requires HTTPS and refuses redirects. The service can read the relay payload. There is no end-to-end encryption.",
+    "omittedByDesktopBridge": [
+      "source code",
+      "file paths",
+      "prompts",
+      "task names",
+      "goal and ticket IDs",
+      "provider names",
+      "model API keys"
+    ],
+    "storage": "The phone stores a session token using flutter_secure_storage. The relay retains the latest snapshot and the latest command with its result for each linked device.",
+    "deviceCleanup": "Device rows are removed on unlink, account deletion or scheduled cleanup after 24 hours offline. An unused link has a five-minute initial window. Scheduled cleanup is configured every 15 minutes. Provider logs and backup retention need independent confirmation.",
+    "sources": [
+      "mobile/lib/relay.dart",
+      "mobile/lib/session.dart",
+      "crates/aixlarity-cli/src/mobile.rs",
+      "cloud/src/relay.ts",
+      "cloud/src/index.ts",
+      "cloud/migrations/0001_mobile.sql",
+      "cloud/wrangler.jsonc"
+    ]
+  },
+  "deletion": {
+    "zh-Hant": "帳號 → 刪除帳號 → 輸入復原碼 → 確認刪除 → 永久刪除。網頁也可使用復原碼刪除。",
+    "en-US": "Account → Delete account → enter the recovery code → Review deletion → Delete permanently. Recovery-code deletion is also available on the web.",
+    "url": "https://mobile.aixlarity.com/delete",
+    "effect": "Deletes the account, associated sessions, pairing codes, device snapshots, commands and any entitlement rows by database cascade. It does not stop desktop work. Expiring rate-limit buckets and provider backups are separate. Lost recovery codes cannot be reissued.",
+    "sources": [
+      "mobile/lib/access.dart",
+      "mobile/lib/account.dart",
+      "cloud/src/auth.ts",
+      "cloud/migrations/0001_mobile.sql",
+      "cloud/src/pages.ts"
+    ]
+  },
+  "flows": [
+    {
+      "id": "account",
+      "description": {
+        "zh-Hant": "隨機帳號識別碼、建立時間、復原碼及登入憑證的雜湊值。系統透過 HTTPS 傳遞復原碼與憑證。",
+        "en-US": "Random account UUID, creation time, recovery and session hashes. The raw codes and tokens cross HTTPS for registration, authentication or deletion."
+      },
+      "route": "Phone ↔ relay",
+      "retention": "Account until deleted. Sessions expire after 30 days or end on successful sign-out or account deletion.",
+      "linkage": "Account-linked, even without an email address.",
+      "appleCandidates": {
+        "types": [
+          "User ID"
+        ],
+        "purposes": [
+          "App Functionality"
+        ]
+      },
+      "googleCandidates": {
+        "types": [
+          "Personal info / User IDs"
+        ],
+        "purposes": [
+          "Account management",
+          "Fraud prevention, security, and compliance",
+          "App functionality"
+        ],
+        "usage": "Needed for live monitoring"
+      },
+      "sources": [
+        "mobile/lib/access.dart",
+        "mobile/lib/session.dart",
+        "cloud/src/auth.ts"
+      ]
+    },
+    {
+      "id": "pair",
+      "description": {
+        "zh-Hant": "配對碼的雜湊值、電腦連結識別碼、橋接憑證雜湊值、配對及最後連線時間。",
+        "en-US": "Hashed pairing code, relay-assigned desktop link ID, bridge token hash, link and last-seen times. The ID represents a desktop link. Check the device-ID category separately from phone hardware identifiers."
+      },
+      "route": "Phone and desktop ↔ relay",
+      "retention": "Pair codes expire after five minutes and are single use. Device records follow device cleanup.",
+      "linkage": "Account-linked.",
+      "appleCandidates": {
+        "types": [
+          "User ID",
+          "Device ID"
+        ],
+        "purposes": [
+          "App Functionality"
+        ]
+      },
+      "googleCandidates": {
+        "types": [
+          "Device or other IDs"
+        ],
+        "purposes": [
+          "App functionality",
+          "Fraud prevention, security, and compliance"
+        ],
+        "usage": "Needed for live monitoring"
+      },
+      "sources": [
+        "mobile/lib/dashboard.dart",
+        "cloud/src/relay.ts"
+      ]
+    },
+    {
+      "id": "alias",
+      "description": {
+        "zh-Hant": "電腦別名可由使用者自訂，不能假設沒有個人資料。",
+        "en-US": "Desktop alias defaults to Aixlarity. A custom alias may contain personal details. Check treatment of desktop-originated data in both stores."
+      },
+      "route": "Linked desktop → relay → phone",
+      "retention": "Device cleanup.",
+      "linkage": "Account-linked.",
+      "appleCandidates": {
+        "types": [
+          "Other User Content"
+        ],
+        "purposes": [
+          "App Functionality"
+        ]
+      },
+      "googleCandidates": {
+        "types": [
+          "App activity / Other user-generated content"
+        ],
+        "purposes": [
+          "App functionality"
+        ],
+        "usage": "A default alias is part of every live link. Custom text is optional."
+      },
+      "sources": [
+        "crates/aixlarity-cli/src/mobile.rs",
+        "cloud/src/relay.ts"
+      ]
+    },
+    {
+      "id": "progress",
+      "description": {
+        "zh-Hant": "最近一次目標狀態、序號、工單與等候原因筆數、代理上限。",
+        "en-US": "Latest goal state, sequence, counts by stage and dispatch reason, and worker limit. These aggregates come from the desktop."
+      },
+      "route": "Linked desktop → relay → phone",
+      "retention": "Latest snapshot replaces the previous one. Device cleanup applies.",
+      "linkage": "Account-linked.",
+      "appleCandidates": {
+        "types": [
+          "Product Interaction",
+          "Other Data Types"
+        ],
+        "purposes": [
+          "App Functionality"
+        ]
+      },
+      "googleCandidates": {
+        "types": [
+          "App activity / Other actions"
+        ],
+        "purposes": [
+          "App functionality"
+        ],
+        "usage": "Needed for live monitoring"
+      },
+      "sources": [
+        "crates/aixlarity-cli/src/mobile.rs",
+        "mobile/lib/model.dart",
+        "cloud/src/relay.ts"
+      ]
+    },
+    {
+      "id": "budget",
+      "description": {
+        "zh-Hant": "工作目標的已用金額及預算上限，不包含付款工具。須另確認專案成本是否屬財務資訊。",
+        "en-US": "Goal spend and optional budget in USD originate on the desktop. Determine whether project cost estimates qualify as financial information. They contain no payment instrument."
+      },
+      "route": "Linked desktop → relay → phone",
+      "retention": "Latest snapshot and device cleanup.",
+      "linkage": "Account-linked.",
+      "appleCandidates": {
+        "types": [
+          "Other Financial Info"
+        ],
+        "purposes": [
+          "App Functionality"
+        ]
+      },
+      "googleCandidates": {
+        "types": [
+          "Financial info / Other financial info"
+        ],
+        "purposes": [
+          "App functionality"
+        ],
+        "usage": "Needed for live monitoring"
+      },
+      "sources": [
+        "crates/aixlarity-cli/src/mobile.rs",
+        "mobile/lib/dashboard.dart"
+      ]
+    },
+    {
+      "id": "pause",
+      "description": {
+        "zh-Hant": "暫停指令、目標狀態序號、指令識別碼、到期時間及處理結果。",
+        "en-US": "Pause request, expected sequence, command UUID, deadline and result."
+      },
+      "route": "Phone ↔ relay ↔ desktop",
+      "retention": "Action expires after 35 seconds. The most recent result persists until replaced or device cleanup.",
+      "linkage": "Account-linked.",
+      "appleCandidates": {
+        "types": [
+          "Product Interaction"
+        ],
+        "purposes": [
+          "App Functionality"
+        ]
+      },
+      "googleCandidates": {
+        "types": [
+          "App activity / App interactions"
+        ],
+        "purposes": [
+          "App functionality"
+        ],
+        "usage": "User initiated"
+      },
+      "sources": [
+        "mobile/lib/session.dart",
+        "cloud/src/relay.ts"
+      ]
+    },
+    {
+      "id": "abuse_prevention",
+      "description": {
+        "zh-Hant": "連線服務使用來源 IP 進行限流，以短期雜湊值記錄次數。須核對服務商另存的原始紀錄。",
+        "en-US": "The edge receives IP addresses. The Worker uses a time-bucketed hash for rate limits on auth, link and web deletion. Confirm the actual IP use and any provider logs before choosing an identifier or location category."
+      },
+      "route": "Phone or desktop → Cloudflare → Worker",
+      "retention": "Five-minute IP buckets, then scheduled cleanup. Account pairing and global registration have separate limit buckets.",
+      "linkage": "IP buckets have no account foreign key. Check correlation and retention at the edge.",
+      "appleCandidates": {
+        "types": [
+          "Device ID"
+        ],
+        "purposes": [
+          "App Functionality"
+        ]
+      },
+      "googleCandidates": {
+        "types": [
+          "Device or other IDs"
+        ],
+        "purposes": [
+          "Fraud prevention, security, and compliance"
+        ],
+        "usage": "Automatic on relevant network requests"
+      },
+      "sources": [
+        "cloud/src/index.ts",
+        "cloud/src/common.ts",
+        "cloud/src/auth.ts"
+      ]
+    },
+    {
+      "id": "demo",
+      "description": {
+        "zh-Hant": "離線示範中的電腦、進度與操作保留在記憶體，開啟外部網頁另計。",
+        "en-US": "Sample devices, progress and actions remain in memory. Opening an external policy page is a separate network action."
+      },
+      "route": "On device",
+      "retention": "Discarded on exit or reset.",
+      "linkage": "Local sample only.",
+      "appleCandidates": {
+        "types": [],
+        "purposes": []
+      },
+      "googleCandidates": {
+        "types": [],
+        "purposes": [],
+        "usage": "Optional offline exercise"
+      },
+      "sources": [
+        "mobile/lib/demo.dart",
+        "mobile/lib/session.dart",
+        "mobile/lib/common.dart"
+      ]
+    }
+  ],
+  "offByConfiguration": [
+    {
+      "id": "email",
+      "condition": "email=true",
+      "review": "Reassess Email Address, account linkage, OTP records and the email delivery provider before enabling."
+    },
+    {
+      "id": "purchases",
+      "condition": "billing=true",
+      "review": "Reassess purchase history, encrypted purchase references, account attribution, acknowledgement and store processing before enabling. The client includes in_app_purchase even when sales are disabled. Check SDK traffic and the final manifest separately."
+    }
+  ]
+}

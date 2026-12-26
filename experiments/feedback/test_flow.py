@@ -60,6 +60,9 @@ def exercise(page, lang):
     assert page.locator("#mobileHelp").is_visible()
     assert page.locator("select[name=surface]").input_value() == "ios"
     assert page.locator("select[name=build]").input_value() == "mobile-1.0.0-1"
+    for number in (1, 2, 3):
+        option = page.locator(f"select[name=build] option[value='mobile-1.0.0-{number}']")
+        assert option.text_content() == (f"預覽版 1.0.0（{number}）" if lang == "zh-TW" else f"Preview 1.0.0 ({number})")
     assert page.locator("select[name=connection]").is_disabled()
     assert page.locator("select[name=source]").input_value() == ""
     assert not page.locator("input[name=consent]").is_checked()
@@ -74,7 +77,7 @@ def exercise(page, lang):
     page.locator("select[name=surface]").select_option("android")
     assert page.locator("select[name=connection]").input_value() == ""
     assert not page.locator("select[name=build] option[value='app-v0.7.0']").count()
-    phone = dict(build="mobile-1.0.0-2", domain="web", task="monitor", progress="na", action="no",
+    phone = dict(build="mobile-1.0.0-3", domain="web", task="monitor", progress="na", action="no",
                  blocker="pairing", outcome="blocked", satisfaction="1", alternative="none")
     for key, value in phone.items():
         page.locator(f"select[name='{key}']").select_option(value)

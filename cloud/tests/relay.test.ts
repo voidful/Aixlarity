@@ -268,9 +268,20 @@ test('rejects cross-origin posts, oversized payloads and credential-bearing quer
     env,
   );
   assert.equal(res.status, 403);
+});
+
+test('public mobile pages offer support and keep credentials out of public reports', async () => {
+  const { env } = fixture();
   for (const path of ['/', '/privacy', '/terms', '/delete']) {
     const page = await worker.fetch(new Request('https://relay.test' + path), env);
     assert.equal(page.status, 200);
     assert.match(page.headers.get('content-security-policy')!, /frame-ancestors 'none'/);
+    const html = await page.text();
+    assert.match(html, /href="https:\/\/github.com\/voidful\/Aixlarity\/issues\/new"/);
+    assert.match(html, /切勿提供復原碼、配對碼/);
+    assert.match(html, /Never send recovery codes/);
+    assert.match(html, /For privacy questions/);
+    assert.ok(html.includes('href="mailto:support@eric-lam.com"'));
+    if (path === '/') assert.match(html, /Refresh in Overview/);
   }
 });

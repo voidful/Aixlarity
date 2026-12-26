@@ -53,43 +53,45 @@ class AccountPage extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
-            Panel(
-              children: [
-                Text('Aixlarity Pro', style: c.text.titleLarge),
-                const SizedBox(height: 8),
-                Text(
-                  c.t(
-                    '免費版可連結一台電腦，查看進度並暫停工作。Pro 最多可連結五台，能讓代理做完手邊的工作再停，也能在電腦授權後遠端繼續。',
-                    'Free lets you monitor and pause one desktop. Pro supports five, lets agents finish current work before stopping, and can resume goals with desktop permission.',
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  c.t('訂閱不含任何 AI 方案或模型額度。', 'AI plans and model usage are billed separately.'),
-                  style: c.text.bodyMedium,
-                ),
-                if (s.billing case final store?)
-                  _Plans(store, subscribed: a.entitled)
-                else if (!a.entitled)
-                  Notice(
+            if (s.billingEnabled || a.entitled) ...[
+              Panel(
+                children: [
+                  Text('Aixlarity Pro', style: c.text.titleLarge),
+                  const SizedBox(height: 8),
+                  Text(
                     c.t(
-                      '目前未開放訂閱。免費功能仍可使用。',
-                      'Subscriptions are unavailable. You can keep using the free plan.',
+                      '免費版可連結一台電腦，查看進度並暫停工作。Pro 最多可連結五台，能讓代理做完手邊的工作再停，也能在電腦授權後遠端繼續。',
+                      'Free lets you monitor and pause one desktop. Pro supports five, lets agents finish current work before stopping, and can resume goals with desktop permission.',
                     ),
                   ),
-                if (a.entitled || s.billing != null)
-                  TextButton(
-                    onPressed: () => external(
-                      c,
-                      Platform.isIOS
-                          ? 'https://apps.apple.com/account/subscriptions'
-                          : 'https://play.google.com/store/account/subscriptions',
-                    ),
-                    child: Text(c.t('管理或取消訂閱', 'Manage or cancel subscription')),
+                  const SizedBox(height: 10),
+                  Text(
+                    c.t('訂閱不含任何 AI 方案或模型額度。', 'AI plans and model usage are billed separately.'),
+                    style: c.text.bodyMedium,
                   ),
-              ],
-            ),
-            const SizedBox(height: 16),
+                  if (s.billing case final store?)
+                    _Plans(store, subscribed: a.entitled)
+                  else if (!a.entitled)
+                    Notice(
+                      c.t(
+                        '目前未開放訂閱。免費功能仍可使用。',
+                        'Subscriptions are unavailable. You can keep using the free plan.',
+                      ),
+                    ),
+                  if (a.entitled || s.billing != null)
+                    TextButton(
+                      onPressed: () => external(
+                        c,
+                        Platform.isIOS
+                            ? 'https://apps.apple.com/account/subscriptions'
+                            : 'https://play.google.com/store/account/subscriptions',
+                      ),
+                      child: Text(c.t('管理或取消訂閱', 'Manage or cancel subscription')),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+            ],
           ],
           OutlinedButton(
             onPressed: s.busy

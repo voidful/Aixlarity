@@ -127,14 +127,20 @@ test('a single-build claim requires one known build and the entire reviewed coho
     assert.equal(disputed.goal.singleBuildMet, false);
 });
 
-test('phone builds 1 and 2 remain distinct, including when the reported build changes', () => {
+test('phone previews 1, 2 and 3 remain distinct, including when the reported build changes', () => {
     const earlier = current(1, { ...phone, connection: 'linked', choice: 'tie' });
     const newer = current(2, { ...phone, connection: 'linked', build: 'mobile-1.0.0-2' });
     const entries = [earlier, newer];
     const original = checked(entries);
-    const { reviewed, goal } = analyze(entries, original);
+    const latest = current(3, { ...phone, build: 'mobile-1.0.0-3', surface: 'android',
+        connection: 'attempted', outcome: 'blocked', alternative: 'none', satisfaction: '1' });
+    const nextReview = { ...draft([latest])[0], person: 'p3', checkedRealUse: true };
+    const { reviewed, goal } = analyze([...entries, latest], [...original, nextReview]);
     assert.equal(reviewed.byBuild['mobile-1.0.0-1'].bySurface.ios.choice.tie, 1);
     assert.equal(reviewed.byBuild['mobile-1.0.0-2'].bySurface.ios.topAndPreferred, 1);
+    assert.equal(reviewed.byBuild['mobile-1.0.0-3'].bySurface.android.outcome.blocked, 1);
+    assert.equal(reviewed.n, 3);
+    assert.equal(reviewed.paired, 2);
     assert.equal(goal.singleBuild, null);
     earlier.answer.build = newer.answer.build;
     assert.equal(analyze(entries, original).review.stale, 1);

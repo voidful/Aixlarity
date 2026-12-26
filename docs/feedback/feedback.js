@@ -106,6 +106,7 @@ const schemaName = 'aixlarity.feedback.v2';
 const releases = ['0.7.0', '0.6.0', '0.5.0', '0.4.0', '0.3.0', '0.2.1', '0.2.0']
     .map(version => ['app-v' + version, 'Release ' + version, '發行版 ' + version]);
 const previews = [
+    ['mobile-1.0.0-3', 'Preview 1.0.0 (3)', '預覽版 1.0.0（3）'],
     ['mobile-1.0.0-2', 'Preview 1.0.0 (2)', '預覽版 1.0.0（2）'],
     ['mobile-1.0.0-1', 'Preview 1.0.0 (1)', '預覽版 1.0.0（1）'],
 ];

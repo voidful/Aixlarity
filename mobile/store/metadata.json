@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "bundleId": "ai.aixlarity.mobile",
+  "packageName": "ai.aixlarity.mobile",
+  "version": "1.0.0",
+  "buildNumber": 3,
+  "apple": {
+    "appInfoLocalizations": [
+      {
+        "locale": "zh-Hant",
+        "name": "Aixlarity",
+        "subtitle": "查看 AI 代理進度，遠端要求暫停",
+        "privacyPolicyUrl": "https://mobile.aixlarity.com/privacy"
+      },
+      {
+        "locale": "en-US",
+        "name": "Aixlarity",
+        "subtitle": "Monitor and pause AI agents",
+        "privacyPolicyUrl": "https://mobile.aixlarity.com/privacy"
+      }
+    ],
+    "appStoreVersionLocalizations": [
+      {
+        "locale": "zh-Hant",
+        "description": "離開電腦時，幾個 AI 代理正在改程式。現在還有兩張工單沒完成，該等它們做完，還是回去處理？打開 Aixlarity，就能查看有幾張工單在執行、幾張受阻，還有幾件事等你決定。\n\nAixlarity 是桌面版的免費配套 App，可連結一台電腦，查看一個目標的進度並要求暫停。目前沒有販售訂閱。桌面使用的 AI 方案與模型費用另計。\n\n看懂工作為什麼停下來\n「總覽」顯示已整合的工單比例、同時執行的代理上限、已用金額和設定的預算。有待派工單時，展開「派工預覽」就能查看下一批可派工的數量，以及多少工單因前置作業未完成、檔案範圍重疊或服務額度不足而等候。\n\n需要時要求暫停\n點選「暫停」並確認，再查看電腦回覆的結果。連線可能延遲，送出要求後仍可能產生模型費用。要繼續工作、核准指令、審查程式碼或驗收成果，請回到電腦操作。\n\n連結自己的電腦\n電腦必須保持開機、連上網路，並持續執行 aixlarity 0.7.0 以上版本的手機連線指令。在手機建立免費帳號，系統會隨機產生帳號識別碼，不需要電子郵件。請妥善保存只會顯示一次的復原碼，再到「裝置」選擇「連結電腦」，依畫面指示配對。\n\n手機連線指令不會傳送專案程式碼、檔案或提示詞。連線服務會處理裝置別名、工單數量、進度、預算與操作結果。請勿在別名中填入機密。\n\n想先試試看？\n選擇「離線試用，不用登入」，就能用範例查看進度並體驗暫停。示範還能查看多台範例電腦、繼續執行或讓代理做完手邊工作再停。這些額外操作只用於示範，不會動到你的專案或消耗 AI 額度。",
+        "keywords": "多代理,軟體開發,工單追蹤,團隊協作,工作排程,專案管理,預算管理",
+        "supportUrl": "https://mobile.aixlarity.com/",
+        "marketingUrl": "https://mobile.aixlarity.com/",
+        "promotionalText": "想知道工作為什麼還沒完成？打開「派工預覽」，就能查看多少工單已可開始、多少還在等前置作業或額度。"
+      },
+      {
+        "locale": "en-US",
+        "description": "Two tickets are still open. Are your AI agents working, waiting on each other, or waiting for you? Check your phone before heading back to your desk.\n\nAixlarity is a free companion to the desktop app. Link one computer to monitor one goal and request a pause. No subscriptions are currently offered. Your desktop AI plans and model usage may cost extra.\n\nSee why work is waiting\nOverview shows how many tickets are in progress, waiting or blocked, and how many need your attention. Check integration progress, the agent limit, spending and any budget you set. When a queue is available, expand Dispatch preview to see how many tickets are ready and how many are waiting on prerequisites, overlapping files or service limits.\n\nRequest a pause\nTap Pause, confirm, then check the desktop’s reply. Delivery can take time and model charges may continue after you send a request. Resume work, grant permissions, review code and accept results on your computer.\n\nLink your computer\nKeep your computer powered on, online and running the mobile bridge in aixlarity 0.7.0 or later. Create a free account with a randomly assigned ID on your phone. No email is needed. Save the recovery code when it appears. It is shown only once. Open Devices, tap Link desktop and follow the pairing instructions.\n\nThe mobile bridge leaves your code, project files and prompts on your computer. The relay handles the desktop alias, ticket counts, status, budget and action results. Keep secrets out of the alias.\n\nTry it offline\nChoose “Try demo without signing in” to explore progress and pause sample work. The demo also lets you try multiple sample computers, Resume and Finish current work. Those extra controls are for the demo only. Sample actions leave your project untouched and use no AI quota.",
+        "keywords": "developer,coding,workflow,tickets,scheduling,progress,budget,queue,dependencies,desktop",
+        "supportUrl": "https://mobile.aixlarity.com/",
+        "marketingUrl": "https://mobile.aixlarity.com/",
+        "promotionalText": "Open Dispatch preview to see what can start next and how many tickets are waiting for other work, free agents or service quota."
+      }
+    ],
+    "reviewNotes": "This is a free companion for one Aixlarity desktop goal. There are no subscriptions for sale. Live controls are limited to viewing progress and requesting a pause. Approvals and code changes happen on the desktop.\n\n1. On the signed-out screen, scroll down and tap “Try demo without signing in”. This works offline without a computer. Under Overview, expand Dispatch preview on Studio Mac. Tap Pause and confirm, then Resume. Reset restores all samples. Multiple devices, Resume and Finish current work are simulated extras. Tap Exit demo.\n2. For the supplied review account, tap “Sign up free or sign in” and “Sign in with a recovery code”. Enter the supplied password as the recovery code and tap Sign in. No username is needed. For a separate new account, tap “Sign up free or sign in” then “Create a free account”. Tap Show, privately save the recovery code in a password manager, check the box and tap Continue. The code is shown only once. No email or payment is required.\n3. For live pairing, open Devices and tap Link desktop. On an online computer running aixlarity 0.7.0 or later, in a project with an existing goal, run “aixlarity goal list” then “aixlarity mobile FULL_GOAL_ID”, replacing FULL_GOAL_ID with the full goal ID. Enter the phone’s pairing code at the terminal prompt and type yes only if the full account IDs match. Keep the computer awake, connected and the bridge running. On an active goal, request Pause and check the reply. A real project may use separately billed AI services.\n4. To remove your own test account, choose Account, Delete account, enter its recovery code, tap Review deletion and confirm Delete permanently. This does not stop desktop work."
+  },
+  "google": {
+    "listings": [
+      {
+        "language": "zh-TW",
+        "title": "Aixlarity",
+        "shortDescription": "查看電腦上 AI 代理的工作進度、等候原因與預算，必要時要求暫停",
+        "fullDescription": "離開電腦時，幾個 AI 代理正在改程式。現在還有兩張工單沒完成，該等它們做完，還是回去處理？打開 Aixlarity，就能查看有幾張工單在執行、幾張受阻，還有幾件事等你決定。\n\nAixlarity 是桌面版的免費配套 App，可連結一台電腦，查看一個目標的進度並要求暫停。目前沒有販售訂閱。桌面使用的 AI 方案與模型費用另計。\n\n看懂工作為什麼停下來\n「總覽」顯示已整合的工單比例、同時執行的代理上限、已用金額和設定的預算。有待派工單時，展開「派工預覽」就能查看下一批可派工的數量，以及多少工單因前置作業未完成、檔案範圍重疊或服務額度不足而等候。\n\n需要時要求暫停\n點選「暫停」並確認，再查看電腦回覆的結果。連線可能延遲，送出要求後仍可能產生模型費用。要繼續工作、核准指令、審查程式碼或驗收成果，請回到電腦操作。\n\n連結自己的電腦\n電腦必須保持開機、連上網路，並持續執行 aixlarity 0.7.0 以上版本的手機連線指令。在手機建立免費帳號，系統會隨機產生帳號識別碼，不需要電子郵件。請妥善保存只會顯示一次的復原碼，再到「裝置」選擇「連結電腦」，依畫面指示配對。\n\n手機連線指令不會傳送專案程式碼、檔案或提示詞。連線服務會處理裝置別名、工單數量、進度、預算與操作結果。請勿在別名中填入機密。\n\n想先試試看？\n選擇「離線試用，不用登入」，就能用範例查看進度並體驗暫停。示範還能查看多台範例電腦、繼續執行或讓代理做完手邊工作再停。這些額外操作只用於示範，不會動到你的專案或消耗 AI 額度。"
+      },
+      {
+        "language": "en-US",
+        "title": "Aixlarity",
+        "shortDescription": "Track desktop AI agents, see why tasks are waiting and request a pause",
+        "fullDescription": "Two tickets are still open. Are your AI agents working, waiting on each other, or waiting for you? Check your phone before heading back to your desk.\n\nAixlarity is a free companion to the desktop app. Link one computer to monitor one goal and request a pause. No subscriptions are currently offered. Your desktop AI plans and model usage may cost extra.\n\nSee why work is waiting\nOverview shows how many tickets are in progress, waiting or blocked, and how many need your attention. Check integration progress, the agent limit, spending and any budget you set. When a queue is available, expand Dispatch preview to see how many tickets are ready and how many are waiting on prerequisites, overlapping files or service limits.\n\nRequest a pause\nTap Pause, confirm, then check the desktop’s reply. Delivery can take time and model charges may continue after you send a request. Resume work, grant permissions, review code and accept results on your computer.\n\nLink your computer\nKeep your computer powered on, online and running the mobile bridge in aixlarity 0.7.0 or later. Create a free account with a randomly assigned ID on your phone. No email is needed. Save the recovery code when it appears. It is shown only once. Open Devices, tap Link desktop and follow the pairing instructions.\n\nThe mobile bridge leaves your code, project files and prompts on your computer. The relay handles the desktop alias, ticket counts, status, budget and action results. Keep secrets out of the alias.\n\nTry it offline\nChoose “Try demo without signing in” to explore progress and pause sample work. The demo also lets you try multiple sample computers, Resume and Finish current work. Those extra controls are for the demo only. Sample actions leave your project untouched and use no AI quota."
+      }
+    ],
+    "privacyPolicyUrl": "https://mobile.aixlarity.com/privacy",
+    "accountDeletionUrl": "https://mobile.aixlarity.com/delete",
+    "supportUrl": "https://mobile.aixlarity.com/",
+    "supportEmail": "support@eric-lam.com",
+    "reviewNotes": "Tap “Sign up free or sign in” then “Sign in with a recovery code”. Enter the supplied password as the recovery code and tap Sign in. No username, email or OTP needed. Devices > Link desktop explains pairing with an online computer running aixlarity 0.7.0+. For sample goals without a computer, sign out via Account. Tap “Try demo without signing in”, then Overview > Dispatch preview or Pause. Resume and multiple desktops are demo only. No subscriptions are sold."
+  }
+}
