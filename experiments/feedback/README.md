@@ -20,6 +20,8 @@
 
 核對比較結果時，確認本人確實在相近條件下使用過兩款工具處理同一項任務。沒有比較經驗的回覆仍保留在整體分母。若 JSON 內同一欄位重複出現，分析工具會排除該份回覆。若核對清單或整份議題匯出檔有重複欄位，分析會停止。請回查原始資料，勿自行挑選其中一個答案。
 
+可以分別選擇 Muse Code 和 Grok Build。舊回覆中的 Cursor 與「其他」保留原分類。查看 `reviewed.byAlternative.muse.byTask.monitor` 可了解同一項進度追蹤任務的比較結果。`reviewed.byAlternative.grok.byDomain.web` 則只涵蓋網站產品。也可以從 `reviewed.byBuild["app-v0.9.0"].byAlternative` 查看指定版本。沒有對應回覆時不會產生該分類。請勿公開人數太少的分組。
+
 ## Commands · 操作指令
 
 Node.js 20+ • offline • no API credentials. Run from the repository root. Use a private study folder outside this repository. Replace the path below. Omit either input flag if unused.
@@ -50,6 +52,8 @@ node experiments/feedback/analyze.mjs --responses "$STUDY/inbox" --issues "$STUD
 
 ## English
 
+Muse Code and Grok Build have separate options. Existing Cursor and Other responses keep their original category. Use `reviewed.byAlternative.muse.byTask.monitor` for progress monitoring or `reviewed.byAlternative.grok.byDomain.web` for web products. Use `reviewed.byBuild["app-v0.9.0"].byAlternative` to restrict comparisons to one release. Empty groups are absent. Keep small groups private.
+
 Open [index.html](index.html) with its two sibling assets, feedback.js and feedback.css. Choose your most recent real task, even if it stalled. Compare only tools you personally used on that task under similar conditions. Choose the most satisfactory alternative if there were several.
 
 Check the **Aixlarity interface and build** first. For example, when tracking a website fix from the Android companion, choose the Android preview and the web project category. Choose Browser if you used a phone browser. Failed attempts to connect your own goal count as experiences. Choose Demo if you only tried the offline demo. You can still respond without knowing the version.
@@ -76,7 +80,7 @@ Report both all-participant and paired denominators, plus unconfirmed receipts. 
 
 Organizers can append one of these fragments to a form link to suggest an editable interface and build. Only listed selections are accepted. Leave out codes, accounts and identifiers. Fragments stay off the server and cannot fill in ratings, real-use claims or consent.
 
-- 桌面版 · Desktop [0.8.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.8.0) · [0.7.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.7.0)
+- 桌面版 · Desktop [0.9.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.9.0) · [0.8.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.8.0) · [0.7.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.7.0)
 - iOS 預覽版 · iOS preview [1.0.0+5](index.html?lang=en#surface=ios&build=mobile-1.0.0-5) · [1.0.0+4](index.html?lang=en#surface=ios&build=mobile-1.0.0-4) · [1.0.0+3](index.html?lang=en#surface=ios&build=mobile-1.0.0-3) · [1.0.0+2](index.html?lang=en#surface=ios&build=mobile-1.0.0-2) · [1.0.0+1](index.html?lang=en#surface=ios&build=mobile-1.0.0-1)
 - Android 預覽版 · Android preview [1.0.0+5](index.html?lang=en#surface=android&build=mobile-1.0.0-5) · [1.0.0+3](index.html?lang=en#surface=android&build=mobile-1.0.0-3) · [1.0.0+2](index.html?lang=en#surface=android&build=mobile-1.0.0-2) · [1.0.0+1](index.html?lang=en#surface=android&build=mobile-1.0.0-1)
 

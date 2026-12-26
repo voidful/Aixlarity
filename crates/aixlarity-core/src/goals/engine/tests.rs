@@ -497,6 +497,74 @@ async fn a_risky_step_waits_for_the_user_without_blocking_others() {
 }
 
 #[tokio::test]
+async fn an_inbox_pause_cannot_follow_a_local_change_or_a_new_runner() {
+    let world = world(json!({}), &[("a", &[], "a", "hang", "test -f a")]).await;
+    let mut engine = world.open().await;
+    world.tell(Command::Mode {
+        mode: Mode::Running,
+    });
+    engine.read_inbox().await.unwrap();
+    let pause = |engine: &Engine, drain: bool| Command::PauseRun {
+        created_at: engine.board().created_at,
+        control_sequence: engine.board().control_sequence,
+        expires_at: super::super::journal::now_ms() / 1000 + 35,
+        drain,
+    };
+
+    for drain in [false, true] {
+        let request = pause(&engine, drain);
+        assert!(request.clone().fit(engine.board()).is_ok());
+        world.tell(Command::Workers {
+            count: 2,
+            exactly: true,
+        });
+        engine.read_inbox().await.unwrap();
+        let id = world.store.enqueue(&request).unwrap();
+        engine.read_inbox().await.unwrap();
+        assert!(
+            matches!(world.events().last().unwrap().event, Event::Refused { ref command, .. } if command == &id)
+        );
+        assert_eq!(engine.board().mode, Mode::Running);
+
+        let mut expired = pause(&engine, drain);
+        if let Command::PauseRun { expires_at, .. } = &mut expired {
+            *expires_at = 0;
+        }
+        world.tell(expired);
+        engine.read_inbox().await.unwrap();
+        assert!(matches!(
+            world.events().last().unwrap().event,
+            Event::Refused { .. }
+        ));
+        assert_eq!(engine.board().mode, Mode::Running);
+
+        // The inbox file survived the old owner. The new one opens the
+        // very same goal with the very same mode, but a different revision.
+        let id = world.store.enqueue(&pause(&engine, drain)).unwrap();
+        drop(engine);
+        engine = world.open().await;
+        engine.read_inbox().await.unwrap();
+        assert!(
+            matches!(world.events().last().unwrap().event, Event::Refused { ref command, .. } if command == &id)
+        );
+        assert_eq!(engine.board().mode, Mode::Running);
+    }
+
+    for (drain, expected) in [(true, Mode::Draining), (false, Mode::Paused)] {
+        let id = world.store.enqueue(&pause(&engine, drain)).unwrap();
+        engine.read_inbox().await.unwrap();
+        assert_eq!(engine.board().mode, expected);
+        assert!(
+            matches!(world.events().last().unwrap().event, Event::Mode { ref command, .. } if command.as_ref() == Some(&id))
+        );
+        assert!(pause(&engine, true).fit(engine.board()).is_err());
+    }
+    assert!(world.store.commands().unwrap().is_empty());
+    let replayed = Board::replay(&world.events()).unwrap();
+    assert_eq!(replayed.control_sequence, engine.board().control_sequence);
+}
+
+#[tokio::test]
 async fn pausing_keeps_everything_and_stopping_integrates_nothing_more() {
     for mode in [Mode::Paused, Mode::Stopped] {
         let world = world(

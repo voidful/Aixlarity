@@ -85,6 +85,15 @@ pub enum Command {
     Mode {
         mode: Mode,
     },
+    /// Stop taking work in this run only. A command can outlive its sender
+    /// in the inbox, so the engine checks it again while holding the lock.
+    /// This variant can never start work, approve a tool or name a ticket.
+    PauseRun {
+        created_at: u64,
+        control_sequence: u64,
+        expires_at: u64,
+        drain: bool,
+    },
     Quotas {
         quotas: super::spec::Quotas,
     },
@@ -199,6 +208,27 @@ impl Command {
                 if board.request.is_none() {
                     return Err("there is no request to put away".to_string());
                 }
+            }
+            Self::PauseRun {
+                created_at,
+                control_sequence,
+                expires_at,
+                drain,
+            } => {
+                if *created_at != board.created_at
+                    || *control_sequence != board.control_sequence
+                    || *expires_at <= super::journal::now_ms() / 1000
+                    || board.is_done()
+                    || !(board.mode == Mode::Running || !*drain && board.mode == Mode::Draining)
+                {
+                    return Err("the pause request has expired or this run has changed".into());
+                }
+                // Apply ordinary mode checks as well, including unfinished
+                // work for a drain. A later engine will see a new Opened.
+                return Self::Mode {
+                    mode: if *drain { Mode::Draining } else { Mode::Paused },
+                }
+                .fit(board);
             }
             Self::Mode { mode } => {
                 match (board.mode, *mode) {
@@ -321,6 +351,7 @@ impl Command {
                 command,
                 accepted: false,
             },
+            Self::PauseRun { .. } => unreachable!("fit resolves a guarded pause to a mode"),
             Self::Mode { mode } => Event::Mode {
                 mode,
                 reason: None,

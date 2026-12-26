@@ -1,5 +1,15 @@
 # Team view across 25 sample products
 
+## Finding a goal and pausing a busy team in 0.9.0
+
+On December 27, 2026, we checked concurrent operations on an Apple silicon Mac. These tests used simulated work and do not measure human preference.
+
+Chrome ran 20 tasks per product on the locally packaged service. **499 of 500 passed on the first run**. Invoice reconciliation case 17 did not show the acceptance card within nine seconds. Two batches stalled during browser shutdown after writing their results. These included the invoice case. All 240 tasks across the 12 affected products passed in separate batches with the same binary and timeouts. All 12 batches exited normally. Counting the latest attempt once per product and task, all 500 records matched the [reference data](collaboration-500-recap.json) field for field. The cause of the initial delay remains uncertain.
+
+- The [recovery test](../../crates/aixlarity-cli/tests/goals.rs) interrupted 100 simulated agents working on 1,000 tickets. After a restart, the ticket results and both recaps passed verification. The test took 212.43 seconds.
+- The [search test](../../crates/aixlarity-cli/ui/tests/overview.test.js) created 20 goals in each of 25 folders with the same name. Titles repeated and IDs were reused across projects. All 500 searches and selections opened the expected path and ID. This component test is separate from the 500 product scenarios below. The [browser test](overview.py) used two disposable projects and four goals at 390 and 1280 pixels in Traditional Chinese and English. It checked keyboard search and navigation, draft protection and retention of the query through an interrupted connection.
+- The [phone pause test](../../cloud/tests/bridge_smoke.py) started two simulated agents. One ticket integrated after the pause request and before the next sync. The GitHub build of 0.8.0 reported `stale` and the second agent kept working. The locally packaged 0.9.0 kept the integrated ticket, paused the other agent and reported `applied`. In a second run on 0.9.0, changing the budget locally before the next sync correctly invalidated the pending request. This test used a local Worker and temporary account without a physical phone. Update both the goal runner and `aixlarity mobile`.
+
 ## Across recent projects in 0.8.0
 
 On December 26, 2026, Chrome connected to the packaged desktop service on an Apple silicon Mac. **496 of 500 scenarios passed on the first run**. During a concurrent 1,000-ticket stress test, case 16 on notes did not show the failure card within five seconds. Case 18 on notes, docs and issues did not show the acceptance card within nine seconds. The overlap alone cannot establish the cause.

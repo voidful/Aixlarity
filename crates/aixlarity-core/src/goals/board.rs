@@ -349,6 +349,10 @@ pub struct Board {
     pub goal: String,
     /// Last applied journal record. Several records can share a millisecond.
     pub sequence: u64,
+    /// A stop request concerns one run, not one agent's most recent turn.
+    /// This cursor follows every decision and change of owner. Only progress
+    /// during an active run can leave it behind the full journal cursor.
+    pub control_sequence: u64,
     pub workspace: String,
     pub spec: GoalSpec,
     /// Snapshot of the project the goal started from.
@@ -431,6 +435,7 @@ impl Board {
         let mut board = Self {
             goal: goal.clone(),
             sequence: record.seq,
+            control_sequence: record.seq,
             workspace: workspace.clone(),
             base: base.clone(),
             untracked: untracked.clone(),
@@ -1453,6 +1458,26 @@ impl Board {
             }
             Event::Undone { .. } => self.accepted = None,
             Event::Published { published } => self.published = Some(published.clone()),
+        }
+        // Keep this a positive list. A new event, a local decision (even a
+        // refused command), a quota change or Opened must invalidate old
+        // requests. When paused, even late progress fences a possible resume.
+        if !matches!(self.mode, Mode::Running | Mode::Draining)
+            || !matches!(
+                record.event,
+                Event::TurnStarted { .. }
+                    | Event::TurnEnded { .. }
+                    | Event::Heard { .. }
+                    | Event::Checked { .. }
+                    | Event::ReviewStarted { .. }
+                    | Event::ReviewEnded { .. }
+                    | Event::Merged { .. }
+                    | Event::Reopened { .. }
+                    | Event::Routed { .. }
+                    | Event::Availability { .. }
+            )
+        {
+            self.control_sequence = record.seq;
         }
         self.updated_at = at;
         self.sequence = record.seq;

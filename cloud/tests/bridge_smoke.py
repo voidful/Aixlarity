@@ -86,7 +86,7 @@ def confirm(process, code, owner):
     require(code.encode() not in prompt, "The CLI printed the pairing code")
 
 
-def exercise(binary, worker, owner, root):
+def exercise(binary, worker, owner, root, *, change_budget):
     home, repo = root / "home", root / "repo"
     home.mkdir()
     repo.mkdir()
@@ -104,7 +104,14 @@ def exercise(binary, worker, owner, root):
     goal = root / "goal.json"
     goal.write_text(json.dumps({
         "title": "private-demo", "executor": "fake", "allow_unsandboxed_checks": True,
-        "limits": {"workers": 1}, "tickets": [{
+        # A quiet, sleeping agent alone cannot exercise the gap between
+        # heartbeats. A second ticket should integrate during that gap.
+        "limits": {"workers": 2}, "tickets": [{
+            "id": "private-quick", "title": "private-progress",
+            "instructions": "sleep 6000\nwrite private-fast ok",
+            "mandate": {"write": ["private-fast"]},
+            "checks": [{"name": "private-fast-check", "run": "test -s private-fast"}],
+        }, {
             "id": "private-ticket", "title": "private-work",
             "instructions": "sleep 120000\nwrite private-file private-content",
             "mandate": {"write": ["private-file"]},
@@ -127,7 +134,7 @@ def exercise(binary, worker, owner, root):
         def active():
             require(runner.poll() is None, "Fake goal ended before pairing")
             current = status()
-            return current.get("counts", {}).get("working") == 1 and current["id"]
+            return current.get("counts", {}).get("working") == 2 and current["id"]
 
         goal_id = until(active, "Fake goal did not start", 12)
         pair = worker.api("POST", "/v1/pair", {})
@@ -154,22 +161,37 @@ def exercise(binary, worker, owner, root):
             device = until(progress, "Phone never received a status")
             require(device["label"] == "Aixlarity" and device["allowResume"] is False, "Unsafe defaults")
             view = device["status"]
-            require(view["state"] == "running" and view["working"] == 1, "Wrong fake goal status")
+            require(view["state"] == "running" and view["working"] == 2 and view["integrated"] == 0,
+                    "Both agents must still be working on the first heartbeat")
             require(view["dispatch"] == {"prerequisite": 1}, "Wrong dispatch counts")
             path = "/v1/devices/" + str(uuid.UUID(device["id"]))
             result = worker.api("POST", path + "/command", {"action": "pause", "sequence": view["sequence"]})
             require(result["ok"], "Pause was refused")
+            # The same progress happens in both runs. A local decision in
+            # the gap must still fence the phone's previous view of the goal.
+            if change_budget:
+                run(binary, "goal", "budget", "250", "--goal", goal_id)
+            expected = "stale" if change_budget else "applied"
+            state = "running" if change_budget else "paused"
 
-            def paused():
+            def receipt():
                 device = progress()
-                if not device or device["status"]["state"] != "paused":
+                if not device:
                     return False
                 command = device.get("command") or {}
-                return command.get("action") == "pause" and command.get("result") == "applied"
+                require(command.get("result") in ("pending", expected), "Expected pause result " + expected)
+                return (device["status"]["state"] == state and command.get("action") == "pause"
+                        and command.get("result") == expected and device)
 
-            until(paused, "Pause did not reach both the CLI and phone")
-            require(status()["state"] == "paused", "The local goal did not pause")
-            require(not (repo / "private-file").exists(), "Fake work reached the original project")
+            seen = until(receipt, "Phone did not show the expected outcome")["status"]
+            current = status()
+            require(seen["integrated"] == 1 and current["counts"]["integrated"] == 1,
+                    "A ticket must integrate while the request is pending")
+            require(current["state"] == state, "Unexpected local state after the phone request")
+            if change_budget:
+                require(seen["sequence"] > view["sequence"] and seen["working"] == 1,
+                        "Local budget change did not invalidate the old request")
+            require(not list(repo.glob("private-*")), "Fake work reached the original project")
             require(worker.api("DELETE", path)["ok"], "Device revocation failed")
             require(bridge.wait(timeout=22) == 0 and not devices(), "CLI did not stop on revocation")
         finally:
@@ -183,15 +205,16 @@ def main():
     worker = Worker(sys.argv[2])
     binary = Path(sys.argv[1]).resolve(strict=True)
     require(binary.is_file() and os.access(binary, os.X_OK), "Expected an executable")
-    with tempfile.TemporaryDirectory(prefix="aixlarity-mobile-") as folder:
-        auth = worker.api("POST", "/v1/auth/register", {})
-        worker.token = auth["token"]
-        try:
-            exercise(binary, worker, auth["account"]["id"], Path(folder))
-        finally:
-            removed = worker.api("DELETE", "/v1/account", {"recovery": auth["recovery"]})
-            require(removed["ok"], "Temporary account deletion failed")
-    print("PASS · paired locally, synced counters, paused a fake goal, revoked and deleted the test account")
+    auth = worker.api("POST", "/v1/auth/register", {})
+    worker.token = auth["token"]
+    try:
+        for change_budget in (False, True):
+            with tempfile.TemporaryDirectory(prefix="aixlarity-mobile-") as folder:
+                exercise(binary, worker, auth["account"]["id"], Path(folder), change_budget=change_budget)
+    finally:
+        removed = worker.api("DELETE", "/v1/account", {"recovery": auth["recovery"]})
+        require(removed["ok"], "Temporary account deletion failed")
+    print("PASS · pause applied during progress, stale after a local budget change, both links revoked and account deleted")
 
 
 if __name__ == "__main__":

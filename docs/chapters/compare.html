@@ -41,6 +41,15 @@
     <p>如果你常在專案之間切換，可以先在兩個專案各安排一項同名工作。一項等你核准，另一項只是在等前置工作。離開再回來，記下找到正確專案和待核准指令花了幾秒、有沒有點錯。換工具時交替測試順序，逾時也要保留。這能比較判讀進度的難易度，無法單憑操作時間判定程式品質。</p>
     <p>試著在同一份專案的兩個乾淨複本上，分別完成一項需要修改資料格式、介面和測試的工作。使用相同的預算與驗收條件，記下花多久能找出卡住的工單、哪些工作能繼續、誰在等你決定。保留失敗結果，再<a href="/feedback/index.html?lang=zh-TW">分享實際使用經驗</a>。</p>
 
+    <h2 id="muse-grok">Muse Code、Grok Build 和 Aixlarity 怎麼分工？</h2>
+    <p>假設要修改結帳流程，前端和後端可以同時動工，最後由另一個代理驗收。你可以先看三款工具怎麼處理同一份程式碼、怎麼追蹤工作，以及額度快用完時要去哪裡確認。</p>
+    <ul>
+        <li><strong>Muse Code</strong> 的主代理能派出<a href="https://dev.meta.ai/docs/muse-code/extending">子代理</a>，用 <code>/subagents</code> 查看進度。預設共用同一份工作目錄。若前後端都會修改檔案，可要求各用獨立的 Git 工作目錄。用 <code>muse usage</code> 查看<a href="https://dev.meta.ai/docs/muse-code/subscriptions">五小時和每週額度</a>。</li>
+        <li><strong>Grok Build</strong> 可在<a href="https://docs.grok.com/build/agents-window/help/ai-features/projects">專案</a>裡由協調代理分派工作，用<a href="https://docs.grok.com/build/agents-window/configuration/worktrees">獨立工作目錄</a>隔開修改。先核對自己的<a href="https://docs.grok.com/build/agents-window/help/models-and-usage/usage-limits">方案與用量</a>，不同方案的計算週期可能不同。</li>
+        <li><strong>Aixlarity</strong> 可以讓最後的驗收工單等前兩張整合後再開始。從<a href="/many-agents/#overview">跨專案進度總覽</a>找出需要你決定的工作，再到派工預覽查看相依關係、修改範圍和各家額度限制。</li>
+    </ul>
+    <p>這份比較依據原廠文件。Aixlarity 尚未開放派工給 Muse Code 或 Grok Build。如果你親自用其中一款做過同一項工作，歡迎<a href="/feedback/index.html?lang=zh-TW">分享比較結果</a>。平手或兩款都不選也可以回報。</p>
+
     <h2>做法差在哪裡？</h2>
     <div class="comparison-table">
         <table>

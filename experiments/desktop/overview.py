@@ -95,7 +95,7 @@ class Visit:
 
     def fits(self, box):
         overflow = box.evaluate("""box => {
-          const selectors = '.overview-filters button,.activity-row,.activity-state,.activity-goal,.activity-goal span';
+          const selectors = '.overview-filters button,.goal-search,.activity-row,.activity-state,.activity-goal,.activity-goal span';
           return [box, ...box.querySelectorAll(selectors)].filter(node => {
             const rect = node.getBoundingClientRect();
             return rect.width < 1 || rect.left < -1 || rect.right > innerWidth + 1 ||
@@ -131,6 +131,31 @@ class Visit:
         expect(indicator).to_have_text("2")
         self.rows(box, names)
 
+    def find(self, box, names, target, goals, outage):
+        search = box.get_by_role("searchbox")
+        expect(search).to_be_focused()
+        expect(search).to_have_accessible_name(
+            "搜尋專案、目標或 ID" if self.zh else "Find a project, goal or ID"
+        )
+        search.fill("ＱＵＥＳＴＩＯＮ")
+        questions = [n for n in names if n.endswith("question")]
+        self.rows(box, questions)
+        if outage:
+            self.recover(box, questions)
+            expect(search).to_have_value("ＱＵＥＳＴＩＯＮ")
+            expect(search).to_be_focused()
+        search.fill("no results here")
+        self.rows(box, [])
+        expect(box.get_by_text("找不到" if self.zh else "None found", exact=True)).to_be_visible()
+        box.get_by_role("button", name="清除搜尋" if self.zh else "Clear search").click()
+        expect(search).to_be_focused()
+        self.rows(box, names)
+        search.fill(goals[target][1])
+        self.rows(box, [target])
+        expect(box.locator(".goal-id")).to_have_text(goals[target][1])
+        search.press("ArrowDown")
+        expect(box.locator(".activity-row")).to_be_focused()
+
     def open_switcher(self, names, shortcut=False):
         p = self.page
         button = p.locator(SWITCH)
@@ -154,6 +179,11 @@ class Visit:
         expect(editor).to_have_value("Keep this draftg")
         expect(self.page.locator(PANEL)).not_to_be_visible()
         box = self.open_switcher(names)
+        expect(box.locator(".activity-row:enabled")).to_have_count(0)
+        search = box.get_by_role("searchbox")
+        search.fill("question")
+        search.press("Enter")
+        expect(search).to_be_focused()
         expect(box.locator(".activity-row:enabled")).to_have_count(0)
         self.page.locator(PANEL + " button.close").click()
         expect(self.page.locator(PANEL)).to_have_count(0)
@@ -188,13 +218,12 @@ class Visit:
         self.protect_draft(others)
         box = self.open_switcher(others)
         self.filters(box, others)
-        if outage:
-            self.recover(box, others)
         p.keyboard.press("Escape")
         expect(p.locator(PANEL)).to_have_count(0)
         expect(p.locator(SWITCH)).to_be_focused()
         self.location(*goals[current])
         box = self.open_switcher(others, shortcut=True)
+        self.find(box, others, target, goals, outage)
         self.go(box, target, goals)
         # Open directly from an approval that would normally accept Y or N.
         question = p.locator(".decision.approve:not([data-moved])")

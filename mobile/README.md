@@ -16,7 +16,9 @@ iOS 與 Android 共用的 Flutter 用戶端。手機會顯示已連結目標的�
 
 ## 連結自己的目標
 
-電腦需安裝 aixlarity 0.7.0 以上版本，保持開機、連上網路，並持續執行手機連線指令。
+電腦需安裝 aixlarity 0.7.0 以上版本。建議執行目標和連線都用 0.9.0 以上，保持開機、連上網路，並持續執行手機連線指令。
+
+從電腦端 0.9.0 起，手機要求暫停或收尾後，即使代理在同步前先完成另一張工單，要求仍可在同一輪工作生效。重新啟動工作、修改額度或在電腦上下達其他指令後，請先重新整理再操作。手機顯示「等待確認」時，仍可能有工作在進行。
 
 1. 選「免費註冊或登入」→「建立免費帳號」。目前免信箱，復原碼只會顯示一次，請先存進密碼管理工具。任何拿到復原碼的人都能使用或刪除帳號。聯絡支援時請勿提供復原碼、配對碼或專案內容。
 2. 選「裝置」再選「連結電腦」。在電腦的專案資料夾執行以下指令，將第二行的 FULL_GOAL_ID 改成第一行列出的完整目標 ID。
@@ -46,7 +48,8 @@ This Flutter companion displays desktop goal counts, agent limits, requests, pro
 - Choose **Try demo without signing in** to exercise controls locally. Use **Reset** to start over. Demo changes are held in memory and do not contact a model, store or desktop.
 - Expand **Dispatch preview** in **Overview** to see how many tickets are ready and how many are waiting for prerequisites, overlapping files, service quota or other constraints. This free preview shows counts only. The desktop decides when work starts. The preview stays hidden when no counts are available, including with older desktops.
 - Choose **Sign up free or sign in → Create a free account**. No email is required. Save the recovery code shown only once in your password manager. Anyone holding it can access or delete your account. Never send recovery codes, pairing codes or project data to support.
-- Open **Devices → Link desktop**. Use aixlarity 0.7.0 or later. Run the two commands above from the project folder, substituting the full goal ID. Type the pairing code at the desktop prompt and compare the complete account ID before typing yes. Keep the computer awake, online and running the bridge.
+- Open **Devices → Link desktop**. Use aixlarity 0.7.0 or later. We recommend 0.9.0 or later for both the runner and the mobile link. Run the two commands above from the project folder, substituting the full goal ID. Type the pairing code at the desktop prompt and compare the complete account ID before typing yes. Keep the computer awake, online and running the bridge.
+- With 0.9.0, a ticket completing between updates no longer cancels a pending pause or finish request in the same run. Refresh after a restart, budget change or local command. Work can continue while confirmation is pending.
 - The free plan monitors one goal on one computer and can request a pause. Wait for the reply. Model charges can continue while a request is pending. Pro supports up to five computers and **Finish current work**. Only enable **Resume** by running `aixlarity mobile FULL_GOAL_ID --allow-resume` on the desktop if you accept remote restarts and their possible costs. AI plans and usage are separate.
 - Where available, open **Account → See store prices**. Monthly and annual plans renew automatically at the local store price. Cancel in the original store at least 24 hours before the period ends on Apple, or before the next billing date on Google Play. If payment has not activated Pro, sign in with the original Aixlarity and store accounts and select **Restore purchases** before attempting any further purchase.
 - Unlinking leaves desktop work running. Deleting an account removes its relay entitlement records. It neither transfers purchases to another account nor cancels store billing. Cancel renewal in the original store first. Then use **Account → Delete account** or the [deletion page](https://mobile.aixlarity.com/delete) with your recovery code.

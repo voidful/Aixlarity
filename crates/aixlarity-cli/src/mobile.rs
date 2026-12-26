@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use aixlarity_core::goals::board::Board;
 use aixlarity_core::goals::commands::Command;
-use aixlarity_core::goals::journal::{now_ms, Event, Mode};
+use aixlarity_core::goals::journal::{now_ms, Event, Mode, Record};
 use aixlarity_core::goals::scheduler::{explain, Reason};
 use aixlarity_core::goals::store::Store;
 use aixlarity_core::goals::view::{self, GoalView, RequestStage, State};
@@ -67,7 +67,10 @@ impl Status {
         }
         Self {
             dispatch,
-            sequence: view.sequence,
+            // The relay compares this number on every heartbeat. A completed
+            // ticket during the ten-second interval must not cancel a request
+            // to pause the same run. Counters still use the full, current board.
+            sequence: board.control_sequence,
             state: view.state,
             running: view.running,
             total: view.counts.total,
@@ -141,6 +144,20 @@ impl Request {
     }
 }
 
+// A peer or the scheduler may independently pause the same goal. Only the
+// record for our inbox entry proves that this particular request was applied.
+fn pause_receipt(records: &[Record], id: &str, mode: Mode) -> Option<Outcome> {
+    records.iter().rev().find_map(|r| match &r.event {
+        Event::Mode {
+            command: Some(command),
+            mode: applied,
+            ..
+        } if command == id && *applied == mode => Some(Outcome::Applied),
+        Event::Refused { command, .. } if command == id => Some(Outcome::Stale),
+        _ => None,
+    })
+}
+
 // Resuming clears cooldowns in the engine. A local decision about a limit,
 // failed check, proposal, or permission must never become a remote one.
 fn safe_to_resume(board: &Board, view: &GoalView, now: u64) -> bool {
@@ -212,7 +229,7 @@ impl Target {
         let running = self.store.is_running() || self.service.is_at_work(&self.store);
         let now = now_ms();
         let view = view::goal(&board, running, now);
-        if request.stale(sent, view.sequence, now)
+        if request.stale(sent, board.control_sequence, now)
             || self.created_at != view.created_at
             || view.id != self.store.id()
             || !self.store.commands()?.is_empty()
@@ -222,25 +239,29 @@ impl Target {
         let Some(mode) = request.mode(&view, pro, self.allow_resume) else {
             return Ok(Outcome::Denied);
         };
-        if mode == Mode::Running
-            && (!safe_to_resume(&board, &view, now)
-                || !records.iter().any(|record| {
-                    matches!(
-                        record.event,
-                        Event::Mode {
-                            mode: Mode::Running,
-                            command: Some(_),
-                            ..
-                        }
-                    )
-                }))
+        if mode != Mode::Running {
+            return self.pause(request, mode).await;
+        }
+        // A resume can spend money. Always require an exact journal match.
+        if sent != view.sequence
+            || !safe_to_resume(&board, &view, now)
+            || !records.iter().any(|record| {
+                matches!(
+                    record.event,
+                    Event::Mode {
+                        mode: Mode::Running,
+                        command: Some(_),
+                        ..
+                    }
+                )
+            })
         {
             return Ok(Outcome::Denied);
         }
         // No remote strings reach the service. tell() uses the existing owner's
         // inbox, and does not start a runner when the desktop is absent.
         let owned = goals.tell(&self.store, &Command::Mode { mode }).await?;
-        if mode == Mode::Running && !owned {
+        if !owned {
             if goals.board(&self.store)?.mode != Mode::Running {
                 return Ok(Outcome::Failed);
             }
@@ -249,12 +270,11 @@ impl Target {
         }
         // The owner reads its inbox asynchronously. Delivering the command
         // to that inbox is not evidence that the mode actually changed.
-        // A long-running drain need only reach "finishing", not finish here.
         let deadline = tokio::time::Instant::now() + Duration::from_secs(2);
         while tokio::time::Instant::now() < deadline {
             let current = self.service.look(&self.store)?;
             if current.sequence > sent && current.mode == mode && current.state != State::Stopping {
-                if mode != Mode::Running || self.store.is_running() {
+                if self.store.is_running() {
                     return Ok(Outcome::Applied);
                 }
                 // The local launch task may finish before the next poll.
@@ -270,6 +290,44 @@ impl Target {
             tokio::time::sleep(Duration::from_millis(75)).await;
         }
         Ok(Outcome::Failed)
+    }
+
+    async fn pause(&self, request: &Request, mode: Mode) -> Result<Outcome> {
+        // Do not open a new engine just to pause a runner that exited
+        // during the round trip. A takeover invalidates the inbox entry.
+        if !self.store.is_running() {
+            return Ok(Outcome::Stale);
+        }
+        // Bound the inbox lifetime by our own wait as well as the relay's
+        // deadline. A slow reader must not pause after we report a timeout.
+        let expires_at = request.expires_at.min(now_ms() / 1000 + 4);
+        let id = self.store.enqueue(&Command::PauseRun {
+            created_at: self.created_at,
+            control_sequence: request.sequence,
+            expires_at,
+            drain: mode == Mode::Draining,
+        })?;
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(4);
+        loop {
+            let active = self.store.is_running();
+            let receipt = pause_receipt(&self.store.read()?, &id, mode);
+            if let Some(result) = receipt {
+                // The engine records the mode before interrupted agents
+                // exit. Give them time to settle before sending counters.
+                if result != Outcome::Applied
+                    || mode == Mode::Draining
+                    || !active
+                    || tokio::time::Instant::now() >= deadline
+                {
+                    return Ok(result);
+                }
+            } else if !active {
+                return Ok(Outcome::Stale);
+            } else if tokio::time::Instant::now() >= deadline {
+                return Ok(Outcome::Failed);
+            }
+            tokio::time::sleep(Duration::from_millis(75)).await;
+        }
     }
 
     async fn watch(&self, app: &App, relay: &Relay, link: &Link) -> Result<()> {

@@ -1,5 +1,5 @@
 use super::*;
-use aixlarity_core::goals::journal::Record;
+use aixlarity_core::goals::journal::Step;
 use serde_json::json;
 
 fn board() -> Board {
@@ -49,6 +49,132 @@ fn require_both_the_shared_and_the_current_revision_and_an_unexpired_command() {
     assert!(r.stale(10, 10, 100_000));
     assert!(r.stale(10, 11, 99_999));
     assert!(r.stale(9, 10, 99_999));
+}
+
+fn advance(board: &mut Board, event: Event) -> Record {
+    let record = Record {
+        seq: board.sequence + 1,
+        at: board.updated_at + 1,
+        event,
+    };
+    board.apply(&record).unwrap();
+    record
+}
+
+fn mode(mode: Mode, id: &str) -> Event {
+    Event::Mode {
+        mode,
+        command: Some(id.into()),
+        reason: None,
+    }
+}
+
+#[test]
+fn progress_updates_counters_without_revoking_a_stop_for_the_same_run() {
+    let mut b = board();
+    let shared = advance(&mut b, mode(Mode::Running, "start")).seq;
+    let step = Step {
+        ticket: "private-ticket".into(),
+        attempt: 1,
+        turn: 1,
+    };
+    advance(
+        &mut b,
+        Event::TurnStarted {
+            step,
+            base: "private-commit".into(),
+            session: "private-session".into(),
+            deadline: 12_000,
+            reserved_usd: 1.0,
+        },
+    );
+    let v = view::goal(&b, true, b.updated_at);
+    let next = Status::snapshot(&b, &v, b.updated_at);
+    assert!(v.sequence > shared);
+    assert_eq!((next.working, next.sequence), (1, shared));
+    for action in ["pause", "drain"] {
+        let mut r = request(action);
+        r.sequence = shared;
+        assert!(!r.stale(next.sequence, b.control_sequence, 3_000));
+        assert!(r.mode(&v, true, false).is_some());
+    }
+    // Every user decision, limit and change of runner cuts this window short.
+    for event in [
+        Event::Opened,
+        mode(Mode::Running, "continue"),
+        mode(Mode::Draining, "finish"),
+        Event::Workers {
+            command: "local".into(),
+            count: 3,
+            exactly: true,
+        },
+        Event::Budget {
+            command: "spending".into(),
+            usd: 10.,
+        },
+        Event::UsageLimit {
+            executor: None,
+            until: 90_000,
+            reason: "wait".into(),
+        },
+        Event::Said {
+            command: "instruction".into(),
+            tickets: vec![],
+            text: "look first".into(),
+        },
+    ] {
+        let mut changed = b.clone();
+        advance(&mut changed, event);
+        assert_eq!(changed.control_sequence, changed.sequence);
+    }
+    advance(&mut b, mode(Mode::Paused, "stop"));
+    assert_eq!(b.control_sequence, b.sequence);
+    // A late automatic update cannot silently change a resume's snapshot.
+    advance(
+        &mut b,
+        Event::Availability {
+            executor: "fake".into(),
+            window: aixlarity_core::goals::allocation::Window {
+                percent_left: 30.0,
+                until: 90_000,
+            },
+        },
+    );
+    assert_eq!(b.control_sequence, b.sequence);
+}
+
+#[test]
+fn pause_needs_its_own_receipt_even_if_the_desktop_also_paused() {
+    let mut b = board();
+    let local = advance(&mut b, mode(Mode::Paused, "desktop"));
+    assert_eq!(
+        pause_receipt(std::slice::from_ref(&local), "phone", Mode::Paused),
+        None
+    );
+    let denied = advance(
+        &mut b,
+        Event::Refused {
+            command: "phone".into(),
+            why: "stale".into(),
+        },
+    );
+    assert_eq!(
+        pause_receipt(&[local, denied], "phone", Mode::Paused),
+        Some(Outcome::Stale)
+    );
+    let drain = advance(&mut b, mode(Mode::Draining, "phone"));
+    let paused = advance(
+        &mut b,
+        Event::Mode {
+            mode: Mode::Paused,
+            command: None,
+            reason: None,
+        },
+    );
+    assert_eq!(
+        pause_receipt(&[drain, paused], "phone", Mode::Draining),
+        Some(Outcome::Applied)
+    );
 }
 
 #[test]

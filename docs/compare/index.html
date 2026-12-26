@@ -156,12 +156,13 @@
         <nav class="chapter-toc" id="chapterToc">
             <a class="toc-item toc-h2" href="#section-1">先看你想做什麼</a>
             <a class="toc-item toc-h2" href="#section-2">用同一個任務比較協作流程</a>
+            <a class="toc-item toc-h2" href="#muse-grok">Muse Code、Grok Build 和 Aixlarity 怎麼分工？</a>
             <a class="toc-item toc-h2" href="#section-3">做法差在哪裡？</a>
             <a class="toc-item toc-h2" href="#section-4">什麼時候先不要選 Aixlarity？</a>
             <a class="toc-item toc-h2" href="#section-5">其他工具的基本資料</a>
             <a class="toc-item toc-h2" href="#section-6">不確定的話</a>
         </nav>
-        <p class="rail-meta">約 3 分鐘讀完<br>更新於 <time datetime="2026-12-26">2026-12-26</time></p>
+        <p class="rail-meta">約 4 分鐘讀完<br>更新於 <time datetime="2026-12-26">2026-12-26</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -207,6 +208,15 @@
     <p><a class="external-link" href="https://code.visualstudio.com/docs/agents/run/agents-window" rel="noreferrer">VS Code 的 Agents 視窗</a>能跨專案切換工作階段與檢查成果。<a class="external-link" href="https://www.conductor.build/changelog/0.39.0-insta-summarize-command-palette-opus-4-6" rel="noreferrer">Conductor 0.39.0</a> 的指令選單可跳到下一個需要處理的工作階段。<a class="external-link" href="https://code.claude.com/docs/en/agent-teams" rel="noreferrer">Claude Code agent teams</a> 共用工作清單，隊友的授權請求會交給主工作階段處理。Aixlarity 會在<a href="/many-agents/#overview">其他目標</a>中，依待辦影響的後續工單數排序。</p>
     <p>如果你常在專案之間切換，可以先在兩個專案各安排一項同名工作。一項等你核准，另一項只是在等前置工作。離開再回來，記下找到正確專案和待核准指令花了幾秒、有沒有點錯。換工具時交替測試順序，逾時也要保留。這能比較判讀進度的難易度，無法單憑操作時間判定程式品質。</p>
     <p>試著在同一份專案的兩個乾淨複本上，分別完成一項需要修改資料格式、介面和測試的工作。使用相同的預算與驗收條件，記下花多久能找出卡住的工單、哪些工作能繼續、誰在等你決定。保留失敗結果，再<a href="/feedback/index.html?lang=zh-TW">分享實際使用經驗</a>。</p>
+
+    <h2 id="muse-grok">Muse Code、Grok Build 和 Aixlarity 怎麼分工？</h2>
+    <p>假設要修改結帳流程，前端和後端可以同時動工，最後由另一個代理驗收。你可以先看三款工具怎麼處理同一份程式碼、怎麼追蹤工作，以及額度快用完時要去哪裡確認。</p>
+    <ul>
+        <li><strong>Muse Code</strong> 的主代理能派出<a class="external-link" href="https://dev.meta.ai/docs/muse-code/extending" rel="noreferrer">子代理</a>，用 <code>/subagents</code> 查看進度。預設共用同一份工作目錄。若前後端都會修改檔案，可要求各用獨立的 Git 工作目錄。用 <code>muse usage</code> 查看<a class="external-link" href="https://dev.meta.ai/docs/muse-code/subscriptions" rel="noreferrer">五小時和每週額度</a>。</li>
+        <li><strong>Grok Build</strong> 可在<a class="external-link" href="https://docs.grok.com/build/agents-window/help/ai-features/projects" rel="noreferrer">專案</a>裡由協調代理分派工作，用<a class="external-link" href="https://docs.grok.com/build/agents-window/configuration/worktrees" rel="noreferrer">獨立工作目錄</a>隔開修改。先核對自己的<a class="external-link" href="https://docs.grok.com/build/agents-window/help/models-and-usage/usage-limits" rel="noreferrer">方案與用量</a>，不同方案的計算週期可能不同。</li>
+        <li><strong>Aixlarity</strong> 可以讓最後的驗收工單等前兩張整合後再開始。從<a href="/many-agents/#overview">跨專案進度總覽</a>找出需要你決定的工作，再到派工預覽查看相依關係、修改範圍和各家額度限制。</li>
+    </ul>
+    <p>這份比較依據原廠文件。Aixlarity 尚未開放派工給 Muse Code 或 Grok Build。如果你親自用其中一款做過同一項工作，歡迎<a href="/feedback/index.html?lang=zh-TW">分享比較結果</a>。平手或兩款都不選也可以回報。</p>
 
     <h2 id="section-3">做法差在哪裡？</h2>
     <div class="comparison-table">

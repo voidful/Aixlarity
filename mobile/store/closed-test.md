@@ -8,7 +8,7 @@
 
 1. **先試離線示範。** 點「離線試用，不用登入」，展開「派工預覽」。試著找出哪些工單在等候、下一步需要誰處理。要求暫停，查看結果，再重設示範。
 2. **配對電腦（選用）。** 依[連線說明](https://mobile.aixlarity.com/)建立免費帳號，妥善保存復原碼。請用下方的食譜示範試看同步進度，不會消耗模型額度。
-3. **核對指令結果。** 電腦執行中才可要求暫停。「暫停 · 等待確認」表示還在等電腦回覆。看到「暫停 · 已執行」後，請對照桌面是否顯示「已暫停」。如果進度已變更，舊要求會失效。重新整理後，仍有工作執行中才重試。示範很快就會跑完，沒趕上也可用離線示範練習。免費方案請從電腦繼續執行。
+3. **核對指令結果。** 電腦執行中才可要求暫停。「暫停 · 等待確認」表示還在等電腦回覆。看到「暫停 · 已執行」後，請對照桌面是否顯示「已暫停」。若電腦重新啟動工作或變更設定，舊要求可能失效。0.9.0 以前的電腦版也可能因工單進度更新而拒絕要求。重新整理後，仍有工作執行中才重試。示範很快就會跑完，沒趕上也可用離線示範練習。免費方案請從電腦繼續執行。
 4. **留下回饋。** 即使配對失敗，也可以填寫[Android 回饋表](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=android&build=mobile-1.0.0-5)。若用示範目標，請選「示範或教學練習」。請核對實際安裝的版本。若未列出，請選「其他版本或不確定」。預覽後可下載 JSON，視意願自行附檔寄給支援團隊。表單不會自動送出。也可來信 [support@eric-lam.com](mailto:support@eric-lam.com)，說明哪一步與預期不同。請勿附上帳號、復原碼、配對碼、專案內容或完整紀錄。
 
 ### 用食譜示範連結手機
@@ -25,7 +25,7 @@ This guide covers **1.0.0 build 5**. If Pro appears, check the local monthly and
 
 1. **Start offline.** Choose **Try demo without signing in** and expand **Dispatch preview**. Find out what is waiting and who needs to act next. Request a pause, check the result and reset the demo.
 2. **Pair a desktop (optional).** Follow the [setup guide](https://mobile.aixlarity.com/) and keep your recovery code private. Try the recipe demo below to watch progress without using model credits.
-3. **Verify the result.** Request a pause while work is running. “Pause · Pending confirmation” means the desktop has yet to respond. Once you see “Pause · Applied”, check for “Paused” on the desktop. If progress changes, the request becomes stale. Refresh and retry only if work is still running. The recipe demo is quick. If it finishes first, you can practice offline. On the free plan, resume from the desktop.
+3. **Verify the result.** Request a pause while work is running. “Pause · Pending confirmation” means the desktop has yet to respond. Once you see “Pause · Applied”, check for “Paused” on the desktop. Restarting work or changing settings can invalidate a pending request. Desktop versions before 0.9.0 may also reject it when a ticket progresses. Refresh and retry only if work is still running. The recipe demo is quick. If it finishes first, you can practice offline. On the free plan, resume from the desktop.
 4. **Share feedback.** Even if pairing failed, try the [Android feedback form](https://aixlarity.com/feedback/index.html?lang=en#surface=android&build=mobile-1.0.0-5). If you used the demo, select “Demo or tutorial”. Confirm the installed build or “Other version or not sure” if missing. Review the JSON. You can download it and attach it to an email to support if you choose. Nothing is submitted automatically. You can also tell [support@eric-lam.com](mailto:support@eric-lam.com) which step behaved differently than expected. Omit account details, recovery and pairing codes, project content and logs.
 
 ### Pair the recipe demo

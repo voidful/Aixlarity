@@ -16,6 +16,8 @@ const page = (...projects) => ({
 const nodes = node => [node, ...(node.children || []).flatMap(nodes)];
 const text = node => node.text ?? node.children.map(text).join('');
 const rows = app => nodes(overview(app)).filter(node => node.props?.class === 'activity-row');
+const search = app => nodes(overview(app)).find(node => node.props?.role === 'searchbox');
+const type = (app, value) => search(app).props.oninput({ target: { value } });
 const tab = (app, key) => nodes(overview(app)).find(node => node.key === key && node.tag === 'button');
 
 test('a running goal can need permission, and the largest blocked branch is first', () => {
@@ -63,6 +65,59 @@ test('duplicate project names retain full paths, including while filtered', () =
 	assert.match(text(rows(app)[0]), /\/client\/site/);
 	assert.match(text(rows(app)[1]), /notebook/);
 	assert.doesNotMatch(text(rows(app)[1]), /\/client/);
+});
+
+test('a search reaches every one of 500 goals without paging, including duplicates across projects', () => {
+	const projects = Array.from({ length: 25 }, (_, p) => ({
+		path: `/team-${String(p).padStart(2, '0')}/shop`, name: 'shop',
+		activity: Array.from({ length: 20 }, (_, i) => goal(`deploy-${String(i).padStart(2, '0')}`,
+			i % 2 ? [permission] : [], { title: '發佈 Café' })),
+	}));
+	const app = page(...projects);
+	assert.equal(rows(app).length, 4);
+	assert.match(text(rows(app)[0]), /deploy-01/);
+	for (const { path, activity } of projects) {
+		for (const { id } of activity) {
+			type(app, ` ${id.toUpperCase()}   ${path}  發佈  Ｃａｆｅ\u0301`);
+			const result = rows(app);
+			assert.equal(result.length, 1);
+			assert.ok(text(result[0]).includes(id));
+			result[0].props.onclick();
+			assert.deepEqual(app.opened.pop(), [path, id]);
+		}
+	}
+	assert.equal(text(otherGoals(app)), 'Other goals');
+});
+
+test('search and status filters compose and survive updates without changing the global alert count', async () => {
+	const app = page();
+	Object.assign(app, { project: '/my', id: 'current' });
+	const refresh = (...more) => refreshOverview(app, () => ({ projects: [
+		project('/my', goal('current', [permission]), goal('a', [permission])),
+		project('/shared', done('release'), ...more),
+	] }));
+	await refresh(goal('b', [permission]));
+	otherGoals(app).props.onclick();
+	app.overview.limit = 12;
+	type(app, 'shared');
+	assert.equal(app.overview.limit, 4);
+	assert.equal(rows(app).length, 2);
+	tab(app, 'attention').props.onclick();
+	assert.match(text(rows(app)[0]), /Permission needed/);
+	assert.equal(text(otherGoals(app)), 'Other goals2');
+	await refresh();
+	assert.equal(search(app).props.value, 'shared');
+	assert.equal(rows(app).length, 0);
+	assert.match(text(overview(app)), /No matches in this group/);
+	assert.equal(tab(app, 'attention').props.disabled, false);
+	tab(app, 'attention').props.onclick();
+	assert.match(text(rows(app)[0]), /release/);
+	type(app, 'current');
+	assert.equal(rows(app).length, 0);
+	switcher(app).props.oncancel();
+	otherGoals(app).props.onclick();
+	assert.equal(search(app).props.value, '');
+	assert.equal(rows(app).length, 2);
 });
 
 test('a project updates permissions and failures without replacing trust or opening a goal', async () => {

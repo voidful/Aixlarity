@@ -126,6 +126,7 @@ aixlarity ui --stop</code></pre></div>
         </table>
     </div>
     <p>缺什麼，畫面會直接給下一步。需要金鑰時按 <strong>使用 API 金鑰</strong> 貼上。</p>
+    <p><a href="/compare/#muse-grok">Muse Code 和 Grok Build</a> 正在評估中，暫時無法指派工單、互審或分配額度。開發者可以執行<a href="https://github.com/voidful/Aixlarity/tree/main/experiments/acp">本機連線檢查</a>，確認已安裝的版本能否回應 ACP 初始化要求。</p>
     <div class="callout callout-info">
         <div class="callout-title">金鑰和程式碼會去哪裡</div>
         <p>金鑰只留在記憶體裡，不寫進檔案，只送到發出它的那一家，Aixlarity 結束後就要重新輸入。代理讀到的程式碼會送到那個代理的廠商。用 Google 沒有開啟計費的金鑰時，內容可能被拿去改進產品，也可能有人看到，所以不要用在私人專案。</p>
@@ -192,6 +193,7 @@ aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</cod
     <h3 id="overview">同時跑好幾個專案，先看哪一個？</h3>
     <p>開啟桌面版，在 <strong>近期專案進度</strong> 查看各專案的目標。進入專案後，<strong>目標進度總覽</strong> 只列出這個專案的動態。已經在看某個目標時，按 <kbd>G</kbd> 或點 <strong>其他目標</strong>，就能查看同一台電腦上近期專案的其他工作。橘色數字表示有幾個其他目標等你處理。驚嘆號表示部分狀態無法讀取。</p>
     <p>選 <strong>等你處理</strong> 找出授權、驗收失敗或額度不足等問題。每個目標以影響最多後續工單的那一張來排序，避免重複計算共同的後續工作。選 <strong>進行中</strong> 查看其餘執行中的目標，選 <strong>待確認</strong> 檢視計畫或成果。再按一次可取消篩選。</p>
+    <p>按 <kbd>G</kbd> 後可以直接輸入專案名稱、目標名稱或 ID。試著輸入「公車 到站」，找出兩個詞都符合的目標。搜尋涵蓋清單裡尚未展開的項目，也能搭配分類使用。名稱重複時，請核對專案路徑或目標 ID。按 <kbd>↓</kbd> 移到第一筆結果，確認後按 <kbd>Enter</kbd> 開啟。搜尋詞只留在這個畫面。</p>
     <p>點選一列切換目標，或按 <kbd>Esc</kbd> 回到原處。文字、圖片或工單還沒編輯完時，可以先查看進度，完成或取消編輯後再切換。檢視總覽不會核准指令或標示已讀。唯讀訪客只能看分享給他的目標。</p>
     <h3 id="dispatch">為什麼工單還沒開始？</h3>
     <p>開啟 <strong>協作</strong>，在 <strong>派工預覽</strong> 點選原因即可篩選，再點一次就取消。數字涵蓋整個目標，下方工單還會依搜尋文字和執行狀態篩選。</p>
@@ -248,6 +250,7 @@ aixlarity mobile FULL_GOAL_ID</code></pre></div>
     </div>
     <p>在終端機輸入配對碼，確認兩端帳號完全相同，再輸入 yes。保持終端機開啟，免費帳號即可透過 Cloudflare 查看進度與預算、要求暫停。手機版總覽可展開 <strong>派工預覽</strong>，查看各種等待原因的工單數。工單標題與檔案路徑會留在電腦上。暫停可能需要時間，請確認執行結果。按 Ctrl-C 會解除連線，電腦上的工作仍會繼續。<a href="https://mobile.aixlarity.com/privacy">隱私權說明</a></p>
     <p>免費版可同時連結一台電腦。每個連線只分享一個目標。支援訂閱的版本可在「帳號」查看 <a href="/faq/#pro">Aixlarity Pro 方案與價格</a>。Pro 最多可同時連結五台電腦，選「做完手邊工作再停」後，代理會完成手上的工單，暫時不接新工單。</p>
+    <p>建議將電腦上的執行程式和連線指令都更新到 0.9.0 以上。送出暫停或收尾要求後，即使有代理先完成工單，同一輪工作仍可收到要求。如果電腦已重新啟動工作或調整額度，舊要求就會失效。看到「等待確認」時，工作可能還在進行，請核對回報與目標狀態。遠端繼續執行仍須符合暫停時的進度。</p>
     <p>若要用 Pro 從手機「繼續執行」，請在配對時於第二行指令末尾加上 <code>--allow-resume</code>。只有手動暫停且通過電腦端安全檢查的目標才能繼續，可能耗用 AI 額度。授權與審查仍須回到電腦處理。</p>
     <p>即使配對失敗，也歡迎分享實際操作經驗。請選擇 <a href="/feedback/index.html?lang=zh-TW#surface=ios&amp;build=mobile-1.0.0-5">iOS</a> 或 <a href="/feedback/index.html?lang=zh-TW#surface=android&amp;build=mobile-1.0.0-5">Android</a>，再確認表單預填的版本是否與你使用的版本相同。請勿填入帳號、配對碼、復原碼或收據。</p>
 

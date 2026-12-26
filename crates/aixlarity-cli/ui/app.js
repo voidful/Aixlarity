@@ -662,7 +662,7 @@ document.onkeydown = event => {
 		schedule();
 	} else if (event.key === 'g' && app.overview) {
 		event.preventDefault();
-		openSwitcher(app);
+		openSwitcher(app, true);
 	} else if (event.key === 't') {
 		event.preventDefault();
 		focusDesk();

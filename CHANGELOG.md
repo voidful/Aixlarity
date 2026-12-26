@@ -6,6 +6,24 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.9.0] — 2026-12-27
+
+### 搜尋跨專案目標，從手機暫停忙碌中的團隊
+
+- 在目標中按 **G**，直接輸入專案、目標或 ID。可以分開輸入多個關鍵字，也可以搭配分類。按 **↓** 移到第一筆結果，核對路徑和 ID 後按 **Enter** 開啟。搜尋詞只留在本機。
+- 修正其他代理在兩次同步間先交件，導致手機的暫停或收尾要求失效的問題。重新啟動、變更預算和本機指令仍會使舊要求失效。遠端繼續執行仍須核對完整進度。
+- 請將執行目標的程式和 `aixlarity mobile` 都更新到 0.9.0。舊版執行程式無法處理新格式的暫停要求。手機仍在送審及封閉測試階段。
+- [Muse Code 和 Grok Build](https://aixlarity.com/compare/#muse-grok) 已加入工具比較和實際任務回饋。新增獨立的 ACP 連線檢查，尚未開放派工。
+- [搜尋說明](https://aixlarity.com/many-agents/#overview) · [連結手機](https://aixlarity.com/many-agents/#mobile) · [分享實際使用經驗](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=desktop&build=app-v0.9.0)
+
+### Search across projects and pause a busy team from your phone
+
+- Press **G** in a goal to search by project, title or ID. Combine words and status filters. Press **↓** to focus a match, check the path and ID, then press **Enter**. Search stays local.
+- Finishing a ticket between updates no longer invalidates a pause or finish request for that run. Restarting work, changing the budget or giving local instructions still invalidates older requests. Remote resume requires an exact revision match.
+- Update both the runner and `aixlarity mobile` to 0.9.0. Older runners cannot handle the new guarded pause requests. The mobile apps are still in review or closed testing.
+- [Muse Code and Grok Build](https://aixlarity.com/en/compare/#muse-grok) are now comparison and feedback options. An independent ACP compatibility check is available. Neither can take tickets yet.
+- [Search guide](https://aixlarity.com/en/many-agents/#overview) · [Pair a phone](https://aixlarity.com/en/many-agents/#mobile) · [Share your experience](https://aixlarity.com/feedback/index.html?lang=en#surface=desktop&build=app-v0.9.0)
+
 ## [0.8.0] — 2026-12-26
 
 ### 跨專案進度總覽

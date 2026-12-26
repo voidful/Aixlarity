@@ -30,12 +30,14 @@ export function activity(projects) {
 	for (const project of projects) {
 		// Keep the full path visible for checkouts with the same folder name.
 		const label = project.name && names.get(project.name) === 1 ? project.name : project.path;
+		const titles = new Map();
+		for (const { title } of project.activity || []) titles.set(title, (titles.get(title) ?? 0) + 1);
 		unreadable += project.unreadable || 0;
 		for (const goal of project.activity || []) {
 			const group = classify(goal);
 			if (!group) continue;
 			const impact = goal.needs.reduce((n, need) => Math.max(n, need.most_held_up || 0), 0);
-			groups[group].push({ project, label, goal, impact, group });
+			groups[group].push({ project, label, goal, impact, group, duplicate: titles.get(goal.title) > 1 });
 		}
 	}
 	groups.attention.sort((a, b) => b.impact - a.impact || a.goal.updated_at - b.goal.updated_at);
@@ -94,11 +96,11 @@ export function watchOverview(app, signal) {
 	tick();
 }
 
-export function openSwitcher(app) {
+export function openSwitcher(app, keyboard = false) {
 	const state = app.overview;
 	if (!state || !app.id) return;
 	app.popover = undefined;
-	Object.assign(state, { open: true, limit: PAGE, filter: undefined });
+	Object.assign(state, { open: true, keyboard, limit: PAGE, filter: undefined, query: '' });
 	app.schedule();
 	if (state.stale) refreshOverview(app);
 }
@@ -133,7 +135,12 @@ export function switcher(app) {
 	};
 	return h('dialog.overview-switcher', {
 		'aria-labelledby': 'switch-title', oncancel: dismiss,
-		ref: el => queueMicrotask(() => { if (el.isConnected) el.showModal(); }),
+		ref: el => queueMicrotask(() => {
+			if (!el.isConnected) return;
+			el.showModal();
+			// Opening with a tap should not cover the results with a keyboard.
+			if (app.overview.keyboard) el.querySelector('.goal-search input')?.focus();
+		}),
 	},
 	h('header', {},
 		h('h2', { id: 'switch-title' }, icon('team'), t`Across recent projects`),
@@ -143,16 +150,63 @@ export function switcher(app) {
 
 const tabs = { attention: t`Needs you`, running: t`Running`, review: t`Ready to review` };
 
+// Search only the summaries already visible to this owner. Never send a
+// project name to a service, put it in the URL or persist it between views.
+const fold = text => String(text ?? '').normalize('NFKC').toLowerCase();
+
+function matching(groups, terms, local) {
+	if (!terms.length) return groups;
+	const matches = ({ label, goal }) => {
+		const fields = [goal.title, goal.id, local ? '' : label].map(fold);
+		return terms.every(term => fields.some(value => value.includes(term)));
+	};
+	return Object.fromEntries(Object.entries(groups).map(([key, rows]) => [key, rows.filter(matches)]));
+}
+
+function search(app, state, local, found, total) {
+	const hint = local ? t`Find a goal or ID` : t`Find a project, goal or ID`;
+	const change = value => {
+		state.query = value;
+		state.limit = PAGE;
+		app.schedule();
+	};
+	return h('div.goal-search', {}, icon('search'),
+		h('input', { type: 'text', role: 'searchbox', placeholder: hint, 'aria-label': hint,
+			autocomplete: 'off', spellcheck: 'false', autocapitalize: 'none', value: state.query ?? '',
+			oninput: event => change(event.target.value),
+			onkeydown: event => {
+				if (event.isComposing || event.keyCode === 229) return;
+				if (event.key === 'Escape' && !app.id) {
+					event.stopPropagation();
+					change('');
+				} else if (event.key === 'ArrowDown' || event.key === 'Enter') {
+					// An update can reorder the list. Focus a real row so the
+					// owner can check the destination before navigating.
+					event.preventDefault();
+					event.target.closest('.overview').querySelector('.activity-row:enabled')?.focus();
+				}
+			},
+		}),
+		h('span.dim', { role: 'status', 'aria-atomic': 'true' }, `${digits(found)} / ${digits(total)}`),
+		state.query && h('button', { type: 'button', 'aria-label': t`Clear search`, onclick: event => {
+			event.currentTarget.parentElement.querySelector('input').focus();
+			change('');
+		} }, '×'));
+}
+
 export function overview(app) {
 	const state = app.overview;
 	if (!state) return;
 	const local = app.project && !app.id;
-	const { groups, unreadable } = app.id ? state.snapshot ?? activity([]) : activity(local
+	const { groups: source, unreadable } = app.id ? state.snapshot ?? activity([]) : activity(local
 		? [{ path: app.project, activity: app.workspace.goals, unreadable: app.workspace.goals.filter(g => g.error).length }]
 		: app.hall.known.projects);
 	const filter = state.filter;
+	const terms = fold(state.query).match(/\S+/gu) ?? [];
+	const groups = matching(source, terms, local);
+	const total = Object.values(source).reduce((n, group) => n + group.length, 0);
 	const all = Object.values(groups).flat();
-	if (!app.id && !all.length && !state.stale && !unreadable && !filter) return;
+	if (!app.id && !total && !state.stale && !unreadable && !filter && !state.query) return;
 	const rows = filter ? groups[filter] : all;
 	const limit = state.limit;
 	const choose = key => {
@@ -170,13 +224,15 @@ export function overview(app) {
 					key, type: 'button', 'data-group': key, 'aria-pressed': String(filter === key),
 					disabled: !groups[key].length && key !== filter, onclick: () => choose(key),
 				}, label, h('b', {}, digits(groups[key].length)))))),
+		(app.id || total > PAGE || state.query !== undefined) && search(app, state, local, rows.length, total),
 		state.stale && h('p.bad', { role: 'status' }, app.id && !state.snapshot
 			? t`Some goal statuses are unavailable` : t`Updates interrupted. Showing the last known status.`),
 		unreadable > 0 && h('p.bad', {}, t`Could not read ${count(unreadable, 'goal')}.`),
 		unsaved && h('p.dim', {}, t`To switch goals, finish or discard your edits in the current goal first.`),
 		!rows.length && !state.stale && !unreadable && h('p.dim', { role: 'status' },
-			filter ? t`None found` : state.snapshot ? t`No other goals are active.` : t`Reading…`),
-		h('ul', {}, rows.slice(0, limit).map(row => entry(app, row, local, unsaved))),
+			filter && terms.length && all.length ? t`No matches in this group. Select the group again to see all matches.`
+				: filter || terms.length ? t`None found` : state.snapshot ? t`No other goals are active.` : t`Reading…`),
+		h('ul', {}, rows.slice(0, limit).map(row => entry(app, row, local, unsaved, terms.length > 0))),
 		rows.length > limit && h('button.link', { type: 'button', onclick: () => {
 			state.limit += PAGE;
 			app.afterDraw = () => document.querySelectorAll('.overview .activity-row')[limit]?.focus();
@@ -184,7 +240,7 @@ export function overview(app) {
 		} }, t`Show ${digits(Math.min(PAGE, rows.length - limit))} more`));
 }
 
-function entry(app, { project, label, goal, group, impact }, local, unsaved) {
+function entry(app, { project, label, goal, group, impact, duplicate }, local, unsaved, searching) {
 	const { counts, needs } = goal;
 	const reasons = [...new Set(needs.map(need => labels[need.kind]).filter(Boolean))];
 	if (goal.state === 'interrupted') reasons.unshift(t`Run interrupted`);
@@ -201,6 +257,7 @@ function entry(app, { project, label, goal, group, impact }, local, unsaved) {
 			h('span.activity-goal', {},
 				h('strong', {}, goal.title),
 				!local && h('span.dim', { title: project.path }, label),
+				(duplicate || searching) && h('span.dim.goal-id', { dir: 'ltr' }, goal.id),
 				progress && h('span.dim', {}, progress)),
 			icon('arrow')));
 }

@@ -132,6 +132,7 @@
         <nav class="chapter-toc" id="chapterToc">
             <a class="toc-item toc-h2" href="#section-1">Begin with what you want</a>
             <a class="toc-item toc-h2" href="#section-2">Compare the same task across tools</a>
+            <a class="toc-item toc-h2" href="#muse-grok">How do Muse Code, Grok Build and Aixlarity divide the work?</a>
             <a class="toc-item toc-h2" href="#section-3">How do the approaches differ?</a>
             <a class="toc-item toc-h2" href="#section-4">When should you not take Aixlarity?</a>
             <a class="toc-item toc-h2" href="#section-5">The other tools in short</a>
@@ -183,6 +184,15 @@
     <p>The <a class="external-link" href="https://code.visualstudio.com/docs/agents/run/agents-window" rel="noreferrer">VS Code Agents window</a> lets you switch sessions and review results across projects. The command palette in <a class="external-link" href="https://www.conductor.build/changelog/0.39.0-insta-summarize-command-palette-opus-4-6" rel="noreferrer">Conductor 0.39.0</a> can jump to the next session needing attention. <a class="external-link" href="https://code.claude.com/docs/en/agent-teams" rel="noreferrer">Claude Code agent teams</a> share a task list and route teammates’ permission requests to the lead. In Aixlarity, <a href="/en/many-agents/#overview">Other goals</a> sorts requests by the number of downstream tickets they hold up.</p>
     <p>If you often switch projects, give two tasks in separate projects the same title. Leave one waiting for permission and the other waiting for a prerequisite. After taking a break, time how long it takes to identify the correct project and command. Record wrong selections and timeouts. Alternate which tool goes first. This measures progress visibility. Code quality needs separate checks.</p>
     <p>Use two clean copies of one project. Try a change that touches a data format, an interface and its tests. Keep the budget and acceptance checks the same. Time how quickly you can find a blocked ticket, identify work that can continue and see who needs your decision. Include failures when you <a href="/feedback/index.html?lang=en">share your experience</a>.</p>
+
+    <h2 id="muse-grok">How do Muse Code, Grok Build and Aixlarity divide the work?</h2>
+    <p>Consider a checkout change. Two agents can update the frontend and backend in parallel. A third can check the result. Compare how the tools isolate changes, show progress and handle usage limits.</p>
+    <ul>
+        <li><strong>Muse Code</strong> lets a lead delegate to <a class="external-link" href="https://dev.meta.ai/docs/muse-code/extending" rel="noreferrer">subagents</a>. Use <code>/subagents</code> to follow progress. Children share the checkout by default. Request separate Git worktrees for concurrent edits. Run <code>muse usage</code> to check the <a class="external-link" href="https://dev.meta.ai/docs/muse-code/subscriptions" rel="noreferrer">five-hour and weekly allowances</a>.</li>
+        <li><strong>Grok Build</strong> lets a coordinator delegate work inside a <a class="external-link" href="https://docs.grok.com/build/agents-window/help/ai-features/projects" rel="noreferrer">project</a>. Use <a class="external-link" href="https://docs.grok.com/build/agents-window/configuration/worktrees" rel="noreferrer">worktrees</a> to isolate changes. Check the <a class="external-link" href="https://docs.grok.com/build/agents-window/help/models-and-usage/usage-limits" rel="noreferrer">usage limits for your plan</a> as reset periods vary.</li>
+        <li><strong>Aixlarity</strong> can wait until both changes are integrated before starting the final check. Find decisions in the <a href="/en/many-agents/#overview">cross-project overview</a> and inspect dependencies, overlapping edits and program limits in the dispatch preview.</li>
+    </ul>
+    <p>This comparison uses vendor documentation. Aixlarity cannot dispatch tickets to Muse Code or Grok Build yet. If you have used either tool on the same task, <a href="/feedback/index.html?lang=en">share your experience</a>. Ties and choosing neither count too.</p>
 
     <h2 id="section-3">How do the approaches differ?</h2>
     <div class="comparison-table">

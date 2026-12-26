@@ -88,16 +88,22 @@ function counts(rows) {
 function breakdown(rows) {
     const by = (key, groupRows = rows) => Object.fromEntries([...group(groupRows, key)]
         .map(([value, members]) => [value, counts(members)]));
+    // A comparison about monitoring a deployment can hide a very different
+    // experience when writing code. Never pool the two to infer either one.
+    const alternatives = members => Object.fromEntries([...group(members, 'alternative')]
+        .map(([tool, records]) => [tool, {
+            ...counts(records), byTask: by('task', records), byDomain: by('domain', records),
+        }]));
     // Group only after checking the original digest and resolving people
     // across versions. A person using two builds still gets one primary vote.
     const byBuild = {};
     for (const [build, members] of group(rows, 'build')) {
         byBuild[build ?? 'legacy'] = {
-            ...counts(members), bySurface: by('surface', members), byAlternative: by('alternative', members),
+            ...counts(members), bySurface: by('surface', members), byAlternative: alternatives(members),
         };
     }
     return { ...counts(rows), byDomain: by('domain'), byTask: by('task'), bySurface: by('surface'),
-        byAlternative: by('alternative'), byBuild };
+        byAlternative: alternatives(rows), byBuild };
 }
 
 function digest(answer) {

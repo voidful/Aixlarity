@@ -915,6 +915,12 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .overview-switcher ul { list-style: none; }
 .overview-switcher .activity-row:disabled { opacity: 1; }
 .overview-switcher .activity-row:disabled .glyph { visibility: hidden; }
+.goal-search { position: relative; display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.goal-search .glyph { position: absolute; left: 10px; width: 18px; pointer-events: none; }
+.goal-search input { min-width: 0; flex: 1; height: 42px; padding-inline: 34px 8px; font-size: 15px; border-radius: 10px; }
+.goal-search .dim { flex: none; font-size: 13px; }
+.goal-search button { width: 36px; min-height: 40px; font-size: 20px; padding: 0; }
+.activity-goal .goal-id { font-family: var(--mono); font-size: 12px; }
 .overview-filters { flex-wrap: wrap; gap: 6px; }
 .overview-filters button { min-height: 38px; padding: 6px 10px; border-color: var(--line); font-size: 13px; font-weight: 550; }
 .overview-filters b {

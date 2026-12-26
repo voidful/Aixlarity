@@ -215,6 +215,12 @@ impl Store {
     }
 
     pub fn send(&self, command: &Command) -> io::Result<()> {
+        self.enqueue(command).map(drop)
+    }
+
+    /// Return the same ID that the engine records. Another caller arriving at
+    /// the same mode is not a receipt for our own request.
+    pub fn enqueue(&self, command: &Command) -> io::Result<String> {
         let inbox = self.dir.join("inbox");
         fs::create_dir_all(&inbox)?;
         // Sorted by time, and those that one process sends in the same millisecond
@@ -225,7 +231,8 @@ impl Store {
         let name = format!("{:015}-{number:09}-{id}", now_ms());
         let temporary = inbox.join(format!("{name}.tmp"));
         fs::write(&temporary, serde_json::to_vec(command)?)?;
-        fs::rename(&temporary, inbox.join(format!("{name}.json")))
+        fs::rename(&temporary, inbox.join(format!("{name}.json")))?;
+        Ok(name)
     }
 
     /// Commands in the order they were given, each with an id that stays the

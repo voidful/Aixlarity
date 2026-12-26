@@ -58,6 +58,33 @@ test('existing review sheets remain valid and v1 cannot acquire v2 fields or cho
         assert.equal(schema.validate(fixture(1, extra).answer), null);
 });
 
+test('Muse Code and Grok Build retain their own comparisons without relabelling older votes', () => {
+    const build = 'app-v0.9.0';
+    const entries = [
+        current(1, { build, alternative: 'muse', choice: 'alternative', satisfaction: '3', task: 'monitor', domain: 'web' }),
+        current(2, { build, alternative: 'grok', choice: 'tie', otherSatisfaction: '5', task: 'steer' }),
+        current(3, { build, alternative: 'muse' }),
+        fixture(4, { alternative: 'cursor' }),
+        fixture(5, { alternative: 'other' }),
+    ];
+    const { reviewed } = analyze(entries, checked(entries));
+    assert.equal(reviewed.n, 5);
+    assert.equal(reviewed.byAlternative.muse.paired, 2);
+    assert.equal(reviewed.byAlternative.muse.choice.alternative, 1);
+    assert.equal(reviewed.byAlternative.muse.topAndPreferred, 1);
+    assert.equal(reviewed.byAlternative.muse.byTask.monitor.choice.alternative, 1);
+    assert.equal(reviewed.byAlternative.muse.byDomain.mobile.topAndPreferred, 1);
+    assert.equal(reviewed.byAlternative.muse.byDomain.web.topAndPreferred, 0);
+    assert.equal(reviewed.byBuild[build].byAlternative.grok.byTask.steer.choice.tie, 1);
+    assert.equal(reviewed.byAlternative.grok.byTask.monitor, undefined);
+    assert.equal(reviewed.byBuild[build].byAlternative.grok.choice.tie, 1);
+    assert.equal(reviewed.byAlternative.grok.topAndPreferred, 0);
+    assert.equal(reviewed.byBuild.legacy.byAlternative.cursor.n, 1);
+    assert.equal(reviewed.byBuild.legacy.byAlternative.other.n, 1);
+    for (const alternative of ['muse', 'grok'])
+        assert.equal(schema.validate(fixture(6, { alternative }).answer), null);
+});
+
 test('build choices are closed and compatible with the surface and real mobile use', () => {
     const missing = current(1);
     delete missing.answer.build;
@@ -76,12 +103,13 @@ test('build choices are closed and compatible with the surface and real mobile u
     }
 });
 
-test('0.8.0 follows the existing desktop release family and retains reviewed 0.7.0 records', () => {
-    const build = 'app-v0.8.0';
+test('0.9.0 follows the existing desktop release family and retains reviewed 0.7.0 records', () => {
+    const build = 'app-v0.9.0';
     const surfaces = ['desktop', 'browser', 'cli'];
     for (const surface of surfaces) {
         const versions = schema.builds(surface).map(([id]) => id);
         assert.equal(versions[0], build);
+        assert.ok(versions.includes('app-v0.8.0'));
         assert.ok(versions.includes('app-v0.7.0'));
     }
     const entries = [current(1), ...surfaces.map((surface, i) => current(i + 2, { surface, build }))];
@@ -218,8 +246,8 @@ test('target arithmetic requires every reviewed comparison, including the last r
     assert.equal(analyze(entries, checked(entries)).goal.met, false);
 });
 
-test('an unchecked or unpaired 500th response cannot satisfy the target on 0.8.0', () => {
-    const build = 'app-v0.8.0';
+test('an unchecked or unpaired 500th response cannot satisfy the target on 0.9.0', () => {
+    const build = 'app-v0.9.0';
     const entries = Array.from({ length: 500 }, (_, i) => current(i + 1, { build }));
     const sheet = checked(entries);
     assert.equal(analyze(entries, sheet).goal.singleBuildMet, true);
