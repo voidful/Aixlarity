@@ -172,6 +172,8 @@ class Replay(Visit):
             ):
                 return route.continue_()
         elif method in {
+            "goals/recap",
+            "goals/recap_seen",
             "goals/list",
             "goals/files",
             "goals/sizes",
@@ -396,6 +398,46 @@ class Replay(Visit):
             expect(submit).to_be_enabled()
             require(not self.commands, "reviewer launched without approval")
 
+    def catch_up(self):
+        """Review the same work, including failures which the board already resolved."""
+        p, case = self.page, self.journey
+        if not self.scripted:
+            expect(p.locator("#recap-open")).to_have_count(0)
+            return "draft"
+        before = list(self.commands)
+        p.click("#recap-open")
+        expect(p.locator("#recap-seen")).to_be_visible()
+        recap = p.locator("#recap")
+        expect(recap).to_have_attribute("data-after", "0")
+        filters = recap.locator(".recap-filters button")
+        if case in (15, 16):
+            filters.nth(1).click()
+            expect(recap.locator("li button")).to_have_count(1)
+            expect(recap.locator("li strong")).to_have_text(self.left)
+            if case == 16:
+                # Reading about a violation must not approve or retry the work.
+                p.click("#recap-seen")
+                expect(p.locator(".decision.look")).to_contain_text("forbidden.txt")
+                require(self.commands == before, "the recap issued a command")
+                return "blocked"
+        filters.nth(3).click()
+        expect(recap.locator("li button")).to_have_count(3)
+        expect(recap.locator("[data-recap-ticket=part0] strong")).to_have_text(self.left)
+        shown = recap.get_attribute("data-through")
+        p.click("#recap-seen")
+        expect(recap).to_have_count(0)
+        p.click("#recap-open")
+        # A command such as withdrawing a finding can finish after the first
+        # snapshot. Its record must stay after the receipt, never be swallowed.
+        expect(recap).to_have_attribute("data-after", shown)
+        through = int(recap.get_attribute("data-through"))
+        require(through >= int(shown), "the goal moved backwards")
+        expect(recap.locator("#recap-seen")).to_have_count(int(through > int(shown)))
+        expect(recap.locator("li")).to_have_count(0)
+        p.keyboard.press("Escape")
+        require(self.commands == before, "the recap issued a command")
+        return "recovered" if case == 15 else "integrated"
+
     def execute(self):
         p, case = self.page, self.journey
         done = p.locator(".decision.accept")
@@ -491,7 +533,7 @@ class Replay(Visit):
         )
 
 
-def cohort(browser, binary, number, cases, baseline):
+def cohort(browser, binary, number, cases, baseline, recap=False):
     label, role, title, *_ = PRODUCTS[number]
     with tempfile.TemporaryDirectory(prefix="aix500-") as directory:
         root = Path(directory).resolve()
@@ -536,7 +578,11 @@ def cohort(browser, binary, number, cases, baseline):
                 }
                 try:
                     r.begin(address(process, folder, None), locale)
+                    if recap and not r.scripted:
+                        result["recap"] = r.catch_up()
                     r.execute() if r.scripted else r.draft()
+                    if recap and r.scripted:
+                        result["recap"] = r.catch_up()
                     r.layout()
                     require(not r.errors, str(r.errors))
                     result["passed"] = True
@@ -560,6 +606,7 @@ def main():
     parser.add_argument("--end", type=int, default=len(PRODUCTS))
     parser.add_argument("--cases", nargs="+", type=int, choices=range(len(CASES)), default=range(len(CASES)))
     parser.add_argument("--baseline", action="store_true", help="skip team view on the 0.4.0 helper")
+    parser.add_argument("--recap", action="store_true", help="also verify Catch up on 0.6.0 and later")
     args = parser.parse_args()
     if not 0 <= args.start < args.end <= len(PRODUCTS) or len(set(args.cases)) != len(args.cases):
         parser.error("Choose a nonempty range of products and distinct task numbers.")
@@ -570,7 +617,7 @@ def main():
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=mac if mac.is_file() else chrome)
         for n in range(args.start, args.end):
-            results.extend(cohort(browser, binary, n, args.cases, args.baseline))
+            results.extend(cohort(browser, binary, n, args.cases, args.baseline, args.recap))
             print(f"{sum(r['passed'] for r in results)}/{len(results)} verified", flush=True)
             args.output.write_text(
                 "[\n" + ",\n".join(json.dumps(row, ensure_ascii=False) for row in results) + "\n]\n"

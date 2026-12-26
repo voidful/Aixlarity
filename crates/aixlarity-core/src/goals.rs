@@ -18,7 +18,8 @@
 //! - `gate`, `sandbox` and `probe` keep agents within their mandate.
 //! - `view` is what people see in numbers. `timeline` is every ticket as the main
 //!   screen shows it, `forecast` when the rest could be done, and `picture` where
-//!   all of that goes. `follow` keeps a screen up to date.
+//!   all of that goes. `follow` keeps a screen up to date. `recap` counts what
+//!   changed between the user's last acknowledgment and a specific view.
 //! - `accept` puts the result into the project, `publish` sends it to GitHub.
 //! - `awake` keeps the computer from falling asleep while agents work.
 //! - `measure` compares teams of different sizes with a single agent.
@@ -52,6 +53,7 @@ pub mod probe;
 pub mod process;
 mod prompts;
 mod publish;
+pub mod recap;
 pub mod remarks;
 pub mod repo;
 pub mod sandbox;

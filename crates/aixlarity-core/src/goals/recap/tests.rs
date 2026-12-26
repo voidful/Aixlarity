@@ -1,0 +1,189 @@
+use super::*;
+use crate::goals::board::{tests::board, Board, Phase};
+use crate::goals::journal::{Ask, Journal};
+use crate::goals::view;
+use serde_json::json;
+
+struct Goal(Store);
+
+impl Drop for Goal {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0.dir);
+    }
+}
+
+fn asking() -> Goal {
+    let store = Store {
+        dir: std::env::temp_dir().join(format!("aixlarity-recap-{}", uuid::Uuid::new_v4())),
+    };
+    fs::create_dir(&store.dir).unwrap();
+    let (mut journal, _) = Journal::open(&store.journal()).unwrap();
+    let setup = board(&[("a", &[], "a")]);
+    let step = setup.next_step(0);
+    let events = [
+        Event::Created {
+            goal: "g".into(),
+            workspace: "private-workspace".into(),
+            spec: Box::new(setup.spec),
+            base: "base".into(),
+            untracked: vec![],
+            left_out: vec![],
+            submodules: vec![],
+            rules: vec![],
+        },
+        Event::TurnStarted {
+            step: step.clone(),
+            base: "base".into(),
+            session: "private-session".into(),
+            deadline: 999,
+            reserved_usd: 1.0,
+        },
+        Event::TurnEnded {
+            step,
+            outcome: TurnOutcome::Asked {
+                ask: Ask {
+                    call: "private-call".into(),
+                    tool: "private-tool".into(),
+                    action: "private-command".into(),
+                    cause: "private-reason".into(),
+                },
+            },
+            session_usd: 0.0,
+            estimated: false,
+        },
+    ];
+    for event in events {
+        let mut record = journal.draft(event);
+        record.at = 123; // Timestamps need not be unique.
+        journal.write(&record).unwrap();
+    }
+    Goal(store)
+}
+
+#[test]
+fn a_late_acknowledgment_leaves_newer_work_unread_and_never_answers_a_request() {
+    let goal = asking();
+    let store = &goal.0;
+    let _writer = store.lock().unwrap().unwrap();
+    let original = fs::read(store.journal()).unwrap();
+    let records = store.read().unwrap();
+    let mut board = Board::new(&records[0]).unwrap();
+    assert_eq!(view::goal(&board, true, 123).sequence, 1);
+    board.apply(&records[1]).unwrap();
+    let shown = view::goal(&board, true, 123).sequence;
+    assert_eq!(shown, 2);
+    let recap = store.recap(shown).unwrap();
+    assert_eq!(recap.after_at, None);
+    assert_eq!(recap.through_at, 123);
+    assert_eq!(recap.tickets[0].started, 1);
+    assert_eq!(recap.tickets[0].asked, 0);
+    assert_eq!(store.recap(shown).unwrap(), recap, "reading is passive");
+    assert_eq!(store.mark_seen(shown).unwrap(), 2);
+    let reopened = Store {
+        dir: store.dir.clone(),
+    };
+    let next = reopened.recap(3).unwrap();
+    assert_eq!(next.after, 2);
+    assert_eq!(next.after_at, Some(123));
+    assert_eq!(
+        next.tickets,
+        [TicketRecap {
+            id: "a".into(),
+            asked: 1,
+            ..Default::default()
+        }]
+    );
+    assert!(!serde_json::to_string(&next).unwrap().contains("private"));
+    assert_eq!(reopened.mark_seen(3).unwrap(), 3);
+    assert_eq!(reopened.mark_seen(1).unwrap(), 3);
+    let stale = reopened.recap(2).unwrap();
+    assert_eq!((stale.after, stale.through), (2, 2));
+    assert!(stale.tickets.is_empty());
+    assert_eq!(fs::read(store.journal()).unwrap(), original);
+    assert!(store.commands().unwrap().is_empty());
+    let replayed = Board::replay(&store.read().unwrap()).unwrap();
+    assert_eq!(replayed.sequence, 3);
+    assert!(matches!(replayed.tickets[0].phase, Phase::Asking(_)));
+}
+
+#[test]
+fn partial_or_missing_records_are_not_acknowledged() {
+    let goal = asking();
+    let store = &goal.0;
+    store.mark_seen(1).unwrap();
+    let mut writer = File::options().append(true).open(store.journal()).unwrap();
+    let fourth = Record {
+        seq: 4,
+        at: 100,
+        event: Event::Opened,
+    };
+    writer
+        .write_all(&serde_json::to_vec(&fourth).unwrap())
+        .unwrap();
+    for seq in [0, 4, u64::MAX] {
+        assert!(store.recap(seq).is_err());
+        assert!(store.mark_seen(seq).is_err());
+    }
+    assert_eq!(store.recap(3).unwrap().after, 1);
+    writeln!(writer).unwrap();
+    let next = store.recap(4).unwrap();
+    assert_eq!((next.after_at, next.through_at), (Some(123), 100));
+    assert_eq!(next.tickets[0].asked, 1);
+    // Duplicate sequence. An earlier complete window can still be opened.
+    writeln!(writer, "{}", serde_json::to_string(&fourth).unwrap()).unwrap();
+    assert!(store.mark_seen(5).is_err());
+    assert_eq!(store.recap(4).unwrap(), next);
+}
+
+#[test]
+fn damaged_positions_do_not_hide_work_or_replace_the_bad_file() {
+    let goal = asking();
+    let store = &goal.0;
+    let position = store.dir.join("seen.json");
+    for invalid in [
+        "not a number".to_string(),
+        json!({"seq":2,"offset":1}).to_string(),
+        json!({"seq":999,"offset":0}).to_string(),
+    ] {
+        fs::write(&position, &invalid).unwrap();
+        assert!(store.recap(3).is_err());
+        assert!(store.mark_seen(3).is_err());
+        assert_eq!(fs::read_to_string(&position).unwrap(), invalid);
+    }
+}
+
+#[test]
+fn concurrent_readers_and_writers_do_not_lose_the_furthest_position() {
+    let goal = asking();
+    let store = &goal.0;
+    let other = asking();
+    let (mut writer, _) = Journal::open(&store.journal()).unwrap();
+    for _ in 4..=16 {
+        writer.append(Event::Opened).unwrap();
+    }
+    std::thread::scope(|threads| {
+        for seq in (1..=16).rev() {
+            threads.spawn(move || {
+                assert!(store.mark_seen(seq).unwrap() >= seq);
+                assert!(store.recap(16).unwrap().after >= seq);
+            });
+        }
+    });
+    assert_eq!(store.recap(16).unwrap().after, 16);
+    assert_eq!(other.0.recap(3).unwrap().after, 0);
+}
+
+#[test]
+fn automatic_handoffs_show_up_even_if_the_new_agent_has_not_started() {
+    let mut rows = BTreeMap::new();
+    count(
+        &mut rows,
+        Event::Routed {
+            ticket: "a".into(),
+            executor: "codex".into(),
+        },
+    )
+    .unwrap();
+    assert_eq!(rows["a"].reassigned, 1);
+    assert_eq!(rows["a"].started, 0);
+}

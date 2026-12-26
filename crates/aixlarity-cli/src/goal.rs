@@ -1663,6 +1663,7 @@ mod tests {
 
     fn view() -> GoalView {
         GoalView {
+            sequence: 1,
             requested_workers: None,
             quotas: Vec::new(),
             id: "g-1".into(),

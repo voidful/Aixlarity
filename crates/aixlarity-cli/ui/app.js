@@ -16,6 +16,7 @@ import { arrange, needs } from './needs.js';
 import { take } from './news.js';
 import { callAbout } from './notify.js';
 import { hearHall, nothingChosen, openFolder, projects } from './projects.js';
+import { recap } from './recap.js';
 import { result } from './result.js';
 import { GUTTER, pointed, score, TOP } from './score.js';
 import { looksOn, nothingToSee } from './share.js';
@@ -94,6 +95,7 @@ function nothingOpen() {
 		sort: undefined, folds: new Set(['integrated']), arranged: undefined, inUse: 0,
 		/** The decisions in order, and by ticket. */
 		needs: [], asks: new Map(),
+		recap: undefined, seenThrough: undefined,
 		/** Whom the user means, and the frame while the mouse is drawing one. */
 		chosen: new Set(), frame: undefined,
 		/** The ticket in the drawer, the one with the keyboard, the one under the mouse. */
@@ -195,12 +197,15 @@ function route() {
 	Object.assign(app, nothingOpen(), { project, id });
 	document.title = project?.split(/[\\/]/).filter(Boolean).at(-1) ?? 'Aixlarity';
 	watching = new AbortController();
-	watch({ project, id }, watching.signal);
+	const { signal } = watching;
+	watch({ project, id }, signal);
 	if (id) {
-		call('goals/view', { goal: id }).then(info => {
+		call('goals/view', { goal: id, with_position: !isGuest() }).then(info => {
+			if (signal.aborted) return;
 			app.info = info;
+			if (Number.isSafeInteger(info.seen_through)) app.seenThrough ??= info.seen_through;
 			schedule();
-		}, fail);
+		}, error => { if (!signal.aborted) fail(error); });
 	} else if (!isGuest()) {
 		load();
 	}
@@ -244,6 +249,9 @@ function inFront(signal) {
 	let timer;
 	const turn = () => {
 		clearTimeout(timer);
+		// This only hints that things have moved while this tab was away.
+		// Only a deliberate click in the recap advances the saved mark.
+		if (document.hidden) app.seenThrough ??= app.goal?.sequence;
 		timer = document.hidden && setTimeout(() => front.abort(), AWAY_MS);
 	};
 	document.addEventListener('visibilitychange', turn, { signal: front.signal });
@@ -309,18 +317,24 @@ function fail(error) {
 // ---- what the user does ----
 
 async function act(method, params = {}, project = app.project) {
+	const route = watching;
 	app.problem = undefined;
 	app.unheard = false;
 	app.busyWith = method;
 	try {
 		const result = await call(method, { goal: app.id, ...params }, project);
+		if (route !== watching) return;
 		app.lost = undefined;
-		if (result.goal && result.goal.id === app.id) {
+		// The follow stream can outrun the command response. Never move
+		// back behind tickets already on screen, even after the last update.
+		if (result.goal && project === app.project && result.goal.id === app.id
+			&& result.goal.sequence >= (app.goal?.sequence ?? 0)) {
 			app.goal = result.goal;
 			entitle();
 		}
 		return result;
 	} catch (error) {
+		if (route !== watching) return;
 		// A lost response does not mean a lost stream. An idle goal may send only heartbeats.
 		app.unheard = error instanceof Lost;
 		told = {};
@@ -530,7 +544,8 @@ function screen() {
 		h('main', {},
 			h('div.stage', {}, view(app), (app.form || app.selected !== undefined) && ticket(app), app.toast && toast()),
 			app.view !== 'result' && !app.form && !isGuest() && desk(app)),
-		isGuest() ? looksOn(app) : app.goal.mode === 'draft' ? before(app) : needs(app));
+		isGuest() ? looksOn(app) : app.goal.mode === 'draft' ? before(app) : needs(app),
+		app.recap && recap(app));
 }
 
 function toast() {
@@ -605,6 +620,8 @@ function reveal() {
 // ---- keyboard ----
 
 document.onkeydown = event => {
+	// Leave Escape and Tab to the modal. In particular, no approval shortcuts.
+	if (app.recap) return;
 	const field = event.target.closest('input:not([type=checkbox]), textarea, select');
 	const withKey = event.metaKey || event.ctrlKey;
 	if (event.key === 'Escape') {

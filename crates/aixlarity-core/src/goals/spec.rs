@@ -18,7 +18,15 @@ use super::services::Services;
 /// benefit on a shared codebase (docs/research/large-scale-agents.md).
 pub const MAX_WORKERS: usize = 100;
 const MAX_CHECKERS: usize = 32;
-const MAX_TICKETS: usize = 5_000;
+pub(super) const MAX_TICKETS: usize = 5_000;
+
+pub(super) fn valid_ticket_id(id: &str) -> bool {
+    id.len() <= 60
+        && id.starts_with(|c: char| c.is_ascii_lowercase() || c.is_ascii_digit())
+        && id
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '-' | '_' | '.'))
+}
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -499,12 +507,7 @@ impl GoalSpec {
     pub(super) fn validate_ticket(&self, ticket: &TicketSpec) -> Result<(), String> {
         let id = &ticket.id;
         let fail = |problem: &str| Err(format!("ticket '{id}': {problem}"));
-        let valid_id = id.len() <= 60
-            && id.starts_with(|c: char| c.is_ascii_lowercase() || c.is_ascii_digit())
-            && id.chars().all(|c| {
-                c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '-' | '_' | '.')
-            });
-        if !valid_id {
+        if !valid_ticket_id(id) {
             return fail("ids are at most 60 lower case letters, digits, '-', '_' or '.'");
         }
         if ticket.title.trim().is_empty() || ticket.instructions.trim().is_empty() {

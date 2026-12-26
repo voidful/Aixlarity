@@ -20,6 +20,8 @@ use super::throttle::{room, Brake, Room};
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct GoalView {
+    /// Inclusive upper bound for a recap of this exact view.
+    pub sequence: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub requested_workers: Option<usize>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -331,6 +333,7 @@ pub fn goal(board: &Board, running: bool, now: u64) -> GoalView {
         }
     }
     GoalView {
+        sequence: board.sequence,
         requested_workers: (!quotas.is_empty()).then_some(board.workers),
         quotas,
         id: board.goal.clone(),

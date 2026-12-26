@@ -6,6 +6,22 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-26
+
+### 進度回顧
+
+- 在「等你處理」旁開啟「進度回顧」，查看上次已讀後的工單動態。可以篩選曾經失敗或中斷、有互審紀錄、已整合的工單。點工單可查看詳細紀錄。
+- 自動改派、退回修改和後來成功的結果都會保留。每張工單另列目前狀態及影響的後續工單數。
+- 「標示為已讀」只記到這批動態的最後一筆，不會核准指令。重開程式或從其他裝置連回同一個目標，仍會沿用已讀位置。訪客無法讀取或更改它。
+- [使用說明](https://aixlarity.com/many-agents/) · [免安裝練習](https://aixlarity.com/try/) · [分享實際使用經驗](https://aixlarity.com/feedback/index.html?lang=zh-TW)
+
+### Catch up on work across agents
+
+- Open **Catch up** next to **Needs you** to filter tickets by setbacks, peer reviews and integrations. Open a ticket for details.
+- The recap retains reassignments and requested changes even after a successful retry. Each ticket also shows its current status and downstream impact.
+- **Mark as read** stops at the displayed snapshot. New events stay unread and no commands are approved. Owner devices connected to this goal share the saved position across restarts. Guests cannot read or change it.
+- [Guide](https://aixlarity.com/en/many-agents/) · [Browser exercise](https://aixlarity.com/en/try/) · [Share your experience](https://aixlarity.com/feedback/index.html?lang=en)
+
 ## [0.5.0] — 2026-12-26
 
 ### 掌握跨模型協作進度

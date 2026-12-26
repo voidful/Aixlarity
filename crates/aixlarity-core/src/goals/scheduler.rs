@@ -636,6 +636,40 @@ mod tests {
     }
 
     #[test]
+    fn another_provider_keeps_a_chain_moving_during_a_cooldown() {
+        let mut board = running(&[
+            ("theirs", &[], "a"),
+            ("ours", &[], "b"),
+            ("ours-later", &["ours"], "c"),
+            ("both", &["theirs", "ours-later"], "d"),
+        ]);
+        board.spec.tickets[0].executor = Some("codex".into());
+        put(
+            &mut board,
+            Event::UsageLimit {
+                until: 500,
+                reason: "usage limit".into(),
+                executor: Some("codex".into()),
+            },
+        )
+        .unwrap();
+        let ready = |board: &Board, now| {
+            turns_to_start(board, 4, now)
+                .into_iter()
+                .map(|start| start.ticket)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(ready(&board, 490), [1]);
+        integrate(&mut board, "ours").unwrap();
+        assert_eq!(ready(&board, 495), [2]);
+        integrate(&mut board, "ours-later").unwrap();
+        assert!(ready(&board, 499).is_empty());
+        assert_eq!(ready(&board, 500), [0]);
+        integrate(&mut board, "theirs").unwrap();
+        assert_eq!(ready(&board, 501), [3]);
+    }
+
+    #[test]
     fn cooldown_does_not_hide_a_hold_or_an_empty_budget() {
         let mut board = running(&[("a", &[], "a"), ("b", &[], "b")]);
         board.spec.tickets[1].executor = Some("codex".into());

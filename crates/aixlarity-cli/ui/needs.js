@@ -17,6 +17,7 @@ import { fromProgram, t } from './i18n.js';
 import { willCall } from './notify.js';
 import { readable } from './pictures.js';
 import { prose } from './prose.js';
+import { recapButton } from './recap.js';
 import { CAUSES, count, digits, duration, money } from './words.js';
 
 /** More of the same kind are only listed when the user wants to see them. */
@@ -55,7 +56,9 @@ export function needs(app) {
 	const urgent = app.needs.filter(isUrgent);
 	const others = app.needs.filter(need => !isUrgent(need));
 	return h('aside.side', { key: 'needs', 'aria-label': t`Needs you` },
-		h('h2', { tabindex: -1 }, t`Needs you`, app.needs.length > 0 && h('b.number', {}, app.needs.length)),
+		h('div.needs-title', {},
+			h('h2', { tabindex: -1 }, t`Needs you`, app.needs.length > 0 && h('b.number', {}, app.needs.length)),
+			recapButton(app)),
 		app.needs.length === 0 && h('p.calm', {}, calm(goal)),
 		app.needs.length === 0 && goal.running && !willCall() && calling(app),
 		urgent.map(need => decision(app, need)),

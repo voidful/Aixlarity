@@ -347,6 +347,8 @@ pub struct Accepted {
 #[derive(Clone, Debug)]
 pub struct Board {
     pub goal: String,
+    /// Last applied journal record. Several records can share a millisecond.
+    pub sequence: u64,
     pub workspace: String,
     pub spec: GoalSpec,
     /// Snapshot of the project the goal started from.
@@ -428,6 +430,7 @@ impl Board {
         };
         let mut board = Self {
             goal: goal.clone(),
+            sequence: record.seq,
             workspace: workspace.clone(),
             base: base.clone(),
             untracked: untracked.clone(),
@@ -1446,6 +1449,7 @@ impl Board {
             Event::Published { published } => self.published = Some(published.clone()),
         }
         self.updated_at = at;
+        self.sequence = record.seq;
         Ok(())
     }
 

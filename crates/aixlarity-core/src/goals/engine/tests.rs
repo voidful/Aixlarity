@@ -850,8 +850,28 @@ async fn agents_of_several_makers_work_on_one_goal() {
     // would mean nothing to it.
     let theirs = ("theirs".to_string(), None);
     assert_eq!(*worked_on.lock().unwrap(), [theirs.clone(), theirs]);
-    let done: Vec<String> = world
-        .events()
+    let events = world.events();
+    let until = events
+        .iter()
+        .find_map(|record| match &record.event {
+            Event::UsageLimit {
+                executor: Some(name),
+                until,
+                ..
+            } if name == "codex" => Some(*until),
+            _ => None,
+        })
+        .unwrap();
+    let starts: Vec<_> = events
+        .iter()
+        .filter_map(|record| match &record.event {
+            Event::TurnStarted { step, .. } if step.ticket == "theirs" => Some(record.at),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(starts.len(), 2);
+    assert!(starts[0] < until && starts[1] >= until);
+    let done: Vec<String> = events
         .into_iter()
         .filter_map(|record| match record.event {
             Event::Merged {
@@ -862,7 +882,18 @@ async fn agents_of_several_makers_work_on_one_goal() {
             _ => None,
         })
         .collect();
-    assert_eq!(done, ["ours", "ours-later", "theirs", "both"]);
+    // Git may take longer than the other provider's 1.5 s cooldown. Only
+    // dependencies impose a merge order. Test dispatch with a fixed clock
+    // in scheduler::tests, independently of the speed of the filesystem.
+    assert_eq!(done.last().unwrap(), "both");
+    assert_eq!(done.iter().filter(|id| *id == "theirs").count(), 1);
+    assert_eq!(
+        done.iter()
+            .map(String::as_str)
+            .filter(|id| *id != "theirs")
+            .collect::<Vec<_>>(),
+        ["ours", "ours-later", "both"]
+    );
 }
 
 /// Another maker's agent cannot go on with this one's conversation.

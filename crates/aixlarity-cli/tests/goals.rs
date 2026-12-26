@@ -616,6 +616,147 @@ impl Drop for Page {
 }
 
 #[test]
+fn recap_requires_the_owner_and_an_exact_goal_and_sequence() {
+    let room = Room::new("recap-access");
+    let mut page = Page::open(&room, "project");
+    page.call("goals/trust", json!({}));
+    let made = page.call("goals/demo", json!({}));
+    let goal = made["goal"]["id"].as_str().unwrap();
+    let through = made["goal"]["sequence"].as_u64().unwrap();
+    let params = json!({"goal": goal, "through": through});
+    let methods = ["goals/recap", "goals/recap_seen"];
+    for method in methods {
+        for invalid in [
+            json!({"goal": goal}),
+            json!({"goal": goal, "through": -1}),
+            json!({"goal": goal, "through": 0}),
+            json!({"goal": goal, "through": 1.5}),
+            json!({"goal": goal, "through": through.to_string()}),
+            json!({"goal": goal, "through": through + 1}),
+            // The CLI accepts unambiguous prefixes. A tab needs an exact match.
+            json!({"goal": &goal[..goal.len() - 1], "through": through}),
+        ] {
+            let answer = page.try_call(method, &invalid);
+            assert!(answer["error"].is_string(), "{method} {invalid}: {answer}");
+        }
+    }
+
+    // Exchange the guest code on the same loopback server. No network tunnel
+    // is needed to check that a valid guest gets the view but not the owner's cursor.
+    page.call("share/address", json!({"address": "https://recap.invalid"}));
+    let link = page.call("share/link", json!({"guest": true, "goal": goal}));
+    let (_, fragment) = link["link"]
+        .as_str()
+        .unwrap()
+        .split_once("#enter=")
+        .unwrap();
+    let guest = page.post("/api/enter", fragment.split('&').next().unwrap());
+    assert_eq!(guest["guest"], true);
+    let owner = std::mem::replace(&mut page.key, guest["key"].as_str().unwrap().to_owned());
+    let guest_view = page.call("goals/view", params.clone());
+    assert_eq!(guest_view["goal"]["id"], goal);
+    assert!(guest_view.get("seen_through").is_none());
+    let info = json!({"goal": goal, "with_position": true});
+    assert!(page.try_call("goals/view", &info)["error"].is_string());
+    for method in methods {
+        let answer = page.try_call(method, &params);
+        assert_eq!(
+            answer["error"],
+            "You can look at this goal, but not change it"
+        );
+        assert!(answer["result"].is_null());
+    }
+    page.key = owner;
+    assert_eq!(page.call("goals/recap", params.clone())["after"], 0);
+    assert_eq!(page.call("goals/view", info.clone())["seen_through"], 0);
+    page.call("goals/recap_seen", params);
+    assert_eq!(page.call("goals/view", info)["seen_through"], through);
+}
+
+#[test]
+fn recap_stays_at_the_displayed_sequence_while_an_agent_works() {
+    let room = Room::new("recap-live");
+    let page = Page::open(&room, "project");
+    page.call("goals/trust", json!({}));
+    // Wait for a message, so we can make real HTTP calls while the engine
+    // holds its lock. A bounded wait also exposes an accidental lock conflict.
+    let file = room.plan(
+        "recap",
+        json!([{
+            "id": "one", "title": "One", "instructions": "hang 20000\nwrite hello.txt ready",
+            "mandate": {"write": ["hello.txt"]},
+            "checks": [{"name": "ready", "run": "grep -q ready hello.txt"}],
+        }]),
+    );
+    let made = page.call("goals/create", json!({"path": file}));
+    let goal = made["goal"]["id"].as_str().unwrap();
+    let draft = made["goal"]["sequence"].as_u64().unwrap();
+    let recap = |through: u64| page.call("goals/recap", json!({"goal": goal, "through": through}));
+    let seen = |through: u64| {
+        page.call(
+            "goals/recap_seen",
+            json!({"goal": goal, "through": through}),
+        )
+    };
+    let view = || page.call("goals/view", json!({"goal": goal}))["goal"].clone();
+    page.tell(goal, json!({"do": "mode", "mode": "running"}));
+    let screen = std::cell::Cell::new(0);
+    page.wait_for(goal, "a working agent", |view, _| {
+        screen.set(view["sequence"].as_u64().unwrap());
+        view["counts"]["working"] == 1
+    });
+    let active = screen.get();
+    let events = room.events("recap");
+    assert_eq!(events.last().unwrap()["seq"], active);
+    assert!(active > draft);
+    let old = recap(draft);
+    assert_eq!(old["through"], draft);
+    assert_eq!(old["tickets"], json!([]));
+    let progress = recap(active);
+    assert_eq!(progress["after"], 0);
+    assert_eq!(progress["through"], active);
+    assert_eq!(progress["through_at"], events.last().unwrap()["at"]);
+    assert_eq!(progress["tickets"][0]["id"], "one");
+    assert_eq!(progress["tickets"][0]["started"], 1);
+    assert_eq!(seen(active), json!({"after": active}));
+    let working = view();
+    assert_eq!(working["running"], true);
+    assert_eq!(working["sequence"], active);
+    assert_eq!(room.events("recap"), events);
+
+    page.tell(goal, json!({"do": "say", "text": "say continue"}));
+    page.wait_for(goal, "uninterrupted completion", |view, _| {
+        view["state"] == "finished" && view["running"] == false
+    });
+    let end = view()["sequence"].as_u64().unwrap();
+    let finished = recap(end);
+    assert_eq!(finished["after"], active);
+    assert_eq!(finished["after_at"], progress["through_at"]);
+    assert_eq!(finished["through"], end);
+    assert_eq!(finished["tickets"][0]["started"], 0);
+    assert_eq!(finished["tickets"][0]["integrated"], true);
+    assert_eq!(finished["tickets"][0]["interrupted"], 0);
+
+    // Two tabs racing and then a very late click must leave the latest
+    // acknowledgment in place, without appending events of their own.
+    std::thread::scope(|scope| {
+        let older = scope.spawn(|| seen(end - 1));
+        assert_eq!(seen(end), json!({"after": end}));
+        assert!(older.join().unwrap()["after"].as_u64().unwrap() >= end - 1);
+    });
+    assert_eq!(seen(active), json!({"after": end}));
+    let stale = recap(active);
+    assert_eq!(stale["after"], active);
+    assert_eq!(stale["through"], active);
+    assert_eq!(stale["through_at"], progress["through_at"]);
+    assert_eq!(stale["tickets"], json!([]));
+    let empty = recap(end);
+    assert_eq!(empty["after"], end);
+    assert_eq!(empty["tickets"], json!([]));
+    assert_eq!(room.events("recap").last().unwrap()["seq"], end);
+}
+
+#[test]
 fn work_is_sent_managed_and_tuned_from_the_page() {
     let room = Room::new("page");
     let page = Page::open(&room, "project");

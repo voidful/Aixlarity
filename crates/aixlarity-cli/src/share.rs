@@ -50,7 +50,9 @@ impl Visitor {
             return true;
         };
         let method = call["method"].as_str().unwrap_or("");
-        FOR_GUESTS.contains(&method) && guest.is_about(&call["project"], &call["params"]["goal"])
+        FOR_GUESTS.contains(&method)
+            && call["params"]["with_position"] != true
+            && guest.is_about(&call["project"], &call["params"]["goal"])
     }
 
     pub fn may_follow(&self, project: &Value, goal: &Value) -> bool {
@@ -256,6 +258,9 @@ mod tests {
         assert_eq!(ask("goals/view", "/a", "search"), (false, true));
         assert_eq!(ask("goals/view", "/b", "search-1"), (false, true));
         for method in [
+            // The owner's reading position stays private, even on this goal.
+            "goals/recap",
+            "goals/recap_seen",
             "goals/command",
             "goals/accept",
             "goals/remove",

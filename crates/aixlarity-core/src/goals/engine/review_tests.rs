@@ -5,6 +5,7 @@ use crate::goals::allocation::Window;
 use crate::goals::executor::Obstacle;
 use crate::goals::fake::FakeExecutor;
 use crate::goals::journal::ReviewOutcome;
+use crate::goals::recap::TicketRecap;
 use crate::goals::scheduler::next_retry;
 use crate::goals::spec::HighRisk;
 use crate::goals::timeline::{story, What};
@@ -153,6 +154,17 @@ async fn passing_checks_do_not_overrule_a_peer_and_only_the_author_can_repair() 
     );
     assert_eq!(world.file("a/x"), "new");
     let board = Board::replay(&world.events()).unwrap();
+    let recap = world.store.recap(board.sequence).unwrap();
+    let [ticket] = &recap.tickets[..] else {
+        panic!("expected one ticket")
+    };
+    assert_eq!((ticket.started, ticket.checked), (2, 2));
+    assert_eq!((ticket.claimed, ticket.review_started), (2, 2));
+    assert_eq!(
+        (ticket.failures, ticket.rejected, ticket.approved),
+        (1, 1, 1)
+    );
+    assert!(ticket.integrated, "the earlier rejection survives recovery");
     assert_eq!(board.spent_usd(), 0.75);
     assert_eq!(board.reserved_usd(), 0.0);
     assert_eq!(
@@ -196,6 +208,45 @@ async fn passing_checks_do_not_overrule_a_peer_and_only_the_author_can_repair() 
         .windows(3)
         .any(|w| w == [What::Verified, What::ReviewStarted, What::ReviewRejected]));
     assert!(events.ends_with(&[What::ReviewApproved, What::Integrated]));
+}
+
+#[tokio::test]
+async fn recap_keeps_a_single_claim_review_start_or_review_interruption() {
+    let world = one(options()).await;
+    let script = Script::default();
+    let mut engine = script.open(&world, &["limited", OK]).await;
+    assert_eq!(within(engine.run()).await, Outcome::Done);
+    let mut observed = 0;
+    for record in world.events() {
+        let mut expected = TicketRecap {
+            id: "a".into(),
+            ..Default::default()
+        };
+        match record.event {
+            Event::TurnEnded {
+                outcome: TurnOutcome::Claimed { .. },
+                ..
+            } => expected.claimed = 1,
+            Event::ReviewStarted { .. } => expected.review_started = 1,
+            Event::ReviewEnded {
+                outcome: ReviewOutcome::Interrupted,
+                ..
+            } => {
+                expected.review_interrupted = 1;
+                expected.interrupted = 1;
+            }
+            _ => continue,
+        }
+        // Each of these can be the only event since the last acknowledgment.
+        world.store.mark_seen(record.seq - 1).unwrap();
+        let recap = world.store.recap(record.seq).unwrap();
+        assert_eq!(recap.tickets, [expected]);
+        observed += 1;
+    }
+    assert_eq!(
+        observed, 4,
+        "one claim, two review starts and one interruption"
+    );
 }
 
 #[tokio::test]
@@ -379,6 +430,12 @@ async fn malformed_uncertain_or_missing_reviews_park_and_recheck_requires_a_new_
             Cause::ReviewIncomplete
         );
         assert!(board.tickets[0].can_be_judged_again());
+        let before = world.store.recap(board.sequence).unwrap();
+        let ticket = &before.tickets[0];
+        assert_eq!(
+            (ticket.failures, ticket.incomplete, ticket.rejected),
+            (1, 1, 0)
+        );
         world.tell(Command::Recheck {
             tickets: vec!["a".into()],
         });

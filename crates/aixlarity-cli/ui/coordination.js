@@ -63,7 +63,7 @@ export function handoffs(rows) {
 }
 
 // No traversal when only the clock moves. Rows are replaced in news.js.
-const graph = app => app.handoffs ??= handoffs(app.rows);
+export const graph = app => app.handoffs ??= handoffs(app.rows);
 
 /** Direct handoffs first, with a single route to each later ticket. */
 export function downstream(links, start) {

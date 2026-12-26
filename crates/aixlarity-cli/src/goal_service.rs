@@ -16,6 +16,8 @@
 //! - `goals/plan {text, executor, ...}`, `goals/create {path | json}`,
 //!   `goals/demo` and `goals/view` tell what the user should know before starting
 //! - `goals/command {command}` for everything in [`Command`]
+//! - `goals/recap {through}` and `goals/recap_seen {through}`: ticket changes through
+//!   the sequence on screen, and the last sequence acknowledged by the owner
 //! - `goals/agents`: how long it would take with more or fewer agents
 //! - `goals/dossier {ticket}`, `goals/ticket_diff {ticket}`
 //! - `goals/findings`: what agents found out and tell each other
@@ -358,10 +360,40 @@ impl GoalService {
             _ => {}
         }
 
-        let store = goals.find(Some(text("goal")?))?;
+        let goal = text("goal")?;
+        let store = goals.find(Some(goal))?;
         Ok(match method {
+            "goals/recap" | "goals/recap_seen" => {
+                // A stale tab must never acknowledge a different goal by prefix,
+                // or advance past events that were actually on its screen.
+                if store.id() != goal {
+                    return Err(io::Error::other("recaps require the full goal id"));
+                }
+                let through = params["through"]
+                    .as_u64()
+                    .filter(|sequence| *sequence > 0)
+                    .ok_or_else(|| io::Error::other("params.through must be a positive integer"))?;
+                let acknowledge = method == "goals/recap_seen";
+                // Scanning a long journal or waiting for another tab's receipt
+                // must not occupy the runtime thread running the agents.
+                tokio::task::spawn_blocking(move || {
+                    if acknowledge {
+                        store
+                            .mark_seen(through)
+                            .map(|after| json!({ "after": after }))
+                    } else {
+                        store.recap(through).map(|recap| json!(recap))
+                    }
+                })
+                .await?
+                .map_err(io::Error::other)?
+            }
             "goals/view" => {
                 let mut answer = self.describe(&goals, &store)?;
+                // Guests cannot request the owner's position (see Visitor::may).
+                if params["with_position"] == true && store.id() == goal {
+                    answer["seen_through"] = json!(store.last_seen());
+                }
                 // Only of interest before the start, and it reads the whole project.
                 if answer["goal"]["mode"] == "draft" {
                     answer["room"] = json!(goals.room(&store).await);
