@@ -4,7 +4,7 @@
 
 iOS 與 Android 共用的 Flutter 用戶端。手機會顯示已連結目標的工單數量、執行狀態、待處理要求、代理上限與預算。手機連線指令不會傳送程式碼、檔案路徑或提示詞。需要授權、檢查修改或驗收成果時，請回到電腦。
 
-**送審版本 1.0.0 第 5 版**　iOS 和 Android 共用同一版號，加入選用的 Pro 月繳與年繳訂閱。兩家商店尚未正式開賣。先前的 iOS 第 4 版與 Android [封閉測試](store/closed-test.md)第 3 版沿用免費介面。是否能看到訂閱方案，取決於安裝版本、各商店的服務設定及當地商品供應情形。
+**1.0.0 第 5 版**　截至 2026 年 12 月 26 日，iOS 與 Pro 月繳、年繳訂閱正等候 Apple 審查，Android 已發佈至 [Alpha 封閉測試](store/closed-test.md)，尚未指定測試者。兩家商店尚未正式開賣。可查看的方案由安裝版本、商店設定與當地供應情形決定。
 
 [連線說明](https://mobile.aixlarity.com/) · [支援與隱私詢問](mailto:support@eric-lam.com) · [正式簽署](#signing) · [送審資料](store/README.md)
 
@@ -39,7 +39,7 @@ aixlarity mobile FULL_GOAL_ID
 
 This Flutter companion displays desktop goal counts, agent limits, requests, progress and spending in English or Traditional Chinese. Approvals and code review stay on the desktop.
 
-**Review candidate 1.0.0 build 5** Both platforms use the same build number for optional monthly and annual Pro subscriptions. Neither store has launched paid sales. Earlier iOS build 4 and Android [closed test](store/closed-test.md#english) build 3 keep their free interface. The installed build, store-specific service settings and local product availability determine which plans appear.
+**1.0.0 build 5** On December 26, 2026, iOS and both Pro subscriptions were waiting for Apple review. Android was released to the [Alpha closed test](store/closed-test.md#english) with no testers selected yet. Neither store had launched public sales. The installed build, store settings and local availability determine which plans appear.
 
 [Setup guide](https://mobile.aixlarity.com/) · [Support and privacy inquiries](mailto:support@eric-lam.com) · [Signing](#signing) · [Store review packet](store/README.md)
 
