@@ -296,11 +296,33 @@ pub fn next_in_line(board: &Board, wanted: impl Fn(usize, &Phase) -> bool) -> Op
         })
 }
 
+/// The first service whose return would let a ticket start, and why it stopped.
+/// A timer for a held ticket or an exhausted budget cannot make progress. Ask
+/// the scheduler itself so that flexible authors, pinned reviewers and file
+/// conflicts follow the same rules as an actual start.
+pub fn next_retry(board: &Board, now: u64) -> Option<(&str, u64, &str)> {
+    let mut pending = board
+        .resting
+        .iter()
+        .filter(|(_, (until, _))| now < *until)
+        .peekable();
+    pending.peek()?;
+    let workers = super::throttle::room(board, board.workers).agents;
+    // A flexible ticket may already have another available provider.
+    if !preview(board, workers, now).is_empty() {
+        return None;
+    }
+    pending
+        .filter_map(|(name, (until, reason))| {
+            let retry = plan_with(board, workers, *until, |executor| executor == name);
+            (!retry.starts.is_empty()).then_some((name.as_str(), *until, reason.as_str()))
+        })
+        .min_by_key(|(_, until, _)| *until)
+}
+
 /// Call when nothing is running and nothing can start.
 pub fn why_stuck(board: &Board, now: u64) -> Stuck {
-    // The first one that may go on, unless those who may begin now are held up too.
-    let rest = board.resting.values().map(|(until, _)| *until);
-    if let Some(until) = rest.filter(|until| now < *until).min() {
+    if let Some((_, until, _)) = next_retry(board, now) {
         return Stuck::UsageLimit(until);
     }
     // A ready ticket can also be held up by one that waits for an answer and
@@ -502,6 +524,16 @@ mod tests {
         let next = plan(&board, 9);
         assert_eq!((next.starts.len(), next.clashing), (0, 1));
         assert_eq!(why_stuck(&board, 0), Stuck::NeedsYou);
+        put(
+            &mut board,
+            Event::UsageLimit {
+                executor: None,
+                until: 30_000,
+                reason: "waiting".into(),
+            },
+        )
+        .unwrap();
+        assert_eq!(why_stuck(&board, 10_000), Stuck::NeedsYou);
     }
 
     #[test]
@@ -601,6 +633,53 @@ mod tests {
         assert!(turns_to_start(&board, 9, 499).is_empty());
         assert_eq!(why_stuck(&board, 499), Stuck::UsageLimit(500));
         assert_eq!(turns_to_start(&board, 9, 500).len(), 1);
+    }
+
+    #[test]
+    fn cooldown_does_not_hide_a_hold_or_an_empty_budget() {
+        let mut board = running(&[("a", &[], "a"), ("b", &[], "b")]);
+        board.spec.tickets[1].executor = Some("codex".into());
+        board.tickets[1].held = true;
+        for (executor, until) in [(None, 30_000), (Some("codex".into()), 20_000)] {
+            put(
+                &mut board,
+                Event::UsageLimit {
+                    executor,
+                    until,
+                    reason: "wait".into(),
+                },
+            )
+            .unwrap();
+        }
+        assert_eq!(why_stuck(&board, 10_000), Stuck::UsageLimit(30_000));
+        board.tickets[0].held = true;
+        assert_eq!(why_stuck(&board, 10_000), Stuck::NeedsYou);
+        board.tickets[1].held = false;
+        board.budget_usd = Some(0.1);
+        assert_eq!(why_stuck(&board, 10_000), Stuck::Budget);
+    }
+
+    #[test]
+    fn concurrent_cooldown_reports_cannot_shorten_the_same_service_limit() {
+        for deadlines in [[30_000, 20_000], [20_000, 30_000]] {
+            let mut board = running(&[("a", &[], "a")]);
+            for until in deadlines {
+                put(
+                    &mut board,
+                    Event::UsageLimit {
+                        executor: None,
+                        until,
+                        reason: format!("until {until}"),
+                    },
+                )
+                .unwrap();
+            }
+            assert_eq!(why_stuck(&board, 25_000), Stuck::UsageLimit(30_000));
+            assert_eq!(board.resting["fake"].1, "until 30000");
+            assert!(turns_to_start(&board, 1, 25_000).is_empty());
+            set_mode(&mut board, Mode::Running);
+            assert_eq!(turns_to_start(&board, 1, 25_000).len(), 1);
+        }
     }
 
     #[test]

@@ -29,6 +29,9 @@ export function help(app) {
 		h('p.dim', {}, t`With the mouse: drag over tickets or Shift-click them to select several.`),
 		calling(app),
 		h('div.preferences', {}, appearance(), languages()),
+		h('p', {}, h('a', { href: language === 'zh-Hant'
+			? 'https://aixlarity.com/feedback/index.html?lang=zh-TW' : 'https://aixlarity.com/feedback/index.html?lang=en',
+		target: '_blank', rel: 'noreferrer' }, t`Share feedback about a task ↗`)),
 	];
 }
 

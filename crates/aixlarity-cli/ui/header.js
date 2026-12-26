@@ -297,7 +297,8 @@ function views(app) {
 			h('button', { type: 'button', onclick: () => zoom(app, 2), title: t`See less, but larger`, 'aria-label': t`See less, but larger` }, '+')),
 		h('span.group', { role: 'group', 'aria-label': t`View` },
 			h('button', { type: 'button', class: app.view === 'timeline' && 'on', onclick: show('timeline') }, t`Timeline`),
-			h('button', { type: 'button', class: app.view === 'list' && 'on', onclick: show('list') }, t`List`)));
+			h('button', { type: 'button', 'data-view': 'list', class: app.view === 'list' && 'on', onclick: show('list') }, t`List`),
+			h('button', { type: 'button', 'data-view': 'team', class: app.view === 'team' && 'on', onclick: show('team') }, t`Team`)));
 }
 
 // ---- messages ----
@@ -314,10 +315,10 @@ export function strip(app) {
 		// open already still hears from there, but cannot say anything.
 		return h('div.strip.bad', { key: 'lost', role: 'alert' },
 			h('p', {},
-				app.unheard && t`That did not get through, so nothing was done. `,
-				isAway() && !isAtGitHub() ? t`Aixlarity does not answer. The computer it runs on may sleep, or the way there is closed. Trying again…` : isAway()
+				app.unheard && t`No confirmation received. `,
+				app.lost && isAway() && !isAtGitHub() ? t`Aixlarity does not answer. The computer it runs on may sleep, or the way there is closed. Trying again…` : isAtGitHub()
 					? t`GitHub may want you to sign in again: reload this page. If the codespace has stopped, open it again on GitHub.`
-					: app.lost ? t`Aixlarity does not answer any more. Is it still running? Trying again…` : t`Try it once more.`),
+					: app.lost ? t`Aixlarity does not answer any more. Is it still running? Trying again…` : t`Check the current state before trying again.`),
 			isAway() && h('button', { type: 'button', onclick: () => location.reload() }, t`Reload`),
 			!app.lost && h('button', { type: 'button', onclick: dismiss }, t`Close`));
 	}

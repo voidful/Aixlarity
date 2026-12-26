@@ -1,7 +1,7 @@
 <div class="hero">
     <div class="wrap intro">
         <div class="hero-copy">
-            <a class="release-link" href="https://github.com/voidful/Aixlarity/releases/tag/app-v0.4.0"><b>v0.4.0</b>新增目標模式與額度調度<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+            <a class="release-link" href="https://github.com/voidful/Aixlarity/releases/tag/app-v0.5.0"><b>v0.5.0</b>新增協作檢視與限流復原<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
             <h1>多個 AI 分工， <span>彼此把關。</span></h1>
             <p class="hero-pitch">寫下目標，讓 Claude、Codex 和 Antigravity 分工。Aixlarity 依各家額度派工，也能讓模型互相審查。最後由你決定是否套用。</p>
             <div class="hero-actions">
@@ -80,12 +80,19 @@
                 <h2 id="preview-title">一個畫面，掌握所有工單</h2>
             </div>
             <div class="view-picker" role="group" aria-label="切換畫面" hidden>
-                <button type="button" aria-controls="shot-goal" aria-pressed="true">目標模式</button>
+                <button type="button" aria-controls="shot-coordination" aria-pressed="true">協作概況</button>
+                <button type="button" aria-controls="shot-goal" aria-pressed="false">目標模式</button>
                 <button type="button" aria-controls="shot-timeline" aria-pressed="false">時間軸</button>
                 <button type="button" aria-controls="shot-list" aria-pressed="false">工單清單</button>
                 <button type="button" aria-controls="shot-team" aria-pressed="false">三方協作</button>
             </div>
         </div>
+        <figure id="shot-coordination">
+            <a href="/assets/aixlarity-ui-zh-coordination.png">
+                <img src="/assets/aixlarity-ui-zh-coordination.png" alt="規劃範例。展開「建立食材索引」，就能看見哪些工單直接使用索引，哪些工作要等搜尋結果測完才能開始。" width="1440" height="960" loading="lazy" decoding="async">
+            </a>
+            <figcaption>規劃範例。展開「建立食材索引」，就能看見哪些工單直接使用索引，哪些工作要等搜尋結果測完才能開始。</figcaption>
+        </figure>
         <figure id="shot-goal">
             <a href="/assets/aixlarity-ui-zh-goal.png" aria-label="開啟大圖 · 目標模式">
                 <img src="/assets/aixlarity-ui-zh-goal.png" alt="目標模式範例。12 張獨立工單分給 Claude、Codex 和 Antigravity。右側列出各家預算、預留額度和首批啟動人數。" width="1440" height="960" loading="lazy" decoding="async">
@@ -148,6 +155,7 @@
             <div><dt>中斷復原測試</dt><dd><b>1,000</b> 張工單</dd><dd>100 個模擬代理同時分工。中途強制關閉再啟動，每張工單都完成，沒有遺漏或重複。</dd></div>
             <div><dt>桌面操作模擬</dt><dd><b>200</b> 個情境</dd><dd>20 種角色各執行 10 項任務。第二輪全數通過五項操作檢查，涵蓋中英文介面。這項測試沒有蒐集真人評分。</dd></div>
         </dl>
+        <p class="task-feedback">你用多個代理做過什麼？完成、卡關或中途放棄的經驗都能幫我們改善。可先在本機預覽，再決定是否公開。 <a href="/feedback/index.html?lang=zh-TW">分享實際使用經驗 ↗</a></p>
         <details>
             <summary>其他實測結果與限制</summary>
             <ul>

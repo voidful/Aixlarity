@@ -1,7 +1,7 @@
 <div class="hero">
     <div class="wrap intro">
         <div class="hero-copy">
-            <a class="release-link" href="https://github.com/voidful/Aixlarity/releases/tag/app-v0.4.0"><b>v0.4.0</b>Goal mode and provider limits<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+            <a class="release-link" href="https://github.com/voidful/Aixlarity/releases/tag/app-v0.5.0"><b>v0.5.0</b>Team view and rate limit recovery<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
             <h1>One project. <span>One AI team.</span></h1>
             <p class="hero-pitch">Set a goal and let Aixlarity distribute work across Claude, Codex and Antigravity within your limits. Enable peer review and decide which changes to apply.</p>
             <div class="hero-actions">
@@ -80,12 +80,19 @@
                 <h2 id="preview-title">Every ticket in view</h2>
             </div>
             <div class="view-picker" role="group" aria-label="Choose a view" hidden>
-                <button type="button" aria-controls="shot-goal" aria-pressed="true">Goal mode</button>
+                <button type="button" aria-controls="shot-coordination" aria-pressed="true">Team view</button>
+                <button type="button" aria-controls="shot-goal" aria-pressed="false">Goal mode</button>
                 <button type="button" aria-controls="shot-timeline" aria-pressed="false">Timeline</button>
                 <button type="button" aria-controls="shot-list" aria-pressed="false">Ticket list</button>
                 <button type="button" aria-controls="shot-team" aria-pressed="false">Three agents</button>
             </div>
         </div>
+        <figure id="shot-coordination">
+            <a href="/assets/aixlarity-ui-coordination.png">
+                <img src="/assets/aixlarity-ui-coordination.png" alt="Sample plan. Expand the ingredient index to see which tickets use it directly and which also depend on the search tests." width="1440" height="960" loading="lazy" decoding="async">
+            </a>
+            <figcaption>Sample plan. Expand the ingredient index to see which tickets use it directly and which also depend on the search tests.</figcaption>
+        </figure>
         <figure id="shot-goal">
             <a href="/assets/aixlarity-ui-goal.png" aria-label="Open full size · Goal mode">
                 <img src="/assets/aixlarity-ui-goal.png" alt="Goal mode example with 12 independent tickets across Claude, Codex and Antigravity. The sidebar shows budgets, reservations and the first batch of agents." width="1440" height="960" loading="lazy" decoding="async">
@@ -148,6 +155,7 @@
             <div><dt>Crash recovery</dt><dd><b>1,000</b> tickets</dd><dd>We interrupted 100 simulated agents and restarted the app. Every ticket integrated exactly once.</dd></div>
             <div><dt>Desktop simulation</dt><dd><b>200</b> scenarios</dd><dd>Twenty roles, ten tasks each. All passed five usability checks in the second run across both languages. These are automated tests without human ratings.</dd></div>
         </dl>
+        <p class="task-feedback">What happened on your project? Completed, blocked and abandoned tasks all help. Preview locally and decide whether to share. <a href="/feedback/index.html?lang=en">Share your experience ↗</a></p>
         <details>
             <summary>Other results and limitations</summary>
             <ul>

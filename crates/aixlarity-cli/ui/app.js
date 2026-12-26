@@ -4,6 +4,7 @@
 import { address, call, enter, follow, here, isGuest, Locked, Lost, whereabouts } from './api.js';
 import { initAppearance } from './appearance.js';
 import { choose, chooseOpen, toggle } from './choice.js';
+import { coordination } from './coordination.js';
 import { desk } from './desk.js';
 import { h, render } from './dom.js';
 import { isUnsaved } from './form.js';
@@ -68,7 +69,8 @@ const app = {
 	/** Whether a ticket is what the user is looking for. */
 	matches(row) {
 		const words = app.filter.trim().toLowerCase();
-		const text = `${row.id} ${row.title} ${row.area} ${agents(row.executor || app.goal.executor)} ${row.model || ''}`.toLowerCase();
+		const review = row.review_by ? `${agents(row.review_by.executor)} ${row.review_by.model || ''}` : '';
+		const text = `${row.id} ${row.title} ${row.area} ${agents(row.executor || app.goal.executor)} ${row.model || ''} ${review}`.toLowerCase();
 		return isWanted(row) && (!app.only || app.only.includes(standing(row))) && text.includes(words);
 	},
 };
@@ -86,6 +88,8 @@ function nothingOpen() {
 		/** Elements that are drawn on their own, and the part of the picture that is. */
 		layers: {}, window: undefined,
 		filter: '', only: undefined,
+		handoffs: undefined, expandedTeam: undefined, teamLimit: undefined, teamChildren: undefined, recentFirst: false,
+		teamOrder: undefined, teamInUse: 0,
 		/** The list: what it is sorted by, what is folded, and its order while it is in use. */
 		sort: undefined, folds: new Set(['integrated']), arranged: undefined, inUse: 0,
 		/** The decisions in order, and by ticket. */
@@ -317,10 +321,10 @@ async function act(method, params = {}, project = app.project) {
 		}
 		return result;
 	} catch (error) {
-		// The next news end `lost`, for this may be the only thing that got lost.
+		// A lost response does not mean a lost stream. An idle goal may send only heartbeats.
 		app.unheard = error instanceof Lost;
 		told = {};
-		fail(error);
+		if (!app.unheard) fail(error);
 	} finally {
 		app.busyWith = undefined;
 		schedule();
@@ -513,7 +517,7 @@ function screen() {
 	if (!app.goal) {
 		return [app.project ? start(app) : projects(app), app.toast && toast()];
 	}
-	const view = app.rows.some(isWanted) ? { timeline: score, list, result }[app.view] : blank;
+	const view = app.rows.some(isWanted) ? { timeline: score, list, team: coordination, result }[app.view] : blank;
 	return h('div.goal', { class: app.lost && 'lost', onclick: closePopover },
 		header(app),
 		h('main', {},
@@ -563,6 +567,16 @@ function reveal() {
 	if (app.view === 'list') {
 		app.reveal = undefined;
 		return showLine(app, index, drawer);
+	}
+	if (app.view === 'team') {
+		app.reveal = undefined;
+		const team = root.querySelector('.coordination');
+		const card = team?.querySelector(`.handoff[data-index="${index}"]`);
+		if (card) {
+			const top = card.offsetTop - team.scrollTop;
+			if (top < 0 || top + 96 > team.clientHeight - drawer) team.scrollTop = card.offsetTop - 12;
+		}
+		return;
 	}
 	if (!box || !clip) {
 		return;
@@ -643,6 +657,17 @@ function escape(field) {
 }
 
 function move(event) {
+	if (app.view === 'team') {
+		if (app.form || !event.target.closest('.coordination') || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+		const cards = [...root.querySelectorAll('.handoff')];
+		const position = cards.indexOf(event.target.closest('.handoff'));
+		const next = cards[position + (event.key === 'ArrowDown' ? 1 : -1)];
+		if (position < 0 || !next) return;
+		event.preventDefault();
+		app.cursor = Number(next.dataset.index);
+		next.querySelector('.inspect').focus();
+		return;
+	}
 	const onPage = event.target === document.body || event.target.closest('.score, .list');
 	const next = onPage && !app.form
 		&& (app.view === 'list' ? besides(app, event.key) : nextTo(event.key));

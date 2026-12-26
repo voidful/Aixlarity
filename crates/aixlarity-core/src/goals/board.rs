@@ -168,6 +168,9 @@ pub struct Ticket {
     pub turn: u32,
     /// Failed tries since the start, or since the user sent it back to work.
     pub failures: u32,
+    /// Consecutive runs without a result. A provider may report zero cost
+    /// on every refusal, so money alone cannot bound automatic retries.
+    pub(super) interruptions: u32,
     /// Dependencies that are not integrated yet.
     pub waiting_for: usize,
     /// Tickets it relies on that are not integrated yet. It can be worked on
@@ -222,6 +225,7 @@ impl Ticket {
             attempt: 0,
             turn: 0,
             failures: 0,
+            interruptions: 0,
             waiting_for: 0,
             promised: 0,
             held: false,
@@ -321,11 +325,13 @@ impl Ticket {
     fn is_handed_in(&self) -> bool {
         match &self.phase {
             Phase::Claimed | Phase::Review { .. } | Phase::Verified { .. } => true,
-            // Not good enough, but what it handed in is still there.
+            // A continuing session alone proves nothing. The author may
+            // have hit a usage limit before handing anything in.
             Phase::Queued(Next::Continue { .. }) | Phase::Parked(Next::Continue { .. }) => self
                 .past
                 .last()
-                .is_some_and(|moment| moment.cause.is_some()),
+                .and_then(|moment| moment.cause)
+                .is_some_and(Cause::follows_a_claim),
             _ => false,
         }
     }
@@ -916,6 +922,9 @@ impl Board {
                 if *mode == Mode::Running {
                     // The user wants to go on now, limit or not.
                     self.resting.clear();
+                    for ticket in &mut self.tickets {
+                        ticket.interruptions = 0;
+                    }
                 }
                 self.note_command(command.as_ref());
             }
@@ -980,6 +989,7 @@ impl Board {
                 ticket.session_usd = ticket.session_usd.max(*session_usd);
                 ticket.estimated |= *estimated;
                 ticket.worked_ms += at.saturating_sub(ticket.turn_started);
+                ticket.note_end(matches!(outcome, TurnOutcome::Interrupted { .. }));
                 for note in &mut ticket.notes {
                     note.sent = false;
                 }
@@ -1112,6 +1122,7 @@ impl Board {
                 *self.charges.entry(reviewer.executor.clone()).or_default() += usd;
                 ticket.earlier_usd += usd;
                 ticket.estimated |= *estimated;
+                ticket.note_end(matches!(outcome, ReviewOutcome::Interrupted));
                 match outcome {
                     ReviewOutcome::Approved { reason } => {
                         ticket.approval = Some(reason.clone());
@@ -1263,6 +1274,7 @@ impl Board {
                     base: None,
                     tree: None,
                 };
+                ticket.interruptions = 0;
                 ticket.enter(Phase::Queued(next), at);
             }
             Event::Held {
@@ -1417,7 +1429,11 @@ impl Board {
                 if known.is_none_or(|(until, _)| at >= *until) {
                     self.throttle.refused();
                 }
-                self.resting.insert(name, (*until, reason.clone()));
+                // Reports arrive out of order. A shorter window from another
+                // worker cannot cancel a longer one, including during replay.
+                if known.is_none_or(|(previous, _)| until > previous) {
+                    self.resting.insert(name, (*until, reason.clone()));
+                }
             }
             Event::Accepted { before, after, .. } => {
                 self.accepted = Some(Accepted {
@@ -1713,7 +1729,16 @@ impl Ticket {
     /// The user cared for it, so it gets a full set of tries and money.
     fn forgive(&mut self) {
         self.failures = 0;
+        self.interruptions = 0;
         self.forgiven_usd = self.spent_usd();
+    }
+
+    fn note_end(&mut self, interrupted: bool) {
+        self.interruptions = if interrupted {
+            self.interruptions.saturating_add(1)
+        } else {
+            0
+        };
     }
 
     /// Only does something if it had run out of tries.

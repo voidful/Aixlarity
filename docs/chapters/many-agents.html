@@ -184,6 +184,10 @@ aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</cod
     <p>如果測試會自己啟動伺服器，不必寫 <code>services.json</code>。勾選工單裡的 <strong>這些指令會啟動伺服器，可以使用這台電腦的連接埠</strong> 就好；規劃代理發現有需要時會先勾好，並寫在計畫裡讓你看到。你原本就開著的伺服器和資料庫，檢查碰不到。要先試一次，在上面的指令加上 <code>--ports</code>。</p>
 
     <h2>追蹤進度與核准操作</h2>
+    <h3>先看哪張工單？</h3>
+    <p>在右上角切換到 <strong>協作</strong>。選 <strong>影響範圍</strong>，先看需要你處理的工單，再看哪些工單牽動最多後續工作。點影響的工單數可展開清單，再點標題查看負責的代理、檔案和執行紀錄。同一張工單經由多條路徑相依時，只會算一次。</p>
+    <p>有些工單在等前置工作完成，有些已經可以動工，只要等約定的成果到位再驗收。上方分開統計這兩種等待和正在互審的工單。搜尋會篩選卡片，統計仍涵蓋整個目標。回來接手時，選 <strong>最新動態</strong> 看最近的狀態變更和代理回報。</p>
+    <p>若審查工具暫時達到用量上限，系統會保留原本的修改和審查者，等額度恢復後再試。每次嘗試都受預算和次數限制。到達上限後，請先確認方案用量，再決定是否重試。沒有通過互審的修改不會整合。</p>
     <p>需要你的事都在右欄的 <strong>等你處理</strong>，先列會卡住工作的。按空白鍵跳到下一件，按 <kbd>Y</kbd> 同意，按 <kbd>N</kbd> 拒絕並告訴它該怎麼做。按 <kbd>?</kbd> 會列出全部按鍵。</p>
     <div class="comparison-table" data-plain>
         <table>
@@ -233,7 +237,7 @@ aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</cod
     <p>經過通道從網際網路連進來，以及用模擬的 iPhone 回答代理，都試過；還沒用實體手機。傳訊息只用替身試過。</p>
 
     <h3>切換清單檢視</h3>
-    <p>右上角可以在 <strong>時間軸</strong> 和 <strong>清單</strong> 之間切換。清單依「接下來輪到誰」分組，需要你看的排在最前面，<strong>現況</strong> 欄寫著每個代理此刻在做什麼。兩種檢視能做的事相同，畫面會記住你上次用哪一種。</p>
+    <p>右上角可切換 <strong>時間軸</strong>、<strong>清單</strong> 和 <strong>協作</strong>。清單依「接下來輪到誰」分組，需要你看的排在最前面，<strong>現況</strong> 欄寫著每個代理此刻在做什麼。畫面會記住上次使用的檢視。</p>
     <figure class="screen-picture">
         <picture>
             <source

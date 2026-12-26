@@ -137,6 +137,9 @@ jobs:
         working-directory: crates/aixlarity-cli/ui
         run: npm test
 
+      - name: Check opt-in feedback and participant counts
+        run: node --test experiments/feedback/analyze.test.mjs
+
       - name: Check skill YAML frontmatter
         run: |
           pip install pyyaml --break-system-packages -q

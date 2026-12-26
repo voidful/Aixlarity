@@ -1,9 +1,11 @@
 //! Two scripted executors behind the real scheduler, checks, Git and journal.
 use super::tests::{within, world, World};
 use super::*;
+use crate::goals::allocation::Window;
 use crate::goals::executor::Obstacle;
 use crate::goals::fake::FakeExecutor;
 use crate::goals::journal::ReviewOutcome;
+use crate::goals::scheduler::next_retry;
 use crate::goals::spec::HighRisk;
 use crate::goals::timeline::{story, What};
 use serde_json::{json, Value};
@@ -41,6 +43,19 @@ impl Executor for Agent {
     async fn run_turn(&self, turn: Turn, mut stop: watch::Receiver<bool>) -> Report {
         self.1.seen.lock().unwrap().push((self.0, turn.clone()));
         if turn.schema.is_none() {
+            if self.1.answers.lock().unwrap().front() == Some(&"author limit") {
+                self.1.answers.lock().unwrap().pop_front();
+                // A live author may already have read files, but has not
+                // claimed anything that the user can send straight to review.
+                turn.note(Act::Other, "read the project");
+                return Report::new(
+                    End::RateLimited {
+                        until: Some(now_ms() + 500),
+                        detail: "author limit".into(),
+                    },
+                    Some(0.0),
+                );
+            }
             return FakeExecutor.run_turn(turn, stop).await;
         }
         // Even a badly behaved reviewer cannot contribute files.
@@ -53,6 +68,10 @@ impl Executor for Agent {
             .pop_front()
             .unwrap_or("missing");
         let end = match answer {
+            "limited" | "window" | "review limit" => End::RateLimited {
+                until: Some(now_ms() + 500),
+                detail: "cooling down".into(),
+            },
             "wait" => {
                 told_to_stop(&mut stop).await;
                 End::Interrupted
@@ -65,7 +84,17 @@ impl Executor for Agent {
                 summary: answer.to_string(),
             },
         };
-        Report::new(end, Some(0.125))
+        let mut report = Report::new(
+            end,
+            Some(if answer == "review limit" { 0.0 } else { 0.125 }),
+        );
+        if answer == "window" {
+            report.window = Some(Window {
+                percent_left: 0.0,
+                until: now_ms() + 600_000,
+            });
+        }
+        report
     }
 }
 
@@ -167,6 +196,141 @@ async fn passing_checks_do_not_overrule_a_peer_and_only_the_author_can_repair() 
         .windows(3)
         .any(|w| w == [What::Verified, What::ReviewStarted, What::ReviewRejected]));
     assert!(events.ends_with(&[What::ReviewApproved, What::Integrated]));
+}
+
+#[tokio::test]
+async fn reviewer_cooldown_retries_only_the_same_checked_commit_and_bills_both_reviews() {
+    for allocated in [false, true] {
+        let mut setup = options();
+        if allocated {
+            setup["limits"]["quotas"] = json!({
+                "claude": {"usd": 3, "workers": 1}, "codex": {"usd": 2, "workers": 1}
+            });
+        }
+        let world = one(setup).await;
+        let script = Script::default();
+        let mut engine = script.open(&world, &["limited", OK]).await;
+        assert_eq!(within(engine.run()).await, Outcome::Done);
+        let records = world.events();
+        let board = Board::replay(&records).unwrap();
+        let until = board.resting["codex"].0;
+        assert!(!board.resting.contains_key("claude"));
+        let reviews: Vec<_> = records
+            .iter()
+            .filter_map(|r| match &r.event {
+                Event::ReviewStarted {
+                    commit, reviewer, ..
+                } => Some((r.at, commit, reviewer)),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(reviews.len(), 2);
+        assert!(reviews[0].0 < until && reviews[1].0 >= until);
+        assert_eq!(reviews[0].1, reviews[1].1);
+        assert_eq!(reviews[0].2, reviews[1].2);
+        assert_eq!(script.seen.lock().unwrap().len(), 3);
+        assert_eq!(board.tickets[0].failures, 0);
+        assert!(board.tickets[0].approval.is_some());
+        assert_eq!(board.charges["codex"], 0.25);
+        assert_eq!(board.spent_usd(), 0.5);
+        assert_eq!(board.reserved_usd(), 0.0);
+        assert_eq!(world.file("a/x"), "old");
+    }
+}
+
+#[tokio::test]
+async fn repeated_zero_cost_cooldowns_stop_and_require_a_user_retry() {
+    for denied in ["author limit", "review limit"] {
+        let mut setup = options();
+        setup["limits"]["tries"] = json!(2);
+        let world = one(setup).await;
+        let script = Script::default();
+        let mut engine = script.open(&world, &[denied, denied, OK]).await;
+        // An unbounded implementation will consume OK and integrate the ticket.
+        assert_eq!(
+            within(engine.run()).await,
+            Outcome::Waiting(Stuck::NeedsYou)
+        );
+        let board = Board::replay(&world.events()).unwrap();
+        assert_eq!(board.head, board.base);
+        assert!(board.tickets[0].approval.is_none());
+        assert_eq!(board.reserved_usd(), 0.0);
+        let reviewing = denied == "review limit";
+        assert_eq!(board.tickets[0].can_be_judged_again(), reviewing);
+        assert_eq!(
+            script.seen.lock().unwrap().len(),
+            2 + usize::from(reviewing)
+        );
+        assert_eq!(board.spent_usd(), if reviewing { 0.25 } else { 0.0 });
+        drop(engine);
+        let tickets = vec!["a".into()];
+        world.tell(if reviewing {
+            Command::Recheck { tickets }
+        } else {
+            Command::Retry {
+                tickets,
+                fresh: false,
+                note: Some("write a/x repaired".into()),
+            }
+        });
+        let mut engine = script.open(&world, &[]).await;
+        assert_eq!(within(engine.run()).await, Outcome::Done);
+        assert!(engine.board().tickets[0].approval.is_some());
+    }
+}
+
+#[tokio::test]
+async fn changing_the_reviewer_quota_after_restart_still_respects_the_longer_cooldown() {
+    let mut setup = options();
+    // The first review fits. What is left after its bill cannot fund another.
+    setup["limits"]["quotas"] = json!({
+        "claude": {"usd": 3, "workers": 1}, "codex": {"usd": 0.5, "workers": 1}
+    });
+    let world = one(setup).await;
+    let script = Script::default();
+    let mut engine = script.open(&world, &["window"]).await;
+    assert_eq!(within(engine.run()).await, Outcome::Waiting(Stuck::Budget));
+    let board = engine.board();
+    let until = board.windows["codex"].until;
+    assert_eq!(board.resting["codex"].0, until);
+    assert_eq!(next_retry(board, now_ms()), None);
+    assert_eq!(board.head, board.base);
+    let mut quotas = board.spec.limits.quotas.clone();
+    quotas.get_mut("codex").unwrap().usd = 2.0;
+    drop(engine);
+
+    world.tell(Command::Quotas { quotas });
+    let mut engine = script.open(&world, &[]).await;
+    engine.read_inbox().await.unwrap();
+    let board = engine.board();
+    assert_eq!(
+        next_retry(board, until - 1),
+        Some(("codex", until, "cooling down"))
+    );
+    assert!(turns_to_start(board, 1, until - 1).is_empty());
+    assert_eq!(turns_to_start(board, 1, until).len(), 1);
+    assert_eq!(board.next_executor(0), "codex");
+    assert_eq!(board.charges["codex"], 0.125);
+    assert_eq!(board.reserved_usd(), 0.0);
+}
+
+#[tokio::test]
+async fn a_reviewer_cooldown_cannot_extend_the_ticket_budget_or_approve_it() {
+    let mut setup = options();
+    setup["limits"]["ticket_budget_usd"] = json!(0.375);
+    let world = one(setup).await;
+    let script = Script::default();
+    let mut engine = script.open(&world, &["limited", OK]).await;
+    assert_eq!(
+        within(engine.run()).await,
+        Outcome::Waiting(Stuck::NeedsYou)
+    );
+    let board = engine.board();
+    assert_eq!(board.spent_usd(), 0.375);
+    assert_eq!(board.reserved_usd(), 0.0);
+    assert_eq!(board.head, board.base);
+    assert!(board.tickets[0].approval.is_none());
+    assert_eq!(script.seen.lock().unwrap().len(), 2);
 }
 
 #[tokio::test]

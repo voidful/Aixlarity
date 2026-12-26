@@ -64,6 +64,9 @@ const GRACE: Duration = Duration::from_secs(20);
 const POLL: Duration = Duration::from_millis(300);
 /// Pause after a usage limit that does not say when it ends.
 const DEFAULT_PAUSE_MS: u64 = 5 * 60_000;
+const USAGE_LIMIT: &str = "The provider reported a usage limit.";
+const RETRY_LIMIT: &str =
+    "Rate limit reached. Automatic retries stopped. Check your usage before retrying.";
 /// Longest diff handed to the next agent.
 const DIFF_FOR_AGENT: usize = 12_000;
 /// Why there is no further try.
@@ -412,10 +415,13 @@ impl Engine {
         poll.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         loop {
             self.read_inbox().await?;
-            self.start_what_can_start()?;
+            // A cooldown that expires between dispatch and the idle check
+            // must get another pass, even if no agent is left to wake us up.
+            let now = now_ms();
+            self.start_what_can_start(now)?;
             self.exchange_mail()?;
             if self.is_idle() {
-                if let Some(outcome) = self.why_idle()? {
+                if let Some(outcome) = self.why_idle(now)? {
                     if outcome == Outcome::Done {
                         self.tidy().await;
                     }
@@ -466,12 +472,12 @@ impl Engine {
         self.journal.write(&record)
     }
 
-    fn why_idle(&mut self) -> io::Result<Option<Outcome>> {
+    fn why_idle(&mut self, now: u64) -> io::Result<Option<Outcome>> {
         if self.board.is_done() {
             return Ok(Some(Outcome::Done));
         }
         match self.board.mode {
-            Mode::Running => match why_stuck(&self.board, now_ms()) {
+            Mode::Running => match why_stuck(&self.board, now) {
                 Stuck::UsageLimit(_) => Ok(None),
                 stuck => Ok(Some(Outcome::Waiting(stuck))),
             },
@@ -747,7 +753,7 @@ impl Engine {
         })
     }
 
-    fn start_what_can_start(&mut self) -> io::Result<()> {
+    fn start_what_can_start(&mut self, now: u64) -> io::Result<()> {
         self.start_planning()?;
         if !matches!(self.board.mode, Mode::Running | Mode::Draining) {
             return Ok(());
@@ -772,7 +778,7 @@ impl Engine {
         }
         let most = self.board.workers.min(self.crew.max_workers());
         let workers = room(&self.board, most).agents;
-        for start in turns_to_start(&self.board, workers, now_ms()) {
+        for start in turns_to_start(&self.board, workers, now) {
             if self.is_free(start.ticket) {
                 if let Some(i) = start.route {
                     let executor = self.board.spec.executors()[i].to_owned();
@@ -1112,41 +1118,63 @@ impl Engine {
         }
     }
 
-    /// Does nothing if nobody was planning.
+    /// Use the ticket's existing try limit for interrupted runs too. Only
+    /// a new refusal stops automatic retries, never a user pause or restart.
+    fn last_interruption(&self, index: usize) -> bool {
+        self.board.tickets[index].interruptions.saturating_add(1) >= self.board.spec.limits.tries
+    }
+
+    fn note_report(&mut self, index: usize, report: &Report) -> io::Result<()> {
+        let limited = match &report.end {
+            End::RateLimited { until, detail } => Some((*until, detail.as_str())),
+            _ => None,
+        };
+        self.note_window(
+            self.board.next_executor(index).to_owned(),
+            report.window,
+            limited,
+        )
+    }
+
+    /// Explicit service refusals apply to authors and reviewers even in
+    /// goals without per-provider quotas. A usage percentage alone is only
+    /// considered when the user opted into allocation.
     fn note_window(
         &mut self,
         executor: String,
         window: Option<super::allocation::Window>,
-        limited: Option<Option<u64>>,
+        limited: Option<(Option<u64>, &str)>,
     ) -> io::Result<()> {
-        if self.board.spec.limits.quotas.is_empty() {
-            return Ok(());
-        }
         let now = now_ms();
-        if let Some(window) = window.filter(|w| w.until > now) {
+        let window = window.filter(|w| w.until > now && !self.board.spec.limits.quotas.is_empty());
+        if let Some(window) = window {
             self.record(Event::Availability {
                 executor: executor.clone(),
                 window,
             })?;
         }
-        let full = window
-            .filter(|w| w.percent_left <= 0.0 && w.until > now)
-            .map(|w| w.until);
-        if let Some(until) = limited
-            .map(|until| until.unwrap_or(now + DEFAULT_PAUSE_MS))
-            .or(full)
+        let full = window.filter(|w| w.percent_left <= 0.0).map(|w| w.until);
+        // An explicit rate limit may omit its reset time or refer to a
+        // shorter window than the already exhausted weekly allowance.
+        let reset = limited.and_then(|(until, _)| until).filter(|t| *t > now);
+        if let Some(until) = reset
+            .max(full)
+            .or_else(|| limited.map(|_| now + DEFAULT_PAUSE_MS))
         {
-            if !super::scheduler::rests(&self.board, &executor, now) {
-                self.record(Event::UsageLimit {
-                    executor: Some(executor),
-                    until,
-                    reason: "The provider reported a usage limit.".into(),
-                })?;
-            }
+            self.record(Event::UsageLimit {
+                executor: Some(executor),
+                until,
+                reason: limited
+                    .map(|(_, reason)| reason)
+                    .filter(|reason| !reason.trim().is_empty())
+                    .unwrap_or(USAGE_LIMIT)
+                    .into(),
+            })?;
         }
         Ok(())
     }
 
+    /// Does nothing if nobody was planning.
     fn plan_ended(
         &mut self,
         mut outcome: PlanOutcome,
@@ -1173,7 +1201,11 @@ impl Engine {
             estimated: true,
             ..Bill::default()
         });
-        self.note_window(self.board.spec.executor.clone(), bill.window, bill.limited)?;
+        self.note_window(
+            self.board.spec.executor.clone(),
+            bill.window,
+            bill.limited.map(|until| (until, USAGE_LIMIT)),
+        )?;
         self.record(Event::PlanEnded {
             outcome,
             session_usd: bill.usd,
@@ -1230,17 +1262,10 @@ impl Engine {
                 },
                 why: "Its session was lost, so a new agent takes over.".to_string(),
             },
-            End::RateLimited { until, detail } => {
-                self.record(Event::UsageLimit {
-                    until: until.unwrap_or(now + DEFAULT_PAUSE_MS),
-                    reason: detail.clone(),
-                    executor: self.board.ticket_spec(index).executor.clone(),
-                })?;
-                TurnOutcome::Interrupted {
-                    next: self.next_after_interruption(index),
-                    why: detail.clone(),
-                }
-            }
+            End::RateLimited { detail, .. } => TurnOutcome::Interrupted {
+                next: self.next_after_interruption(index),
+                why: detail.clone(),
+            },
             End::NotReady { detail } => {
                 pause = Some(detail.clone());
                 TurnOutcome::Interrupted {
@@ -1312,11 +1337,7 @@ impl Engine {
         mut outcome: TurnOutcome,
         end: u64,
     ) -> io::Result<()> {
-        self.note_window(
-            self.board.executor_of(index).to_owned(),
-            report.window,
-            None,
-        )?;
+        self.note_report(index, report)?;
         let (session_usd, estimated) = self.cost(index, report, end);
         let got_through = matches!(
             report.end,
@@ -1339,6 +1360,17 @@ impl Engine {
             outcome = TurnOutcome::Failed {
                 failure: after_failure(&self.board, index, spent, lesson),
             };
+        } else if matches!(report.end, End::RateLimited { .. }) && self.last_interruption(index) {
+            if let TurnOutcome::Interrupted { next, .. } = outcome {
+                outcome = TurnOutcome::Failed {
+                    failure: super::journal::Failure {
+                        cause: Cause::Crashed,
+                        detail: format!("{}: {RETRY_LIMIT}", self.board.executor_of(index)),
+                        next,
+                        gave_up: true,
+                    },
+                };
+            }
         }
         self.record(Event::TurnEnded {
             step: self.board.current_step(index),

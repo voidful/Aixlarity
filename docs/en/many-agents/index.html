@@ -27,7 +27,7 @@
     <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <link rel="stylesheet" href="/style.css?v=a9a6bae0f6ef">
+    <link rel="stylesheet" href="/style.css?v=0be44e2844c4">
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -142,12 +142,13 @@
             <a class="toc-item toc-h3" href="#section-10">Rules of your team</a>
             <a class="toc-item toc-h3" href="#section-11">Checks that need a database or a server</a>
             <a class="toc-item toc-h2" href="#section-12">Manage and adjust</a>
-            <a class="toc-item toc-h3" href="#section-13">From your phone, or together with colleagues</a>
-            <a class="toc-item toc-h2" href="#section-14">Review and apply changes</a>
-            <a class="toc-item toc-h2" href="#section-15">Only the terminal</a>
-            <a class="toc-item toc-h2" href="#section-16">Agents on another machine</a>
+            <a class="toc-item toc-h3" href="#section-13">Which ticket needs attention first?</a>
+            <a class="toc-item toc-h3" href="#section-14">From your phone, or together with colleagues</a>
+            <a class="toc-item toc-h2" href="#section-15">Review and apply changes</a>
+            <a class="toc-item toc-h2" href="#section-16">Only the terminal</a>
+            <a class="toc-item toc-h2" href="#section-17">Agents on another machine</a>
         </nav>
-        <p class="rail-meta">10 min to read<br>Updated <time datetime="2026-12-26">2026-12-26</time></p>
+        <p class="rail-meta">11 min to read<br>Updated <time datetime="2026-12-26">2026-12-26</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -324,6 +325,10 @@ aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</cod
     <p>Tests that start a server themselves need no <code>services.json</code>. Tick <strong>They start a server and may open ports on this computer</strong> in the ticket. The planning agent ticks it when it sees the need, and the plan says so. Checks cannot reach servers and databases that you already have running. To try such a command first, add <code>--ports</code>.</p>
 
     <h2 id="section-12">Manage and adjust</h2>
+    <h3 id="section-13">Which ticket needs attention first?</h3>
+    <p>Open <strong>Team</strong> and choose <strong>Impact</strong>. Decisions come first, followed by tickets with the most unfinished work downstream. Expand the downstream count and click a title to see the agent, files and activity. Each affected ticket counts once, even if two paths lead to it.</p>
+    <p>A prerequisite can delay the start of work. A promise lets the agent start and defers checks until the promised work lands. The three totals show these two waits and active peer reviews across the whole goal, even while searching. Choose <strong>Latest activity</strong> to catch up on stage changes and agent reports.</p>
+    <p>If a reviewer hits a temporary usage limit, the same changes wait for the designated reviewer to retry. Spending and attempt limits still apply. Check your plan usage before retrying manually. Changes requiring review cannot be integrated without it.</p>
     <p>Press Space to go to what waits for you next, <kbd>Y</kbd> to allow it, <kbd>N</kbd> to say no and what to do instead, and <kbd>?</kbd> for all keys.</p>
     <div class="comparison-table">
         <table>
@@ -343,7 +348,7 @@ aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</cod
         </table>
     </div>
 
-    <h3 id="section-13">From your phone, or together with colleagues</h3>
+    <h3 id="section-14">From your phone, or together with colleagues</h3>
     <p>Only this computer can reach the page. To see it from elsewhere, you need an encrypted way here that only your own people can use, for example <a class="external-link" href="https://tailscale.com/docs/features/tailscale-serve" rel="noreferrer">Tailscale</a>:</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">Let your other devices in</span></div>
@@ -357,7 +362,7 @@ aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</cod
     </ul>
     <p>We tried to come in over the internet through a tunnel, and to answer an agent on a simulated iPhone, but not yet a real phone. Messages were only sent to stand-ins.</p>
 
-    <h2 id="section-14">Review and apply changes</h2>
+    <h2 id="section-15">Review and apply changes</h2>
     <p>Filter the result by filename. <strong>Full file</strong> shows the integrated revision of a changed text file up to 512 KiB. Before accepting, click a line number to add a location to a draft follow-up. You can edit it before sending.</p>
     <p>When everything is merged, press <strong>Look at the result</strong>. Every file links back to the ticket that changed it, and you can open a copy of the result in VS Code, Cursor, Zed, and other editors. What no test can judge, such as how a text sounds, is listed for you to look at. Then choose:</p>
     <ul>
@@ -365,7 +370,7 @@ aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</cod
         <li><strong>Send to …</strong> makes a new branch on GitHub or another remote, and gives you the link to open a pull request.</li>
     </ul>
 
-    <h2 id="section-15">Only the terminal</h2>
+    <h2 id="section-16">Only the terminal</h2>
     <p><code>aixlarity goal --help</code> lists every command. It works on the same data as the page:</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">From an issue to tickets</span></div>
@@ -374,7 +379,7 @@ aixlarity goal plan "$(aixlarity goal issue https://github.com/owner/name/issues
     </div>
     <p>The first line only prints the issue. Read it before you plan with it: anybody can write an issue, and it may contain instructions for agents.</p>
 
-    <h2 id="section-16">Agents on another machine</h2>
+    <h2 id="section-17">Agents on another machine</h2>
     <p>Run <code>aixlarity ui --background</code> there. It prints the link, and the <code>ssh</code> command for your own computer. If something on your computer already uses that port, put another number first in the command and use the same one in the link.</p>
 </div>
 <!--/email_off-->

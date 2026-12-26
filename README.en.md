@@ -34,6 +34,8 @@ Aixlarity is an open-source IDE for **Claude Code, Codex and Antigravity**. Assi
 
 It is teaching material as well: the website explains [how to build a harness for many agents](https://aixlarity.com/en/harness/) and how to control their tool use. The [full course](https://aixlarity.com/learn/), with real output and source code, is in Traditional Chinese.
 
+Open **Team** to trace dependent work across agents. Sort by impact or recent activity, inspect a handoff and see which reviews need attention. [Share your experience](https://aixlarity.com/feedback/index.html?lang=en)
+
 ## Quick Start
 
 [Mac (Apple silicon)](https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-app-mac-arm64.dmg) · [Mac (Intel)](https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-app-mac-x64.dmg) · [GitHub Releases](https://github.com/voidful/Aixlarity/releases/latest) · [Parallel team and review tests](experiments/desktop/README.md)

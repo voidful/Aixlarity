@@ -7,7 +7,7 @@
 import { choose, toggle } from './choice.js';
 import { h } from './dom.js';
 import { t } from './i18n.js';
-import { isWanted, linesAt } from './layout.js';
+import { linesAt } from './layout.js';
 import { agents, area, count, digits, doing, duration, missing, money, standing } from './words.js';
 
 /** Height of a line, of the title above some of them, and of the names of the columns. */
@@ -69,20 +69,23 @@ function rank(app, group, index) {
 export function arranged(app) {
 	const wish = [app.filter, app.only, app.sort];
 	const last = app.arranged;
-	if (last && performance.now() < app.inUse && last.wish.every((part, i) => part === wish[i])) {
-		for (const group of last.groups) {
-			group.indexes = group.indexes.filter(index => app.rows[index] && isWanted(app.rows[index]));
-		}
+	// Keep the order stable, never the membership. An undo can bring back
+	// tickets at the same indexes before the pointer has left the list.
+	// News replaces changed rows, so only those need a fresh search.
+	if (last && performance.now() < app.inUse && last.wish.every((part, i) => part === wish[i])
+		&& app.rows.length === last.rows.length
+		&& app.rows.every((row, i) => row === last.rows[i] || app.matches(row) === last.visible[i])) {
 		return last.groups;
 	}
 	const found = new Map(Object.keys(GROUPS).map(name => [name, []]));
-	app.rows.forEach((row, index) => app.matches(row) && found.get(groupOf(row)).push(index));
+	const visible = app.rows.map(row => app.matches(row));
+	app.rows.forEach((row, index) => visible[index] && found.get(groupOf(row)).push(index));
 	const groups = [...found].filter(([, indexes]) => indexes.length > 0).map(([name, indexes]) => ({
 		name,
 		indexes: indexes.map(index => [rank(app, name, index), index])
 			.sort(([a, i], [b, j]) => a - b || i - j).map(([, index]) => index),
 	}));
-	app.arranged = { wish, groups };
+	app.arranged = { wish, groups, visible, rows: app.rows.slice() };
 	return groups;
 }
 

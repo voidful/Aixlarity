@@ -24,6 +24,7 @@ export function take(app, news) {
 }
 
 function takeRows(app, { rows, clips, length }) {
+	if (rows.length || length !== app.rows.length) app.handoffs = undefined;
 	for (const [index, row] of rows) {
 		app.rows[index] = row;
 		app.places.set(row.id, index);

@@ -227,7 +227,7 @@ kbd {
 .choices .chosen span { color: var(--ink); font-weight: 700; }
 
 .exactly { display: flex; align-items: baseline; gap: 8px; margin-top: 12px; }
-.findings { display: block; max-height: 50vh; overflow: auto; }
+ul.findings { display: block; max-height: 50vh; overflow: auto; }
 .findings li { display: block; padding: 8px 0; border-top: 1px solid var(--line); }
 .findings p { margin: 0 0 4px; overflow-wrap: anywhere; }
 
@@ -813,6 +813,7 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .appearance { gap: 6px; color: var(--dim); }
 .appearance select { border: 0; padding: 6px 2px; background: transparent; }
 .appearance option { color: var(--ink); background: var(--side); }
+.help .popover a { color: var(--work); }
 .help .preferences { margin-top: 18px; }
 .help .popover { max-height: calc(100vh - 120px); overflow: auto; }
 
@@ -1133,3 +1134,44 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .quota-editor summary { padding: 10px 0; cursor: pointer; color: var(--work); font-weight: 600; }
 .quota-editor .quota-fields { margin-bottom: 6px; }
 .quota-editor .primary { margin-top: 8px; }
+
+/* A row can wait to begin or only wait to be checked. The lines below a
+   ticket trace those handoffs, using the same status marks as the timeline. */
+.coordination { container-type: inline-size; position: absolute; inset: 0; overflow: auto; padding: 22px clamp(12px, 2.4vw, 32px); overflow-wrap: anywhere; }
+.coordination:has(+ .drawer) { padding-bottom: min(390px, 57%); scroll-padding-bottom: min(390px, 57%); }
+.coordination > * { max-width: 1000px; margin-inline: auto; }
+.team-heading, .handoff-head, .handoff-body, .incoming { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
+.team-heading, .handoff-body { justify-content: space-between; }
+.team-heading h2 { font-size: 21px; letter-spacing: -.02em; }
+.team-summary-counts { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin-block: 16px 10px; }
+.team-summary-counts span { display: flex; align-items: center; gap: 10px; color: var(--dim); font-size: 13px; line-height: 1.45; }
+.team-summary-counts b { font-size: 26px; font-variant-numeric: tabular-nums; color: var(--work); }
+.coordination > p { margin-bottom: 16px; font-size: 13px; line-height: 1.6; }
+.handoff { background: var(--side); margin-block: 9px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); }
+.handoff.expanded { border-color: var(--work); }
+.handoff.selected { box-shadow: inset 4px 0 0 var(--work); }
+.handoff-head { color: var(--dim); font-size: 13px; }
+.handoff-head .owner { font-weight: 600; color: var(--work); }
+.handoff-head time { margin-left: auto; font-variant-numeric: tabular-nums; }
+.handoff-body { margin-top: 4px; }
+.handoff button { white-space: normal; text-align: left; max-width: 100%; }
+.handoff .incoming button { background: var(--paper); border-radius: 5px; padding: 3px 6px; }
+.handoff .inspect { flex: 1 1 200px; font-size: 16px; font-weight: 600; border: none; padding: 5px 0; line-height: 1.45; }
+.handoff .inspect:hover { color: var(--work); text-decoration: underline; text-underline-offset: 3px; background: none; }
+.handoff .downstream { font-size: 13px; background: var(--work-ahead); border-color: transparent; color: var(--work); }
+.handoff .downstream:hover, .handoff .downstream[aria-expanded=true] { border-color: var(--work); }
+.handoff > p, .incoming { font-size: 13px; line-height: 1.6; }
+.handoff > p { margin-top: 2px; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.dependents { margin: 10px 0 0 7px; border-left: 2px solid var(--work-done); padding-left: 12px; }
+.dependents button { display: grid; gap: 4px; width: 100%; padding: 9px; border: 0; }
+.dependents small { font-size: 12px; }
+.team-more { display: block; margin-block: 12px; }
+.focus-team { display: grid; gap: 4px; text-align: left; margin-top: 16px; width: 100%; color: var(--work); background: var(--work-ahead); border-color: transparent; padding: 10px 12px; }
+.focus-team > span { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@container (max-width: 550px) {
+	.team-summary-counts span { display: block; }
+	.team-summary-counts b { display: block; }
+}
+@media (max-width: 640px) {
+	.handoff { padding: 12px; }
+}

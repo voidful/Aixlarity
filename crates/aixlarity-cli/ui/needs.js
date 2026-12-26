@@ -6,6 +6,7 @@
 
 import { above, forgetPlan, planAgain } from './desk.js';
 import { dashboard } from './allocation.js';
+import { spotlight } from './coordination.js';
 import { h } from './dom.js';
 import { assignments } from './team.js';
 import { editor } from './editor.js';
@@ -60,6 +61,7 @@ export function needs(app) {
 		urgent.map(need => decision(app, need)),
 		urgent.length > 0 && others.length > 0 && h('h2.later', { key: 'later' }, t`When it suits you`),
 		others.map(need => decision(app, need)),
+		spotlight(app),
 		dashboard(app),
 		assignments(app),
 		goal.accepted && accepted(app),
@@ -255,7 +257,7 @@ function look(app, need) {
 		h('p.cause', {}, fromProgram(need.title)),
 		tickets(app, need, item => [
 			item.said && h('div.says', {}, prose(item.said)),
-			item.detail && h('pre.short', {}, item.detail),
+			item.detail && h('pre.short', {}, item.detail.replace(/Rate limit reached\. Automatic retries stopped\. Check your usage before retrying\.$/, fromProgram)),
 		], true),
 		checkable.length > 0 && app.goal.reviewer && h('p.dim', {}, t`Checking again includes a new peer review, charged to the ticket.`),
 		h('form', { onsubmit: again },

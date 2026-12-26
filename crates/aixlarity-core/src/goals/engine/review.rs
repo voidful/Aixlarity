@@ -175,15 +175,7 @@ impl Engine {
         report: Report,
         end: u64,
     ) -> io::Result<()> {
-        let limited = match &report.end {
-            End::RateLimited { until, .. } => Some(*until),
-            _ => None,
-        };
-        self.note_window(
-            self.board.next_executor(index).to_owned(),
-            report.window,
-            limited,
-        )?;
+        self.note_report(index, &report)?;
         let ticket = &self.board.tickets[index];
         let Phase::Review {
             commit,
@@ -229,10 +221,17 @@ impl Engine {
             report.end
         };
         let outcome = match end {
-            End::Interrupted if spent < self.board.ticket_ceiling(index) => {
+            End::RateLimited { .. } if self.last_interruption(index) => blocked(RETRY_LIMIT.into()),
+            // A rate limit says nothing about the change. Preserve the
+            // checked commit and its designated reviewer, just as on restart.
+            End::Interrupted | End::RateLimited { .. }
+                if spent < self.board.ticket_ceiling(index) =>
+            {
                 ReviewOutcome::Interrupted
             }
-            End::Interrupted => blocked("Review interrupted with no ticket budget left.".into()),
+            End::Interrupted | End::RateLimited { .. } => {
+                blocked("Review interrupted with no ticket budget left.".into())
+            }
             End::Claimed { summary } => match read(&summary) {
                 Ok(Answer {
                     verdict: Verdict::Approve,
@@ -249,7 +248,7 @@ impl Engine {
                 | Err(reason) => blocked(reason),
             },
             End::Failed { cause, detail } => blocked(format!("{}: {detail}", cause.describe())),
-            End::NotReady { detail } | End::RateLimited { detail, .. } => blocked(detail),
+            End::NotReady { detail } => blocked(detail),
             End::Asked(_) => {
                 blocked("The reviewer asked for permission. No permission was granted.".into())
             }

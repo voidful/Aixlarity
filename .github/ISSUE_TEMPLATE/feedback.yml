@@ -1,0 +1,25 @@
+name: "Task feedback / 任務回饋"
+description: "Share a real task from the feedback form / 分享一筆親自使用的經驗"
+title: "[Task feedback] Aixlarity"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please use the [local feedback form](https://aixlarity.com/feedback/index.html?lang=en) first. Posting here is optional. This issue, its contents and your account are public. Do not post demos, simulations, personal details, files, logs, source code or keys.
+
+        請先填寫[本機回饋表單](https://aixlarity.com/feedback/index.html?lang=zh-TW)。你可以自行決定是否公開張貼。這則議題、回覆內容和帳號都會公開。請勿貼上示範或模擬結果、個資、檔案、紀錄、原始碼或金鑰。
+  - type: textarea
+    id: response
+    attributes:
+      label: Aixlarity JSON
+      description: Paste only the JSON from the preview. 請只貼上預覽中的 JSON。
+      render: json
+    validations:
+      required: true
+  - type: checkboxes
+    id: public
+    attributes:
+      label: Public response / 公開回覆
+      options:
+        - label: I am sharing my own experience publicly and agree to aggregate reporting. 我自願公開自己的使用經驗，並同意納入彙整統計。
+          required: true

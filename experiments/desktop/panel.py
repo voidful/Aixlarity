@@ -55,6 +55,8 @@ JOURNEYS = [
 ]
 NAMES = {"claude": "Claude", "codex": "Codex", "antigravity": "Antigravity"}
 AGENTS = list(NAMES)
+# Older helpers had two views and no data-view attribute.
+LIST_VIEW = ".views button[data-view=list], .views .group:last-child button:nth-child(2):not([data-view])"
 # A very satisfied simulation needs all task assertions, the interaction
 # budget, unobstructed controls, no JS faults, and responsive local actions.
 MAX_INTERACTION_MS = 2500
@@ -299,6 +301,8 @@ class Visit:
         if j == 0:
             expect(submit).to_be_disabled()
             use(".trust button")
+            # Wait for the service to confirm trust before measuring the form.
+            expect(page.locator(".trust button")).to_have_count(0)
         self.layout()
         # A template row that vanishes on the first keystroke moves every
         # control below it. Compare form-relative positions, not page scroll.
@@ -383,7 +387,7 @@ class Visit:
             use("input.filter", "fill", self.peer)
             use(".views button.link")
             expect(page.locator(".acts .who")).to_contain_text(self.label)
-            use(".views .group:last-child button:last-child")
+            use(LIST_VIEW)
             use(".line.selected .what button")
             expect(page.locator(".drawer .terms")).to_contain_text("format")
         if j == 6:

@@ -712,8 +712,8 @@ fn bottleneck(board: &Board, counts: &Counts, now: u64) -> Option<String> {
             )
         });
     }
-    let resting = board.resting.iter().filter(|(_, (until, _))| now < *until);
-    if let Some((name, (until, reason))) = resting.min_by_key(|(_, (until, _))| *until) {
+    // A service cooling down need not be the one the next ticket needs.
+    if let Some((name, until, reason)) = super::scheduler::next_retry(board, now) {
         let minutes = (until - now).div_ceil(60_000);
         return Some(match board.spec.executors().len() {
             1 => format!("Nobody can work for {minutes} min: {reason}"),
@@ -752,6 +752,9 @@ fn bottleneck(board: &Board, counts: &Counts, now: u64) -> Option<String> {
             .to_string()
     } else if next.clashing > 0 {
         "The next tickets change files that others are still working on".to_string()
+    } else if !next.starts.is_empty() {
+        // Dispatch can already proceed, including via another approved agent.
+        return None;
     } else if counts.waiting + counts.early > 0 && counts.blocked > 0 && counts.working == 0 {
         "The rest waits for tickets that need you".to_string()
     } else if counts.waiting + counts.early > 0 && counts.held > 0 && is_quiet(counts) {
@@ -848,6 +851,7 @@ mod tests {
     use super::*;
     use crate::goals::board::tests::{board, claimed, end, integrate, put, start};
     use crate::goals::journal::{Ask, Event, Failure, Next, PlanOutcome, TurnOutcome};
+    use crate::goals::scheduler::{turns_to_start, why_stuck, Stuck};
     use crate::goals::spec::TicketSpec;
 
     fn set_mode(board: &mut Board, mode: Mode) {
@@ -973,6 +977,83 @@ mod tests {
         );
         put(&mut goals, hold(&["a"], false)).unwrap();
         assert_eq!(goal(&goals, false, 0).state, State::Interrupted);
+    }
+
+    #[test]
+    fn cooldown_names_only_a_service_that_can_release_ready_work() {
+        let mut goals = board(&[("a", &[], "a"), ("b", &["a"], "b")]);
+        goals.spec.tickets[1].executor = Some("codex".into());
+        set_mode(&mut goals, Mode::Running);
+        for (name, until) in [("codex", 20_000), ("fake", 100_000)] {
+            put(
+                &mut goals,
+                Event::UsageLimit {
+                    executor: Some(name.into()),
+                    until,
+                    reason: format!("{name} limit"),
+                },
+            )
+            .unwrap();
+        }
+        let view = goal(&goals, true, 10_000);
+        assert_eq!(
+            view.bottleneck.as_deref(),
+            Some("fake cannot work for 2 min: fake limit")
+        );
+        assert_eq!(why_stuck(&goals, 10_000), Stuck::UsageLimit(100_000));
+        assert!(turns_to_start(&goals, view.room.agents, 99_999).is_empty());
+        assert_eq!(
+            turns_to_start(&goals, view.room.agents, 100_000)[0].ticket,
+            0
+        );
+        assert_eq!(goal(&goals, true, 100_000).bottleneck, None);
+
+        goals.tickets[0].held = true;
+        let held = goal(&goals, false, 10_000);
+        assert_eq!(
+            held.bottleneck.as_deref(),
+            Some("The rest waits for tickets on hold")
+        );
+        assert_eq!(held.needs[0].kind, NeedKind::Held);
+    }
+
+    #[test]
+    fn cooldown_does_not_explain_a_ticket_that_can_run_on_another_provider() {
+        let mut goals = board(&[("a", &[], "a")]);
+        goals.spec.executor = "claude".into();
+        goals.spec.team = vec!["codex".into()];
+        goals.spec.limits.quotas = serde_json::from_value(serde_json::json!({
+            "claude": {"usd": 3, "workers": 1}, "codex": {"usd": 1, "workers": 1}
+        }))
+        .unwrap();
+        goals.budget_usd = Some(4.0);
+        goals.spec.limits.budget_usd = goals.budget_usd;
+        goals.spec.validate().unwrap();
+        goals.automatic.insert("a".into());
+        set_mode(&mut goals, Mode::Running);
+        put(
+            &mut goals,
+            Event::UsageLimit {
+                executor: Some("claude".into()),
+                until: 120_000,
+                reason: "usage limit".into(),
+            },
+        )
+        .unwrap();
+        let view = goal(&goals, true, 10_000);
+        assert_eq!(
+            turns_to_start(&goals, view.room.agents, 10_000)[0].route,
+            Some(1)
+        );
+        assert_eq!(view.bottleneck, None);
+        assert!(view.needs.is_empty());
+        goals.automatic.clear();
+        let pinned = goal(&goals, true, 10_000);
+        assert!(turns_to_start(&goals, pinned.room.agents, 10_000).is_empty());
+        assert_eq!(
+            pinned.bottleneck.as_deref(),
+            Some("claude cannot work for 2 min: usage limit")
+        );
     }
 
     #[test]

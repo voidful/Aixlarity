@@ -5,6 +5,21 @@
 // another element. tests/i18n.test.js says which sentences are missing.
 
 export const words = {
+	'Share feedback about a task ↗': '分享實際使用經驗 ↗',
+	'Team': '協作',
+	'Team activity': '協作概況',
+	'Sort tickets': '工單排序',
+	'Impact': '影響範圍',
+	'Latest activity': '最新動態',
+	'Waiting for a prerequisite': '等前置工單完成才能開始',
+	'Waiting to run checks': '等相依工單完成才能驗收',
+	'In peer review': '模型互審中',
+	'Latest stage change or reported activity first. Totals cover the whole goal.': '最近變更狀態或回報進度的工單排在前面。上方數字涵蓋整個目標。',
+	'Decisions first, then tickets with the most unfinished work downstream. Totals cover the whole goal.': '需要你處理的工單排在最前面，接著依影響的後續工單數排序。上方數字涵蓋整個目標。',
+	'See {} downstream': '查看受影響的 {0}',
+	'{} downstream': '影響 {0} 張工單',
+	'Starts after': '開始前需完成',
+	'Checks depend on': '驗收前需完成',
 	'{}/{} in first batch': '首批啟動 {0}／{1}',
 	'Start when ready': '就緒後啟動',
 	'Up to ': '最多同時執行 ',
@@ -214,10 +229,10 @@ export const words = {
 	'List': '清單',
 
 	// ---- when the page and the program lose each other ----
-	'That did not get through, so nothing was done. ': '剛才的動作沒有送達，所以什麼都沒做。',
+	'No confirmation received. ': '尚未收到操作結果。',
 	'GitHub may want you to sign in again: reload this page. If the codespace has stopped, open it again on GitHub.': 'GitHub 可能要你重新登入：請重新載入這一頁。如果 codespace 已停止，請到 GitHub 重新開啟。',
 	'Aixlarity does not answer any more. Is it still running? Trying again…': 'Aixlarity 沒有回應。它還在執行嗎？正在重試…',
-	'Try it once more.': '請再試一次。',
+	'Check the current state before trying again.': '請先確認目前進度，再決定是否重試。',
 	'Reload': '重新載入',
 	'Close': '關閉',
 	'Start anyway and watch': '仍然開始，並留意狀況',
@@ -476,7 +491,6 @@ export const words = {
 	'does not wait': '不用等',
 	'waits': '要等',
 	'Not after {}': '不用排在「{0}」之後',
-	'Starts after': '排在這些之後',
 	'Add a ticket it waits for': '加入它要等的工單',
 	'and…': '還有…',
 	'nothing. Or click tickets above': '沒有。也可以點選上面的工單',
@@ -774,6 +788,7 @@ export const units = {
 export const program = {
 	'Provider limits reached. Adjust the allocation.': '可用額度不足，請調整各家額度',
 	'The planner has no available budget or is rate limited. Check the allocation and retry.': '負責規劃的工具額度不足或用量受限，請確認額度後再試一次。',
+	'Rate limit reached. Automatic retries stopped. Check your usage before retrying.': '已達用量上限，系統已停止自動重試。請先確認方案用量，再決定是否重試。',
 	'The provider reported a usage limit.': '工具回報已達用量上限。',
 	'The planner needs a positive budget.': '負責規劃的工具需要大於 0 的預算。',
 	'Set a total budget and limits for exactly the selected agents.': '請設定總預算，以及所有已選工具的額度。',

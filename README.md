@@ -36,6 +36,8 @@ Aixlarity 是支援多模型協作的開源 IDE。你可以讓 **Claude Code、C
 
 它也是一份教材：[網站](https://aixlarity.com/harness/)用真實的輸出和原始碼，說明怎麼做一個多代理協作的 harness，以及怎麼管理代理的工具使用。
 
+在**協作**檢視中，展開一張工單就能追蹤它影響的後續工作，也可以依最新動態找出正在審查或需要你決定的工單。 [分享實際使用經驗](https://aixlarity.com/feedback/index.html?lang=zh-TW)
+
 ## 快速開始
 
 [Mac 版下載（Apple 晶片）](https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-app-mac-arm64.dmg) · [Mac 版下載（Intel）](https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-app-mac-x64.dmg) · [GitHub 發行版本](https://github.com/voidful/Aixlarity/releases/latest) · [三方協作與互審實測](experiments/desktop/README.md)

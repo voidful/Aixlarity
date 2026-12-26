@@ -6,6 +6,22 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-12-26
+
+### 掌握跨模型協作進度
+
+- 選「協作」查看哪些工單在等前置工作、哪些在等驗收、哪些正在互審。依影響範圍或最新動態排序，展開後續工單就能追到負責的代理。
+- 模型暫時達到用量上限時，保留原本的審查者和待審修改。重試受預算與次數限制。其他工具的等待時間不會蓋過真正的卡點。
+- 修正復原後清單漏列工單、共享發現無法撤回，以及單次操作遺失回應後畫面無法操作的問題。
+- [操作說明](https://aixlarity.com/many-agents/) · [桌面模擬方法](https://github.com/voidful/Aixlarity/blob/app-v0.5.0/experiments/desktop/collaboration_500.py) · [自願分享實際使用經驗](https://aixlarity.com/feedback/index.html?lang=zh-TW)
+
+### Follow work across agents
+
+- Open Team to trace dependent tickets, identify work waiting to start or be checked, and follow peer reviews. Sort by impact or recent activity.
+- Reviews resume with the same reviewer and changes after a temporary rate limit. Budgets and retry limits apply. Unrelated cooldowns no longer mask work that needs your attention.
+- Restored tickets reappear in the list, shared findings can be withdrawn, and an unconfirmed command no longer freezes the workspace.
+- [Guide](https://aixlarity.com/en/many-agents/) · [Optional task feedback](https://aixlarity.com/feedback/index.html?lang=en)
+
 ## [0.4.0] — 2026-12-26
 
 ### 目標模式與桌面版更新
