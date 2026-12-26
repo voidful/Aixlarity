@@ -4,6 +4,8 @@
 
 直接用瀏覽器開啟 [index.html](index.html)。保留同一資料夾內的 feedback.js 和 feedback.css 就能離線填寫。選擇你最近一次實際任務，包括卡住或放棄的經驗。只有在相近條件下親自試過同一項任務，才比較其他工具。若試過多款，選其中最滿意的一款。
 
+請先確認你使用的 **Aixlarity 介面與版本**，再選自己開發的產品類型。例如用 Android 預覽版追蹤網站修正進度，介面選「Android 手機預覽版」，產品選「網站或網頁應用程式」。手機瀏覽器開啟電腦頁面時選「瀏覽器」。嘗試連結自己的目標但配對失敗，仍可回報。只用過「離線試用」請選示範。版本不明可以選「其他版本或不確定」。
+
 **預覽、複製、下載都不會送出回覆。** 受邀者可依約定的私下管道交給主辦人。自願公開的人可以預覽後開啟 GitHub 回饋表單，自行貼上 JSON 並送出。這一步需要登入，帳號和完整回覆都會公開，也可能被他人留存。請勿分享專案、個資、對話或金鑰。
 
 ## 如何核對來源
@@ -34,12 +36,18 @@ node experiments/feedback/analyze.mjs --responses "$STUDY/inbox" --issues "$STUD
 | `topRating` / `firstChoice` | 滿意度 5 分人數／比較後明確首選 Aixlarity 人數 | 5/5 satisfaction count / explicit Aixlarity preference among paired responses |
 | `topAndPreferred` | 同時滿足 5 分、分數高於另一款工具、明確首選 | 5/5, higher than the alternative and explicitly preferred |
 | `byDomain` / `byTask` / `bySurface` / `byAlternative` | 依產品、任務、介面、比較工具分組，含最大困難、進度辨識、介入時機與任務結果 | Breakdown by product, task, interface and alternative, including primary blocker, progress visibility, intervention and outcome |
+| `byBuild` | 每個版本各自列出介面與比較工具的分母。`legacy` 為未詢問版本的舊表單，`source` 為自行建置，`unknown` 為其他或不確定 | Counts by Aixlarity build, with separate interface and alternative breakdowns. `legacy` marks forms predating this question, `source` custom builds, `unknown` other or unsure |
+| `connection` | 僅計手機 App 嘗試連結自己目標的人。`linked` 是看到自己的目標，`attempted` 是未能連結 | Phone app users who saw their own goal (`linked`) or tried unsuccessfully to connect (`attempted`) |
 
 分母為零時比例為 `null`。同時報告全部和有比較者的分母，勿將同意比較的人數當作全體。只有至少 500 位經核對的人全都符合 `topAndPreferred`，且沒有失效或爭議的核對紀錄，這一輪的 `goal.met` 才會成立。請一併報告尚未核對的數量。沒有輸入資料時，結果為 0 人。
+
+`goal.met` 涵蓋整輪回覆，可能含多個版本。要描述單一版本達標，還需 `goal.singleBuildMet` 為真。這要求整輪已核對者都選擇同一個可辨識版本（`goal.singleBuild`）。版本由本人填寫，請在事先約定的核對流程中確認。新版表單採用 v2，舊版 v1 回覆與核對清單可以直接沿用，請勿補寫版本。手機版本只代表手機 App，未記錄配對電腦的版本。
 
 ## English
 
 Open [index.html](index.html) with its two sibling assets, feedback.js and feedback.css. Choose your most recent real task, even if it stalled. Compare only tools you personally used on that task under similar conditions. Choose the most satisfactory alternative if there were several.
+
+Check the **Aixlarity interface and build** first. For example, when tracking a website fix from the Android companion, choose the Android preview and the web project category. Choose Browser if you used a phone browser. Failed attempts to connect your own goal count as experiences. Choose Demo if you only tried the offline demo. You can still respond without knowing the version.
 
 **Previewing, copying and downloading send nothing.** Invited participants can use their organizer’s private channel. Public sharing is voluntary. The GitHub form needs sign-in and manual pasting and submission. Your account and response will be public and others may retain copies. Leave out personal details, projects, chats and credentials.
 
@@ -49,6 +57,18 @@ Open [index.html](index.html) with its two sibling assets, feedback.js and feedb
 4. Preserve the reviewed sheet. Each checked receipt binds to a SHA-256 digest of its normalized answers. Edited or missing sources become stale and are excluded. Resolve conflicting people or multiple different approved responses per person before reporting. Agree on a deletion date, then remove private records. Publish only aggregates. Suppress small groups, raw responses and the review sheet.
 
 Report both all-participant and paired denominators, plus unconfirmed receipts. Shares are fractions or `null` for empty groups. With no inputs the tool counts zero. The reviewed cohort meets the target only if at least 500 people were checked, every one meets `topAndPreferred`, and no reviewed sources are stale or disputed. This describes that cohort alone.
+
+`goal.met` covers the whole cohort and may span versions. A single-build claim also requires `goal.singleBuildMet`. It holds only when everyone reviewed selected the same identified build (`goal.singleBuild`). Verify the reported build during the agreed review. The v2 reader accepts original v1 responses and review sheets unchanged. Leave legacy answers intact. Mobile builds describe the phone app only. The linked desktop version is not collected.
+
+## 連結預填 · Optional link hints
+
+主辦人可在連結末尾加入下列片段，預填可修改的介面與版本。只限已知選項，請勿加入代碼、帳號或個人資料。片段不會送到伺服器，也無法代填評分、實際使用或同意欄位。
+
+Organizers can append one of these fragments to a form link to suggest an editable interface and build. Only listed selections are accepted. Leave out codes, accounts and identifiers. Fragments stay off the server and cannot fill in ratings, real-use claims or consent.
+
+- [桌面版 · Desktop](index.html?lang=zh-TW#surface=desktop&build=app-v0.7.0)
+- iOS 預覽版 · iOS preview [1.0.0+2](index.html?lang=en#surface=ios&build=mobile-1.0.0-2) · [1.0.0+1](index.html?lang=en#surface=ios&build=mobile-1.0.0-1)
+- Android 預覽版 · Android preview [1.0.0+2](index.html?lang=en#surface=android&build=mobile-1.0.0-2) · [1.0.0+1](index.html?lang=en#surface=android&build=mobile-1.0.0-1)
 
 ## Offline checks · 離線檢查
 

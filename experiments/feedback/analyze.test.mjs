@@ -27,14 +27,118 @@ function checked(entries) {
     return draft(entries).map((entry, index) => ({ ...entry, person: 'p' + (index + 1), checkedRealUse: true }));
 }
 
+function current(n, overrides = {}) {
+    return fixture(n, { schema: 'aixlarity.feedback.v2', build: 'app-v0.7.0', ...overrides });
+}
+
+const phone = { surface: 'ios', build: 'mobile-1.0.0-1', task: 'monitor', domain: 'web' };
+
 test('empty input reports zero participants, no percentage and an unmet target', () => {
     const report = analyze([]);
     assert.equal(report.goal.reviewedPeople, 0);
     assert.equal(report.goal.peopleStillNeeded, 500);
     assert.equal(report.goal.allReviewedTopAndPreferred, null);
     assert.equal(report.goal.met, false);
+    assert.equal(report.goal.singleBuildMet, false);
+    assert.equal(report.goal.singleBuild, null);
+    assert.deepEqual(report.reviewed.byBuild, {});
     assert.equal(report.reviewed.pairedFirstChoiceShare, null);
     assert.equal(report.selfReported.topRatingShare, null);
+});
+
+test('existing review sheets remain valid and v1 cannot acquire v2 fields or choices', () => {
+    const saved = {
+        receipt: 'private-1', person: 'p1', checkedRealUse: true,
+        sha256: 'e32b001432cb8077fa71cd4f016dc0c51bf7271f838605f84ed07d81740c3dba',
+    };
+    const { reviewed, goal } = analyze([fixture(1)], [saved]);
+    assert.equal(reviewed.byBuild.legacy.n, 1);
+    assert.equal(goal.singleBuild, null);
+    for (const extra of [{ build: 'app-v0.6.0' }, { surface: 'ios' }, { task: 'monitor' }, { blocker: 'pairing' }])
+        assert.equal(schema.validate(fixture(1, extra).answer), null);
+});
+
+test('build choices are closed and compatible with the surface and real mobile use', () => {
+    const missing = current(1);
+    delete missing.answer.build;
+    assert.equal(schema.validate(missing.answer), null);
+    for (const wrong of [
+        { build: 'app-v9.9.9' }, { build: '/private/path' }, { build: phone.build },
+        { surface: 'android', connection: 'linked' }, { surface: 'ide' }, { connection: 'linked' },
+        phone, { ...phone, connection: 'demo' }, { ...phone, source: 'demo', connection: 'linked' },
+        { ...phone, connection: 'linked', pairingCode: '123456' },
+    ]) assert.equal(schema.validate(current(1, wrong).answer), null);
+    for (const build of ['source', 'unknown']) {
+        const entries = [current(1, { build })];
+        const { goal, reviewed } = analyze(entries, checked(entries));
+        assert.equal(goal.singleBuild, null);
+        assert.equal(reviewed.byBuild[build].n, 1);
+    }
+});
+
+test('separate phone previews and desktop releases from project type, keeping failed connections', () => {
+    const entries = [
+        fixture(1), current(2, { ...phone, source: 'demo' }), current(3, { ...phone, source: 'simulation' }),
+        current(4, { ...phone, connection: 'linked', task: 'steer', blocker: 'sync' }),
+        current(5, { ...phone, surface: 'android', connection: 'attempted', blocker: 'pairing',
+            satisfaction: '1', outcome: 'blocked', alternative: 'none' }),
+        current(6), current(7, { surface: 'cli', build: 'app-v0.6.0', choice: 'tie' }),
+    ];
+    const { goal, reviewed, selfReported, intake } = analyze(entries, checked(entries));
+    assert.equal(intake.demo, 1);
+    assert.equal(intake.simulation, 1);
+    assert.equal(reviewed.n, 5);
+    assert.equal(selfReported.n, 5);
+    assert.equal(reviewed.byDomain.mobile.n, 3);
+    assert.equal(reviewed.byDomain.web.n, 2);
+    assert.equal(reviewed.byBuild.legacy.n, 1);
+    assert.equal(reviewed.byBuild['app-v0.6.0'].byAlternative.cursor.choice.tie, 1);
+    assert.equal(reviewed.byBuild['app-v0.7.0'].topAndPreferred, 1);
+    const mobile = reviewed.byBuild[phone.build];
+    assert.deepEqual(mobile.connection, { linked: 1, attempted: 1 });
+    assert.equal(mobile.bySurface.android.blocker.pairing, 1);
+    assert.equal(mobile.bySurface.ios.blocker.sync, 1);
+    assert.equal(mobile.byAlternative.none.outcome.blocked, 1);
+    assert.equal(mobile.paired, 1);
+    assert.equal(mobile.allTopAndPreferredShare, 0.5);
+    assert.equal(goal.singleBuild, null);
+    assert.equal(goal.allReviewedTopAndPreferred, false);
+});
+
+test('a single-build claim requires one known build and the entire reviewed cohort', () => {
+    const entries = Array.from({ length: 500 }, (_, i) => current(i + 1));
+    const original = checked(entries);
+    const { goal } = analyze(entries, original);
+    assert.equal(goal.singleBuild, 'app-v0.7.0');
+    assert.equal(goal.singleBuildMet, true);
+    entries[0].answer.build = 'app-v0.6.0';
+    const revised = analyze(entries, original);
+    assert.equal(revised.review.stale, 1);
+    assert.equal(revised.goal.singleBuildMet, false);
+    const mixed = analyze(entries, checked(entries));
+    assert.equal(mixed.goal.met, true);
+    assert.equal(mixed.goal.singleBuild, null);
+    assert.equal(mixed.goal.singleBuildMet, false);
+    const alias = checked(entries);
+    alias[0].person = alias[1].person;
+    const disputed = analyze(entries, alias);
+    assert.equal(disputed.review.disputedPeople, 1);
+    assert.equal(disputed.reviewed.n, 498);
+    assert.equal(disputed.goal.singleBuildMet, false);
+});
+
+test('phone builds 1 and 2 remain distinct, including when the reported build changes', () => {
+    const earlier = current(1, { ...phone, connection: 'linked', choice: 'tie' });
+    const newer = current(2, { ...phone, connection: 'linked', build: 'mobile-1.0.0-2' });
+    const entries = [earlier, newer];
+    const original = checked(entries);
+    const { reviewed, goal } = analyze(entries, original);
+    assert.equal(reviewed.byBuild['mobile-1.0.0-1'].bySurface.ios.choice.tie, 1);
+    assert.equal(reviewed.byBuild['mobile-1.0.0-2'].bySurface.ios.topAndPreferred, 1);
+    assert.equal(goal.singleBuild, null);
+    earlier.answer.build = newer.answer.build;
+    assert.equal(analyze(entries, original).review.stale, 1);
+    assert.equal(analyze(entries, checked(entries)).goal.singleBuild, 'mobile-1.0.0-2');
 });
 
 test('500 simulations and a demo cannot enter a review sheet or either denominator', () => {
@@ -133,6 +237,10 @@ test('GitHub import requires an explicit public opt-in and omits identities', ()
     const entries = fromIssues([issue, { ...issue, title: 'unrelated' }]);
     assert.deepEqual(entries, [{ receipt: 'issue-7', answer }]);
     assert.ok(!JSON.stringify(analyze(entries, checked(entries))).includes(answer.id));
+    const mobile = current(2, { ...phone, connection: 'linked' }).answer;
+    const uploaded = fromIssues([{ ...issue, body: issue.body.replace(JSON.stringify(answer, null, 2), JSON.stringify(mobile)) }]);
+    assert.equal(analyze(uploaded, checked(uploaded)).reviewed.byBuild[phone.build].connection.linked, 1);
+    assert.equal(analyze(uploaded, checked(entries)).review.stale, 1);
     const unchecked = fromIssues([{ ...issue, body: issue.body.replace('[x]', '[ ]') }]);
     assert.equal(analyze(unchecked).intake.invalid, 1);
     const withdrawn = fromIssues([{ ...issue, body: issue.body.replace(consent, 'I withdraw consent.') }]);

@@ -15,7 +15,9 @@ const rating = [
     ['4', '4 · Satisfied', '4 · 滿意'],
     ['5', '5 · Very satisfied', '5 · 非常滿意'],
 ];
-const questions = {
+// Preserve the original choices and key order. Reviewers may already have
+// checked a digest of a v1 response, including one without a comparison.
+const legacyQuestions = {
     source: ['project', 'Which experience are you describing?', '這次回覆來自哪種經驗？', [
         ['real', 'I used it on my own real task', '我親自用在實際任務上'],
         ['demo', 'Demo or tutorial', '示範或教學練習'],
@@ -100,18 +102,81 @@ const questions = {
     ]],
 };
 
-function fields(paired) {
-    return Object.keys(questions).filter(name => paired || !['otherSatisfaction', 'choice'].includes(name));
+const schemaName = 'aixlarity.feedback.v2';
+const releases = ['0.7.0', '0.6.0', '0.5.0', '0.4.0', '0.3.0', '0.2.1', '0.2.0']
+    .map(version => ['app-v' + version, 'Release ' + version, '發行版 ' + version]);
+const previews = [
+    ['mobile-1.0.0-2', 'Preview 1.0.0 (2)', '預覽版 1.0.0（2）'],
+    ['mobile-1.0.0-1', 'Preview 1.0.0 (1)', '預覽版 1.0.0（1）'],
+];
+const unspecified = [
+    ['source', 'Custom build from source', '自行從原始碼建置的版本'],
+    ['unknown', 'Other version or not sure', '其他版本或不確定'],
+];
+function companion(surface) {
+    return surface === 'ios' || surface === 'android';
+}
+
+// Do not accept a project path, a private revision or arbitrary URL as a build.
+function builds(surface) {
+    if (companion(surface)) return [...previews, ...unspecified];
+    if (['desktop', 'browser', 'cli'].includes(surface)) return [...releases, ...unspecified];
+    return unspecified;
+}
+
+function extend(name, additions) {
+    const [section, en, zh, choices] = legacyQuestions[name];
+    return [section, en, zh, [...choices.slice(0, -1), ...additions, choices.at(-1)]];
+}
+
+const questions = {
+    surface: extend('surface', [
+        ['ios', 'iOS companion preview', 'iOS 手機預覽版'],
+        ['android', 'Android companion preview', 'Android 手機預覽版'],
+    ]),
+    build: ['project', 'Which Aixlarity build did you use?', '這次用的是哪個 Aixlarity 版本？',
+        [...releases, ...previews, ...unspecified]],
+    source: legacyQuestions.source,
+    connection: ['project', 'Did your own goal appear on your phone?', '手機有顯示你自己的目標嗎？', [
+        ['linked', 'Yes, I saw my goal', '有，我看到了自己的目標'],
+        ['attempted', 'I tried but could not connect', '試著連結自己的目標，但沒成功'],
+    ]],
+    domain: legacyQuestions.domain,
+    task: extend('task', [
+        ['monitor', 'Track agents or check progress', '追蹤代理或查看進度'],
+        ['steer', 'Pause, finish or resume work', '暫停、收尾或繼續工作'],
+    ]),
+    progress: legacyQuestions.progress,
+    action: legacyQuestions.action,
+    blocker: extend('blocker', [
+        ['pairing', 'Linking a desktop', '連結電腦'],
+        ['sync', 'Stale updates or missing replies', '進度沒有更新或指令沒有回應'],
+    ]),
+    outcome: legacyQuestions.outcome,
+    satisfaction: legacyQuestions.satisfaction,
+    alternative: legacyQuestions.alternative,
+    otherSatisfaction: legacyQuestions.otherSatisfaction,
+    choice: legacyQuestions.choice,
+};
+
+function applies(name, answers) {
+    if (name === 'connection') return companion(answers.surface) && answers.source === 'real';
+    if (name === 'choice' || name === 'otherSatisfaction')
+        return !!answers.alternative && answers.alternative !== 'none';
+    return true;
 }
 
 // Reject unknown fields (including pasted notes or contact details). Returning
 // the keys in schema order makes a review digest independent of JSON formatting.
 function validate(record) {
-    if (!record || record.schema !== 'aixlarity.feedback.v1' || record.consent !== true ||
+    if (!record || ![schemaName, 'aixlarity.feedback.v1'].includes(record.schema) || record.consent !== true ||
         typeof record.id !== 'string' || !/^[0-9a-f]{32}$/.test(record.id)) return null;
+    const fields = record.schema === schemaName ? questions : legacyQuestions;
     const normalized = { schema: record.schema, id: record.id, consent: true };
-    for (const name of fields(record.alternative !== 'none')) {
-        if (!questions[name][3].some(([value]) => value === record[name])) return null;
+    for (const [name, field] of Object.entries(fields)) {
+        if (!applies(name, record)) continue;
+        const choices = name === 'build' ? builds(record.surface) : field[3];
+        if (!choices.some(([value]) => value === record[name])) return null;
         normalized[name] = record[name];
     }
     return Object.keys(normalized).length === Object.keys(record).length ? normalized : null;
@@ -126,6 +191,22 @@ function start() {
     const requested = new URLSearchParams(location.search).get('lang');
     let zh = /^zh/i.test(requested || navigator.language);
     const original = Array.from(document.querySelectorAll('[data-zh]'), node => [node, node.textContent]);
+
+    function options(control, choices) {
+        const selected = control.value;
+        control.replaceChildren(new Option(zh ? '請選擇' : 'Choose one', ''));
+        for (const [value, english, chinese] of choices) control.add(new Option(zh ? chinese : english, value));
+        if (choices.some(([value]) => value === selected)) control.value = selected;
+    }
+
+    function updateBuilds() {
+        const { surface, build, source } = form.elements;
+        build.disabled = !surface.value;
+        options(build, builds(surface.value));
+        get('mobileHelp').hidden = !companion(surface.value);
+        if (companion(surface.value)) source.setAttribute('aria-describedby', 'mobileHelp');
+        else source.removeAttribute('aria-describedby');
+    }
 
     function translate() {
         document.documentElement.lang = zh ? 'zh-TW' : 'en';
@@ -146,33 +227,50 @@ function start() {
                 get(section).append(label);
             }
             control.previousElementSibling.textContent = zh ? tw : en;
-            const selected = control.value;
-            control.replaceChildren(new Option(zh ? '請選擇' : 'Choose one', ''));
-            for (const [value, english, chinese] of choices) control.add(new Option(zh ? chinese : english, value));
-            control.value = selected;
+            if (name !== 'build') options(control, choices);
         }
+        updateBuilds();
     }
 
-    function toggleComparison() {
-        const other = form.elements.alternative.value;
-        for (const name of ['otherSatisfaction', 'choice']) {
+    function toggleQuestions() {
+        const answers = Object.fromEntries(new FormData(form));
+        for (const name of ['connection', 'otherSatisfaction', 'choice']) {
             const control = form.elements.namedItem(name);
-            control.parentElement.hidden = control.disabled = !other || other === 'none';
-            control.value = '';
+            control.parentElement.hidden = control.disabled = !applies(name, answers);
+            if (control.disabled) control.value = '';
         }
     }
 
     translate();
-    toggleComparison();
+    form.elements.source.parentElement.before(get('mobileHelp'));
+    // An optional fragment can save two selections. Fragments stay off the
+    // server, and a link can never answer the study questions or grant consent.
+    const hint = new URLSearchParams(location.hash.slice(1));
+    const { surface, build, connection, alternative } = form.elements;
+    if (questions.surface[3].some(([value]) => value === hint.get('surface'))) {
+        surface.value = hint.get('surface');
+        updateBuilds();
+        if (builds(surface.value).some(([value]) => value === hint.get('build'))) build.value = hint.get('build');
+    }
+    toggleQuestions();
     get('language').onclick = () => {
         zh = !zh;
         translate();
     };
-    form.elements.alternative.onchange = toggleComparison;
+    surface.onchange = () => {
+        build.value = connection.value = '';
+        updateBuilds();
+        toggleQuestions();
+    };
+    form.elements.source.onchange = toggleQuestions;
+    alternative.onchange = () => {
+        form.elements.otherSatisfaction.value = form.elements.choice.value = '';
+        toggleQuestions();
+    };
     form.onsubmit = event => {
         event.preventDefault();
         const answers = Object.fromEntries(new FormData(form));
-        const record = validate({ ...answers, schema: 'aixlarity.feedback.v1', id, consent: answers.consent === 'on' });
+        const record = validate({ ...answers, schema: schemaName, id, consent: answers.consent === 'on' });
         if (!record) return;
         payload.value = JSON.stringify(record, null, 2);
         get('download').href = URL.createObjectURL(new Blob([payload.value], {type: 'application/json'}));

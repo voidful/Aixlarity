@@ -5,9 +5,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        Please use the [local feedback form](https://aixlarity.com/feedback/index.html?lang=en) first. Posting here is optional. This issue, its contents and your account are public. Do not post demos, simulations, personal details, files, logs, source code or keys.
+        Please use the [local feedback form](https://aixlarity.com/feedback/index.html?lang=en) first. Check the interface and build in the preview. If you tried linking your own goal from the mobile app, failed attempts are welcome too. Posting here is optional. This issue, its contents and your account are public. Do not post demos, simulations, personal details, pairing or recovery codes, files, logs, source code or keys.
 
-        請先填寫[本機回饋表單](https://aixlarity.com/feedback/index.html?lang=zh-TW)。你可以自行決定是否公開張貼。這則議題、回覆內容和帳號都會公開。請勿貼上示範或模擬結果、個資、檔案、紀錄、原始碼或金鑰。
+        請先填寫[本機回饋表單](https://aixlarity.com/feedback/index.html?lang=zh-TW)，並在預覽時確認介面與版本。若曾用手機 App 連結自己的目標，也歡迎分享配對失敗的經驗。你可以自行決定是否公開張貼。這則議題、回覆內容和帳號都會公開。請勿貼上示範或模擬結果、個資、配對碼、復原碼、檔案、紀錄、原始碼或金鑰。
   - type: textarea
     id: response
     attributes:

@@ -43,6 +43,7 @@ section + section, .confirm, details { border-top: 1px solid var(--hair); paddin
 form { counter-reset: step; }
 form h2::before { counter-increment: step; content: counter(step, decimal-leading-zero); color: var(--teal); margin-right: .6em; font-size: .9em; }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.2rem; }
+.grid p, #project:has([name=connection]:disabled) label:has([name=source]) { grid-column: 1 / -1; margin-bottom: 0; }
 label { font-weight: 600; }
 .grid label:not([hidden]) { display: flex; justify-content: end; flex-direction: column; min-width: 0; }
 button, select, textarea, .button {

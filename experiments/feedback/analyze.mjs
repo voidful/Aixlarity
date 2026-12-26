@@ -63,12 +63,23 @@ function counts(rows) {
         satisfaction: tally(rows, 'satisfaction'), otherSatisfaction: tally(paired, 'otherSatisfaction'),
         choice: tally(paired, 'choice'), outcome: tally(rows, 'outcome'), blocker: tally(rows, 'blocker'),
         progress: tally(rows, 'progress'), action: tally(rows, 'action'),
+        connection: tally(rows.filter(row => row.connection), 'connection'),
     };
 }
 
 function breakdown(rows) {
-    const by = key => Object.fromEntries([...group(rows, key)].map(([value, group]) => [value, counts(group)]));
-    return { ...counts(rows), byDomain: by('domain'), byTask: by('task'), bySurface: by('surface'), byAlternative: by('alternative') };
+    const by = (key, groupRows = rows) => Object.fromEntries([...group(groupRows, key)]
+        .map(([value, members]) => [value, counts(members)]));
+    // Group only after checking the original digest and resolving people
+    // across versions. A person using two builds still gets one primary vote.
+    const byBuild = {};
+    for (const [build, members] of group(rows, 'build')) {
+        byBuild[build ?? 'legacy'] = {
+            ...counts(members), bySurface: by('surface', members), byAlternative: by('alternative', members),
+        };
+    }
+    return { ...counts(rows), byDomain: by('domain'), byTask: by('task'), bySurface: by('surface'),
+        byAlternative: by('alternative'), byBuild };
 }
 
 function digest(answer) {
@@ -156,13 +167,16 @@ export function analyze(entries, sheet = []) {
     const { primary, review } = reviewSources(eligible, sheet);
     const reviewed = breakdown(primary);
     const target = 500;
+    const met = reviewed.n >= target && reviewed.topAndPreferred === reviewed.n && !review.stale && !review.disputedPeople;
+    const builds = Object.keys(reviewed.byBuild);
+    const singleBuild = builds.length === 1 && !['legacy', 'source', 'unknown'].includes(builds[0]) ? builds[0] : null;
     return {
         intake, review,
         goal: {
             target, reviewedPeople: reviewed.n, topAndPreferred: reviewed.topAndPreferred,
             peopleStillNeeded: Math.max(0, target - reviewed.n),
             allReviewedTopAndPreferred: reviewed.n ? reviewed.n === reviewed.topAndPreferred : null,
-            met: reviewed.n >= target && reviewed.topAndPreferred === reviewed.n && !review.stale && !review.disputedPeople,
+            met, singleBuild, singleBuildMet: met && singleBuild !== null,
         },
         reviewed, selfReported,
     };
