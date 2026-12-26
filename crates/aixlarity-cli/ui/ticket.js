@@ -13,7 +13,7 @@ import { hasBegun, isOpen } from './layout.js';
 import { readable } from './pictures.js';
 import { prose } from './prose.js';
 import { waitButton } from './waits.js';
-import { ACTS, agents, count, doing, money, reviewerName, STAGES, standing } from './words.js';
+import { ACTS, agents, count, doing, money, reviewerName, stageLabel, standing } from './words.js';
 
 const LONGEST = 400;
 
@@ -35,7 +35,7 @@ export function ticket(app) {
 		h('header', {},
 			h(`i.swatch.${stands}`, {}),
 			h('h2', {}, row.title),
-			h('span.dim', {}, (stands === 'claimed' && row.promised) || row.review_by ? sentence(doing(app, row)) : STAGES[stands], facts && ` · ${facts}`),
+			h('span.dim', {}, (stands === 'claimed' && row.promised) || row.review_by ? sentence(doing(app, row)) : stageLabel(app, stands), facts && ` · ${facts}`),
 			h('button', { type: 'button', onclick: app.unselect, title: t`Close (Esc)` }, t`Close`)),
 		!known ? h('p.dim', {}, t`Reading…`)
 			: hasBegun(row) ? h('div.columns', { key: app.selected },

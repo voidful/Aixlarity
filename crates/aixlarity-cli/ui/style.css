@@ -1276,6 +1276,7 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .dispatch-reason[data-reason=ready] { border-color: currentColor; color: var(--work); font-weight: 600; }
 .dispatch-reason button.link { white-space: normal; max-width: 100%; text-align: left; margin-left: 0; padding: 2px 6px; overflow-wrap: anywhere; color: var(--work); text-decoration: underline; text-underline-offset: 3px; }
 @media (pointer: coarse) {
+	.team-heading .group button, .wait-overview, .handoff button,
 	.dispatch-filters button, .dispatch-reason button.link { min-height: 44px; }
 }
 .handoff { background: var(--side); margin-block: 9px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); }
@@ -1300,8 +1301,11 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .focus-team { display: grid; gap: 4px; text-align: left; margin-top: 16px; width: 100%; color: var(--work); background: var(--work-ahead); border-color: transparent; padding: 10px 12px; }
 .focus-team > span { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @container (max-width: 550px) {
-	.team-summary-counts span { display: block; }
-	.team-summary-counts b { display: block; }
+	.team-summary-counts { margin-block: 12px 8px; gap: 8px; }
+	.team-summary-counts span { display: block; line-height: 1.35; }
+	.team-summary-counts b { display: block; font-size: 22px; }
+	.team-heading h2 { font-size: 18px; }
+	.coordination > p { line-height: 1.45; margin-bottom: 12px; }
 }
 @media (max-width: 640px) {
 	.goal:has(.coordination) { grid-template-rows: auto auto minmax(800px, 1fr); }
@@ -1340,8 +1344,40 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .wait-ticket:hover:not(:disabled) { background: transparent; text-decoration: underline; text-underline-offset: 3px; }
 .wait-controls { justify-content: space-between; margin-top: 9px; }
 .wait-controls button, .wait-pages { font-size: 13px; min-height: 34px; }
-.wait-route { border-color: var(--line); }
-.wait-route[aria-expanded=true] { color: var(--work); border-color: var(--work); }
+.wait-overview {
+	background: var(--work-ahead); color: var(--work);
+	position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px;
+	padding: 11px 36px 11px 14px; text-align: left; white-space: normal;
+	width: 100%; margin: 4px 0 9px; border: 1px solid transparent;
+	font-size: 14px; line-height: 1.5; font-variant-numeric: tabular-nums;
+}
+.wait-overview strong { font-weight: 650; }
+.wait-overview .wait-preview { color: var(--ink); font-size: 13px; border-left: 1px solid var(--edge); padding-left: 12px; }
+.wait-overview .wait-chevron { position: absolute; right: 13px; top: 50%; transform: translateY(-50%); font-size: 22px; }
+@container (max-width: 550px) {
+	/* Keep the heading and preview label together. The chevron must never
+	   consume a row of its own and push the first handoff out of view. */
+	.wait-overview { padding: 8px 30px 8px 12px; gap: 2px 12px; }
+	.wait-overview .wait-count { flex-basis: 100%; }
+}
+.wait-overview:hover:not(:disabled) { color: var(--work); background: var(--work-ahead); border-color: currentColor; }
+.wait-totals { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; color: var(--work); margin-top: 8px; font-variant-numeric: tabular-nums; }
+.wait-route, .wait-expand { border-color: var(--line); }
+.wait-route[aria-expanded=true], .wait-expand[aria-expanded=true] { color: var(--work); border-color: var(--work); }
+.wait-children { margin-top: 12px; }
+.wait-child { border-top: 1px solid var(--line); padding-block: 10px; }
+.wait-child > .wait-controls { margin-top: 0; }
+.wait-child .wait-controls > div { flex: 1 1 215px; min-width: 0; }
+.wait-child code { color: var(--dim); margin-inline-start: 9px; font-size: 12px; }
+.wait-child strong { font-size: 15px; }
+.wait-more { margin-block: 10px 0; }
+.wait-search { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; margin-bottom: 12px; }
+.wait-search label { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; font-weight: 600; font-size: 14px; }
+.wait-search input { flex: 1 0 100%; min-width: 0; height: 44px; font-weight: 400; font-size: 16px; }
+.wait-search span { font-weight: 400; font-variant-numeric: tabular-nums; }
+.wait-search button { width: 44px; height: 44px; font-size: 19px; padding: 0; margin-inline-start: 6px; }
+.wait-search p { grid-column: 1 / -1; margin-top: 6px; }
+.wait-body, .wait-controls button, .waits code { overflow-wrap: anywhere; white-space: normal; }
 .wait-path { background: var(--paper); border-radius: 9px; padding: 12px; margin-top: 10px; }
 .wait-path ol { list-style-type: decimal; padding-inline-start: 2.2em; }
 .wait-path li::marker { color: var(--dim); font-size: 13px; }

@@ -30,7 +30,7 @@ export function dispatchText(app, row) {
 		}
 		case 'prerequisite': return t`Waiting for a prerequisite`;
 		case 'check_dependency': return t`Checks need another ticket’s work.`;
-		case 'held': return t`Release this ticket to put it back in the queue.`;
+		case 'held': return app.guest ? t`The owner put this ticket on hold.` : t`Release this ticket to put it back in the queue.`;
 		case 'draining': return t`Only work already started can continue.`;
 		case 'planning': return t`Waiting for the new plan.`;
 		case 'workers': return room?.brake && BRAKES[room.brake]

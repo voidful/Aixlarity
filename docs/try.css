@@ -121,6 +121,31 @@
 .respond [data-jump] { text-align: left; font-size: .86rem; padding: .4rem .7rem; color: var(--active); }
 .respond :is([data-action="allow"], [data-action="retry"], [data-next]) { background: var(--active); color: var(--card); }
 .respond :is([data-action="allow"], [data-action="retry"], [data-next]):hover { background: var(--contrast); color: var(--card); }
+.wait-lab { background: var(--ground); padding-inline: clamp(1rem, 2.2vw, 1.45rem); border-bottom: 1px solid var(--hair); }
+.wait-lab summary { padding-block: .78rem; min-height: 44px; cursor: pointer; color: var(--active); font-size: .94rem; }
+.wait-lab summary { border-radius: .45rem; padding-inline: .45rem; margin-inline: -.45rem; }
+.wait-lab summary:focus-visible { outline-offset: -3px; }
+.wait-lab summary b { margin-inline-end: .6rem; }
+.wait-lab[open] p { margin-top: .38rem; }
+.wait-lab .step { display: inline-block; max-width: 100%; }
+.wait-lab .step + .step::before { content: "→"; padding-inline: .28rem; color: var(--active); }
+@media (max-width: 620px) {
+    .wait-lab [data-wait-count] { display: block; margin-top: .28rem; text-wrap: pretty; }
+    .wait-lab .wait-groups span { display: block; margin: 0 0 .3rem; }
+    .wait-lab li .step { display: block; }
+    .wait-lab li .step + .step { display: grid; grid-template-columns: auto minmax(0,1fr); }
+    .wait-lab li .step + .step::before { padding-inline: 0 .42rem; }
+}
+.wait-lab [data-wait-count] { color: var(--contrast); }
+.wait-lab p, .wait-lab a, .wait-groups { font-size: .9rem; }
+.wait-groups { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem),1fr)); margin-top: .75rem; }
+.wait-groups > div { min-width: 0; border-left: 3px solid var(--active); padding-inline-start: .85rem; }
+.wait-groups button { min-height: 44px; max-width: 100%; cursor: pointer; text-align: left; font-size: 1rem; font-weight: 650; background: none; color: var(--active); padding: .2rem 0; border: 0; }
+.wait-groups button:hover { text-decoration: underline; }
+.wait-groups span { color: var(--muted); margin-inline-start: .8rem; white-space: nowrap; }
+.wait-groups ul { padding-left: 1.1rem; list-style: disc; }
+.wait-groups li + li { margin-top: .24rem; }
+.wait-lab a { display: inline-block; padding-block: .75rem; }
 .trail { padding: .54rem 1.3rem; }
 .trail > div { display: flex; flex-shrink: 0; }
 .trail p, .trail button, .origin { font-size: .88rem; }

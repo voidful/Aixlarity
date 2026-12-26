@@ -235,7 +235,7 @@
     {
       "id": "pause",
       "description": {
-        "zh-Hant": "暫停要求、目標狀態序號、指令識別碼、到期時間及處理結果。Pro 另可要求收尾，經桌面端授權後還能要求繼續執行。",
+        "zh-Hant": "暫停要求、目標狀態序號、指令識別碼、到期時間及處理結果。Pro 另可要求收尾，經電腦端授權後還能要求繼續執行。",
         "en-US": "Pause requests, expected sequence, command UUID, deadline and result. Pro also supports Finish current work and desktop-authorized Resume requests."
       },
       "route": "Phone ↔ relay ↔ desktop",
@@ -299,7 +299,7 @@
       "id": "purchases",
       "condition": "Store-specific billing=true and a signed-in relay account. The demo never initializes billing. Store inventory checks can occur automatically after sign-in or on return to the foreground. A new checkout requires explicit action.",
       "description": {
-        "zh-Hant": "購買時以帳號 UUID 綁定商店交易，Apple 使用 appAccountToken，Google Play 使用 obfuscatedAccountId。購買、回復與未完成的交易會送出商店、商品識別碼和 Apple 交易編號或 Google Play 購買權杖供伺服器驗證。連線服務會記錄訂閱狀態、到期日與查核時間，並重查續訂與撤銷狀態。付款工具由商店處理。",
+        "zh-Hant": "購買時用帳號 UUID 將商店交易連結至帳號，Apple 使用 appAccountToken，Google Play 使用 obfuscatedAccountId。購買、回復與未完成的交易會送出商店、商品識別碼和 Apple 交易編號或 Google Play 購買權杖供伺服器驗證。連線服務會記錄訂閱狀態、到期日與查核時間，並重查續訂與撤銷狀態。付款工具由商店處理。",
         "en-US": "The random account UUID goes to Apple as appAccountToken or to Google Play as obfuscatedAccountId at checkout. Purchases, restores and unfinished orders send store, product ID and Apple transaction ID or Google Play purchase token to the relay. The relay checks store APIs and records entitlement, expiry and check times for renewal and revocation checks. The store handles payment instruments."
       },
       "route": "Phone ↔ App Store or Google Play. Phone → authenticated relay ↔ matching store API. Store-specific test purchases require the assigned review account.",

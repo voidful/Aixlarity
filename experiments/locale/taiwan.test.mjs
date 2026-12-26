@@ -32,6 +32,8 @@ test('Taiwan suggestions name the term and give a useful alternative', () => {
 		['鍵盤快捷鍵', '快速鍵'], ['API 密鑰', '金鑰'], ['觸發限流', '用量受限'],
 		['貼上 API key 就能用', 'API 金鑰'], ['API Key 會寫進檔案嗎？', 'API 金鑰'],
 		['貼上 API 金鑰 就能用', '直接接中文'], ['API 金鑰 會不會寫進檔案', '直接接中文'],
+		['打開專案', '開啟'], ['打開 Aixlarity', '開啟'], ['只讀連結', '唯讀'],
+		['遠程控制', '遠端'], ['桌面端', '電腦端'],
 		['安裝包', '安裝套件'], ['提交反馈', '回饋'], ['启动代理', '簡體字'],
 	]) assert.ok(issues(text).some(({ hint }) => hint.includes(expected)), text);
 });
@@ -40,6 +42,7 @@ test('ordinary words, code identifiers, restaurant menus and science keep their 
 	for (const text of [
 		'錯誤代碼、結束代碼、隨機回覆代碼、商品代碼、代碼相同',
 		'在伺服器和用戶端都通過檢查', '點餐前先看菜單', '在線性代數中',
+		'請選「強制打開」', '打開便當盒', '網頁只讀取事先產生的結果', '連線程式',
 		'在線上查看進度', '全文檔案', '物理量中的質量', '對照資料的關聯性',
 		'工作區的程式碼審查', '把服務移到本機，手動啟動檢查。', 'task.user_id',
 		'貼上 API 金鑰就能用', 'API 金鑰會不會寫進檔案', 'API 金鑰 (API key)', '| API 金鑰 | 使用方式 |',

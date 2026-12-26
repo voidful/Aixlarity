@@ -62,7 +62,7 @@ def desktop(binary, env, root, previous_port=None):
 
 
 class DesktopTab:
-    def __init__(self, browser, link, locale, width, goal):
+    def __init__(self, browser, link, locale, width, goal, *, touch=False):
         origin = urlsplit(link)
         require(origin.scheme == "http" and origin.hostname == "127.0.0.1", "Expected loopback")
         self.origin = origin.netloc
@@ -75,6 +75,7 @@ class DesktopTab:
         self.ctx = browser.new_context(
             locale=locale,
             viewport={"width": width, "height": 820},
+            has_touch=touch,
             reduced_motion="reduce",
             color_scheme="dark" if width < 600 else "light",
         )
@@ -291,6 +292,22 @@ def guest_view(browser, owner, locale):
         expect(guest.page.locator(".side")).to_be_visible()
         expect(guest.page.locator(OPEN)).to_have_count(0)
         expect(guest.page.locator(".desk")).to_have_count(0)
+        zh = locale == "zh-TW"
+        expect(guest.page.locator(".side h2")).to_have_text("唯讀檢視" if zh else "You look on")
+        guest.page.click('.views button[data-view="team"]')
+        guest.page.click(".wait-overview")
+        dialog = guest.page.locator("dialog.waits")
+        expect(dialog.locator(".wait-cause")).to_have_count(2)
+        permission = dialog.locator('[data-root="permission"]')
+        expect(permission).to_contain_text("等擁有者核准" if zh else "Waiting for the owner's approval")
+        expect(dialog).not_to_contain_text("等你核准" if zh else "Needs your answer")
+        expect(dialog).not_to_contain_text("等你處理" if zh else "Waiting for you")
+        expect(dialog.locator("[data-key]")).to_have_count(0)
+        guest.page.keyboard.press("y")
+        guest.page.keyboard.press("n")
+        permission.locator(".wait-ticket").click()
+        expect(guest.page.locator(".drawer h2")).to_have_text(owner.goal["tickets"][1]["title"])
+        expect(guest.page.locator(".decision, .desk, .waits, .drawer form")).to_have_count(0)
         require(not guest.receipts, "Guest acknowledged an owner's recap")
     finally:
         guest.close()

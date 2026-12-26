@@ -5,7 +5,8 @@
 //! same cause into one line. The CLI and the IDE both draw from here.
 
 mod waits;
-pub use waits::{WaitStep, WaitTrace};
+pub(crate) use waits::summary as wait_summary;
+pub use waits::{report as wait_report, WaitReport, WaitStep, WaitSummary, WaitTrace};
 
 use std::collections::BTreeMap;
 
@@ -341,7 +342,7 @@ pub struct LastFailure {
     pub detail: String,
 }
 
-pub fn goal(board: &Board, running: bool, now: u64) -> GoalView {
+fn ticket_counts(board: &Board) -> Counts {
     let mut counts = Counts::default();
     for ticket in board.tickets.iter().filter(|ticket| ticket.is_wanted()) {
         counts.total += 1;
@@ -359,6 +360,11 @@ pub fn goal(board: &Board, running: bool, now: u64) -> GoalView {
             Phase::Asking(_) | Phase::Parked(_) => &mut counts.blocked,
         } += 1;
     }
+    counts
+}
+
+pub fn goal(board: &Board, running: bool, now: u64) -> GoalView {
+    let counts = ticket_counts(board);
     let request = request(board);
     let mut quotas = board.allocations(now);
     let workers = agents(board);
@@ -1085,10 +1091,19 @@ mod tests {
         set_mode(&mut b, Mode::Running);
         ask(&mut b, "schema", "update");
         let count = |board: &Board| goal(board, true, 0).needs[0].items[0].holds_up;
+        let source = |b: &Board| {
+            wait_report(b, true, 0, Some("schema"))
+                .unwrap()
+                .sources
+                .remove(0)
+                .source
+        };
+        assert_eq!(source(&b).waiting, 2);
         assert_eq!(count(&b), 2, "web can start");
         let step = start(&mut b, "web");
         assert_eq!(count(&b), 2, "web is working");
         end(&mut b, &step, claimed()).unwrap();
+        assert_eq!(source(&b).waiting, 4);
         assert_eq!(count(&b), 4, "web needs the schema to run checks");
         let trace = dispatch(&b, 2, 0).unwrap().trace.unwrap();
         assert_eq!(trace.roots, [2]);
@@ -1106,6 +1121,10 @@ mod tests {
             },
         )
         .unwrap();
+        assert_eq!(source(&b).waiting, 2);
+        let report = wait_report(&b, true, 0, None).unwrap();
+        assert_eq!(report.source_count, 2);
+        assert_eq!(report.counts.waiting, 3);
         assert_eq!(count(&b), 2, "ios has an independent hold");
         let trace = dispatch(&b, 4, 0).unwrap().trace.unwrap();
         assert_eq!(trace.roots, [1]);

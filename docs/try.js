@@ -23,7 +23,7 @@
     const labels = {
         integrated: say('已整合', 'Integrated'),
         waiting: say('等前置工單', 'Waiting'),
-        asking: say('等你授權', 'Your approval'),
+        asking: say('等你核准', 'Your approval'),
         parked: say('驗收失敗', 'Check failed'),
     };
     const decisions = {
@@ -191,23 +191,67 @@
                 : say('已整合「' + moved.join('」和「') + '」', 'Integrated “' + moved.join('” and “') + '”');
             trail.textContent = [...actions.map(a => log[a]), update].join('  →  ');
         }
-        renderDetails(state);
+        const paths = current.waits[actions.join(',')];
+        showWaits(paths);
+        renderDetails(state, paths);
     }
 
-    function renderDetails(state) {
+    // These are the CLI's recorded shortest paths at the current step.
+    // Aggregate by ticket ID. Summing the two source counts would count
+    // the final deliverable twice at the start of every exercise.
+    function showWaits(paths) {
+        const lab = $('.wait-lab');
+        const groups = Object.entries(paths);
+        lab.hidden = !groups.length;
+        if (!groups.length) return;
+        const seen = new Set(groups.flatMap(([, via]) => Object.keys(via)));
+        const shared = groups.length > 1;
+        const counts = $('.wait-lab [data-wait-count]');
+        counts.dataset.waitCount = seen.size;
+        counts.textContent = shared
+            ? say('2 張工單在等，其中 1 張同時等兩個來源。', 'Two tickets are waiting. One depends on both sources.')
+            : seen.size === 2
+                ? say('還有 2 張工單在等同一個來源。', 'Two tickets still depend on the same source.')
+                : say('剩 1 張工單在等。', 'One ticket is still waiting.');
+        const hint = $('.wait-lab p');
+        hint.textContent = shared
+            ? say('箭頭指向要等的工單。「' + item('finish').title + '」出現兩次，總數只算一次。',
+                'Follow each arrow to the ticket it needs. “' + item('finish').title + '” appears twice and counts once.')
+            : seen.size === 2
+                ? say('檢查已通過。「' + item('join').title + '」的前置工單仍在等你回覆。',
+                    'The check passed. “' + item('join').title + '” still needs your decision on the preceding ticket.')
+                : say('你已回覆權限請求，還有一張工單要通過檢查。', 'You answered the request. One check still needs to pass.');
+        const cards = groups.map(([source, via]) => {
+            const card = el('div');
+            card.dataset.waitSource = source;
+            const jump = button('inspectSource', source, item(source).title + ' →', () => inspect(source, true));
+            const n = Object.keys(via).length;
+            card.append(jump, el('span', say(n + ' 張在等', n === 1 ? '1 ticket waiting' : n + ' tickets waiting')));
+            const rows = el('ul');
+            for (const child of Object.keys(via)) {
+                const path = [child];
+                // The build checks every recorded link against this exercise.
+                while (path.at(-1) !== source) path.push(via[path.at(-1)]);
+                const row = el('li');
+                row.setAttribute('aria-label', path.map(id => item(id).title).join(say('，等候', ', waiting on ')));
+                row.append(...path.map(id => el('span', item(id).title, 'step')));
+                row.dataset.waitPath = path.join(' ');
+                rows.append(row);
+            }
+            card.append(rows);
+            return card;
+        });
+        $('.wait-lab .wait-groups').replaceChildren(...cards);
+    }
+
+    function renderDetails(state, paths) {
         const ticket = item(selected);
         const stage = state[selected];
         const title = el('h3', ticket.title);
         title.id = 'ticket-title';
         details.dataset.detail = selected;
         details.dataset.stage = stage;
-        const affected = new Set([selected]);
-        for (const parent of affected) {
-            for (const { id, depends_on } of current.goal.tickets) {
-                if (state[id] !== 'integrated' && depends_on.includes(parent)) affected.add(id);
-            }
-        }
-        const n = affected.size - 1;
+        const n = Object.keys(paths[selected] ?? {}).length;
         const impact = n && pending(stage)
             ? say(' · 影響 ' + n + ' 張後續工單', ' · ' + n + ' downstream') : '';
         details.replaceChildren(el('b', labels[stage] + impact, 'kind'), title);
@@ -230,14 +274,9 @@
             details.append(el('p', say('等待「' + names.join('」和「') + '」整合。',
                 'Waiting for “' + names.join('” and “') + '” to be integrated.')),
                 el('small', say('前往需要你決定的工單', 'Go to a ticket that needs you')));
-            // A prerequisite can itself be waiting on an earlier decision.
-            // Show only the actual decisions as actions, once per ticket.
-            const roots = new Set();
-            for (const id of waiting) {
-                if (pending(state[id])) roots.add(id);
-                else for (const root of item(id).depends_on.filter(key => pending(state[key]))) roots.add(root);
+            for (const [id, via] of Object.entries(paths)) {
+                if (Object.hasOwn(via, selected)) controls.append(jump(id));
             }
-            for (const id of roots) controls.append(jump(id));
         } else {
             details.append(el('p', ticket.checks[0].name, 'result-line'), el('code', ticket.mandate.write[0]));
             if (firstPending()) {

@@ -40,6 +40,8 @@ Open **Team** to trace dependent work across agents. Sort by impact or recent ac
 
 Press **G** or choose **Other goals** to [check recent projects](https://aixlarity.com/en/many-agents/#overview). Search by project, goal or ID, or find the goal holding up the most downstream work. Opening the list leaves permissions unchanged.
 
+When several tickets are waiting, open [Wait overview](https://aixlarity.com/en/many-agents/#wait-overview). Find work that depends on the same ticket and see what else it needs. Search by title or ID. In a terminal, run `aixlarity goal waits` and add `--source TICKET_ID` for the affected tickets. Try it in the [online shop exercise](https://aixlarity.com/en/try/#shop).
+
 When a ticket stops moving, [Trace wait](https://aixlarity.com/en/many-agents/#trace) follows dependencies back to pending approvals, integration or overlapping files. The same paths appear in `aixlarity goal ticket`. Use `AIXLARITY_LANG=en aixlarity goal --help` to read terminal help in English.
 
 ## Follow a goal on your phone

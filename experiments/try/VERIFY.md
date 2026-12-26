@@ -4,7 +4,7 @@
 
 ## 重現結果
 
-在專案根目錄執行下列指令。需要 Node.js、Python 3.9 以上版本、Git、grep、Aixlarity 支援的檢查沙箱，以及已打包的 0.11.0 執行檔。Python 只用標準函式庫。預設使用 `dist/app-v0.11.0/Aixlarity.app/Contents/Helpers/aixlarity`。其他安裝位置可加上 `--binary /path/to/aixlarity`，請指定可信任的執行檔。
+在專案根目錄執行下列指令。需要 Node.js、Python 3.9 以上版本、Git、grep、Aixlarity 支援的檢查沙箱，以及已打包的 0.12.0 執行檔。Python 只用標準函式庫。預設使用 `dist/app-v0.12.0/Aixlarity.app/Contents/Helpers/aixlarity`。其他安裝位置可加上 `--binary /path/to/aixlarity`，請指定可信任的執行檔。
 
 ```sh
 node experiments/try/scenarios.mjs | python3 experiments/try/verify.py --check
@@ -24,15 +24,18 @@ node docs/validate.mjs
 - 每條路徑使用獨立的暫存家目錄和 Git 專案，只信任當次的測試專案。執行環境不沿用帳號、金鑰或 Git 個人設定。驗證器不會呼叫 `goal accept` 或推送專案。
 - `goal run` 必須同時出現一張等待授權的工單，以及一張因第一版內容錯誤而未通過檢查的工單。`tries` 設為 1，手動執行 `goal retry check` 後才會用 `[again]` 寫入修正版。每次決策後都執行 `goal resume`。
 - 每個時間點會核對事件紀錄、CLI 顯示的待處理事項、整合分支的檔案與完整內容，以及原始專案的 HEAD、索引與工作目錄。拒絕和允許都必須對應到同一個待答請求，後續工單必須等相依工單整合後才能開始。
-- `runs.json` 僅含版本、情境代號、語言、目標 JSON 的 SHA-256、操作順序和各工單的狀態。雜湊輸入為 `JSON.stringify(goal)` 的 UTF-8 位元組，不含結尾換行。官網建置時會核對每份下載檔的目標內容。
+- 每個時間點也會執行 `goal waits --json`。針對每個來源，再加上 `--source 工單ID` 比對直接等待、間接等待與同時等多個來源的工單。剛開始有兩張工單在等，其中一張同時等兩個來源。若先重試失敗的檢查，兩張工單仍在等，來源則只剩一個。
+- `runs.json` 僅含版本、情境代號、語言、目標 JSON 的 SHA-256、操作順序、各工單的狀態和等待路徑。`waits` 只記錄範例裡的工單 ID，從來源查到等待中的工單和下一張要等的工單。雜湊輸入為 `JSON.stringify(goal)` 的 UTF-8 位元組，不含結尾換行。官網建置時會核對每份下載檔的目標內容。
 
 這是腳本代理的離線測試。Git 整合與 `grep -Fx` 驗收會實際執行。權限卡上的 `wc -l` 只供演練，兩種回答都會留下紀錄並繼續工作，兩者都不會真的執行該指令。測試無法評估付費模型、訂閱扣款或真人滿意度。
 
 ## Reproducing the website exercises
 
-Run the first command above from the repository root to verify the checked-in data. Use a trusted packaged 0.11.0 CLI, Node.js, Python 3.9 or newer, Git, grep and a supported check sandbox. Pass `--binary /path/to/aixlarity` to select a different installation. The second command block regenerates the data and rebuilds the site.
+Run the first command above from the repository root to verify the checked-in data. Use a trusted packaged 0.12.0 CLI, Node.js, Python 3.9 or newer, Git, grep and a supported check sandbox. Pass `--binary /path/to/aixlarity` to select a different installation. The second command block regenerates the data and rebuilds the site.
 
 Each of 12 bilingual fixtures has four independent runs. Answer the permission question before or after retrying the failed check, choosing either allow or deny. At all three checkpoints the verifier compares the event history, the CLI view, the integrated files and the unchanged original Git project. Only the fixture digest, public identifiers, decisions and ticket states accompany the CLI version in the output.
+
+At each checkpoint, the verifier also runs `goal waits --json` and queries each source with `--source TICKET_ID`. It checks direct and shared counts against the event history. The public `waits` map contains only the sample ticket IDs, keyed by source and then by waiting ticket. Each value is the next ID toward the source.
 
 The built-in fake agent records both permission decisions. It never runs the optional line count. Git and the full-line grep checks run locally. The exercise measures the workflow with scripted inputs and cannot establish real model quality, subscription costs or user satisfaction.
 

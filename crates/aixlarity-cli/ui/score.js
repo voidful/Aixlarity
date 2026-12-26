@@ -7,7 +7,7 @@ import { h, render } from './dom.js';
 import { waitFor } from './form.js';
 import { t } from './i18n.js';
 import { areaAt, clipAt, clipsIn, pins, ticks } from './layout.js';
-import { agents, area, CAUSES, clock, count, digits, doing, duration, mark, missing, quiet, reliesOn, STAGES, standing } from './words.js';
+import { agents, area, CAUSES, clock, count, digits, doing, duration, mark, missing, quiet, reliesOn, stageLabel, standing } from './words.js';
 
 /** Width of the names on the left and height of the ruler, in pixels. */
 export const GUTTER = 184;
@@ -163,7 +163,7 @@ function known(app, clip) {
 	return half(Math.min(clip.w, Math.max(0, until - clip.start) * scale));
 }
 
-const describe = (app, row) => `${row.title}. ${agents(row.executor || app.goal.executor)}. ${STAGES[standing(row)]}. ${area(row.area)}`;
+const describe = (app, row) => `${row.title}. ${agents(row.executor || app.goal.executor)}. ${stageLabel(app, standing(row))}. ${area(row.area)}`;
 
 /**
  * Tickets that are too thin for words: one shape for all that look alike. A
@@ -507,7 +507,7 @@ function tip(app) {
 		},
 	},
 		h('strong', {}, row.title),
-		h('span', {}, [STAGES[stands], spent, area(row.area), row.executor && agents(row.executor)].filter(Boolean).join(' · ')),
+		h('span', {}, [stageLabel(app, stands), spent, area(row.area), row.executor && agents(row.executor)].filter(Boolean).join(' · ')),
 		(stands === 'working' || stands === 'asking') && h('span.doing', {}, doing(app, row)),
 		row.suggested === 'change' && h('span', {}, t`The suggestion would change it`),
 		row.suggested === 'remove' && h('span', {}, t`The suggestion would remove it`),

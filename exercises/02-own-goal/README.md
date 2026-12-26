@@ -8,9 +8,9 @@
 
 ## 步驟
 
-### Step 1：先讀，再猜
+### 第 1 步　找出可以同時做的工作
 
-打開 [goal.json](goal.json)。裡面有四張工單：先說好價格怎麼寫，再同時寫價目表和折扣，最後印出收據。
+開啟 [goal.json](goal.json)。四張工單先約定價格格式，再分頭處理價目表和折扣，最後產生收據。
 
 腳本一行是一個動作。沒有標記的行，在工單第一次開始時執行；開頭有 `[2]` 的，只在第二次嘗試時執行。
 
@@ -19,7 +19,7 @@
 - 哪兩張工單會同時進行？
 - 哪兩張第一次不會通過？各是為什麼？
 
-### Step 2：執行
+### 第 2 步　執行
 
 建立一個練習用的專案，並允許 Aixlarity 在裡面執行指令：
 
@@ -37,7 +37,7 @@ aixlarity goal run ~/Aixlarity/exercises/02-own-goal/goal.json --yes
 
 大約 11 秒就會做完。
 
-### Step 3：看誰說了謊
+### 第 3 步　核對代理回報和驗收結果
 
 ```bash
 aixlarity goal ticket prices
@@ -57,7 +57,7 @@ cat ~/.aixlarity/workspaces/shop-*/goals/*/journal.jsonl
 
 找出 `prices` 失敗的那一行（`"type":"checked"`）。裡面的 `message` 就是代理收到的話。
 
-### Step 4：確認專案還沒變
+### 第 4 步　確認專案還沒變
 
 ```bash
 git status --short
@@ -66,7 +66,7 @@ aixlarity goal diff
 
 第一個指令什麼都不會印出，第二個列出四個新檔案。確定要的話，執行 `aixlarity goal accept`；反悔時執行 `aixlarity goal undo`。
 
-### Step 5：把它改壞
+### 第 5 步　刻意讓驗收失敗
 
 複製一份 `goal.json`，一次改一個地方，換一個 `title` 後再執行。腳本寫在 `instructions` 裡，行與行之間用 `\n` 分開：
 
@@ -75,11 +75,11 @@ aixlarity goal diff
 | 刪掉 `prices` 裡兩行 `[2]` 開頭的腳本 | 代理第二次交回一樣的結果。接下來由誰處理？ |
 | 把 `discounts` 的 `write` 改成 `["shop"]` | `prices` 和 `discounts` 還會同時進行嗎？ |
 | 刪掉 `receipt` 的 `depends_on` | 它的檢查會過嗎？為什麼？ |
-| 在 `prices` 的腳本最前面加一行 `ask rm -rf build` | 它會印出兩個指令讓你選。用 `deny` 那一個拒絕，再執行 `aixlarity goal resume` 繼續。其他工單有沒有等你？ |
+| 在 `prices` 的腳本最前面加一行 `ask rm -rf build` | 先執行 `aixlarity goal waits --source prices`，看看哪些工單在等你回覆。選擇畫面上的 `deny` 指令拒絕這項請求，再執行 `aixlarity goal resume` 繼續。 |
 
-### Step 6：寫自己的
+### 第 6 步　寫自己的
 
-選一件你專案裡的小事，寫成兩到四張工單。先用模擬代理確認工單的形狀對了：誰等誰、誰改哪些檔案、檢查在動工前會不會失敗。
+選一件你專案裡的小事，寫成兩到四張工單。先用模擬代理確認每張工單在等誰、能改哪些檔案，以及工作開始前驗收是否會失敗。
 
 確定之後，把 `executor` 改成 `claude`，並把 `instructions` 改寫成真正的說明。這一步會花錢，也會把專案內容送到 Anthropic，建議先在 `limits` 設 `"budget_usd": 1`。
 

@@ -14,6 +14,7 @@ export function take(app, news) {
 	const before = app.goal;
 	app.goal = news.goal;
 	takeRows(app, news);
+	if (news.waits) app.waitSummary = news.waits;
 	app.scene = { frame: news.frame ?? app.scene.frame, at: news.at, now: news.now, runs: news.runs };
 	if (news.forecast) {
 		app.forecast = { ...news.forecast, without: news.finish_without };
@@ -26,7 +27,9 @@ export function take(app, news) {
 function takeRows(app, { rows, clips, length }) {
 	if (rows.length || length !== app.rows.length) {
 		app.handoffs = undefined;
-		if (app.waits) app.waits.trace = undefined;
+		if (app.waits) {
+			app.waits.trace = app.waits.affected = undefined;
+		}
 	}
 	for (const [index, row] of rows) {
 		app.rows[index] = row;

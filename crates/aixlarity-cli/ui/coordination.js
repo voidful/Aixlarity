@@ -5,8 +5,8 @@ import { dispatchFilters, dispatchReason } from './dispatch.js';
 import { h } from './dom.js';
 import { t } from './i18n.js';
 import { isOpen, isWanted } from './layout.js';
-import { waitButton } from './waits.js';
-import { agents, count, digits, doing, duration, reliesOn, reviewerName, standing, STAGES } from './words.js';
+import { waitButton, waitOverviewButton } from './waits.js';
+import { agents, count, digits, doing, duration, reliesOn, reviewerName, standing, stageLabel } from './words.js';
 
 const PAGE = 24;
 
@@ -152,10 +152,11 @@ export function coordination(app) {
 			h('span', {}, h('b', {}, digits(waiting)), t`Waiting for a prerequisite`),
 			h('span', {}, h('b', {}, digits(checks)), t`Waiting to run checks`),
 			h('span', {}, h('b', {}, digits(reviews)), t`In peer review`)),
+		waitOverviewButton(app),
 		dispatchFilters(app, order),
 		h('p.dim', {}, app.recentFirst
-			? t`Latest stage change or reported activity first. Totals cover the whole goal.`
-			: t`Decisions first, then tickets with the most unfinished work downstream. Totals cover the whole goal.`),
+			? t`Latest updates first. Totals cover the whole goal.`
+			: t`Decisions first, then downstream impact. Totals cover the whole goal.`),
 		!visible.length && h('p', {}, t`None found`),
 		visible.map(i => handoff(app, i, links)),
 		more > 0 && h('button.team-more', { type: 'button', onclick: () => {
@@ -179,7 +180,7 @@ function handoff(app, i, links) {
 	return h('article.handoff', { key: row.id, 'data-index': i,
 		class: [app.chosen.has(i) && 'selected', open && 'expanded'].filter(Boolean).join(' ') },
 		h('div.handoff-head', {},
-			h('span', {}, h(`i.swatch.${status}`, {}), STAGES[status]),
+			h('span', {}, h(`i.swatch.${status}`, {}), stageLabel(app, status)),
 			h('span.owner', {}, owner, row.review_by && ` → ${reviewerName(row.review_by)}`),
 			app.goal.running && time > 0 && h('time.dim', {}, t`${duration(time)} ago`)),
 		h('div.handoff-body', {},
@@ -191,7 +192,7 @@ function handoff(app, i, links) {
 					app.schedule();
 				},
 			}, t`${digits(impact)} downstream`, h('span', { 'aria-hidden': 'true' }, open ? ' −' : ' +'))),
-		note && note !== STAGES[status].toLowerCase() && h('p.dim', {}, note),
+		note && note !== stageLabel(app, status).toLowerCase() && h('p.dim', {}, note),
 		dispatchReason(app, row),
 		waitButton(app, i),
 		incoming(t`Starts after`, before),
@@ -207,7 +208,7 @@ function dependents(app, i, links) {
 		const label = links[index].before.includes(from) ? t`Starts after` : t`Checks depend on`;
 		return h('button', { key: index, type: 'button', onclick: inspect(app, index) },
 			h('span', {}, h(`i.swatch.${standing(row)}`, {}), row.title),
-			h('small.dim', {}, agents(row.executor || app.goal.executor), ' · ', STAGES[standing(row)], ' · ', label, ' ', app.rows[from].title));
+			h('small.dim', {}, agents(row.executor || app.goal.executor), ' · ', stageLabel(app, standing(row)), ' · ', label, ' ', app.rows[from].title));
 	}), all.length > shown && h('button.link', { type: 'button', onclick: () => {
 		app.teamChildren = shown + PAGE;
 		app.schedule();

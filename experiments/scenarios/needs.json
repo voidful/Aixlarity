@@ -14,7 +14,7 @@
 		"before": 1,
 		"why_before": "CI 的測試通過，還沒有在真正的桌面上走完一次",
 		"after": 2,
-		"why_after": "在 GitHub 的 Ubuntu 機器上用安裝指令裝好，沒有桌面時代理做得完工作，也從桌面的選單打開過視窗"
+		"why_after": "在 GitHub 的 Ubuntu 環境以指令安裝後，代理能在沒有桌面環境的情況下完成工作。有桌面環境時也能從選單開啟視窗"
 	},
 	"windows": {
 		"title": "在 Windows 上使用",
@@ -40,7 +40,7 @@
 		"before": 1,
 		"why_before": "在模擬的環境走完，真正的 Codespace 還沒試過",
 		"after": 2,
-		"why_after": "在真正的 2 核心 Codespace 用模擬代理走完：安裝、打開頁面、做完工單、送成分支、停機再接續；GitHub 的預設環境也試過。需要 0.2.1 或更新的版本"
+		"why_after": "在 2 核心 Codespace 和 GitHub 預設環境中，以模擬代理測過安裝、開啟頁面、完成工單、推送分支及停機後繼續執行。需要 0.2.1 以上版本"
 	},
 	"browser_cost": {
 		"title": "知道網頁版每月的免費時數",
@@ -251,16 +251,16 @@
 	"editor": {
 		"title": "在自己的編輯器看結果",
 		"before": 1,
-		"why_before": "放回專案後自己打開，沒有按鈕",
+		"why_before": "套用變更後要自行開啟編輯器，畫面上沒有對應的按鈕",
 		"after": 2,
-		"why_after": "一個按鈕就在自己的編輯器打開結果；用真正的 VS Code 試過，其他 11 種只試過替身"
+		"why_after": "按一下就能用自己的編輯器開啟結果。已用 VS Code 實測，另 11 種編輯器只用模擬程式測試"
 	},
 	"pr": {
 		"title": "送成 GitHub 分支並開 PR",
 		"before": 1,
 		"why_before": "送出分支並給連結；真正的 GitHub 還沒試過",
 		"after": 2,
-		"why_after": "結果送到真正的 GitHub 成為分支，連結打開後比較得出改了哪些檔案；按下建立 PR 的是使用者自己"
+		"why_after": "已將分支推送至 GitHub。開啟連結就能比較檔案差異，由使用者決定是否建立 PR"
 	},
 	"mr": {
 		"title": "送到 GitLab、Codeberg 並開 merge request",
@@ -463,7 +463,7 @@
 		"before": 0,
 		"why_before": "只有自己的電腦看得到，結果可以送成分支",
 		"after": 2,
-		"why_after": "經過通道從網際網路用只能看的連結打開，看得到進度，什麼都改不了"
+		"why_after": "透過通道從外部網路開啟唯讀連結，可以查看進度，無法修改內容"
 	},
 	"script": {
 		"title": "用指令和 JSON 完成全部流程",
@@ -480,14 +480,14 @@
 		"before": 1,
 		"why_before": "SSH 轉送可用，但沒有寫",
 		"after": 2,
-		"why_after": "經過真正的 SSH 連線打開過，自己電腦的連接埠被占用時也可以換一個"
+		"why_after": "已透過 SSH 連線實際開啟頁面。本機的連接埠已被占用時，可以改用其他連接埠"
 	},
 	"compatible": {
-		"title": "升級後舊的目標還能打開",
+		"title": "升級後仍能開啟舊版的目標",
 		"before": 1,
 		"why_before": "讀不懂時會說明，不保證能繼續",
 		"after": 2,
-		"why_after": "0.1.3 做到一半的目標，在新版打開並接著做完；測試會一直保留那份紀錄"
+		"why_after": "在新版開啟 0.1.3 尚未完成的目標，接續執行至完成。測試會保留原始紀錄"
 	},
 	"rules": {
 		"title": "團隊共同規則",

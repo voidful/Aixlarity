@@ -685,6 +685,10 @@ pre code.language-bash {
     border-radius: 6px;
 }
 
+.screen-picture > a { display: block; }
+@media (max-width: 620px) {
+    .wait-picture > a { max-width: 372px; margin-inline: auto; }
+}
 .screen-picture figcaption {
     margin-top: 0.7rem;
     color: var(--dim);

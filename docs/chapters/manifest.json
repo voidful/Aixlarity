@@ -15,7 +15,7 @@
                   "id": "home",
                   "icon": "",
                   "label": "產品",
-                  "title": "Aixlarity｜多模型協作與程式碼互審的開源 IDE",
+                  "title": "Aixlarity｜多模型協作與程式碼互審的開放原始碼 IDE",
                   "description": "在同一個專案中使用 Claude Code、Codex 和 Antigravity 平行開發。Aixlarity 會分配工單、執行測試，還能讓模型互相審查。支援 macOS、Linux 和 Windows 的 WSL 2。"
                 },
                 {

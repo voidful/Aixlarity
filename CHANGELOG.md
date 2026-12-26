@@ -6,6 +6,24 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.12.0] — 2026-12-27
+
+### 哪幾張工單在等同一件事？
+
+- 在**協作**開啟**等待總覽**，查看哪些工單正在等其他工單。同一張工單即使有多個等待原因，總數也只算一次。
+- 選**查看等待中的工單**，再按**查看路徑**，就能查出要先完成哪些工作。超過 12 張時可用工單名稱或 ID 搜尋。另一個視窗處理請求後，清單會跟著更新。
+- 查看路徑不會核准請求、啟動代理或標示為已讀。唯讀訪客會看到哪些事要等擁有者處理。
+- 終端機可執行 `aixlarity goal waits`。加上 `--source 工單ID` 查看受影響的工單，或加上 `--json` 取得完整清單。
+- [免安裝練習](https://aixlarity.com/try/#shop) · [操作說明](https://aixlarity.com/many-agents/#wait-overview) · [分享實際使用經驗](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=desktop&build=app-v0.12.0)
+
+### See which tickets are waiting on the same work
+
+- Open **Wait overview** in **Team**. The total counts each waiting ticket once, even when it needs several sources.
+- Select **Show waiting tickets** and **Show path** to follow a dependency. Search lists longer than 12 tickets by title or ID. The list updates when another window handles a request.
+- Inspecting a path never approves a request, starts an agent or marks activity as read. Guest views indicate which decisions belong to the owner.
+- Run `aixlarity goal waits` in a terminal. Add `--source TICKET_ID` for affected tickets or `--json` for the full list.
+- [Try it in the online shop](https://aixlarity.com/en/try/#shop) · [Guide](https://aixlarity.com/en/many-agents/#wait-overview) · [Share a real task](https://aixlarity.com/feedback/index.html?lang=en#surface=desktop&build=app-v0.12.0)
+
 ## [0.11.0] — 2026-12-27
 
 ### 先看哪些工單會等，再調整額度
@@ -114,7 +132,7 @@ All notable changes to Aixlarity are documented here. The format follows
 
 - 選「協作」查看哪些工單在等前置工作、哪些在等驗收、哪些正在互審。依影響範圍或最新動態排序，展開後續工單就能追到負責的代理。
 - 模型暫時達到用量上限時，保留原本的審查者和待審修改。重試受預算與次數限制。其他工具的等待時間不會蓋過真正的卡點。
-- 修正復原後清單漏列工單、共享發現無法撤回，以及單次操作遺失回應後畫面無法操作的問題。
+- 修正復原後清單漏列工單、代理分享的發現無法撤回，以及單次操作遺失回應後畫面無法操作的問題。
 - [操作說明](https://aixlarity.com/many-agents/) · [桌面模擬方法](https://github.com/voidful/Aixlarity/blob/app-v0.5.0/experiments/desktop/collaboration_500.py) · [自願分享實際使用經驗](https://aixlarity.com/feedback/index.html?lang=zh-TW)
 
 ### Follow work across agents

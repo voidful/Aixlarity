@@ -6,6 +6,59 @@ use serde::Serialize;
 use super::{state, Board, Phase};
 use crate::goals::scheduler::{waiting_on, Dispatch, Reason};
 
+mod overview;
+pub(crate) use overview::summary;
+pub use overview::{report, WaitReport, WaitSummary};
+
+// A live wait is narrower than a dependency in the plan. A promised result
+// can let the next author work already. Only follow it once checks really
+// have to stop. Both directions of the wait graph use these exact edges.
+// None means a source. Some(false) means a wait we cannot fully explain.
+fn links(
+    board: &Board,
+    index: usize,
+    decision: Option<&Dispatch>,
+    mut visit: impl FnMut(usize),
+) -> Option<bool> {
+    let decision = decision?;
+    let mut complete = true;
+    let mut linked = false;
+    let mut add = |next: Option<usize>| {
+        let Some(next) = next.filter(|&next| next != index && next < board.tickets.len()) else {
+            complete = false;
+            return;
+        };
+        if board.tickets[next].is_unfinished() {
+            linked = true;
+            visit(next);
+        }
+    };
+    match decision.reason {
+        Reason::Prerequisite | Reason::CheckDependency => {
+            if let Some((_, names)) = waiting_on(board, index) {
+                for name in names {
+                    add(board.position(name));
+                }
+            }
+        }
+        // One witness, not an exhaustive list of all possible write conflicts.
+        Reason::Overlap => add(decision.other),
+        _ => return None,
+    }
+    Some(complete && linked)
+}
+
+fn priority(board: &Board, index: usize, reason: Option<Reason>) -> usize {
+    let row = &board.tickets[index];
+    if row.held || matches!(row.phase, Phase::Asking(_) | Phase::Parked(_)) {
+        0
+    } else if matches!(reason, Some(Reason::Quota | Reason::Budget)) {
+        1
+    } else {
+        2
+    }
+}
+
 #[derive(Clone, Debug, Serialize)]
 pub struct WaitTrace {
     /// The requested ticket is step zero. Parents always precede children.
@@ -45,7 +98,7 @@ pub(super) fn trace(
     let mut seen = vec![false; board.tickets.len()];
     seen[start] = true;
     let mut queue = vec![(start, None)];
-    let mut priority = vec![];
+    let mut ranked = vec![];
     // A scope conflict can point back into a dependency chain. One unrelated
     // root must not hide such a loop. Peel off resolved nodes from the leaves.
     let mut parents = vec![Vec::new(); board.tickets.len()];
@@ -62,48 +115,21 @@ pub(super) fn trace(
             state: state(row),
             reason,
         });
-        let mut link = |next: Option<usize>| {
-            let Some(next) = next.filter(|&next| next != index && next < board.tickets.len())
-            else {
-                result.incomplete = true;
-                return;
-            };
-            if !board.tickets[next].is_unfinished() {
-                return;
-            }
+        let complete = links(board, index, decision, |next| {
             degree[index] += 1;
             parents[next].push(index);
             if !std::mem::replace(&mut seen[next], true) {
                 queue.push((next, Some(slot)));
             }
-        };
-        match reason {
-            Some(Reason::Prerequisite | Reason::CheckDependency) => {
-                if let Some((_, names)) = waiting_on(board, index) {
-                    for name in names {
-                        link(board.position(name));
-                    }
-                }
-            }
-            // The scheduler supplies a witness for a conflicting write, not
-            // an exhaustive list of every possible overlap.
-            Some(Reason::Overlap) => link(decision.and_then(|d| d.other)),
-            _ => {
-                let rank = if row.held || matches!(row.phase, Phase::Asking(_) | Phase::Parked(_)) {
-                    0
-                } else if matches!(reason, Some(Reason::Quota | Reason::Budget)) {
-                    1
-                } else {
-                    2
-                };
-                priority.push((rank, slot));
-                continue;
-            }
+        });
+        if let Some(complete) = complete {
+            result.incomplete |= !complete;
+        } else {
+            ranked.push((priority(board, index, reason), slot));
         }
-        result.incomplete |= degree[index] == 0;
     }
-    priority.sort_unstable();
-    result.roots = priority.into_iter().map(|(_, slot)| slot).collect();
+    ranked.sort_unstable();
+    result.roots = ranked.into_iter().map(|(_, slot)| slot).collect();
     let mut resolved: Vec<_> = queue
         .iter()
         .filter_map(|&(i, _)| (degree[i] == 0).then_some(i))

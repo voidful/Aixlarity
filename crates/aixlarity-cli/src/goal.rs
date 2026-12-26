@@ -157,6 +157,14 @@ pub enum TicketCommands {
         #[arg(long)]
         goal: Option<String>,
     },
+    /// Find the tickets other work is waiting for, across the whole goal
+    Waits {
+        /// Name or its beginning. Default to the newest goal
+        goal: Option<String>,
+        /// Show the tickets waiting directly or indirectly for this ticket ID
+        #[arg(long)]
+        source: Option<String>,
+    },
     /// Allow the command that a ticket is waiting for
     Approve {
         #[arg(required = true)]
@@ -596,6 +604,25 @@ async fn manage_tickets(goals: &Goals, command: TicketCommands, format: Format) 
             match format {
                 Format::Text => print!("{}", describe_ticket(&ticket)),
                 _ => println!("{}", to_json(&ticket)),
+            }
+            Ok(DONE)
+        }
+        TicketCommands::Waits { goal, source } => {
+            let store = goals.find(goal.as_deref())?;
+            let board = goals.board(&store)?;
+            let report = aixlarity_core::goals::view::wait_report(
+                &board,
+                store.is_running(),
+                aixlarity_core::goals::journal::now_ms(),
+                source.as_deref(),
+            ).ok_or_else(|| io::Error::other(local_format!(
+                "這張工單不在目前的等待來源清單中。請執行 aixlarity goal waits {} 查看最新清單。",
+                "That ticket is not a current wait source. Run aixlarity goal waits {} for the latest list.",
+                board.goal,
+            )))?;
+            match format {
+                Format::Text => print!("{}", terminal::describe_waits(&report)),
+                _ => println!("{}", to_json(&report)),
             }
             Ok(DONE)
         }

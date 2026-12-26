@@ -179,7 +179,41 @@ class Visit:
         count = sum(stage == "integrated" for stage in expected.values())
         text = f"已整合 {count} / 5" if self.zh else f"{count} of 5 integrated"
         expect(self.lab.locator(".completion b")).to_have_text(text)
+        summary = self.lab.locator(".wait-lab")
+        assert summary.is_visible() == (not done)
+        if not done:
+            expect(summary.locator("[data-wait-count]")).to_have_attribute(
+                "data-wait-count", "1" if permission else "2")
+            paths = []
+            if not permission:
+                paths += ["join permission", "finish join permission"]
+            if not retried:
+                paths.append("finish check")
+            actual = summary.locator("[data-wait-path]").evaluate_all("rows => rows.map(r => r.dataset.waitPath)")
+            assert sorted(paths) == sorted(actual), (paths, actual)
+            if not permission and not retried:
+                expect(summary.locator("summary")).to_contain_text("兩個來源" if self.zh else "both sources")
+            elif retried:
+                expect(summary.locator("summary")).to_contain_text("同一個來源" if self.zh else "same source")
         self.check()
+
+    def explore_waits(self, record=None):
+        self.activate(".wait-lab summary")
+        self.check()
+        paths = self.lab.locator(".wait-lab [data-wait-path]")
+        expect(paths).to_have_count(3)
+        expect(paths.first).to_be_visible()
+        if record:
+            record.mkdir(parents=True, exist_ok=True)
+            lang = "zh-TW" if self.zh else "en"
+            self.lab.locator(".wait-lab").screenshot(path=record / f"wait-{lang}-{self.width}.png")
+        # Change what is inspected without making any decision.
+        self.activate('[data-inspect-source="check"]')
+        expect(self.lab.locator('[data-detail="check"]')).to_be_focused()
+        self.board()
+        self.activate('[data-inspect-source="permission"]')
+        expect(self.lab.locator('[data-detail="permission"]')).to_be_focused()
+        self.board()
 
     def check(self):
         viewport, content = self.page.evaluate("() => [innerWidth, document.documentElement.scrollWidth]")
@@ -370,7 +404,7 @@ class Visit:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--screenshots", type=Path, help="Save the allocation preview at each size")
+    parser.add_argument("--screenshots", type=Path, help="Save the wait overview and allocation preview at each size")
     parser.add_argument("--allocation-only", action="store_true")
     parser.add_argument("--browser", choices=("chromium", "firefox", "webkit"), default="chromium")
     parser.add_argument("--base", help="Use an existing website instead of serving docs/ on loopback.")
@@ -385,6 +419,7 @@ def main():
                         visit.allocation(args.screenshots)
                         print(f"{language} · {width}px · {visit.scheme} · 4 allocations passed", flush=True)
                         continue
+                    visit.explore_waits(args.screenshots)
                     for product in PRODUCTS:
                         for decision in ("allow", "deny"):
                             visit.run(product, decision)
@@ -395,7 +430,7 @@ def main():
                 finally:
                     visit.context.close()
     if not args.allocation_only:
-        print("48 browser paths, 4 private drafts and 16 allocation previews passed. Only icons and explicit JSON downloads allowed.")
+        print("48 browser paths with recorded waits, 4 private drafts and 16 allocation previews passed. Only icons and explicit JSON downloads allowed.")
 
 
 if __name__ == "__main__":

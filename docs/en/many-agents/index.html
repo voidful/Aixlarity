@@ -27,7 +27,7 @@
     <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <link rel="stylesheet" href="/style.css?v=54ee0b3a56b5">
+    <link rel="stylesheet" href="/style.css?v=d9a1f4dc5853">
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -145,6 +145,7 @@
             <a class="toc-item toc-h2" href="#section-11">Manage and adjust</a>
             <a class="toc-item toc-h3" href="#overview">Which project needs me first?</a>
             <a class="toc-item toc-h3" href="#dispatch">Why is a ticket waiting?</a>
+            <a class="toc-item toc-h3" href="#wait-overview">Which tickets are waiting on the same work?</a>
             <a class="toc-item toc-h3" href="#trace">Which ticket is holding this up?</a>
             <a class="toc-item toc-h3" href="#section-12">What changed while I was away?</a>
             <a class="toc-item toc-h3" href="#section-13">Which ticket needs attention first?</a>
@@ -154,7 +155,7 @@
             <a class="toc-item toc-h2" href="#section-16">Only the terminal</a>
             <a class="toc-item toc-h2" href="#section-17">Agents on another machine</a>
         </nav>
-        <p class="rail-meta">17 min to read<br>Updated <time datetime="2026-12-26">2026-12-26</time></p>
+        <p class="rail-meta">19 min to read<br>Updated <time datetime="2026-12-26">2026-12-26</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -354,6 +355,21 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
     <p>In <strong>Team</strong>, choose a filter under <strong>Dispatch preview</strong>. Select it again to clear it. The counts cover the entire goal. Your search and stage filters still narrow the cards below.</p>
     <p>If two tickets need to edit the same files, choose <strong>Overlapping files</strong> and follow the link to the other ticket. Adding agents cannot resolve this conflict. If <strong>No free agents</strong> is the main constraint, check the current parallel limit before raising it. <strong>Low quota</strong> concerns an eligible service. <strong>Spending limit</strong> concerns the goal as a whole.</p>
     <p>The scheduler reports one reason per waiting ticket. A rate limit shows when a service can be tried again. The next batch can change as other work finishes. A preview never starts a draft or resumes a paused goal. For the same decision in a script, run <code>aixlarity goal ticket TICKET_ID --json</code>. The optional <code>dispatch.other</code> names a related ticket.</p>
+    <h3 id="wait-overview">Which tickets are waiting on the same work?</h3>
+    <p>When a ticket needs another ticket, open <strong>Team</strong> and choose <strong>Wait overview</strong>. Pending requests, failed checks and holds come first. The counts cover the whole goal, even if you filtered Team. A draft or a paused goal shows a <strong>Dispatch preview</strong>.</p>
+    <p>Try the <a href="/en/try/#shop">online shop exercise</a>. The savings line needs the discount terms. The receipt needs both the savings line and a correct subtotal. Two tickets are waiting, one of them on both sources. Retry the subtotal first, then check the overview. Both tickets are still waiting, now on one decision about the discount terms.</p>
+    <figure class="screen-picture wait-picture">
+        <a href="/assets/aixlarity-ui-waits.png">
+            <picture>
+                <source media="(max-width: 620px)" srcset="/assets/aixlarity-ui-waits-compact.png" width="372" height="724">
+                <img src="/assets/aixlarity-ui-waits.png" alt="Wait overview. Two tickets depend on the terms and one also needs a correct subtotal." width="1280" height="820" loading="lazy" decoding="async">
+            </picture>
+        </a>
+        <figcaption>In this run with simulated agents, both sources affect the receipt. Counting it once gives two waiting tickets in total.</figcaption>
+    </figure>
+    <p>Choose <strong>Show waiting tickets</strong>, then <strong>Show path</strong>. Lists with more than 12 tickets have a search field for a title or ID. Press <kbd>Enter</kbd> to focus the first matching button. <kbd>Esc</kbd> clears the search, then closes the overview. Inspecting a path never approves a request, starts an agent or marks activity as read.</p>
+    <p>Only tickets waiting on other tickets count. An author working from a promise counts when checks actually have to wait. A ticket can appear under several sources and still count once in the total. Each overlapping file scope shows one conflict. If tickets wait on each other or links are missing, the overview reports how many tickets have incomplete paths.</p>
+    <p>In a terminal, run <code>aixlarity goal waits</code> for the newest goal or <code>aixlarity goal waits GOAL_ID</code> for a specific one. Before answering the sample request, try <code>aixlarity goal waits --source permission</code>. Each arrow points to the next ticket on the route. Add <code>--json</code> for every affected ticket and follow <code>via</code> in <code>affected</code> to reach the source. The top-level counts still describe the entire goal.</p>
     <h3 id="trace">Which ticket is holding this up?</h3>
     <p>Choose <strong>Trace wait</strong> in <strong>Team</strong> or in the ticket details. Suppose checkout needs a discount rule and the agent writing that rule needs your permission. You’ll see the ticket waiting for permission. Select <strong>Show path</strong> to follow the links or <strong>Open ticket</strong> to read the command.</p>
     <p>Each source has one shortest path. Links distinguish prerequisites, deferred checks and overlapping files. For file conflicts, the scheduler shows one current example. Following a path never grants permission. Press <kbd>Esc</kbd> to go back.</p>

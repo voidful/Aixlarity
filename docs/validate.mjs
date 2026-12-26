@@ -97,6 +97,13 @@ for (const [name, text] of built) {
       fail(`docs/${name} has a link that leads nowhere: ${link}`);
     }
   }
+  // Inspect the rendered tag. A template can put the text alternative on a
+  // different line, and a decorative image still needs an explicit empty alt.
+  for (const [tag] of text.matchAll(/<img\b[^>]*>/gi)) {
+    if (!/\s+alt\s*=\s*(?:"[^"]*"|'[^']*')/i.test(tag)) {
+      fail(`docs/${name} is missing an image description: ${tag}`);
+    }
+  }
   // Two pages with the same words in the results of a search compete with each other.
   for (const [what, pattern] of [['title', /<title>([^<]+)</], ['description', /<meta name="description" content="([^"]+)"/]]) {
     const words = text.match(pattern)?.[1];
@@ -195,6 +202,7 @@ function verifyControls(file, controls, language, source = read(file)) {
 const guideControls = [
   'Other goals', 'Across recent projects', 'Goal activity', 'Ready to review', 'Dispatch preview',
   'Overlapping files', 'Catch up', 'Show newer activity', 'Mark as read', 'Team', 'Latest activity',
+  'Wait overview', 'Show waiting tickets', 'Show path',
   'Impact', 'Trace wait', 'Open ticket', 'Show path · {} tickets', 'Try the demo', 'Open the demo',
   'Light', 'Dark', 'System theme', 'Goal mode', 'Adjust allocation', 'Apply limits', 'Add tests',
   'Next batch preview', 'Keep my edits and compare', 'Load current limits', 'Refresh preview',
@@ -203,7 +211,7 @@ const guideControls = [
   'Link for my phone', 'Link to look on', 'A message when I am needed', 'Use an API key',
 ];
 const tryControls = [
-  'Paste tickets as JSON', 'Show the plan', 'Try again', 'Make it one', 'I trust this project',
+  'Wait overview', 'Paste tickets as JSON', 'Show the plan', 'Try again', 'Make it one', 'I trust this project',
   'What should be done?', 'Plan it',
 ];
 for (const [language, prefix] of [['zh-TW', ''], ['en', 'en/']]) {
@@ -213,7 +221,15 @@ for (const [language, prefix] of [['zh-TW', ''], ['en', 'en/']]) {
 }
 verifyControls('exercises/01-many-agents/README.md', [
   'Open the demo', 'I trust this project', 'Put into my project', 'Take it out again',
+  'Try the demo', 'Team', 'Wait overview', 'Show waiting tickets', 'Show path', 'Timeline',
+  'No, do this instead…', 'Try again', 'Hold', 'Tell agents', 'Plan work', 'Pause', 'Resume', 'Look at the result',
 ], 'zh-TW');
+const recipeGuide = read('exercises/01-many-agents/README.md');
+const recipeNames = JSON.parse(read('crates/aixlarity-cli/ui/demo-zh.json'));
+for (const ticket of ['Back up the database every night', 'Show the best match first', 'Measure 100 visitors at once']) {
+  const title = recipeNames[ticket];
+  if (!title || !recipeGuide.includes('| ' + title + ' |')) fail('The recipe exercise needs the desktop title for ' + ticket);
+}
 
 if (!matchesReport(read('docs/research/user-scenarios.md'))) {
   fail('The scenario report no longer matches the needs, role scores or totals. Run node experiments/scenarios/count.mjs --open.');
@@ -224,7 +240,20 @@ if (!matchesReport(read('docs/research/user-scenarios.md'))) {
 const scenarios = JSON.parse(read('experiments/desktop/collaboration-500-recap.json'));
 const products = new Set(scenarios.map(row => row.product));
 const pairs = new Set(scenarios.map(row => JSON.stringify([row.product, row.case])));
+// A screenshot name or control byte is no substitute for its description.
+const expanded = built.get('llms-full.txt');
+const imageDescriptions = pages.flatMap(({ source }) =>
+  [...read(`docs/${source}`).matchAll(/<img\b[^>]*\s+alt="([^"]+)"/gi)]
+    .map(([, text]) => text.replaceAll('&quot;', '"').replaceAll('&#39;', "'")
+      .replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&nbsp;', ' ').replaceAll('&amp;', '&')));
+
 const homepageChecks = [
+  ['the plain text has no control markers or empty headings', ['llms.txt', 'llms-full.txt'].every(name =>
+    !/[\x00-\x08\x0b\x0c\x0e-\x1f]|^#{1,6}[ \t]*$/m.test(built.get(name)))],
+  ['the plain text preserves image descriptions inside linked figures', imageDescriptions.length > 0
+    && imageDescriptions.every(text => expanded.includes(`(${text})`))],
+  ['the Codespace installation command survives the list in the plain text',
+    expanded.includes('```\n' + installLine + ' && aixlarity ui\n```')],
   ['both browser exercises link from the homepage, block connections and offer the same six goals with scripts off',
     [['', indexHtml], ['en/', englishHtml]].every(([prefix, front]) => {
       const html = built.get(prefix + 'try/index.html');

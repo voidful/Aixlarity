@@ -41,7 +41,7 @@
         <div class="window-header"><span class="window-title">啟動</span></div>
         <div class="window-body"><pre><code class="language-bash">aixlarity ui</code></pre></div>
     </div>
-    <p>瀏覽器會打開一個只有這台電腦連得到的頁面。連結只能用一次，十分鐘內有效。需要新的連結時，回到終端機按 Enter。</p>
+    <p>瀏覽器會開啟一個只有這台電腦連得到的頁面。連結只能用一次，十分鐘內有效。需要新的連結時，回到終端機按 Enter。</p>
 
     <div class="comparison-table" data-plain>
         <table>
@@ -57,7 +57,7 @@
                 <tr>
                     <td><strong>Linux</strong></td>
                     <td><code>aixlarity ui</code>，或用 <code>aixlarity app</code> 開獨立視窗</td>
-                    <td>在 GitHub 的機器上安裝過，沒有桌面時能工作，也從桌面的選單打開過</td>
+                    <td>在 GitHub 的機器上安裝過，沒有桌面時能工作，也從桌面選單啟動過</td>
                 </tr>
                 <tr>
                     <td><strong>Windows</strong></td>
@@ -74,7 +74,7 @@
     </div>
 
     <h3>在背景執行</h3>
-    <p>加上 <code>--background</code>，關掉終端機之後代理照樣工作。再執行一次 <code>aixlarity ui</code> 就能打開同一個畫面，要結束時用 <code>--stop</code>：</p>
+    <p>加上 <code>--background</code>，關掉終端機之後代理照樣工作。再執行一次 <code>aixlarity ui</code> 就能開啟同一個畫面，要結束時用 <code>--stop</code>：</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">在背景執行</span></div>
         <div class="window-body"><pre><code class="language-bash">aixlarity ui --background
@@ -206,6 +206,21 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
     <p>開啟 <strong>協作</strong>，在 <strong>派工預覽</strong> 點選原因即可篩選，再點一次就取消。數字涵蓋整個目標，下方工單還會依搜尋文字和執行狀態篩選。</p>
     <p>例如更新價目表和設定優惠條件都會改到同一個資料夾。選 <strong>檔案範圍重疊</strong>，點選工單裡的連結就能查看另一張工單。這時增加代理也要分批執行。若顯示 <strong>代理名額已滿</strong>，可先查看目前同時執行的人數上限。<strong>額度不足</strong> 表示可用服務的額度受限，<strong>預算上限</strong> 則是整個目標的剩餘預算不足。</p>
     <p>每張等候中的工單只列一個主要原因。用量暫時受限時，畫面會顯示何時可重試，實際派工順序仍會隨進度改變。預覽不會啟動草稿或繼續已暫停的目標。終端機可執行 <code>aixlarity goal ticket 工單ID --json</code> 取得相同判斷，若有 <code>dispatch.other</code>，值就是相關工單的 ID。</p>
+    <h3 id="wait-overview">哪些工作在等同一張工單？</h3>
+    <p>有工單在等其他工單時，開啟 <strong>協作</strong> 裡的 <strong>等待總覽</strong>。畫面會列出大家正在等的工單，優先顯示等你核准、需要檢查或暫緩的項目。即使你在「協作」篩選了工單，這裡仍會統計整個目標。目標還沒開始或已暫停時，畫面會標明 <strong>派工預覽</strong>。</p>
+    <p>試試<a href="/try/#shop">網路商店練習</a>。「列出折抵金額」在等「整理優惠說明」。「產生收據」除了等折抵金額，還要等小計算對。總共兩張工單在等，其中一張同時等兩個來源。先讓小計通過檢查，再開啟等待總覽。兩張工單仍在等，這次只剩優惠說明需要你回覆。</p>
+    <figure class="screen-picture wait-picture">
+        <a href="/assets/aixlarity-ui-zh-waits.png">
+            <picture>
+                <source media="(max-width: 620px)" srcset="/assets/aixlarity-ui-zh-waits-compact.png" width="372" height="608">
+                <img src="/assets/aixlarity-ui-zh-waits.png" alt="等待總覽。兩張工單需要優惠說明，其中一張也要等小計通過檢查。" width="1280" height="820" loading="lazy" decoding="async">
+            </picture>
+        </a>
+        <figcaption>模擬代理實測。優惠說明影響兩張工單，小計影響一張。收據在兩邊都出現，合計仍是兩張。</figcaption>
+    </figure>
+    <p>按 <strong>查看等待中的工單</strong>，再選 <strong>查看路徑</strong>。清單超過 12 張時，可以輸入工單名稱或 ID 搜尋。按 <kbd>Enter</kbd> 讓焦點移到第一筆結果的按鈕。按 <kbd>Esc</kbd> 可清除搜尋文字，再按一次就能關閉總覽。查看路徑不會核准請求、啟動代理或標示為已讀。</p>
+    <p>總數只算正在等其他工單的工作。可先依約定成果開工的代理，到驗收確實需要等候時才列入。每張工單在總數裡只算一次，但可能出現在多個來源底下。檔案範圍重疊時，排程器只指出一個衝突對象。遇到互相等待或缺少資料的情況，畫面會標明有幾張工單無法追查所有來源。</p>
+    <p>在終端機執行 <code>aixlarity goal waits</code> 查看最新目標。指定目標可用 <code>aixlarity goal waits 目標ID</code>。在練習專案回覆權限請求前，試試 <code>aixlarity goal waits --source permission</code>。箭頭指向下一張要等的工單。加上 <code>--json</code> 取得完整清單，沿著 <code>affected</code> 裡的 <code>via</code> 就能追到來源。查詢單一來源時，上方數字仍涵蓋整個目標。</p>
     <h3 id="trace">工單在等誰？</h3>
     <p>在 <strong>協作</strong> 或工單詳細資料中，選 <strong>追查等待原因</strong>。假設結帳頁要等折扣功能完成，折扣功能又在等你核准一項指令，你會先看到這項請求所屬的工單。選 <strong>查看路徑</strong> 就能逐步核對，選 <strong>查看工單</strong> 再讀完整指令。</p>
     <p>每個等待原因只列一條最短路徑。系統會區分開始前的必要條件、驗收前要等的成果，以及檔案範圍重疊。檔案重疊時只顯示排程器目前指出的一張工單。查看路徑不會核准指令。若要回到原處，按 <kbd>Esc</kbd>。</p>
@@ -244,7 +259,7 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
                 </tr>
                 <tr>
                     <td><strong>程式關掉了或當機</strong></td>
-                    <td>重新打開同一個目標，按 <strong>繼續</strong>。已整合的工單不會重做</td>
+                    <td>重新開啟同一個目標，按 <strong>繼續</strong>。已整合的工單不會重做</td>
                 </tr>
             </tbody>
         </table>
@@ -339,7 +354,7 @@ aixlarity mobile FULL_GOAL_ID</code></pre></div>
 
     <h2>檢視與套用成果</h2>
     <p>在成果中可依檔名篩選。選 <strong>完整檔案</strong> 會顯示整合版本的文字檔，支援到 512 KiB。套用到專案前，點行號就能把檔名和行號帶到後續工作的草稿，寫好再送出。</p>
-    <p>全部整合後，按 <strong>查看成果</strong> 看差異，也可以用 VS Code、Cursor、Zed 等編輯器打開一份成果的複本。每個檔案都能連回修改它的工單。沒有測試能判斷的事，例如文字順不順，畫面會另外列出來，請你親自看過。接著選一種：</p>
+    <p>全部整合後，按 <strong>查看成果</strong> 看差異，也可以用 VS Code、Cursor、Zed 等編輯器開啟成果的副本。每個檔案都能連回修改它的工單。沒有測試能判斷的事，例如文字順不順，畫面會另外列出來，請你親自看過。接著選一種：</p>
     <ul>
         <li>按 <strong>套用到專案</strong> 寫入修改，Aixlarity 不會自動執行 <code>git commit</code>。想還原時，按 <strong>復原套用</strong>。</li>
         <li><strong>送到 …</strong>：送成 GitHub 上的新分支，你的專案不變，畫面會給你開 pull request 的連結。遠端是 GitLab 之類的服務時，連結由它提供。</li>
@@ -361,7 +376,7 @@ aixlarity mobile FULL_GOAL_ID</code></pre></div>
     <h3>代理在遠端機器上跑，可以從自己的電腦看嗎？</h3>
     <p>可以。在遠端執行 <code>aixlarity ui --background</code>，它會印出要在自己電腦上執行的 <code>ssh</code> 指令和連結。如果你的電腦已經在用那個連接埠，把指令裡的第一個數字和連結裡的連接埠換成同一個別的數字。</p>
     <h3>更新以後，做到一半的目標還在嗎？</h3>
-    <p>還在。新版能打開舊版的目標並接著做，我們用較早的版本做到一半的目標試過。</p>
+    <p>還在。新版可以開啟舊版的目標，並從中斷處繼續。我們用舊版尚未完成的目標測過這個流程。</p>
     <h3>怎麼移除？</h3>
     <p>刪掉 <code>~/.local/bin/aixlarity</code>；macOS 再刪掉 <code>~/Applications/Aixlarity.app</code>。目標和紀錄在 <code>~/.aixlarity</code>。</p>
 

@@ -1,5 +1,5 @@
 {
-  "version": "0.11.0",
+  "version": "0.12.0",
   "runs": [
     {
       "id": "shop",
@@ -31,6 +31,23 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "check": {
+            "finish": "check"
+          }
+        },
+        {}
       ]
     },
     {
@@ -63,6 +80,23 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "check": {
+            "finish": "check"
+          }
+        },
+        {}
       ]
     },
     {
@@ -95,6 +129,24 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          }
+        },
+        {}
       ]
     },
     {
@@ -127,6 +179,24 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          }
+        },
+        {}
       ]
     },
     {
@@ -159,6 +229,23 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "check": {
+            "finish": "check"
+          }
+        },
+        {}
       ]
     },
     {
@@ -191,6 +278,23 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "check": {
+            "finish": "check"
+          }
+        },
+        {}
       ]
     },
     {
@@ -223,6 +327,24 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          }
+        },
+        {}
       ]
     },
     {
@@ -255,6 +377,24 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          }
+        },
+        {}
       ]
     },
     {
@@ -287,6 +427,23 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "check": {
+            "finish": "check"
+          }
+        },
+        {}
       ]
     },
     {
@@ -319,6 +476,23 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "check": {
+            "finish": "check"
+          }
+        },
+        {}
       ]
     },
     {
@@ -351,6 +525,24 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          }
+        },
+        {}
       ]
     },
     {
@@ -383,6 +575,24 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          }
+        },
+        {}
       ]
     },
     {
@@ -415,6 +625,23 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "check": {
+            "finish": "check"
+          }
+        },
+        {}
       ]
     },
     {
@@ -447,6 +674,23 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "check": {
+            "finish": "check"
+          }
+        },
+        {}
       ]
     },
     {
@@ -479,6 +723,24 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          }
+        },
+        {}
       ]
     },
     {
@@ -511,6 +773,24 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          }
+        },
+        {}
       ]
     },
     {
@@ -543,6 +823,23 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "check": {
+            "finish": "check"
+          }
+        },
+        {}
       ]
     },
     {
@@ -575,6 +872,23 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "check": {
+            "finish": "check"
+          }
+        },
+        {}
       ]
     },
     {
@@ -607,6 +921,24 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          }
+        },
+        {}
       ]
     },
     {
@@ -639,6 +971,24 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          }
+        },
+        {}
       ]
     },
     {
@@ -671,6 +1021,23 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "check": {
+            "finish": "check"
+          }
+        },
+        {}
       ]
     },
     {
@@ -703,6 +1070,23 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "check": {
+            "finish": "check"
+          }
+        },
+        {}
       ]
     },
     {
@@ -735,6 +1119,24 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          }
+        },
+        {}
       ]
     },
     {
@@ -767,6 +1169,24 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          }
+        },
+        {}
       ]
     },
     {
@@ -799,6 +1219,23 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "check": {
+            "finish": "check"
+          }
+        },
+        {}
       ]
     },
     {
@@ -831,6 +1268,23 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "check": {
+            "finish": "check"
+          }
+        },
+        {}
       ]
     },
     {
@@ -863,6 +1317,24 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          }
+        },
+        {}
       ]
     },
     {
@@ -895,6 +1367,24 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          }
+        },
+        {}
       ]
     },
     {
@@ -927,6 +1417,23 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "check": {
+            "finish": "check"
+          }
+        },
+        {}
       ]
     },
     {
@@ -959,6 +1466,23 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "check": {
+            "finish": "check"
+          }
+        },
+        {}
       ]
     },
     {
@@ -991,6 +1515,24 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          }
+        },
+        {}
       ]
     },
     {
@@ -1023,6 +1565,24 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          }
+        },
+        {}
       ]
     },
     {
@@ -1055,6 +1615,23 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "check": {
+            "finish": "check"
+          }
+        },
+        {}
       ]
     },
     {
@@ -1087,6 +1664,23 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "check": {
+            "finish": "check"
+          }
+        },
+        {}
       ]
     },
     {
@@ -1119,6 +1713,24 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          }
+        },
+        {}
       ]
     },
     {
@@ -1151,6 +1763,24 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          }
+        },
+        {}
       ]
     },
     {
@@ -1183,6 +1813,23 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "check": {
+            "finish": "check"
+          }
+        },
+        {}
       ]
     },
     {
@@ -1215,6 +1862,23 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "check": {
+            "finish": "check"
+          }
+        },
+        {}
       ]
     },
     {
@@ -1247,6 +1911,24 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          }
+        },
+        {}
       ]
     },
     {
@@ -1279,6 +1961,24 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          }
+        },
+        {}
       ]
     },
     {
@@ -1311,6 +2011,23 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "check": {
+            "finish": "check"
+          }
+        },
+        {}
       ]
     },
     {
@@ -1343,6 +2060,23 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "check": {
+            "finish": "check"
+          }
+        },
+        {}
       ]
     },
     {
@@ -1375,6 +2109,24 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          }
+        },
+        {}
       ]
     },
     {
@@ -1407,6 +2159,24 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          }
+        },
+        {}
       ]
     },
     {
@@ -1439,6 +2209,23 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "check": {
+            "finish": "check"
+          }
+        },
+        {}
       ]
     },
     {
@@ -1471,6 +2258,23 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "check": {
+            "finish": "check"
+          }
+        },
+        {}
       ]
     },
     {
@@ -1503,6 +2307,24 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          }
+        },
+        {}
       ]
     },
     {
@@ -1535,6 +2357,24 @@
           "join": "integrated",
           "finish": "integrated"
         }
+      ],
+      "waits": [
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          },
+          "check": {
+            "finish": "check"
+          }
+        },
+        {
+          "permission": {
+            "join": "permission",
+            "finish": "join"
+          }
+        },
+        {}
       ]
     }
   ]

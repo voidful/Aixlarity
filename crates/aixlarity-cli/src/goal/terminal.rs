@@ -5,7 +5,7 @@ use crate::messages::notice;
 use aixlarity_core::goals::board::About;
 use aixlarity_core::goals::scheduler::Reason;
 use aixlarity_core::goals::view::{
-    describe_check, FindingView, GoalView, Need, NeedKind, State, TicketView, WaitTrace,
+    describe_check, FindingView, GoalView, Need, NeedKind, State, TicketView, WaitReport, WaitTrace,
 };
 use aixlarity_core::local_format;
 use aixlarity_core::locale::{chinese, text as tr};
@@ -57,8 +57,8 @@ pub(super) fn numbers(view: &GoalView) -> String {
     parts.join(tr("，", ", "))
 }
 
-pub(super) fn describe(view: &GoalView) -> String {
-    let state = match view.state {
+fn goal_state(state: State) -> &'static str {
+    match state {
         State::Draft => tr("尚未開始", "not started"),
         State::Planning => tr("規劃中", "being planned"),
         State::Running => tr("執行中", "running"),
@@ -70,7 +70,11 @@ pub(super) fn describe(view: &GoalView) -> String {
         State::Stopped => tr("已停止", "stopped"),
         State::Finished => tr("已完成", "finished"),
         State::Accepted => tr("已套用到專案", "finished"),
-    };
+    }
+}
+
+pub(super) fn describe(view: &GoalView) -> String {
+    let state = goal_state(view.state);
     let mut text = local_format!(
         "{}（{}）{state}\n  {}\n",
         "{} ({}), {state}\n  {}\n",
@@ -476,6 +480,127 @@ pub(super) fn describe_allocation(preview: &aixlarity_core::goals::allocation::P
             let was = before.waiting.get(why).copied().unwrap_or_default();
             let next = after.waiting.get(why).copied().unwrap_or_default();
             text += &format!("  {was} → {next} · {}\n", dispatch_reason(*why));
+        }
+    }
+    text
+}
+
+pub(super) fn describe_waits(report: &WaitReport) -> String {
+    let mut text = local_format!(
+        "等待總覽 · {} · {}\n",
+        "Wait overview · {} · {}\n",
+        report.goal,
+        goal_state(report.state)
+    );
+    if report.counts.waiting > 0 && !matches!(report.state, State::Running | State::Finishing) {
+        text += tr(
+            "派工預覽，目標目前沒有執行工單。\n",
+            "Dispatch preview. The goal is not running tickets.\n",
+        );
+    }
+    let counts = &report.counts;
+    if counts.waiting == 0 {
+        text += tr(
+            "目前沒有工單在等其他工單。\n",
+            "No tickets are waiting on other tickets.\n",
+        );
+        return text;
+    }
+    text += &local_format!(
+        "共 {} 張工單在等其他工單，找到 {} 個來源。\n",
+        "Waiting tickets · {}   Sources · {}\n",
+        counts.waiting,
+        report.source_count
+    );
+    if counts.shared > 0 {
+        text += &local_format!(
+            "其中 {} 張同時在等多個來源，總數只算一次。\n",
+            "Waiting on multiple sources · {} (counted once in the total)\n",
+            counts.shared
+        );
+    }
+    if counts.unresolved > 0 {
+        text += &local_format!(
+            "有 {} 張工單互相等待或缺少資料，無法追查所有來源。\n",
+            "Incomplete paths · {} tickets affected by a cycle or missing link.\n",
+            counts.unresolved
+        );
+    }
+    if counts.overlaps > 0 {
+        text += tr(
+            "檔案範圍重疊時，每張工單只列出一個衝突對象。\n",
+            "Only one conflicting ticket is shown per overlapping write scope.\n",
+        );
+    }
+    let mut more = report.sources.len().saturating_sub(LONGEST_LIST);
+    for row in report.sources.iter().take(LONGEST_LIST) {
+        let item = &row.source;
+        let status = row
+            .reason
+            .map(dispatch_reason)
+            .unwrap_or_else(|| ticket_state(row.state));
+        text += &format!(
+            "\n{} · {} · {} · {status}\n",
+            item.ticket,
+            row.title,
+            if row.executor == "fake" {
+                tr("模擬代理", "Simulated agent")
+            } else {
+                &row.executor
+            }
+        );
+        text += &local_format!(
+            "  共 {} 張在等，其中 {} 張直接等這張工單。",
+            "  Waiting · {}   Direct · {}",
+            item.waiting,
+            item.direct
+        );
+        if item.shared > 0 {
+            text += &local_format!(
+                "有 {} 張也在等其他來源。",
+                "   Also waiting on other sources · {}",
+                item.shared
+            );
+        }
+        text.push('\n');
+        if let Some(affected) = &row.affected {
+            for t in affected.iter().take(LONGEST_LIST) {
+                let shared = if t.shared {
+                    tr(" · 還有其他來源", " · also waiting on other sources")
+                } else {
+                    ""
+                };
+                text += &format!(
+                    "  {} → {} · {} · {}{shared}\n",
+                    t.ticket,
+                    t.via,
+                    t.title,
+                    dispatch_reason(t.reason)
+                );
+            }
+            more += affected.len().saturating_sub(LONGEST_LIST);
+        }
+    }
+    if more > 0 {
+        text += &local_format!(
+            "還有 {more} 筆，請加上 --json 查看完整清單。\n",
+            "{more} more. Add --json for the full list.\n"
+        );
+    }
+    if let Some(first) = report.sources.first() {
+        if first.affected.is_some() {
+            text += tr(
+                "\n箭頭指向下一張要等的工單，每張只列出一條最短路徑的第一步。\n",
+                "\nEach arrow shows the first step on one shortest path to this source.\n",
+            );
+        } else {
+            text += &local_format!(
+                "\n查看哪些工單在等 {}，請執行 aixlarity goal waits {} --source {}\n",
+                "\nSee what is waiting on {} with aixlarity goal waits {} --source {}\n",
+                first.source.ticket,
+                report.goal,
+                first.source.ticket
+            );
         }
     }
     text

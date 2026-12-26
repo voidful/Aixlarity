@@ -4,15 +4,10 @@ import { dispatchText } from './dispatch.js';
 import { h } from './dom.js';
 import { t } from './i18n.js';
 import { isOpen } from './layout.js';
-import { agents, digits, doing, reviewerName, standing, STAGES, STATES } from './words.js';
+import { agents, digits, doing, reviewerName, standing, stageLabel, STATES } from './words.js';
+import { labels, pathToSource, reason, traceWait, waitingFor, waitPath } from './wait-graph.js';
 
 const PAGE = 12;
-const labels = {
-	prerequisite: t`Waiting to start`,
-	check_dependency: t`Waiting to run checks`,
-	overlap: t`Overlapping files`,
-};
-
 // Path labels describe what the previous ticket needs from the next one.
 const links = {
 	prerequisite: t`Starts after`,
@@ -20,69 +15,44 @@ const links = {
 	overlap: t`Overlapping files`,
 };
 
-function reason(row) {
-	return row && isOpen(row) && !row.held && Object.hasOwn(labels, row.dispatch?.reason)
-		? row.dispatch.reason : undefined;
+function total({ waiting, sources }) {
+	return t`Waiting tickets · ${digits(waiting)}  /  Sources · ${digits(sources.length)}`;
 }
 
-const priority = row => {
-	if (['asking', 'parked', 'held'].includes(standing(row))) return 0;
-	if (['quota', 'budget'].includes(row.dispatch?.reason)) return 1;
-	return 2;
-};
-
-/** A breadth-first walk keeps one shortest route to each root. Retain only
- * parent pointers, even for 5,000 tickets with many shared dependencies. */
-export function traceWait(rows, start) {
-	const seen = new Map([[start, { depth: 0 }]]);
-	const queue = [start], roots = [];
-	const parents = new Map(), degree = new Map();
-	let incomplete = false;
-	for (let cursor = 0; cursor < queue.length; cursor++) {
-		const index = queue[cursor], row = rows[index];
-		const why = reason(row);
-		if (!why) {
-			if (index !== start) roots.push(index);
-			continue;
-		}
-		// "other" is one actual scope conflict. For dependencies the row
-		// carries every edge, including alternatives to that first example.
-		const candidates = why === 'overlap' ? [row.dispatch.other]
-			: why === 'prerequisite' ? row.depends_on : row.relies_on;
-		let linked = false;
-		for (const next of candidates ?? []) {
-			if (!Number.isInteger(next) || next === index || !rows[next]) {
-				incomplete = true;
-				continue;
-			}
-			if (!isOpen(rows[next])) continue;
-			linked = true;
-			if (!parents.has(next)) parents.set(next, []);
-			parents.get(next).push(index);
-			degree.set(index, (degree.get(index) ?? 0) + 1);
-			if (seen.has(next)) continue;
-			seen.set(next, { from: index, why, depth: seen.get(index).depth + 1 });
-			queue.push(next);
-		}
-		if (!linked) incomplete = true;
-	}
-	// A conflict can form a cycle on just one branch. Peeling the leaves
-	// distinguishes it from two valid routes to the same waiting ticket.
-	const done = queue.filter(index => !degree.has(index));
-	for (let i = 0; i < done.length; i++) {
-		for (const parent of parents.get(done[i]) ?? []) {
-			degree.set(parent, degree.get(parent) - 1);
-			if (degree.get(parent) === 0) done.push(parent);
-		}
-	}
-	roots.sort((a, b) => priority(rows[a]) - priority(rows[b]) || seen.get(a).depth - seen.get(b).depth);
-	return { roots, seen, incomplete: incomplete || done.length !== queue.length };
+function goalLabel(app) {
+	return app.guest && app.goal.state === 'needs_you' ? t`Waits for an answer` : STATES[app.goal.state];
 }
 
-export function waitPath(trace, root) {
-	const path = [];
-	for (let at = root; trace.seen.has(at); at = trace.seen.get(at).from) path.push(at);
-	return path.reverse();
+function preview(goal) {
+	return !goal.running || ['draft', 'stopped', 'paused'].includes(goal.mode);
+}
+
+export function waitOverviewButton(app) {
+	const summary = app.waitSummary;
+	if (!summary?.waiting) return;
+	return h('button.wait-overview', {
+		type: 'button', 'aria-haspopup': 'dialog',
+		onclick: event => {
+			if (!app.waitSummary?.waiting) return;
+			app.waits = { overview: true, opener: event.currentTarget, limit: PAGE };
+			app.popover = undefined;
+			app.schedule();
+		},
+	}, h('strong', {}, t`Wait overview`),
+		preview(app.goal) && h('span.wait-preview', {}, t`Preview`),
+		h('span.wait-count', {}, total(summary)),
+		summary.shared > 0 && h('span', {}, t`Multiple sources · ${digits(summary.shared)}`),
+		h('span.wait-chevron', { 'aria-hidden': 'true' }, '›'));
+}
+
+function more(app, count, field = 'limit') {
+	const state = app.waits;
+	const remaining = count - state[field];
+	if (remaining <= 0) return;
+	return h('button.wait-more', { type: 'button', onclick: () => {
+		state[field] += PAGE;
+		app.schedule();
+	} }, t`Show ${digits(Math.min(remaining, PAGE))} more`);
 }
 
 export function waitButton(app, index) {
@@ -112,7 +82,8 @@ function close(app, index) {
 }
 
 function current(app, row) {
-	if (row.held) return t`Release this ticket to put it back in the queue.`;
+	if (row.held) return row.dispatch ? dispatchText(app, row) : stageLabel(app, 'held');
+	if (app.guest && ['asking', 'parked'].includes(standing(row))) return t`Only the owner can respond to this request or retry the ticket.`;
 	switch (standing(row)) {
 		case 'asking': return t`Review the exact request before deciding.`;
 		case 'parked': return t`Check what failed before trying again.`;
@@ -120,7 +91,7 @@ function current(app, row) {
 		case 'claimed': if (!row.dispatch) return t`Checks are running on this ticket.`; break;
 		case 'verified': if (!row.dispatch) return t`Checks passed. Waiting for integration.`; break;
 	}
-	return row.dispatch ? dispatchText(app, row) : STAGES[standing(row)];
+	return row.dispatch ? dispatchText(app, row) : stageLabel(app, standing(row));
 }
 
 function inspect(app, index, label) {
@@ -134,9 +105,8 @@ function inspect(app, index, label) {
 	}, label, h('span', { 'aria-hidden': 'true' }, ' →'));
 }
 
-function route(app, trace, root) {
+function route(app, path) {
 	const state = app.waits;
-	const path = waitPath(trace, root);
 	const offset = Math.min(state.offset, Math.floor((path.length - 1) / PAGE) * PAGE);
 	const change = n => () => {
 		state.offset = n;
@@ -144,9 +114,9 @@ function route(app, trace, root) {
 		app.afterDraw = () => document.querySelector('.wait-path')?.focus();
 	};
 	return h('div.wait-path', { tabindex: -1, id: 'wait-path' },
-		h('ol', { start: offset + 1 }, path.slice(offset, offset + PAGE).map(i => {
+		h('ol', { start: offset + 1 }, path.slice(offset, offset + PAGE).map((i, k) => {
 			const row = app.rows[i];
-			const label = links[trace.seen.get(i).why];
+			const label = links[reason(app.rows[path[offset + k - 1]])];
 			return h('li', { key: row.id },
 				label && h('span.dim', {}, label),
 				inspect(app, i, row.title), h('code', {}, row.id));
@@ -170,17 +140,23 @@ function revealPath() {
 	if (hidden > 0) body.scrollTop += Math.min(hidden + 8, Math.max(0, room - 8));
 }
 
-function cause(app, trace, index) {
-	const row = app.rows[index], state = app.waits;
-	const open = state.expanded === row.id;
+function details(app, row) {
 	const owner = row.review_by ? reviewerName(row.review_by) : [agents(row.dispatch?.executor || row.executor || app.goal.executor), row.model].filter(Boolean).join(' · ');
-	const depth = trace.seen.get(index).depth;
-	return h('section.wait-cause', { key: row.id, 'data-root': row.id },
+	return [
 		h('div.wait-meta', {},
-			h('span', {}, h(`i.swatch.${standing(row)}`, {}), STAGES[standing(row)]),
+			h('span', {}, h(`i.swatch.${standing(row)}`, {}), stageLabel(app, standing(row))),
 			h('span.dim', {}, owner), h('code', {}, row.id)),
 		h('h3', {}, row.title),
 		h('p', {}, current(app, row)),
+	];
+}
+
+function cause(app, trace, index) {
+	const row = app.rows[index], state = app.waits;
+	const open = state.expanded === row.id;
+	const depth = trace.seen.get(index).depth;
+	return h('section.wait-cause', { key: row.id, 'data-root': row.id },
+		details(app, row),
 		h('div.wait-controls', {},
 			inspect(app, index, t`Open ticket`),
 			h('button.wait-route', {
@@ -192,10 +168,146 @@ function cause(app, trace, index) {
 					app.schedule();
 				},
 			}, open ? t`Hide path` : t`Show path · ${digits(depth + 1)} tickets`)),
-		open && route(app, trace, index));
+		open && route(app, waitPath(trace, index)));
 }
 
-export function waits(app) {
+// A broad goal can have thousands of sources or waiters. Search the entire
+// list, including the part not rendered yet. Never touch the Team filters.
+function search(app, rows, child) {
+	const state = app.waits;
+	const key = child ? 'childQuery' : 'query';
+	const label = child ? t`Find a waiting ticket` : t`Find a source ticket`;
+	const value = state[key] ?? '';
+	if (rows.length <= PAGE && !value) return [rows];
+	const matches = entry => {
+		const row = app.rows[child ? entry : app.indexOf(entry.ticket)];
+		return row && (row.id + ' ' + row.title).toLowerCase().includes(query);
+	};
+	const query = value.trim().toLowerCase();
+	const found = query ? rows.filter(matches) : rows;
+	const change = text => {
+		state[key] = text;
+		state[child ? 'childLimit' : 'limit'] = PAGE;
+		app.schedule();
+	};
+	const controls = h('div.wait-search', {},
+		h('label', {}, label, h('span.dim', { role: 'status', 'aria-atomic': 'true' },
+			digits(found.length), ' / ', digits(rows.length)),
+			h('input', { type: 'text', role: 'searchbox', placeholder: t`Title or ID`, 'aria-label': label,
+				autocomplete: 'off', spellcheck: 'false', autocapitalize: 'none', value,
+				oninput: event => change(event.target.value),
+				onkeydown: event => {
+					if (event.isComposing || event.keyCode === 229) return;
+					if (event.key === 'Escape' && value) {
+						event.preventDefault();
+						event.stopPropagation();
+						change('');
+					} else if (event.key === 'Enter' && found.length) {
+						event.preventDefault();
+						event.target.closest('.wait-search').parentElement
+							.querySelector(child ? '.wait-route' : '.wait-expand')?.focus();
+					}
+				},
+			})),
+		value && h('button', { type: 'button', 'aria-label': t`Clear search`, onclick: event => {
+			event.currentTarget.parentElement.querySelector('input').focus();
+			change('');
+		} }, '×'),
+		!found.length && h('p.dim', {}, t`None found`));
+	return [found, controls];
+}
+
+function affectedTickets(app, root) {
+	const state = app.waits;
+	const { via, order } = state.affected ??= waitingFor(app.rows, root);
+	const shared = state.shared;
+	const [found, controls] = search(app, order, true);
+	return h('div.wait-children', { id: 'wait-children' }, controls,
+		state.path && !via.has(app.indexOf(state.path)) && h('p.dim', { role: 'status' },
+			t`The selected ticket no longer waits on this source.`),
+		found.slice(0, state.childLimit).map(index => {
+			const row = app.rows[index], open = state.path === row.id;
+			return h('section.wait-child', { key: row.id, 'data-waiter': row.id },
+				h('div.wait-controls', {},
+					h('div', {},
+						h('div.dim', {}, via.get(index) === root ? t`Direct wait` : t`Indirect wait`,
+							shared.has(index) && [' · ', t`Also waiting on other sources`]),
+						h('strong', {}, row.title), h('code', {}, row.id)),
+					h('button.wait-route', {
+						type: 'button', 'aria-expanded': String(open), 'aria-controls': open && 'wait-path',
+						'aria-label': open ? t`Hide path for ${row.title}` : t`Show path for ${row.title}`,
+						onclick: () => {
+							if (app.waits !== state || app.rows[index]?.id !== row.id) return;
+							state.path = open ? undefined : row.id;
+							state.offset = 0;
+							if (!open) app.afterDraw = revealPath;
+							app.schedule();
+						},
+					}, open ? t`Hide path` : t`Show path`)),
+				open && route(app, pathToSource(via, index)));
+		}),
+		more(app, found.length, 'childLimit'));
+}
+
+function source(app, item) {
+	const index = app.indexOf(item.ticket), row = app.rows[index], state = app.waits;
+	if (!row || !isOpen(row) || reason(row)) return;
+	const open = state.expanded === row.id;
+	return h('section.wait-cause', { key: row.id, 'data-root': row.id },
+		details(app, row),
+		h('div.wait-totals', {},
+			h('strong', {}, t`Waiting · ${digits(item.waiting)}`),
+			h('span', {}, t`Direct · ${digits(item.direct)}`),
+			item.shared > 0 && h('span', {}, t`Also waiting on other sources · ${digits(item.shared)}`)),
+		h('div.wait-controls', {},
+			inspect(app, index, t`Open ticket`),
+			h('button.wait-expand', {
+				type: 'button', 'aria-expanded': String(open), 'aria-controls': open && 'wait-children',
+				onclick: () => {
+					if (app.waits !== state || app.rows[index]?.id !== row.id) return;
+					state.expanded = open ? undefined : row.id;
+					state.path = state.affected = undefined;
+					state.childLimit = PAGE;
+					state.childQuery = '';
+					if (!open) app.afterDraw = () => document.querySelector('.wait-expand[aria-expanded=true]')?.scrollIntoView({ block: 'nearest' });
+					app.schedule();
+				},
+			}, open ? t`Hide waiting tickets` : t`Show waiting tickets`)),
+		open && affectedTickets(app, index));
+}
+
+function overview(app) {
+	const state = app.waits, summary = app.waitSummary;
+	if (!summary?.waiting) return h('p.wait-target', { role: 'status' }, t`No tickets are waiting on other tickets.`);
+	if (state.last !== summary) {
+		// Preserve the order during inspection. A newly urgent request should
+		// never replace a different one underneath a finger or keyboard focus.
+		const byId = new Map(summary.sources.map(s => [s.ticket, s]));
+		const stillHere = (state.order ?? []).filter(id => byId.has(id));
+		const old = new Set(stillHere);
+		state.order = stillHere.concat([...byId.keys()].filter(id => !old.has(id)));
+		state.sources = state.order.map(id => byId.get(id));
+		state.shared = new Set(summary.shared_rows);
+		state.last = summary;
+	}
+	const [found, controls] = search(app, state.sources, false);
+	const removed = state.expanded && !state.order.includes(state.expanded);
+	return [
+		h('div.wait-target', { role: 'status' },
+			h('span', {}, [goalLabel(app), preview(app.goal) ? t`Dispatch preview` : t`Whole goal`].filter(Boolean).join(' · ')),
+			h('strong', {}, total(summary)),
+			summary.shared > 0 && h('p', {}, t`Waiting on multiple sources · ${digits(summary.shared)}. Each ticket counts once in the total.`)),
+		summary.unresolved > 0 && h('p.bad', {}, t`Incomplete paths · ${digits(summary.unresolved)}. Some tickets wait on each other or have missing links.`),
+		summary.overlaps > 0 && h('p.dim', {}, t`Each file conflict shows one other ticket. More may overlap.`),
+		removed && h('p.dim', { role: 'status' }, t`The selected ticket is no longer a wait source.`),
+		summary.sources.length > 0 && h('p.dim', {}, t`Resolving one source may leave other conditions to meet.`),
+		controls,
+		found.slice(0, state.limit).map(s => source(app, s)),
+		more(app, found.length),
+	];
+}
+
+function single(app) {
 	const state = app.waits;
 	const row = app.rows[state.index];
 	const valid = row?.id === state.id && isOpen(row);
@@ -203,29 +315,32 @@ export function waits(app) {
 	const waiting = valid && reason(row);
 	const roots = waiting ? trace.roots : [];
 	const count = roots.length;
-	return h('dialog.waits', {
-		key: 'waits', 'aria-labelledby': 'wait-title',
-		ref: el => queueMicrotask(() => { if (el.isConnected && !el.open) el.showModal(); }),
-		oncancel: () => close(app),
-	},
-	h('header', {},
-		h('h2', { id: 'wait-title' }, t`Trace wait`),
-		h('button.close', { type: 'button', 'aria-label': t`Close`, onclick: () => close(app) }, '×')),
-	h('div.wait-body', {},
-		app.lost && h('p.bad', { role: 'alert' }, t`Disconnected. Showing the last known state.`),
+	return [
 		h('div.wait-target', {},
 			h('span.dim', {}, labels[waiting] || t`Ticket`, ' · ', state.id),
 			h('strong', {}, valid ? row.title : state.title),
 			h('p', { role: 'status' }, !waiting ? t`This ticket is no longer waiting on another ticket.`
 				: t`Sources of this wait · ${digits(count)}`),
 			!waiting && valid && h('p.dim', {}, current(app, row))),
-		waiting && !app.goal.running && h('p.dim', {}, [STATES[app.goal.state], t`Dispatch preview`].filter(Boolean).join(' · ')),
+		waiting && preview(app.goal) && h('p.dim', {}, [goalLabel(app), t`Dispatch preview`].filter(Boolean).join(' · ')),
 		waiting && trace.incomplete && h('p.bad', {}, t`Some links are unavailable. Check the latest ticket status.`),
-		app.form && h('p.dim', {}, t`Save or cancel this first.`),
 		count > 0 && h('p.dim', {}, t`One shortest path per source. Other conditions may still apply.`),
 		roots.slice(0, state.limit).map(i => cause(app, trace, i)),
-		count > state.limit && h('button', { type: 'button', onclick: () => {
-			state.limit += PAGE;
-			app.schedule();
-		} }, t`Show ${digits(Math.min(count - state.limit, PAGE))} more`)));
+		more(app, count),
+	];
+}
+
+export function waits(app) {
+	return h('dialog.waits', {
+		key: 'waits', 'aria-labelledby': 'wait-title',
+		ref: el => queueMicrotask(() => { if (el.isConnected && !el.open) el.showModal(); }),
+		oncancel: () => close(app),
+	},
+	h('header', {},
+		h('h2', { id: 'wait-title' }, app.waits.overview ? t`Wait overview` : t`Trace wait`),
+		h('button.close', { type: 'button', 'aria-label': t`Close`, onclick: () => close(app) }, '×')),
+	h('div.wait-body', {},
+		app.lost && h('p.bad', { role: 'alert' }, t`Disconnected. Showing the last known state.`),
+		app.form && h('p.dim', {}, t`Save or cancel this first.`),
+		app.waits.overview ? overview(app) : single(app)));
 }

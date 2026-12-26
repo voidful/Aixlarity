@@ -309,23 +309,33 @@ function markdown(html) {
 		.replace(/<(code|kbd)[^>]*>([\s\S]*?)<\/\1>/g, '`$2`')
 		.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
 	const kept = [];
-	const keep = text => `\n\n\u0000${kept.push(text) - 1}\u0000\n\n`;
+	// A list item or caption may wrap content already set aside. Resolve
+	// earlier blocks before storing the parent so a single final pass is
+	// enough, even for nested markup. No marker may reach llms-full.txt.
+	const restore = part => part.replace(/\u0000(\d+)\u0000/g, (_, index) => kept[index]);
+	const keep = text => `\n\n\u0000${kept.push(restore(text)) - 1}\u0000\n\n`;
 	return html
 		.replace(/<(svg|noscript|style|script|form)\b[\s\S]*?<\/\1>/g, '')
 		.replace(/<div class="window-header">[\s\S]*?<\/div>/g, '')
-		.replace(/<pre>([\s\S]*?)<\/pre>/g, (_, code) => keep(`\`\`\`\n${unescape(code.replace(/<[^>]+>/g, '')).trimEnd()}\n\`\`\``))
+		.replace(/<pre\b[^>]*>([\s\S]*?)<\/pre>/g, (_, code) => keep(`\`\`\`\n${unescape(code.replace(/<[^>]+>/g, '')).trimEnd()}\n\`\`\``))
 		.replace(/<table>([\s\S]*?)<\/table>/g, (_, table) => {
 			const rows = [...table.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map(([, row]) => [...row.matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/g)].map(([, cell]) => line(cell).replaceAll('|', '\\|')));
 			rows.splice(1, 0, rows[0].map(() => '---'));
 			return keep(rows.map(row => `| ${row.join(' | ')} |`).join('\n'));
 		})
 		.replace(/<img [^>]*alt="([^"]*)"[^>]*>/g, (_, text) => keep(`(${unescape(text)})`))
-		.replace(/<h([1-4])[^>]*>([\s\S]*?)<\/h\1>/g, (_, level, text) => keep(`${'#'.repeat(Number(level) + 1)} ${line(text)}`))
-		.replace(/<li[^>]*>((?:(?!<\/?li)[\s\S])*)<\/li>/g, (_, text) => keep(`- ${line(text)}`))
-		.replace(/<(p|dt|dd|figcaption|div class="callout-title"|span class="chapter-number")[^>]*>([\s\S]*?)<\/(p|dt|dd|figcaption|div|span)>/g, (_, open, text) => keep(line(text)))
+		.replace(/<h([1-4])\b[^>]*>([\s\S]*?)<\/h\1>/g, (_, level, text) => {
+			const title = line(text);
+			return title ? keep(`${'#'.repeat(Number(level) + 1)} ${title}`) : '';
+		})
+		.replace(/<li\b[^>]*>((?:(?!<\/?li\b)[\s\S])*)<\/li>/g, (_, text) =>
+			// Keep multi-paragraph steps and fenced commands on their own lines.
+			/\u0000|<p\b/.test(text) ? text : keep(`- ${line(text)}`))
+		.replace(/<(p|dt|dd|figcaption)\b[^>]*>([\s\S]*?)<\/\1>/g, (_, open, text) => keep(line(text)))
+		.replace(/<(div class="callout-title"|span class="chapter-number")[^>]*>([\s\S]*?)<\/(?:div|span)>/g, (_, open, text) => keep(line(text)))
 		.replace(/<[^>]+>/g, '')
 		.split('\n').map(part => part.trim()).filter(Boolean)
-		.map(part => part.replace(/\u0000(\d+)\u0000/g, (_, index) => kept[index]))
+		.map(restore)
 		.filter(Boolean).join('\n\n').replace(/\n\n(?=- )/g, '\n');
 }
 

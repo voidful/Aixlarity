@@ -8,6 +8,25 @@
 
 這一輪以 25 個範例專案分別檢查 20 種操作，包含跨代理的相依關係、授權、額度調整及復原。若你想分享自己專案的經驗，請使用[自願回饋表單](https://aixlarity.com/feedback/index.html?lang=zh-TW)。自動測試不會列入真人回覆。
 
+## 等待總覽與唯讀檢視
+
+以 macOS 打包版為例，下列指令會開啟獨立的暫存 Git 專案。工單由模擬代理執行，不需要模型帳號或 API 金鑰。
+
+```sh
+program=dist/app-v0.12.0/Aixlarity.app/Contents/Helpers/aixlarity
+python3 -B experiments/desktop/waits.py --binary "$program"
+python3 -B experiments/desktop/dispatch.py --binary "$program"
+python3 -B experiments/desktop/recap.py --binary "$program"
+python3 -B experiments/desktop/large_team.py --binary "$program"
+cargo test --offline -p aixlarity-core --lib broad_goal -- --ignored --nocapture
+```
+
+- `waits.py` 在三個視窗分別開啟單張工單、整個目標和操作介面。逐步比對 `goal waits`、`goal waits --source permission` 和 `goal ticket finish`，確認小計通過檢查後，兩張等待中的工單只剩一個共同來源。也會檢查鍵盤焦點、過期連結和 320 像素寬的畫面。加上 `--browser firefox` 或 `--browser webkit` 可換引擎。
+- `dispatch.py` 以繁中和英文各跑四組操作。其中兩組用瀏覽器模擬觸控，檢查 320 像素寬的畫面仍能顯示第一張工單標題。主要按鈕至少高 44 像素，並實際點選開啟和關閉「等待總覽」。
+- `recap.py` 另外產生唯讀連結，只在同一台電腦使用。訪客可從等待總覽查看工單，不能回覆請求，也不能更改擁有者的已讀位置。
+- `large_team.py` 從 1,000 張及 5,000 張工單的草稿搜尋最後一張，核對沿途各張工單。計時包含瀏覽器自動化與本機服務。測試不會啟動這些代理，也無法代表真人操作速度。
+- `broad_goal` 分別檢查長鏈、2,500 個來源共用一條路徑，以及 1,000 個來源共用多條路徑。計時只涵蓋 Rust 計算總覽的部分。
+
 ## 本機登入實測
 
 用 Claude Code 2.1.357、Codex CLI 0.180.0 和 Antigravity CLI 1.6.4 的本機登入，未提供 API 金鑰。這些程式仍會使用廠商的雲端服務。下表依[事件摘要](observed.json)整理，時間自各目標建立起算。三方重疊時間從最後一個執行者開始工作，計到第一個結束。它包含程式啟動和等待回應，不代表三家同時產生文字的時長。
@@ -23,7 +42,7 @@
 
 ## 目標模式與各家額度
 
-`python3 -B experiments/desktop/allocation.py --binary dist/app-v0.11.0/Aixlarity.app/Contents/Helpers/aixlarity` 會以兩個獨立視窗開啟同一份草稿。在其中一個視窗把指定工具的預算改成 0，另一個則調整同一家工具的代理數。測試確認試算不改變紀錄、工單詳情可直接開啟、舊設定不能覆寫新設定，重新比對後能同時保留兩邊的修改。測試採繁中與英文，寬度為 320 和 1,280 像素。所有專案均為暫存目錄，真人及模型服務均未參與。
+`python3 -B experiments/desktop/allocation.py --binary dist/app-v0.12.0/Aixlarity.app/Contents/Helpers/aixlarity` 會以兩個獨立視窗開啟同一份草稿。在其中一個視窗把指定工具的預算改成 0，另一個則調整同一家工具的代理數。測試確認試算不改變紀錄、工單詳情可直接開啟、舊設定不能覆寫新設定，重新比對後能同時保留兩邊的修改。測試採繁中與英文，寬度為 320 和 1,280 像素。所有專案均為暫存目錄，真人及模型服務均未參與。
 
 [目標模式模擬](goal_mode.py) 以打包後的 macOS 輔助程式服務桌面介面。20 種角色各操作 10 個情境，[200 筆結果](goal-mode-200.json) 都完成了選擇工具、設定預算、檢視草稿和調整額度。繁中與英文各 100 筆，深色與淺色各 100 筆。每次都使用獨立瀏覽器設定檔。情境包含鍵盤操作、登入失敗、指定審查者、切換主代理、100 個代理的上限、拒絕超過上限、暫停派工和恢復額度。表單允許的代理數不代表實際同時啟動的數量。
 
@@ -32,7 +51,7 @@
 另以 <code>cargo test --workspace --offline goal_mode</code> 檢查 200 組預算和並行上限、用量資料到期、改派、互審與重開目標。實際用打包版執行 12 張內建模擬工單，工具上限為 10。第一批有 10 張執行、2 張等候，最後 12 張都整合完成。
 
 ```sh
-python3 experiments/desktop/goal_mode.py --binary dist/desktop-preview/Aixlarity.app/Contents/Helpers/aixlarity --output /tmp/aixlarity-goal-mode.json
+python3 experiments/desktop/goal_mode.py --binary dist/app-v0.12.0/Aixlarity.app/Contents/Helpers/aixlarity --output /tmp/aixlarity-goal-mode.json
 ```
 
 ## 桌面版介面改版前後比較
@@ -90,7 +109,7 @@ python3 experiments/desktop/goal_mode.py --binary dist/desktop-preview/Aixlarity
 
 ```sh
 python3 experiments/desktop/panel.py \
-  --binary dist/desktop-preview/Aixlarity.app/Contents/Helpers/aixlarity \
+  --binary dist/app-v0.12.0/Aixlarity.app/Contents/Helpers/aixlarity \
   --output /tmp/aixlarity-desktop.json
 ```
 

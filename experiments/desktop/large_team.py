@@ -7,6 +7,7 @@ navigation and pagination, not how well a person understands the results.
 import argparse
 import shutil
 import tempfile
+import time
 from pathlib import Path
 
 from collaboration_500 import AGENTS, TEAM, Replay
@@ -42,6 +43,43 @@ def check(page, binary, size, root):
         expect(cards).to_have_count(24)
         expect(cards.first).to_have_attribute("data-index", "0")
         expect(cards.first.locator(".downstream")).to_contain_text(f"{size - 1:,} downstream")
+        # Search runs across the whole goal, even with only the first twelve
+        # rows in the dialog. Enter focuses the route, never a control action.
+        begin = time.perf_counter()
+        page.locator(".wait-overview").click()
+        box = page.locator("dialog.waits")
+        expect(box.locator(".wait-target")).to_contain_text(f"{size - 1:,}")
+        expect(box.locator(".wait-target")).to_contain_text("Dispatch preview")
+        box.locator(".wait-expand").click()
+        expect(box.locator(".wait-child")).to_have_count(12)
+        opened = time.perf_counter()
+        lookup = box.get_by_role("searchbox", name="Find a waiting ticket")
+        lookup.fill("no match on this board")
+        expect(box.locator(".wait-child")).to_have_count(0)
+        lookup.fill(f"PART{size - 1}")
+        expect(box.locator(".wait-child")).to_have_count(1)
+        lookup.press("Enter")
+        expect(box.locator(".wait-route")).to_be_focused()
+        page.keyboard.press("Enter")
+        route = []
+        i = size - 1
+        while i > 0:
+            route.append(f"part{i}")
+            i = (i - 1) // 3
+        route.append("part0")
+        expect(box.locator(".wait-path code")).to_have_text(route)
+        found = time.perf_counter()
+        require(box.evaluate("el => el.querySelector('.wait-body').scrollWidth <= el.clientWidth + 1"),
+                "Overview overflow")
+        lookup.focus()
+        lookup.press("Escape")
+        expect(lookup).to_have_value("")
+        expect(box.locator(".wait-child")).to_have_count(12)
+        lookup.press("Escape")
+        expect(box).to_have_count(0)
+        expect(page.locator(".wait-overview")).to_be_focused()
+        print(f"{size:,} tickets · open and expand {(opened - begin)*1000:.0f} ms · "
+              f"two searches and open path {(found - opened)*1000:.0f} ms")
         cards.first.locator(".downstream").click()
         expect(cards.first.locator(".dependents button:not(.link)")).to_have_count(24)
         page.locator(".filter").fill(f"part{size - 1}")

@@ -40,10 +40,11 @@ export function practice(scenarios, { version, runs }, allocation) {
         const digest = createHash('sha256').update(JSON.stringify(goal)).digest('hex');
         const recorded = runs.filter(run => run.lang === lang && run.id === id);
         assert.deepEqual(recorded.map(run => run.actions.join(',')).sort(), paths, file);
-        const steps = {};
-        for (const { actions, states, sha256 } of recorded) {
+        const steps = {}, waits = {};
+        for (const { actions, states, sha256, waits: pathsAtStep } of recorded) {
             assert.equal(sha256, digest, 'Re-run experiments/try/verify.py for ' + file);
             assert.equal(states.length, actions.length + 1);
+            assert.equal(pathsAtStep.length, states.length);
             for (const [step, state] of states.entries()) {
                 const prefix = actions.slice(0, step);
                 // Let either intervention go first. A later choice must never
@@ -55,13 +56,18 @@ export function practice(scenarios, { version, runs }, allocation) {
                     check: retried ? 'integrated' : 'parked', join: replied ? 'integrated' : 'waiting',
                     finish: replied && retried ? 'integrated' : 'waiting',
                 }, file + ' ' + prefix);
+                const expected = {};
+                if (!replied) expected.permission = { join: 'permission', finish: 'join' };
+                if (!retried) expected.check = { finish: 'check' };
+                assert.deepEqual(pathsAtStep[step], expected, 'Recheck wait paths for ' + file);
+                waits[prefix.join(',')] = pathsAtStep[step];
                 steps[prefix.join(',')] = state;
             }
         }
         const source = JSON.stringify(goal, null, 2) + '\n';
         downloads.set(file, source);
         if (!cases.has(lang)) cases.set(lang, []);
-        cases.get(lang).push({ id, ...text, goal, steps, url: '/' + file });
+        cases.get(lang).push({ id, ...text, goal, steps, waits, url: '/' + file });
     }
     function markup(lang) {
         const list = cases.get(lang);

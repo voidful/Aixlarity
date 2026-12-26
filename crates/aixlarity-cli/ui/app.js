@@ -33,6 +33,8 @@ initAppearance();
 const VIEW = 'aixlarity-view';
 
 const app = {
+	// For labels only. The server enforces the guest's access in share.rs.
+	get guest() { return isGuest(); },
 	locked: false,
 	/** Since when the program does not answer. */
 	lost: undefined,
@@ -100,7 +102,7 @@ function nothingOpen() {
 		sort: undefined, folds: new Set(['integrated']), arranged: undefined, inUse: 0,
 		/** The decisions in order, and by ticket. */
 		needs: [], asks: new Map(),
-		recap: undefined, seenThrough: undefined, waits: undefined,
+		recap: undefined, seenThrough: undefined, waits: undefined, waitSummary: undefined,
 		/** Whom the user means, and the frame while the mouse is drawing one. */
 		chosen: new Set(), frame: undefined,
 		/** The ticket in the drawer, the one with the keyboard, the one under the mouse. */

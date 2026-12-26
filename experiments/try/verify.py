@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-VERSION = "0.11.0"
+VERSION = "0.12.0"
 PACKAGE = HERE.parents[1] / "dist" / f"app-v{VERSION}" / "Aixlarity.app/Contents/Helpers/aixlarity"
 OUTPUT = HERE / "runs.json"
 CASES = {"shop", "transit", "notes", "audio", "archive", "access"}
@@ -274,6 +274,43 @@ def snapshot(view, root, case, actions, run, initial):
     return stages
 
 
+def wait_paths(binary, run, view, stages):
+    # A priority list alone cannot distinguish two waiters from two paths
+    # to the same waiter. Check the exact detail from the packaged CLI.
+    expected = {}
+    if stages["permission"] == "asking":
+        expected["permission"] = {"join": "permission", "finish": "join"}
+    if stages["check"] == "parked":
+        expected["check"] = {"finish": "check"}
+    args = (binary, "goal", "waits", view["id"], "--json")
+    totals = json.loads(run(*args))
+    require(totals["sequence"] == view["sequence"] and totals["state"] == view["state"],
+            "The wait report belongs to a different snapshot")
+    require(totals["source_count"] == len(expected) == len(totals["sources"])
+            and not totals["unresolved"] and not totals["overlaps"], "Unexpected wait sources")
+    require(totals["waiting"] == list(stages.values()).count("waiting")
+            and totals["shared"] == int(len(expected) == 2), "Unexpected shared wait count")
+    paths = {}
+    for source in totals["sources"]:
+        name = source["ticket"]
+        require(name in expected and name not in paths, "Unknown or repeated source")
+        detail = json.loads(run(*args, "--source", name))
+        require(detail["sequence"] == view["sequence"] and len(detail["sources"]) == 1,
+                "Detail no longer belongs to the same snapshot")
+        selected = detail["sources"][0]
+        affected = selected.pop("affected")
+        require(source == selected and source["waiting"] == len(affected) == len(expected[name])
+                and source["direct"] == 1 and source["shared"] == totals["shared"],
+                "Wrong direct or shared total")
+        require(all(w["reason"] == "prerequisite"
+                    and w["shared"] == (len(expected) == 2 and w["ticket"] == "finish")
+                    for w in affected), "A ticket has the wrong wait reason")
+        # Only IDs from the checked sample graph can enter a public recording.
+        paths[name] = {w["ticket"]: w["via"] for w in affected}
+    require(paths == expected, "Wrong wait path in the recorded exercise")
+    return paths
+
+
 def exercise(binary, case, actions):
     # The allowed goal types contain only strings, lists, objects and small integers.
     # Preserve insertion order to match JSON.stringify(goal) in docs/practice.mjs.
@@ -310,7 +347,7 @@ def exercise(binary, case, actions):
         run(binary, "trust", "set", "trusted", project)
         fixture = root / "goal.json"
         fixture.write_bytes(payload)
-        states = []
+        states, waits = [], []
         for step in range(3):
             if step == 0:
                 command = ("run", fixture)
@@ -322,13 +359,16 @@ def exercise(binary, case, actions):
                     run(binary, "goal", "approve" if action == "allow" else "deny", "permission")
                 command = ("resume",)
             raw = run(binary, "goal", *command, "--yes", "--json", expected=0 if step == 2 else 3)
-            states.append(snapshot(json.loads(raw), root, case, actions[:step], run, initial))
+            view = json.loads(raw)
+            states.append(snapshot(view, root, case, actions[:step], run, initial))
+            waits.append(wait_paths(binary, run, view, states[-1]))
     return {
         "id": case["id"],
         "lang": case["lang"],
         "sha256": hashlib.sha256(payload).hexdigest(),
         "actions": list(actions),
         "states": states,
+        "waits": waits,
     }
 
 

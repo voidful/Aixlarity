@@ -36,6 +36,7 @@ pub struct Follower {
     /// A suggestion, and the goal as it would be with it.
     suggestion: Option<(Edit, Board)>,
     forecast: Option<Forecast>,
+    waits: view::WaitSummary,
     /// What the last update said.
     told: Option<Told>,
 }
@@ -68,6 +69,9 @@ pub struct Update {
     pub frame: Option<Frame>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub forecast: Option<Forecast>,
+    /// Whole-goal live waits. Send an empty summary when the final wait ends.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub waits: Option<view::WaitSummary>,
     /// If the forecast is for a suggestion: how long the rest takes without it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub finish_without: Option<u64>,
@@ -86,6 +90,7 @@ impl Follower {
             memory,
             suggestion: None,
             forecast: None,
+            waits: view::WaitSummary::default(),
             told: None,
         };
         let memory = Arc::clone(&follower.memory);
@@ -149,12 +154,19 @@ impl Follower {
                     .values()
                     .all(|(until, _)| (last.at < *until) == (now < *until))
         });
+        let mut waits = None;
         if let Some(previous) = previous {
             for (row, old) in rows.iter_mut().zip(&previous.rows) {
                 row.dispatch.clone_from(&old.dispatch);
             }
         } else {
             let dispatch = super::scheduler::explain(&self.board, goal.room.agents, now);
+            // Do not count suggested tickets. They have no permission to run.
+            let summary = view::wait_summary(&self.board, &dispatch);
+            if self.told.is_none() || summary != self.waits {
+                self.waits = summary;
+                waits = Some(self.waits.clone());
+            }
             for (row, decision) in rows.iter_mut().zip(dispatch) {
                 row.dispatch = decision;
             }
@@ -194,6 +206,7 @@ impl Follower {
             frame: (told.map(|told| &told.frame) != Some(&shown.frame))
                 .then(|| shown.frame.clone()),
             forecast: is_new.then(|| forecast.clone()),
+            waits,
             finish_without,
             news: (told.map(|told| &told.news) != Some(&news)).then(|| news.clone()),
             goal,
@@ -202,7 +215,12 @@ impl Follower {
         let is_same = told.is_some_and(|told| {
             told.goal == update.goal && told.rows.len() == update.length && !is_new
         });
-        if is_same && update.rows.is_empty() && update.clips.is_empty() && update.frame.is_none() {
+        if is_same
+            && update.rows.is_empty()
+            && update.clips.is_empty()
+            && update.frame.is_none()
+            && update.waits.is_none()
+        {
             return Ok(None);
         }
         self.told = Some(Told {
@@ -269,6 +287,7 @@ mod tests {
         let first = follower.look(false).unwrap().unwrap();
         assert_eq!((first.rows.len(), first.clips.len()), (2, 2));
         assert_eq!(first.forecast.unwrap().plan.len(), 2);
+        assert_eq!(first.waits.unwrap().counts.waiting, 0);
         assert_eq!(
             first.rows[0].1.dispatch.as_ref().unwrap().reason,
             Reason::Ready
@@ -332,6 +351,7 @@ mod tests {
         let next = follower.look(true).unwrap().unwrap();
         assert_eq!(next.rows[0].1.doing.as_ref().unwrap().text, "cargo test");
         assert_eq!(next.forecast, None, "no event, no new forecast");
+        assert!(next.waits.is_none(), "activity alone cannot change a wait");
         assert_eq!((next.clips.len(), next.frame), (0, None));
 
         // Somebody loads the page again, and everything is where it was.
@@ -347,6 +367,25 @@ mod tests {
         let before = &follower.told.as_ref().unwrap().clips;
         let before: Vec<(usize, Option<Clip>)> = before.iter().cloned().enumerate().collect();
         assert_eq!(lanes(&shown.clips), lanes(&before));
+        // Adding and removing a wait must be observable without reopening
+        // the goal. In particular, an empty list clears the old one.
+        for (n, depends_on) in [(1, vec!["b".to_owned()]), (0, Vec::new())] {
+            let mut ticket = follower.board().ticket_spec(0).clone();
+            ticket.depends_on = depends_on;
+            journal
+                .append(Event::Edited {
+                    command: format!("change-{n}"),
+                    edit: Box::new(crate::goals::spec::Edit {
+                        change: vec![ticket],
+                        ..Default::default()
+                    }),
+                })
+                .unwrap();
+            let changed = follower.look(true).unwrap().unwrap();
+            let waits = changed.waits.unwrap();
+            assert_eq!(waits.counts.waiting, n);
+            assert_eq!(waits.sources.len(), n);
+        }
         std::fs::remove_dir_all(folder).unwrap();
     }
 }

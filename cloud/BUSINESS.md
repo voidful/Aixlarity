@@ -8,7 +8,7 @@ The free plan remains available. Pro can be enabled independently per store and 
 
 先服務每天交給多個 AI 代理跑長時間工作的開發者。例如早上交辦五個專案，中午在外面想知道哪個快用完預算、哪個被擋住，以及能否等現有工作做完就停止。這些人重視的是能否在幾秒鐘內做出決定。工作留在自己的電腦上，也能保留原有的 AI 方案。
 
-[Happy](https://happy.engineering/) 已提供開源、免費的多模型工作區和手機體驗。[Claude Code Remote Control](https://code.claude.com/docs/en/remote-control) 已讓支援方案的使用者從手機接續電腦上的工作。只靠遠端查看，很難說服使用者每個月再付一筆錢。Aixlarity 可先驗證跨專案的狀態整合、權限限制、預算判讀和可靠的執行回報能否節省時間。
+[Happy](https://happy.engineering/) 已提供免費且開放原始碼的多模型工作區與手機版。[Claude Code Remote Control](https://code.claude.com/docs/en/remote-control) 已讓支援方案的使用者從手機接續電腦上的工作。只靠遠端查看，很難說服使用者每個月再付一筆錢。Aixlarity 可先驗證跨專案的狀態整合、權限限制、預算判讀和可靠的執行回報能否節省時間。
 
 | 方案 · Plan | 台灣 · Taiwan | 美國 · US |
 | --- | ---: | ---: |

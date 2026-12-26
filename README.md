@@ -34,13 +34,15 @@
   <img src="docs/assets/aixlarity-ui-zh-timeline.webp" alt="時間軸上的 30 張工單：左邊依資料夾分區，中間的直線是現在，右欄是需要你決定的事">
 </p>
 
-Aixlarity 是支援多模型協作的開源 IDE。你可以讓 **Claude Code、Codex 和 Antigravity** 同時開發一個專案。每個代理在獨立的工作目錄中處理工單。開啟**模型互審**後，另一個模型會在測試通過後核對需求，發現問題就退回修改。最後由你決定是否套用到專案。
+Aixlarity 是支援多模型協作的開放原始碼 IDE。你可以讓 **Claude Code、Codex 和 Antigravity** 同時開發一個專案。每個代理在獨立的工作目錄中處理工單。開啟**模型互審**後，另一個模型會在測試通過後核對需求，發現問題就退回修改。最後由你決定是否套用到專案。
 
 它也是一份教材：[網站](https://aixlarity.com/harness/)用真實的輸出和原始碼，說明怎麼做一個多代理協作的 harness，以及怎麼管理代理的工具使用。
 
 在**協作**檢視中，展開一張工單就能追蹤它影響的後續工作，也可以依最新動態找出正在審查或需要你決定的工單。開啟**派工預覽**，可依等待原因篩選，或直接追到修改範圍重疊的工單。離開一陣子後，開啟**進度回顧**，就能看見上次已讀後哪些工單改由其他代理接手、哪些曾失敗、哪些已經整合。 [分享實際使用經驗](https://aixlarity.com/feedback/index.html?lang=zh-TW) · [參與試用，轉傳中英文邀請](https://aixlarity.com/participate/)
 
 按 **G** 或點 **其他目標** 開啟[跨專案進度總覽](https://aixlarity.com/many-agents/#overview)。可以直接搜尋專案、目標或 ID，也可以先找出哪個目標卡住最多後續工單，再切換到該專案處理。查看總覽不會核准任何指令。
+
+多張工單都在等時，先開啟[等待總覽](https://aixlarity.com/many-agents/#wait-overview)，看看哪些在等同一張工單、哪些還有其他等待原因。可用工單名稱或 ID 搜尋。終端機執行 `aixlarity goal waits`，加上 `--source 工單ID` 查看受影響的工作。也可以直接試試[網路商店練習](https://aixlarity.com/try/#shop)。
 
 工單遲遲沒有進展時，選[追查等待原因](https://aixlarity.com/many-agents/#trace)，就能沿著相依關係查出哪些工單還在等核准、等整合，或和其他工單修改了同一批檔案。終端機也能用 `aixlarity goal ticket` 查看。若要看台灣繁中說明，可執行 `AIXLARITY_LANG=zh-TW aixlarity goal --help`。
 
@@ -95,7 +97,7 @@ aixlarity ui
 | Linux | `aixlarity ui`，或用 `aixlarity app` 開獨立視窗 | 已實作，已在 GitHub 的 Linux 環境安裝，並從桌面選單啟動 |
 | [網頁版](https://aixlarity.com/web-version/) | 在你自己的 GitHub Codespace 裡執行，輸入 API 金鑰就能用 | 已實作，已在 GitHub Codespace 用模擬代理完成流程。需要 0.2.1 以上版本 |
 | Windows | 開始功能表裡的 Aixlarity，在 WSL2 裡執行，因為 Windows 沒有能用的沙箱 | 已實作，在 Windows Server 2025 上安裝過，模擬代理也在沙箱裡做完工作 |
-| 手機、同事 | 經過 Tailscale 之類的加密通道，用連結打開同一個畫面 | 已實作，經過通道從網際網路連過，也在模擬的 iPhone 上用 Safari 操作過；尚未使用實體手機測試 |
+| 手機、同事 | 經過 Tailscale 之類的加密通道，用連結開啟同一個畫面 | 已實作，經過通道從網際網路連過，也在模擬的 iPhone 上用 Safari 操作過；尚未使用實體手機測試 |
 
 ### 功能與驗證進度
 
@@ -136,7 +138,7 @@ aixlarity ui
 確認差異後，套用到專案或推送到 GitHub
 ```
 
-在 macOS 上登入 Claude Code、Codex 和 Antigravity（`agy login`），打開專案，在 **並行協作** 按 **一起使用 Claude、Codex 和 Antigravity**。確認預算後按 **開始規劃**。在 **工單分配** 點代理名稱可一次選取它的工單。相依的工單會等前面的工作整合，單一工作不會硬拆成三份。終端機可用 `aixlarity goal plan "分別實作三個獨立模組和整合測試" --executor claude --with codex --with antigravity --budget 5`。
+在 macOS 上登入 Claude Code、Codex 和 Antigravity（`agy login`），開啟專案，在 **並行協作** 按 **一起使用 Claude、Codex 和 Antigravity**。確認預算後按 **開始規劃**。在 **工單分配** 點代理名稱可一次選取它的工單。相依的工單會等前面的工作整合，單一工作不會硬拆成三份。終端機可用 `aixlarity goal plan "分別實作三個獨立模組和整合測試" --executor claude --with codex --with antigravity --budget 5`。
 
 **目標模式** 會優先把可獨立驗收的工單分給可用額度較多的工具。預設最多同時啟動 12 個代理，可以依工具調整預算與人數。金額依 API 價格估算。若工具有回報方案用量，也會依剩餘比例分配。執行中可在側欄調整，預算設為 0 即可暫停派工。手動指定的代理、模型及互審規則會保留。
 
@@ -247,5 +249,5 @@ Apache-2.0
 ---
 
 <p align="center">
-  <sub>Built by <a href="https://github.com/voidful">@voidful</a>：讓很多代理一起做同一個專案的開源 IDE。</sub>
+  <sub>由 <a href="https://github.com/voidful">@voidful</a> 開發，讓多個代理一起完成同一個專案。</sub>
 </p>

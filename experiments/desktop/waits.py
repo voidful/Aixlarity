@@ -6,6 +6,7 @@ requests are limited to the local helper, no real project or AI service is used.
 import argparse
 import json
 import shutil
+import subprocess
 import tempfile
 from pathlib import Path
 
@@ -34,7 +35,30 @@ def exercise(browser, binary, goal, locale, width, screenshots):
                 rendered = command(*args)
                 status_text = command(binary, "goal", "status")
                 machine = json.loads(command(*args, "--json"))
+                all_waits = (binary, "goal", "waits", goal_id)
+                overview = command(*all_waits)
+                report = json.loads(command(*all_waits, "--json"))
+                require(("等待總覽" if zh else "Wait overview") in overview, "Untranslated wait overview")
+                require((report["waiting"], report["shared"], report["source_count"]) ==
+                        (2 if count else 0, int(count == 2), count), "Incorrect whole-goal counts")
+                require(not report["unresolved"] and not report["overlaps"], "Unexpected wait type")
+                if count:
+                    detail = (*all_waits, "--source", "permission")
+                    overview += command(*detail)
+                    require("finish → join" in overview and "join → permission" in overview, "Missing via")
+                    source = json.loads(command(*detail, "--jsonl"))["sources"][0]
+                    require((source["ticket"], source["waiting"], source["direct"], source["shared"]) ==
+                            ("permission", 2, 1, int(count == 2)), "Wrong source totals")
+                    require([(t["ticket"], t["via"], t["shared"]) for t in source["affected"]] ==
+                            [("join", "permission", False), ("finish", "join", count == 2)], "Wrong concrete paths")
+                else:
+                    require(not report["sources"], "The terminal retained a stale source")
+                    stale = subprocess.run([*all_waits, "--source", "permission"], env=env, cwd=folder,
+                                           capture_output=True, timeout=15, text=True)
+                    require(stale.returncode != 0 and "goal waits" in stale.stderr + stale.stdout,
+                            "A stale query should suggest refreshing the list")
                 env["AIXLARITY_LANG"] = "en" if zh else "zh-TW"
+                require(json.loads(command(*all_waits, "--json")) == report, "Overview changed across locales")
                 require(json.loads(command(*args, "--json")) == machine,
                         "A display setting changed the ticket JSON")
                 trace = (machine.get("dispatch") or {}).get("trace") or {}
@@ -51,15 +75,52 @@ def exercise(browser, binary, goal, locale, width, screenshots):
                     require("finish → join → permission" not in rendered, "Stale CLI route")
                 if screenshots:
                     screenshots.mkdir(exist_ok=True, parents=True)
-                    (screenshots / f"terminal-{locale}-{count}.txt").write_text(status_text + rendered)
+                    (screenshots / f"terminal-{locale}-{count}.txt").write_text(status_text + rendered + overview)
 
             try:
                 goal_id = reader.start()
                 p.click(TEAM)
                 p.click('button[data-dispatch=prerequisite]')
+                before = status()["sequence"]
+                open_all = p.locator(".wait-overview")
+                expect(open_all).to_contain_text("等待總覽" if zh else "Wait overview")
+                open_all.press("Enter")
+                dialog = p.locator("dialog.waits")
+                expect(dialog.locator("h2")).to_have_text("等待總覽" if zh else "Wait overview")
+                expect(dialog.locator(".wait-cause")).to_have_count(2)
+                expect(dialog.locator(".wait-target")).to_contain_text(
+                    "其中 1 張同時在等多個來源" if zh else "Waiting on multiple sources · 1")
+                if screenshots:
+                    screenshots.mkdir(exist_ok=True, parents=True)
+                    p.screenshot(path=screenshots / f"overview-{locale}-{width}.png")
+                    if width == 320:
+                        previous = p.viewport_size
+                        p.set_viewport_size({"width": 390, "height": 1280})
+                        require(dialog.locator(".wait-body").evaluate(
+                            "body => body.scrollHeight <= body.clientHeight + 1"),
+                            "An overview example cannot crop a second source")
+                        dialog.screenshot(path=screenshots / f"overview-{locale}-compact.png")
+                        p.set_viewport_size(previous)
+                p.click(ASK + " .wait-expand")
+                expect(dialog.locator(".wait-child")).to_have_count(2)
+                finish = dialog.locator('[data-waiter="finish"]')
+                expect(finish).to_contain_text("也在等其他來源" if zh else "Also waiting on other sources")
+                finish.locator(".wait-route").press("Enter")
+                expect(dialog.locator(".wait-path code")).to_have_text(["finish", "join", "permission"])
+                require(dialog.evaluate("el => el.scrollWidth <= el.clientWidth + 1 && "
+                                        "el.querySelector('.wait-body').scrollWidth <= el.clientWidth + 1"),
+                        "The wait overview needs horizontal scrolling")
+                if screenshots:
+                    p.screenshot(path=screenshots / f"overview-path-{locale}-{width}.png")
+                for key in ("y", "n", "g", "ArrowDown"):
+                    p.keyboard.press(key)
+                expect(dialog).to_be_visible()
+                require(status()["sequence"] == before and not reader.receipts, "Reading changed the goal")
+                p.keyboard.press("Escape")
+                expect(dialog).to_have_count(0)
+                expect(open_all).to_be_focused()
                 opener = p.locator(CARD + " .wait-open")
                 opener.press("Enter")
-                dialog = p.locator("dialog.waits")
                 expect(dialog).to_be_visible()
                 expect(dialog.locator("h2")).to_have_text("追查等待原因" if zh else "Trace wait")
                 expect(dialog.locator(".wait-cause")).to_have_count(2)
@@ -110,12 +171,32 @@ def exercise(browser, binary, goal, locale, width, screenshots):
                 p.click(".drawer .wait-open")
                 p.click(ASK + " .wait-route")
                 other = DesktopTab(browser, address(service, folder, goal_id), locale, 1280, goal)
+                watch = DesktopTab(browser, address(service, folder, goal_id), locale, width, goal)
                 try:
+                    watch.page.click(TEAM)
+                    watch.page.click(".wait-overview")
+                    watch.page.click(ASK + " .wait-expand")
+                    all_waits = watch.page.locator("dialog.waits")
+                    waiting = all_waits.locator('[data-waiter="finish"]')
+                    waiting.locator(".wait-route").press("Enter")
+                    expect(all_waits.locator(".wait-cause")).to_have_count(2)
                     other.advance("retry", 2)
+                    expect(all_waits.locator(".wait-cause")).to_have_count(1)
+                    expect(all_waits.locator(".wait-child")).to_have_count(2)
+                    expect(waiting).not_to_contain_text("也在等其他來源" if zh else "Also waiting on other sources")
+                    expect(all_waits.locator(".wait-path code")).to_have_text(["finish", "join", "permission"])
+                    expect(waiting.locator(".wait-route")).to_be_focused()
                     expect(dialog.locator(".wait-cause")).to_have_count(1)
                     expect(dialog.locator(".wait-path code")).to_have_text(["finish", "join", "permission"])
                     check_terminal(1)
                     other.advance("deny", 5)
+                    expect(all_waits.locator(".wait-cause")).to_have_count(0)
+                    expect(all_waits.locator(".wait-target")).to_contain_text(
+                        "目前沒有工單在等其他工單" if zh else "No tickets are waiting")
+                    watch.page.keyboard.press("Escape")
+                    expect(watch.page.locator(".wait-overview")).to_have_count(0)
+                    expect(watch.page.locator(".team-heading button").first).to_be_focused()
+                    require(not watch.receipts, "The overview marked a goal as read")
                     expect(dialog.locator(".wait-cause")).to_have_count(0)
                     check_terminal(0)
                     expect(dialog.locator(".wait-target")).to_contain_text(
@@ -125,8 +206,9 @@ def exercise(browser, binary, goal, locale, width, screenshots):
                     expect(p.locator(".decision.accept")).to_be_visible()
                     require(not command("git", "status", "--porcelain"), "Changes leaked into the project")
                 finally:
+                    watch.close()
                     other.close()
-                print(locale, width, "live causes · keyboard · filtered link · retry · denial · integration OK", flush=True)
+                print(locale, width, "overview · shared source · live causes · keyboard · filtered link · retry · denial · integration OK", flush=True)
             finally:
                 reader.close()
 
@@ -135,15 +217,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", type=Path, default=Path("target/debug/aixlarity"))
     parser.add_argument("--screenshots", type=Path)
+    parser.add_argument("--browser", choices=("chromium", "firefox", "webkit"), default="chromium")
     args = parser.parse_args()
     binary = args.binary.resolve(strict=True)
     cases = fixtures()
     chrome = Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
     executable = chrome if chrome.is_file() else shutil.which("chromium") or shutil.which("google-chrome")
-    with sync_playwright() as pw, pw.chromium.launch(executable_path=executable) as browser:
-        for locale, case in [("zh-TW", cases["shop", "zh-Hant"]), ("en-US", cases["notes", "en"])]:
+    options = {"executable_path": executable} if args.browser == "chromium" else {}
+    with sync_playwright() as pw, getattr(pw, args.browser).launch(**options) as browser:
+        for locale, case in [("zh-TW", cases["shop", "zh-Hant"]), ("en-US", cases["shop", "en"])]:
             for width in (1280, 320):
                 exercise(browser, binary, case, locale, width, args.screenshots)
+        # Keep a different product in the coverage as well as the matched
+        # bilingual shop screenshots. No published fixture depends on these IDs.
+        exercise(browser, binary, cases["notes", "en"], "en-US", 1280, None)
 
 
 if __name__ == "__main__":

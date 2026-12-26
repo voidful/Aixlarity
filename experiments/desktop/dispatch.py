@@ -66,14 +66,15 @@ def checkout(zh, live):
 
 
 class Dispatch(DesktopTab):
-    def __init__(self, browser, link, locale, width, live, cli, screenshots):
+    def __init__(self, browser, link, locale, width, live, cli, screenshots, *, touch=False):
         self.zh = locale == "zh-TW"
         self.live = live
         self.cli = cli
         self.screenshots = screenshots
         self.locale = locale
         self.commands = []
-        super().__init__(browser, link, locale, width, checkout(self.zh, live))
+        super().__init__(browser, link, locale, width, checkout(self.zh, live), touch=touch)
+        self.touch = touch
 
     def route(self, route):
         request = route.request
@@ -137,7 +138,8 @@ class Dispatch(DesktopTab):
     def capture(self, state):
         if self.screenshots:
             width = self.page.viewport_size["width"]
-            path = self.screenshots / f"{self.locale}-{width}-{state}.png"
+            suffix = "-touch" if self.touch else ""
+            path = self.screenshots / f"{self.locale}-{width}-{state}{suffix}.png"
             self.page.locator(".coordination").scroll_into_view_if_needed()
             self.page.screenshot(path=path)
 
@@ -205,7 +207,12 @@ class Dispatch(DesktopTab):
           const bad = [];
           if (panel.scrollWidth > panel.clientWidth + 1 || panel.clientHeight < 100)
             bad.push('Team viewport');
-          for (const el of panel.querySelectorAll('[data-dispatch], .dispatch-reason')) {
+          if (matchMedia('(pointer: coarse)').matches) {
+            for (const el of panel.querySelectorAll('.team-heading button, .wait-overview, .handoff button, [data-dispatch]')) {
+              if (el.getBoundingClientRect().height < 44) bad.push('Short touch target: ' + el.className);
+            }
+          }
+          for (const el of panel.querySelectorAll('.wait-overview, [data-dispatch], .dispatch-reason')) {
             const box = el.getBoundingClientRect();
             const card = (el.closest('.handoff') || panel).getBoundingClientRect();
             const range = document.createRange();
@@ -349,6 +356,12 @@ class Dispatch(DesktopTab):
           return title.top >= bounds.top - 1 && title.bottom <= bounds.bottom + 1;
         }""")
         require(first_visible, "Team controls leave no room to show the first ticket title")
+        if self.touch:
+            require(p.evaluate("matchMedia('(pointer: coarse)').matches"), "Expected touch layout")
+            p.locator(".wait-overview").tap()
+            expect(p.locator(".waits")).to_be_visible()
+            p.locator(".waits .close").tap()
+            expect(p.locator(".waits")).not_to_be_visible()
         if p.viewport_size["width"] == 320:
             self.choose("overlap", [1])
             self.inspect(f"{CARDS} .inspect", 1)
@@ -375,7 +388,7 @@ class Dispatch(DesktopTab):
         require(self.commands[-1].get("allowed") is False, "The optional command was not refused")
 
 
-def run(browser, binary, locale, width, live, screenshots):
+def run(browser, binary, locale, width, live, screenshots, *, touch=False):
     with tempfile.TemporaryDirectory(prefix="aix-dispatch-") as temp:
         root = Path(temp).resolve()
         env = environment(root)
@@ -383,7 +396,7 @@ def run(browser, binary, locale, width, live, screenshots):
         command(binary, "trust", "set", "trusted", folder)
         with desktop(binary, env, root) as service:
             cli = partial(command, binary, "goal")
-            tab = Dispatch(browser, address(service, folder, None), locale, width, live, cli, screenshots)
+            tab = Dispatch(browser, address(service, folder, None), locale, width, live, cli, screenshots, touch=touch)
             try:
                 if not live:
                     tab.goal["limits"]["exactly"] = tab.zh
@@ -398,7 +411,8 @@ def run(browser, binary, locale, width, live, screenshots):
                 )
             finally:
                 tab.close()
-    print(f"OK {locale} · {width}px · {'fake run' if live else 'three-provider draft'}", flush=True)
+    mode = "fake run" if live else "three-provider draft"
+    print(f"OK {locale} · {width}px · {mode}{' · touch' if touch else ''}", flush=True)
 
 
 def main():
@@ -411,6 +425,7 @@ def main():
     executable = chrome if chrome.is_file() else shutil.which("chromium") or shutil.which("google-chrome")
     with sync_playwright() as pw, pw.chromium.launch(executable_path=executable) as browser:
         for locale in LANGUAGES:
+            run(browser, binary, locale, 390, live=False, screenshots=args.screenshots, touch=True)
             for width in (390, 1280):
                 run(browser, binary, locale, width, live=False, screenshots=args.screenshots)
             run(

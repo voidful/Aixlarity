@@ -9,7 +9,7 @@ import { dispatchText } from './dispatch.js';
 import { h } from './dom.js';
 import { t } from './i18n.js';
 import { linesAt } from './layout.js';
-import { agents, area, count, digits, doing, duration, missing, money, standing } from './words.js';
+import { agents, area, count, digits, doing, duration, missing, money, stageLabel, standing } from './words.js';
 
 /** Height of a line, of the title above some of them, and of the names of the columns. */
 const LINE = 32;
@@ -152,6 +152,7 @@ function heads(app) {
 }
 
 function title(app, name, indexes, isOpen) {
+	const label = app.guest && name === 'asking' ? stageLabel(app, name) : GROUPS[name];
 	const all = indexes.every(index => app.chosen.has(index));
 	const fold = () => {
 		app.folds[isOpen ? 'add' : 'delete'](name);
@@ -160,9 +161,9 @@ function title(app, name, indexes, isOpen) {
 	const pick = () => choose(app, all
 		? [...app.chosen].filter(index => !indexes.includes(index)) : [...app.chosen, ...indexes]);
 	return h('header', {},
-		h('input', { type: 'checkbox', 'aria-label': t`Select all: ${GROUPS[name]}`, checked: all, onchange: pick }),
+		h('input', { type: 'checkbox', 'aria-label': t`Select all: ${label}`, checked: all, onchange: pick }),
 		h('button.fold', { type: 'button', 'aria-expanded': String(isOpen), onclick: fold },
-			h('i', {}, isOpen ? '▾' : '▸'), GROUPS[name], h('b', {}, digits(indexes.length))));
+			h('i', {}, isOpen ? '▾' : '▸'), label, h('b', {}, digits(indexes.length))));
 }
 
 function line(app, index) {

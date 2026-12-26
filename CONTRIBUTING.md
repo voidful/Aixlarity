@@ -121,7 +121,7 @@ npm run test-aixlarity-ui          # 啟動 Electron 實際操作
 npm run test-aixlarity-submission  # 發布前的檢查
 ```
 
-macOS 版要讓使用者下載後直接打開，維護者需要在 GitHub Actions 設定 `MACOS_CERTIFICATE_P12`、`MACOS_CERTIFICATE_PASSWORD`、`APPLE_ID`、`APPLE_APP_SPECIFIC_PASSWORD` 和 `APPLE_TEAM_ID`，發布流程才會簽章並送交 Apple 公證。
+macOS 版要讓使用者下載後直接開啟，維護者需要在 GitHub Actions 設定 `MACOS_CERTIFICATE_P12`、`MACOS_CERTIFICATE_PASSWORD`、`APPLE_ID`、`APPLE_APP_SPECIFIC_PASSWORD` 和 `APPLE_TEAM_ID`，發布流程才會簽章並送交 Apple 公證。
 
 ## PR 規範
 

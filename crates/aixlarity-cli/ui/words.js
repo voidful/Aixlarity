@@ -20,6 +20,12 @@ export function standing(row) {
 	return row.suggested === 'add' ? 'suggested' : row.held ? 'held' : row.stage;
 }
 
+// The owner and a read-only viewer see the same task but have different
+// next steps. Keep the label consistent across the timeline, team and drawer.
+export function stageLabel(app, stage) {
+	return app.guest && stage === 'asking' ? t`Waiting for the owner's approval` : STAGES[stage];
+}
+
 /** Rows only say on whose promise they began if there is any. */
 export const reliesOn = row => row.relies_on ?? [];
 
@@ -66,6 +72,7 @@ export function doing(app, row) {
 			return time < LONG ? what : `${row.doing?.act === 'run' ? '' : t`silent for `}${duration(time)} · ${what}`;
 		}
 		case 'asking':
+			if (app.guest) return stageLabel(app, stands);
 			return t`may it run: ${app.asks.get(row.id)?.item.detail.split('\n')[0] ?? '…'}`;
 		case 'parked':
 			return CAUSES[row.cause] ?? STAGES.parked;
