@@ -1,5 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { matchesReport } from '../scenarios/count.mjs';
 import { issues, original } from './taiwan.mjs';
 
 test('Chinese UI, docs, packaging and first-party editor strings are checked', () => {
@@ -26,6 +30,7 @@ test('Taiwan suggestions name the term and give a useful alternative', () => {
 		['代碼審查', '程式碼'], ['文件夾', '資料夾'], ['編寫代碼', '程式碼'],
 		['服務器', '伺服器'], ['查看信息', '訊息'], ['下拉菜單', '選單'],
 		['鍵盤快捷鍵', '快速鍵'], ['API 密鑰', '金鑰'], ['觸發限流', '用量受限'],
+		['貼上 API key 就能用', 'API 金鑰'], ['API Key 會寫進檔案嗎？', 'API 金鑰'],
 		['安裝包', '安裝套件'], ['提交反馈', '回饋'], ['启动代理', '簡體字'],
 	]) assert.ok(issues(text).some(({ hint }) => hint.includes(expected)), text);
 });
@@ -36,5 +41,26 @@ test('ordinary words, code identifiers, restaurant menus and science keep their 
 		'在伺服器和用戶端都通過檢查', '點餐前先看菜單', '在線性代數中',
 		'在線上查看進度', '全文檔案', '物理量中的質量', '對照資料的關聯性',
 		'工作區的程式碼審查', '把服務移到本機，手動啟動檢查。', 'task.user_id',
+		"'Use an API key': '使用 API 金鑰'", '環境變數 OPENAI_API_KEY', '請保留 `API Key` 這個欄位',
 	]) assert.deepEqual(issues(text), [], text);
+});
+
+test('the Taiwan scenario summary identifies self-ratings and preserves the English totals', () => {
+	const script = fileURLToPath(new URL('../scenarios/count.mjs', import.meta.url));
+	const run = language => execFileSync(process.execPath, [script], {
+		encoding: 'utf8', env: { ...process.env, AIXLARITY_LANG: language },
+	});
+	const zh = run('zh-TW').trim().split('\n');
+	assert.match(zh[0], /^團隊自評/);
+	assert.equal(zh.length, 3);
+	assert.deepEqual(zh.slice(1).join(' ').match(/\d+/g), run('en').match(/\d+/g));
+});
+
+test('the written report must match the need count, totals and individual roles', () => {
+	const report = readFileSync(new URL('../../docs/research/user-scenarios.md', import.meta.url), 'utf8');
+	assert.ok(matchesReport(report));
+	for (const pattern of [/共 \d+ 項/, /\| \d+ \| \d+ \| \d+ \|/, /\d+／\d+／\d+/]) {
+		const outOfDate = report.replace(pattern, '—');
+		assert.ok(!matchesReport(outOfDate), String(pattern));
+	}
 });

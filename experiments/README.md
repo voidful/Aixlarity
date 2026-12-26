@@ -49,7 +49,7 @@ aixlarity goal measure experiments/speed.json
 `scenarios/` 不量速度，也不花錢。它列出 20 種使用者、200 個情境，以及每個情境需要什麼：
 
 ```bash
-node experiments/scenarios/count.mjs --open
+AIXLARITY_LANG=zh-TW node experiments/scenarios/count.mjs --open
 ```
 
 分數是我們自己打的，不是真人的評價。加了新功能或試過新環境之後，改 `needs.json` 裡的 `after` 和 `why_after`，再重新計算。做法和結果寫在[使用情境的報告](../docs/research/user-scenarios.md)。

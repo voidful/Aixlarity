@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SITE, build, manifest, pages } from './build.mjs';
 import feedback from '../experiments/feedback/feedback.js';
+import { matchesReport } from '../experiments/scenarios/count.mjs';
 import { words as desktopLabels } from '../crates/aixlarity-cli/ui/zh.js';
 
 const docsDir = path.dirname(fileURLToPath(import.meta.url));
@@ -213,6 +214,10 @@ for (const [language, prefix] of [['zh-TW', ''], ['en', 'en/']]) {
 verifyControls('exercises/01-many-agents/README.md', [
   'Open the demo', 'I trust this project', 'Put into my project', 'Take it out again',
 ], 'zh-TW');
+
+if (!matchesReport(read('docs/research/user-scenarios.md'))) {
+  fail('The scenario report no longer matches the needs, role scores or totals. Run node experiments/scenarios/count.mjs --open.');
+}
 
 // A retry, duplicate or partial batch cannot support a full matrix on the site.
 // These entries test the UI. They are never read by the participant survey.
