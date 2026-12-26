@@ -30,7 +30,10 @@ With the same local Worker running, exercise the real Flutter session and HTTP c
 cd mobile
 flutter pub get
 flutter test integration/relay_test.dart
+flutter test integration/desktop_test.dart
 ```
+
+The second test starts a real local CLI, pairs with it through the Flutter session, verifies the counts and pause receipt against the running goal and unlinks. It creates an isolated home and Git project and uses a fake executor. By default it runs `../target/debug/aixlarity`. To check a release, set `AIXLARITY_TEST_BINARY` to the absolute path of the packaged CLI.
 
 ## What crosses the boundary
 
