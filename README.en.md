@@ -40,7 +40,9 @@ Open **Team** to trace dependent work across agents. Sort by impact or recent ac
 
 ## Follow a goal on your phone
 
-The [iOS and Android preview](mobile/README.md) shows progress, spending and attention requests. You can ask agents to pause. Build the mobile app from source. Try the offline demo or pair with `aixlarity mobile` in CLI 0.7.0 or later to see ticket counts by scheduling reason. Pairing is optional. Reviews and approvals stay on the computer.
+Try the [iOS and Android preview](mobile/README.md) offline or link one computer for free. Check progress, spending and pending requests, or ask agents to pause. Pair with `aixlarity mobile` in CLI 0.7.0 or later to see ticket counts by scheduling reason. Reviews and approvals stay on the computer.
+
+In supported builds, open Account to see [Aixlarity Pro](https://aixlarity.com/en/faq/#pro). Link up to five desktops, let agents finish their current tickets before stopping, or resume work with prior desktop authorization. Monthly and yearly plans renew automatically. Your store shows availability and local prices. AI plans and model usage are billed separately. [Store submission and testing status](mobile/store/README.md)
 
 [Pairing guide](https://mobile.aixlarity.com/) · [Cloudflare relay and tests](cloud/README.md)
 

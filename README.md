@@ -42,7 +42,9 @@ Aixlarity 是支援多模型協作的開源 IDE。你可以讓 **Claude Code、C
 
 ## 用手機查看工作進度
 
-[iOS 與 Android 預覽版](mobile/README.md)可查看進度、預算與待處理數量，並要求暫停工作。可先離線試用。手機 App 需自行建置。搭配電腦端 0.7.0 以上的 `aixlarity mobile`，還能查看每種派工原因的工單數。手機配對是選用功能，審查與授權仍在電腦上完成。
+[iOS 與 Android 預覽版](mobile/README.md)可先離線試用。免費版可連結一台電腦，查看進度、預算與待處理的工單，並要求暫停。搭配電腦端 0.7.0 以上的 `aixlarity mobile`，還能查看每種派工原因的工單數。審查與授權仍在電腦上完成。
+
+支援訂閱的版本可在「帳號」查看 [Aixlarity Pro 方案](https://aixlarity.com/faq/#pro)。Pro 最多可連結五台電腦，讓代理做完手邊工作再停，或在電腦預先允許後繼續執行。月繳和年繳均自動續訂，價格與供應情形以商店顯示為準。AI 方案和模型費用另計。[商店送審與封測進度](mobile/store/README.md)
 
 [配對說明](https://mobile.aixlarity.com/) · [Cloudflare 連線服務與測試](cloud/README.md) · [訂閱策略與成本試算](cloud/BUSINESS.md)
 
