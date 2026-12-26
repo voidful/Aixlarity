@@ -4,7 +4,7 @@
 
 iOS 與 Android 共用的 Flutter 用戶端。手機會顯示已連結目標的工單數量、執行狀態、待處理要求、代理上限與預算。手機連線指令不會傳送程式碼、檔案路徑或提示詞。需要授權、檢查修改或驗收成果時，請回到電腦。
 
-**發行進度（2026-12-26）**　Google Play 已將 Android 1.0.0 第 3 版發佈至 Alpha [封閉測試](store/closed-test.md)，測試名單待確認。iOS 1.0.0 第 4 版已通過 Apple 建置驗證並選為送審版本，尚未送審。兩個商店都還沒公開上架。手機連線目前免費，沒有販售訂閱，桌面端使用的 AI 方案與模型費用另計。
+**發行進度（2026-12-26）**　iOS 1.0.0 第 4 版已送交 Apple，正在等候審查。Google Play 已將 Android 1.0.0 第 3 版發佈至 Alpha [封閉測試](store/closed-test.md)，測試名單待確認。兩個商店都還沒公開上架。手機連線目前免費，沒有販售訂閱，桌面端使用的 AI 方案與模型費用另計。
 
 [連線說明](https://mobile.aixlarity.com/) · [支援與隱私詢問](mailto:support@eric-lam.com) · [正式簽署](#signing) · [送審資料](store/README.md)
 
@@ -35,7 +35,7 @@ aixlarity mobile FULL_GOAL_ID
 
 This Flutter companion displays desktop goal counts, agent limits, requests, progress and spending in English or Traditional Chinese. Approvals and code review stay on the desktop.
 
-**Release status (2026-12-26)** Google Play has published Android 1.0.0 build 3 to [closed testing](store/closed-test.md#english) (Alpha). The tester list is pending. App Store Connect validated build 4 and linked it to iOS 1.0.0. App Review submission is pending. Neither store has a public release. Pairing is free and no subscriptions are for sale. Desktop model usage may incur separate charges.
+**Release status (2026-12-26)** Apple has received iOS 1.0.0 build 4. It is waiting for review. Google Play has published Android 1.0.0 build 3 to [closed testing](store/closed-test.md#english) (Alpha). The tester list is pending. Neither store has a public release. Pairing is free and no subscriptions are for sale. Desktop model usage may incur separate charges.
 
 [Setup guide](https://mobile.aixlarity.com/) · [Support and privacy inquiries](mailto:support@eric-lam.com) · [Signing](#signing) · [Store review packet](store/README.md)
 
