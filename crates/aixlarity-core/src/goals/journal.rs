@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::remarks::Remarks;
-use super::spec::{Edit, GoalSpec};
+use super::spec::{Edit, GoalSpec, Reviewer};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Record {
@@ -94,6 +94,22 @@ pub enum Event {
         step: Step,
         outcome: CheckOutcome,
         evidence: Evidence,
+    },
+    /// A fresh session examines one checked commit. Never resume the author's
+    /// session or use its cumulative bill for an independent review.
+    ReviewStarted {
+        step: Step,
+        commit: String,
+        reviewer: Reviewer,
+        reserved_usd: f64,
+        deadline: u64,
+    },
+    ReviewEnded {
+        step: Step,
+        commit: String,
+        outcome: ReviewOutcome,
+        usd: f64,
+        estimated: bool,
     },
     /// The system tried the proposal on top of everything integrated so far.
     Merged {
@@ -288,6 +304,14 @@ pub enum TurnOutcome {
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "is", rename_all = "snake_case")]
+pub enum ReviewOutcome {
+    Approved { reason: String },
+    Failed { failure: Failure },
+    Interrupted,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "is", rename_all = "snake_case")]
 pub enum CheckOutcome {
     Passed {
         commit: String,
@@ -356,6 +380,8 @@ pub enum Cause {
     NoChanges,
     OutOfScope,
     ChecksFailed,
+    ReviewRejected,
+    ReviewIncomplete,
     /// Clashes with something integrated in the meantime.
     Conflict,
     /// Fine alone, broken together with the newer work.
@@ -374,6 +400,8 @@ impl Cause {
             Self::NoChanges => "said it was done, but nothing changed",
             Self::OutOfScope => "changed files outside the scope",
             Self::ChecksFailed => "the checks failed",
+            Self::ReviewRejected => "the reviewer requested changes",
+            Self::ReviewIncomplete => "peer review needs your attention",
             Self::Conflict => "ran into a conflict with newer work",
             Self::BrokenTogether => "passed alone but failed together with newer work",
             Self::NoProgram => {

@@ -47,7 +47,7 @@ const app = {
 	/** For the page where a project is chosen. */
 	hall: nothingChosen(),
 	/** What the user is about to ask for, on the first page. */
-	wish: { text: '', executor: 'claude', model: '', planning_model: '', usd: '', folders: [] },
+	wish: { text: '', executor: 'claude', model: '', planning_model: '', reviewer: '', reviewer_model: '', usd: '', folders: [] },
 	...nothingOpen(),
 
 	schedule, go, open, close, select, closeTicket, focusDesk, tell, act, load, look, read, report, show, see,

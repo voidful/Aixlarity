@@ -14,7 +14,7 @@ use super::journal::{Cause, CheckResult, Evidence, Mode};
 use super::launch;
 use super::repo::opening;
 use super::scheduler::plan;
-use super::spec::{Edit, MAX_WORKERS};
+use super::spec::{Edit, Reviewer, MAX_WORKERS};
 use super::store::Store;
 use super::throttle::{room, Brake, Room};
 
@@ -24,6 +24,8 @@ pub struct GoalView {
     pub title: String,
     pub workspace: String,
     pub executor: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reviewer: Option<Reviewer>,
     pub state: State,
     pub mode: Mode,
     pub mode_reason: Option<String>,
@@ -265,6 +267,10 @@ pub struct TicketView {
     /// The agent's own words, not a finding.
     pub summary: String,
     pub evidence: Evidence,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reviewer: Option<Reviewer>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub approval: Option<String>,
     pub last_failure: Option<LastFailure>,
     /// What the user said about it, oldest first.
     pub notes: Vec<Note>,
@@ -292,7 +298,8 @@ pub fn goal(board: &Board, running: bool, now: u64) -> GoalView {
             _ if ticket.held => &mut counts.held,
             Phase::Verified { .. } => &mut counts.verified,
             Phase::Claimed => &mut counts.claimed,
-            Phase::Working => &mut counts.working,
+            Phase::Working | Phase::Review { running: true, .. } => &mut counts.working,
+            Phase::Review { running: false, .. } => &mut counts.waiting,
             Phase::Queued(_) | Phase::Dropped => &mut counts.waiting,
             Phase::Asking(_) | Phase::Parked(_) => &mut counts.blocked,
         } += 1;
@@ -303,6 +310,7 @@ pub fn goal(board: &Board, running: bool, now: u64) -> GoalView {
         title: board.spec.title.clone(),
         workspace: board.workspace.clone(),
         executor: board.spec.executor.clone(),
+        reviewer: board.spec.reviewer.clone(),
         state: goal_state(board, &counts, running),
         mode: board.mode,
         mode_reason: board.mode_reason.clone(),
@@ -637,10 +645,7 @@ fn suggested(board: &Board) -> Vec<Item> {
 }
 
 fn ready(board: &Board) -> impl Iterator<Item = usize> + '_ {
-    (0..board.tickets.len()).filter(|&index| {
-        let ticket = &board.tickets[index];
-        matches!(ticket.phase, Phase::Queued(_)) && ticket.waiting_for == 0 && !ticket.held
-    })
+    (0..board.tickets.len()).filter(|&index| board.tickets[index].ready_for_agent())
 }
 
 /// Why it is not faster, in one sentence. More agents only help if the answer
@@ -751,6 +756,8 @@ pub fn ticket(board: &Board, store: &Store, name: &str) -> Option<TicketView> {
         budget_usd: board.ticket_ceiling(index),
         summary: ticket.summary.clone(),
         evidence: ticket.evidence.clone(),
+        reviewer: board.spec.reviewer_for(spec),
+        approval: ticket.approval.clone(),
         last_failure: ticket.last_failure.as_ref().map(|failure| LastFailure {
             cause: failure.cause,
             text: failure.cause.describe(),
@@ -772,6 +779,8 @@ pub fn state(ticket: &Ticket) -> &'static str {
         _ if ticket.held => "on hold",
         Phase::Queued(_) => "waiting",
         Phase::Working => "working",
+        Phase::Review { running: true, .. } => "under peer review",
+        Phase::Review { running: false, .. } => "waiting for peer review",
         Phase::Claimed => "says it is done",
         Phase::Verified { .. } => "passed alone",
         Phase::Asking(_) => "waits for your answer",

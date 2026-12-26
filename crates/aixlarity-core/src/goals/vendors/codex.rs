@@ -429,6 +429,7 @@ async fn converse(
                     None => {
                         return End::Claimed {
                             summary: match turn.schema {
+                                Some(_) if turn.expects_verdict() => talk.said,
                                 Some(_) => without_nulls(&talk.said),
                                 None => shorten(talk.said.trim(), SUMMARY),
                             },

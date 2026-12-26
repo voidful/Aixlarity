@@ -117,12 +117,17 @@ aixlarity ui --stop</code></pre></div>
     <h3>Several makers on one goal</h3>
     <p>The agent that you choose at the start is the default. To give some tickets to another maker, select them and press <strong>Agent</strong>, or change it in <strong>Edit</strong>. Each maker has its own number of agents and its own limits: when one runs out, the others go on. Claude reports what a ticket costs. Codex reports its tokens, and the page turns them into money with the prices of OpenAI’s API. The others report neither, and some models of Codex have no known price: there the page shows estimates.</p>
 
+    <h3>Have two models review each other</h3>
+    <p>Choose an agent under <strong>Peer review</strong> when creating a goal. It is off by default. If Claude does the work and Codex reviews it, Claude reviews any tickets you assign to Codex. To use the same agent program on both sides, select different names under <strong>Model</strong> and <strong>Review model</strong>. Both agents see the project and share the ticket and goal budgets.</p>
+    <p>After checks pass, the reviewer compares your request and later instructions with the actual changes in a separate copy. Open the ticket to see the reason for its decision. A request for changes sends the ticket back to the author for another try, checks and review, within the retry and spending limits. An uncertain verdict, timeout or invalid response leaves the ticket for you to decide. Changing the author’s model starts that ticket over.</p>
+    <p>In a terminal, run <code>aixlarity goal plan "Search recipes by ingredient" --executor claude --reviewer codex --budget 5</code>. Use <code>--reviewer-model</code> to choose the review model. In a JSON goal file, add <code>"reviewer": {"executor": "codex"}</code> at the top level. The reviewer object also accepts <code>model</code>.</p>
+
     <h2>Send work</h2>
     <ol>
         <li><strong>Choose a project</strong> from GitHub or from this computer.</li>
         <li><strong>Say that you trust it.</strong> Agents load its settings, and the checks run its code.</li>
         <li><strong>Write what should be done</strong>, and how one can tell that it is. For example: “Add a search to the recipe pages. It should find ingredients too, and work without JavaScript.” You can also begin with an issue: choose one of your project, or paste its address on GitHub or GitLab, and read it before you send it. Paste pictures, or drop them into the box.</li>
-        <li><strong>Set “At most US$”.</strong> It covers the whole goal. No new ticket starts when the limit is near. Below the field stands how many tickets that is likely enough for, going by your own tickets in this project.</li>
+        <li><strong>Set “At most US$”.</strong> It covers the whole goal. No new ticket starts when the limit is near. With peer review off, the page estimates how many tickets that might cover based on earlier tickets here.</li>
         <li><strong>Read the plan.</strong> Click a ticket to see which files it may change and how it will be checked. Leave remarks, and press <strong>Plan again</strong>.</li>
         <li><strong>Start.</strong> The right side compares how long it takes with more or fewer agents.</li>
     </ol>
@@ -159,7 +164,7 @@ aixlarity ui --stop</code></pre></div>
                 <tr><th>You want to</th><th>Do this</th></tr>
             </thead>
             <tbody>
-                <tr><td><strong>Help a stuck ticket</strong></td><td><strong>Try again</strong> with a hint, <strong>Start over</strong> with a new agent, or <strong>Edit…</strong> it. If the problem was not in the code, <strong>Check again</strong> costs nothing</td></tr>
+                <tr><td><strong>Help a stuck ticket</strong></td><td><strong>Try again</strong> with a hint, <strong>Start over</strong> with a new agent, or <strong>Edit…</strong> it. <strong>Check again</strong> uses the same files and pays for another review if enabled</td></tr>
                 <tr><td><strong>Tell agents something</strong></td><td><strong>Tell agents</strong>. They read it the next time they use a tool and do not have to stop</td></tr>
                 <tr><td><strong>Add work</strong></td><td><strong>Plan work</strong> and one sentence, or <strong>Write a ticket yourself</strong></td></tr>
                 <tr><td><strong>Use another agent or model</strong></td><td>Select tickets, then <strong>Agent</strong> or <strong>Model</strong>. A new agent begins with the newest code</td></tr>

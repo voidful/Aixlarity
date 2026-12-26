@@ -774,6 +774,8 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .wish textarea { width: 100%; padding: 12px 14px; font: 17px/1.45 var(--sans); resize: vertical; }
 .wish .fields { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; margin: 8px 0; }
 .wish .fields input { width: 100px; }
+.wish .peer { margin: 12px 0; padding: 2px 14px; border-left: 3px solid var(--work); background: var(--side); }
+.wish .peer p { margin: 8px 0; }
 .wish .fields input, .wish .fields select { height: 32px; }
 .wish .fields .primary { margin-left: auto; padding: 6px 22px; }
 

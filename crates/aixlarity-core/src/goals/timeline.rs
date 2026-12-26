@@ -15,7 +15,7 @@ use super::activity::{self, Activity};
 use super::board::{Board, Moment, Phase, Stage};
 use super::journal::{
     Cause, CheckOutcome, CheckResult, Event, Evidence, MergeOutcome, Mode, PlanOutcome, Record,
-    TurnOutcome,
+    ReviewOutcome, TurnOutcome,
 };
 use super::spec::Edit;
 use super::store::Store;
@@ -68,6 +68,9 @@ pub struct Row {
     /// Which agent does it, if not the goal's.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub executor: Option<String>,
+    /// Who is about to review, or reviewing now, without replacing the author.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub review_by: Option<super::spec::Reviewer>,
     /// What its agent did last, while one is at work.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub doing: Option<Activity>,
@@ -124,6 +127,10 @@ pub fn rows(board: &Board, store: &Store, areas: &[String]) -> Vec<Row> {
             unread: ticket.has_unread(),
             model: spec.model.clone(),
             executor: spec.executor.clone(),
+            review_by: match &ticket.phase {
+                Phase::Review { reviewer, .. } => Some(reviewer.clone()),
+                _ => None,
+            },
             doing,
             suggested: None,
         }
@@ -301,6 +308,10 @@ pub enum What {
     Interrupted,
     /// Its own checks passed.
     Verified,
+    ReviewStarted,
+    ReviewApproved,
+    ReviewRejected,
+    ReviewIncomplete,
     Integrated,
     Failed,
     /// The user sent it back to work.
@@ -358,6 +369,23 @@ pub fn story(records: &[Record], ticket: &str) -> Vec<Entry> {
                 CheckOutcome::Failed { failure } => {
                     (What::Failed, failure.to_string(), checks.clone())
                 }
+            },
+            Event::ReviewStarted { step, reviewer, .. } if step.ticket == ticket => {
+                (What::ReviewStarted, reviewer.to_string(), Vec::new())
+            }
+            Event::ReviewEnded { step, outcome, .. } if step.ticket == ticket => match outcome {
+                ReviewOutcome::Approved { reason } => {
+                    (What::ReviewApproved, reason.clone(), Vec::new())
+                }
+                ReviewOutcome::Failed { failure } => {
+                    let what = if failure.cause == Cause::ReviewRejected {
+                        What::ReviewRejected
+                    } else {
+                        What::ReviewIncomplete
+                    };
+                    (what, failure.detail.clone(), Vec::new())
+                }
+                ReviewOutcome::Interrupted => (What::Interrupted, String::new(), Vec::new()),
             },
             Event::Merged {
                 step,

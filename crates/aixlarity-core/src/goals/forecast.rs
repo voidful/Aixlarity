@@ -88,7 +88,7 @@ pub fn pace(board: &Board, now: u64) -> Pace {
     let count = done.len();
     let usual = sum.work_ms / count as u64;
     let long: Vec<u64> = (board.tickets.iter())
-        .filter(|ticket| ticket.phase == Phase::Working)
+        .filter(|ticket| ticket.phase.stage() == Stage::Working)
         .map(|ticket| board.worked_ms(ticket.since, now))
         .filter(|&used| used > usual)
         .collect();
@@ -158,7 +158,7 @@ pub fn forecast(board: &Board, workers: usize, now: u64) -> Forecast {
             occupied.add(board.scope(index));
         }
         match &ticket.phase {
-            Phase::Working => {
+            Phase::Working | Phase::Review { running: true, .. } => {
                 busy += 1;
                 start[index] = Some(0);
                 set_aside[index] = ticket.reserved_usd;
@@ -178,7 +178,10 @@ pub fn forecast(board: &Board, workers: usize, now: u64) -> Forecast {
                     _ => early[index] = true,
                 }
             }
-            Phase::Queued(_) | Phase::Asking(_) | Phase::Parked(_) => {
+            Phase::Queued(_)
+            | Phase::Review { running: false, .. }
+            | Phase::Asking(_)
+            | Phase::Parked(_) => {
                 if waiting_for[index] == 0 {
                     ready.insert((priority(board, index), index));
                 }
@@ -246,6 +249,9 @@ pub fn forecast(board: &Board, workers: usize, now: u64) -> Forecast {
                 busy -= 1;
                 money_left += set_aside[index] - pace.usd.min(set_aside[index]);
                 match promised[index] {
+                    0 if matches!(board.tickets[index].phase, Phase::Review { .. }) => {
+                        to_merge.push_back(index)
+                    }
                     0 => to_check.push_back(index),
                     _ => early[index] = true,
                 }

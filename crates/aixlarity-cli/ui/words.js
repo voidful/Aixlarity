@@ -55,6 +55,10 @@ export function quiet(row, now) {
 /** One line on what is happening to a ticket, if its state does not say it. */
 export function doing(app, row) {
 	const stands = standing(row);
+	if (row.review_by && (stands === 'waiting' || stands === 'working')) {
+		const peer = reviewerName(row.review_by);
+		return stands === 'working' ? t`${peer} is reviewing` : t`waiting for review by ${peer}`;
+	}
 	switch (stands) {
 		case 'working': {
 			const what = row.doing ? `${ACTS[row.doing.act]} ${row.doing.text}`.trim() : t`getting ready`;
@@ -87,6 +91,8 @@ export const CAUSES = {
 	no_changes: t`changed nothing`,
 	out_of_scope: t`changed files outside its part`,
 	checks_failed: t`checks failed`,
+	review_rejected: t`reviewer requested changes`,
+	review_incomplete: t`peer review needs your attention`,
 	conflict: t`conflict with newer work`,
 	broken_together: t`fails together with newer work`,
 	no_program: t`its checks need a program that is not here`,
@@ -168,6 +174,10 @@ export function othersHere(app) {
 /** The name of a part of the project. */
 export function area(path) {
 	return { '': t`top level`, '**': t`anywhere` }[path] ?? path;
+}
+
+export function reviewerName({ executor, model }) {
+	return [agents(executor), model].filter(Boolean).join(' · ');
 }
 
 export function agents(executor) {

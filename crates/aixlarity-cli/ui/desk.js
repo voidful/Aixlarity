@@ -94,7 +94,7 @@ function chooseModel(app, open, models) {
 		h('div.models', {}, ['', ...models].map(model => h('button', {
 			key: model, type: 'button', class: now.size === 1 && now.has(model) && 'on', onclick: pick(model),
 		}, model || t`As the goal${app.info?.model ? ` (${app.info.model})` : ''}`))),
-		h('p.dim', {}, t`An agent at work keeps the model it has until it stops.`),
+		h('p.dim', {}, app.goal.reviewer ? t`Changing the model starts the ticket over so it cannot review its own work.` : t`An agent at work keeps the model it has until it stops.`),
 	];
 }
 

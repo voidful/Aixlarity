@@ -11,7 +11,7 @@ import { t } from './i18n.js';
 import { hasBegun, isOpen } from './layout.js';
 import { readable } from './pictures.js';
 import { prose } from './prose.js';
-import { ACTS, agents, count, doing, money, STAGES, standing } from './words.js';
+import { ACTS, agents, count, doing, money, reviewerName, STAGES, standing } from './words.js';
 
 const LONGEST = 400;
 
@@ -33,7 +33,7 @@ export function ticket(app) {
 		h('header', {},
 			h(`i.swatch.${stands}`, {}),
 			h('h2', {}, row.title),
-			h('span.dim', {}, stands === 'claimed' && row.promised ? sentence(doing(app, row)) : STAGES[stands], facts && ` · ${facts}`),
+			h('span.dim', {}, (stands === 'claimed' && row.promised) || row.review_by ? sentence(doing(app, row)) : STAGES[stands], facts && ` · ${facts}`),
 			h('button', { type: 'button', onclick: app.unselect, title: t`Close (Esc)` }, t`Close`)),
 		!known ? h('p.dim', {}, t`Reading…`)
 			: hasBegun(row) ? h('div.columns', { key: app.selected },
@@ -64,6 +64,7 @@ function told(app, { spec, ticket }, more) {
 			unread.has(note.id) && h('span.dim', {}, t` (not read yet)`), !isGuest() && more?.(note)))),
 	];
 	return column('told', t`Told`, h('div.body', {},
+		ticket.reviewer && h('p.dim', {}, t`Peer reviewer: ${reviewerName(ticket.reviewer)}`),
 		goal.executor === 'fake' && h('p.dim', {}, t`A script, because this agent is pretended:`),
 		goal.executor === 'fake' ? h('p.script', {}, spec.instructions) : h('div.prose', {}, prose(spec.instructions)),
 		said(t`From other agents`, ticket.notes.filter(note => note.about === 'news')),
@@ -111,6 +112,8 @@ const STORY = {
 	allowed: t`You allowed it`, refused: t`You refused`, interrupted: t`Was interrupted`,
 	verified: t`Passed its own checks`, integrated: t`Integrated`, failed: t`Failed`, retried: t`You gave it another try`,
 	rechecked: t`You had it checked again`,
+	review_started: t`Peer review started`, review_approved: t`Reviewer approved`,
+	review_rejected: t`Reviewer requested changes`, review_incomplete: t`Review needs your attention`,
 	reopened: t`Went back to its agent, because you had something to say`, told: t`You said`, untold: t`You took back`,
 	added: t`Added to the plan`,
 	changed: t`You changed it`, removed: t`You removed it`, held: t`You put it on hold`, released: t`You let it go on`,
@@ -173,7 +176,7 @@ function changed({ data, diff }) {
 
 const isTogether = entry => entry.what === 'integrated';
 
-function proof({ story, spec }) {
+function proof({ story, spec, ticket }) {
 	let tries = 0;
 	const rounds = story.filter(entry => entry.checks?.length).map(entry => {
 		const title = { verified: t`Alone`, integrated: t`Together with all others` }[entry.what];
@@ -182,6 +185,7 @@ function proof({ story, spec }) {
 	const passed = rounds.some(entry => entry.what === 'verified');
 	return column('proof', t`Proof`, h('div.body', {},
 		toLookAt(spec),
+		ticket.approval && [h('h4', {}, t`Reviewer approved`), h('p', {}, ticket.approval)],
 		rounds.length === 0
 			? h('p.dim', { key: 'none' }, t`Not checked yet. ${count(spec.checks.length, 'check')} will run, first alone, then together with the work of all others.`)
 			: passed && !rounds.some(isTogether)

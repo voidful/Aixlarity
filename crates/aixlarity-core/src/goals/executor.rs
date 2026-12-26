@@ -132,6 +132,14 @@ pub struct Turn {
 }
 
 impl Turn {
+    /// Planners can repair loose JSON. For a verdict, keep the exact answer
+    /// so prose, duplicate keys or extra fields cannot turn into an approval.
+    pub(super) fn expects_verdict(&self) -> bool {
+        self.schema
+            .as_ref()
+            .is_some_and(|schema| schema["properties"].get("verdict").is_some())
+    }
+
     /// Tell people what the agent is doing.
     pub fn note(&self, act: Act, text: &str) {
         activity::note(&self.records, self.step.turn, act, text);

@@ -482,6 +482,7 @@ impl Talk<'_> {
                         "end_turn" => {
                             return End::Claimed {
                                 summary: match self.turn.schema {
+                                    Some(_) if self.turn.expects_verdict() => said,
                                     Some(_) => bare_json(&said).to_string(),
                                     None => shorten(&said, SUMMARY),
                                 },

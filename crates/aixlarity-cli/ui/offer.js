@@ -81,20 +81,21 @@ export function key(app, offer) {
 	if (has && !offer.problem) {
 		return h('p.dim', { key: 'key' }, t`${agents(id)} works with the API key that you gave. Only this program has it, and only until it ends. `, forget);
 	}
-	if (app.keying === undefined && !offer.problem) {
+	// A goal can have two key fields at once. Never copy a key between agents.
+	if (app.keying?.id !== id && !offer.problem) {
 		return h('p.dim', { key: 'key' }, h('button.link', { type: 'button', onclick: () => {
-			app.keying = '';
+			app.keying = { id, value: '' };
 			app.schedule();
-			app.afterDraw = () => document.querySelector('.key input')?.focus();
+			app.afterDraw = () => document.querySelector(`.key[data-agent=${id}] input`)?.focus();
 		} }, t`Use an API key`), t` instead of the login on this computer`);
 	}
-	const value = app.keying ?? '';
+	const value = app.keying?.id === id ? app.keying.value : '';
 	const use = () => value.trim() && send(value.trim());
-	return h('div.key', { key: 'key' },
+	return h('div.key', { key: 'key', 'data-agent': id },
 		h('label', {}, h('span', {}, t`API key from ${from}`), h('input', {
 			type: 'password', value, autocomplete: 'off', spellcheck: 'false',
 			oninput: event => {
-				app.keying = event.target.value;
+				app.keying = { id, value: event.target.value };
 				app.schedule();
 			},
 			onkeydown: event => {

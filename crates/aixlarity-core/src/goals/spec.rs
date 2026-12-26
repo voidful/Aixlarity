@@ -39,6 +39,9 @@ pub struct GoalSpec {
     /// a better one: every other agent builds on what it writes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub planning_model: Option<String>,
+    /// Opt in before launch. The second agent also sees the project and costs money.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reviewer: Option<Reviewer>,
     #[serde(default)]
     pub limits: Limits,
     /// Folders to put in each working directory. Empty means the whole project.
@@ -72,6 +75,25 @@ pub struct GoalSpec {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub services: Option<Services>,
     pub tickets: Vec<TicketSpec>,
+}
+
+/// The other half of a pair. Either side may own a ticket.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Reviewer {
+    pub executor: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+}
+
+impl std::fmt::Display for Reviewer {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.executor)?;
+        if let Some(model) = &self.model {
+            write!(f, " ({model})")?;
+        }
+        Ok(())
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -292,6 +314,14 @@ impl GoalSpec {
         if self.title.trim().is_empty() {
             return Err("the goal needs a title".to_string());
         }
+        if let Some(peer) = &self.reviewer {
+            for name in [&self.executor, &peer.executor] {
+                if !EXECUTORS.contains(&name.as_str()) || name == "fake" {
+                    return Err(format!("peer review needs a real agent, got '{name}'"));
+                }
+            }
+            independent(&self.executor, self.model.as_deref(), peer)?;
+        }
         self.validate_limits()?;
         if self.tickets.len() > MAX_TICKETS {
             return Err(format!("at most {MAX_TICKETS} tickets per goal"));
@@ -344,6 +374,11 @@ impl GoalSpec {
     /// Everybody who works on this goal, the goal's own first: it also plans.
     pub fn executors(&self) -> Vec<&str> {
         let mut names = vec![self.executor.as_str()];
+        if let Some(peer) = &self.reviewer {
+            if peer.executor != self.executor {
+                names.push(&peer.executor);
+            }
+        }
         for name in self.tickets.iter().filter_map(|it| it.executor.as_deref()) {
             if !names.contains(&name) {
                 names.push(name);
@@ -352,11 +387,37 @@ impl GoalSpec {
         names
     }
 
-    /// The goal's model is a name that only the goal's own kind of agent knows.
+    /// Model names belong to one executor. Both sides of a review pair keep
+    /// their configured model when trading roles, unless the ticket names one.
     pub fn model_of(&self, ticket: &TicketSpec) -> Option<String> {
-        let same = self.executor_of(ticket) == self.executor;
-        let common = self.model.as_ref().filter(|_| same);
+        let executor = self.executor_of(ticket);
+        let common = if executor == self.executor {
+            self.model.as_ref()
+        } else {
+            self.reviewer
+                .as_ref()
+                .filter(|peer| peer.executor == executor)
+                .and_then(|peer| peer.model.as_ref())
+        };
         ticket.model.as_ref().or(common).cloned()
+    }
+
+    /// Tickets assigned to the second agent are reviewed by the first. For two
+    /// models of one executor the explicit model names distinguish the roles.
+    pub fn reviewer_for(&self, ticket: &TicketSpec) -> Option<Reviewer> {
+        let peer = self.reviewer.as_ref()?;
+        let same_executor = self.executor_of(ticket) == peer.executor;
+        let reverse = same_executor
+            && (self.executor != peer.executor
+                || same_model(self.model_of(ticket).as_deref(), peer.model.as_deref()));
+        Some(if reverse {
+            Reviewer {
+                executor: self.executor.clone(),
+                model: self.model.clone(),
+            }
+        } else {
+            peer.clone()
+        })
     }
 
     fn validate_limits(&self) -> Result<(), String> {
@@ -403,6 +464,14 @@ impl GoalSpec {
                     EXECUTORS.join(", ")
                 ));
             }
+        }
+        if let Some(peer) = self.reviewer_for(ticket) {
+            independent(
+                self.executor_of(ticket),
+                self.model_of(ticket).as_deref(),
+                &peer,
+            )
+            .map_err(|why| format!("ticket '{id}': {why}"))?;
         }
         if ticket.checks.is_empty() {
             return fail("needs at least one check, or nothing can prove it is done");
@@ -451,6 +520,28 @@ impl GoalSpec {
         }
         Ok(())
     }
+}
+
+fn same_model(a: Option<&str>, b: Option<&str>) -> bool {
+    matches!((a, b), (Some(a), Some(b)) if a.trim().eq_ignore_ascii_case(b.trim()))
+}
+
+fn independent(executor: &str, model: Option<&str>, peer: &Reviewer) -> Result<(), String> {
+    let other = peer.model.as_deref();
+    if executor == "fake"
+        || [model, other]
+            .into_iter()
+            .flatten()
+            .any(|name| name.trim().is_empty())
+    {
+        return Err("peer review requires real agents and nonempty model names".into());
+    }
+    if same_model(model, other)
+        || (executor == peer.executor && (model.is_none() || other.is_none()))
+    {
+        return Err("choose two different models or a different executor for peer review".into());
+    }
+    Ok(())
 }
 
 impl TicketSpec {
@@ -574,6 +665,56 @@ mod tests {
         let error = links(&spec.tickets, |index| index != 0).unwrap_err();
         assert!(error.contains("was removed"), "{error}");
         assert_eq!(spec.merged_checks(&spec.tickets[0])[0].name, "ok");
+    }
+
+    #[test]
+    fn peer_review_is_explicit_and_cannot_be_assigned_to_the_author() {
+        let mut raw = json!({"title":"t","executor":"claude","model":"A",
+            "limits":{"budget_usd":3}, "tickets":[ticket("a",&[])]});
+        let parse = |value: &serde_json::Value| GoalSpec::parse(&value.to_string());
+        assert!(parse(&raw).unwrap().reviewer.is_none());
+        for invalid in [
+            json!({"executor":"claude"}),
+            json!({"executor":"claude","model":" a "}),
+            json!({"executor":"codex","model":"A"}),
+            json!({"executor":"fake"}),
+            json!({"executor":"unknown"}),
+            json!({"executor":"codex","model":" "}),
+        ] {
+            raw["reviewer"] = invalid;
+            assert!(parse(&raw).is_err(), "{raw}");
+        }
+        raw["reviewer"] = json!({"executor":"claude","model":"B"});
+        let spec = parse(&raw).unwrap();
+        assert_eq!(spec.executors(), ["claude"]);
+        assert_eq!(
+            spec.reviewer_for(&spec.tickets[0])
+                .unwrap()
+                .model
+                .as_deref(),
+            Some("B")
+        );
+        raw["tickets"][0]["model"] = json!("B");
+        let spec = parse(&raw).unwrap();
+        assert_eq!(
+            spec.reviewer_for(&spec.tickets[0])
+                .unwrap()
+                .model
+                .as_deref(),
+            Some("A")
+        );
+        raw["reviewer"]["executor"] = json!("codex");
+        assert!(
+            parse(&raw).is_err(),
+            "author and peer have the same explicit model"
+        );
+        raw["tickets"][0]["executor"] = json!("codex");
+        let spec = parse(&raw).unwrap();
+        assert_eq!(spec.executors(), ["claude", "codex"]);
+        assert_eq!(
+            spec.reviewer_for(&spec.tickets[0]).unwrap().executor,
+            "claude"
+        );
     }
 
     #[test]

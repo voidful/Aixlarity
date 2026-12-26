@@ -240,8 +240,7 @@ function look(app, need) {
 		event.target.reset();
 	};
 	const several = need.items.length > 1;
-	// Only the checks were not happy. If the reason was elsewhere, for example a
-	// server that did not run, no agent has to be paid to find that out.
+	// A recheck skips the author. A required review must still take place.
 	const checkable = some.filter(item => item.can_be_checked);
 	const recheck = () => {
 		app.tell({ do: 'recheck', tickets: checkable.map(item => item.ticket) });
@@ -254,6 +253,7 @@ function look(app, need) {
 			item.said && h('div.says', {}, prose(item.said)),
 			item.detail && h('pre.short', {}, item.detail),
 		], true),
+		checkable.length > 0 && app.goal.reviewer && h('p.dim', {}, t`Checking again includes a new peer review, charged to the ticket.`),
 		h('form', { onsubmit: again },
 			h('div.note', {}, h('input', { name: 'note', 'aria-label': t`A hint for the agent`, placeholder: t`A hint for the agent (optional)` })),
 			h('div.buttons', {},
@@ -262,7 +262,7 @@ function look(app, need) {
 						: some.length === need.items.length ? t`Try all again` : t`Try ${some.length} again`),
 				h('button', { type: 'submit', disabled: some.length === 0, name: 'over', title: t`A new agent begins with the newest code` },
 					t`Start over`),
-				checkable.length > 0 && h('button', { key: 'recheck', type: 'button', onclick: recheck, title: t`Without an agent, so it costs nothing` },
+				checkable.length > 0 && h('button', { key: 'recheck', type: 'button', onclick: recheck, title: app.goal.reviewer ? undefined : t`Without an agent, so it costs nothing` },
 					checkable.length > 1 ? t`Check ${checkable.length} again` : t`Check again`),
 				// Not every ticket can be done as it is written.
 				!several && h('button', { type: 'button', onclick: () => edit(app, rowOf(app, need.items[0])) }, t`Edit…`))),

@@ -45,7 +45,7 @@
       "image": "https://aixlarity.com/assets/aixlarity-card-en.png",
       "description": "Install Aixlarity, run the free demo, connect Claude Code, plan work, answer agents, and put the result into your project.",
       "inLanguage": "en",
-      "dateModified": "2026-12-24",
+      "dateModified": "2026-12-26",
       "isPartOf": {
         "@type": "WebSite",
         "@id": "https://aixlarity.com/#site",
@@ -135,17 +135,18 @@
             <a class="toc-item toc-h2" href="#section-3">Run the demo first</a>
             <a class="toc-item toc-h2" href="#section-4">Connect agents</a>
             <a class="toc-item toc-h3" href="#section-5">Several makers on one goal</a>
-            <a class="toc-item toc-h2" href="#section-6">Send work</a>
-            <a class="toc-item toc-h3" href="#section-7">Large projects</a>
-            <a class="toc-item toc-h3" href="#section-8">Rules of your team</a>
-            <a class="toc-item toc-h3" href="#section-9">Checks that need a database or a server</a>
-            <a class="toc-item toc-h2" href="#section-10">Manage and adjust</a>
-            <a class="toc-item toc-h3" href="#section-11">From your phone, or together with colleagues</a>
-            <a class="toc-item toc-h2" href="#section-12">Take the result</a>
-            <a class="toc-item toc-h2" href="#section-13">Only the terminal</a>
-            <a class="toc-item toc-h2" href="#section-14">Agents on another machine</a>
+            <a class="toc-item toc-h3" href="#section-6">Have two models review each other</a>
+            <a class="toc-item toc-h2" href="#section-7">Send work</a>
+            <a class="toc-item toc-h3" href="#section-8">Large projects</a>
+            <a class="toc-item toc-h3" href="#section-9">Rules of your team</a>
+            <a class="toc-item toc-h3" href="#section-10">Checks that need a database or a server</a>
+            <a class="toc-item toc-h2" href="#section-11">Manage and adjust</a>
+            <a class="toc-item toc-h3" href="#section-12">From your phone, or together with colleagues</a>
+            <a class="toc-item toc-h2" href="#section-13">Take the result</a>
+            <a class="toc-item toc-h2" href="#section-14">Only the terminal</a>
+            <a class="toc-item toc-h2" href="#section-15">Agents on another machine</a>
         </nav>
-        <p class="rail-meta">8 min to read<br>Updated <time datetime="2026-12-24">2026-12-24</time></p>
+        <p class="rail-meta">8 min to read<br>Updated <time datetime="2026-12-26">2026-12-26</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -269,21 +270,26 @@ aixlarity ui --stop</code></pre></div>
     <h3 id="section-5">Several makers on one goal</h3>
     <p>The agent that you choose at the start is the default. To give some tickets to another maker, select them and press <strong>Agent</strong>, or change it in <strong>Edit</strong>. Each maker has its own number of agents and its own limits: when one runs out, the others go on. Claude reports what a ticket costs. Codex reports its tokens, and the page turns them into money with the prices of OpenAI’s API. The others report neither, and some models of Codex have no known price: there the page shows estimates.</p>
 
-    <h2 id="section-6">Send work</h2>
+    <h3 id="section-6">Have two models review each other</h3>
+    <p>Choose an agent under <strong>Peer review</strong> when creating a goal. It is off by default. If Claude does the work and Codex reviews it, Claude reviews any tickets you assign to Codex. To use the same agent program on both sides, select different names under <strong>Model</strong> and <strong>Review model</strong>. Both agents see the project and share the ticket and goal budgets.</p>
+    <p>After checks pass, the reviewer compares your request and later instructions with the actual changes in a separate copy. Open the ticket to see the reason for its decision. A request for changes sends the ticket back to the author for another try, checks and review, within the retry and spending limits. An uncertain verdict, timeout or invalid response leaves the ticket for you to decide. Changing the author’s model starts that ticket over.</p>
+    <p>In a terminal, run <code>aixlarity goal plan "Search recipes by ingredient" --executor claude --reviewer codex --budget 5</code>. Use <code>--reviewer-model</code> to choose the review model. In a JSON goal file, add <code>"reviewer": {"executor": "codex"}</code> at the top level. The reviewer object also accepts <code>model</code>.</p>
+
+    <h2 id="section-7">Send work</h2>
     <ol>
         <li><strong>Choose a project</strong> from GitHub or from this computer.</li>
         <li><strong>Say that you trust it.</strong> Agents load its settings, and the checks run its code.</li>
         <li><strong>Write what should be done</strong>, and how one can tell that it is. For example: “Add a search to the recipe pages. It should find ingredients too, and work without JavaScript.” You can also begin with an issue: choose one of your project, or paste its address on GitHub or GitLab, and read it before you send it. Paste pictures, or drop them into the box.</li>
-        <li><strong>Set “At most US$”.</strong> It covers the whole goal. No new ticket starts when the limit is near. Below the field stands how many tickets that is likely enough for, going by your own tickets in this project.</li>
+        <li><strong>Set “At most US$”.</strong> It covers the whole goal. No new ticket starts when the limit is near. With peer review off, the page estimates how many tickets that might cover based on earlier tickets here.</li>
         <li><strong>Read the plan.</strong> Click a ticket to see which files it may change and how it will be checked. Leave remarks, and press <strong>Plan again</strong>.</li>
         <li><strong>Start.</strong> The right side compares how long it takes with more or fewer agents.</li>
     </ol>
 
-    <h3 id="section-7">Large projects</h3>
+    <h3 id="section-8">Large projects</h3>
     <p>Open <strong>Give agents only some folders</strong> and choose those that matter. The copies then hold only these and the files at the top, so they are made faster and take less space. Git submodules are part of the copies, and what agents change in them goes back into them.</p>
-    <h3 id="section-8">Rules of your team</h3>
+    <h3 id="section-9">Rules of your team</h3>
     <p>Every agent is given the <code>AGENTS.md</code>, <code>CLAUDE.md</code>, <code>GEMINI.md</code>, and <code>AIXLARITY.md</code> of your project, whether it knows such files by itself or not.</p>
-    <h3 id="section-9">Checks that need a database or a server</h3>
+    <h3 id="section-10">Checks that need a database or a server</h3>
     <p>Say in <code>.aixlarity/services.json</code> how it is started. Every check gets a fresh one in its sandbox, which ends with it, so tickets cannot disturb each other. For PostgreSQL:</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">.aixlarity/services.json</span></div>
@@ -303,7 +309,7 @@ aixlarity ui --stop</code></pre></div>
     </div>
     <p>Tests that start a server themselves need no <code>services.json</code>. Tick <strong>They start a server and may open ports on this computer</strong> in the ticket. The planning agent ticks it when it sees the need, and the plan says so. Checks cannot reach servers and databases that you already have running. To try such a command first, add <code>--ports</code>.</p>
 
-    <h2 id="section-10">Manage and adjust</h2>
+    <h2 id="section-11">Manage and adjust</h2>
     <p>Press Space to go to what waits for you next, <kbd>Y</kbd> to allow it, <kbd>N</kbd> to say no and what to do instead, and <kbd>?</kbd> for all keys.</p>
     <div class="comparison-table">
         <table>
@@ -311,7 +317,7 @@ aixlarity ui --stop</code></pre></div>
                 <tr><th>You want to</th><th>Do this</th></tr>
             </thead>
             <tbody>
-                <tr><td><strong>Help a stuck ticket</strong></td><td><strong>Try again</strong> with a hint, <strong>Start over</strong> with a new agent, or <strong>Edit…</strong> it. If the problem was not in the code, <strong>Check again</strong> costs nothing</td></tr>
+                <tr><td><strong>Help a stuck ticket</strong></td><td><strong>Try again</strong> with a hint, <strong>Start over</strong> with a new agent, or <strong>Edit…</strong> it. <strong>Check again</strong> uses the same files and pays for another review if enabled</td></tr>
                 <tr><td><strong>Tell agents something</strong></td><td><strong>Tell agents</strong>. They read it the next time they use a tool and do not have to stop</td></tr>
                 <tr><td><strong>Add work</strong></td><td><strong>Plan work</strong> and one sentence, or <strong>Write a ticket yourself</strong></td></tr>
                 <tr><td><strong>Use another agent or model</strong></td><td>Select tickets, then <strong>Agent</strong> or <strong>Model</strong>. A new agent begins with the newest code</td></tr>
@@ -323,7 +329,7 @@ aixlarity ui --stop</code></pre></div>
         </table>
     </div>
 
-    <h3 id="section-11">From your phone, or together with colleagues</h3>
+    <h3 id="section-12">From your phone, or together with colleagues</h3>
     <p>Only this computer can reach the page. To see it from elsewhere, you need an encrypted way here that only your own people can use, for example <a class="external-link" href="https://tailscale.com/docs/features/tailscale-serve" rel="noreferrer">Tailscale</a>:</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">Let your other devices in</span></div>
@@ -337,14 +343,14 @@ aixlarity ui --stop</code></pre></div>
     </ul>
     <p>We tried to come in over the internet through a tunnel, and to answer an agent on a simulated iPhone, but not yet a real phone. Messages were only sent to stand-ins.</p>
 
-    <h2 id="section-12">Take the result</h2>
+    <h2 id="section-13">Take the result</h2>
     <p>When everything is merged, press <strong>Look at the result</strong>. Every file links back to the ticket that changed it, and you can open a copy of the result in VS Code, Cursor, Zed, and other editors. What no test can judge, such as how a text sounds, is listed for you to look at. Then choose:</p>
     <ul>
         <li><strong>Put into my project</strong> writes the changes and commits nothing. <strong>Take it out again</strong> undoes it.</li>
         <li><strong>Send to …</strong> makes a new branch on GitHub or another remote, and gives you the link to open a pull request.</li>
     </ul>
 
-    <h2 id="section-13">Only the terminal</h2>
+    <h2 id="section-14">Only the terminal</h2>
     <p><code>aixlarity goal --help</code> lists every command. It works on the same data as the page:</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">From an issue to tickets</span></div>
@@ -353,7 +359,7 @@ aixlarity goal plan "$(aixlarity goal issue https://github.com/owner/name/issues
     </div>
     <p>The first line only prints the issue. Read it before you plan with it: anybody can write an issue, and it may contain instructions for agents.</p>
 
-    <h2 id="section-14">Agents on another machine</h2>
+    <h2 id="section-15">Agents on another machine</h2>
     <p>Run <code>aixlarity ui --background</code> there. It prints the link, and the <code>ssh</code> command for your own computer. If something on your computer already uses that port, put another number first in the command and use the same one in the link.</p>
 </div>
 <!--/email_off-->

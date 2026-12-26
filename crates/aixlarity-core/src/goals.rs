@@ -9,7 +9,8 @@
 //! - `planner` turns the user's words into tickets, `commands` is everything else
 //!   the user can say, and `mail` takes their words to agents at work.
 //! - `engine` hands out tickets as `scheduler` says, to as many agents as
-//!   `throttle` finds sensible, has the results judged by `scope` and `checks`, and
+//!   `throttle` finds sensible, has the results judged by `scope` and `checks`,
+//!   optionally asks a second model in `engine/review` to check intent, and
 //!   integrates them with `repo`. `brought` gives everybody the packages that the
 //!   user has installed.
 //! - `executor` is what an agent program has to offer; `claude` and `fake` do.
@@ -135,6 +136,8 @@ pub struct Wish {
     #[serde(default)]
     pub planning_model: Option<String>,
     #[serde(default)]
+    pub reviewer: Option<spec::Reviewer>,
+    #[serde(default)]
     pub workers: Option<usize>,
     /// Required for agents that cost money. There is no default on purpose.
     #[serde(default)]
@@ -204,6 +207,7 @@ impl Goals {
             "executor": wish.executor,
             "model": wish.model,
             "planning_model": wish.planning_model,
+            "reviewer": wish.reviewer,
             // The pretend planner's checks only look whether a file is there.
             "allow_unsandboxed_checks": wish.executor == "fake",
             "checkout": self.folders(&wish.folders)?,
@@ -382,7 +386,7 @@ impl Goals {
         let state = &board.tickets[index];
         match &state.phase {
             Phase::Integrated { commit } => hub.diff(&format!("{commit}^"), commit, limit).await,
-            Phase::Verified { commit, onto } => {
+            Phase::Verified { commit, onto } | Phase::Review { commit, onto, .. } => {
                 let base = onto.as_ref().unwrap_or(&state.base);
                 hub.diff(base, commit, limit).await
             }
@@ -740,6 +744,7 @@ mod tests {
             executor: executor.into(),
             model: None,
             planning_model: None,
+            reviewer: None,
             workers: Some(7),
             budget_usd,
             folders: Vec::new(),
@@ -814,6 +819,7 @@ mod tests {
             executor: "fake".into(),
             model: None,
             planning_model: None,
+            reviewer: None,
             workers: None,
             budget_usd: None,
             folders: Vec::new(),
@@ -854,6 +860,7 @@ mod tests {
             executor: "fake".into(),
             model: None,
             planning_model: None,
+            reviewer: None,
             workers: None,
             budget_usd: None,
             pictures: Vec::new(),

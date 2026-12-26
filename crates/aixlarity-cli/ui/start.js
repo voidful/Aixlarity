@@ -10,7 +10,7 @@ import { decision, deletion } from './needs.js';
 import { key, obstacle } from './offer.js';
 import { forServer, pictures, readable, takes, waiting } from './pictures.js';
 import { prose } from './prose.js';
-import { agents, bytes, count, digits, duration, money, othersHere, STATES } from './words.js';
+import { agents, bytes, count, digits, duration, money, othersHere, reviewerName, STATES } from './words.js';
 
 export function locked() {
 	const open = event => {
@@ -78,7 +78,12 @@ function wish(app) {
 	// Asking every program whether it is ready takes a moment.
 	const offers = app.executors ?? [{ id: wish.executor, models: [] }];
 	const offer = offers.find(({ id }) => id === wish.executor);
-	const { models } = offer;
+	const peer = offers.find(({ id }) => id === wish.reviewer);
+	const missingPeer = Boolean(wish.reviewer && !peer);
+	const same = peer && peer.id === wish.executor;
+	const authorModel = wish.model.trim().toLowerCase();
+	const peerModel = wish.reviewer_model.trim().toLowerCase();
+	const invalidPair = peer && ((same && (!authorModel || !peerModel)) || (authorModel && authorModel === peerModel));
 	const costs = wish.executor !== 'fake';
 	const set = name => event => {
 		wish[name] = event.target.value;
@@ -86,11 +91,15 @@ function wish(app) {
 	};
 	const submit = async event => {
 		event.preventDefault();
+		if (invalidPair || peer?.problem || (peer?.id ?? '') !== wish.reviewer) {
+			return;
+		}
 		const { text, executor, model, planning_model, usd } = wish;
 		const answer = await create(app, 'goals/plan', {
 			text, executor,
 			model: model.trim() || null,
 			planning_model: planning_model.trim() || null,
+			reviewer: peer ? { executor: peer.id, model: wish.reviewer_model.trim() || null } : null,
 			budget_usd: costs ? Number(usd) : null,
 			folders: wish.folders,
 			pictures: forServer(waiting(app, 'wish')),
@@ -98,16 +107,26 @@ function wish(app) {
 		if (answer) {
 			wish.text = '';
 			wish.folders = [];
+			wish.reviewer = '';
+			wish.reviewer_model = '';
 			app.parts = undefined;
 			app.pictures.wish = [];
 		}
 	};
 	const choose = event => {
-		// Every maker has names of its own.
+		// Reset the author's model names without silently dropping supervision.
 		Object.assign(wish, { executor: event.target.value, model: '', planning_model: '' });
+		if (wish.executor === 'fake') {
+			Object.assign(wish, { reviewer: '', reviewer_model: '' });
+		}
+		app.keying = undefined;
 		app.schedule();
 	};
-	const pick = (name, label, none) => h('label', { key: `${name}-${wish.executor}` }, h('span', {}, label),
+	const choosePeer = event => {
+		Object.assign(wish, { reviewer: event.target.value, reviewer_model: '' });
+		app.schedule();
+	};
+	const pick = (name, label, none, { id, models } = offer) => h('label', { key: `${name}-${id}` }, h('span', {}, label),
 		models.length > 0 || !app.executors
 			? h('select', { value: wish[name], onchange: set(name) },
 				h('option', { value: '' }, none), models.map(model => h('option', { key: model, value: model }, model)))
@@ -129,11 +148,24 @@ function wish(app) {
 					offers.map(({ id }) => h('option', { key: id, value: id }, agents(id))))),
 			costs && pick('model', t`Model`, t`its default`),
 			costs && pick('planning_model', t`Model for the plan`, t`the same`),
+			costs && h('label', { key: 'reviewer' }, h('span', {}, t`Peer review`),
+				h('select', { value: wish.reviewer, onchange: choosePeer },
+					h('option', { value: '' }, t`Off`),
+					missingPeer && h('option', { value: wish.reviewer, disabled: true }, agents(wish.reviewer)),
+					offers.filter(({ id }) => id !== 'fake').map(({ id }) => h('option', { key: id, value: id }, agents(id))))),
+			peer && pick('reviewer_model', t`Review model`, t`its default`, peer),
 			costs && h('label', { key: 'usd' }, h('span', {}, t`At most US$`), h('input', {
 				type: 'number', min: '0.01', step: 'any', required: true, value: wish.usd, oninput: set('usd'),
 				title: t`For the whole goal, plan included. Counted at API prices, also with a subscription.`,
 			})),
-			h('button.primary', { type: 'submit', disabled: Boolean(problem || untrusted) || !app.executors }, t`Plan it`)),
+			h('button.primary', { type: 'submit', disabled: Boolean(problem || untrusted || invalidPair || peer?.problem || missingPeer) || !app.executors }, t`Plan it`)),
+		missingPeer && h('p.warn', { role: 'alert' }, t`The selected reviewer is unavailable. Choose another agent.`),
+		peer && h('div.peer', { key: 'peer' },
+			invalidPair && h('p.warn', { role: 'alert' }, t`Choose two different models or a different agent for peer review.`),
+			h('p', {}, t`${agents(peer.id)} reviews each ticket after checks pass. The main agent reviews its tickets. Both see the project and share the spending limit.`),
+			!same && peer.destination && h('p.dim', {}, fromProgram(peer.destination)),
+			!same && peer.problem && obstacle(app, peer),
+			!same && peer.key_from && key(app, peer)),
 		parts(app),
 		problem ? obstacle(app, offer, h('p.dim', {}, t`To look around without it: `,
 			h('button.link', { type: 'button', onclick: () => create(app, 'goals/demo', { language }) }, t`Open the demo`))) : untrusted
@@ -141,7 +173,7 @@ function wish(app) {
 			: h('p.dim', { key: 'hint' }, costs
 				? t`An agent reads your project, also what you have not committed, and cuts this into tickets. You see them before the work starts.`
 				: t`Pretend agents need no AI and cost nothing: every line becomes a ticket, and each agent writes one note.`),
-		!problem && costs && h('p.dim', { key: 'price' }, whatTicketsCost(app.workspace.prices?.[wish.executor], Number(wish.usd)),
+		!problem && costs && !peer && h('p.dim', { key: 'price' }, whatTicketsCost(app.workspace.prices?.[wish.executor], Number(wish.usd)),
 			t`Near the limit no new ticket starts, and you decide. It counts API prices, also with a subscription.`),
 		!problem && offer.destination && h('p.dim', { key: 'destination' }, fromProgram(offer.destination)),
 		offer.key_from && key(app, offer));
@@ -396,6 +428,9 @@ export function before(app) {
 		goal.bottleneck && h('p.warn', { key: 'narrow' }, t`${fromProgram(goal.bottleneck)}.`),
 		app.remarks.length > 0
 			&& h('p.warn', { key: 'remarks' }, t`The plan does not have your ${count(app.remarks.length, 'remark')} yet.`),
+		goal.reviewer && [
+			h('h3', {}, t`Peer review`),
+			h('p', {}, t`${reviewerName(goal.reviewer)} reviews the changes before integration. If it does the work, ${own} reviews it. Both use the ticket budget.`)],
 		h('h3', {}, t`What they see`),
 		seen(info),
 		h('p', {}, t`Your project changes only when you put the result in.`),

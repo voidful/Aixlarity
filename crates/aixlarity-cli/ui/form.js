@@ -151,7 +151,9 @@ export function form(app) {
 			} }, t`Cancel`),
 			form.problem
 				? h('p.bad', { role: 'alert' }, form.problem)
-				: begun && h('p.dim', {}, t`Its agent reads the change and goes on with what it has. If it has to wait for another ticket now, it starts over.`)));
+				: begun && app.goal.reviewer && (form.base.model ?? '') !== form.model
+					? h('p.dim', {}, t`Changing the model starts the ticket over so it cannot review its own work.`)
+					: begun && h('p.dim', {}, t`Its agent reads the change and goes on with what it has. If it has to wait for another ticket now, it starts over.`)));
 }
 
 /** A click in the picture while the form is open. */
@@ -285,7 +287,9 @@ function who(app) {
 function models(app) {
 	const { form, info } = app;
 	const known = app.offer(form.executor)?.models ?? [];
-	const usual = form.executor ? t`its default` : t`as the goal${info?.model ? ` (${info.model})` : ''}`;
+	const peer = app.goal.reviewer;
+	const usual = form.executor && form.executor === peer?.executor && peer.model ? peer.model
+		: form.executor ? t`its default` : t`as the goal${info?.model ? ` (${info.model})` : ''}`;
 	const set = event => {
 		form.model = event.target.value;
 		app.schedule();

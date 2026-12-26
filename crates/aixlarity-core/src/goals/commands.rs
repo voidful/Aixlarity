@@ -36,7 +36,7 @@ pub enum Command {
         #[serde(default)]
         note: Option<String>,
     },
-    /// Judge again what these tickets have handed in, without an agent.
+    /// Repeat checks on the same files, including peer review if enabled.
     Recheck {
         tickets: Vec<String>,
     },

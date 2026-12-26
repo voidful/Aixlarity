@@ -130,12 +130,17 @@ aixlarity ui --stop</code></pre></div>
     <h3>一個目標用好幾家</h3>
     <p>開始前選的代理是預設值。想把其中幾張交給別家，就選取工單，再按 <strong>代理</strong>；也可以在 <strong>編輯</strong> 裡一張一張改。各家的人數和用量分開計算，某一家用完額度時，其他家會繼續做。Claude 會說一張工單花了多少；Codex 會說用了多少 token，畫面依 OpenAI 的 API 價格換算。其他代理兩樣都不說，不在價格表裡的 Codex 模型也算不出來，這時畫面上的費用是估計值。</p>
 
+    <h3>讓兩個模型互相審查</h3>
+    <p>建立目標時，在 <strong>模型互審</strong> 選審查代理。預設關閉。選 Claude 做、Codex 審時，交給 Codex 做的工單就換 Claude 審。若兩邊用同一個代理程式，請在 <strong>模型</strong> 和 <strong>審查用的模型</strong> 指定不同的名稱。兩邊都能讀取專案，費用合計在工單和目標的上限內。</p>
+    <p>每張工單通過檢查後，審查代理會在獨立複本中對照你的要求、後續指示和實際差異。點開工單就能看審查理由。要求修改時，原代理會在嘗試次數和預算內修正，再經過檢查和互審。審查無法判斷、逾時或回覆格式有誤時，工單會停下來等你處理。更換執行模型會讓這張工單從頭開始。</p>
+    <p>終端機可用 <code>aixlarity goal plan "讓食譜也能用食材搜尋" --executor claude --reviewer codex --budget 5</code>。用 <code>--reviewer-model</code> 指定審查模型。若使用 JSON 目標檔，在最外層加入 <code>"reviewer": {"executor": "codex"}</code>，也可以在物件裡指定 <code>model</code>。</p>
+
     <h2>發任務</h2>
     <ol>
         <li><strong>選專案。</strong>在 <strong>從 GitHub</strong> 輸入 <code>owner/name</code>，或按 <strong>選擇資料夾…</strong>。</li>
         <li><strong>確認你信任它。</strong>代理會載入專案的設定，驗收會執行專案的程式碼。知道來源才按 <strong>我信任這個專案</strong>。</li>
         <li><strong>寫下要做什麼。</strong>說清楚怎樣算完成，例如「在食譜頁加上搜尋，要能找食材，沒有 JavaScript 也能用」。專案來自 GitHub 的話，可以直接挑一則 issue；也可以貼上 GitHub 或 GitLab 的 issue 網址。都要先讀過再送出。設計稿或截圖可以直接貼上，或拖進輸入框。</li>
-        <li><strong>填「最多花 US$」。</strong>這是整個目標的費用上限，快超過時不會再開始新的工單。欄位下方會依你在這個專案的紀錄，估計大約夠做幾張。接著按 <strong>開始規劃</strong>。</li>
+        <li><strong>填「最多花 US$」。</strong>這是整個目標的費用上限，快超過時不會再開始新的工單。未開啟互審時，欄位下方會依你在這個專案的紀錄，估計大約夠做幾張。接著按 <strong>開始規劃</strong>。</li>
         <li><strong>看計畫。</strong>實線的工單可以馬上開始，虛線的在等別人。點開一張，可以看到它能改哪些檔案、怎樣算通過。</li>
         <li><strong>不滿意就寫意見。</strong>點選工單、寫一句話、按 <strong>加入意見</strong>。累積幾則後按 <strong>重新規劃</strong>，一次改好。</li>
         <li><strong>選代理數。</strong>右欄會比較開幾個要多久。選好後按 <strong>開始</strong>。</li>
@@ -179,7 +184,7 @@ aixlarity ui --stop</code></pre></div>
                 </tr>
                 <tr>
                     <td><strong>工單卡住</strong></td>
-                    <td><strong>再試一次</strong> 帶著你的提示繼續；<strong>重新開始</strong> 換一個代理，從最新的程式碼重做；<strong>編輯…</strong> 修改工單或驗收。如果問題不在程式，例如伺服器沒開，修好後按 <strong>重新檢查</strong>，只重新驗收，不花錢</td>
+                    <td><strong>再試一次</strong> 帶著你的提示繼續；<strong>重新開始</strong> 換一個代理，從最新的程式碼重做；<strong>編輯…</strong> 修改工單或驗收。如果問題不在程式，例如伺服器沒開，修好後按 <strong>重新檢查</strong>，沿用原本的修改。開啟互審時會再審一次並計費</td>
                 </tr>
                 <tr>
                     <td><strong>太慢或太花錢</strong></td>
@@ -300,7 +305,7 @@ aixlarity ui --stop</code></pre></div>
 
     <h2>還沒做到的事</h2>
     <ul>
-        <li>Claude 以外的代理還沒有用真正的帳號跑過。</li>
+        <li>模型互審只用替身程式測過，還沒量過真實模型能抓到多少偏離需求的修改。</li>
         <li>還沒證明比一個代理快。下一階段會用相同的費用比較，再公布結果，包含失敗的部分。</li>
         <li>沒有連續執行過好幾個小時。</li>
     </ul>

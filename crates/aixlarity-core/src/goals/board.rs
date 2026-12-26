@@ -11,12 +11,12 @@ use serde::Serialize;
 use super::checks::needs::Need;
 use super::journal::{
     Ask, Cause, CheckOutcome, Event, Evidence, Failure, MergeOutcome, Mode, Next, PlanOutcome,
-    Published, Record, Step, TurnOutcome,
+    Published, Record, ReviewOutcome, Step, TurnOutcome,
 };
 use super::prompts;
-use super::remarks::Known;
+use super::remarks::{Known, Remarks};
 use super::scope::{Occupied, Scope, Verdict};
-use super::spec::{links, Edit, GoalSpec, TicketSpec};
+use super::spec::{links, Edit, GoalSpec, Reviewer, TicketSpec};
 use super::throttle::Throttle;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -27,6 +27,13 @@ pub enum Phase {
     Working,
     /// The agent says it is done; the system has yet to agree.
     Claimed,
+    /// A checked commit is immutable. Only this commit may advance on approval.
+    Review {
+        commit: String,
+        onto: Option<String>,
+        reviewer: Reviewer,
+        running: bool,
+    },
     /// Passed its checks alone, waiting for its turn to be merged.
     Verified {
         commit: String,
@@ -64,8 +71,8 @@ pub enum Stage {
 impl Phase {
     pub fn stage(&self) -> Stage {
         match self {
-            Self::Queued(_) => Stage::Waiting,
-            Self::Working => Stage::Working,
+            Self::Queued(_) | Self::Review { running: false, .. } => Stage::Waiting,
+            Self::Working | Self::Review { running: true, .. } => Stage::Working,
             Self::Claimed => Stage::Claimed,
             Self::Verified { .. } => Stage::Verified,
             Self::Integrated { .. } => Stage::Integrated,
@@ -197,7 +204,12 @@ pub struct Ticket {
     pub worked_ms: u64,
     pub turn_started: u64,
     pub summary: String,
+    /// Keep an unchecked agent from steering others through a new promise or
+    /// finding. Only the claim whose files are integrated may reach them.
+    pub(super) pending_remarks: Remarks,
     pub evidence: Evidence,
+    /// Only the verdict belonging to the currently verified or integrated change.
+    pub approval: Option<String>,
     pub last_failure: Option<Failure>,
 }
 
@@ -229,7 +241,9 @@ impl Ticket {
             worked_ms: 0,
             turn_started: 0,
             summary: String::new(),
+            pending_remarks: Remarks::default(),
             evidence: Evidence::default(),
+            approval: None,
             last_failure: None,
         }
     }
@@ -269,6 +283,18 @@ impl Ticket {
         self.notes.iter().any(|note| !note.heard)
     }
 
+    /// An author can start while waiting for a promise. A reviewer needs
+    /// the finished work and every promise it depends on.
+    pub fn ready_for_agent(&self) -> bool {
+        self.waiting_for == 0
+            && !self.held
+            && match self.phase {
+                Phase::Queued(_) => true,
+                Phase::Review { running: false, .. } => self.promised == 0,
+                _ => false,
+            }
+    }
+
     /// Something that makes it worth to send handed in work back to its agent.
     pub fn missed_a_word(&self) -> bool {
         let mut notes = self.notes.iter();
@@ -294,7 +320,7 @@ impl Ticket {
     /// The agent said it was done, and nobody has touched its files since.
     fn is_handed_in(&self) -> bool {
         match &self.phase {
-            Phase::Claimed | Phase::Verified { .. } => true,
+            Phase::Claimed | Phase::Review { .. } | Phase::Verified { .. } => true,
             // Not good enough, but what it handed in is still there.
             Phase::Queued(Next::Continue { .. }) | Phase::Parked(Next::Continue { .. }) => self
                 .past
@@ -563,6 +589,25 @@ impl Board {
         }
     }
 
+    fn share_claim(&mut self, index: usize, remarks: &Remarks, seq: u64) {
+        for finding in &remarks.findings {
+            let outdated = self.overtaken_by(index, &finding.files);
+            self.findings.push(Known {
+                id: self.findings.len() + 1,
+                ticket: index,
+                finding: finding.clone(),
+                outdated,
+                forgotten: false,
+            });
+        }
+        let promise = &mut self.spec.tickets[index].promise;
+        // Only who has promised something can change it.
+        if promise.is_some() && remarks.promise.is_some() {
+            promise.clone_from(&remarks.promise);
+            self.promise_changed(index, seq);
+        }
+    }
+
     /// Whoever goes by a finding about files that changed would be led astray.
     fn outdate_findings(&mut self, index: usize) {
         let changed = &self.tickets[index].evidence.files;
@@ -773,6 +818,14 @@ impl Board {
         self.spec.executor_of(self.ticket_spec(index))
     }
 
+    /// Reviewers share the worker pool and each vendor's own concurrency limit.
+    pub fn next_executor(&self, index: usize) -> &str {
+        match &self.tickets[index].phase {
+            Phase::Review { reviewer, .. } => &reviewer.executor,
+            _ => self.executor_of(index),
+        }
+    }
+
     /// The most the ticket may have cost in the end, as things stand.
     pub fn ticket_ceiling(&self, index: usize) -> f64 {
         self.tickets[index].forgiven_usd + self.spec.ticket_budget(self.ticket_spec(index))
@@ -829,9 +882,17 @@ impl Board {
         let changed = edit.change.iter().filter_map(|new| {
             let index = self.position(&new.id)?;
             let change = Change::between(self.ticket_spec(index), new);
-            change.stops_the_agent().then_some(index)
+            let review = matches!(self.tickets[index].phase, Phase::Review { .. });
+            (review || change.stops_the_agent() || self.new_author(index, new)).then_some(index)
         });
         removed.chain(changed).collect()
+    }
+
+    // A resumed session might still use its original model. On supervised
+    // goals a model switch must start fresh, or it might review its own work.
+    fn new_author(&self, index: usize, new: &TicketSpec) -> bool {
+        self.spec.reviewer.is_some()
+            && self.spec.model_of(self.ticket_spec(index)) != self.spec.model_of(new)
     }
 
     pub fn apply(&mut self, record: &Record) -> Result<(), String> {
@@ -871,6 +932,7 @@ impl Board {
                     return Err(format!("'{}' is already running", step.ticket));
                 };
                 ticket.brief = next.clone();
+                ticket.pending_remarks = Remarks::default();
                 if matches!(next, Next::Fresh { .. }) {
                     ticket.earlier_usd += ticket.session_usd;
                     ticket.session_usd = 0.0;
@@ -915,21 +977,10 @@ impl Board {
                     TurnOutcome::Claimed { summary, remarks } => {
                         ticket.summary.clone_from(summary);
                         ticket.enter(Phase::Claimed, at);
-                        for finding in &remarks.findings {
-                            let outdated = self.overtaken_by(index, &finding.files);
-                            self.findings.push(Known {
-                                id: self.findings.len() + 1,
-                                ticket: index,
-                                finding: finding.clone(),
-                                outdated,
-                                forgotten: false,
-                            });
-                        }
-                        let promise = &mut self.spec.tickets[index].promise;
-                        // Only who has promised something can change it.
-                        if promise.is_some() && remarks.promise.is_some() {
-                            promise.clone_from(&remarks.promise);
-                            self.promise_changed(index, record.seq);
+                        if self.spec.reviewer.is_some() {
+                            ticket.pending_remarks.clone_from(remarks);
+                        } else {
+                            self.share_claim(index, remarks, record.seq);
                         }
                     }
                     TurnOutcome::Asked { ask } => ticket.enter(Phase::Asking(ask.clone()), at),
@@ -966,15 +1017,108 @@ impl Board {
                 match outcome {
                     CheckOutcome::Passed { commit, onto } => {
                         let (commit, onto) = (commit.clone(), onto.clone());
-                        ticket.enter(Phase::Verified { commit, onto }, at);
-                        let working = |ticket: &&Ticket| ticket.phase == Phase::Working;
-                        self.throttle
-                            .good(self.tickets.iter().filter(working).count());
+                        if let Some(reviewer) = self.spec.reviewer_for(&self.spec.tickets[index]) {
+                            ticket.enter(
+                                Phase::Review {
+                                    commit,
+                                    onto,
+                                    reviewer,
+                                    running: false,
+                                },
+                                at,
+                            );
+                        } else {
+                            self.verify(index, commit, onto, at);
+                        }
                     }
                     CheckOutcome::Failed { failure } => {
                         ticket.fail(failure, at);
                         self.throttle.bad();
                     }
+                }
+            }
+            Event::ReviewStarted {
+                step,
+                commit,
+                reviewer,
+                reserved_usd,
+                deadline,
+            } => {
+                let index = self.current(step)?;
+                let ticket = &mut self.tickets[index];
+                let Phase::Review {
+                    commit: checked,
+                    reviewer: expected,
+                    onto,
+                    running: false,
+                } = &ticket.phase
+                else {
+                    return Err(format!("'{}' is not awaiting review", step.ticket));
+                };
+                if commit != checked || reviewer != expected || *reserved_usd <= 0.0 {
+                    return Err(format!(
+                        "wrong reviewer, commit or budget for '{}'",
+                        step.ticket
+                    ));
+                }
+                ticket.reserved_usd = *reserved_usd;
+                ticket.deadline = *deadline;
+                ticket.turn_started = at;
+                ticket.enter(
+                    Phase::Review {
+                        commit: commit.clone(),
+                        onto: onto.clone(),
+                        reviewer: reviewer.clone(),
+                        running: true,
+                    },
+                    at,
+                );
+            }
+            Event::ReviewEnded {
+                step,
+                commit,
+                outcome,
+                usd,
+                estimated,
+            } => {
+                let index = self.current(step)?;
+                let ticket = &mut self.tickets[index];
+                let Phase::Review {
+                    commit: checked,
+                    reviewer,
+                    onto,
+                    running: true,
+                } = ticket.phase.clone()
+                else {
+                    return Err(format!("'{}' has no review in progress", step.ticket));
+                };
+                if *commit != checked {
+                    return Err(format!(
+                        "review for a different commit of '{}'",
+                        step.ticket
+                    ));
+                }
+                ticket.reserved_usd = 0.0;
+                ticket.earlier_usd += usd;
+                ticket.estimated |= *estimated;
+                match outcome {
+                    ReviewOutcome::Approved { reason } => {
+                        ticket.approval = Some(reason.clone());
+                        self.verify(index, checked, onto, at);
+                    }
+                    ReviewOutcome::Failed { failure } => {
+                        ticket.fail(failure, at);
+                        self.throttle.bad();
+                    }
+                    ReviewOutcome::Interrupted => ticket.enter(
+                        Phase::Review {
+                            commit: checked,
+                            onto,
+                            reviewer,
+                            running: false,
+                        },
+                        at,
+                    ),
                 }
             }
             Event::Merged { step, outcome, .. } => {
@@ -990,6 +1134,10 @@ impl Board {
                         let number = self.integrations.len() + 1;
                         self.integrations.insert(commit.clone(), number);
                         ticket.enter(Phase::Integrated { commit }, at);
+                        if !ticket.pending_remarks.is_empty() {
+                            let remarks = std::mem::take(&mut ticket.pending_remarks);
+                            self.share_claim(index, &remarks, record.seq);
+                        }
                         for next in self.dependents[index].clone() {
                             self.count_what_is_missing(next);
                         }
@@ -1093,7 +1241,10 @@ impl Board {
             Event::Reopened { step, message } => {
                 let index = self.current(step)?;
                 let ticket = &mut self.tickets[index];
-                if !matches!(ticket.phase, Phase::Claimed | Phase::Verified { .. }) {
+                if !matches!(
+                    ticket.phase,
+                    Phase::Claimed | Phase::Review { running: false, .. } | Phase::Verified { .. }
+                ) {
                     return Err(format!("'{}' was not handed in", step.ticket));
                 }
                 let next = Next::Continue {
@@ -1273,6 +1424,15 @@ impl Board {
         }
     }
 
+    fn verify(&mut self, index: usize, commit: String, onto: Option<String>, at: u64) {
+        self.tickets[index].enter(Phase::Verified { commit, onto }, at);
+        let working = self
+            .tickets
+            .iter()
+            .filter(|t| t.phase.stage() == Stage::Working);
+        self.throttle.good(working.count());
+    }
+
     fn request_in(&mut self, wanted: impl Fn(&Planning) -> bool) -> Result<&mut Planning, String> {
         self.request
             .as_mut()
@@ -1348,12 +1508,17 @@ impl Board {
     /// Give a ticket new contents. An agent that has begun is told and goes on;
     /// its work is thrown away only if it cannot fit any more.
     fn change(&mut self, index: usize, new: &TicketSpec, id: u64, at: u64) -> Result<(), String> {
+        let new_author = self.new_author(index, new);
         let old = std::mem::replace(&mut self.spec.tickets[index], new.clone());
         self.scopes[index] = self.spec.scope(new)?;
+        if old.promise != new.promise {
+            self.tickets[index].pending_remarks.promise = None;
+        }
         if new.promise.is_some() && old.promise != new.promise {
             self.promise_changed(index, id);
         }
-        let change = Change::between(&old, new);
+        let mut change = Change::between(&old, new);
+        change.ground |= new_author;
         let told = prompts::changed(self, index, change.task);
         let ticket = &mut self.tickets[index];
         if ticket.attempt == 0 {
@@ -1545,6 +1710,9 @@ impl Ticket {
     }
 
     fn enter(&mut self, phase: Phase, at: u64) {
+        if !matches!(phase, Phase::Verified { .. } | Phase::Integrated { .. }) {
+            self.approval = None;
+        }
         self.past.push(Moment {
             at,
             stage: phase.stage(),

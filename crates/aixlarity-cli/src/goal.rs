@@ -19,7 +19,7 @@ use aixlarity_core::goals::launch::{self, Kit};
 use aixlarity_core::goals::measure::{self, Experiment, Finish, Lab};
 use aixlarity_core::goals::pictures::Picture;
 use aixlarity_core::goals::price::Price;
-use aixlarity_core::goals::spec::Edit;
+use aixlarity_core::goals::spec::{Edit, Reviewer};
 use aixlarity_core::goals::store::Store;
 use aixlarity_core::goals::view::{
     describe_check, findings, FindingView, GoalView, Need, NeedKind, RequestStage, State,
@@ -48,7 +48,7 @@ pub enum GoalCommands {
         /// In your own words
         text: String,
         /// More work for this goal instead of a new one
-        #[arg(long, conflicts_with_all = ["budget", "agents", "executor", "model", "planner_model", "folders"])]
+        #[arg(long, conflicts_with_all = ["budget", "agents", "executor", "model", "planner_model", "reviewer", "reviewer_model", "folders"])]
         goal: Option<String>,
         /// The most the goal may cost, in US dollars at API prices
         #[arg(long)]
@@ -66,6 +66,13 @@ pub enum GoalCommands {
         /// Model for the plan, if it should be another one
         #[arg(long)]
         planner_model: Option<String>,
+        /// Agent to review every checked change before integration. Its own tickets
+        /// are reviewed by the main agent. Reviews count toward the same budget.
+        #[arg(long)]
+        reviewer: Option<String>,
+        /// Review model. Choose two distinct models if using the same executor.
+        #[arg(long, requires = "reviewer")]
+        reviewer_model: Option<String>,
         /// Give agents only this folder of a large project; may be repeated
         #[arg(long = "only", value_name = "FOLDER")]
         folders: Vec<String>,
@@ -132,7 +139,7 @@ pub enum GoalCommands {
         #[arg(long)]
         goal: Option<String>,
     },
-    /// Judge finished work again without an agent, for example once a server runs
+    /// Repeat checks on the same files. If enabled, peer review runs again and can cost money
     Recheck {
         #[arg(required = true)]
         tickets: Vec<String>,
@@ -414,6 +421,8 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
             executor,
             model,
             planner_model,
+            reviewer,
+            reviewer_model,
             folders,
             pictures,
             start,
@@ -432,6 +441,10 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
                 executor,
                 model,
                 planning_model: planner_model,
+                reviewer: reviewer.map(|executor| Reviewer {
+                    executor,
+                    model: reviewer_model,
+                }),
                 workers: agents,
                 budget_usd: budget,
                 folders,
@@ -969,6 +982,10 @@ fn introduce(board: &Board) -> String {
             .as_ref()
             .map_or(String::new(), |model| format!(", {model}")),
     );
+    if let Some(peer) = &spec.reviewer {
+        text +=
+            &format!("  Peer review with {peer} before integration, billed to the same tickets.\n");
+    }
     if let Some(budget) = board.budget_usd {
         text += &format!("  Spending limit: ${budget:.2}\n");
     }
@@ -1374,6 +1391,12 @@ pub fn describe_ticket(ticket: &TicketView) -> String {
     );
     let checks: Vec<String> = ticket.evidence.checks.iter().map(describe_check).collect();
     list("Checks:", &checks);
+    if let Some(peer) = &ticket.reviewer {
+        text += &format!("  Peer reviewer: {peer}\n");
+        if let Some(reason) = &ticket.approval {
+            text += &format!("  Approved: {reason}\n");
+        }
+    }
     if let Some(failure) = &ticket.last_failure {
         let detail = failure.detail.replace('\n', "\n    ");
         text += &format!("  Last failure: {}\n    {detail}\n", failure.text);
@@ -1562,6 +1585,7 @@ mod tests {
             title: "G".into(),
             workspace: "/w".into(),
             executor: "claude".into(),
+            reviewer: None,
             state: State::Running,
             mode: Mode::Running,
             mode_reason: None,

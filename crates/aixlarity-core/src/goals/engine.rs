@@ -6,7 +6,7 @@
 //! point leaves a journal that says exactly what is finished.
 //!
 //! ```text
-//! queued -> working -> claimed -> verified -> integrated
+//! queued -> working -> claimed -> (optional review) -> verified -> integrated
 //!    ^         |          |           |
 //!    +---------+----------+-----------+   not good enough: try again, or ask
 //! ```
@@ -15,6 +15,8 @@
 //! trusts what it knew when a task began: a result counts only if its ticket is
 //! still where it was then ([`Job`]), and an agent is stopped before its ticket
 //! changes under it.
+
+mod review;
 
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -121,6 +123,7 @@ struct Job {
 enum Message {
     Turn(Job, io::Result<Worked>),
     Checked(Job, io::Result<Checked>),
+    Reviewed(Job, Report),
     Merged(Job, io::Result<Merged>),
     Planned(Planned),
 }
@@ -569,6 +572,15 @@ impl Engine {
     fn exchange_mail(&mut self) -> io::Result<()> {
         let at_work: Vec<usize> = self.turns.keys().copied().collect();
         for index in at_work {
+            // User guidance belongs to the author. Stop a now obsolete review
+            // and let the author read the message before the next submission.
+            let ticket = &self.board.tickets[index];
+            if matches!(ticket.phase, Phase::Review { .. }) {
+                if ticket.missed_a_word() {
+                    let _ = self.turns[&index].stop.send(true);
+                }
+                continue;
+            }
             self.deliver(index)?;
             self.note_what_was_read(index, false)?;
         }
@@ -597,6 +609,11 @@ impl Engine {
     fn withdraw_mail(&mut self, note: u64) -> io::Result<()> {
         let at_work: Vec<usize> = self.turns.keys().copied().collect();
         for index in at_work {
+            // User guidance belongs to the author. A reviewer must never mark it
+            // as heard, otherwise a new instruction could be lost before merge.
+            if self.board.tickets[index].phase != Phase::Working {
+                continue;
+            }
             let mut notes = self.board.tickets[index].notes.iter();
             let waits = notes.any(|other| other.id == note && !other.heard && !other.sent);
             if waits && !mail::withdraw(&self.records(index), note) {
@@ -682,6 +699,11 @@ impl Engine {
                 let report = Report::new(End::Interrupted, None);
                 let why = String::new();
                 self.close_turn(index, &report, TurnOutcome::Interrupted { next, why }, end)?;
+            } else if matches!(
+                self.board.tickets[index].phase,
+                Phase::Review { running: true, .. }
+            ) {
+                self.review_ended(index, Report::new(End::Interrupted, None), end)?;
             }
         }
         let why = "it was interrupted".to_string();
@@ -752,7 +774,11 @@ impl Engine {
         let workers = room(&self.board, most).agents;
         for start in turns_to_start(&self.board, workers, now_ms()) {
             if self.is_free(start.ticket) {
-                self.start_turn(start)?;
+                if matches!(self.board.tickets[start.ticket].phase, Phase::Review { .. }) {
+                    self.start_review(start)?;
+                } else {
+                    self.start_turn(start)?;
+                }
             }
         }
         Ok(())
@@ -780,7 +806,10 @@ impl Engine {
     fn reopen_what_missed_a_message(&mut self) -> io::Result<()> {
         for index in 0..self.board.tickets.len() {
             let ticket = &self.board.tickets[index];
-            let handed_in = matches!(ticket.phase, Phase::Claimed | Phase::Verified { .. });
+            let handed_in = matches!(
+                ticket.phase,
+                Phase::Claimed | Phase::Review { running: false, .. } | Phase::Verified { .. }
+            );
             if handed_in && ticket.missed_a_word() && self.is_free(index) {
                 let step = self.board.current_step(index);
                 let message = prompts::reopened();
@@ -1035,6 +1064,13 @@ impl Engine {
                     false => Ok(()),
                 }
             }
+            Message::Reviewed(job, report) => {
+                self.turns.remove(&job.ticket);
+                if !counts(&self.board, &job) {
+                    return Err(failed("ticket changed while a review was running"));
+                }
+                self.review_ended(job.ticket, report, now_ms())
+            }
             Message::Checked(job, result) => {
                 if let Some((slot, _)) = self.checking.remove(&job.ticket) {
                     self.free_slots.push(slot);
@@ -1278,11 +1314,19 @@ impl Engine {
                 onto,
                 evidence,
             } => {
-                return self.record(Event::Checked {
-                    step,
-                    outcome: CheckOutcome::Passed { commit, onto },
-                    evidence,
-                });
+                if self.board.spec.reviewer.is_some() && self.board.ticket_money_left(index) <= 0.0
+                {
+                    lesson.cause = Cause::ReviewIncomplete;
+                    lesson.detail = "No ticket budget left to review the checked changes.".into();
+                    lesson.message = lesson.detail.clone();
+                    evidence
+                } else {
+                    return self.record(Event::Checked {
+                        step,
+                        outcome: CheckOutcome::Passed { commit, onto },
+                        evidence,
+                    });
+                }
             }
             Checked::Conflict {
                 files,
@@ -1741,6 +1785,8 @@ impl MergeJob {
 
 #[cfg(test)]
 mod change_tests;
+#[cfg(test)]
+mod review_tests;
 #[cfg(test)]
 mod tests;
 #[cfg(test)]

@@ -96,6 +96,14 @@
         },
         {
           "@type": "Question",
+          "name": "What if the tests pass but an agent missed the point?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Turn on Peer review when creating a goal. Another model can request changes before integration or ask for your judgment. It sees the project and uses the ticket budget. Models can still miss problems, so check the final diff."
+          }
+        },
+        {
+          "@type": "Question",
           "name": "Can I use my own Claude subscription?",
           "acceptedAnswer": {
             "@type": "Answer",
@@ -177,7 +185,7 @@
       ],
       "description": "What does Aixlarity cost? Is it faster than one agent? Where do code and keys go? Does it run on Windows? Short and honest answers.",
       "inLanguage": "en",
-      "dateModified": "2026-12-24",
+      "dateModified": "2026-12-26",
       "isPartOf": {
         "@type": "WebSite",
         "@id": "https://aixlarity.com/#site",
@@ -272,19 +280,20 @@
             <a class="toc-item toc-h3" href="#section-8">Can I try it without paying?</a>
             <a class="toc-item toc-h2" href="#section-9">Agents and systems</a>
             <a class="toc-item toc-h3" href="#section-10">Which agents and models does it support?</a>
-            <a class="toc-item toc-h3" href="#section-11">Can I use my own Claude subscription?</a>
-            <a class="toc-item toc-h3" href="#section-12">Does it run on Windows, macOS, and Linux?</a>
-            <a class="toc-item toc-h3" href="#section-13">Can I watch from my phone, or with colleagues?</a>
-            <a class="toc-item toc-h3" href="#section-14">What if my tests need a database?</a>
-            <a class="toc-item toc-h3" href="#section-15">Does my project have to be on GitHub?</a>
-            <a class="toc-item toc-h2" href="#section-16">Safety and privacy</a>
-            <a class="toc-item toc-h3" href="#section-17">Where do my code and my key go?</a>
-            <a class="toc-item toc-h3" href="#section-18">Can agents break my project?</a>
-            <a class="toc-item toc-h3" href="#section-19">What happens when an agent wants to run a dangerous command?</a>
-            <a class="toc-item toc-h3" href="#section-20">What if two agents change the same file?</a>
-            <a class="toc-item toc-h3" href="#section-21">What happens after a crash?</a>
+            <a class="toc-item toc-h3" href="#section-11">What if the tests pass but an agent missed the point?</a>
+            <a class="toc-item toc-h3" href="#section-12">Can I use my own Claude subscription?</a>
+            <a class="toc-item toc-h3" href="#section-13">Does it run on Windows, macOS, and Linux?</a>
+            <a class="toc-item toc-h3" href="#section-14">Can I watch from my phone, or with colleagues?</a>
+            <a class="toc-item toc-h3" href="#section-15">What if my tests need a database?</a>
+            <a class="toc-item toc-h3" href="#section-16">Does my project have to be on GitHub?</a>
+            <a class="toc-item toc-h2" href="#section-17">Safety and privacy</a>
+            <a class="toc-item toc-h3" href="#section-18">Where do my code and my key go?</a>
+            <a class="toc-item toc-h3" href="#section-19">Can agents break my project?</a>
+            <a class="toc-item toc-h3" href="#section-20">What happens when an agent wants to run a dangerous command?</a>
+            <a class="toc-item toc-h3" href="#section-21">What if two agents change the same file?</a>
+            <a class="toc-item toc-h3" href="#section-22">What happens after a crash?</a>
         </nav>
-        <p class="rail-meta">4 min to read<br>Updated <time datetime="2026-12-24">2026-12-24</time></p>
+        <p class="rail-meta">4 min to read<br>Updated <time datetime="2026-12-26">2026-12-26</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -314,27 +323,29 @@
     <h2 id="section-9">Agents and systems</h2>
     <h3 id="section-10">Which agents and models does it support?</h3>
     <p>Claude Code, Codex, Gemini CLI, Antigravity, and Copilot CLI. One goal can mix them, and every ticket can have its own agent and model. Claude Code and Codex have done real work here. The other three, and mixing them, were tried with stand-ins, not yet with a real account.</p>
-    <h3 id="section-11">Can I use my own Claude subscription?</h3>
+    <h3 id="section-11">What if the tests pass but an agent missed the point?</h3>
+    <p>Turn on <a href="/en/many-agents/">Peer review</a> when creating a goal. Another model can request changes before integration or ask for your judgment. It sees the project and uses the ticket budget. Models can still miss problems, so check the final diff.</p>
+    <h3 id="section-12">Can I use my own Claude subscription?</h3>
     <p>You can use the Claude Code that you signed in to. Aixlarity only starts it and never handles your account. Subscriptions are meant for ordinary personal use, so take an API key for many agents at once. <a class="external-link" href="https://code.claude.com/docs/en/legal-and-compliance" rel="noreferrer">Anthropic’s rules</a> decide.</p>
-    <h3 id="section-12">Does it run on Windows, macOS, and Linux?</h3>
+    <h3 id="section-13">Does it run on Windows, macOS, and Linux?</h3>
     <p>We tried macOS completely. On Linux it was installed on GitHub's machines and opened from the menu of a desktop. Windows has an install line of its own. It uses the Linux that comes with Windows (WSL2), because Windows has no sandbox that we can use. This was tried on Windows Server 2025.</p>
-    <h3 id="section-13">Can I watch from my phone, or with colleagues?</h3>
+    <h3 id="section-14">Can I watch from my phone, or with colleagues?</h3>
     <p>Yes, through an encrypted way in such as Tailscale. Your phone can answer agents, and colleagues get a link that only shows the goal. This was tried over the internet through a tunnel, not yet with a real phone. See <a href="/en/many-agents/">the guide</a>.</p>
-    <h3 id="section-14">What if my tests need a database?</h3>
+    <h3 id="section-15">What if my tests need a database?</h3>
     <p>Say in your project how to start it. Every check then gets a fresh one, so tickets cannot disturb each other. We tried it with PostgreSQL.</p>
-    <h3 id="section-15">Does my project have to be on GitHub?</h3>
+    <h3 id="section-16">Does my project have to be on GitHub?</h3>
     <p>No, any git repository will do. Results go into your local project, or as a branch to GitHub, GitLab, or another remote. You can also begin from an issue on GitHub or GitLab.</p>
 
-    <h2 id="section-16">Safety and privacy</h2>
-    <h3 id="section-17">Where do my code and my key go?</h3>
+    <h2 id="section-17">Safety and privacy</h2>
+    <h3 id="section-18">Where do my code and my key go?</h3>
     <p>Code that agents read goes to the maker of that agent, or to the cloud service that your Claude Code is set up for. A key stays in memory and is sent only to the company that issued it. With a Google key without billing, Google may use the content to improve its products, so keep private projects away from it. We have no server and no telemetry.</p>
-    <h3 id="section-18">Can agents break my project?</h3>
+    <h3 id="section-19">Can agents break my project?</h3>
     <p>Each agent works in a copy of its own. Nothing is written to your project until you have read the changes and pressed <strong>Put into my project</strong>. It does not commit, and you can take everything out again.</p>
-    <h3 id="section-19">What happens when an agent wants to run a dangerous command?</h3>
+    <h3 id="section-20">What happens when an agent wants to run a dangerous command?</h3>
     <p>Deleting files, using special rights, or changing something remote stops and asks you every time. There is no “always allow”. Other commands run in a sandbox.</p>
-    <h3 id="section-20">What if two agents change the same file?</h3>
+    <h3 id="section-21">What if two agents change the same file?</h3>
     <p>Every ticket names the files it may change. Tickets that could touch the same file never run at the same time, and changes outside of a ticket’s files are sent back.</p>
-    <h3 id="section-21">What happens after a crash?</h3>
+    <h3 id="section-22">What happens after a crash?</h3>
     <p>Every step is written to disk first. Open it again and press <strong>Resume</strong>: merged tickets are not done again. We killed a run of 1,000 tickets and 100 pretend agents halfway. Nothing was lost or done twice.</p>
 </div>
         <nav class="chapter-nav">

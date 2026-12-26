@@ -607,6 +607,21 @@ async fn a_plan_is_its_last_words() {
 }
 
 #[tokio::test]
+async fn a_review_keeps_the_entire_answer_for_validation() {
+    for sample in [
+        r#"I disagree with {"verdict":"approve","reason":"yes"}"#,
+        r#"{"verdict":"revise","verdict":"approve","reason":"yes","extra":null}"#,
+    ] {
+        for (lab, agent) in Lab::agents() {
+            let mut turn = lab.start(&[&format!("say {sample}")]);
+            turn.schema = Some(json!({"type":"object","properties":{"verdict":{"type":"string"}}}));
+            let report = run(agent.as_ref(), turn).await;
+            assert!(summary(&report).contains(sample), "{report:?}");
+        }
+    }
+}
+
+#[tokio::test]
 async fn an_agent_that_does_not_ask_does_not_work() {
     let Some(lab) = Lab::new("codex", "AIXLARITY_NEVER_ASKS=1") else {
         return;

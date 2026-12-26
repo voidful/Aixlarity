@@ -42,7 +42,7 @@
       "image": "https://aixlarity.com/assets/aixlarity-card.png",
       "description": "檢查由系統自己跑，在代理沒碰過的目錄裡。四種「完成」、退回重做、一次整合一張，以及檢查本身壞掉時怎麼辦。",
       "inLanguage": "zh-Hant",
-      "dateModified": "2026-12-24",
+      "dateModified": "2026-12-26",
       "isPartOf": {
         "@type": "WebSite",
         "@id": "https://aixlarity.com/#site",
@@ -155,13 +155,14 @@
             <a class="toc-item toc-h2" href="#section-2">驗收的步驟</a>
             <a class="toc-item toc-h2" href="#section-3">改了不該改的檔案</a>
             <a class="toc-item toc-h2" href="#section-4">退回時代理看到什麼</a>
-            <a class="toc-item toc-h2" href="#section-5">整合一次一張</a>
-            <a class="toc-item toc-h2" href="#section-6">沒通過的，交給誰</a>
-            <a class="toc-item toc-h2" href="#section-7">檢查本身也會壞</a>
-            <a class="toc-item toc-h2" href="#section-8">檢查擋不住的事</a>
-            <a class="toc-item toc-h2" href="#section-9">放進專案，以及拿出來</a>
+            <a class="toc-item toc-h2" href="#section-5">檢查通過，還可能做錯事</a>
+            <a class="toc-item toc-h2" href="#section-6">整合一次一張</a>
+            <a class="toc-item toc-h2" href="#section-7">沒通過的，交給誰</a>
+            <a class="toc-item toc-h2" href="#section-8">檢查本身也會壞</a>
+            <a class="toc-item toc-h2" href="#section-9">檢查擋不住的事</a>
+            <a class="toc-item toc-h2" href="#section-10">放進專案，以及拿出來</a>
         </nav>
-        <p class="rail-meta">約 4 分鐘讀完<br>更新於 <time datetime="2026-12-24">2026-12-24</time></p>
+        <p class="rail-meta">約 5 分鐘讀完<br>更新於 <time datetime="2026-12-26">2026-12-26</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -264,7 +265,11 @@ Your files are as you left them. Fix the cause and finish again.</code></pre></d
     </div>
     <p>好的退回訊息說三件事：發生了什麼、檔案現在是什麼樣子、接下來可以怎麼做。最後一句也很重要：做不到就說出來，然後停下。</p>
 
-    <h2 id="section-5">整合一次一張</h2>
+    <h2 id="section-5">檢查通過，還可能做錯事</h2>
+    <p>檢查檔案存在，無法證明內容符合要求。開啟模型互審後，系統把通過檢查的提交交給另一個模型，在新對話和獨立的目錄中核對。審查者沒有可寫入的路徑，系統只採用它的判斷，不會收集它的檔案。即使它說通過，仍要跑整合檢查。</p>
+    <p>在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/engine/review.rs" rel="noreferrer"><code>engine/review.rs</code></a> 看審查者收到什麼，在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/board.rs" rel="noreferrer"><code>board.rs</code></a> 看系統怎麼核對工單、回合和提交。只有明確通過的版本能排隊整合。使用者在審查中補充要求，原代理要先讀過再交件。代理想轉告其他工單的發現和新約定，也要等整合後才送出。</p>
+
+    <h2 id="section-6">整合一次一張</h2>
     <p>通過驗收的修改還不能直接用，因為驗收之後，別人的修改可能已經進來了。</p>
     <ul>
         <li><strong>修改的檔案沒有重疊，也可能衝突。</strong> 分析真實的 PR 後發現，47.3% 的文字衝突發生在檔案沒有重疊的 PR 之間，因為起點不同（<a class="external-link" href="https://arxiv.org/abs/2610.04779" rel="noreferrer">2610.04779</a>）。所以每一份都實際試合併，不靠檔名判斷。</li>
@@ -272,7 +277,7 @@ Your files are as you left them. Fix the cause and finish again.</code></pre></d
     </ul>
     <p>一次一張比較慢，但壞掉時馬上知道是哪一張造成的。同一組檔案、同一條指令已經通過的話，不會重跑。</p>
 
-    <h2 id="section-6">沒通過的，交給誰</h2>
+    <h2 id="section-7">沒通過的，交給誰</h2>
     <div class="comparison-table" data-plain>
         <table>
             <thead>
@@ -318,12 +323,12 @@ Your files are as you left them. Fix the cause and finish again.</code></pre></d
         </table>
     </div>
 
-    <h2 id="section-7">檢查本身也會壞</h2>
+    <h2 id="section-8">檢查本身也會壞</h2>
     <p>我們第一次用真實代理試跑時，四張工單全部失敗，白付了 8 次。原因是檢查指令在那台電腦上永遠不會通過，和程式寫得對不對無關。檢查出錯時，每多試一次都是白花錢，所以系統做三件事：</p>
     <ol>
         <li><strong>開始前先看程式在不在。</strong> 檢查寫 <code>npm test</code>，就先問這台電腦有沒有 <code>npm</code>。沒有就退回給規劃代理，請它換一個；你自己寫的工單則不啟動代理，直接告訴你。工單自己可能做出來的東西（例如 <code>./run-tests</code>）不算。</li>
         <li><strong>失敗時，拿沒有修改的版本再跑一次。</strong> 兩次說的話一模一樣，代表檢查看不到這份修改。代理會知道這件事，並先找原因；第二次還是一樣，就停下來問你。只有「失敗」而沒有任何文字的檢查不列入，因為比不出差別。</li>
-        <li><strong>修好之後只重新檢查。</strong> 你把缺的伺服器打開，按 <strong>重新檢查</strong>，系統就用同一份修改再驗收一次。不需要叫醒代理，所以不花錢。</li>
+        <li><strong>修好之後只重新檢查。</strong> 你把缺的伺服器打開，按 <strong>重新檢查</strong>，系統就用同一份修改再驗收一次。不必請原代理重做。如果啟用互審，仍要再付一次審查費用。</li>
     </ol>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">缺少程式時，aixlarity goal status 的輸出</span></div>
@@ -332,14 +337,14 @@ Needs you: cannot be judged, because its checks need a program that is not here
   style  The check "style" needs `no-such-linter`, which is not here.</code></pre></div>
     </div>
 
-    <h2 id="section-8">檢查擋不住的事</h2>
+    <h2 id="section-9">檢查擋不住的事</h2>
     <p>通過檢查只代表檢查過了。一項實驗中，通過測試的 AI 修改大約一半不會被維護者接受（<a class="external-link" href="https://metr.org/notes/2026-03-10-many-swe-bench-passing-prs-would-not-be-merged-into-main/" rel="noreferrer">METR</a>，使用 2024 年中到 2025 年底的代理）。</p>
     <ul>
         <li><strong>檢查不要由做的人自己寫。</strong> 同一套系統用人寫的測試時通過 94.3%，用自己寫的只有 69.8%（<a class="external-link" href="https://arxiv.org/abs/2510.23761" rel="noreferrer">2510.23761</a>）。Aixlarity 的檢查由規劃代理提出，開始前給你看過。</li>
         <li><strong>沒有指令能判斷的事，列出來給人看。</strong> 例如頁面好不好看、文字順不順，接受前會再提醒一次。</li>
     </ul>
 
-    <h2 id="section-9">放進專案，以及拿出來</h2>
+    <h2 id="section-10">放進專案，以及拿出來</h2>
     <p>接受時，結果會和你這段期間的修改合併，寫進專案但不 commit。反悔時執行 <code>aixlarity goal undo</code>，只拿掉這個目標改的部分。你也可以用 <code>aixlarity goal push</code> 把結果送成 GitHub 上的新分支，專案完全不動。</p>
     <div class="callout callout-info">
         <div class="callout-title">對應的程式碼</div>

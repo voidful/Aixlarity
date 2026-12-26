@@ -135,7 +135,7 @@ pub fn room(board: &Board, most: usize) -> Room {
     let (mut working, mut handed_in, mut exceptions) = (0, 0, 0usize);
     for ticket in board.tickets.iter().filter(|ticket| !ticket.held) {
         match ticket.phase {
-            Phase::Working => working += 1,
+            Phase::Working | Phase::Review { running: true, .. } => working += 1,
             _ if ticket.can_be_judged() => handed_in += 1,
             Phase::Asking(_) | Phase::Parked(_) => exceptions += 1,
             _ => {}

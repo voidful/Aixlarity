@@ -58,6 +58,7 @@ aixlarity ui
 A page opens in your browser that only this computer can reach. To look around first, press **Open the demo**: 30 tickets and 10 pretend agents, no account, no cost.
 
 - **Send work**: write what should be done and a spending limit. A planning agent reads the project and cuts the work into tickets.
+- **Peer review** is optional. A second model compares the changes with the request before integration and can send them back with a reason. Both agents see the project and share the ticket budget.
 - **See the progress**: every ticket is on one timeline, or in a list.
 - **Decide**: what needs you is in the right column, with what holds up work first.
 - **Steer**: add work, edit tickets, talk to agents, change the order, the number of agents, or the spending limit at any time.
@@ -80,6 +81,7 @@ A page opens in your browser that only this computer can reach. To look around f
 | Part | Status |
 |------|--------|
 | Planning, scheduling, checks, integration, recovery after a crash | Implemented |
+| Peer review | Implemented. Offline stand-ins exercised both directions, revisions and crash recovery. Detection quality with real models is unmeasured. |
 | The Claude Code you signed in to, as the agent | Implemented, up to 20 at once; tried with 5 on macOS |
 | An Anthropic API key instead | Implemented, not yet tried with a real key |
 | Getting a project from GitHub and sending the result back as a new branch | Implemented. A result went to the real GitHub as a branch; choosing a project from GitHub was tried only with a stand-in |
@@ -105,10 +107,14 @@ Many agents at once ─── a directory each; a gate before every tool call, c
    │  the agent says "done"
 Checks (code) ───────── run in a clean copy; what fails goes back with the reason
    │
+Peer review (optional)  another model checks the diff against the request and can ask for changes or help
+   │
 Integration (code) ──── one ticket at a time, checked again after the merge
    │
 You read the changes, then put them into your project or send them to GitHub
 ```
+
+Choose **Peer review** when creating a goal, or run `aixlarity goal plan "Search recipes by ingredient" --executor claude --reviewer codex --budget 5`. Codex reviews Claude’s tickets, and Claude reviews tickets assigned to Codex. To use one executor with two different models, specify both `--model` and `--reviewer-model`.
 
 Two rules run through all of it:
 

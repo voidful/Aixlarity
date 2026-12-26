@@ -6,7 +6,7 @@
 
 use std::cmp::Reverse;
 
-use super::board::{Board, Phase};
+use super::board::{Board, Phase, Stage};
 use super::journal::{Cause, Failure, Mode, Next};
 use super::launch::most_workers;
 use super::scope::Occupied;
@@ -130,8 +130,8 @@ impl<'a> Seats<'a> {
     fn of(board: &'a Board) -> Self {
         let mut seats = Self(Vec::new());
         for index in 0..board.tickets.len() {
-            if board.tickets[index].phase == Phase::Working {
-                seats.take(board.executor_of(index));
+            if board.tickets[index].phase.stage() == Stage::Working {
+                seats.take(board.next_executor(index));
             }
         }
         seats
@@ -153,7 +153,7 @@ impl<'a> Seats<'a> {
 }
 
 fn plan_with(board: &Board, workers: usize, may_begin: impl Fn(&str) -> bool) -> Plan {
-    let working = count(board, |phase| *phase == Phase::Working);
+    let working = count(board, |phase| phase.stage() == Stage::Working);
     let mut free = workers.saturating_sub(working);
     let mut plan = Plan::default();
     if free == 0 {
@@ -163,9 +163,7 @@ fn plan_with(board: &Board, workers: usize, may_begin: impl Fn(&str) -> bool) ->
     let mut candidates: Vec<usize> = (0..board.tickets.len())
         .filter(|&index| {
             let ticket = &board.tickets[index];
-            matches!(ticket.phase, Phase::Queued(_))
-                && ticket.waiting_for == 0
-                && !ticket.held
+            ticket.ready_for_agent()
                 // Draining finishes what was started and begins nothing new.
                 && (board.mode != Mode::Draining || ticket.attempt > 0)
         })
@@ -185,7 +183,7 @@ fn plan_with(board: &Board, workers: usize, may_begin: impl Fn(&str) -> bool) ->
             break;
         }
         let ticket = &board.tickets[index];
-        let executor = board.executor_of(index);
+        let executor = board.next_executor(index);
         if !may_begin(executor) || *seats.left(executor) == 0 {
             continue;
         }

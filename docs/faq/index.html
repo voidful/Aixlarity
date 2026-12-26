@@ -104,6 +104,14 @@
         },
         {
           "@type": "Question",
+          "name": "測試通過，代理卻做偏了怎麼辦？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "建立目標時可開啟模型互審。另一個模型能在整合前要求修改，拿不準時會停下來問你。審查會讀取專案，費用計入工單預算。模型仍可能漏看問題，最後請你核對差異。"
+          }
+        },
+        {
+          "@type": "Question",
           "name": "可以用自己的 Claude 訂閱嗎？",
           "acceptedAnswer": {
             "@type": "Answer",
@@ -185,7 +193,7 @@
       ],
       "description": "Aixlarity 要付費嗎？會比一個代理快嗎？程式碼和金鑰會傳到哪裡？支援 Windows 嗎？可以用自己的 Claude 訂閱嗎？直接回答。",
       "inLanguage": "zh-Hant",
-      "dateModified": "2026-12-24",
+      "dateModified": "2026-12-26",
       "isPartOf": {
         "@type": "WebSite",
         "@id": "https://aixlarity.com/#site",
@@ -305,19 +313,20 @@
             <a class="toc-item toc-h3" href="#section-9">不花錢可以試用嗎？</a>
             <a class="toc-item toc-h2" href="#section-10">代理和系統</a>
             <a class="toc-item toc-h3" href="#section-11">可以用哪些代理和模型？</a>
-            <a class="toc-item toc-h3" href="#section-12">可以用自己的 Claude 訂閱嗎？</a>
-            <a class="toc-item toc-h3" href="#section-13">支援哪些作業系統？</a>
-            <a class="toc-item toc-h3" href="#section-14">可以用手機看嗎？同事呢？</a>
-            <a class="toc-item toc-h3" href="#section-15">測試需要資料庫怎麼辦？</a>
-            <a class="toc-item toc-h3" href="#section-16">專案一定要放在 GitHub 嗎？</a>
-            <a class="toc-item toc-h2" href="#section-17">安全和隱私</a>
-            <a class="toc-item toc-h3" href="#section-18">我的程式碼和金鑰會傳到哪裡？</a>
-            <a class="toc-item toc-h3" href="#section-19">代理會弄壞我的專案嗎？</a>
-            <a class="toc-item toc-h3" href="#section-20">代理想執行危險的指令怎麼辦？</a>
-            <a class="toc-item toc-h3" href="#section-21">兩個代理改到同一個檔案會怎樣？</a>
-            <a class="toc-item toc-h3" href="#section-22">電腦當掉或程式被關掉怎麼辦？</a>
+            <a class="toc-item toc-h3" href="#section-12">測試通過，代理卻做偏了怎麼辦？</a>
+            <a class="toc-item toc-h3" href="#section-13">可以用自己的 Claude 訂閱嗎？</a>
+            <a class="toc-item toc-h3" href="#section-14">支援哪些作業系統？</a>
+            <a class="toc-item toc-h3" href="#section-15">可以用手機看嗎？同事呢？</a>
+            <a class="toc-item toc-h3" href="#section-16">測試需要資料庫怎麼辦？</a>
+            <a class="toc-item toc-h3" href="#section-17">專案一定要放在 GitHub 嗎？</a>
+            <a class="toc-item toc-h2" href="#section-18">安全和隱私</a>
+            <a class="toc-item toc-h3" href="#section-19">我的程式碼和金鑰會傳到哪裡？</a>
+            <a class="toc-item toc-h3" href="#section-20">代理會弄壞我的專案嗎？</a>
+            <a class="toc-item toc-h3" href="#section-21">代理想執行危險的指令怎麼辦？</a>
+            <a class="toc-item toc-h3" href="#section-22">兩個代理改到同一個檔案會怎樣？</a>
+            <a class="toc-item toc-h3" href="#section-23">電腦當掉或程式被關掉怎麼辦？</a>
         </nav>
-        <p class="rail-meta">約 3 分鐘讀完<br>更新於 <time datetime="2026-12-24">2026-12-24</time></p>
+        <p class="rail-meta">約 4 分鐘讀完<br>更新於 <time datetime="2026-12-26">2026-12-26</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -349,27 +358,29 @@
     <h2 id="section-10">代理和系統</h2>
     <h3 id="section-11">可以用哪些代理和模型？</h3>
     <p>Claude Code、Codex、Gemini CLI、Antigravity 和 Copilot CLI。一個目標可以混用好幾家，每張工單都能指定代理和模型。用真正的模型跑過的是 Claude Code 和 Codex。其他三家和混用只用替身程式測過，還沒用真正的帳號跑過。</p>
-    <h3 id="section-12">可以用自己的 Claude 訂閱嗎？</h3>
+    <h3 id="section-12">測試通過，代理卻做偏了怎麼辦？</h3>
+    <p>建立目標時可開啟<a href="/many-agents/">模型互審</a>。另一個模型能在整合前要求修改，拿不準時會停下來問你。審查會讀取專案，費用計入工單預算。模型仍可能漏看問題，最後請你核對差異。</p>
+    <h3 id="section-13">可以用自己的 Claude 訂閱嗎？</h3>
     <p>可以用你已經登入的 Claude Code，Aixlarity 只負責啟動它，不經手帳號。訂閱的額度以一般個人使用為前提，要同時開很多代理時，請改用 API 金鑰。以 <a class="external-link" href="https://code.claude.com/docs/en/legal-and-compliance" rel="noreferrer">Anthropic 的規定</a>為準。</p>
-    <h3 id="section-13">支援哪些作業系統？</h3>
+    <h3 id="section-14">支援哪些作業系統？</h3>
     <p>macOS 完整試過。Linux 在 GitHub 的機器上安裝過，也從桌面的選單打開過。Windows 有自己的安裝指令，會裝進內建的 Linux（WSL2），因為 Windows 沒有我們能用的沙箱；在 Windows Server 2025 上試過。</p>
-    <h3 id="section-14">可以用手機看嗎？同事呢？</h3>
+    <h3 id="section-15">可以用手機看嗎？同事呢？</h3>
     <p>可以。透過 Tailscale 之類的加密通道，你的手機能回答代理的問題，同事則用只能看的連結。經過通道從網際網路連過，還沒用真的手機試過。做法見<a href="/many-agents/">使用說明</a>。</p>
-    <h3 id="section-15">測試需要資料庫怎麼辦？</h3>
+    <h3 id="section-16">測試需要資料庫怎麼辦？</h3>
     <p>在專案裡寫下怎麼啟動，每次驗收就會有一份全新的，工單之間不會互相影響。用 PostgreSQL 試過。</p>
-    <h3 id="section-16">專案一定要放在 GitHub 嗎？</h3>
+    <h3 id="section-17">專案一定要放在 GitHub 嗎？</h3>
     <p>不用，是 git repository 就可以。成果可以放進本機的專案，也可以送成分支到 GitHub、GitLab 或其他遠端。也能從 GitHub 或 GitLab 的 issue 開始。</p>
 
-    <h2 id="section-17">安全和隱私</h2>
-    <h3 id="section-18">我的程式碼和金鑰會傳到哪裡？</h3>
+    <h2 id="section-18">安全和隱私</h2>
+    <h3 id="section-19">我的程式碼和金鑰會傳到哪裡？</h3>
     <p>代理讀到的程式碼會傳給那個代理的廠商，或你的 Claude Code 所設定的雲端服務。金鑰只留在記憶體裡，只傳給發出它的那一家。用 Google 沒有開啟計費的金鑰時，內容可能被用來改進產品，所以不要用在私人專案。我們沒有伺服器，也沒有遙測。</p>
-    <h3 id="section-19">代理會弄壞我的專案嗎？</h3>
+    <h3 id="section-20">代理會弄壞我的專案嗎？</h3>
     <p>每個代理都在自己的複本裡工作。全部完成後，你看過差異，按下 <strong>放進我的專案</strong> 才會寫入，不會自動 commit，之後也能整批拿掉。</p>
-    <h3 id="section-20">代理想執行危險的指令怎麼辦？</h3>
+    <h3 id="section-21">代理想執行危險的指令怎麼辦？</h3>
     <p>刪除檔案、使用特殊權限、改動遠端這類指令，每次都會停下來問你，沒有「以後都允許」。其他指令關在沙箱裡執行。判斷的方式見<a href="/tools/">工具與閘門</a>。</p>
-    <h3 id="section-21">兩個代理改到同一個檔案會怎樣？</h3>
+    <h3 id="section-22">兩個代理改到同一個檔案會怎樣？</h3>
     <p>每張工單都寫明可以改哪些檔案。可能改到同一個檔案的工單不會同時進行，改了範圍外的檔案會被退回。</p>
-    <h3 id="section-22">電腦當掉或程式被關掉怎麼辦？</h3>
+    <h3 id="section-23">電腦當掉或程式被關掉怎麼辦？</h3>
     <p>每一步都先寫進磁碟。重新打開後按 <strong>繼續</strong>，已整合的工單不會重做。我們試過 1,000 張工單、100 個假代理，中途強制結束再接續，沒有遺漏或重複。</p>
 </div>
         <nav class="chapter-nav">
