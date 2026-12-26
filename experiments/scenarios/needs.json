@@ -333,7 +333,7 @@
 		"why_before": "沒有「以後都同意」"
 	},
 	"secret": {
-		"title": "密鑰不交給代理",
+		"title": "不把金鑰交給代理",
 		"before": 2,
 		"why_before": ".env 等檔案會排除並列出"
 	},

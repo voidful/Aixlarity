@@ -9,7 +9,7 @@
   "observability": { "enabled": false },
   "triggers": { "crons": ["*/15 * * * *"] },
   // Keep purchases off until that store's products and server keys are ready.
-  // 商品與驗單憑證就緒後才開啟對應商店。密鑰和審查帳號請用 secret bindings。
+  // 商品與驗單憑證就緒後才開啟對應商店。請用 Cloudflare Secrets 儲存金鑰與審查帳號。
   "vars": {
     "ALLOW_RECOVERY": "true",
     "ENABLE_APPLE_BILLING": "false",

@@ -61,6 +61,32 @@ impl Drop for Home {
 }
 
 #[test]
+fn switching_an_untrusted_workspace_explains_the_refusal_without_falling_back() {
+    let home = Home::new();
+    let args = ["providers", "use", "engine-openai-codex"];
+    for (language, text) in [
+        ("zh-TW", "尚未信任這個工作區，無法在這裡切換服務商。"),
+        (
+            "en",
+            "workspace-scoped provider switching is blocked for untrusted workspaces",
+        ),
+    ] {
+        let result = home.run(language, &args);
+        let error = String::from_utf8(result.stderr).unwrap();
+        assert!(!result.status.success());
+        assert!(error.contains(text), "{error}");
+        assert!(!home
+            .0
+            .join("project/.aixlarity/active-provider.txt")
+            .exists());
+        assert_eq!(
+            fs::read_to_string(home.0.join(".aixlarity/active-provider.txt")).unwrap(),
+            "trusted\n"
+        );
+    }
+}
+
+#[test]
 fn changing_locale_preserves_machine_output_prompts_and_raw_names() {
     let home = Home::new();
     let args = ["providers", "show", "trusted"];

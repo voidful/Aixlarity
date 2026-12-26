@@ -32,10 +32,10 @@ node experiments/acp/check.mjs --probe grok /absolute/path/to/grok
 
 同一版 Muse Code 的回覆會隨啟動參數改變。日後若要提供中斷續作，必須先確認這次連線的能力與使用者允許保留的記錄。這次沒有實際還原工作階段，也沒有驗證帳戶餘額或訂閱。
 
-## 接入目標模式前要驗證的項目
+## 開放目標模式派工前要確認的事
 
-- [Muse Code 的 ACP 介面](https://meta-models.github.io/muse-code-sdk/next/guides/editors-acp/)使用 `muse acp`，能否啟動取決於版本與設定。以 `muse login` 登入。檢查時不信任工作區、不儲存工作階段。正式接入前要驗證沙箱內能否沿用登入，並確認權限詢問能交回使用者。[方案用量](https://dev.meta.ai/docs/muse-code/subscriptions)要分別考慮五小時與每週限制。
-- [Grok Build 的 ACP 介面](https://docs.grok.com/build/cli/headless-scripting)使用 `grok agent stdio`。檢查時關閉自動更新。正式接入前要驗證 [`grok login`](https://docs.grok.com/build/cli/reference) 的登入資料能否隔離、取消能否停止工作，以及如何辨識[不同方案的額度](https://docs.grok.com/build/agents-window/help/models-and-usage/usage-limits)。
+- [Muse Code 的 ACP 介面](https://meta-models.github.io/muse-code-sdk/next/guides/editors-acp/)使用 `muse acp`，能否啟動取決於版本與設定。以 `muse login` 登入。檢查時不信任工作區、不儲存工作階段。開放派工前要確認沙箱內能否沿用登入，並確認權限詢問能交回使用者。[方案用量](https://dev.meta.ai/docs/muse-code/subscriptions)要分別考慮五小時與每週限制。
+- [Grok Build 的 ACP 介面](https://docs.grok.com/build/cli/headless-scripting)使用 `grok agent stdio`。檢查時關閉自動更新。開放派工前要確認 [`grok login`](https://docs.grok.com/build/cli/reference) 的登入資料能否隔離、取消能否停止工作，以及如何辨識[不同方案的額度](https://docs.grok.com/build/agents-window/help/models-and-usage/usage-limits)。
 - 兩者都要用隔離的測試專案，檢查拒絕高風險操作、限制寫入範圍、斷線後不重複派工及避免透支。不能從握手結果推算可用額度，或在登入失效時自動切到付費金鑰。
 
 ## English

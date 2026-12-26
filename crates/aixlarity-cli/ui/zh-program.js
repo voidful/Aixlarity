@@ -2,6 +2,9 @@
 // pair on one line, also read by src/messages.rs. Order specific patterns first.
 // {} captures a value. {0} inserts it verbatim. {+0} is a nested Aixlarity notice.
 export const program = Object.fromEntries([
+	["workspace-scoped provider switching is blocked for untrusted workspaces","尚未信任這個工作區，無法在這裡切換服務商。"],
+	["workspace-scoped provider creation is blocked for untrusted workspaces","尚未信任這個工作區，無法在這裡新增服務商。"],
+	["workspace-scoped provider removal is blocked for untrusted workspaces","尚未信任這個工作區，無法在這裡移除服務商。"],
 
 	["Provider limits reached. Adjust the allocation.","可用額度不足，請調整各家額度"],
 	["The planner has no available budget or is rate limited. Check the allocation and retry.","負責規劃的工具額度不足或用量受限，請確認額度後再試一次。"],

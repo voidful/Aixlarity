@@ -222,7 +222,7 @@ crates/aixlarity-core/src/
 crates/aixlarity-cli/
 ├── src/                # aixlarity 指令和本機伺服器
 └── ui/                 # aixlarity ui 的頁面，不需要建置步驟
-packaging/              # 安裝程式、macOS app、Linux 安裝包、Windows、GitHub Codespaces
+packaging/              # 安裝程式、macOS 應用程式、Linux 安裝套件、Windows、GitHub Codespaces
 ```
 
 模組之間的關係見[架構說明](docs/architecture.md)。要改程式的話，請先看[貢獻指南](CONTRIBUTING.md)。

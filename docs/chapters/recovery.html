@@ -50,7 +50,7 @@
                 </tr>
                 <tr>
                     <td><strong>檢查正在執行</strong></td>
-                    <td>先結束上次留下的程序，再重新檢查</td>
+                    <td>先停止上次還在執行的程式，再重新檢查</td>
                 </tr>
                 <tr>
                     <td><strong>正在整合</strong></td>
@@ -67,7 +67,7 @@
             </tbody>
         </table>
     </div>
-    <p>第二項容易漏掉：主程式被 <code>kill -9</code> 時，它啟動的程式不會跟著結束。所以每個子程序都先留一張便條，重新啟動時照著便條清理，才不會有兩組檢查同時跑。</p>
+    <p>第二項容易漏掉：主程式被 <code>kill -9</code> 時，它啟動的程式不會跟著結束。所以每個子行程都先留一張便條，重新啟動時照著便條清理，才不會有兩組檢查同時跑。</p>
     <p>我們用 100 個模擬代理處理 1,000 張工單，整合到一半時強制結束，重新啟動後全部整合，沒有遺漏或重複。這項測試在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-cli/tests/goals.rs">goals.rs</a>，平常執行較小的版本。</p>
 
     <h2>只有一個程式能寫</h2>

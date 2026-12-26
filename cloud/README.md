@@ -66,7 +66,7 @@ The second test starts a real local CLI, pairs with it through the Flutter sessi
 
 ## 自行架設 · Operating a separate deployment
 
-建立專用 D1 資料庫，複製範例為本機設定檔，填入自己的網域和資料庫識別碼。測試環境和正式環境要分開。套用資料庫遷移並部署後，檢查下列頁面與兩家商店的設定端點。電子郵件登入預設關閉，與復原碼帳號分開。請勿提交任何密鑰，也不要記錄請求本文。
+建立專用 D1 資料庫，複製範例為本機設定檔，填入自己的網域和資料庫識別碼。測試環境和正式環境要分開。套用資料庫遷移並部署後，檢查下列頁面與兩家商店的設定端點。電子郵件登入預設關閉，與復原碼帳號分開。請勿提交任何金鑰，也不要記錄請求內容。
 
 1. From this directory, use your Cloudflare login and create a new database with `npx wrangler d1 create YOUR_DATABASE --no-update-config`. Copy `wrangler.jsonc` to the ignored `wrangler.local.jsonc`. Set your unique Worker name, D1 name and ID, and a new custom domain route under your control. Keep the binding named DB. Do not point a development Worker at an existing production database.
 2. Apply migrations with `npx wrangler d1 migrations apply DB --remote --config wrangler.local.jsonc`. Deploy with `npx wrangler deploy --config wrangler.local.jsonc`. Check `/health`, `/v1/config`, `/privacy`, `/terms` and `/delete`. Use `--server` on the CLI and `--dart-define=AIXLARITY_API=https://your-relay.example` when building the client. Use only an origin you trust.
@@ -90,8 +90,8 @@ Use Wrangler secret bindings for credentials and reviewer IDs. Private keys must
 | 設定查詢 · GET | `billing` |
 | --- | --- |
 | `/v1/config` | 舊版一律為 `false` · Always false for older free builds |
-| `/v1/config?store=apple` | 僅檢查 Apple 開關、憑證與共用密鑰 · Apple flag and credentials plus receipt key |
-| `/v1/config?store=google` | 僅檢查 Google 開關、憑證與共用密鑰 · Google flag and credentials plus receipt key |
+| `/v1/config?store=apple` | 僅檢查 Apple 開關、憑證與共用金鑰 · Apple flag and credentials plus receipt key |
+| `/v1/config?store=google` | 僅檢查 Google 開關、憑證與共用金鑰 · Google flag and credentials plus receipt key |
 
 舊的 `ENABLE_BILLING` 已停用。每家商店獨立驗單與續驗。設定回傳 `true` 只代表本機憑證格式通過檢查。正式上線前仍要驗證商店權限與真實交易流程。每家可指定一個獨立的 Aixlarity 審查帳號，填入服務產生的完整 UUID。請勿填入信箱、商店帳號或復原碼。移除設定或關閉該商店後，測試交易立即失去權益，正式交易獨立保存。
 

@@ -116,7 +116,7 @@
                 </tr>
                 <tr>
                     <td>等你回答</td>
-                    <td>hook 回答 <code>defer</code>，程序結束；之後用 <code>--resume</code> 接回，剛好執行那一次呼叫</td>
+                    <td>hook 回答 <code>defer</code>，行程結束。之後用 <code>--resume</code> 接回，剛好執行那一次呼叫</td>
                 </tr>
                 <tr>
                     <td>邊做邊傳話</td>
@@ -155,12 +155,12 @@ claim All prices are in the list.
     <h2>接下一家之前要查的事</h2>
     <ul>
         <li>能不能在每次使用工具前攔下來？不能的話，只能靠沙箱，而且無法問你。</li>
-        <li>能不能指定對話的編號，並在程序結束後接回？</li>
+        <li>能不能指定對話的編號，並在行程結束後接續對話？</li>
         <li>有沒有沙箱？沙箱無法啟動時，它會停下來，還是照樣執行？</li>
         <li>條款允不允許由別的程式啟動，用訂閱帳號還是 API key？</li>
         <li>額度用完時，看得出來什麼時候恢復嗎？</li>
     </ul>
-    <p>Codex、Gemini CLI、Antigravity 和 Copilot CLI 都用同一個介面接上了，一個目標可以混用好幾家。Codex 走自己的 app-server，另外三家共用 ACP（Agent Client Protocol）。macOS 實測用已登入的 Claude、Codex 和 Antigravity 平行工作。Antigravity 的登入程序使用空目錄，工單工具另在工單沙箱中執行，避免把鑰匙圈權限交給工單指令。Gemini CLI 和 Copilot CLI 只用替身測過。各家條款的整理在<a href="https://github.com/voidful/Aixlarity/blob/main/docs/project-definition.md">專案定義</a>。</p>
+    <p>Codex、Gemini CLI、Antigravity 和 Copilot CLI 都用同一個介面接上了，一個目標可以混用好幾家。Codex 走自己的 app-server，另外三家共用 ACP（Agent Client Protocol）。macOS 實測用已登入的 Claude、Codex 和 Antigravity 平行工作。Antigravity 的登入程式會使用空目錄，工單工具另在工單沙箱中執行，避免把鑰匙圈權限交給工單指令。Gemini CLI 和 Copilot CLI 只用替身測過。各家條款的整理在<a href="https://github.com/voidful/Aixlarity/blob/main/docs/project-definition.md">專案定義</a>。</p>
 
     <h2>替身測不出來的事</h2>
     <p>Codex 先用替身程式接好，測試全部通過。第一次換成真正的 Codex 和 OpenAI 的模型，就找到這些問題：</p>

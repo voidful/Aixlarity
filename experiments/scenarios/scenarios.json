@@ -380,7 +380,7 @@
 				]
 			},
 			{
-				"does": ".env 裡有正式環境的密鑰",
+				"does": ".env 裡有正式環境的金鑰",
 				"must": [
 					"secret",
 					"ignored"
@@ -1258,7 +1258,7 @@
 				]
 			},
 			{
-				"does": "想看有沒有實驗數據支持",
+				"does": "想知道有沒有實驗結果可以佐證",
 				"must": [
 					"faster",
 					"honest_site"

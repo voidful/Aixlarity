@@ -432,7 +432,7 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
                 println!(
                     "{}",
                     local_format!(
-                        "另一個程序正在為 {} 規劃工單。請執行 aixlarity goal status {} 查看進度。",
+                        "另一個行程正在為 {} 規劃工單。請執行 aixlarity goal status {} 查看進度。",
                         "Another process works on {} and makes a plan. To see it: aixlarity goal \
                      status {}",
                         store.id(),
@@ -872,7 +872,7 @@ fn told(goals: &Goals, store: &Store, running: bool) -> io::Result<i32> {
         println!(
             "{}",
             local_format!(
-                "已記錄。目前沒有程序執行這個目標。若要繼續，請執行 aixlarity goal resume {}",
+                "已記錄。這個目標目前沒有在執行。若要繼續，請執行 aixlarity goal resume {}",
                 "Noted. No process works on this goal. To go on: aixlarity goal resume {}",
                 store.id()
             )
@@ -983,7 +983,7 @@ async fn work(goals: &Goals, store: &Store, flags: StartFlags, format: Format) -
         println!(
             "{}",
             local_format!(
-                "已通知正在處理 {} 的程序繼續執行。",
+                "已通知負責 {} 的行程繼續執行。",
                 "Another process works on {} and was told to go on.",
                 store.id()
             )
