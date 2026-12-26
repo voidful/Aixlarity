@@ -91,7 +91,7 @@ test('existing review sheets remain valid and v1 cannot acquire v2 fields or cho
 });
 
 test('Muse Code and Grok Build retain their own comparisons without relabelling older votes', () => {
-    const build = 'app-v0.9.0';
+    const build = 'app-v0.10.0';
     const entries = [
         current(1, { build, alternative: 'muse', choice: 'alternative', satisfaction: '3', task: 'monitor', domain: 'web' }),
         current(2, { build, alternative: 'grok', choice: 'tie', otherSatisfaction: '5', task: 'steer' }),
@@ -135,12 +135,13 @@ test('build choices are closed and compatible with the surface and real mobile u
     }
 });
 
-test('0.9.0 follows the existing desktop release family and retains reviewed 0.7.0 records', () => {
-    const build = 'app-v0.9.0';
+test('0.10.0 follows the existing desktop release family and retains reviewed 0.7.0 records', () => {
+    const build = 'app-v0.10.0';
     const surfaces = ['desktop', 'browser', 'cli'];
     for (const surface of surfaces) {
         const versions = schema.builds(surface).map(([id]) => id);
         assert.equal(versions[0], build);
+        assert.ok(versions.includes('app-v0.9.0'));
         assert.ok(versions.includes('app-v0.8.0'));
         assert.ok(versions.includes('app-v0.7.0'));
     }
@@ -278,8 +279,8 @@ test('target arithmetic requires every reviewed comparison, including the last r
     assert.equal(analyze(entries, checked(entries)).goal.met, false);
 });
 
-test('an unchecked or unpaired 500th response cannot satisfy the target on 0.9.0', () => {
-    const build = 'app-v0.9.0';
+test('an unchecked or unpaired 500th response cannot satisfy the target on 0.10.0', () => {
+    const build = 'app-v0.10.0';
     const entries = Array.from({ length: 500 }, (_, i) => current(i + 1, { build }));
     const sheet = checked(entries);
     assert.equal(analyze(entries, sheet).goal.singleBuildMet, true);

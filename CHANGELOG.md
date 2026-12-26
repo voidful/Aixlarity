@@ -6,6 +6,24 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.10.0] — 2026-12-27
+
+### 查出工單在等誰
+
+- 到「協作」或工單詳細資料，選「追查等待原因」。你可以沿著路徑查出哪些工單在等核准、等其他成果，或正在修改同一批檔案。資料不完整時，畫面會提醒你。查看路徑不會核准指令。
+- 多項請求同時等你決定時，會優先顯示影響較多待辦工單的請求。需要多項成果的工單只算一次。高風險操作每次都要核准，兩個代理同時送出相同編號的請求也能分開處理。
+- 桌面版、安裝程式、終端機和官網統一採用台灣用語。執行 `AIXLARITY_LANG=zh-TW aixlarity goal --help` 可讀取繁中說明。在專案中執行 `aixlarity goal ticket 工單ID` 可查看等待路徑。
+- 另行建置的 IDE 改善了窄側欄的對話切換。設定頁會分開顯示選用的服務商、本機金鑰檢查結果和模型 ID。檢查金鑰不會向模型傳送請求。
+- [使用說明](https://aixlarity.com/many-agents/#trace) · [自願分享實際使用經驗](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=desktop&build=app-v0.10.0)
+
+### Find out what is holding up a ticket
+
+- Open **Trace wait** in **Team** or in a ticket. Follow a path to a pending decision, required work or conflicting files. The view flags incomplete paths. Inspecting a path never grants permission.
+- Pending decisions affecting more waiting tickets appear first. Each affected ticket counts once per decision. High-impact actions need fresh approval. Simultaneous requests from different agents stay separate even when their tool call IDs match.
+- Taiwan Traditional Chinese is available in the desktop app, installer, terminal and guides. Try `AIXLARITY_LANG=zh-TW aixlarity goal --help`. Run `aixlarity goal ticket TICKET_ID` to trace a wait in your project.
+- The separately built IDE keeps conversation controls accessible in narrow panels. Provider selection, local key status and model ID are now distinct. Checking for a key sends no request to the model.
+- [Guide](https://aixlarity.com/en/many-agents/#trace) · [Share a real experience](https://aixlarity.com/feedback/index.html?lang=en#surface=desktop&build=app-v0.10.0)
+
 ## [0.9.0] — 2026-12-27
 
 ### 搜尋跨專案目標，從手機暫停忙碌中的團隊

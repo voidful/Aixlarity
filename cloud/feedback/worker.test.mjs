@@ -9,7 +9,7 @@ const key = 'ax1-' + '58'.repeat(16);
 const proof = createHash('sha256').update(key).digest('hex');
 const answer = {
     schema: 'aixlarity.feedback.v2', consent: true, id: 'a4'.repeat(16), source: 'real',
-    surface: 'desktop', build: 'app-v0.9.0', domain: 'games', task: 'monitor', progress: 'partial',
+    surface: 'desktop', build: 'app-v0.10.0', domain: 'games', task: 'monitor', progress: 'partial',
     action: 'yes', blocker: 'status', outcome: 'stopped', satisfaction: '2',
     alternative: 'grok', otherSatisfaction: '4', choice: 'alternative',
 };
