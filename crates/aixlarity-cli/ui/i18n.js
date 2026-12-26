@@ -17,10 +17,10 @@ const DICTIONARIES = { 'zh-Hant': zh };
 
 /** The one that was chosen here, or the first of the browser's that we have. */
 export function languageFor(kept, wanted) {
-	if (LANGUAGES[kept]) {
+	if (Object.hasOwn(LANGUAGES, kept)) {
 		return kept;
 	}
-	const known = wanted.map(name => /^zh\b/i.test(name) ? 'zh-Hant' : /^en\b/i.test(name) ? 'en' : undefined);
+	const known = wanted.map(name => /^zh(?:[-_.@]|$)/i.test(name) ? 'zh-Hant' : /^en(?:[-_.@]|$)/i.test(name) ? 'en' : undefined);
 	return known.find(Boolean) ?? 'en';
 }
 
@@ -102,12 +102,17 @@ export function reader(program = {}) {
 		return known.get(text);
 	};
 
-	/** What stands in a sentence can be one that is known as well, like a reason. */
-	function read(text) {
+	/** Only a slot marked + can contain another program notice. File names,
+	 * ticket IDs and raw diagnostics must never be interpreted a second time. */
+	function read(text, depth = 0) {
+		if (depth >= 5) return text;
 		for (const { pattern, said } of patterns) {
 			const found = text.match(pattern);
 			if (found) {
-				return said.replace(/\{(\d)\}/g, (_, i) => read(found[Number(i) + 1]));
+				return said.replace(/\{(\+?)(\d)\}/g, (_, nested, i) => {
+					const value = found[Number(i) + 1];
+					return nested ? read(value, depth + 1) : value;
+				});
 			}
 		}
 		return text;

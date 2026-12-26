@@ -8,8 +8,10 @@ use std::path::PathBuf;
 use crate::agent::{AgentEvent, AgentRunResult, TokenUsage, ToolInvocationRecord};
 use crate::commands::CustomCommand;
 use crate::config::display_path;
+use crate::local_format;
+use crate::locale::{chinese, label as fixed, text as tr};
 use crate::prompt::{PromptAssembly, PromptAttachment};
-use crate::providers::ProviderProfile;
+use crate::providers::{ProviderProfile, ProviderSource};
 use crate::session::{CheckpointRecord, SessionListEntry, SessionRecord};
 use crate::skills::SkillDefinition;
 use serde::Serialize;
@@ -393,57 +395,79 @@ pub(crate) fn render_exec_output(
 ) -> AppOutput {
     let mut lines = vec![
         if agent_result.is_some() {
-            "Execution result".to_string()
+            tr("執行結果", "Execution result").to_string()
         } else {
-            "Execution plan".to_string()
+            tr("執行計畫", "Execution plan").to_string()
         },
-        format!("Workspace: {}", display_path(&assembly.workspace_root)),
-        format!(
-            "Provider: {} ({})",
-            assembly.provider.id, assembly.provider.label
+        local_format!(
+            "工作區：{}",
+            "Workspace: {}",
+            display_path(&assembly.workspace_root)
         ),
-        format!("Sandbox: {}", assembly.sandbox.as_str()),
-        format!("Trust: {}", assembly.trust_label),
+        local_format!(
+            "服務商：{}（{}）",
+            "Provider: {} ({})",
+            assembly.provider.id,
+            assembly.provider.label
+        ),
+        local_format!("沙箱：{}", "Sandbox: {}", fixed(assembly.sandbox.as_str())),
+        local_format!("信任狀態：{}", "Trust: {}", fixed(&assembly.trust_label)),
     ];
     if !assembly.attachments.is_empty() {
-        lines.push(format!("Attachments: {}", assembly.attachments.len()));
+        lines.push(local_format!(
+            "附件數：{}",
+            "Attachments: {}",
+            assembly.attachments.len()
+        ));
     }
     if !assembly.pending_shell_commands.is_empty() {
-        lines.push(format!(
+        lines.push(local_format!(
+            "待執行的終端機指令：{}",
             "Pending shell commands: {}",
             assembly.pending_shell_commands.len()
         ));
     }
 
     if let Some((mode, session_id)) = &source_session {
-        lines.push(format!("Session source: {} ({})", session_id, mode));
+        lines.push(local_format!(
+            "工作階段來源：{}（{}）",
+            "Session source: {} ({})",
+            session_id,
+            fixed(mode)
+        ));
     }
     if let Some(path) = &checkpoint_path {
-        lines.push(format!("Checkpoint saved: {}", display_path(path)));
+        lines.push(local_format!(
+            "已儲存檢查點：{}",
+            "Checkpoint saved: {}",
+            display_path(path)
+        ));
     }
     if let Some((action, record)) = &persisted_session {
-        lines.push(format!(
+        lines.push(local_format!(
+            "工作階段{}：{}（{} 回合）",
             "Session {}: {} ({} turns)",
-            action,
+            fixed(action),
             record.id,
             record.turn_count()
         ));
     }
     if print_prompt {
         lines.push(String::new());
-        lines.push("Prompt preview".to_string());
+        lines.push(tr("提示詞預覽", "Prompt preview").to_string());
         lines.push(assembly.final_prompt.clone());
     }
     if let Some(result) = agent_result {
         lines.push(String::new());
-        lines.push("Assistant response".to_string());
+        lines.push(tr("助理回覆", "Assistant response").to_string());
         if result.final_response.trim().is_empty() {
-            lines.push("(empty response)".to_string());
+            lines.push(tr("（沒有回覆內容）", "(empty response)").to_string());
         } else {
             lines.push(result.final_response.clone());
         }
         lines.push(String::new());
-        lines.push(format!(
+        lines.push(local_format!(
+            "執行摘要：{} 回合，呼叫工具 {} 次。共使用 {} 個 token，呼叫 API {} 次",
             "Runtime summary: {} turns, {} tool calls, {} total tokens across {} API calls",
             result.turns_used,
             result.tool_invocations.len(),
@@ -538,6 +562,46 @@ pub(crate) fn render_exec_output(
     AppOutput::new_with_jsonl(lines, &json_data, jsonl_values)
 }
 
+// Custom provider descriptions are user data, even if they match a built-in.
+fn builtin_strength(description: &str) -> &str {
+    match description {
+        "Great default for coding-agent workflows" => "適合日常的程式開發任務",
+        "Natural fit for AGENTS.md-style repository instructions" => {
+            "適合採用 AGENTS.md 等儲存庫指示檔的專案"
+        }
+        "Strong foundation for edit-and-verify loops" => "適合反覆修改程式碼並驗證結果",
+        "Large context for repo-wide prompt assembly" => "可將儲存庫內多個檔案的內容組合成提示詞",
+        "Strong multimodal support" => "支援多模態輸入",
+        "Grounding-friendly design" => "適合依據外部資料產生回覆",
+        "Very strong code review quality" => "適合審查程式碼",
+        "Pairs well with reusable skill packs" => "可搭配重複使用的技能套件",
+        "Good at long-form reasoning across files" => "適合分析跨檔案的複雜問題",
+        "Keeps Claude Code's own permission checks on" => "保留 Claude Code 的權限檢查",
+        "Resumes the exact conversation of each session" => "可接續各工作階段原本的對話",
+        "Always runs inside a Codex sandbox" => "一律在 Codex 沙箱內執行",
+        "Keeps Gemini CLI's own approval mode on" => "保留 Gemini CLI 的核准模式",
+        "Compatible with OPENAI_* and CODEANY_* environment variables" => {
+            "相容於 OPENAI_* 和 CODEANY_* 環境變數"
+        }
+        "Helpful for headless scripting and provider swaps" => {
+            "適合在沒有圖形介面的環境執行指令碼及切換服務商"
+        }
+        "Picks up common Gemini environment variables automatically" => {
+            "自動讀取常用的 Gemini 環境變數"
+        }
+        "Good fit for large prompt assemblies and multimodal review" => {
+            "適合組合長篇提示詞及審查多模態內容"
+        }
+        "Picks up common Anthropic environment variables automatically" => {
+            "自動讀取常用的 Anthropic 環境變數"
+        }
+        "Useful for review-heavy and skill-driven sessions" => {
+            "適合需要大量審查和運用技能的工作階段"
+        }
+        _ => description,
+    }
+}
+
 pub(crate) fn render_provider_output(
     title: &str,
     provider: &ProviderProfile,
@@ -546,15 +610,24 @@ pub(crate) fn render_provider_output(
 ) -> AppOutput {
     let mut lines = vec![
         title.to_string(),
-        format!("ID: {}", provider.id),
-        format!("Label: {}", provider.label),
-        format!("Family: {}", provider.family.as_str()),
-        format!("Model: {}", provider.model),
-        format!("API base: {}", provider.api_base),
+        local_format!("識別碼：{}", "ID: {}", provider.id),
+        local_format!("名稱：{}", "Label: {}", provider.label),
+        local_format!("模型系列：{}", "Family: {}", provider.family.as_str()),
+        local_format!("模型：{}", "Model: {}", provider.model),
+        local_format!("API 基底網址：{}", "API base: {}", provider.api_base),
     ];
     if !provider.strengths.is_empty() {
         for s in &provider.strengths {
-            lines.push(format!("  - {}", s));
+            let description = if chinese()
+                && matches!(
+                    provider.source,
+                    ProviderSource::BuiltIn | ProviderSource::Environment
+                ) {
+                builtin_strength(s)
+            } else {
+                s
+            };
+            lines.push(format!("  - {description}"));
         }
     }
 

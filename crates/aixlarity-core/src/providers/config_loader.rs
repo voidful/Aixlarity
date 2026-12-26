@@ -28,21 +28,9 @@ pub(super) fn parse_provider_config(
         return Ok(Vec::new());
     }
 
-    let content = match fs::read_to_string(path) {
-        Ok(c) => c,
-        Err(e) => {
-            eprintln!(
-                "[Aixlarity DEBUG] Failed to read provider config at {:?}: {}",
-                path, e
-            );
-            return Err(e);
-        }
-    };
-    eprintln!(
-        "[Aixlarity DEBUG] Loaded config from {:?}, size: {}",
-        path,
-        content.len()
-    );
+    // Loading a valid file is routine. A skipped profile, on the other
+    // hand, needs an explanation before someone relies on the fallback.
+    let content = fs::read_to_string(path)?;
     let mut providers = Vec::new();
     let mut current_id: Option<String> = None;
     let mut current_values = BTreeMap::new();
@@ -54,16 +42,10 @@ pub(super) fn parse_provider_config(
         }
 
         if let Some(id) = parse_provider_section(trimmed) {
-            eprintln!("[Aixlarity DEBUG] Found provider section: {}", id);
             if let Some(previous_id) = current_id.take() {
                 match build_profile(previous_id.clone(), &current_values, source.clone()) {
                     Ok(p) => providers.push(p),
-                    Err(e) => {
-                        eprintln!(
-                            "[Aixlarity DEBUG] Failed to build profile {}: {}",
-                            previous_id, e
-                        )
-                    }
+                    Err(e) => warn_invalid(&previous_id, &e),
                 }
                 current_values.clear();
             }
@@ -79,18 +61,21 @@ pub(super) fn parse_provider_config(
     if let Some(id) = current_id {
         match build_profile(id.clone(), &current_values, source) {
             Ok(p) => providers.push(p),
-            Err(e) => eprintln!(
-                "[Aixlarity DEBUG] Failed to build final profile {}: {}",
-                id, e
-            ),
+            Err(e) => warn_invalid(&id, &e),
         }
     }
 
-    eprintln!(
-        "[Aixlarity DEBUG] parse_provider_config yielding {} providers",
-        providers.len()
-    );
     Ok(providers)
+}
+
+fn warn_invalid(id: &str, reason: &impl std::fmt::Display) {
+    eprintln!(
+        "{}",
+        crate::local_format!(
+            "無法載入服務商「{id}」的設定，已略過。原因：{reason}",
+            "Skipping provider {id}: {reason}"
+        )
+    );
 }
 
 fn parse_provider_section(line: &str) -> Option<String> {
@@ -154,7 +139,10 @@ fn build_profile(
         .ok_or_else(|| {
             io::Error::new(
                 io::ErrorKind::InvalidData,
-                format!("provider {} is missing a valid family", id),
+                crate::local_format!(
+                    "未填寫 family，或指定的模型系列無效",
+                    "provider {id} is missing a valid family"
+                ),
             )
         })?;
     let protocol = values
@@ -168,7 +156,7 @@ fn build_profile(
     let api_base = values.get("api_base").cloned().ok_or_else(|| {
         io::Error::new(
             io::ErrorKind::InvalidData,
-            format!("provider {} is missing api_base", id),
+            crate::local_format!("未填寫 api_base", "provider {id} is missing api_base"),
         )
     })?;
     let api_key_env = values

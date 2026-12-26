@@ -1,0 +1,178 @@
+//! Test the binary in two languages without changing the test runner's locale.
+//! Names deliberately collide with status messages. Only the surrounding labels
+//! may change. No command here can start an executor or contact a model.
+use std::fs;
+use std::path::PathBuf;
+use std::process::{Command, Output};
+use uuid::Uuid;
+
+struct Home(PathBuf);
+
+impl Home {
+    fn new() -> Self {
+        let home = Self(std::env::temp_dir().join(format!("aix-i18n-{}", Uuid::new_v4())));
+        let config = home.0.join(".aixlarity");
+        fs::create_dir_all(&config).unwrap();
+        fs::create_dir(home.0.join("project")).unwrap();
+        fs::write(config.join("active-provider.txt"), "trusted\n").unwrap();
+        fs::write(
+            config.join("providers.conf"),
+            r#"[provider "trusted"]
+family = "openai"
+api_base = "https://test.invalid"
+label = "ran out of time"
+best_for = "read-only"
+model = "untrusted"
+"#,
+        )
+        .unwrap();
+        home
+    }
+
+    fn run(&self, language: &str, args: &[&str]) -> Output {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_aixlarity"));
+        cmd.env_clear()
+            .current_dir(self.0.join("project"))
+            .env("HOME", &self.0)
+            .env("USERPROFILE", &self.0)
+            .env("AIXLARITY_LANG", language)
+            .env("LC_ALL", if language == "en" { "zh_TW.UTF-8" } else { "C" })
+            .env("NO_COLOR", "1");
+        for name in ["PATH", "SystemRoot", "TEMP", "TMP", "TMPDIR"] {
+            if let Some(value) = std::env::var_os(name) {
+                cmd.env(name, value);
+            }
+        }
+        cmd.args(args).output().unwrap()
+    }
+
+    fn stdout(&self, lang: &str, args: &[&str]) -> String {
+        let out = self.run(lang, args);
+        assert!(out.status.success(), "{args:?} {out:?}");
+        assert!(out.stderr.is_empty(), "{args:?} {out:?}");
+        String::from_utf8(out.stdout).unwrap()
+    }
+}
+
+impl Drop for Home {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+#[test]
+fn changing_locale_preserves_machine_output_prompts_and_raw_names() {
+    let home = Home::new();
+    let args = ["providers", "show", "trusted"];
+    let tw = home.stdout("zh-Hant-TW", &args);
+    assert!(
+        tw.contains("識別碼：trusted")
+            && tw.contains("名稱：ran out of time")
+            && tw.contains("模型：untrusted"),
+        "{tw}"
+    );
+    let en = home.stdout("en", &args);
+    assert!(
+        en.contains("ran out of time") && !en.contains("服務商"),
+        "{en}"
+    );
+    for args in [
+        &["--json", "overview"][..],
+        &["--json", "providers", "list"],
+        &["--json", "providers", "show", "trusted"],
+        &["--json", "trust", "status"],
+        &["--json", "checkpoints", "list"],
+        &["--json", "sessions", "list"],
+        &[
+            "--json",
+            "exec",
+            "--plan",
+            "--no-session",
+            "--no-prompt",
+            "--sandbox",
+            "read-only",
+            "destructive operation",
+        ],
+        &[
+            "--jsonl",
+            "exec",
+            "--plan",
+            "--no-session",
+            "--no-prompt",
+            "--sandbox",
+            "read-only",
+            "destructive operation",
+        ],
+    ] {
+        let tw = home.stdout("zh-TW", args);
+        assert_eq!(tw, home.stdout("en", args), "{args:?}");
+        assert!(!tw.trim().is_empty());
+        for line in tw.lines() {
+            serde_json::from_str::<serde_json::Value>(line).unwrap();
+        }
+        if args[1] == "exec" {
+            assert!(
+                tw.contains("destructive operation") && tw.contains("read-only"),
+                "{tw}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_saved_plan_stays_the_same_after_reading_it_in_another_language() {
+    let home = Home::new();
+    let preview = home.stdout(
+        "zh_TW.UTF-8",
+        &[
+            "exec",
+            "--plan",
+            "--sandbox",
+            "read-only",
+            "destructive operation",
+        ],
+    );
+    assert!(
+        preview.contains("沙箱：唯讀（read-only）") && preview.contains("destructive operation"),
+        "{preview}"
+    );
+    let list = ["--json", "sessions", "list"];
+    let before = home.stdout("en", &list);
+    let data: serde_json::Value = serde_json::from_str(&before).unwrap();
+    let session = &data["sessions"][0];
+    assert_eq!(session["latest_summary"], "destructive operation");
+    let id = session["id"].as_str().unwrap();
+    let show = ["--json", "sessions", "show", id];
+    let original = home.stdout("en", &show);
+    let path = home.0.join(".aixlarity").join("sessions").join(id);
+    let turn = path.join("turns").join("0001.txt");
+    let bytes = fs::read(&turn).unwrap();
+    assert!(home
+        .stdout("zh-TW", &["sessions", "list"])
+        .contains("destructive operation"));
+    assert_eq!(home.stdout("zh-TW", &show), original);
+    assert_eq!(home.stdout("zh-TW", &list), before);
+    assert_eq!(fs::read(turn).unwrap(), bytes);
+}
+
+#[test]
+fn warnings_keep_the_field_name_and_an_invalid_sandbox_fails_closed() {
+    let home = Home::new();
+    fs::write(home.0.join(".aixlarity/providers.conf"), "[provider \"missing\"]\nfamily = \"openai\"\n[provider \"unknown\"]\nfamily = \"missing\"\n").unwrap();
+    let out = home.run("zh-TW", &["providers", "list"]);
+    let warning = String::from_utf8(out.stderr).unwrap();
+    assert!(
+        warning.contains("未填寫 api_base")
+            && warning.contains("未填寫 family")
+            && warning.contains("「unknown」"),
+        "{warning}"
+    );
+    let out = home.run("zh-TW", &["exec", "--plan", "--sandbox", "唯讀", "test"]);
+    let error = String::from_utf8(out.stderr).unwrap();
+    assert_eq!(out.status.code(), Some(2));
+    assert!(
+        error.contains("唯讀") && error.contains("read-only") && error.contains("錯誤："),
+        "{error}"
+    );
+    assert!(out.stdout.is_empty());
+}

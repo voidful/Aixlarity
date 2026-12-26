@@ -12,6 +12,8 @@ use crate::agent::{run_agent, AgentEvent, AgentRunOptions, PermissionLevel};
 use crate::commands::CommandCatalog;
 use crate::config::{display_path, AppPaths, RuntimePreferences, SandboxPolicy};
 use crate::instructions::InstructionBundle;
+use crate::local_format;
+use crate::locale::{chinese, label as fixed, text as tr};
 use crate::output::{
     render_exec_output, render_provider_output, truncate_text, AppOutput, CatalogCommandJson,
     CatalogListJson, CatalogSkillJson, CheckpointEntryJson, CheckpointListJson, CountsJson,
@@ -115,23 +117,42 @@ impl App {
 
         let lines = vec![
             "Aixlarity".to_string(),
-            format!("Workspace: {}", display_path(&workspace.root)),
-            format!("Detected by: {}", workspace.detected_by),
-            format!("Trust: {}", trust.status_label()),
-            format!(
+            local_format!("工作區：{}", "Workspace: {}", display_path(&workspace.root)),
+            local_format!("辨識依據：{}", "Detected by: {}", workspace.detected_by),
+            local_format!("信任狀態：{}", "Trust: {}", fixed(trust.status_label())),
+            local_format!(
+                "目前的服務商：{}（{}）",
                 "Current provider: {} ({})",
-                current_provider.id, current_provider.label
+                current_provider.id,
+                current_provider.label
             ),
-            format!(
+            local_format!(
+                "預設沙箱：{}",
                 "Sandbox default: {}",
-                self.preferences.default_sandbox.as_str()
+                fixed(self.preferences.default_sandbox.as_str())
             ),
-            format!("Registered providers: {}", providers.profiles().len()),
-            format!("Instructions loaded: {}", instructions.sources.len()),
-            format!("Custom commands loaded: {}", commands.commands.len()),
-            format!("Skills loaded: {}", skills.skills.len()),
-            format!("Saved sessions: {}", sessions.len()),
-            "Use `aixlarity exec ...` to run a coding task.".to_string(),
+            local_format!(
+                "已登錄的服務商：{}",
+                "Registered providers: {}",
+                providers.profiles().len()
+            ),
+            local_format!(
+                "已載入的指示檔：{}",
+                "Instructions loaded: {}",
+                instructions.sources.len()
+            ),
+            local_format!(
+                "已載入的自訂指令：{}",
+                "Custom commands loaded: {}",
+                commands.commands.len()
+            ),
+            local_format!("已載入的技能：{}", "Skills loaded: {}", skills.skills.len()),
+            local_format!("已儲存的工作階段：{}", "Saved sessions: {}", sessions.len()),
+            tr(
+                "輸入 `aixlarity exec ...` 執行開發任務，或用 `aixlarity ui` 查看協作進度。",
+                "Use `aixlarity exec ...` to run a coding task.",
+            )
+            .to_string(),
         ];
 
         let json = OverviewJson {
@@ -159,8 +180,13 @@ impl App {
         let current = providers.current_profile(self.preferences.default_provider_id.as_deref())?;
 
         let mut lines = vec![
-            "Available providers".to_string(),
-            format!("Current: {} ({})", current.id, current.label),
+            tr("可用的服務商", "Available providers").to_string(),
+            local_format!(
+                "目前使用：{}（{}）",
+                "Current: {} ({})",
+                current.id,
+                current.label
+            ),
         ];
         for p in providers.profiles() {
             lines.push(format!(
@@ -192,7 +218,7 @@ impl App {
         let provider =
             providers.current_profile(self.preferences.default_provider_id.as_deref())?;
         Ok(render_provider_output(
-            "Current provider",
+            tr("目前的服務商", "Current provider"),
             &provider,
             providers.active_global(),
             providers.active_workspace(),
@@ -207,7 +233,7 @@ impl App {
             .cloned()
             .ok_or_else(|| AppError::Message(format!("unknown provider: {}", id)))?;
         Ok(render_provider_output(
-            "Provider details",
+            tr("服務商詳細資料", "Provider details"),
             &provider,
             providers.active_global(),
             providers.active_workspace(),
@@ -221,9 +247,14 @@ impl App {
         let provider = providers.set_active(&id, scope)?;
 
         let lines = vec![
-            "Provider updated".to_string(),
-            format!("Scope: {}", scope.as_str()),
-            format!("Provider: {} ({})", provider.id, provider.label),
+            tr("已切換服務商", "Provider updated").to_string(),
+            local_format!("套用範圍：{}", "Scope: {}", fixed(scope.as_str())),
+            local_format!(
+                "服務商：{}（{}）",
+                "Provider: {} ({})",
+                provider.id,
+                provider.label
+            ),
         ];
 
         #[derive(serde::Serialize)]
@@ -289,9 +320,14 @@ impl App {
         let stored = providers.add_provider_scoped(profile, scope)?;
 
         let lines = vec![
-            "Provider added".to_string(),
-            format!("Scope: {}", scope.as_str()),
-            format!("Provider: {} ({})", stored.id, stored.label),
+            tr("已新增服務商", "Provider added").to_string(),
+            local_format!("套用範圍：{}", "Scope: {}", fixed(scope.as_str())),
+            local_format!(
+                "服務商：{}（{}）",
+                "Provider: {} ({})",
+                stored.id,
+                stored.label
+            ),
         ];
 
         #[derive(serde::Serialize)]
@@ -314,7 +350,7 @@ impl App {
         let models = providers.list_models(&id).await?;
 
         let lines = vec![
-            format!("Available models for {}:", id),
+            local_format!("{} 可用的模型", "Available models for {}:", id),
             format!("  {}", models.join(", ")),
         ];
 
@@ -336,9 +372,14 @@ impl App {
         let stored = providers.update_model(&id, &model)?;
 
         let lines = vec![
-            "Provider model updated".to_string(),
-            format!("Provider: {} ({})", stored.id, stored.label),
-            format!("New Model: {}", stored.model),
+            tr("已更新服務商的模型", "Provider model updated").to_string(),
+            local_format!(
+                "服務商：{}（{}）",
+                "Provider: {} ({})",
+                stored.id,
+                stored.label
+            ),
+            local_format!("新模型：{}", "New Model: {}", stored.model),
         ];
 
         #[derive(serde::Serialize)]
@@ -358,9 +399,9 @@ impl App {
         providers.remove_provider_scoped(&id, scope)?;
 
         let lines = vec![
-            "Provider removed".to_string(),
-            format!("Scope: {}", scope.as_str()),
-            format!("Provider: {}", id),
+            tr("已移除服務商", "Provider removed").to_string(),
+            local_format!("套用範圍：{}", "Scope: {}", fixed(scope.as_str())),
+            local_format!("服務商：{}", "Provider: {}", id),
         ];
 
         #[derive(serde::Serialize)]
@@ -385,13 +426,35 @@ impl App {
         )?;
 
         let mut lines = vec![
-            "Provider doctor".to_string(),
-            format!("Provider: {} ({})", report.profile.id, report.profile.label),
-            format!("API key present: {}", report.api_key_present),
-            format!("Active scope: {}", report.active_scope),
+            tr("檢查服務商設定", "Provider doctor").to_string(),
+            local_format!(
+                "服務商：{}（{}）",
+                "Provider: {} ({})",
+                report.profile.id,
+                report.profile.label
+            ),
+            if chinese() {
+                if report.api_key_present {
+                    "API 金鑰：已設定"
+                } else {
+                    "API 金鑰：未設定"
+                }
+                .to_string()
+            } else {
+                format!("API key present: {}", report.api_key_present)
+            },
+            local_format!(
+                "目前套用範圍：{}",
+                "Active scope: {}",
+                fixed(report.active_scope)
+            ),
         ];
         if let Some(masked) = &report.masked_api_key {
-            lines.push(format!("Masked key: {}", masked));
+            lines.push(local_format!(
+                "金鑰（部分隱藏）：{}",
+                "Masked key: {}",
+                masked
+            ));
         }
 
         let json = ProviderDoctorJson {
@@ -410,10 +473,10 @@ impl App {
         let skills = SkillCatalog::load(&self.paths, &workspace, &trust)?;
 
         let lines = vec![
-            "Reload complete".to_string(),
-            format!("Workspace: {}", display_path(&workspace.root)),
-            format!("Commands: {}", commands.commands.len()),
-            format!("Skills: {}", skills.skills.len()),
+            tr("已重新載入", "Reload complete").to_string(),
+            local_format!("工作區：{}", "Workspace: {}", display_path(&workspace.root)),
+            local_format!("指令：{}", "Commands: {}", commands.commands.len()),
+            local_format!("技能：{}", "Skills: {}", skills.skills.len()),
         ];
 
         let json = ReloadJson {
@@ -432,11 +495,11 @@ impl App {
         let skills = SkillCatalog::load(&self.paths, &workspace, &trust)?;
 
         let lines = vec![
-            "Catalog".to_string(),
-            format!("Workspace: {}", display_path(&workspace.root)),
-            format!("Trust: {}", trust.status_label()),
-            format!("Commands: {}", commands.commands.len()),
-            format!("Skills: {}", skills.skills.len()),
+            tr("指令和技能", "Catalog").to_string(),
+            local_format!("工作區：{}", "Workspace: {}", display_path(&workspace.root)),
+            local_format!("信任狀態：{}", "Trust: {}", fixed(trust.status_label())),
+            local_format!("指令：{}", "Commands: {}", commands.commands.len()),
+            local_format!("技能：{}", "Skills: {}", skills.skills.len()),
         ];
 
         let json = CatalogListJson {
@@ -461,9 +524,9 @@ impl App {
         let trust = self.current_trust_state(&target)?;
 
         let lines = vec![
-            "Trust status".to_string(),
-            format!("Path: {}", display_path(&target)),
-            format!("Status: {}", trust.status_label()),
+            tr("信任狀態", "Trust status").to_string(),
+            local_format!("路徑：{}", "Path: {}", display_path(&target)),
+            local_format!("狀態：{}", "Status: {}", fixed(trust.status_label())),
         ];
 
         let json = TrustStatusJson {
@@ -484,9 +547,9 @@ impl App {
         TrustStore::add(&self.paths.trust_store_path(), rule)?;
 
         let lines = vec![
-            "Trust rule updated".to_string(),
-            format!("Path: {}", display_path(&path)),
-            format!("Rule: {}", kind.as_str()),
+            tr("已更新信任規則", "Trust rule updated").to_string(),
+            local_format!("路徑：{}", "Path: {}", display_path(&path)),
+            local_format!("規則：{}", "Rule: {}", fixed(kind.as_str())),
         ];
 
         let json = TrustSetJson {
@@ -499,9 +562,9 @@ impl App {
 
     fn checkpoints_list(&self) -> AppResult<AppOutput> {
         let checkpoints = list_checkpoints(&self.paths.checkpoints_dir())?;
-        let mut lines = vec!["Checkpoints".to_string()];
+        let mut lines = vec![tr("檢查點", "Checkpoints").to_string()];
         if checkpoints.is_empty() {
-            lines.push("No checkpoints saved yet.".to_string());
+            lines.push(tr("還沒有儲存的檢查點。", "No checkpoints saved yet.").to_string());
         } else {
             for c in &checkpoints {
                 lines.push(format!("- {} :: {}", c.file_name, c.summary));
@@ -517,14 +580,17 @@ impl App {
 
     fn sessions_list(&self) -> AppResult<AppOutput> {
         let sessions = list_sessions(&self.paths.sessions_dir())?;
-        let mut lines = vec!["Sessions".to_string()];
+        let mut lines = vec![tr("工作階段", "Sessions").to_string()];
         if sessions.is_empty() {
-            lines.push("No sessions saved yet.".to_string());
+            lines.push(tr("還沒有儲存的工作階段。", "No sessions saved yet.").to_string());
         } else {
             for s in &sessions {
-                lines.push(format!(
+                lines.push(local_format!(
+                    "- {} · {} · {} 回合",
                     "- {} :: {} :: {} turns",
-                    s.id, s.latest_summary, s.turn_count
+                    s.id,
+                    s.latest_summary,
+                    s.turn_count
                 ));
             }
         }
@@ -543,28 +609,42 @@ impl App {
             .ok_or_else(|| AppError::Message("session has no turns".to_string()))?;
 
         let lines = vec![
-            "Session".to_string(),
-            format!("ID: {}", record.id),
-            format!("Workspace: {}", display_path(&record.workspace_root)),
-            format!("Turns: {}", record.turn_count()),
-            format!("Latest mode: {}", latest.mode),
-            format!("Latest task: {}", truncate_text(&latest.input, 120)),
+            tr("工作階段", "Session").to_string(),
+            local_format!("識別碼：{}", "ID: {}", record.id),
+            local_format!(
+                "工作區：{}",
+                "Workspace: {}",
+                display_path(&record.workspace_root)
+            ),
+            local_format!("回合數：{}", "Turns: {}", record.turn_count()),
+            local_format!("上次使用的模式：{}", "Latest mode: {}", fixed(&latest.mode)),
+            local_format!(
+                "上次的任務：{}",
+                "Latest task: {}",
+                truncate_text(&latest.input, 120)
+            ),
         ];
         let mut lines = lines;
         if let Some(final_response) = &latest.final_response {
-            lines.push(format!(
+            lines.push(local_format!(
+                "上次的回覆：{}",
                 "Latest response: {}",
                 truncate_text(final_response, 120)
             ));
         }
         if latest.tool_invocation_count > 0 {
-            lines.push(format!(
+            lines.push(local_format!(
+                "上回合的工具呼叫次數：{}",
                 "Latest tool calls: {}",
                 latest.tool_invocation_count
             ));
         }
         if !latest.events.is_empty() {
-            lines.push(format!("Latest events: {}", latest.events.len()));
+            lines.push(local_format!(
+                "上回合的事件數：{}",
+                "Latest events: {}",
+                latest.events.len()
+            ));
         }
 
         #[derive(serde::Serialize)]
@@ -643,7 +723,8 @@ impl App {
                 .collect(),
         };
 
-        let lines = vec![format!(
+        let lines = vec![local_format!(
+            "工作階段 {1} 共有 {0} 回合",
             "{} turns found for session {}",
             record.turn_count(),
             id
@@ -653,7 +734,7 @@ impl App {
 
     fn sessions_remove(&self, id: String) -> AppResult<AppOutput> {
         crate::session::delete_session(&self.paths.sessions_dir(), &id)?;
-        let lines = vec![format!("Deleted session {}", id)];
+        let lines = vec![local_format!("已刪除工作階段 {}", "Deleted session {}", id)];
 
         #[derive(serde::Serialize)]
         struct SessionRemoveJson {
@@ -671,10 +752,14 @@ impl App {
         let forked = fork_session(&self.paths.sessions_dir(), &id)?;
 
         let lines = vec![
-            "Session forked".to_string(),
-            format!("Source: {}", id),
-            format!("New session: {}", forked.id),
-            format!("Turns copied: {}", forked.turn_count()),
+            tr("已另開工作階段分支", "Session forked").to_string(),
+            local_format!("來源：{}", "Source: {}", id),
+            local_format!("新工作階段：{}", "New session: {}", forked.id),
+            local_format!(
+                "已複製的回合數：{}",
+                "Turns copied: {}",
+                forked.turn_count()
+            ),
         ];
 
         #[derive(serde::Serialize)]
@@ -694,10 +779,14 @@ impl App {
 
     fn sessions_replay(&self, id: String, turn: Option<usize>) -> AppResult<AppOutput> {
         let loaded = load_session(&self.paths.sessions_dir(), &id)?;
-        let mut lines = vec![format!("Replay Session: {}", id)];
+        let mut lines = vec![local_format!("重播工作階段：{}", "Replay Session: {}", id)];
         let target_turn = turn.unwrap_or_else(|| loaded.turn_count().saturating_sub(1));
         if let Some(turn_data) = loaded.turns.get(target_turn) {
-            lines.push(format!("Turn Context: {}", turn_data.input));
+            lines.push(local_format!(
+                "本回合的輸入：{}",
+                "Turn Context: {}",
+                turn_data.input
+            ));
             for ev in &turn_data.events {
                 lines.push(format!("- {:?}", ev));
             }
@@ -722,7 +811,11 @@ impl App {
         let root = &self.paths.current_dir;
         let history = HistoryStore::new(root);
         let transactions = history.get_recent_transactions(limit).unwrap_or_default();
-        let mut lines = vec![format!("Recent History Transactions (Limit: {})", limit)];
+        let mut lines = vec![local_format!(
+            "近期變更紀錄（最多 {} 筆）",
+            "Recent History Transactions (Limit: {})",
+            limit
+        )];
         for tx in &transactions {
             lines.push(format!("- [{}] {}: {}", tx.id, tx.tool_name, tx.file_path));
         }
@@ -815,7 +908,11 @@ impl App {
         let canonical_file_path = canonical_path.to_string_lossy().to_string();
         match history.get_file_revisions(&canonical_file_path) {
             Ok(revisions) => {
-                let mut lines = vec![format!("Revisions for {}", file_path)];
+                let mut lines = vec![local_format!(
+                    "{} 的修訂紀錄",
+                    "Revisions for {}",
+                    file_path
+                )];
                 for tx in &revisions {
                     lines.push(format!(
                         "- [{}] {} (Source: {})",
@@ -838,7 +935,7 @@ impl App {
             Ok(content) => {
                 // Return the content directly in the json
                 Ok(AppOutput::new(
-                    vec![format!("Fetched blob {}", hash)],
+                    vec![local_format!("已取得檔案內容 {}", "Fetched blob {}", hash)],
                     &serde_json::json!({ "status": "success", "content": content }),
                 ))
             }
@@ -859,8 +956,9 @@ impl App {
         let results = crate::external_cli_config::detect_installed_clis(&workspace.root);
 
         let lines = vec![
-            "External CLI Detection".to_string(),
-            format!(
+            tr("偵測外部命令列工具", "External CLI Detection").to_string(),
+            local_format!(
+                "找到 {} 個命令列工具",
                 "Found {} CLI(s)",
                 results.iter().filter(|r| r.installed).count()
             ),
@@ -876,7 +974,12 @@ impl App {
         let workspace = Workspace::discover(&self.paths.current_dir)?;
         match crate::external_cli_config::read_cli_config(&cli, &scope, &workspace.root) {
             Ok((content, format)) => Ok(AppOutput::new(
-                vec![format!("Read {} config ({})", cli, scope)],
+                vec![local_format!(
+                    "已讀取 {} 的設定（{}）",
+                    "Read {} config ({})",
+                    cli,
+                    scope
+                )],
                 &serde_json::json!({
                     "status": "success",
                     "cli": cli,
@@ -886,7 +989,12 @@ impl App {
                 }),
             )),
             Err(e) => Ok(AppOutput::new(
-                vec![format!("Failed to read {} config: {}", cli, e)],
+                vec![local_format!(
+                    "無法讀取 {} 的設定：{}",
+                    "Failed to read {} config: {}",
+                    cli,
+                    e
+                )],
                 &serde_json::json!({
                     "status": "error",
                     "error": e,
@@ -905,7 +1013,12 @@ impl App {
         match crate::external_cli_config::write_cli_config(&cli, &scope, &content, &workspace.root)
         {
             Ok(path) => Ok(AppOutput::new(
-                vec![format!("Wrote {} config to {}", cli, path)],
+                vec![local_format!(
+                    "已將 {} 的設定寫入 {}",
+                    "Wrote {} config to {}",
+                    cli,
+                    path
+                )],
                 &serde_json::json!({
                     "status": "success",
                     "cli": cli,
@@ -914,7 +1027,12 @@ impl App {
                 }),
             )),
             Err(e) => Ok(AppOutput::new(
-                vec![format!("Failed to write {} config: {}", cli, e)],
+                vec![local_format!(
+                    "無法寫入 {} 的設定：{}",
+                    "Failed to write {} config: {}",
+                    cli,
+                    e
+                )],
                 &serde_json::json!({
                     "status": "error",
                     "error": e,
@@ -927,7 +1045,12 @@ impl App {
         let workspace = Workspace::discover(&self.paths.current_dir)?;
         match crate::external_cli_config::write_instruction_file(&cli, &content, &workspace.root) {
             Ok(path) => Ok(AppOutput::new(
-                vec![format!("Wrote {} instruction file to {}", cli, path)],
+                vec![local_format!(
+                    "已將 {} 的指示檔寫入 {}",
+                    "Wrote {} instruction file to {}",
+                    cli,
+                    path
+                )],
                 &serde_json::json!({
                     "status": "success",
                     "cli": cli,
@@ -935,7 +1058,12 @@ impl App {
                 }),
             )),
             Err(e) => Ok(AppOutput::new(
-                vec![format!("Failed to write {} instruction file: {}", cli, e)],
+                vec![local_format!(
+                    "無法寫入 {} 的指示檔：{}",
+                    "Failed to write {} instruction file: {}",
+                    cli,
+                    e
+                )],
                 &serde_json::json!({
                     "status": "error",
                     "error": e,

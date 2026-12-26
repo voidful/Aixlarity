@@ -4,6 +4,9 @@
 //! none. It counts states, names the bottleneck, and puts requests with the
 //! same cause into one line. The CLI and the IDE both draw from here.
 
+mod waits;
+pub use waits::{WaitStep, WaitTrace};
+
 use std::collections::BTreeMap;
 
 use serde::Serialize;
@@ -303,17 +306,22 @@ pub struct TicketDispatch {
     pub until: Option<u64>,
     /// One actual predecessor or another ticket with overlapping scope.
     pub other: Option<String>,
+    /// Only the requested ticket gets the full explanation. The live timeline
+    /// still sends each relationship once, not once per downstream ticket.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub trace: Option<WaitTrace>,
 }
 
 pub fn dispatch(board: &Board, index: usize, now: u64) -> Option<TicketDispatch> {
     let workers = room(board, agents(board)).agents;
-    let mut decisions = super::scheduler::explain(board, workers, now);
-    let decision = decisions.get_mut(index)?.take()?;
+    let decisions = super::scheduler::explain(board, workers, now);
+    let decision = decisions.get(index)?.as_ref()?;
     Some(TicketDispatch {
         reason: decision.reason,
-        executor: decision.executor,
+        executor: decision.executor.clone(),
         until: decision.until,
         other: decision.other.map(|i| board.ticket_spec(i).id.clone()),
+        trace: waits::trace(board, &decisions, index),
     })
 }
 
@@ -1088,6 +1096,13 @@ mod tests {
         assert_eq!(count(&b), 2, "web is working");
         end(&mut b, &step, claimed()).unwrap();
         assert_eq!(count(&b), 4, "web needs the schema to run checks");
+        let trace = dispatch(&b, 2, 0).unwrap().trace.unwrap();
+        assert_eq!(trace.roots, [2]);
+        assert_eq!(
+            trace.steps[1].reason,
+            Some(super::super::scheduler::Reason::CheckDependency)
+        );
+        assert_eq!(trace.steps[2].ticket, "schema");
         put(
             &mut b,
             Event::Held {
@@ -1098,6 +1113,15 @@ mod tests {
         )
         .unwrap();
         assert_eq!(count(&b), 2, "ios has an independent hold");
+        let trace = dispatch(&b, 4, 0).unwrap().trace.unwrap();
+        assert_eq!(trace.roots, [1]);
+        assert_eq!(trace.steps[1].ticket, "ios");
+        assert_eq!(trace.steps[1].state, "on hold");
+        assert_eq!(
+            trace.steps.len(),
+            2,
+            "held tickets have their own release decision"
+        );
     }
 
     #[test]

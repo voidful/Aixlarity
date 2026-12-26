@@ -27,6 +27,18 @@ test('a diamond counts a handoff only once, even if the crossover is a promise',
 	assert.deepEqual(links[9].before, []);
 });
 
+test('a promise counts only when the scheduler actually defers checks or review', () => {
+	const pending = { relies_on: [0], dispatch: { reason: 'check_dependency' } };
+	const { waiting, checks, reviews } = handoffs([
+		row('api', 'working'),
+		row('bundle', 'verified', [], pending),
+		row('review', 'waiting', [], { ...pending, review_by: { executor: 'codex' } }),
+		row('held', 'claimed', [], { ...pending, held: true, dispatch: { reason: 'held' } }),
+		row('next', 'waiting', [0], { dispatch: { reason: 'prerequisite' } }),
+	]);
+	assert.deepEqual([waiting, checks, reviews], [1, 2, 0]);
+});
+
 test('the full 5,000-ticket reverse chain needs no recursion and crosses 32-bit boundaries', () => {
 	const rows = Array.from({ length: 5000 }, (_, i) => row(String(i), 'waiting', i === 4999 ? [] : [i + 1]));
 	const { links } = handoffs(rows);

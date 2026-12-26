@@ -1201,6 +1201,7 @@ fn projects_are_chosen_on_the_page_and_stay_apart() {
 
 #[test]
 fn an_experiment_can_be_stopped_and_goes_on_where_it_was() {
+    use aixlarity_core::locale::text as tr;
     let room = Room::new("measure");
     let lab = room.0.join("lab");
     for (path, text) in [("start/README.md", "# Start\n"), ("hidden/note", "x")] {
@@ -1243,22 +1244,39 @@ fn an_experiment_can_be_stopped_and_goes_on_where_it_was() {
     plan(1.2);
     let (code, _, asked) = measure(&[]);
     assert_eq!(code, Some(3), "{asked}");
-    assert!(asked.contains("2 runs with fake") && asked.contains("$1.20 for all"));
+    assert!(
+        asked.contains(tr("共 2 次，使用 fake", "2 runs with fake"))
+            && asked.contains(tr("總預算 US$1.20", "$1.20 for all")),
+        "{asked}"
+    );
     assert!(!lab.join("results").exists());
 
     let (code, out, why) = measure(&["--yes"]);
     assert_eq!(code, Some(3), "{out}{why}");
-    assert!(out.contains("done: 2 of 2 parts right") && why.contains("total_usd"));
+    assert!(
+        out.contains(tr("已完成，通過 2/2 項檢查", "done: 2 of 2 parts right"))
+            && why.contains("total_usd")
+    );
 
     plan(5.0);
     let (code, out, why) = measure(&["--yes"]);
     assert_eq!(code, Some(0), "{out}{why}");
     assert!(
-        !out.contains("1 of 2: files"),
+        !out.contains(tr("第 1/2 次，files", "1 of 2: files"))
+            && out.contains(tr("第 2/2 次，files", "2 of 2: files")),
         "that was done already: {out}"
     );
     let report = fs::read_to_string(lab.join("results/try/report.md")).unwrap();
     assert!(report.contains("| team-2 | 1 of 1 | 2 of 2 |"), "{report}");
-    assert_eq!(measure(&["--report"]).0, Some(0));
+    let (status, display, _) = measure(&["--report"]);
+    assert_eq!(status, Some(0));
+    assert!(
+        display.contains(tr("| team-2 | 1/1 | 2/2 |", "| team-2 | 1 of 1 | 2 of 2 |")),
+        "{display}"
+    );
+    assert_eq!(
+        fs::read_to_string(lab.join("results/try/report.md")).unwrap(),
+        report
+    );
     assert!(list(&room.0.join("home/.aixlarity/measure")).is_empty());
 }

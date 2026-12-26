@@ -23,6 +23,7 @@ import { GUTTER, pointed, score, TOP } from './score.js';
 import { looksOn, nothingToSee } from './share.js';
 import { before, blank, locked, start } from './start.js';
 import { ticket } from './ticket.js';
+import { waits } from './waits.js';
 import { agents, standing } from './words.js';
 
 const root = document.getElementById('app');
@@ -97,7 +98,7 @@ function nothingOpen() {
 		sort: undefined, folds: new Set(['integrated']), arranged: undefined, inUse: 0,
 		/** The decisions in order, and by ticket. */
 		needs: [], asks: new Map(),
-		recap: undefined, seenThrough: undefined,
+		recap: undefined, seenThrough: undefined, waits: undefined,
 		/** Whom the user means, and the frame while the mouse is drawing one. */
 		chosen: new Set(), frame: undefined,
 		/** The ticket in the drawer, the one with the keyboard, the one under the mouse. */
@@ -428,25 +429,29 @@ function focusDesk() {
 let reading = 0;
 
 function read() {
-	const wait = app.dossier ? 700 : 0;
+	const wait = app.dossier?.index === app.selected ? 700 : 0;
 	const mine = ++reading;
+	const { signal } = watching;
 	setTimeout(async () => {
 		const index = app.selected;
-		if (mine !== reading || index === undefined) {
+		if (mine !== reading || signal.aborted || index === undefined || !app.rows[index]) {
 			return;
 		}
 		const params = { goal: app.id, ticket: app.rows[index].id };
 		const isNew = app.rows[index].suggested === 'add';
+		// An old request can finish after switching to a different project
+		// whose ticket happens to occupy the exact same position.
+		const current = () => !signal.aborted && index === app.selected && app.rows[index]?.id === params.ticket;
 		try {
 			const [data, { diff }] = await Promise.all([
 				call('goals/dossier', params),
 				isNew ? { diff: '' } : call('goals/ticket_diff', params),
 			]);
-			if (index === app.selected) {
-				app.dossier = { index, data, diff };
+			if (current() && mine >= (app.dossier?.read ?? 0)) {
+				app.dossier = { index, data, diff, read: mine };
 			}
 		} catch (error) {
-			fail(error);
+			if (current() && mine === reading) fail(error);
 		}
 		schedule();
 	}, wait);
@@ -560,6 +565,7 @@ function screen() {
 			app.view !== 'result' && !app.form && !isGuest() && desk(app)),
 		isGuest() ? looksOn(app) : app.goal.mode === 'draft' ? before(app) : needs(app),
 		app.recap && recap(app),
+		app.waits && waits(app),
 		app.overview?.open && switcher(app));
 }
 
@@ -643,7 +649,7 @@ function reveal() {
 
 document.onkeydown = event => {
 	// Leave Escape and Tab to the modal. In particular, no approval shortcuts.
-	if (app.recap || app.overview?.open) return;
+	if (app.recap || app.overview?.open || app.waits) return;
 	const field = event.target.closest('input:not([type=checkbox]), textarea, select');
 	const withKey = event.metaKey || event.ctrlKey;
 	if (event.key === 'Escape') {

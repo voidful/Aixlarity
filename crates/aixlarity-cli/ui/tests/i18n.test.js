@@ -26,7 +26,7 @@ test('every sentence of the page is there in Chinese, and nothing else', () => {
 test('a translation uses only values that its sentence has', () => {
 	for (const [sentence, chinese] of [...Object.entries(words), ...Object.entries(program)]) {
 		const values = sentence.split('{}').length - 1;
-		const used = [...chinese.matchAll(/\{(\d)\}/g)].map(([, i]) => Number(i));
+		const used = [...chinese.matchAll(/\{\+?(\d)\}/g)].map(([, i]) => Number(i));
 		assert.ok(used.every(i => i < values), sentence);
 		assert.doesNotMatch(chinese, /\{\}|[\u4e00-\u9fff][,;?!]/, sentence);
 	}
@@ -63,11 +63,13 @@ test('puts values where the other language wants them', () => {
 test('reads sentences of the program, and leaves alone what it does not know', () => {
 	const read = reader(program);
 	assert.equal(read('All 8 agents are busy; 12 more tickets are ready'), '8 個代理都在忙，還有 12 張工單可以開始');
-	assert.equal(read('$0.10 of $5.00 is left. That is too little for the next ticket'), '$5.00 只剩 $0.10，不夠做下一張工單');
-	assert.equal(read('destructive operation, network or dependency side effect'), '會刪除或破壞東西；會連上網路或安裝套件');
-	assert.equal(read('No plan: ran out of time'), '沒有計畫：時間用完');
+	assert.equal(read('$0.10 of $5.00 is left. That is too little for the next ticket'), '總預算 $5.00，剩下 $0.10，不足以執行下一張工單');
+	assert.equal(read('destructive operation, network or dependency side effect'), '可能刪除或破壞資料，可能連上網路或安裝套件');
+	assert.equal(read('No plan: ran out of time'), '尚未產生計畫：超過時間上限');
 	assert.equal(read('Add 3 tickets, remove 1'), '增加 3 張工單，移除 1 張');
 	assert.equal(read('error[E0277]: something'), 'error[E0277]: something');
+	assert.equal(read("there is no ticket 'ran out of time'"), '找不到工單「ran out of time」');
+	assert.equal(read("there is no ticket '$&{0}'"), '找不到工單「$&{0}」');
 	assert.equal(read(undefined), undefined);
 	assert.equal(reader()('ran out of time'), 'ran out of time');
 });
@@ -76,5 +78,7 @@ test('takes the language that was chosen, then the first of the browser that is 
 	assert.equal(languageFor(null, ['fr', 'zh-TW', 'en']), 'zh-Hant');
 	assert.equal(languageFor(null, ['en-GB', 'zh-TW']), 'en');
 	assert.equal(languageFor('zh-Hant', ['en']), 'zh-Hant');
+	assert.equal(languageFor('constructor', ['zh_TW']), 'zh-Hant');
+	assert.equal(languageFor('__proto__', ['en']), 'en');
 	assert.equal(languageFor('klingon', ['de']), 'en');
 });

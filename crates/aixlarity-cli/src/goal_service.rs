@@ -46,6 +46,7 @@ use aixlarity_core::goals::spec::GoalSpec;
 use aixlarity_core::goals::store::Store;
 use aixlarity_core::goals::view::{findings, GoalView};
 use aixlarity_core::goals::{forecast, Goals, Start, Wish};
+use aixlarity_core::local_format;
 use aixlarity_core::trust::TrustRuleKind;
 use aixlarity_core::App;
 use serde_json::{json, Value};
@@ -191,12 +192,16 @@ impl GoalService {
         views
             .map(|view| {
                 let (counts, needs) = (&view.counts, view.needs.len());
-                let mut line = format!(
+                let mut line = local_format!(
+                    "{}：已整合 {}/{} 張工單，{} 張執行中",
                     "{}: {} of {} tickets integrated, {} being worked on",
-                    view.title, counts.integrated, counts.total, counts.working
+                    view.title,
+                    counts.integrated,
+                    counts.total,
+                    counts.working
                 );
                 if needs > 0 {
-                    line += &format!(", {needs} waiting for you");
+                    line += &local_format!("，{needs} 項等你處理", ", {needs} waiting for you");
                 }
                 line
             })

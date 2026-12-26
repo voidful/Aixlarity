@@ -5,6 +5,7 @@ import { dispatchFilters, dispatchReason } from './dispatch.js';
 import { h } from './dom.js';
 import { t } from './i18n.js';
 import { isOpen, isWanted } from './layout.js';
+import { waitButton } from './waits.js';
 import { agents, count, digits, doing, duration, reliesOn, reviewerName, standing, STAGES } from './words.js';
 
 const PAGE = 24;
@@ -22,8 +23,15 @@ export function handoffs(rows) {
 		link.before = row.depends_on.filter(open);
 		link.promises = reliesOn(row).filter(open);
 		for (const j of [...link.before, ...link.promises]) links[j].next.push(i);
-		if (standing(row) === 'waiting' && link.before.length) waiting++;
-		if (standing(row) === 'claimed' && link.promises.length) checks++;
+		// The scheduler knows when even a verified ticket or a pending
+		// review needs another result. Older snapshots only have stages.
+		if (row.dispatch) {
+			if (row.dispatch.reason === 'prerequisite') waiting++;
+			if (row.dispatch.reason === 'check_dependency') checks++;
+		} else {
+			if (standing(row) === 'waiting' && link.before.length) waiting++;
+			if (standing(row) === 'claimed' && link.promises.length) checks++;
+		}
 		if (standing(row) === 'working' && row.review_by) reviews++;
 	});
 	const left = links.map(link => link.next.length);
@@ -185,6 +193,7 @@ function handoff(app, i, links) {
 			}, t`${digits(impact)} downstream`, h('span', { 'aria-hidden': 'true' }, open ? ' −' : ' +'))),
 		note && note !== STAGES[status].toLowerCase() && h('p.dim', {}, note),
 		dispatchReason(app, row),
+		waitButton(app, i),
 		incoming(t`Starts after`, before),
 		incoming(t`Checks depend on`, promises),
 		open && dependents(app, i, links));

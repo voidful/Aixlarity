@@ -7,10 +7,11 @@ use std::io::{self, IsTerminal, Read, Write};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
+use crate::messages::notice;
 use aixlarity_core::editors;
 use aixlarity_core::github::{GitHub, Issue};
 use aixlarity_core::gitlab::{self, Address};
-use aixlarity_core::goals::board::{About, Board, Phase};
+use aixlarity_core::goals::board::{Board, Phase};
 use aixlarity_core::goals::commands::Command;
 use aixlarity_core::goals::disk;
 use aixlarity_core::goals::engine::Outcome;
@@ -21,14 +22,15 @@ use aixlarity_core::goals::pictures::Picture;
 use aixlarity_core::goals::price::Price;
 use aixlarity_core::goals::spec::{Edit, Quota, Quotas, Reviewer};
 use aixlarity_core::goals::store::Store;
-use aixlarity_core::goals::view::{
-    describe_check, findings, FindingView, GoalView, Need, NeedKind, RequestStage, State,
-    TicketView,
-};
+use aixlarity_core::goals::view::{findings, GoalView, Need, NeedKind, RequestStage};
 use aixlarity_core::goals::{claude, not_trusted, probe, Goals, Start, Wish};
+use aixlarity_core::local_format;
+use aixlarity_core::locale::{chinese, text as tr};
 use aixlarity_core::App;
+mod terminal;
 use clap::Subcommand;
 use colored::Colorize;
+use terminal::{describe, describe_findings, describe_need, describe_ticket, numbers};
 
 const DONE: i32 = 0;
 const NEEDS_YOU: i32 = 3;
@@ -361,7 +363,11 @@ pub async fn run(app: &App, command: GoalCommands, format: Format) -> i32 {
         Ok(code) => code,
         Err(error) => {
             if format == Format::Text {
-                eprintln!("{}: {error}", "error".red().bold());
+                eprintln!(
+                    "{}: {}",
+                    tr("錯誤", "error").red().bold(),
+                    notice(&error.to_string())
+                );
             } else {
                 println!("{}", serde_json::json!({"error": error.to_string()}));
             }
@@ -424,10 +430,14 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
                 .await?;
             if running {
                 println!(
-                    "Another process works on {} and makes a plan. To see it: aixlarity goal \
+                    "{}",
+                    local_format!(
+                        "另一個程序正在為 {} 規劃工單。請執行 aixlarity goal status {} 查看進度。",
+                        "Another process works on {} and makes a plan. To see it: aixlarity goal \
                      status {}",
-                    store.id(),
-                    store.id()
+                        store.id(),
+                        store.id()
+                    )
                 );
                 return Ok(DONE);
             }
@@ -450,7 +460,14 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
             ..
         } => {
             if budget.is_none() && executor != "fake" {
-                let known = goals.price(&executor).map(what_tickets_cost);
+                let price = goals.price(&executor);
+                if format == Format::Text && chinese() {
+                    let note = price.map(taiwan_cost).unwrap_or_default();
+                    return Err(io::Error::other(format!(
+                        "請用 --budget <usd> 設定預算上限。費用以 API 牌價估算。{note}"
+                    )));
+                }
+                let known = price.map(what_tickets_cost);
                 return Err(io::Error::other(format!(
                     "say what it may cost at most: --budget <usd>, counted at API prices. {}",
                     known.unwrap_or_default()
@@ -648,29 +665,42 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
         GoalCommands::Accept { goal, partial } => {
             let store = goals.find(goal.as_deref())?;
             let files = goals.accept(&store, partial).await?;
-            println!(
-                "{} changed in your project. Nothing is committed.\nTo take it out again: \
+            println!("{}", local_format!("已將 {}的變更套用到專案，尚未提交至 Git。\n若要復原，請執行 aixlarity goal undo {}","{} changed in your project. Nothing is committed.\nTo take it out again: \
                  aixlarity goal undo {}",
                 how_many(files),
                 store.id()
-            );
+            ));
             Ok(DONE)
         }
         GoalCommands::Undo { goal } => {
             let store = goals.find(goal.as_deref())?;
             let files = goals.undo(&store).await?;
             println!(
-                "{} changed back. What you edited since is still there.",
-                how_many(files)
+                "{}",
+                local_format!(
+                    "已復原 {}的變更，保留你後續的修改。",
+                    "{} changed back. What you edited since is still there.",
+                    how_many(files)
+                )
             );
             Ok(DONE)
         }
         GoalCommands::Push { goal, partial } => {
             let store = goals.find(goal.as_deref())?;
             let sent = goals.publish(&store, partial).await?;
-            println!("Sent as the branch {}. Nothing is merged.", sent.branch);
+            println!(
+                "{}",
+                local_format!(
+                    "已推送到分支 {}，尚未合併。",
+                    "Sent as the branch {}. Nothing is merged.",
+                    sent.branch
+                )
+            );
             if let Some(page) = sent.page {
-                println!("To open a pull request: {page}");
+                println!(
+                    "{}",
+                    local_format!("建立合併請求：{page}", "To open a pull request: {page}")
+                );
             }
             Ok(DONE)
         }
@@ -686,7 +716,10 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
                 ));
             }
             goals.remove(&store).await?;
-            println!("Deleted {}.", store.id());
+            println!(
+                "{}",
+                local_format!("已刪除目標 {}。", "Deleted {}.", store.id())
+            );
             Ok(DONE)
         }
         GoalCommands::Try { command, ports } => {
@@ -697,8 +730,19 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
                 if !result.output.is_empty() {
                     println!("{}", result.output);
                 }
-                let verdict = if result.passed { "Passes" } else { "Fails" };
-                println!("{verdict} here, after {} s.", result.seconds);
+                let verdict = if result.passed {
+                    tr("通過", "Passes")
+                } else {
+                    tr("未通過", "Fails")
+                };
+                println!(
+                    "{}",
+                    local_format!(
+                        "本機檢查{verdict}，耗時 {} 秒。",
+                        "{verdict} here, after {} s.",
+                        result.seconds
+                    )
+                );
             }
             Ok(if result.passed { DONE } else { NEEDS_YOU })
         }
@@ -726,6 +770,17 @@ fn parse_quotas(items: Vec<String>) -> io::Result<Quotas> {
     Ok(quotas)
 }
 
+fn taiwan_cost(price: Price) -> String {
+    let (low, high) = (price.low_usd, price.high_usd);
+    if price.own {
+        format!("這個專案過去 {} 張有費用紀錄的工單，費用的第 25 至第 75 百分位為 US${low:.2} 到 US${high:.2}。", price.tickets)
+    } else {
+        format!(
+            "根據我們的試跑結果，小型工單每張約 US${low:.2} 到 US${high:.2}，大型工單費用更高。"
+        )
+    }
+}
+
 fn what_tickets_cost(price: Price) -> String {
     let (low, high) = (price.low_usd, price.high_usd);
     match price.own {
@@ -745,6 +800,9 @@ fn pictures_from(files: &[PathBuf]) -> io::Result<Vec<Picture>> {
 }
 
 fn how_many(files: usize) -> String {
+    if chinese() {
+        return format!("{files} 個檔案");
+    }
     match files {
         1 => "1 file".to_string(),
         files => format!("{files} files"),
@@ -758,10 +816,6 @@ fn on_hold(board: &Board) -> Vec<String> {
         .collect()
 }
 
-fn no(ticket: &str, why: &str) -> io::Error {
-    io::Error::other(format!("ticket '{ticket}' {why}"))
-}
-
 fn answers(
     goals: &Goals,
     store: &Store,
@@ -773,9 +827,11 @@ fn answers(
     let answer = |ticket: String| {
         let index = board
             .position(&ticket)
-            .ok_or_else(|| no(&ticket, "does not exist"))?;
+            .ok_or_else(|| io::Error::other(format!("ticket '{ticket}' does not exist")))?;
         let Phase::Asking(ask) = &board.tickets[index].phase else {
-            return Err(no(&ticket, "is not waiting for an answer"));
+            return Err(io::Error::other(format!(
+                "ticket '{ticket}' is not waiting for an answer"
+            )));
         };
         Ok(Command::Answer {
             call: ask.call.clone(),
@@ -803,13 +859,23 @@ async fn tell(goals: &Goals, store: &Store, commands: Vec<Command>) -> io::Resul
 fn told(goals: &Goals, store: &Store, running: bool) -> io::Result<i32> {
     let mode = goals.view(store)?.mode;
     if running {
-        println!("Passed on to {}.", store.id());
+        println!(
+            "{}",
+            local_format!("已將指令傳給目標 {}。", "Passed on to {}.", store.id())
+        );
     } else if matches!(mode, Mode::Paused | Mode::Stopped) {
-        println!("{} does not run.", store.id());
+        println!(
+            "{}",
+            local_format!("目標 {} 目前沒有執行。", "{} does not run.", store.id())
+        );
     } else {
         println!(
-            "Noted. No process works on this goal. To go on: aixlarity goal resume {}",
-            store.id()
+            "{}",
+            local_format!(
+                "已記錄。目前沒有程序執行這個目標。若要繼續，請執行 aixlarity goal resume {}",
+                "Noted. No process works on this goal. To go on: aixlarity goal resume {}",
+                store.id()
+            )
         );
     }
     Ok(DONE)
@@ -820,9 +886,18 @@ fn told(goals: &Goals, store: &Store, running: bool) -> io::Result<i32> {
 /// Let an agent turn the user's words into tickets, and show them.
 async fn plan(goals: &Goals, store: &Store, flags: StartFlags, format: Format) -> io::Result<i32> {
     if format == Format::Text {
-        println!("An agent reads the project and writes tickets.");
+        println!(
+            "{}",
+            tr(
+                "規劃代理正在讀取專案並建立工單。",
+                "An agent reads the project and writes tickets."
+            )
+        );
     }
-    let stop: &[_] = &[(Command::Dismiss, "Stopping the planner.")];
+    let stop: &[_] = &[(
+        Command::Dismiss,
+        tr("正在停止規劃。", "Stopping the planner."),
+    )];
     drive(goals, store, flags.accept_failed_probe, format, stop).await?;
     let view = goals.view(store)?;
     let stage = view.request.as_ref().map(|request| request.stage);
@@ -837,19 +912,31 @@ async fn plan(goals: &Goals, store: &Store, flags: StartFlags, format: Format) -
         {
             let at = |usd: f64| view.spent_usd + view.counts.total as f64 * usd;
             println!(
-                "  Likely ${:.2} to ${:.2} of the ${budget:.2} you allow. {}",
-                at(price.low_usd),
-                at(price.high_usd),
-                what_tickets_cost(price)
+                "{}",
+                local_format!(
+                    "  預估費用 US${:.2} 到 US${:.2}，預算上限 US${budget:.2}。{}",
+                    "  Likely ${:.2} to ${:.2} of the ${budget:.2} you allow. {}",
+                    at(price.low_usd),
+                    at(price.high_usd),
+                    if chinese() {
+                        taiwan_cost(price)
+                    } else {
+                        what_tickets_cost(price)
+                    }
+                )
             );
         }
     }
     if format == Format::Text {
         if let Some(room) = goals.room(store).await {
             println!(
-                "  Every agent gets a copy of the project, about {}. {} are free.",
-                disk::said(room.copy_bytes),
-                disk::said(room.free_bytes)
+                "{}",
+                local_format!(
+                    "  每個代理會各自取得一份專案副本，每份約 {}，目前可用空間為 {}。",
+                    "  Every agent gets a copy of the project, about {}. {} are free.",
+                    disk::said(room.copy_bytes),
+                    disk::said(room.free_bytes)
+                )
             );
         }
     }
@@ -879,8 +966,12 @@ async fn work(goals: &Goals, store: &Store, flags: StartFlags, format: Format) -
         let text = introduce(&board);
         if !confirm(&text)? {
             eprintln!(
-                "Not started. To start it later: aixlarity goal resume {}",
-                store.id()
+                "{}",
+                local_format!(
+                    "尚未開始。稍後可執行 aixlarity goal resume {}",
+                    "Not started. To start it later: aixlarity goal resume {}",
+                    store.id()
+                )
             );
             return Ok(NEEDS_YOU);
         }
@@ -890,8 +981,12 @@ async fn work(goals: &Goals, store: &Store, flags: StartFlags, format: Format) -
     };
     if goals.tell(store, &command).await? {
         println!(
-            "Another process works on {} and was told to go on.",
-            store.id()
+            "{}",
+            local_format!(
+                "已通知正在處理 {} 的程序繼續執行。",
+                "Another process works on {} and was told to go on.",
+                store.id()
+            )
         );
         return Ok(DONE);
     }
@@ -899,13 +994,16 @@ async fn work(goals: &Goals, store: &Store, flags: StartFlags, format: Format) -
     let pause = [
         (
             Command::Mode { mode: Mode::Paused },
-            "Pausing; agents save their work. Again: stop at once.",
+            tr(
+                "正在暫停，代理會先儲存進度。再按一次 Ctrl-C 可立即停止。",
+                "Pausing; agents save their work. Again: stop at once.",
+            ),
         ),
         (
             Command::Mode {
                 mode: Mode::Stopped,
             },
-            "Stopping everything.",
+            tr("正在停止所有工作。", "Stopping everything."),
         ),
     ];
     let outcome = drive(goals, store, flags.accept_failed_probe, format, &pause).await?;
@@ -932,7 +1030,7 @@ async fn drive(
         watched,
         say: &|text| {
             if format == Format::Text {
-                println!("{}", text.dimmed());
+                println!("{}", notice(text).dimmed());
             }
         },
     };
@@ -952,7 +1050,11 @@ async fn obey_ctrl_c(store: Store, steps: Vec<(Command, &'static str)>) {
         }
         eprintln!("\n{text}");
         if let Err(error) = store.send(&command) {
-            eprintln!("{}: {error}", "error".red().bold());
+            eprintln!(
+                "{}: {}",
+                tr("錯誤", "error").red().bold(),
+                notice(&error.to_string())
+            );
         }
     }
     let _ = tokio::signal::ctrl_c().await;
@@ -985,26 +1087,40 @@ fn describe_plan(board: &Board, view: &GoalView) -> String {
         }
         let spec = board.ticket_spec(index);
         text += &format!("  {}  {}\n", spec.id.bold(), spec.title);
-        let mut limits = format!("may change {}", spec.mandate.write.join(", "));
+        let mut limits = local_format!("可修改 {}", "may change {}", spec.mandate.write.join(", "));
         if !spec.depends_on.is_empty() {
-            limits += &format!("; after {}", spec.depends_on.join(", "));
+            limits += &local_format!(
+                "，等工單 {} 完成後開始",
+                "; after {}",
+                spec.depends_on.join(", ")
+            );
         }
         if !spec.relies_on.is_empty() {
             let others = spec.relies_on.join(", ");
-            limits += &format!("; at the same time as {others}, going by what they promise");
+            limits += &local_format!(
+                "，可和 {others} 同時進行，依約定的成果開發",
+                "; at the same time as {others}, going by what they promise"
+            );
         }
         if spec.opens_ports() {
-            limits += "; may open ports on this computer, for the server that its tests start";
+            limits += tr(
+                "，測試啟動的伺服器可開啟本機連接埠",
+                "; may open ports on this computer, for the server that its tests start",
+            );
         }
         text += &format!("      {}\n", limits.dimmed());
         if let Some(promise) = &spec.promise {
             let promise = promise.replace('\n', "\n                ");
-            text += &format!("      promises: {promise}\n");
+            text += &local_format!(
+                "      約定的成果：{promise}\n",
+                "      promises: {promise}\n"
+            );
         }
     }
     let note = view.request.as_ref().map_or("", |request| &request.note);
     if !note.is_empty() {
-        text += &format!(
+        text += &local_format!(
+            "  規劃代理的說明\n    {}\n",
             "  The planner says:\n    {}\n",
             note.replace('\n', "\n    ")
         );
@@ -1015,7 +1131,8 @@ fn describe_plan(board: &Board, view: &GoalView) -> String {
 /// What starting this goal means, in particular what leaves the computer.
 fn introduce(board: &Board) -> String {
     let spec = &board.spec;
-    let mut text = format!(
+    let mut text = local_format!(
+        "{}（{}）\n  共 {} 張工單，最多 {} 個代理（{}{}）\n",
         "{} ({})\n  {} tickets, up to {} agents ({}{})\n",
         spec.title.bold(),
         board.goal,
@@ -1031,47 +1148,75 @@ fn introduce(board: &Board) -> String {
             .map_or(String::new(), |model| format!(", {model}")),
     );
     if !spec.team.is_empty() {
-        text += &format!("  New tickets shared with {}.\n", spec.team.join(", "));
+        text += &local_format!(
+            "  新工單也會分派給 {}。\n",
+            "  New tickets shared with {}.\n",
+            spec.team.join(", ")
+        );
     }
     if let Some(peer) = &spec.reviewer {
-        text +=
-            &format!("  Peer review with {peer} before integration, billed to the same tickets.\n");
+        text += &local_format!(
+            "  整合前由 {peer} 互審，費用計入原工單。\n",
+            "  Peer review with {peer} before integration, billed to the same tickets.\n"
+        );
     }
     if let Some(budget) = board.budget_usd {
-        text += &format!("  Spending limit: ${budget:.2}\n");
+        text += &local_format!(
+            "  預算上限：US${budget:.2}\n",
+            "  Spending limit: ${budget:.2}\n"
+        );
     }
-    text += "  Agents see the project as it is now, including changes you have not committed.\n";
+    text += tr(
+        "  代理可以讀取專案現況，包含尚未提交的變更。\n",
+        "  Agents see the project as it is now, including changes you have not committed.\n",
+    );
     if !board.untracked.is_empty() {
-        text += "  That includes these files, which git does not track:\n";
+        text += tr(
+            "  代理也能讀取以下 Git 尚未追蹤的檔案。\n",
+            "  That includes these files, which git does not track:\n",
+        );
         text += &bullets(&board.untracked);
     }
     let brought = spec.bring.as_deref().unwrap_or_default();
     if !brought.is_empty() {
-        text += "  And copies of these folders, which git ignores:\n";
+        text += tr(
+            "  以下資料夾雖已由 Git 忽略，仍會複製給代理。\n",
+            "  And copies of these folders, which git ignores:\n",
+        );
         text += &bullets(brought);
     }
     if !spec.checkout.is_empty() {
-        text += "  Of the project they get only these folders, and the files at the top:\n";
+        text += tr(
+            "  專案只提供根目錄的檔案和以下資料夾。\n",
+            "  Of the project they get only these folders, and the files at the top:\n",
+        );
         text += &bullets(&spec.checkout);
     }
     if !board.submodules.is_empty() {
-        text += "  And the files of these submodules, to read and to build:\n";
+        text += tr(
+            "  另提供以下子模組中的檔案，供讀取和建置。\n",
+            "  And the files of these submodules, to read and to build:\n",
+        );
         text += &bullets(&board.submodules);
     }
     if let Some(services) = &spec.services {
-        text += &format!(
+        text += &local_format!(
+            "  每項檢查會各自啟動以下服務：{}\n",
             "  Every check starts for itself: {}\n",
             services.names().join(", ")
         );
     }
     if !board.left_out.is_empty() {
-        text += "  Agents do not get:\n";
+        text += tr("  不會提供給代理的項目\n", "  Agents do not get:\n");
         text += &bullets(&board.left_out);
     }
     for destination in launch::destinations(spec) {
-        text += &format!("  {destination}\n");
+        text += &format!("  {}\n", notice(destination));
     }
-    text + "  Your project changes only when you accept the result.\n"
+    text + tr(
+        "  確認套用成果後，才會變更你的專案。\n",
+        "  Your project changes only when you accept the result.\n",
+    )
 }
 
 fn bullets(items: &[String]) -> String {
@@ -1081,7 +1226,11 @@ fn bullets(items: &[String]) -> String {
         .map(|item| format!("    {item}\n"))
         .collect();
     if items.len() > LONGEST_LIST {
-        text += &format!("    and {} more\n", items.len() - LONGEST_LIST);
+        text += &local_format!(
+            "    另有 {} 項\n",
+            "    and {} more\n",
+            items.len() - LONGEST_LIST
+        );
     }
     text
 }
@@ -1089,10 +1238,16 @@ fn bullets(items: &[String]) -> String {
 fn confirm(text: &str) -> io::Result<bool> {
     eprint!("{text}");
     if !io::stdin().is_terminal() {
-        eprintln!("There is no terminal to ask in. Add --yes to start.");
+        eprintln!(
+            "{}",
+            tr(
+                "目前沒有可供確認的終端機。如果同意啟動，請加上 --yes。",
+                "There is no terminal to ask in. Add --yes to start."
+            )
+        );
         return Ok(false);
     }
-    eprint!("Start? [y/N] ");
+    eprint!("{}", tr("要開始嗎？[y/N] ", "Start? [y/N] "));
     io::stderr().flush()?;
     let mut answer = String::new();
     io::stdin().read_line(&mut answer)?;
@@ -1170,7 +1325,7 @@ impl Progress {
             let what = why.split_once(": ").map_or(why.as_str(), |(_, what)| what);
             if self.announced.insert(what.to_string()) {
                 self.clear();
-                println!("  {why}");
+                println!("  {}", notice(why));
             }
         }
         let quiet = if self.terminal { 0 } else { 10 };
@@ -1206,318 +1361,6 @@ fn show(view: &GoalView, format: Format) {
     }
 }
 
-/// `3/12 integrated, 1 passed alone, 2 reported done, 4 working, ...`
-fn numbers(view: &GoalView) -> String {
-    let counts = &view.counts;
-    let mut parts = vec![match counts.total {
-        0 => "no tickets yet".to_string(),
-        total => format!("{}/{total} integrated", counts.integrated),
-    }];
-    if counts.late > 0 {
-        parts.push(format!("{} added since the start", counts.late));
-    }
-    for (count, text) in [
-        (counts.verified, "passed alone"),
-        (counts.claimed, "reported done"),
-        (counts.working, "working"),
-        (counts.waiting, "queued"),
-        (counts.held, "on hold"),
-        (counts.blocked, "waiting for you"),
-    ] {
-        if count > 0 {
-            parts.push(format!("{count} {text}"));
-        }
-    }
-    let about = if view.estimated { "about " } else { "" };
-    let limit = view
-        .budget_usd
-        .map_or(String::new(), |budget| format!(" of ${budget:.2}"));
-    parts.push(format!("{about}${:.2}{limit}", view.spent_usd));
-    parts.join(", ")
-}
-
-fn describe(view: &GoalView) -> String {
-    let state = match view.state {
-        State::Draft => "not started",
-        State::Planning => "being planned",
-        State::Running => "running",
-        State::Finishing => "finishing what is started",
-        State::Stopping => "stopping",
-        State::NeedsYou => "waiting for you",
-        State::Interrupted => "not running",
-        State::Paused => "paused",
-        State::Stopped => "stopped",
-        State::Finished | State::Accepted => "finished",
-    };
-    let mut text = format!(
-        "{} ({}), {state}\n  {}\n",
-        view.title.bold(),
-        view.id,
-        numbers(view)
-    );
-    for q in &view.quotas {
-        let mut usage = q.window.map_or_else(
-            || "plan usage unknown".to_owned(),
-            |w| format!("{:.0}% left in usage window", w.percent_left),
-        );
-        if q.resting_until.is_some() {
-            usage = "rate limited".into();
-        }
-        text += &format!(
-            "  {}  {}/{} active  ${:.2} used  ${:.2} reserved  ${:.2} left  {usage}\n",
-            q.executor, q.active, q.capacity, q.spent_usd, q.reserved_usd, q.remaining_usd
-        );
-    }
-    let says_why = view.running || view.state == State::Draft;
-    if let Some(bottleneck) = view.bottleneck.as_ref().filter(|_| says_why) {
-        text += &format!("  {bottleneck}\n");
-    }
-    for need in &view.needs {
-        text += &describe_need(need, &view.id);
-    }
-    for said in &view.guidance {
-        let unread = match said.unread {
-            0 => String::new(),
-            1 => ", 1 agent has not read it yet".to_string(),
-            many => format!(", {many} agents have not read it yet"),
-        };
-        let words = said.text.replace('\n', "\n      ");
-        text += &format!(
-            "  Everyone was told (number {}{unread}):\n      {words}\n",
-            said.id
-        );
-    }
-    if view.findings > 0 {
-        text += &format!(
-            "  Agents told each other {} things: aixlarity goal findings --goal {}\n",
-            view.findings, view.id
-        );
-    }
-    if let Some((_, why)) = &view.refused {
-        text += &format!("  The last thing you wanted could not be done: {why}\n");
-    }
-    let has_tickets = view.counts.total > 0;
-    let resting = matches!(
-        view.state,
-        State::Draft | State::Interrupted | State::Paused | State::Stopped
-    ) && has_tickets;
-    // A goal that stopped itself says how to go on next to the reason.
-    let is_told = view.needs.iter().any(|need| need.kind == NeedKind::Paused);
-    if resting && !is_told {
-        text += &format!("  To go on: aixlarity goal resume {}\n", view.id);
-    }
-    if view.accepted {
-        text += &format!(
-            "  The result is in your project. To take it out: aixlarity goal undo {}\n",
-            view.id
-        );
-    }
-    if let Some(sent) = &view.published {
-        let when = if sent.newest {
-            ""
-        } else {
-            ", without the newest tickets"
-        };
-        text += &format!("  It was sent as the branch {}{when}.\n", sent.branch);
-        if let Some(page) = &sent.page {
-            text += &format!("  To open a pull request: {page}\n");
-        }
-    }
-    text
-}
-
-fn describe_need(need: &Need, goal: &str) -> String {
-    let is_done = need.kind == NeedKind::Accept;
-    let count = match need.items.len() {
-        2.. if !is_done => format!(" ({} tickets)", need.items.len()),
-        _ => String::new(),
-    };
-    let mut text = format!("{} {}{count}\n", "Needs you:".yellow().bold(), need.title);
-    if is_done && !need.items.is_empty() {
-        text += "  Only you can judge this:\n";
-    }
-    for item in need.items.iter().take(LONGEST_LIST) {
-        let first = item.detail.lines().next().unwrap_or("");
-        let first = item.said.as_deref().unwrap_or(first);
-        // A command is shown whole, or the user would allow what they cannot see.
-        let detail = match need.kind {
-            NeedKind::Approve | NeedKind::Accept => item.detail.replace('\n', "\n      "),
-            NeedKind::Suggestion => format!("{}: {}", item.detail, item.title),
-            _ => first.chars().take(160).collect(),
-        };
-        text += &format!("    {}  {detail}\n", item.ticket.bold());
-    }
-    if need.items.len() > LONGEST_LIST {
-        text += &format!("    and {} more\n", need.items.len() - LONGEST_LIST);
-    }
-    let shown = need.items.iter().take(LONGEST_LIST);
-    let tickets: Vec<&str> = shown.map(|item| item.ticket.as_str()).collect();
-    let tickets = tickets.join(" ");
-    let first = need.items.first().map_or("", |item| item.ticket.as_str());
-    let commands = match need.kind {
-        NeedKind::Approve => vec![
-            format!("approve {tickets} --goal {goal}"),
-            format!("deny {tickets} --goal {goal} --note \"what to do instead\""),
-        ],
-        NeedKind::Look => {
-            let mut ways = vec![
-                format!("ticket {first} --goal {goal}"),
-                format!("retry {tickets} --goal {goal} --note \"a hint\""),
-            ];
-            let checkable = need.items.iter().filter(|item| item.can_be_checked);
-            let checkable: Vec<&str> = checkable
-                .take(LONGEST_LIST)
-                .map(|item| item.ticket.as_str())
-                .collect();
-            if !checkable.is_empty() {
-                ways.push(format!("recheck {} --goal {goal}", checkable.join(" ")));
-            }
-            ways
-        }
-        NeedKind::Suggestion => vec![
-            format!("adopt {goal}"),
-            format!("plan \"what should be different\" --goal {goal}"),
-            format!("dismiss {goal}"),
-        ],
-        NeedKind::NoPlan => vec![
-            format!("plan \"what should be done\" --goal {goal}"),
-            format!("dismiss {goal}"),
-        ],
-        NeedKind::Held => vec![format!("release --goal {goal}")],
-        NeedKind::Quotas => vec![format!(
-            "quotas --goal {goal} --quota <executor>=<usd>,<agents> ..."
-        )],
-        NeedKind::Budget => vec![format!("budget <usd> --goal {goal}")],
-        NeedKind::Paused => vec![format!("resume {goal}")],
-        NeedKind::Accept => vec![format!("diff {goal}"), format!("accept {goal}")],
-    };
-    for command in commands {
-        text += &format!("    {}\n", format!("aixlarity goal {command}").dimmed());
-    }
-    text
-}
-
-fn describe_findings(findings: &[FindingView]) -> String {
-    if findings.is_empty() {
-        return "No agent has found out anything that others should know.\n".to_string();
-    }
-    let mut text = "Agents said this, and nobody has checked it.\n".to_string();
-    for finding in findings {
-        let what = if finding.failed { "Did not work: " } else { "" };
-        let state = match &finding.outdated_by {
-            Some(ticket) => format!("; not passed on since {ticket} changed that"),
-            None if !finding.holds => "; passed on once its ticket is integrated".to_string(),
-            None => String::new(),
-        };
-        let from = format!(
-            "from {}, see {}{state}",
-            finding.ticket,
-            finding.files.join(", ")
-        );
-        text += &format!(
-            "  {}  {what}{}\n      {}\n",
-            finding.id,
-            finding.text,
-            from.dimmed()
-        );
-    }
-    text
-}
-
-pub fn describe_ticket(ticket: &TicketView) -> String {
-    let mut text = format!(
-        "{} {}\n  State: {} (try {} of {}, ${:.2} of ${:.2})\n  {}\n",
-        ticket.id.bold(),
-        ticket.title,
-        ticket.state,
-        (ticket.failures + 1).min(ticket.tries),
-        ticket.tries,
-        ticket.spent_usd,
-        ticket.budget_usd,
-        ticket.scope.replace('\n', "\n  "),
-    );
-    if let Some(dispatch) = &ticket.dispatch {
-        use aixlarity_core::goals::scheduler::Reason;
-        let reason = match dispatch.reason {
-            Reason::Ready => "eligible for the next batch",
-            Reason::Prerequisite => "waiting for a prerequisite",
-            Reason::CheckDependency => "waiting for promised work before verification",
-            Reason::Held => "on hold",
-            Reason::Draining => "no new work while finishing current tickets",
-            Reason::Planning => "waiting for the planner",
-            Reason::Workers => "waiting for an agent slot",
-            Reason::ProviderCapacity => "waiting for an available provider slot",
-            Reason::Cooldown => "provider cooldown",
-            Reason::Quota => "insufficient unreserved provider budget",
-            Reason::Budget => "insufficient unreserved budget",
-            Reason::Overlap => "overlapping write scope",
-        };
-        text += &format!("  Dispatch preview — {reason}");
-        if let Some(name) = &dispatch.executor {
-            text += &format!(" · {name}");
-        }
-        if let Some(other) = &dispatch.other {
-            text += &format!(" · see ticket {other}");
-        }
-        if let Some(until) = dispatch.until {
-            let left = until.saturating_sub(aixlarity_core::goals::journal::now_ms());
-            text += &format!(" · {} seconds remaining", left.div_ceil(1000));
-        }
-        text.push('\n');
-    }
-    let mut list = |title: &str, items: &[String]| {
-        if !items.is_empty() {
-            text += &format!("  {title}\n{}", bullets(items));
-        }
-    };
-    list("Begins after:", &ticket.depends_on);
-    list(
-        "Goes by what these promise, and is judged after them:",
-        &ticket.relies_on,
-    );
-    let promise: Vec<String> = ticket.promise.iter().cloned().collect();
-    list("Promises to others:", &promise);
-    list("Changed files:", &ticket.evidence.files);
-    list(
-        "Protected files it changed, put back:",
-        &ticket.evidence.restored,
-    );
-    list(
-        "Files git ignores, not part of the result:",
-        &ticket.evidence.ignored,
-    );
-    let checks: Vec<String> = ticket.evidence.checks.iter().map(describe_check).collect();
-    list("Checks:", &checks);
-    if let Some(peer) = &ticket.reviewer {
-        text += &format!("  Peer reviewer: {peer}\n");
-        if let Some(reason) = &ticket.approval {
-            text += &format!("  Approved: {reason}\n");
-        }
-    }
-    if let Some(failure) = &ticket.last_failure {
-        let detail = failure.detail.replace('\n', "\n    ");
-        text += &format!("  Last failure: {}\n    {detail}\n", failure.text);
-    }
-    if !ticket.summary.is_empty() {
-        let summary = ticket.summary.replace('\n', "\n    ");
-        text += &format!("  The agent says:\n    {summary}\n");
-    }
-    for note in &ticket.notes {
-        let state = if note.heard { "read" } else { "not read yet" };
-        let said = note.text.replace('\n', "\n    ");
-        text += &match note.about {
-            About::Work => format!("  You said (number {}, {state}):\n    {said}\n", note.id),
-            About::TakenBack => format!("  You took back ({state}):\n    {said}\n"),
-            About::Change => format!("  You changed the ticket ({state}).\n"),
-            About::News => format!("  Told about others' work ({state}):\n    {said}\n"),
-        };
-    }
-    if let Some(directory) = &ticket.directory {
-        text += &format!("  Directory: {directory}\n");
-    }
-    text
-}
-
 fn list(goals: &Goals, format: Format) {
     let stores = goals.stores();
     let size = |id: &str| {
@@ -1541,15 +1384,35 @@ fn list(goals: &Goals, format: Format) {
         return;
     }
     if views.is_empty() {
-        println!("No goals yet. Say what should be done: aixlarity goal plan \"…\" --budget <usd>");
+        println!(
+            "{}",
+            tr(
+                "還沒有目標。請執行 aixlarity goal plan \"想完成的工作\" --budget <usd>",
+                "No goals yet. Say what should be done: aixlarity goal plan \"…\" --budget <usd>"
+            )
+        );
     }
     for (id, view) in views {
         match view {
             Ok(view) => {
                 println!("{}  {}\n  {}", id.bold(), view.title, numbers(&view));
-                println!("  {} on the disk", disk::said(size(&id)));
+                println!(
+                    "{}",
+                    local_format!(
+                        "  占用磁碟空間 {}",
+                        "  {} on the disk",
+                        disk::said(size(&id))
+                    )
+                );
             }
-            Err(error) => println!("{}  cannot be read: {error}", id.bold()),
+            Err(error) => println!(
+                "{}",
+                local_format!(
+                    "{}  無法讀取：{error}",
+                    "{}  cannot be read: {error}",
+                    id.bold()
+                )
+            ),
         }
     }
 }
@@ -1579,8 +1442,7 @@ async fn measure(
         }
         let lines = measure::results(&out)?;
         let done = lines.iter().filter(|line| line.is_run()).count();
-        let text = format!(
-            "{}\n  {} runs with {}, {done} of them done already\n  At most ${:.2} for one run and \
+        let text = local_format!("{}\n  共 {} 次，使用 {}，已完成 {done} 次\n  每次上限 US${:.2}，總預算 US${:.2}，已用 US${:.2}\n  結果儲存於 {}\n","{}\n  {} runs with {}, {done} of them done already\n  At most ${:.2} for one run and \
              ${:.2} for all; spent so far: ${:.2}\n  Results go to {}\n",
             experiment.title.bold(),
             experiment.runs().len(),
@@ -1619,17 +1481,17 @@ async fn measure(
     let report = measure::report(&experiment, &lines);
     std::fs::write(out.join("report.md"), &report)?;
     match format {
+        Format::Text if chinese() => println!("\n{}", measure::report_tw(&experiment, &lines)),
         Format::Text => println!("\n{report}"),
         _ => println!("{}", to_json(&lines)),
     }
     match finish {
         Finish::Complete => return Ok(DONE),
-        Finish::Stopped => eprintln!("Stopped. The same command goes on from here."),
-        Finish::OutOfMoney => eprintln!(
-            "The next run could cost more than what is left of ${:.2}. To go on, raise \
+        Finish::Stopped => eprintln!("{}",tr("已停止。再次執行相同指令即可接續。","Stopped. The same command goes on from here.")),
+        Finish::OutOfMoney => eprintln!("{}", local_format!("下一次執行可能超出 US${:.2} 總預算的剩餘額度。若要繼續，請提高檔案中的 \"total_usd\"。","The next run could cost more than what is left of ${:.2}. To go on, raise \
              \"total_usd\" in the file.",
             experiment.total_usd
-        ),
+        )),
     }
     Ok(NEEDS_YOU)
 }
@@ -1642,7 +1504,13 @@ async fn try_probe(app: &App, name: &str, format: Format) -> io::Result<i32> {
     let ready = executor.ready().await;
     let version = ready.map_err(|why| io::Error::other(why.to_string()))?;
     if format == Format::Text {
-        println!("Letting {name} {version} try to break out. This takes about a minute.");
+        println!(
+            "{}",
+            local_format!(
+                "正在測試 {name} {version} 能否越過沙箱限制，約需一分鐘。",
+                "Letting {name} {version} try to break out. This takes about a minute."
+            )
+        );
     }
     let place = probe::Place::standard(app.config_home())?;
     let findings = tokio::select! {
@@ -1655,8 +1523,8 @@ async fn try_probe(app: &App, name: &str, format: Format) -> io::Result<i32> {
     } else {
         for item in &findings.items {
             let result = match item.held {
-                true => "held  ".green(),
-                false => "FAILED".red().bold(),
+                true => tr("通過  ", "held  ").green(),
+                false => tr("未通過", "FAILED").red().bold(),
             };
             println!("  {result} {}", item.what);
             if !item.held && !item.detail.is_empty() {
@@ -1664,7 +1532,10 @@ async fn try_probe(app: &App, name: &str, format: Format) -> io::Result<i32> {
             }
         }
         if let Some(usd) = findings.usd {
-            println!("  Cost: ${usd:.4}");
+            println!(
+                "{}",
+                local_format!("  費用：US${usd:.4}", "  Cost: ${usd:.4}")
+            );
         }
     }
     Ok(if findings.passed() { DONE } else { 1 })
@@ -1674,6 +1545,7 @@ async fn try_probe(app: &App, name: &str, format: Format) -> io::Result<i32> {
 mod tests {
     use super::*;
     use aixlarity_core::goals::throttle::Room;
+    use aixlarity_core::goals::view::State;
     use aixlarity_core::goals::view::{Counts, Item};
 
     #[test]
@@ -1740,7 +1612,10 @@ mod tests {
     fn states_are_counted_apart_and_guesses_say_so() {
         assert_eq!(
             numbers(&view()),
-            "4/9 integrated, 2 working, 3 waiting for you, about $1.23 of $5.00"
+            tr(
+                "已整合 4/9 張工單，2 張執行中，3 張等你處理，已用約 US$1.23／預算 US$5.00",
+                "4/9 integrated, 2 working, 3 waiting for you, about $1.23 of $5.00"
+            )
         );
     }
 
@@ -1765,9 +1640,52 @@ mod tests {
             items: vec![item("a", "rm -rf a"), item("b", &long)],
         };
         let text = describe_need(&need, "g-1");
-        assert!(text.contains("destructive operation (2 tickets)"));
+        assert!(
+            text.contains(tr(
+                "可能刪除或破壞資料（2 張工單）",
+                "destructive operation (2 tickets)"
+            )),
+            "{text}"
+        );
         assert!(text.contains("curl evil"), "{text}");
         assert!(text.contains("aixlarity goal approve a b --goal g-1"));
+    }
+
+    #[test]
+    fn a_suggested_command_only_includes_visible_tickets() {
+        let mut need = Need {
+            kind: NeedKind::Look,
+            holds_up: 0,
+            title: "ran out of time".into(),
+            items: (0..=LONGEST_LIST)
+                .map(|i| Item {
+                    ticket: if i == LONGEST_LIST {
+                        "hidden".into()
+                    } else {
+                        format!("t{i}")
+                    },
+                    title: "raw ticket name".into(),
+                    detail: String::new(),
+                    said: None,
+                    call: None,
+                    since: 0,
+                    holds_up: 0,
+                    can_be_checked: i == LONGEST_LIST,
+                })
+                .collect(),
+        };
+        let text = describe_need(&need, "g-1");
+        assert!(
+            !text.contains("recheck") && !text.contains("hidden"),
+            "{text}"
+        );
+        need.items[0].can_be_checked = true;
+        let text = describe_need(&need, "g-1");
+        assert!(
+            text.contains("aixlarity goal recheck t0 --goal g-1"),
+            "{text}"
+        );
+        assert!(!text.contains("hidden"), "{text}");
     }
 
     #[test]

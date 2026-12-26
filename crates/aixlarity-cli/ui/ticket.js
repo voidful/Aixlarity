@@ -12,6 +12,7 @@ import { t } from './i18n.js';
 import { hasBegun, isOpen } from './layout.js';
 import { readable } from './pictures.js';
 import { prose } from './prose.js';
+import { waitButton } from './waits.js';
 import { ACTS, agents, count, doing, money, reviewerName, STAGES, standing } from './words.js';
 
 const LONGEST = 400;
@@ -66,6 +67,7 @@ function told(app, { spec, ticket }, more) {
 	];
 	return column('told', t`Told`, h('div.body', {},
 		dispatchReason(app, rows[selected], true),
+		waitButton(app, selected),
 		ticket.reviewer && h('p.dim', {}, t`Peer reviewer: ${reviewerName(ticket.reviewer)}`),
 		goal.executor === 'fake' && h('p.dim', {}, t`A script, because this agent is pretended:`),
 		goal.executor === 'fake' ? h('p.script', {}, spec.instructions) : h('div.prose', {}, prose(spec.instructions)),

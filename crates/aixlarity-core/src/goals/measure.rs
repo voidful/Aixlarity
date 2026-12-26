@@ -42,7 +42,7 @@ use super::view::{GoalView, NeedKind};
 use super::{Goals, Start, Wish};
 use crate::trust::TrustState;
 
-pub use report::report;
+pub use report::{report, report_tw};
 
 const RESULTS: &str = "results.jsonl";
 const CONDITIONS: &str = "conditions.json";
@@ -362,14 +362,22 @@ impl Lab {
                 if spent(&lines) + self.experiment.run_usd > self.experiment.total_usd {
                     return Ok(Finish::OutOfMoney);
                 }
-                let what = format!("{} of {}", number + 1, runs.len());
+                let what = crate::local_format!("第 {}/{} 次", "{} of {}", number + 1, runs.len());
                 if *arm != Arm::Alone && plan_of(&lines, &task.id, *round).is_none() {
-                    say(&format!("{what}: {}, the plan for round {round}", task.id));
+                    say(&crate::local_format!(
+                        "{what}，規劃 {} 的第 {round} 回合",
+                        "{what}: {}, the plan for round {round}",
+                        task.id
+                    ));
                     let line = Line::Plan(self.plan(task, *round, say).await?);
                     self.write(&line)?;
                     lines.push(line);
                 }
-                say(&format!("{what}: {}, {arm}, round {round}", task.id));
+                say(&crate::local_format!(
+                    "{what}，{}，組別 {arm}，第 {round} 回合",
+                    "{what}: {}, {arm}, round {round}",
+                    task.id
+                ));
                 let plan = plan_of(&lines, &task.id, *round);
                 let run = self.run(task, *round, *arm, plan, say).await?;
                 say(&report::one(&run));

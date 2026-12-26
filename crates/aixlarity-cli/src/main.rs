@@ -5,6 +5,7 @@ mod goal;
 mod goal_service;
 mod help;
 mod http;
+mod messages;
 mod mobile;
 mod overview;
 mod project_service;
@@ -18,6 +19,7 @@ use std::process;
 
 use aixlarity_core::agent::PermissionLevel;
 use aixlarity_core::config::SandboxPolicy;
+use aixlarity_core::locale::{chinese, text as tr};
 use aixlarity_core::providers::ProviderScope;
 use aixlarity_core::trust::TrustRuleKind;
 use aixlarity_core::{App, AppCommand, ExecOptions};
@@ -78,8 +80,8 @@ enum Commands {
         provider: Option<String>,
 
         /// Sandbox strictness (off, read-only, workspace-write, container)
-        #[arg(long)]
-        sandbox: Option<String>,
+        #[arg(long, value_parser = parse_sandbox)]
+        sandbox: Option<SandboxPolicy>,
 
         /// Specific skill to enforce
         #[arg(long)]
@@ -117,7 +119,7 @@ enum Commands {
         #[arg(long)]
         git: bool,
 
-        /// Enable planning mode: plan before executing
+        /// Preview the execution plan without running the agent
         #[arg(long)]
         plan: bool,
 
@@ -230,7 +232,13 @@ fn main() -> anyhow::Result<()> {
         desktop::take_environment_of_shell();
     }
     let mut runtime = tokio::runtime::Builder::new_multi_thread();
-    runtime.enable_all().build()?.block_on(run(cli))
+    match runtime.enable_all().build()?.block_on(run(cli)) {
+        Err(error) if chinese() => {
+            eprintln!("錯誤：{}", messages::notice(&error.to_string()));
+            process::exit(1);
+        }
+        result => result,
+    }
 }
 
 async fn run(cli: Cli) -> anyhow::Result<()> {
@@ -250,6 +258,9 @@ async fn run(cli: Cli) -> anyhow::Result<()> {
         Commands::Ui { .. } | Commands::App { .. } | Commands::Goal(_) | Commands::Mobile(_)
     );
     if cfg!(windows) && needs_cages {
+        if chinese() {
+            anyhow::bail!("代理指令需要沙箱。在 Windows 上，請改用 WSL2。在 PowerShell 執行以下指令，即可安裝並加入「開始」功能表。\n\n  irm https://aixlarity.com/install.ps1 | iex\n\n若無法使用 WSL2，可改用 GitHub Codespaces。");
+        }
         anyhow::bail!(
             "Commands of agents need a sandbox, and Windows has none that fits. So Aixlarity \
              works in the Linux that comes with Windows (WSL2). This line, typed into \
@@ -310,7 +321,11 @@ async fn run(cli: Cli) -> anyhow::Result<()> {
             }
         }
         Err(error) => {
-            eprintln!("{}: {}", "error".red().bold(), error);
+            eprintln!(
+                "{}{}",
+                tr("錯誤：", "error: ").red().bold(),
+                messages::notice(&error.to_string())
+            );
             process::exit(1);
         }
     }
@@ -542,6 +557,44 @@ impl aixlarity_core::agent::ApprovalHandler for IdeApprovalHandler {
     }
 }
 
+const INVALID_SANDBOX: &str = "Invalid sandbox. Use off, read-only, workspace-write or container.";
+const INVALID_PERMISSION: &str = "Invalid permission level. Use suggest, auto-edit or full-auto.";
+
+fn parse_sandbox(raw: &str) -> Result<SandboxPolicy, &'static str> {
+    SandboxPolicy::parse(raw).ok_or_else(|| {
+        tr(
+            "請使用 off、read-only、workspace-write 或 container。",
+            INVALID_SANDBOX,
+        )
+    })
+}
+
+// Missing fields keep the defaults used by old clients. An explicit but
+// unrecognized setting must never silently turn a read-only request into a
+// writable workspace. Presentation labels are never valid protocol values.
+fn ide_controls(
+    params: &serde_json::Value,
+) -> Result<(Option<SandboxPolicy>, PermissionLevel), &'static str> {
+    let sandbox = params
+        .get("sandbox")
+        .map(|raw| {
+            raw.as_str()
+                .and_then(SandboxPolicy::parse)
+                .ok_or(INVALID_SANDBOX)
+        })
+        .transpose()?;
+    let permission = params
+        .get("permission")
+        .map(|raw| {
+            raw.as_str()
+                .and_then(PermissionLevel::parse)
+                .ok_or(INVALID_PERMISSION)
+        })
+        .transpose()?
+        .unwrap_or(PermissionLevel::Suggest);
+    Ok((sandbox, permission))
+}
+
 async fn run_server_daemon(mut app: aixlarity_core::App) -> anyhow::Result<()> {
     use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 
@@ -615,7 +668,7 @@ async fn run_server_daemon(mut app: aixlarity_core::App) -> anyhow::Result<()> {
         tokio::sync::mpsc::channel::<(serde_json::Value, serde_json::Value)>(8);
 
     // Non-blocking loop: process stdin RPCs and agent task results
-    loop {
+    'requests: loop {
         // Drain completed agent task results
         while let Ok((finished_id, response)) = result_rx.try_recv() {
             let finished_key = finished_id
@@ -1486,7 +1539,7 @@ async fn run_server_daemon(mut app: aixlarity_core::App) -> anyhow::Result<()> {
                         }
                     })
                 }
-                "agent_chat" => {
+                "agent_chat" => 'chat: {
                     let prompt = json
                         .get("params")
                         .and_then(|p| p.get("prompt"))
@@ -1519,17 +1572,14 @@ async fn run_server_daemon(mut app: aixlarity_core::App) -> anyhow::Result<()> {
                     // IDE-configurable harness options — previously hardcoded, now
                     // exposed through the frontend toolbar so every CLI exec flag
                     // is available in the IDE as well.
-                    let sandbox = json
-                        .get("params")
-                        .and_then(|p| p.get("sandbox"))
-                        .and_then(|p| p.as_str())
-                        .and_then(aixlarity_core::config::SandboxPolicy::parse);
-                    let permission = json
-                        .get("params")
-                        .and_then(|p| p.get("permission"))
-                        .and_then(|p| p.as_str())
-                        .and_then(aixlarity_core::agent::PermissionLevel::parse)
-                        .unwrap_or(aixlarity_core::agent::PermissionLevel::Suggest);
+                    let (sandbox, permission) = match ide_controls(&json["params"]) {
+                        Ok(controls) => controls,
+                        Err(error) => {
+                            break 'chat serde_json::json!({
+                                "jsonrpc":"2.0", "id": id, "error": error
+                            })
+                        }
+                    };
                     let skill = json
                         .get("params")
                         .and_then(|p| p.get("skill"))
@@ -1701,7 +1751,7 @@ async fn run_server_daemon(mut app: aixlarity_core::App) -> anyhow::Result<()> {
                     let mut out = serde_json::to_string(&ack)?;
                     out.push('\n');
                     let _ = stdout_tx.send(out);
-                    continue; // Don't send a second response below
+                    continue 'requests; // Don't send a second response below
                 }
                 _ => serde_json::json!({"jsonrpc": "2.0", "id": id, "error": "method not found"}),
             };
@@ -1750,26 +1800,28 @@ async fn run_repl(json: bool, jsonl: bool) -> anyhow::Result<()> {
     let current_dir = env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
     let app = App::new(current_dir.clone());
 
-    // Print welcome banner
     println!(
         "{}",
-        "╔══════════════════════════════════════════════╗".cyan()
-    );
-    println!("{}", "║       Aixlarity Interactive Mode      ║".cyan());
-    println!(
-        "{}",
-        "║    Type your task, or /help for commands       ║".cyan()
+        tr("Aixlarity 互動模式", "Aixlarity Interactive Mode")
+            .cyan()
+            .bold()
     );
     println!(
-        "{}",
-        "╚══════════════════════════════════════════════╝".cyan()
+        "{}\n",
+        tr(
+            "輸入開發任務，或輸入 /help 查看指令。",
+            "Enter your task or type /help for commands."
+        )
     );
-    println!();
 
     // Show overview on start
     match app.handle(AppCommand::Overview).await {
         Ok(output) => println!("{}", output.render()),
-        Err(e) => eprintln!("{}: {}", "warning".yellow(), e),
+        Err(e) => eprintln!(
+            "{} {}",
+            tr("警告：", "warning:").yellow(),
+            messages::notice(&e.to_string())
+        ),
     }
     println!();
 
@@ -1779,10 +1831,14 @@ async fn run_repl(json: bool, jsonl: bool) -> anyhow::Result<()> {
         Ok(editor) => editor,
         Err(_) => {
             eprintln!(
-                "{}: rustyline init failed, falling back to basic input",
-                "warning".yellow()
+                "{}",
+                tr(
+                    "警告：無法啟動 rustyline，改用基本輸入模式。",
+                    "warning: rustyline init failed, falling back to basic input"
+                )
+                .yellow()
             );
-            return run_repl_basic(json, jsonl).await;
+            return run_repl_basic(&app, json, jsonl).await;
         }
     };
 
@@ -1803,81 +1859,31 @@ async fn run_repl(json: bool, jsonl: bool) -> anyhow::Result<()> {
 
                 let _ = rl.add_history_entry(input);
 
-                match input {
-                    "/quit" | "/exit" | "/q" => {
-                        println!("{}", "Goodbye!".dimmed());
-                        break;
-                    }
-                    "/help" | "/h" => {
-                        print_repl_help();
-                        continue;
-                    }
-                    "/clear" => {
-                        print!("\x1B[2J\x1B[H");
-                        let _ = io::stdout().flush();
-                        continue;
-                    }
-                    "/providers" => {
-                        handle_repl_command(&app, AppCommand::ProvidersList, json, jsonl).await;
-                        continue;
-                    }
-                    "/trust" => {
-                        handle_repl_command(
-                            &app,
-                            AppCommand::TrustStatus { path: None },
-                            json,
-                            jsonl,
-                        )
-                        .await;
-                        continue;
-                    }
-                    "/sessions" => {
-                        handle_repl_command(&app, AppCommand::SessionsList, json, jsonl).await;
-                        continue;
-                    }
-                    "/overview" => {
-                        handle_repl_command(&app, AppCommand::Overview, json, jsonl).await;
-                        continue;
-                    }
-                    _ => {}
+                if !repl_line(&app, input, json, jsonl).await {
+                    break;
                 }
-
-                // Treat everything else as an exec task
-                let exec_options = ExecOptions {
-                    input: input.to_string(),
-                    skill: None,
-                    persona: None,
-                    attachments: None,
-                    provider: None,
-                    sandbox: None,
-                    checkpoint: false,
-                    persist_session: true,
-                    resume_session: None,
-                    fork_session: None,
-                    print_prompt: true,
-                    permission: PermissionLevel::AutoEdit,
-                    stream: true,
-                    auto_git: false,
-                    plan_only: false,
-                    ide_context: None,
-                    event_handler: None,
-                    stream_handler: None,
-                    approval_handler: None,
-                };
-
-                handle_repl_command(&app, AppCommand::Exec(exec_options), json, jsonl).await;
-                println!();
             }
             Err(rustyline::error::ReadlineError::Interrupted) => {
-                println!("{}", "\nInterrupted. Type /quit to exit.".dimmed());
+                println!(
+                    "{}",
+                    tr(
+                        "\n已中斷。輸入 /quit 即可結束。",
+                        "\nInterrupted. Type /quit to exit."
+                    )
+                    .dimmed()
+                );
                 continue;
             }
             Err(rustyline::error::ReadlineError::Eof) => {
-                println!("{}", "\nGoodbye!".dimmed());
+                println!("{}", tr("\n再見！", "\nGoodbye!").dimmed());
                 break;
             }
             Err(err) => {
-                eprintln!("{}: {:?}", "readline error".red(), err);
+                eprintln!(
+                    "{}: {:?}",
+                    tr("讀取輸入時發生錯誤", "readline error").red(),
+                    err
+                );
                 break;
             }
         }
@@ -1893,10 +1899,7 @@ async fn run_repl(json: bool, jsonl: bool) -> anyhow::Result<()> {
 }
 
 /// Fallback REPL without rustyline (basic stdin)
-async fn run_repl_basic(json: bool, jsonl: bool) -> anyhow::Result<()> {
-    let current_dir = env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
-    let app = App::new(current_dir);
-
+async fn run_repl_basic(app: &App, json: bool, jsonl: bool) -> anyhow::Result<()> {
     let stdin = io::stdin();
     let mut line = String::new();
 
@@ -1906,27 +1909,49 @@ async fn run_repl_basic(json: bool, jsonl: bool) -> anyhow::Result<()> {
         line.clear();
 
         if io::BufRead::read_line(&mut stdin.lock(), &mut line)? == 0 {
-            println!("\nGoodbye!");
+            println!("{}", tr("\n再見！", "\nGoodbye!"));
             break;
         }
-
-        let input = line.trim();
-        if input.is_empty() {
-            continue;
+        if !repl_line(app, line.trim(), json, jsonl).await {
+            break;
         }
+    }
+    Ok(())
+}
 
-        match input {
-            "/quit" | "/exit" | "/q" => {
-                println!("Goodbye!");
-                break;
-            }
-            "/help" | "/h" => {
-                print_repl_help();
-                continue;
-            }
-            _ => {}
+// The fallback terminal must recognize exactly the same local commands.
+// Otherwise /trust or /overview could unexpectedly go to a paid model.
+fn local_command(input: &str) -> Option<AppCommand> {
+    Some(match input {
+        "/providers" => AppCommand::ProvidersList,
+        "/trust" => AppCommand::TrustStatus { path: None },
+        "/sessions" => AppCommand::SessionsList,
+        "/overview" => AppCommand::Overview,
+        _ => return None,
+    })
+}
+
+async fn repl_line(app: &App, input: &str, json: bool, jsonl: bool) -> bool {
+    match input {
+        "" => return true,
+        "/quit" | "/exit" | "/q" => {
+            println!("{}", tr("再見！", "Goodbye!").dimmed());
+            return false;
         }
-
+        "/help" | "/h" => {
+            print_repl_help();
+            return true;
+        }
+        "/clear" => {
+            print!("\x1B[2J\x1B[H");
+            let _ = io::stdout().flush();
+            return true;
+        }
+        _ => {}
+    }
+    if let Some(command) = local_command(input) {
+        handle_repl_command(app, command, json, jsonl).await;
+    } else {
         let exec_options = ExecOptions {
             input: input.to_string(),
             skill: None,
@@ -1949,33 +1974,72 @@ async fn run_repl_basic(json: bool, jsonl: bool) -> anyhow::Result<()> {
             approval_handler: None,
         };
 
-        handle_repl_command(&app, AppCommand::Exec(exec_options), json, jsonl).await;
+        handle_repl_command(app, AppCommand::Exec(exec_options), json, jsonl).await;
         println!();
     }
-
-    Ok(())
+    true
 }
 
 fn print_repl_help() {
-    println!("{}", "Available commands:".bold());
-    println!("  {}       — Show this help", "/help, /h".cyan());
-    println!("  {}  — Exit the REPL", "/quit, /exit".cyan());
-    println!("  {}        — Clear the screen", "/clear".cyan());
-    println!("  {}     — Show workspace overview", "/overview".cyan());
-    println!("  {}   — List available providers", "/providers".cyan());
-    println!("  {}        — Show trust status", "/trust".cyan());
-    println!("  {}     — List saved sessions", "/sessions".cyan());
-    println!();
-    println!("Anything else is treated as a coding task for the agent.");
-    println!();
-    println!("{}", "Exec flags (use with `aixlarity exec`):".bold());
+    println!("{}", tr("可用指令", "Available commands:").bold());
+    for (command, explanation) in [
+        ("/help, /h", tr("顯示這份說明", "Show this help")),
+        ("/quit, /exit, /q", tr("結束互動模式", "Exit the REPL")),
+        ("/clear", tr("清除畫面", "Clear the screen")),
+        ("/overview", tr("查看工作區摘要", "Show workspace overview")),
+        (
+            "/providers",
+            tr("列出可用的服務商", "List available providers"),
+        ),
+        ("/trust", tr("查看信任狀態", "Show trust status")),
+        (
+            "/sessions",
+            tr("列出已儲存的工作階段", "List saved sessions"),
+        ),
+    ] {
+        println!("  {:16}  {}", command.cyan(), explanation);
+    }
     println!(
-        "  {} — Permission: suggest | auto-edit | full-auto",
-        "--permission".cyan()
+        "\n{}\n",
+        tr(
+            "其他輸入會視為開發任務，交給代理處理。",
+            "Anything else is treated as a coding task for the agent."
+        )
     );
-    println!("  {}  — Disable streaming output", "--no-stream".cyan());
-    println!("  {}         — Auto-commit changes to git", "--git".cyan());
-    println!("  {}        — Enable planning mode", "--plan".cyan());
+    println!(
+        "{}",
+        tr(
+            "aixlarity exec 可用選項",
+            "Exec flags (use with aixlarity exec):"
+        )
+        .bold()
+    );
+    for (flag, explanation) in [
+        (
+            "--permission",
+            tr(
+                "權限等級，可選 suggest、auto-edit 或 full-auto",
+                "Permission: suggest | auto-edit | full-auto",
+            ),
+        ),
+        (
+            "--no-stream",
+            tr("關閉串流輸出", "Disable streaming output"),
+        ),
+        (
+            "--git",
+            tr("自動將變更提交至 Git", "Auto-commit changes to git"),
+        ),
+        (
+            "--plan",
+            tr(
+                "只預覽執行計畫，不啟動代理",
+                "Preview the execution plan without running the agent",
+            ),
+        ),
+    ] {
+        println!("  {:16}  {}", flag.cyan(), explanation);
+    }
 }
 
 async fn handle_repl_command(app: &App, command: AppCommand, json: bool, jsonl: bool) {
@@ -1989,7 +2053,11 @@ async fn handle_repl_command(app: &App, command: AppCommand, json: bool, jsonl: 
                 println!("{}", output.render());
             }
         }
-        Err(e) => eprintln!("{}: {}", "error".red(), e),
+        Err(e) => eprintln!(
+            "{}{}",
+            tr("錯誤：", "error: ").red(),
+            messages::notice(&e.to_string())
+        ),
     }
 }
 
@@ -2032,7 +2100,13 @@ fn map_command(cmd: Commands) -> AppCommand {
             TrustCommands::Status { path } => AppCommand::TrustStatus { path },
             TrustCommands::Set { kind, path } => {
                 let rule_kind = TrustRuleKind::parse(&kind).unwrap_or_else(|| {
-                    eprintln!("Invalid trust kind. Allowed: trust, untrusted, parent.");
+                    eprintln!(
+                        "{}",
+                        tr(
+                            "信任規則無效，請使用 trusted、untrusted 或 parent。",
+                            "Invalid trust kind. Allowed: trust, untrusted, parent."
+                        )
+                    );
                     process::exit(1);
                 });
                 let p = path
@@ -2071,7 +2145,13 @@ fn map_command(cmd: Commands) -> AppCommand {
             task,
         } => {
             let permission_level = PermissionLevel::parse(&permission).unwrap_or_else(|| {
-                eprintln!("Invalid permission level. Allowed: suggest, auto-edit, full-auto.");
+                eprintln!(
+                    "{}",
+                    tr(
+                        "權限等級無效，請使用 suggest、auto-edit 或 full-auto。",
+                        "Invalid permission level. Allowed: suggest, auto-edit, full-auto."
+                    )
+                );
                 process::exit(1);
             });
             AppCommand::Exec(ExecOptions {
@@ -2080,7 +2160,7 @@ fn map_command(cmd: Commands) -> AppCommand {
                 persona: None,
                 attachments: None,
                 provider,
-                sandbox: sandbox.as_deref().and_then(SandboxPolicy::parse),
+                sandbox,
                 checkpoint,
                 persist_session: !no_session,
                 resume_session: resume,
@@ -2181,10 +2261,52 @@ mod tests {
     }
 
     #[test]
+    fn local_queries_do_not_turn_into_agent_tasks_in_basic_mode() {
+        for name in ["/providers", "/trust", "/sessions", "/overview"] {
+            assert!(super::local_command(name).is_some_and(|c| !matches!(c, AppCommand::Exec(_))));
+        }
+        assert!(super::local_command("help me edit").is_none());
+    }
+
+    #[test]
+    fn invalid_or_translated_settings_cannot_select_a_fallback_sandbox() {
+        use clap::Parser;
+        use serde_json::json;
+        let parse = |value: &str| {
+            super::Cli::try_parse_from(["aixlarity", "exec", "--sandbox", value, "explain"])
+        };
+        for name in ["read-only", "readonly", "write", "container", "off"] {
+            assert!(parse(name).is_ok());
+        }
+        for bad in ["唯讀", "read_onl", "no", " "] {
+            assert!(parse(bad).is_err());
+        }
+        for bad in [
+            json!({"sandbox":"唯讀"}),
+            json!({"sandbox":true}),
+            json!({"permission":"允許"}),
+            json!({"permission":null}),
+        ] {
+            assert!(super::ide_controls(&bad).is_err());
+        }
+        assert_eq!(
+            super::ide_controls(&json!({})),
+            Ok((None, PermissionLevel::Suggest))
+        );
+        assert_eq!(
+            super::ide_controls(&json!({"sandbox":"read-only","permission":"auto-edit"})),
+            Ok((
+                Some(super::SandboxPolicy::ReadOnly),
+                PermissionLevel::AutoEdit
+            ))
+        );
+    }
+
+    #[test]
     fn exec_flags_are_wired_into_exec_options() {
         let command = Commands::Exec {
             provider: Some("gemini-official".to_string()),
-            sandbox: Some("read-only".to_string()),
+            sandbox: Some(super::SandboxPolicy::ReadOnly),
             skill: Some("code-review".to_string()),
             checkpoint: true,
             resume: Some("session-1".to_string()),

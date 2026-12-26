@@ -32,6 +32,36 @@ pub fn text<'a>(tw: &'a str, en: &'a str) -> &'a str {
     }
 }
 
+/// Fixed values in the human-readable report only. IDs, model names, user
+/// messages, prompts, and serialized fields never go through this lookup.
+pub fn label(value: &str) -> &str {
+    if !chinese() {
+        return value;
+    }
+    match value {
+        "trusted" => "已信任",
+        "trusted-via-parent" => "沿用上層資料夾的信任設定",
+        "untrusted" => "不信任",
+        "parent" => "信任上層資料夾",
+        "unknown" => "尚未設定",
+        "disabled" => "已停用",
+        "global" => "全域",
+        "workspace" => "工作區",
+        "read-only" => "唯讀（read-only）",
+        "workspace-write" => "可寫入工作區（workspace-write）",
+        "container" => "容器（container）",
+        "off" => "已關閉（off）",
+        "live" => "執行",
+        "plan" => "規劃",
+        "updated" => "已更新",
+        "created" => "已建立",
+        "forked" => "已另開分支",
+        "fork" => "另開分支",
+        "resume" => "繼續",
+        _ => value,
+    }
+}
+
 /// Both layouts are checked by the compiler. Only the selected branch evaluates
 /// its arguments. Let each language put the same values in a natural order.
 #[macro_export]

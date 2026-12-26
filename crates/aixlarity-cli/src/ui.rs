@@ -32,6 +32,8 @@ use aixlarity_core::goals::follow::Follower;
 use aixlarity_core::goals::picture::Memory;
 use aixlarity_core::goals::store::Store;
 use aixlarity_core::goals::Goals;
+use aixlarity_core::local_format;
+use aixlarity_core::locale::text as tr;
 use aixlarity_core::notify::Address;
 use aixlarity_core::App;
 use serde_json::{json, Value};
@@ -84,6 +86,7 @@ const ASSETS: &[(&str, &str, &str, &str)] = assets![
     "/desk.js", JS, "desk.js";
     "/diff.js", JS, "diff.js";
     "/dispatch.js", JS, "dispatch.js";
+    "/waits.js", JS, "waits.js";
     "/dom.js", JS, "dom.js";
     "/editor.js", JS, "editor.js";
     "/form.js", JS, "form.js";
@@ -113,6 +116,7 @@ const ASSETS: &[(&str, &str, &str, &str)] = assets![
     "/ticket.js", JS, "ticket.js";
     "/words.js", JS, "words.js";
     "/zh.js", JS, "zh.js";
+    "/zh-program.js", JS, "zh-program.js";
 ];
 
 /// While developing, files are read fresh, so that a reload shows a change.
@@ -624,10 +628,14 @@ pub struct Options {
 /// End the one that runs, wherever it was started.
 pub async fn stop() -> anyhow::Result<()> {
     match door::end().await? {
-        true => {
-            say("Aixlarity has ended. Agents that were at work go on when you resume their goal.")
-        }
-        false => say("Aixlarity does not run, neither in a terminal nor in the background."),
+        true => say(tr(
+            "Aixlarity 已結束。繼續執行目標時，代理會接續原本的工作。",
+            "Aixlarity has ended. Agents that were at work go on when you resume their goal.",
+        )),
+        false => say(tr(
+            "Aixlarity 目前沒有在終端機或背景執行。",
+            "Aixlarity does not run, neither in a terminal nor in the background.",
+        )),
     }
     Ok(())
 }
@@ -654,23 +662,31 @@ pub async fn run_in_background(folder: &Path, open: bool) -> anyhow::Result<()> 
         while !door::is_taken()? {
             if waited > 50 || child.try_wait()?.is_some() {
                 let said = std::fs::read_to_string(&log).unwrap_or_default();
-                anyhow::bail!("Aixlarity did not start. {}", said.trim());
+                anyhow::bail!(local_format!(
+                    "無法啟動 Aixlarity。{}",
+                    "Aixlarity did not start. {}",
+                    said.trim()
+                ));
             }
             waited += 1;
             tokio::time::sleep(Duration::from_millis(200)).await;
         }
     }
     let Entrance::Second { code, origin, busy } = Entrance::find().await? else {
-        anyhow::bail!(
+        anyhow::bail!(local_format!(
+            "Aixlarity 啟動後隨即結束，請查看紀錄檔 {}",
             "Aixlarity ended right after it had started. See {}",
             log.display()
-        );
+        ));
     };
     let project = project_service::around(folder).await;
     let link = link(&origin, &code, project.as_deref());
-    say(&format!("Aixlarity runs in the background:\n  {link}"));
+    say(&local_format!(
+        "Aixlarity 已在背景執行。開啟以下連結即可查看。\n  {link}",
+        "Aixlarity runs in the background:\n  {link}"
+    ));
     say_how_to_get_here(&origin, &link);
-    say("  You can close this terminal. To get a new link: aixlarity ui. To end it: aixlarity ui --stop");
+    say(tr("  現在可以關閉終端機。用 aixlarity ui 取得新連結，用 aixlarity ui --stop 結束服務。", "  You can close this terminal. To get a new link: aixlarity ui. To end it: aixlarity ui --stop"));
     if open && !busy {
         open_in_browser(&link);
     }
@@ -689,7 +705,10 @@ fn is_local(host: &str) -> bool {
 fn say_how_to_get_here(origin: &str, link: &str) {
     if let Some(outside) = Settings::read().outside() {
         let link = link.replacen(origin, &outside.origin(), 1);
-        say(&format!("  Or instead, on another device: {link}&keep=yes"));
+        say(&local_format!(
+            "  若要從其他裝置開啟，請使用 {link}&keep=yes",
+            "  Or instead, on another device: {link}&keep=yes"
+        ));
         return;
     }
     let Some(port) = origin.strip_prefix("http://127.0.0.1:") else {
@@ -698,8 +717,7 @@ fn say_how_to_get_here(origin: &str, link: &str) {
     let connection = std::env::var("SSH_CONNECTION").unwrap_or_default();
     let user = std::env::var("USER").unwrap_or_default();
     if let Some(tunnel) = tunnel(&connection, &user, port) {
-        say(&format!(
-            "  You are here over SSH. First run this on your own computer and leave it open:\n    {tunnel}"
+        say(&local_format!("  你目前透過 SSH 連線。請先在自己的電腦上執行以下指令，並保持連線。\n    {tunnel}", "  You are here over SSH. First run this on your own computer and leave it open:\n    {tunnel}"
         ));
     }
 }
@@ -736,7 +754,10 @@ pub async fn run(folder: &Path, options: Options) -> anyhow::Result<()> {
             Entrance::First(door) => Some(door),
             Entrance::Second { code, origin, busy } => {
                 let link = link(&origin, &code, project.as_deref());
-                say(&format!("Aixlarity runs already. This opens it:\n  {link}"));
+                say(&local_format!(
+                    "Aixlarity 已在執行。請開啟以下連結。\n  {link}",
+                    "Aixlarity runs already. This opens it:\n  {link}"
+                ));
                 say_how_to_get_here(&origin, &link);
                 if open && !busy {
                     open_in_browser(&link);
@@ -759,7 +780,11 @@ pub async fn run(folder: &Path, options: Options) -> anyhow::Result<()> {
         tokio::spawn(async move { told.send(site.attend(door).await) });
     }
     match &project {
-        Some(project) => say(&format!("Aixlarity for {}", project.display())),
+        Some(project) => say(&local_format!(
+            "Aixlarity 專案：{}",
+            "Aixlarity for {}",
+            project.display()
+        )),
         None => say("Aixlarity"),
     }
     let show = |site: &Site| {
@@ -774,11 +799,17 @@ pub async fn run(folder: &Path, options: Options) -> anyhow::Result<()> {
     };
     if !detached {
         show(&site);
-        say("  The link works once, for ten minutes. Enter gives you a new one, Ctrl-C ends all.");
+        say(tr(
+            "  連結限用一次，10 分鐘內有效。按 Enter 取得新連結，按 Ctrl-C 結束服務。",
+            "  The link works once, for ten minutes. Enter gives you a new one, Ctrl-C ends all.",
+        ));
     }
     let mut kept = None;
     if in_codespace {
-        say("  Keep this tab open while agents work, or GitHub stops the codespace after a while.");
+        say(tr(
+            "  代理執行期間請保持這個分頁開啟，否則 GitHub 可能會停止這個 Codespace。",
+            "  Keep this tab open while agents work, or GitHub stops the codespace after a while.",
+        ));
     }
 
     let mut keys = BufReader::new(tokio::io::stdin()).lines();
@@ -803,7 +834,7 @@ pub async fn run(folder: &Path, options: Options) -> anyhow::Result<()> {
                     break;
                 }
                 warned = true;
-                say("\nAgents are at work. Ctrl-C again stops them; they can go on later.");
+                say(tr("\n仍有代理在執行工作。再按一次 Ctrl-C 即可停止，之後可接續進度。", "\nAgents are at work. Ctrl-C again stops them; they can go on later."));
             }
             _ = &mut terminated => break,
             door = &mut end, if has_door => {

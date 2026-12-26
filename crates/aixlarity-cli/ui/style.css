@@ -1302,7 +1302,39 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .recap-open { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 5px 9px; font-size: 13px; color: var(--work); border-color: var(--line); font-weight: 600; }
 .recap-open i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .recap { width: min(610px, 95vw); }
-.recap, .overview-switcher {
+.waits { width: min(630px, 95vw); }
+.waits[open] { display: flex; flex-direction: column; }
+.wait-open { font-size: 13px; color: var(--work); font-weight: 600; min-height: 32px; margin: 1px 0 6px; padding: 4px 9px; border-color: var(--line); }
+.waits header, .wait-controls, .wait-meta, .wait-pages { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; }
+.waits header { justify-content: space-between; padding: 10px var(--pad); }
+.waits h2 { font-size: 20px; letter-spacing: -.025em; }
+.waits .close { font-size: 22px; height: 38px; width: 38px; }
+.wait-body { padding: 0 var(--pad) var(--pad); overflow: auto; overscroll-behavior: contain; line-height: 1.5; }
+.wait-body > * + * { margin-top: 12px; }
+.waits .dim, .wait-meta { font-size: 13px; }
+.wait-target { background: var(--work-ahead); color: var(--work); border-radius: 10px; padding: 12px 16px; }
+.wait-target strong { display: block; font-size: 17px; margin-block: 2px; }
+.wait-cause { border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.wait-cause h3 { font-size: 16px; margin: 7px 0 5px; line-height: 1.5; }
+.wait-meta code { color: var(--dim); margin-left: auto; }
+.waits .wait-ticket { text-align: left; color: var(--work); border: none; padding-inline: 0; font-weight: 600; }
+.wait-ticket:hover:not(:disabled) { background: transparent; text-decoration: underline; text-underline-offset: 3px; }
+.wait-controls { justify-content: space-between; margin-top: 9px; }
+.wait-controls button, .wait-pages { font-size: 13px; min-height: 34px; }
+.wait-route { border-color: var(--line); }
+.wait-route[aria-expanded=true] { color: var(--work); border-color: var(--work); }
+.wait-path { background: var(--paper); border-radius: 9px; padding: 12px; margin-top: 10px; }
+.wait-path ol { list-style-type: decimal; padding-inline-start: 2.2em; }
+.wait-path li::marker { color: var(--dim); font-size: 13px; }
+.wait-path li + li { padding-top: 8px; margin-top: 4px; border-top: 1px solid var(--line); }
+.wait-path .dim { display: block; }
+.wait-path code { color: var(--dim); margin-inline-start: 9px; }
+.wait-pages { justify-content: space-between; font-variant-numeric: tabular-nums; margin-top: 10px; }
+@media (max-width: 620px), (pointer: coarse) {
+	.waits button, .wait-open, .waits .close { min-height: 44px; }
+	.waits .close { width: 44px; }
+}
+.recap, .overview-switcher, .waits {
 	--pad: clamp(14px, 3vw, 24px);
 	max-width: none;
 	max-height: 90vh;
@@ -1317,7 +1349,7 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 	overscroll-behavior: contain;
 }
 .recap[open] { display: flex; flex-direction: column; }
-.recap::backdrop, .overview-switcher::backdrop { background: #061b3269; }
+.recap::backdrop, .overview-switcher::backdrop, .waits::backdrop { background: #061b3269; }
 .recap header, .recap footer > div, .recap-action { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
 .recap header { padding: 14px var(--pad) 6px; }
 .recap h2 { font-size: 22px; letter-spacing: -.025em; }

@@ -130,7 +130,7 @@ fn argument(command: &str, id: &str) -> Option<&'static str> {
         ("exec", "permission") => "權限等級，可選 suggest、auto-edit 或 full-auto",
         ("exec", "no_stream") => "關閉串流輸出",
         ("exec", "git") => "執行後自動將變更提交至 Git",
-        ("exec", "plan") => "先規劃，再執行",
+        ("exec", "plan") => "只預覽執行計畫，不啟動代理",
         ("exec", "task") => "要執行的任務說明",
         ("ui", "port") => "本機連接埠。預設為 4767，若已占用則另選可用的連接埠",
         ("ui", "no_open") => "只顯示連結，不開啟瀏覽器",

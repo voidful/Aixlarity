@@ -1,0 +1,574 @@
+//! Render only the terminal view. JSON and JSON Lines use the original data,
+//! including the exact approval command, model response and user input.
+use super::{bullets, LONGEST_LIST};
+use crate::messages::notice;
+use aixlarity_core::goals::board::About;
+use aixlarity_core::goals::scheduler::Reason;
+use aixlarity_core::goals::view::{
+    describe_check, FindingView, GoalView, Need, NeedKind, State, TicketView, WaitTrace,
+};
+use aixlarity_core::local_format;
+use aixlarity_core::locale::{chinese, text as tr};
+use colored::Colorize;
+
+/// `3/12 integrated, 1 passed alone, 2 reported done, 4 working, ...`
+pub(super) fn numbers(view: &GoalView) -> String {
+    let counts = &view.counts;
+    let mut parts = vec![match counts.total {
+        0 => tr("還沒有工單", "no tickets yet").to_string(),
+        total => local_format!(
+            "已整合 {}/{total} 張工單",
+            "{}/{total} integrated",
+            counts.integrated
+        ),
+    }];
+    if counts.late > 0 {
+        parts.push(local_format!(
+            "開始後新增 {} 張",
+            "{} added since the start",
+            counts.late
+        ));
+    }
+    for (count, text) in [
+        (counts.verified, tr("單獨檢查通過", "passed alone")),
+        (counts.claimed, tr("代理回報完成", "reported done")),
+        (counts.working, tr("執行中", "working")),
+        (counts.waiting, tr("排隊中", "queued")),
+        (counts.held, tr("暫緩", "on hold")),
+        (counts.blocked, tr("等你處理", "waiting for you")),
+    ] {
+        if count > 0 {
+            parts.push(local_format!("{count} 張{text}", "{count} {text}"));
+        }
+    }
+    let about = if view.estimated {
+        tr("約 ", "about ")
+    } else {
+        tr(" ", "")
+    };
+    let limit = view.budget_usd.map_or(String::new(), |budget| {
+        local_format!("／預算 US${budget:.2}", " of ${budget:.2}")
+    });
+    parts.push(local_format!(
+        "已用{about}US${:.2}{limit}",
+        "{about}${:.2}{limit}",
+        view.spent_usd
+    ));
+    parts.join(tr("，", ", "))
+}
+
+pub(super) fn describe(view: &GoalView) -> String {
+    let state = match view.state {
+        State::Draft => tr("尚未開始", "not started"),
+        State::Planning => tr("規劃中", "being planned"),
+        State::Running => tr("執行中", "running"),
+        State::Finishing => tr("收尾中", "finishing what is started"),
+        State::Stopping => tr("停止中", "stopping"),
+        State::NeedsYou => tr("等你處理", "waiting for you"),
+        State::Interrupted => tr("執行中斷", "not running"),
+        State::Paused => tr("已暫停", "paused"),
+        State::Stopped => tr("已停止", "stopped"),
+        State::Finished => tr("已完成", "finished"),
+        State::Accepted => tr("已套用到專案", "finished"),
+    };
+    let mut text = local_format!(
+        "{}（{}）{state}\n  {}\n",
+        "{} ({}), {state}\n  {}\n",
+        view.title.bold(),
+        view.id,
+        numbers(view)
+    );
+    for q in &view.quotas {
+        let mut usage = q.window.map_or_else(
+            || tr("無法取得方案用量", "plan usage unknown").to_owned(),
+            |w| {
+                local_format!(
+                    "本期剩餘用量 {:.0}%",
+                    "{:.0}% left in usage window",
+                    w.percent_left
+                )
+            },
+        );
+        if q.resting_until.is_some() {
+            usage = tr("用量暫時受限", "rate limited").into();
+        }
+        text += &local_format!(
+            "  {}  執行中 {}/{}  已用 US${:.2}  已預留 US${:.2}  剩餘 US${:.2}  {usage}\n",
+            "  {}  {}/{} active  ${:.2} used  ${:.2} reserved  ${:.2} left  {usage}\n",
+            q.executor,
+            q.active,
+            q.capacity,
+            q.spent_usd,
+            q.reserved_usd,
+            q.remaining_usd
+        );
+    }
+    let says_why = view.running || view.state == State::Draft;
+    if let Some(bottleneck) = view.bottleneck.as_ref().filter(|_| says_why) {
+        text += &format!("  {}\n", notice(bottleneck));
+    }
+    for need in &view.needs {
+        text += &describe_need(need, &view.id);
+    }
+    for said in &view.guidance {
+        let unread = match said.unread {
+            0 => String::new(),
+            1 => tr("，還有 1 個代理尚未讀取", ", 1 agent has not read it yet").to_string(),
+            many => local_format!(
+                "，還有 {many} 個代理尚未讀取",
+                ", {many} agents have not read it yet"
+            ),
+        };
+        let words = said.text.replace('\n', "\n      ");
+        text += &local_format!(
+            "  給所有代理的補充說明（編號 {}{unread}）\n      {words}\n",
+            "  Everyone was told (number {}{unread}):\n      {words}\n",
+            said.id
+        );
+    }
+    if view.findings > 0 {
+        text += &local_format!(
+            "  代理分享了 {} 筆發現，請執行 aixlarity goal findings --goal {}\n",
+            "  Agents told each other {} things: aixlarity goal findings --goal {}\n",
+            view.findings,
+            view.id
+        );
+    }
+    if let Some((_, why)) = &view.refused {
+        let why = notice(why);
+        text += &local_format!(
+            "  上一項請求未完成：{why}\n",
+            "  The last thing you wanted could not be done: {why}\n"
+        );
+    }
+    let has_tickets = view.counts.total > 0;
+    let resting = matches!(
+        view.state,
+        State::Draft | State::Interrupted | State::Paused | State::Stopped
+    ) && has_tickets;
+    // A goal that stopped itself says how to go on next to the reason.
+    let is_told = view.needs.iter().any(|need| need.kind == NeedKind::Paused);
+    if resting && !is_told {
+        text += &local_format!(
+            "  若要繼續，請執行 aixlarity goal resume {}\n",
+            "  To go on: aixlarity goal resume {}\n",
+            view.id
+        );
+    }
+    if view.accepted {
+        text += &local_format!(
+            "  成果已套用到專案。若要復原，請執行 aixlarity goal undo {}\n",
+            "  The result is in your project. To take it out: aixlarity goal undo {}\n",
+            view.id
+        );
+    }
+    if let Some(sent) = &view.published {
+        let when = if sent.newest {
+            ""
+        } else {
+            tr("，未包含最新的工單", ", without the newest tickets")
+        };
+        text += &local_format!(
+            "  已推送到分支 {}{when}。\n",
+            "  It was sent as the branch {}{when}.\n",
+            sent.branch
+        );
+        if let Some(page) = &sent.page {
+            text += &local_format!(
+                "  建立合併請求：{page}\n",
+                "  To open a pull request: {page}\n"
+            );
+        }
+    }
+    text
+}
+
+pub(super) fn describe_need(need: &Need, goal: &str) -> String {
+    let is_done = need.kind == NeedKind::Accept;
+    let count = match need.items.len() {
+        2.. if !is_done => local_format!("（{} 張工單）", " ({} tickets)", need.items.len()),
+        _ => String::new(),
+    };
+    let mut text = format!(
+        "{} {}{count}\n",
+        tr("等你處理：", "Needs you:").yellow().bold(),
+        notice(&need.title)
+    );
+    if need.holds_up > 0 {
+        text += &local_format!(
+            "  有 {} 張後續工單在等候這項決定。\n",
+            "  {} downstream tickets are waiting on this decision.\n",
+            need.holds_up
+        );
+    }
+    if is_done && !need.items.is_empty() {
+        text += tr("  請親自確認下列項目。\n", "  Only you can judge this:\n");
+    }
+    for item in need.items.iter().take(LONGEST_LIST) {
+        let first = item.detail.lines().next().unwrap_or("");
+        let first = item.said.as_deref().unwrap_or(first);
+        // A command is shown whole, or the user would allow what they cannot see.
+        let detail = match need.kind {
+            NeedKind::Approve | NeedKind::Accept => item.detail.replace('\n', "\n      "),
+            NeedKind::Suggestion => {
+                let change = match item.detail.as_str() {
+                    "new" => tr("新增", "new"),
+                    "changed" => tr("修改", "changed"),
+                    "removed" => tr("移除", "removed"),
+                    other => other,
+                };
+                local_format!("{change}：{}", "{change}: {}", item.title)
+            }
+            _ => first.chars().take(160).collect(),
+        };
+        text += &format!("    {}  {detail}\n", item.ticket.bold());
+    }
+    if need.items.len() > LONGEST_LIST {
+        text += &local_format!(
+            "    還有 {} 張工單\n",
+            "    and {} more\n",
+            need.items.len() - LONGEST_LIST
+        );
+    }
+    let shown = need.items.iter().take(LONGEST_LIST);
+    let tickets: Vec<&str> = shown.map(|item| item.ticket.as_str()).collect();
+    let tickets = tickets.join(" ");
+    let first = need.items.first().map_or("", |item| item.ticket.as_str());
+    let commands = match need.kind {
+        NeedKind::Approve => vec![
+            format!("approve {tickets} --goal {goal}"),
+            local_format!(
+                "deny {tickets} --goal {goal} --note \"請改用其他做法\"",
+                "deny {tickets} --goal {goal} --note \"what to do instead\""
+            ),
+        ],
+        NeedKind::Look => {
+            let mut ways = vec![
+                format!("ticket {first} --goal {goal}"),
+                local_format!(
+                    "retry {tickets} --goal {goal} --note \"給代理的提示\"",
+                    "retry {tickets} --goal {goal} --note \"a hint\""
+                ),
+            ];
+            // Never suggest a batch operation on a ticket omitted from the preview.
+            let checkable = need
+                .items
+                .iter()
+                .take(LONGEST_LIST)
+                .filter(|item| item.can_be_checked);
+            let checkable: Vec<&str> = checkable.map(|item| item.ticket.as_str()).collect();
+            if !checkable.is_empty() {
+                ways.push(format!("recheck {} --goal {goal}", checkable.join(" ")));
+            }
+            ways
+        }
+        NeedKind::Suggestion => vec![
+            format!("adopt {goal}"),
+            local_format!(
+                "plan \"希望調整的地方\" --goal {goal}",
+                "plan \"what should be different\" --goal {goal}"
+            ),
+            format!("dismiss {goal}"),
+        ],
+        NeedKind::NoPlan => vec![
+            local_format!(
+                "plan \"希望完成的工作\" --goal {goal}",
+                "plan \"what should be done\" --goal {goal}"
+            ),
+            format!("dismiss {goal}"),
+        ],
+        NeedKind::Held => vec![format!("release --goal {goal}")],
+        NeedKind::Quotas => vec![format!(
+            "quotas --goal {goal} --quota <executor>=<usd>,<agents> ..."
+        )],
+        NeedKind::Budget => vec![format!("budget <usd> --goal {goal}")],
+        NeedKind::Paused => vec![format!("resume {goal}")],
+        NeedKind::Accept => vec![format!("diff {goal}"), format!("accept {goal}")],
+    };
+    for command in commands {
+        text += &format!("    {}\n", format!("aixlarity goal {command}").dimmed());
+    }
+    text
+}
+
+pub(super) fn describe_findings(findings: &[FindingView]) -> String {
+    if findings.is_empty() {
+        return tr(
+            "代理還沒有分享任何發現。\n",
+            "No agent has found out anything that others should know.\n",
+        )
+        .to_string();
+    }
+    let mut text = tr(
+        "以下為代理分享的發現，尚未經過驗證。\n",
+        "Agents said this, and nobody has checked it.\n",
+    )
+    .to_string();
+    for finding in findings {
+        let what = if finding.failed {
+            tr("此做法未奏效：", "Did not work: ")
+        } else {
+            ""
+        };
+        let state = match &finding.outdated_by {
+            Some(ticket) => local_format!(
+                "，自 {ticket} 變更後便不再轉交",
+                "; not passed on since {ticket} changed that"
+            ),
+            None if !finding.holds => tr(
+                "，工單整合後才會分享",
+                "; passed on once its ticket is integrated",
+            )
+            .to_string(),
+            None => String::new(),
+        };
+        let from = local_format!(
+            "來自工單 {}，請參閱 {}{state}",
+            "from {}, see {}{state}",
+            finding.ticket,
+            finding.files.join(", ")
+        );
+        text += &format!(
+            "  {}  {what}{}\n      {}\n",
+            finding.id,
+            finding.text,
+            from.dimmed()
+        );
+    }
+    text
+}
+
+fn ticket_state(state: &str) -> &str {
+    if !chinese() {
+        return state;
+    }
+    match state {
+        "integrated" => "已整合",
+        "removed" => "已移除",
+        "on hold" => "暫緩",
+        "waiting" => "排隊中",
+        "working" => "執行中",
+        "under peer review" => "互審中",
+        "waiting for peer review" => "等候互審",
+        "says it is done" => "代理回報完成",
+        "passed alone" => "單獨檢查通過",
+        "waits for your answer" => "等你核准",
+        "needs a look" => "等你確認",
+        other => other,
+    }
+}
+
+fn dispatch_reason(why: Reason) -> &'static str {
+    match why {
+        Reason::Ready => tr("可排入下一批", "eligible for the next batch"),
+        Reason::Prerequisite => tr("等候前置工單完成", "waiting for a prerequisite"),
+        Reason::CheckDependency => tr(
+            "等候其他工單交付約定成果後再驗收",
+            "waiting for promised work before verification",
+        ),
+        Reason::Held => tr("暫緩", "on hold"),
+        Reason::Draining => tr(
+            "正在收尾，暫不接新工單",
+            "no new work while finishing current tickets",
+        ),
+        Reason::Planning => tr("等候規劃完成", "waiting for the planner"),
+        Reason::Workers => tr("等候空出的代理名額", "waiting for an agent slot"),
+        Reason::ProviderCapacity => tr(
+            "等候服務商有可用名額",
+            "waiting for an available provider slot",
+        ),
+        Reason::Cooldown => tr("服務商暫時限制用量", "provider cooldown"),
+        Reason::Quota => tr(
+            "扣除已預留的額度後，服務商可用額度不足",
+            "insufficient unreserved provider budget",
+        ),
+        Reason::Budget => tr(
+            "扣除已預留的預算後，剩餘預算不足",
+            "insufficient unreserved budget",
+        ),
+        Reason::Overlap => tr("可修改的檔案範圍重疊", "overlapping write scope"),
+    }
+}
+
+fn show_trace(trace: &WaitTrace) -> String {
+    let mut text = tr(
+        "  追查等待原因（箭頭指向要等的工單）\n",
+        "  Wait paths (each arrow points to the ticket being waited on)\n",
+    )
+    .to_owned();
+    for &root in trace.roots.iter().take(LONGEST_LIST) {
+        let last = &trace.steps[root];
+        let mut path = Vec::new();
+        let mut cursor = Some(root);
+        while let Some(index) = cursor {
+            let step = &trace.steps[index];
+            path.push(step.ticket.as_str());
+            cursor = step.parent;
+        }
+        path.reverse();
+        let route = if path.len() > 7 {
+            let middle = path.len() - 6;
+            local_format!(
+                "{} → …略過 {middle} 張… → {}",
+                "{} → …{middle} more… → {}",
+                path[..3].join(" → "),
+                path[path.len() - 3..].join(" → ")
+            )
+        } else {
+            path.join(" → ")
+        };
+        let why = last
+            .reason
+            .map_or_else(|| ticket_state(last.state), dispatch_reason);
+        text += &format!("    {route} · {why}\n");
+    }
+    if trace.roots.len() > LONGEST_LIST {
+        let more = trace.roots.len() - LONGEST_LIST;
+        text += &local_format!(
+            "    還有 {more} 項原因，可加上 --json 查看完整路徑。\n",
+            "    {more} more causes. Use --json for all paths.\n"
+        );
+    }
+    if trace.incomplete {
+        text += tr(
+            "    部分關聯無法確認，請查看最新的工單狀態。\n",
+            "    Some links are unavailable. Check the latest ticket status.\n",
+        );
+    }
+    text
+}
+
+pub(super) fn describe_ticket(ticket: &TicketView) -> String {
+    let mut text = local_format!(
+        "{} {}\n  狀態：{}（第 {} 次，最多 {} 次。已用 US${:.2}，上限 US${:.2}）\n  可修改的範圍：{}\n",
+        "{} {}\n  State: {} (try {} of {}, ${:.2} of ${:.2})\n  {}\n",
+        ticket.id.bold(),
+        ticket.title,
+        ticket_state(ticket.state),
+        (ticket.failures + 1).min(ticket.tries),
+        ticket.tries,
+        ticket.spent_usd,
+        ticket.budget_usd,
+        ticket.scope.replace('\n', "\n  "),
+    );
+    if let Some(dispatch) = &ticket.dispatch {
+        let reason = dispatch_reason(dispatch.reason);
+        text += &local_format!("  派工預覽：{reason}", "  Dispatch preview — {reason}");
+        if let Some(name) = &dispatch.executor {
+            text += &format!(" · {name}");
+        }
+        if let Some(other) = &dispatch.other {
+            text += &local_format!(" · 請查看工單 {other}", " · see ticket {other}");
+        }
+        if let Some(until) = dispatch.until {
+            let left = until.saturating_sub(aixlarity_core::goals::journal::now_ms());
+            text += &local_format!(
+                " · 還有 {} 秒",
+                " · {} seconds remaining",
+                left.div_ceil(1000)
+            );
+        }
+        text.push('\n');
+        if let Some(trace) = &dispatch.trace {
+            text += &show_trace(trace);
+        }
+    }
+    let mut list = |title: &str, items: &[String]| {
+        if !items.is_empty() {
+            text += &format!("  {title}\n{}", bullets(items));
+        }
+    };
+    list(tr("前置工單", "Begins after:"), &ticket.depends_on);
+    list(
+        tr(
+            "依據下列工單約定的成果先行開發，待工單完成後驗收",
+            "Goes by what these promise, and is judged after them:",
+        ),
+        &ticket.relies_on,
+    );
+    let promise: Vec<String> = ticket.promise.iter().cloned().collect();
+    list(tr("對其他工單的交付約定", "Promises to others:"), &promise);
+    list(tr("已修改的檔案", "Changed files:"), &ticket.evidence.files);
+    list(
+        tr(
+            "曾變更但已還原的受保護檔案",
+            "Protected files it changed, put back:",
+        ),
+        &ticket.evidence.restored,
+    );
+    list(
+        tr(
+            "Git 忽略的檔案，不納入成果",
+            "Files git ignores, not part of the result:",
+        ),
+        &ticket.evidence.ignored,
+    );
+    let checks: Vec<String> = ticket
+        .evidence
+        .checks
+        .iter()
+        .map(|check| {
+            if !chinese() {
+                return describe_check(check);
+            }
+            if check.known {
+                return format!("{}：先前已在相同檔案上通過", check.name);
+            }
+            let result = if check.passed { "通過" } else { "未通過" };
+            format!("{}：{result}（{} 秒）", check.name, check.seconds)
+        })
+        .collect();
+    list(tr("檢查結果", "Checks:"), &checks);
+    if let Some(peer) = &ticket.reviewer {
+        text += &local_format!("  審查代理：{peer}\n", "  Peer reviewer: {peer}\n");
+        if let Some(reason) = &ticket.approval {
+            text += &local_format!("  已核准：{reason}\n", "  Approved: {reason}\n");
+        }
+    }
+    if let Some(failure) = &ticket.last_failure {
+        let detail = failure.detail.replace('\n', "\n    ");
+        text += &local_format!(
+            "  上次失敗的原因：{}\n    {detail}\n",
+            "  Last failure: {}\n    {detail}\n",
+            notice(failure.text)
+        );
+    }
+    if !ticket.summary.is_empty() {
+        let summary = ticket.summary.replace('\n', "\n    ");
+        text += &local_format!(
+            "  代理回報\n    {summary}\n",
+            "  The agent says:\n    {summary}\n"
+        );
+    }
+    for note in &ticket.notes {
+        let state = if note.heard {
+            tr("已讀", "read")
+        } else {
+            tr("未讀", "not read yet")
+        };
+        let said = note.text.replace('\n', "\n    ");
+        text += &match note.about {
+            About::Work => local_format!(
+                "  你的補充說明（編號 {}，{state}）\n    {said}\n",
+                "  You said (number {}, {state}):\n    {said}\n",
+                note.id
+            ),
+            About::TakenBack => local_format!(
+                "  你已撤回的說明（{state}）\n    {said}\n",
+                "  You took back ({state}):\n    {said}\n"
+            ),
+            About::Change => local_format!(
+                "  你已修改這張工單（{state}）。\n",
+                "  You changed the ticket ({state}).\n"
+            ),
+            About::News => local_format!(
+                "  其他工單的進度通知（{state}）\n    {said}\n",
+                "  Told about others' work ({state}):\n    {said}\n"
+            ),
+        };
+    }
+    if let Some(directory) = &ticket.directory {
+        text += &local_format!("  工作目錄：{directory}\n", "  Directory: {directory}\n");
+    }
+    text
+}
