@@ -4,9 +4,10 @@
 
 Facts, as of the date in the sitemap:
 
-- Runs on the user's own computer or in their own GitHub Codespace. Desktop goals run locally. The optional [iOS and Android source preview](https://aixlarity.com/en/many-agents/#mobile) pairs one goal with a Cloudflare relay for status and pause. It requires a new CLI build. Store billing is disabled.
+- Runs on the user's own computer or in their own GitHub Codespace. Desktop goals run locally. The optional [iOS and Android source preview](https://aixlarity.com/en/many-agents/#mobile) pairs one goal with a Cloudflare relay for status and pause. Pair with CLI 0.7.0 or later to see counts by scheduling reason. Store billing is disabled.
 - macOS has been tried completely. Linux was tried on GitHub's machines, with and without a desktop. On Windows it runs in WSL2, tried on Windows Server 2025.
 - [Browser exercise](https://aixlarity.com/en/try/) with six downloadable practice projects. Replays recorded outcomes from the built-in scripted executor. The page runs no commands and calls no AI.
+- Version 0.7.0 adds [Dispatch preview](https://aixlarity.com/en/many-agents/#dispatch) in Team. Trace file conflicts and distinguish worker, service, quota and budget limits.
 - Version 0.6.0 adds Catch up. Owners can review reassignments, failed attempts, peer reviews and integrations since the last explicit read. Team traces handoffs and recent activity. Rate-limited reviews retry within the configured budget and attempt limits.
 - Goal mode supports provider limits. Review a plan before dispatching independent tickets. Set a total budget, per-program budgets and concurrency limits. Goal mode defaults to 12 agents, with a configurable maximum of 100. Allocation uses estimated API costs and remaining subscription usage when local programs report it.
 - Teams support optional peer review. Signed-in Claude Code, Codex and Antigravity ran together on macOS. A reviewer can reject changes after tests pass. Review shares the budget and can still miss defects. Gemini CLI and Copilot CLI have only been tested with stand-ins. A demo with pretend agents is free and needs no account.

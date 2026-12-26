@@ -1,5 +1,25 @@
 # 多代理協作的 500 個桌面操作情境
 
+## 0.7.0 的派工預覽
+
+2026-12-26 在 Apple 晶片 Mac 上，用 Chrome 連到封裝後的桌面程式。25 個產品範例各跑 20 種操作，全部通過。逐筆比對產品、工作、語言、畫面設定、回顧狀態與結果，和 [0.6.0 的 500 筆紀錄](collaboration-500-recap.json) 完全相同。兩批測試在寫出結果後關閉瀏覽器時停住，拆成四批重跑這 260 個情境，全部正常結束。重跑不重複計數。
+
+這套測試包含 300 個草稿和 200 個使用模擬代理執行的目標。語言設定有台灣繁中、美式英文、英式英文和日文，日文會顯示英文。它能檢查操作有沒有失效，無法量測真人偏好或比較其他工具的滿意度。
+
+- [派工預覽](dispatch.py) 另跑中英文各 3 組。草稿用三家工具的模擬名單，實際執行只用內建模擬代理。逐張比對畫面與 CLI，檢查代理名額、前置工作、檔案範圍重疊、額度歸零、暫緩與放行。320 像素寬時檢查首張卡片、工單詳情及關閉按鈕。
+- [排程測試](../../crates/aixlarity-core/src/goals/scheduler/explain_tests.rs) 比對 500 種參數組合下的預覽與實際派工。每次預覽代表當時的排程，不保證未來的開始時間。
+- [中斷復原](../../crates/aixlarity-cli/tests/goals.rs) 使用 100 個模擬代理與 1,000 張工單。強制關閉程式再啟動，確認沒有漏掉工單，進度回顧也與事件紀錄一致。本機耗時 153.36 秒。
+- 手機預覽版 1.0.0+2 在 iOS 27 模擬器以 XCUITest 操作繁中和英文版，Android 15 模擬器使用開發簽章的 APK。兩端的離線示範都能展開派工原因、暫停與繼續。另以臨時免費帳號和模擬目標，測過線上中繼的配對、統計、要求暫停、回報、解除連結和刪除帳號。這些測試未涵蓋實體手機、商店交易或真實模型費用。
+
+本機測試用的桌面執行檔 SHA-256 為 `550792b29d10e3c6331d042983b94ddc5d24fa06e14d3b1f73fd36cc15b3ca0e`。下載 GitHub 建置的檔案請使用該版的 SHASUMS256.txt。
+
+```sh
+helper=dist/app-v0.7.0/Aixlarity.app/Contents/Helpers/aixlarity
+python3 -B experiments/desktop/collaboration_500.py --binary "$helper" --recap --output /tmp/check-500.json
+python3 -B experiments/desktop/dispatch.py --binary "$helper"
+cargo test -p aixlarity --test goals -- --ignored
+```
+
 ## 0.6.0 的進度回顧
 
 2026-12-26 在 Apple 晶片 Mac 上，用 Chrome 連到本機打包版的桌面服務。沿用 25 個產品範例和 20 種操作，分五批執行。[500 組都通過](collaboration-500-recap.json)。這是同一套情境的新版重測，沒有增加受訪人數。角色和產品是測試資料，不代表真人滿意度。

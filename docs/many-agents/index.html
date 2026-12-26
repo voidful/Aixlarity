@@ -166,6 +166,7 @@
             <a class="toc-item toc-h3" href="#section-10">團隊的規則</a>
             <a class="toc-item toc-h3" href="#section-11">驗收需要資料庫或伺服器</a>
             <a class="toc-item toc-h2" href="#section-12">追蹤進度與核准操作</a>
+            <a class="toc-item toc-h3" href="#dispatch">為什麼工單還沒開始？</a>
             <a class="toc-item toc-h3" href="#section-13">離開後，怎麼知道代理做了什麼？</a>
             <a class="toc-item toc-h3" href="#section-14">先看哪張工單？</a>
             <a class="toc-item toc-h3" href="#section-15">設定通知</a>
@@ -335,8 +336,11 @@ aixlarity ui --stop</code></pre></div>
     <p>側欄會列出各家已用和預留的金額。排程器優先派給可用預算較多的工具。若工具回報本期用量，也會依剩餘比例調整。沒有用量資料時，畫面會註明。工具回報已達用量上限時，系統會暫停向它派工。</p>
     <p>按 <strong>調整各家額度</strong>，修改後按 <strong>套用額度</strong>。例如，想把 Codex 的剩餘用量留給其他專案，可以把它在這個目標的預算設為 0。已開始的工作會繼續，尚未開始且未指定代理或模型的工單可以自動改派。需要 Codex 審查的工單，仍須等 Codex 核准後才能整合。</p>
     <p>終端機也能啟用目標模式。每個工具各寫一個 <code>--quota</code>，依序填入預算和代理數。只負責審查的工具也要列入。調整時請一次列出全部工具。</p>
-    <pre><code>aixlarity goal plan "實作搜尋、補測試並更新說明" --executor claude --with codex --budget 20 --agents 10 --quota claude=12,6 --quota codex=8,4
-aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</code></pre>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">設定與調整各家額度</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity goal plan "實作搜尋、補測試並更新說明" --executor claude --with codex --budget 20 --agents 10 --quota claude=12,6 --quota codex=8,4
+aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</code></pre></div>
+    </div>
 
     <h3 id="section-7">開啟模型互審</h3>
     <p>建立目標時，在 <strong>模型互審</strong> 選審查代理。預設關閉。選 Claude 做、Codex 審時，交給 Codex 做的工單就換 Claude 審。若兩邊用同一個代理程式，請在 <strong>模型</strong> 和 <strong>審查模型</strong> 指定不同的名稱。兩邊都能讀取專案，費用合計在工單和目標的上限內。</p>
@@ -379,6 +383,10 @@ aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</cod
     <p>如果測試會自己啟動伺服器，不必寫 <code>services.json</code>。勾選工單裡的 <strong>這些指令會啟動伺服器，可以使用這台電腦的連接埠</strong> 就好；規劃代理發現有需要時會先勾好，並寫在計畫裡讓你看到。你原本就開著的伺服器和資料庫，檢查碰不到。要先試一次，在上面的指令加上 <code>--ports</code>。</p>
 
     <h2 id="section-12">追蹤進度與核准操作</h2>
+    <h3 id="dispatch">為什麼工單還沒開始？</h3>
+    <p>開啟 <strong>協作</strong>，在 <strong>派工預覽</strong> 點選原因即可篩選，再點一次就取消。數字涵蓋整個目標，下方工單還會依搜尋文字和執行狀態篩選。</p>
+    <p>例如更新價目表和設定優惠條件都會改到同一個資料夾。選 <strong>檔案範圍重疊</strong>，點選工單裡的連結就能查看另一張工單。這時增加代理也要分批執行。若顯示 <strong>代理名額已滿</strong>，可先查看目前同時執行的人數上限。<strong>額度不足</strong> 表示可用服務的額度受限，<strong>預算上限</strong> 則是整個目標的剩餘預算不足。</p>
+    <p>每張等候中的工單只列一個主要原因。限流時間表示何時可以再試，實際派工順序仍會隨進度改變。預覽不會啟動草稿或繼續已暫停的目標。終端機可執行 <code>aixlarity goal ticket 工單ID --json</code> 取得相同判斷，若有 <code>dispatch.other</code>，值就是相關工單的 ID。</p>
     <h3 id="section-13">離開後，怎麼知道代理做了什麼？</h3>
     <p>目標開始執行後，在「等你處理」旁開啟 <strong>進度回顧</strong>。第一次會從目標建立時看起，之後從上次標示已讀的位置接續。選 <strong>曾失敗或中斷</strong>，就能找出重試後才成功的工單。上方數字以工單為單位，同一張可能同時列在「曾失敗或中斷」和「已整合」。</p>
     <p>點工單查看完整紀錄。「目前」這一行會顯示負責的代理或審查者、現在的狀態和受影響的後續工單數。按 <strong>前往處理</strong>，就能跳到第一件等你決定的事。閱讀期間如果有新進度，按 <strong>載入新動態</strong> 就能更新。</p>
@@ -422,13 +430,14 @@ aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</cod
     <p>在 <strong>?</strong> 裡勾選 <strong>有待處理事項或全部完成時通知我</strong>，頁面不在眼前時，瀏覽器會跳出通知。app 會在 Dock 圖示上標出來，只用終端機時則會響一聲。代理工作時，電腦不會因為閒置而睡著；蓋上筆電的螢幕還是會。</p>
 
     <h3 id="mobile">配對 iOS 或 Android 預覽版</h3>
-    <p>先從原始碼建置<a class="external-link" href="https://github.com/voidful/Aixlarity/tree/main/mobile" rel="noreferrer">手機 App</a> 和<a class="external-link" href="https://github.com/voidful/Aixlarity/tree/main/cloud" rel="noreferrer">電腦端程式</a>。0.6.0 的安裝檔尚未包含這項指令。在手機註冊後妥善保存復原碼，選「裝置」裡的「連結電腦」。在專案資料夾執行第一行，將第二行的 FULL_GOAL_ID 換成列出的完整目標 ID。</p>
+    <p>先從原始碼建置<a class="external-link" href="https://github.com/voidful/Aixlarity/tree/main/mobile" rel="noreferrer">手機 App</a>，電腦端請使用 0.7.0 以上的指令列工具。在手機註冊後妥善保存復原碼，選「裝置」裡的「連結電腦」。在專案資料夾執行第一行，將第二行的 FULL_GOAL_ID 換成列出的完整目標 ID。</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">macOS / Linux</span></div>
         <div class="window-body"><pre><code class="language-bash">aixlarity goal list
 aixlarity mobile FULL_GOAL_ID</code></pre></div>
     </div>
-    <p>在終端機輸入配對碼，確認兩端帳號完全相同，再輸入 yes。保持終端機開啟，免費帳號即可透過 Cloudflare 查看進度和預算、要求暫停。暫停可能需要時間，請確認執行結果。按 Ctrl-C 會解除連線，電腦上的工作仍會繼續。<a class="external-link" href="https://mobile.aixlarity.com/privacy" rel="noreferrer">隱私權說明</a></p>
+    <p>在終端機輸入配對碼，確認兩端帳號完全相同，再輸入 yes。保持終端機開啟，免費帳號即可透過 Cloudflare 查看進度與預算、要求暫停。手機版總覽可展開 <strong>派工預覽</strong>，查看各種等待原因的工單數。工單標題與檔案路徑會留在電腦上。暫停可能需要時間，請確認執行結果。按 Ctrl-C 會解除連線，電腦上的工作仍會繼續。<a class="external-link" href="https://mobile.aixlarity.com/privacy" rel="noreferrer">隱私權說明</a></p>
+    <p>即使配對失敗，也歡迎分享實際操作經驗。請選擇使用的手機版本， <a href="/feedback/index.html?lang=zh-TW#surface=ios&amp;build=mobile-1.0.0-2">iOS</a> 或 <a href="/feedback/index.html?lang=zh-TW#surface=android&amp;build=mobile-1.0.0-2">Android</a>。請勿填入帳號、配對碼或復原碼。</p>
 
     <h3 id="section-16">用手機看，或分享給同事</h3>
     <p>這個畫面平常只有這台電腦連得到。要從外面看，得先有一條加密、只有自己人能用的通道，例如 <a class="external-link" href="https://tailscale.com/docs/features/tailscale-serve" rel="noreferrer">Tailscale</a>：</p>

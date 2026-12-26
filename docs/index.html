@@ -70,6 +70,7 @@
       "sameAs": "https://github.com/voidful/Aixlarity",
       "image": "https://aixlarity.com/assets/aixlarity-icon-512.png",
       "screenshot": [
+        "https://aixlarity.com/assets/aixlarity-ui-zh-dispatch.png",
         "https://aixlarity.com/assets/aixlarity-ui-zh-coordination.png",
         "https://aixlarity.com/assets/aixlarity-ui-zh-recap.png",
         "https://aixlarity.com/assets/aixlarity-ui-zh-goal.png",
@@ -128,7 +129,7 @@
 <div class="hero">
     <div class="wrap intro">
         <div class="hero-copy">
-            <a class="release-link" href="https://github.com/voidful/Aixlarity/releases/tag/app-v0.6.0"><b>v0.6.0</b>新增進度回顧<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+            <a class="release-link" href="https://github.com/voidful/Aixlarity/releases/tag/app-v0.7.0"><b>v0.7.0</b>派工預覽與手機連線<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
             <h1>多個 AI 分工， <span>彼此把關。</span></h1>
             <p class="hero-pitch">寫下目標，讓 Claude、Codex 和 Antigravity 分工。Aixlarity 依各家額度派工，也能讓模型互相審查。最後由你決定是否套用。</p>
             <div class="hero-actions">
@@ -207,7 +208,8 @@
                 <h2 id="preview-title">一個畫面，掌握所有工單</h2>
             </div>
             <div class="view-picker" role="group" aria-label="切換畫面" hidden>
-                <button type="button" aria-controls="shot-coordination" aria-pressed="true">協作概況</button>
+                <button type="button" aria-controls="shot-dispatch" aria-pressed="true">派工預覽</button>
+                <button type="button" aria-controls="shot-coordination" aria-pressed="false">協作概況</button>
                 <button type="button" aria-controls="shot-recap" aria-pressed="false">進度回顧</button>
                 <button type="button" aria-controls="shot-goal" aria-pressed="false">目標模式</button>
                 <button type="button" aria-controls="shot-timeline" aria-pressed="false">時間軸</button>
@@ -215,6 +217,12 @@
                 <button type="button" aria-controls="shot-team" aria-pressed="false">三方協作</button>
             </div>
         </div>
+        <figure id="shot-dispatch">
+            <a href="/assets/aixlarity-ui-zh-dispatch.png">
+                <img src="/assets/aixlarity-ui-zh-dispatch.png" alt="兩個代理名額，哪些工單能先做？這份範例可以同時更新價目表和編排收據。優惠條件和價目表的修改範圍重疊，會分批執行。" width="1280" height="820" loading="lazy" decoding="async">
+            </a>
+            <figcaption>兩個代理名額，哪些工單能先做？這份範例可以同時更新價目表和編排收據。優惠條件和價目表的修改範圍重疊，會分批執行。</figcaption>
+        </figure>
         <figure id="shot-coordination">
             <a href="/assets/aixlarity-ui-zh-coordination.png">
                 <img src="/assets/aixlarity-ui-zh-coordination.png" alt="規劃範例。展開「建立食材索引」，就能看見哪些工單直接使用索引，哪些工作要等搜尋結果測完才能開始。" width="1440" height="960" loading="lazy" decoding="async">
@@ -285,11 +293,11 @@
         <div>
             <p class="eyebrow">iOS · Android　/　手機版預覽</p>
             <h2 id="mobile-title">離開電腦，也能掌握進度</h2>
-            <p>已經整合幾張工單？還有多少預算？打開手機就能看。你可以要求暫停，再查看電腦回報的結果。審查程式碼與授權仍在電腦上完成。</p>
+            <p>還有幾張工單在等前置工作？有幾張因額度不足而停下來？打開手機就能看見各類工單數量和剩餘預算。你可以要求暫停，再查看電腦回報的結果。審查程式碼與授權仍在電腦上完成。</p>
             <p>iOS 與 Android 原始碼預覽版。離線示範可試用多台裝置，免費帳號可連結一個目標。目前未開放訂閱。</p>
             <a class="btn btn-primary" href="/many-agents/#mobile">查看配對步驟 →</a>
         </div>
-        <img loading="lazy" src="/assets/mobile-demo-tw.png" width="1080" height="2400" alt="Android 離線示範，16 張工單中已整合 8 張">
+        <img loading="lazy" src="/assets/mobile-demo-tw.png" width="1080" height="2400" alt="Android 離線示範，16 張工單已整合 8 張，下一批可派工 1 張，另有 2 張等候中">
     </div>
 </section>
 

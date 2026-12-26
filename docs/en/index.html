@@ -66,6 +66,7 @@
       "sameAs": "https://github.com/voidful/Aixlarity",
       "image": "https://aixlarity.com/assets/aixlarity-icon-512.png",
       "screenshot": [
+        "https://aixlarity.com/assets/aixlarity-ui-dispatch.png",
         "https://aixlarity.com/assets/aixlarity-ui-coordination.png",
         "https://aixlarity.com/assets/aixlarity-ui-recap.png",
         "https://aixlarity.com/assets/aixlarity-ui-goal.png",
@@ -124,7 +125,7 @@
 <div class="hero">
     <div class="wrap intro">
         <div class="hero-copy">
-            <a class="release-link" href="https://github.com/voidful/Aixlarity/releases/tag/app-v0.6.0"><b>v0.6.0</b>Catch up on agent activity<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+            <a class="release-link" href="https://github.com/voidful/Aixlarity/releases/tag/app-v0.7.0"><b>v0.7.0</b>See why tickets wait<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
             <h1>One project. <span>One AI team.</span></h1>
             <p class="hero-pitch">Set a goal and let Aixlarity distribute work across Claude, Codex and Antigravity within your limits. Enable peer review and decide which changes to apply.</p>
             <div class="hero-actions">
@@ -203,7 +204,8 @@
                 <h2 id="preview-title">Every ticket in view</h2>
             </div>
             <div class="view-picker" role="group" aria-label="Choose a view" hidden>
-                <button type="button" aria-controls="shot-coordination" aria-pressed="true">Team view</button>
+                <button type="button" aria-controls="shot-dispatch" aria-pressed="true">Dispatch preview</button>
+                <button type="button" aria-controls="shot-coordination" aria-pressed="false">Team view</button>
                 <button type="button" aria-controls="shot-recap" aria-pressed="false">Catch up</button>
                 <button type="button" aria-controls="shot-goal" aria-pressed="false">Goal mode</button>
                 <button type="button" aria-controls="shot-timeline" aria-pressed="false">Timeline</button>
@@ -211,6 +213,12 @@
                 <button type="button" aria-controls="shot-team" aria-pressed="false">Three agents</button>
             </div>
         </div>
+        <figure id="shot-dispatch">
+            <a href="/assets/aixlarity-ui-dispatch.png">
+                <img src="/assets/aixlarity-ui-dispatch.png" alt="Sample plan with two agent slots. The price list and receipt can start together. Promotion rules need the same files as the price list, so the scheduler separates them." width="1280" height="820" loading="lazy" decoding="async">
+            </a>
+            <figcaption>Sample plan with two agent slots. The price list and receipt can start together. Promotion rules need the same files as the price list, so the scheduler separates them.</figcaption>
+        </figure>
         <figure id="shot-coordination">
             <a href="/assets/aixlarity-ui-coordination.png">
                 <img src="/assets/aixlarity-ui-coordination.png" alt="Sample plan. Expand the ingredient index to see which tickets use it directly and which also depend on the search tests." width="1440" height="960" loading="lazy" decoding="async">
@@ -281,11 +289,11 @@
         <div>
             <p class="eyebrow">iOS · Android　/　Mobile preview</p>
             <h2 id="mobile-title">Check progress while you’re away</h2>
-            <p>See how many tickets have landed, how many need attention and how much budget remains. Request a pause and check the desktop’s response. Review code and grant permissions back at your computer.</p>
+            <p>See how many tickets have landed, why others are waiting and how much budget remains. Request a pause and check the desktop’s response. Review code and grant permissions back at your computer.</p>
             <p>Source preview for iOS and Android. Try the offline demo with sample devices, or link one goal for free. Store purchases are off.</p>
             <a class="btn btn-primary" href="/en/many-agents/#mobile">Pair a goal →</a>
         </div>
-        <img loading="lazy" src="/assets/mobile-demo-en.png" width="1080" height="2400" alt="Android offline demo showing eight of sixteen tickets integrated">
+        <img loading="lazy" src="/assets/mobile-demo-en.png" width="1080" height="2400" alt="Android offline demo with eight of sixteen tickets integrated, one ready for dispatch and two waiting">
     </div>
 </section>
 
