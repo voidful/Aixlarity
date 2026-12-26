@@ -54,6 +54,9 @@ const terms = [
 	// English lookup keys and configuration names must stay byte-for-byte
 	// identical. Flag the English phrase only inside a Chinese sentence.
 	[/(?<=\p{Script=Han} ?)API [Kk]ey\b|\bAPI [Kk]ey(?= ?\p{Script=Han})/gu, 'API 金鑰'],
+	// When "key" is translated, its trailing space can leave an unintended
+	// gap between two Chinese words. Preserve the space after "API".
+	[/API 金鑰[ \t]+(?=\p{Script=Han})/gu, 'API 金鑰後面直接接中文，例如「API 金鑰就能用」'],
 	[/限流/gu, '限制請求頻率、用量受限'],
 	[/安裝包|安装包/gu, '安裝套件、安裝檔'],
 	[/客戶端|客户端/gu, '用戶端或依情境改用應用程式名稱'],

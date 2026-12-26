@@ -983,7 +983,7 @@
 				]
 			},
 			{
-				"does": "貼上 API 金鑰 就能用",
+				"does": "貼上 API 金鑰就能用",
 				"must": [
 					"key",
 					"browser"
@@ -1095,7 +1095,7 @@
 				"nice": []
 			},
 			{
-				"does": "API 金鑰 會不會寫進檔案",
+				"does": "API 金鑰會不會寫進檔案",
 				"must": [
 					"key_memory"
 				],
