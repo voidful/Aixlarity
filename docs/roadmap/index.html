@@ -156,7 +156,7 @@
             <a class="toc-item toc-h3" href="#section-3">先止血</a>
             <a class="toc-item toc-h3" href="#section-4">大量派工與持續整合</a>
             <a class="toc-item toc-h3" href="#section-5">協作與實測，約 20 個代理</a>
-            <a class="toc-item toc-h3" href="#section-6">三家一起</a>
+            <a class="toc-item toc-h3" href="#section-6">跨模型分工與互審</a>
             <a class="toc-item toc-h3" href="#section-7">批次模式，約 100 個代理</a>
             <a class="toc-item toc-h2" href="#section-8">第 1 階段的驗收結果</a>
             <a class="toc-item toc-h2" href="#section-9">還沒驗證的部分</a>
@@ -167,7 +167,7 @@
             <a class="toc-item toc-h3" href="#section-14">「一律允許」</a>
             <a class="toc-item toc-h3" href="#section-15">自己找事做</a>
         </nav>
-        <p class="rail-meta">約 3 分鐘讀完<br>更新於 <time datetime="2026-12-26">2026-12-26</time></p>
+        <p class="rail-meta">約 4 分鐘讀完<br>更新於 <time datetime="2026-12-26">2026-12-26</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -208,8 +208,9 @@
         <article class="roadmap-item">
             <div class="roadmap-marker">03</div>
             <div class="roadmap-content">
-                <h3 id="section-6">三家一起</h3>
-                <p><strong>做了一部分。</strong>Codex、Gemini CLI、Antigravity 和 Copilot CLI 都接上了，每張工單可以指定由誰來做，各家的人數和用量分開計算。實測用已登入的 Claude、Codex 和 Antigravity 平行工作，並指定另一個模型在整合前審查。還沒做到依成績分配強弱模型、額度用完時自動接手或依風險選擇審查者。</p>
+                <h3 id="section-6">跨模型分工與互審</h3>
+                <p><strong>部分完成。</strong>已用本機登入的 Claude Code、Codex 和 Antigravity 平行工作，並指定另一個模型在整合前審查。「協作」檢視會列出負責人、審查者和受影響的後續工單。</p>
+                <p>目標模式會依各家預算、可同時執行的代理數和工具回報的剩餘用量派工。系統只會自動改派尚未開始且未指定代理或模型的工單。目前還無法由其他工具接續執行中的工作，也不會依歷次成績挑選模型或依風險選擇審查者。</p>
             </div>
         </article>
         <article class="roadmap-item">

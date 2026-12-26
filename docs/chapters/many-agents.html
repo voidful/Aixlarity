@@ -138,7 +138,8 @@ aixlarity ui --stop</code></pre></div>
     <h3>目標模式與各家額度</h3>
     <p>先選好工具，開啟 <strong>目標模式</strong>，寫下目標和驗收條件。系統會規劃能分開驗收的工單，等你確認才開始執行。預設最多同時啟動 12 個代理，可以設為 1 到 100 個。首批人數會扣掉需要等候、會改到同一份檔案，或預算不足的工作。</p>
     <p>例如總預算設為 24 美元，Claude 設 14 美元、6 個代理，Codex 設 8 美元、4 個代理，Antigravity 設 2 美元、2 個代理。各家欄位留空時，建立目標會沿用整體上限，實際人數還受工具限制。規劃和審查也會占用額度。這些金額依 API 價格估算，訂閱方案另有用量限制。</p>
-    <p>側欄會列出各家已用和預留的金額。排程器會優先派給可用額度較多的工具。若本機工具回報本期用量，也會依剩餘比例調整。沒有資料時畫面會註明，收到限流通知後會暫停向該工具派工。按 <strong>調整各家額度</strong>，修改後按 <strong>套用額度</strong>。預算設為 0 可暫停派工。執行中的工作會繼續，只有尚未開始、未指定負責人或模型的工單可以自動改派。指定的互審規則會保留。</p>
+    <p>側欄會列出各家已用和預留的金額。排程器優先派給可用預算較多的工具。若工具回報本期用量，也會依剩餘比例調整。沒有用量資料時，畫面會註明。工具回報已達用量上限時，系統會暫停向它派工。</p>
+    <p>按 <strong>調整各家額度</strong>，修改後按 <strong>套用額度</strong>。例如，想把 Codex 的剩餘用量留給其他專案，可以把它在這個目標的預算設為 0。已開始的工作會繼續，尚未開始且未指定代理或模型的工單可以自動改派。需要 Codex 審查的工單，仍須等 Codex 核准後才能整合。</p>
     <p>終端機也能啟用目標模式。每個工具各寫一個 <code>--quota</code>，依序填入預算和代理數。只負責審查的工具也要列入。調整時請一次列出全部工具。</p>
     <pre><code>aixlarity goal plan "實作搜尋、補測試並更新說明" --executor claude --with codex --budget 20 --agents 10 --quota claude=12,6 --quota codex=8,4
 aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</code></pre>
@@ -324,7 +325,7 @@ aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</cod
     <h2>還沒做到的事</h2>
     <ul>
         <li>實測時 Antigravity 擋下過一個讓負數變正數的錯誤。還沒量過互審能抓到多少偏離需求的修改。</li>
-        <li>還沒證明比一個代理快。下一階段會用相同的費用比較，再公布結果，包含失敗的部分。</li>
+        <li>多開代理能否節省時間，取決於工作能否拆開。<a href="/scale/#measured">兩項小型實驗</a>中，40 個獨立模組交給 16 個代理，耗時中位數從 6.2 分鐘降到 2.3 分鐘，費用約為原本的 2.5 倍。修改同一套記帳程式時，時間則從 2.1 分鐘增加到 3.5 分鐘。目前還沒比較花費相同時的表現。</li>
         <li>沒有連續執行過好幾個小時。</li>
     </ul>
     <p>費用、隱私和支援的系統，整理在<a href="/faq/">常見問題</a>；和其他工具的差別見<a href="/compare/">該用哪一個</a>。為什麼這樣設計，寫在<a href="https://github.com/voidful/Aixlarity/blob/main/docs/project-definition.md">專案定義</a>、<a href="https://github.com/voidful/Aixlarity/blob/main/docs/research/large-scale-agents.md">大規模協作的調查</a>和<a href="https://github.com/voidful/Aixlarity/blob/main/docs/research/multi-agent-interfaces.md">介面的調查</a>。</p>
