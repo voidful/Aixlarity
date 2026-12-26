@@ -83,12 +83,13 @@ aixlarity ui
 | 項目 | 狀態 |
 |------|------|
 | 規劃、派工、驗收、整合、中斷後接續 | Implemented |
-| 模型互審 | Implemented，離線替身測過雙向互審、退回與中斷復原，尚未實測真實模型的辨識率 |
+| 模型互審 | Implemented，實測三方交叉審查。Antigravity 攔下過一個測試漏掉的負數錯誤。尚未量過整體辨識率 |
 | 用你登入的 Claude Code 當代理 | Implemented，最多同時 20 個，在 macOS 上實際跑過 5 個 |
 | 改用 Anthropic API key | Implemented，還沒有用真實的金鑰測過 |
 | 從 GitHub 取得專案，把結果送回成新分支 | Implemented，結果送到真正的 GitHub 成為分支過；從 GitHub 挑選專案只用替身測過 |
 | 用 Codex 當代理 | Implemented，最多同時 20 個，用 OpenAI API 金鑰和 `gpt-6-luna` 實際跑過 16 個 |
-| 用 Gemini CLI、Antigravity、Copilot CLI 當代理，以及在一個目標裡混用幾家 | Implemented，只用替身程式測過，還沒有用真正的帳號跑過 |
+| macOS 並行協作 | Implemented，用已登入的 Claude Code、Codex 和 Antigravity 同時完成三張工單，再做相依的第四張。[實測與桌面模擬](experiments/desktop/README.md) |
+| Gemini CLI、Copilot CLI | Implemented，只用替身程式測過 |
 | 驗收時啟動資料庫或伺服器 | Implemented，用 PostgreSQL 測過 |
 | 比一個代理快多少 | [看工作](https://aixlarity.com/scale/)。40 個互不相干的小模組，16 個代理快 2.7 倍，費用約 2.5 倍。互相牽連的小修改，團隊比較慢。只用最便宜的模型量過 |
 
@@ -115,6 +116,8 @@ aixlarity ui
    │
 你看過差異，放進專案，或送回 GitHub
 ```
+
+在 macOS 上登入 Claude Code、Codex 和 Antigravity（`agy login`），打開專案，在 **並行協作** 按 **一起使用 Claude、Codex 和 Antigravity**。確認預算後按 **開始規劃**。在 **工單分配** 點代理名稱可一次選取它的工單。相依的工單會等前面的工作整合，單一工作不會硬拆成三份。終端機可用 `aixlarity goal plan "分別實作三個獨立模組和整合測試" --executor claude --with codex --with antigravity --budget 5`。
 
 在建立目標時選 **模型互審**，或執行 `aixlarity goal plan "讓食譜也能用食材搜尋" --executor claude --reviewer codex --budget 5`。Claude 做的工單由 Codex 審查，改派給 Codex 的工單由 Claude 審查。同一個代理程式搭配兩個不同模型時，請同時指定 `--model` 和 `--reviewer-model`。
 

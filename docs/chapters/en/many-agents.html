@@ -97,8 +97,8 @@ aixlarity ui --stop</code></pre></div>
                 </tr>
                 <tr>
                     <td><strong>Antigravity</strong></td>
-                    <td>An API key from Google AI Studio as well</td>
-                    <td>Only with a stand-in, not yet with a real account</td>
+                    <td>On macOS run <code>agy login</code>. The local login is used when no Gemini API key is supplied</td>
+                    <td>Ran alongside Claude and Codex on macOS and reviewed their changes</td>
                 </tr>
                 <tr>
                     <td><strong>Copilot CLI</strong></td>
@@ -115,6 +115,8 @@ aixlarity ui --stop</code></pre></div>
     </div>
 
     <h3>Several makers on one goal</h3>
+    <p>Choose members under <strong>Parallel team</strong> or press <strong>Use Claude, Codex and Antigravity</strong>. The agent under <strong>Who does it</strong> plans the work. All selected providers see the project and share the budget. If a member is unavailable, sign in or clear its checkbox. Using a local login still consumes the provider’s cloud quota.</p>
+    <p>New tickets go to the selected agents in rotation, starting with tickets that can run independently. Dependencies and overlapping files can make a ticket wait. Click a name under <strong>Ticket assignments</strong> to select that agent’s tickets. In a terminal, run <code>aixlarity goal plan "Build three independent modules and an integration test" --executor claude --with codex --with antigravity --budget 5</code>. Add <code>--reviewer antigravity</code> for peer review.</p>
     <p>The agent that you choose at the start is the default. To give some tickets to another maker, select them and press <strong>Agent</strong>, or change it in <strong>Edit</strong>. Each maker has its own number of agents and its own limits: when one runs out, the others go on. Claude reports what a ticket costs. Codex reports its tokens, and the page turns them into money with the prices of OpenAI’s API. The others report neither, and some models of Codex have no known price: there the page shows estimates.</p>
 
     <h3>Have two models review each other</h3>
@@ -127,7 +129,7 @@ aixlarity ui --stop</code></pre></div>
         <li><strong>Choose a project</strong> from GitHub or from this computer.</li>
         <li><strong>Say that you trust it.</strong> Agents load its settings, and the checks run its code.</li>
         <li><strong>Write what should be done</strong>, and how one can tell that it is. For example: “Add a search to the recipe pages. It should find ingredients too, and work without JavaScript.” You can also begin with an issue: choose one of your project, or paste its address on GitHub or GitLab, and read it before you send it. Paste pictures, or drop them into the box.</li>
-        <li><strong>Set “At most US$”.</strong> It covers the whole goal. No new ticket starts when the limit is near. With peer review off, the page estimates how many tickets that might cover based on earlier tickets here.</li>
+        <li><strong>Set “At most US$”.</strong> It covers the whole goal. No new ticket starts when the limit is near. With one agent and peer review off, the page estimates how many tickets that might cover based on earlier tickets here.</li>
         <li><strong>Read the plan.</strong> Click a ticket to see which files it may change and how it will be checked. Leave remarks, and press <strong>Plan again</strong>.</li>
         <li><strong>Start.</strong> The right side compares how long it takes with more or fewer agents.</li>
     </ol>
@@ -191,6 +193,7 @@ aixlarity ui --stop</code></pre></div>
     <p>We tried to come in over the internet through a tunnel, and to answer an agent on a simulated iPhone, but not yet a real phone. Messages were only sent to stand-ins.</p>
 
     <h2>Take the result</h2>
+    <p>Filter the result by filename. <strong>Full file</strong> shows the integrated revision of a changed text file up to 512 KiB. Before accepting, click a line number to add a location to a draft follow-up. You can edit it before sending.</p>
     <p>When everything is merged, press <strong>Look at the result</strong>. Every file links back to the ticket that changed it, and you can open a copy of the result in VS Code, Cursor, Zed, and other editors. What no test can judge, such as how a text sounds, is listed for you to look at. Then choose:</p>
     <ul>
         <li><strong>Put into my project</strong> writes the changes and commits nothing. <strong>Take it out again</strong> undoes it.</li>

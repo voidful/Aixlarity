@@ -1,0 +1,217 @@
+[
+  {
+    "case": "cli_dependency",
+    "overlap_ms": 8469,
+    "integrated": 4,
+    "turns": [
+      {
+        "ticket": "next_number",
+        "attempt": 1,
+        "turn": 1,
+        "author": "claude",
+        "start_ms": 11265,
+        "end_ms": 19734,
+        "claim": "claimed",
+        "checked_ms": 19981,
+        "checks": "passed",
+        "merged_ms": 20001,
+        "merge": "integrated"
+      },
+      {
+        "ticket": "double",
+        "attempt": 1,
+        "turn": 1,
+        "author": "codex",
+        "start_ms": 11265,
+        "end_ms": 29350,
+        "claim": "claimed",
+        "checked_ms": 29638,
+        "checks": "passed",
+        "merged_ms": 29855,
+        "merge": "integrated"
+      },
+      {
+        "ticket": "previous",
+        "attempt": 1,
+        "turn": 1,
+        "author": "antigravity",
+        "start_ms": 11265,
+        "end_ms": 22280,
+        "claim": "claimed",
+        "checked_ms": 22545,
+        "checks": "passed",
+        "merged_ms": 22751,
+        "merge": "integrated"
+      },
+      {
+        "ticket": "together",
+        "attempt": 1,
+        "turn": 1,
+        "author": "codex",
+        "requires": [
+          "next_number",
+          "double",
+          "previous"
+        ],
+        "start_ms": 29862,
+        "end_ms": 53914,
+        "claim": "claimed",
+        "checked_ms": 54207,
+        "checks": "passed",
+        "merged_ms": 54230,
+        "merge": "integrated"
+      }
+    ],
+    "accepted_ms": 100683,
+    "undone_ms": 101117
+  },
+  {
+    "case": "desktop_plan",
+    "overlap_ms": 10469,
+    "integrated": 3,
+    "turns": [
+      {
+        "ticket": "square-module",
+        "attempt": 1,
+        "turn": 1,
+        "author": "claude",
+        "start_ms": 24490,
+        "end_ms": 34960,
+        "claim": "claimed",
+        "checked_ms": 35127,
+        "checks": "passed",
+        "merged_ms": 35150,
+        "merge": "integrated"
+      },
+      {
+        "ticket": "title-module",
+        "attempt": 1,
+        "turn": 1,
+        "author": "codex",
+        "start_ms": 24491,
+        "end_ms": 42068,
+        "claim": "claimed",
+        "checked_ms": 42237,
+        "checks": "passed",
+        "merged_ms": 42373,
+        "merge": "integrated"
+      },
+      {
+        "ticket": "negate-module",
+        "attempt": 1,
+        "turn": 1,
+        "author": "antigravity",
+        "start_ms": 24491,
+        "end_ms": 55940,
+        "claim": "claimed",
+        "checked_ms": 56109,
+        "checks": "passed",
+        "merged_ms": 56234,
+        "merge": "integrated"
+      }
+    ]
+  },
+  {
+    "case": "peer_review",
+    "overlap_ms": 6988,
+    "integrated": 3,
+    "turns": [
+      {
+        "ticket": "next_number",
+        "attempt": 1,
+        "turn": 1,
+        "author": "claude",
+        "start_ms": 669,
+        "end_ms": 7658,
+        "claim": "claimed",
+        "checked_ms": 7899,
+        "checks": "passed",
+        "reviewer": "antigravity",
+        "review_start_ms": 7899,
+        "review_end_ms": 28721,
+        "review": "approved",
+        "reason_present": true,
+        "merged_ms": 28756,
+        "merge": "integrated"
+      },
+      {
+        "ticket": "double",
+        "attempt": 1,
+        "turn": 1,
+        "author": "codex",
+        "start_ms": 670,
+        "end_ms": 21199,
+        "claim": "claimed",
+        "checked_ms": 21422,
+        "checks": "passed",
+        "reviewer": "antigravity",
+        "review_start_ms": 21422,
+        "review_end_ms": 46991,
+        "review": "approved",
+        "reason_present": true,
+        "merged_ms": 47194,
+        "merge": "integrated"
+      },
+      {
+        "ticket": "previous",
+        "attempt": 1,
+        "turn": 1,
+        "author": "antigravity",
+        "start_ms": 670,
+        "end_ms": 24107,
+        "claim": "claimed",
+        "checked_ms": 24337,
+        "checks": "passed",
+        "reviewer": "claude",
+        "review_start_ms": 24337,
+        "review_end_ms": 29555,
+        "review": "approved",
+        "reason_present": true,
+        "merged_ms": 29769,
+        "merge": "integrated"
+      }
+    ]
+  },
+  {
+    "case": "scripted_author",
+    "overlap_ms": null,
+    "integrated": 1,
+    "turns": [
+      {
+        "ticket": "double",
+        "attempt": 1,
+        "turn": 1,
+        "author": "scripted",
+        "start_ms": 474,
+        "end_ms": 502,
+        "claim": "claimed",
+        "checked_ms": 753,
+        "checks": "passed",
+        "reviewer": "antigravity",
+        "review_start_ms": 753,
+        "review_end_ms": 15093,
+        "review": "review_rejected",
+        "reason_present": true,
+        "counterexample_identified": true
+      },
+      {
+        "ticket": "double",
+        "attempt": 1,
+        "turn": 2,
+        "author": "scripted",
+        "start_ms": 15094,
+        "end_ms": 15094,
+        "claim": "claimed",
+        "checked_ms": 15332,
+        "checks": "passed",
+        "reviewer": "antigravity",
+        "review_start_ms": 15333,
+        "review_end_ms": 37142,
+        "review": "approved",
+        "reason_present": true,
+        "merged_ms": 37190,
+        "merge": "integrated"
+      }
+    ]
+  }
+]

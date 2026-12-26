@@ -257,6 +257,7 @@
             <li><strong>1,000 張工單、100 個假代理</strong>做到一半強制結束，重新打開後全部整合，沒有遺漏或重複。</li>
             <li><strong>5 個真實的 Claude 代理</strong>8 張工單全部整合，花費 0.42 美元。過程中人回答 3 次，要求重試 1 次。</li>
             <li><strong>16 個真實的 Codex 代理</strong>40 個互不相干的小模組，中位數 2.3 分鐘做完，一個代理要 6.2 分鐘。費用約 2.5 倍。<a href="/scale/">看全部的數字</a></li>
+            <li><strong>三家一起做</strong>用本機登入的 Claude、Codex 和 Antigravity 平行寫三個模組，再由 Codex 組合。四張都整合，另一次實測三張工單都通過互審。<a href="/many-agents/">設定並行協作</a></li>
             <li><strong>macOS</strong>在 Chrome、Firefox 和 WebKit 各走完整個流程，app 和安裝程式也試過。</li>
             <li><strong>Linux、Windows、SSH</strong>在 GitHub 的機器上安裝、打開，並讓假代理做完工作。Windows 用的是內建的 Linux。</li>
             <li><strong>GitHub、GitLab、Forgejo</strong>結果送成真正的分支，也開過 merge request。Codeberg 用的就是 Forgejo。</li>
@@ -266,8 +267,8 @@
         </ul>
         <ul class="open">
             <li><strong>每一種工作都比較快</strong>各部分互相牽連時，團隊比一個代理慢。大型專案和更好的模型還沒有量過。</li>
-            <li><strong>模型互審的準確度</strong>可選另一個模型在整合前核對需求和修改。用替身測過退回、修正和復原，還沒量過真實模型會漏掉多少問題。<a href="/many-agents/">如何開啟</a></li>
-            <li><strong>Gemini、Antigravity、Copilot</strong>都接上了，也能和 Claude、Codex 在同一個目標裡混用。只用替身程式測過，還沒用真正的帳號跑過。</li>
+            <li><strong>模型互審的準確度</strong>可選另一個模型在整合前核對需求和修改。Antigravity 曾攔下只測正數時漏掉的負數錯誤。還沒量過整體漏判率。<a href="/many-agents/">如何開啟</a></li>
+            <li><strong>Gemini CLI、Copilot CLI</strong>都接上了。只用替身程式測過，還沒用真正的帳號跑過。</li>
             <li><strong>在頁面貼上 Claude 的 API key</strong>輸入和檢查都做好了，只用假的服務測過，還沒用過真的金鑰。</li>
             <li><strong>真的手機</strong>從網際網路連過，也在模擬的 iPhone 上回答過代理。還沒用真的手機試，傳訊息也只用替身試過。</li>
         </ul>

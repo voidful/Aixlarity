@@ -32,6 +32,10 @@ pub struct GoalSpec {
     /// runs. A ticket may name another one.
     #[serde(default = "default_executor")]
     pub executor: String,
+    /// Additional agents the user selected for newly planned tickets. The
+    /// planner cannot add a provider by naming it in its answer.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub team: Vec<String>,
     /// Model name passed to the agent. Empty means the agent's own default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model: Option<String>,
@@ -314,6 +318,17 @@ impl GoalSpec {
         if self.title.trim().is_empty() {
             return Err("the goal needs a title".to_string());
         }
+        if !self.team.is_empty() {
+            let mut named = HashSet::new();
+            for name in std::iter::once(&self.executor).chain(&self.team) {
+                if name == "fake" || !EXECUTORS.contains(&name.as_str()) {
+                    return Err(format!("'{name}' cannot join a team of local agents"));
+                }
+                if !named.insert(name) {
+                    return Err(format!("'{name}' is already on the team"));
+                }
+            }
+        }
         if let Some(peer) = &self.reviewer {
             for name in [&self.executor, &peer.executor] {
                 if !EXECUTORS.contains(&name.as_str()) || name == "fake" {
@@ -374,8 +389,9 @@ impl GoalSpec {
     /// Everybody who works on this goal, the goal's own first: it also plans.
     pub fn executors(&self) -> Vec<&str> {
         let mut names = vec![self.executor.as_str()];
+        names.extend(self.team.iter().map(String::as_str));
         if let Some(peer) = &self.reviewer {
-            if peer.executor != self.executor {
+            if !names.contains(&peer.executor.as_str()) {
                 names.push(&peer.executor);
             }
         }

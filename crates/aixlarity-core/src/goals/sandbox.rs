@@ -43,6 +43,7 @@ pub const CREDENTIALS: &[&str] = &[
     ".claude/.credentials.json",
     ".codex/auth.json",
     ".gemini/oauth_creds.json",
+    ".config/gemini_api_key",
     ".aixlarity/keys.env",
     DOOR,
     // Holds nothing real. The sandbox test puts a fake secret here and checks

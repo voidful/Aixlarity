@@ -528,7 +528,7 @@
 			{
 				"does": "用 Codex 做一部分、Claude 做一部分",
 				"must": [
-					"other_vendor"
+					"mixed_vendor"
 				],
 				"nice": []
 			},

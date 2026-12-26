@@ -163,7 +163,7 @@ function known(app, clip) {
 	return half(Math.min(clip.w, Math.max(0, until - clip.start) * scale));
 }
 
-const describe = row => `${row.title}. ${STAGES[standing(row)]}. ${area(row.area)}`;
+const describe = (app, row) => `${row.title}. ${agents(row.executor || app.goal.executor)}. ${STAGES[standing(row)]}. ${area(row.area)}`;
 
 /**
  * Tickets that are too thin for words: one shape for all that look alike. A
@@ -211,7 +211,7 @@ function handle(app, clip) {
 	const { lane } = app.picture;
 	return h('button.clip.thin', {
 		key: 'handle', type: 'button', 'data-index': clip.index, tabindex: 0,
-		'aria-pressed': String(app.chosen.has(clip.index)), 'aria-label': describe(clip.row),
+		'aria-pressed': String(app.chosen.has(clip.index)), 'aria-label': describe(app, clip.row),
 		style: { left: px(GUTTER + clip.x), top: px(TOP + clip.y), width: px(clip.w), height: px(lane) },
 	});
 }
@@ -246,7 +246,7 @@ function block(app, clip, isCursor) {
 			dim && 'dim',
 		].filter(Boolean).join(' '),
 		tabindex: isCursor ? 0 : -1,
-		'aria-pressed': String(app.chosen.has(index)), 'aria-label': describe(row),
+		'aria-pressed': String(app.chosen.has(index)), 'aria-label': describe(app, row),
 		style: { left: px(GUTTER + half(clip.x)), top: px(TOP + half(clip.y)), width: px(half(clip.w)), height: px(lane - 3) },
 	},
 		past !== false && h('i.past', { style: { width: px(past) } }),
@@ -257,6 +257,7 @@ function block(app, clip, isCursor) {
 				h('span.title', {},
 					row.unread && h('i.unread', { title: t`Has not read your message yet` }),
 					row.first && h('i.first', { title: t`Comes first` }, '↑'),
+					(!!app.goal.team?.length || !!row.executor) && h('b.maker', {}, agents(row.executor || app.goal.executor), ' · '),
 					row.title),
 				more && h('span.doing', {}, more))));
 }

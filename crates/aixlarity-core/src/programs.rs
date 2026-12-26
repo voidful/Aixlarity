@@ -75,6 +75,9 @@ pub(crate) fn resolve_binary(name: &str) -> String {
             }
             candidates.push("/usr/local/bin/claude".to_string());
         }
+        "agy" if !home.is_empty() => {
+            candidates.push(format!("{home}/.local/bin/agy"));
+        }
         "codex" => {
             candidates.push("/Applications/Codex.app/Contents/Resources/codex".to_string());
             candidates.push("/usr/local/bin/codex".to_string());

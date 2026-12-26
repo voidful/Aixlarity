@@ -132,6 +132,8 @@ pub struct Wish {
     pub text: String,
     pub executor: String,
     #[serde(default)]
+    pub team: Vec<String>,
+    #[serde(default)]
     pub model: Option<String>,
     #[serde(default)]
     pub planning_model: Option<String>,
@@ -205,6 +207,7 @@ impl Goals {
         let mut spec: GoalSpec = serde_json::from_value(serde_json::json!({
             "title": repo::headline(&text),
             "executor": wish.executor,
+            "team": wish.team,
             "model": wish.model,
             "planning_model": wish.planning_model,
             "reviewer": wish.reviewer,
@@ -697,6 +700,22 @@ mod tests {
         assert_eq!(work(&goals, &store).await, Outcome::Done);
         let patch = goals.patch(&store).await.unwrap();
         assert!(patch.ends_with(b"+hi\n"));
+        let board = goals.board(&store).unwrap();
+        let hub = Hub::open(store.hub());
+        for (name, expected) in [
+            ("hello.txt", Some("hi\n")),
+            (".git/config", None),
+            ("../hello.txt", None),
+            ("HEAD:hello.txt", None),
+        ] {
+            assert_eq!(
+                hub.changed_text(&board.base, &board.head, name)
+                    .await
+                    .unwrap()
+                    .as_deref(),
+                expected
+            );
+        }
         assert_eq!(goals.accept(&store, false).await.unwrap(), 1);
         assert!(sample.project.root.join("hello.txt").exists());
         assert_eq!(goals.undo(&store).await.unwrap(), 1);
@@ -744,6 +763,7 @@ mod tests {
             executor: executor.into(),
             model: None,
             planning_model: None,
+            team: Vec::new(),
             reviewer: None,
             workers: Some(7),
             budget_usd,
@@ -819,6 +839,7 @@ mod tests {
             executor: "fake".into(),
             model: None,
             planning_model: None,
+            team: Vec::new(),
             reviewer: None,
             workers: None,
             budget_usd: None,
@@ -860,6 +881,7 @@ mod tests {
             executor: "fake".into(),
             model: None,
             planning_model: None,
+            team: Vec::new(),
             reviewer: None,
             workers: None,
             budget_usd: None,

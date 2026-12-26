@@ -9,6 +9,7 @@ import { fromProgram, language, place, t } from './i18n.js';
 import { decision, deletion } from './needs.js';
 import { key, obstacle } from './offer.js';
 import { forServer, pictures, readable, takes, waiting } from './pictures.js';
+import { assignments, teamPicker } from './team.js';
 import { prose } from './prose.js';
 import { agents, bytes, count, digits, duration, money, othersHere, reviewerName, STATES } from './words.js';
 
@@ -73,40 +74,65 @@ export function start(app) {
 
 // ---- in the user's own words ----
 
-function wish(app) {
+function choices(app) {
 	const { wish } = app;
 	// Asking every program whether it is ready takes a moment.
 	const offers = app.executors ?? [{ id: wish.executor, models: [] }];
-	const offer = offers.find(({ id }) => id === wish.executor);
+	const offer = offers.find(({ id }) => id === wish.executor) ?? {
+		id: wish.executor, models: [], problem: { says: t`${agents(wish.executor)} is unavailable. Choose another agent.` },
+	};
 	const peer = offers.find(({ id }) => id === wish.reviewer);
 	const missingPeer = Boolean(wish.reviewer && !peer);
+	const team = wish.team ?? [];
+	const partners = team.map(id => offers.find(agent => agent.id === id));
+	const unavailable = partners.some(one => !one || one.problem);
 	const same = peer && peer.id === wish.executor;
 	const authorModel = wish.model.trim().toLowerCase();
 	const peerModel = wish.reviewer_model.trim().toLowerCase();
 	const invalidPair = peer && ((same && (!authorModel || !peerModel)) || (authorModel && authorModel === peerModel));
 	const costs = wish.executor !== 'fake';
+	const disabled = Boolean(!app.executors || offer.problem || !app.workspace.trusted ||
+		unavailable || invalidPair || peer?.problem || missingPeer || wish.submitting);
+	return { offers, offer, peer, missingPeer, team, partners, same, invalidPair, costs, disabled };
+}
+
+function wish(app) {
+	const { wish } = app;
+	const { offers, offer, peer, missingPeer, team, partners, same, invalidPair, costs, disabled } = choices(app);
 	const set = name => event => {
 		wish[name] = event.target.value;
 		app.schedule();
 	};
 	const submit = async event => {
 		event.preventDefault();
-		if (invalidPair || peer?.problem || (peer?.id ?? '') !== wish.reviewer) {
+		// A keypress may submit before the next animation frame. Read the
+		// current selection again, including any newly unavailable partners.
+		const { disabled, peer, team, costs } = choices(app);
+		if (disabled) {
 			return;
 		}
 		const { text, executor, model, planning_model, usd } = wish;
-		const answer = await create(app, 'goals/plan', {
-			text, executor,
-			model: model.trim() || null,
-			planning_model: planning_model.trim() || null,
-			reviewer: peer ? { executor: peer.id, model: wish.reviewer_model.trim() || null } : null,
-			budget_usd: costs ? Number(usd) : null,
-			folders: wish.folders,
-			pictures: forServer(waiting(app, 'wish')),
-		});
+		wish.submitting = true;
+		app.schedule();
+		let answer;
+		try {
+			answer = await create(app, 'goals/plan', {
+				text, executor, team,
+				model: model.trim() || null,
+				planning_model: planning_model.trim() || null,
+				reviewer: peer ? { executor: peer.id, model: wish.reviewer_model.trim() || null } : null,
+				budget_usd: costs ? Number(usd) : null,
+				folders: wish.folders,
+				pictures: forServer(waiting(app, 'wish')),
+			});
+		} finally {
+			wish.submitting = false;
+			app.schedule();
+		}
 		if (answer) {
 			wish.text = '';
 			wish.folders = [];
+			wish.team = [];
 			wish.reviewer = '';
 			wish.reviewer_model = '';
 			app.parts = undefined;
@@ -115,8 +141,12 @@ function wish(app) {
 	};
 	const choose = event => {
 		// Reset the author's model names without silently dropping supervision.
+		const previous = wish.executor;
 		Object.assign(wish, { executor: event.target.value, model: '', planning_model: '' });
+		// Promoting a member of the selected team should keep all its members.
+		wish.team = team.map(id => id === wish.executor ? previous : id);
 		if (wish.executor === 'fake') {
+			wish.team = [];
 			Object.assign(wish, { reviewer: '', reviewer_model: '' });
 		}
 		app.keying = undefined;
@@ -142,9 +172,11 @@ function wish(app) {
 		pictures(app, 'wish'),
 		ADDRESS.test(wish.text.trim()) ? fromAddress(app) : app.workspace.github && issues(app),
 		!wish.text.trim() && costs && examples(app),
+		teamPicker(app),
 		h('div.fields', {},
 			h('label', {}, h('span', {}, t`Who does it`),
 				h('select', { value: wish.executor, onchange: choose },
+					!offers.includes(offer) && h('option', { value: offer.id, disabled: true }, agents(offer.id)),
 					offers.map(({ id }) => h('option', { key: id, value: id }, agents(id))))),
 			costs && pick('model', t`Model`, t`its default`),
 			costs && pick('planning_model', t`Model for the plan`, t`the same`),
@@ -158,7 +190,13 @@ function wish(app) {
 				type: 'number', min: '0.01', step: 'any', required: true, value: wish.usd, oninput: set('usd'),
 				title: t`For the whole goal, plan included. Counted at API prices, also with a subscription.`,
 			})),
-			h('button.primary', { type: 'submit', disabled: Boolean(problem || untrusted || invalidPair || peer?.problem || missingPeer) || !app.executors }, t`Plan it`)),
+			h('button.primary', { type: 'submit', disabled }, wish.submitting ? t`Reading…` : t`Plan it`)),
+		partners.map((one, index) => !one
+			? h('p.warn', { key: team[index], role: 'alert' }, t`${agents(team[index])} is unavailable. Remove it or try again.`)
+			: one.id !== peer?.id && h('div.partner', { key: one.id },
+				one.problem && obstacle(app, one),
+				one.destination && h('p.dim', {}, fromProgram(one.destination)),
+				one.key_from && (one.problem || one.has_key) && key(app, one))),
 		missingPeer && h('p.warn', { role: 'alert' }, t`The selected reviewer is unavailable. Choose another agent.`),
 		peer && h('div.peer', { key: 'peer' },
 			invalidPair && h('p.warn', { role: 'alert' }, t`Choose two different models or a different agent for peer review.`),
@@ -173,7 +211,7 @@ function wish(app) {
 			: h('p.dim', { key: 'hint' }, costs
 				? t`An agent reads your project, also what you have not committed, and cuts this into tickets. You see them before the work starts.`
 				: t`Pretend agents need no AI and cost nothing: every line becomes a ticket, and each agent writes one note.`),
-		!problem && costs && !peer && h('p.dim', { key: 'price' }, whatTicketsCost(app.workspace.prices?.[wish.executor], Number(wish.usd)),
+		!problem && costs && !peer && !team.length && h('p.dim', { key: 'price' }, whatTicketsCost(app.workspace.prices?.[wish.executor], Number(wish.usd)),
 			t`Near the limit no new ticket starts, and you decide. It counts API prices, also with a subscription.`),
 		!problem && offer.destination && h('p.dim', { key: 'destination' }, fromProgram(offer.destination)),
 		offer.key_from && key(app, offer));
@@ -417,6 +455,7 @@ export function before(app) {
 		!info.trusted && trust(app),
 		decisions,
 		note && h('div.says', {}, prose(note)),
+		assignments(app),
 		h('h3', {}, t`Agents at the same time`),
 		h('div.at-once', {}, moreAgents(app)),
 		copies(app),

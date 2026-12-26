@@ -19,11 +19,12 @@ use tokio::sync::watch;
 use tokio::time::Instant;
 
 use super::rpc::{Fault, Heard, Line};
-use super::{home, keep_session, known_session, last_words, opening, rules, start};
+use super::{agy, home, keep_session, known_session, last_words, opening, rules, start};
 use super::{Outfit, Referee, Verdict};
 use crate::goals::activity::Act;
 use crate::goals::executor::{told_to_stop, End, Executor, Input, Obstacle, Report, Turn};
 use crate::goals::gate::Action;
+use crate::goals::help::Help;
 use crate::goals::journal::Cause;
 use crate::goals::launch::ApiKey;
 use crate::goals::repo::shorten;
@@ -102,11 +103,16 @@ pub static ANTIGRAVITY: Maker = Maker {
     id: "antigravity",
     name: "Antigravity",
     program: "agy",
-    arguments: &["acp", "--disable-telemetry"],
+    arguments: &[
+        "acp",
+        "--disable-telemetry",
+        "--include-default-customizations=false",
+    ],
     hosts: &[
         "generativelanguage.googleapis.com",
         "cloudcode-pa.googleapis.com",
         "daily-cloudcode-pa.googleapis.com",
+        "oauth2.googleapis.com",
     ],
     home: Home::Flag("--gemini-dir"),
     keys: &["GEMINI_API_KEY"],
@@ -154,6 +160,10 @@ pub struct AcpExecutor {
 }
 
 impl AcpExecutor {
+    fn local_antigravity(&self) -> bool {
+        cfg!(target_os = "macos") && self.maker.id == ANTIGRAVITY.id && self.key().is_none()
+    }
+
     pub fn new(maker: &'static Maker, key: Option<ApiKey>) -> Self {
         Self {
             maker,
@@ -201,8 +211,12 @@ impl AcpExecutor {
     }
 
     async fn greet(&self, line: &mut Line, turn: &Turn) -> Result<String, End> {
+        let using_key = self.key().is_some();
         let not_ready = |fault: Fault| End::NotReady {
             detail: match fault.code {
+                SIGN_IN if !using_key && self.id() == ANTIGRAVITY.id => {
+                    "Antigravity needs a new login. Run agy login, then resume.".to_string()
+                }
                 SIGN_IN => format!(
                     "{} does not accept the key from {}: {}",
                     self.maker.name, self.maker.key_from, fault.text
@@ -233,12 +247,23 @@ impl AcpExecutor {
             let methods = them["authMethods"].as_array();
             methods.is_some_and(|all| all.iter().any(|one| one["id"] == method))
         };
-        if let Some(method) = self.maker.method.filter(|method| offers(method)) {
+        // agy can reuse its own login on session/new. Asking to authenticate
+        // with a nonexistent Gemini key would override the user's sign-in.
+        if let Some(method) = self
+            .maker
+            .method
+            .filter(|method| using_key && offers(method))
+        {
             line.settle("authenticate", json!({"methodId": method}))
                 .await
                 .map_err(not_ready)?;
         }
-        let mut terms = json!({"cwd": turn.dir, "mcpServers": []});
+        let cwd = if self.local_antigravity() {
+            agy::workspace(turn)
+        } else {
+            turn.dir.clone()
+        };
+        let mut terms = json!({"cwd": cwd, "mcpServers": []});
         let session = match &turn.input {
             Input::Start(_) => {
                 let new = line.settle("session/new", terms).await.map_err(not_ready)?;
@@ -313,7 +338,21 @@ impl Executor for AcpExecutor {
             let output = String::from_utf8_lossy(&version.stderr);
             return Err(format!("{name} does not start: {}", output.trim()).into());
         }
-        if self.key().is_none() {
+        if self.local_antigravity() {
+            // Only the exit status belongs here. Leave account details, token
+            // refresh and the browser-based login to the installed program.
+            let mut login = tokio::process::Command::from(crate::programs::command(&self.program));
+            login.args(["login", "--status"]).kill_on_drop(true);
+            let result = tokio::time::timeout(Duration::from_secs(10), login.output()).await;
+            if !matches!(result, Ok(Ok(output)) if output.status.success()) {
+                return Err(Obstacle {
+                    says: "Antigravity is not signed in. Sign in, or use an API key.".into(),
+                    command: Some("agy login"),
+                    page: Some(self.maker.page),
+                    help: Help::sign_in(),
+                });
+            }
+        } else if self.key().is_none() {
             return Err(Obstacle {
                 says: format!("{name} needs a key from {} here.", self.maker.key_from),
                 command: None,
@@ -330,6 +369,11 @@ impl Executor for AcpExecutor {
         let words = [
             maker.hosts.join(" "),
             maker.arguments.join(" "),
+            if self.local_antigravity() {
+                agy::restrictions()
+            } else {
+                String::new()
+            },
             maker
                 .settings
                 .map_or("", |(_, content)| content)
@@ -346,11 +390,20 @@ impl Executor for AcpExecutor {
         Some(self.maker.destination)
     }
 
-    async fn run_turn(&self, turn: Turn, mut stop: watch::Receiver<bool>) -> Report {
+    async fn run_turn(&self, mut turn: Turn, mut stop: watch::Receiver<bool>) -> Report {
         let name = self.maker.name;
-        let caged = match self.outfit(&turn) {
-            Ok(outfit) => start(&turn, outfit).await,
-            Err(error) => Err(error),
+        // agy starts its own language server on a fresh loopback port even
+        // for read-only ACP sessions. Keep pre-existing listeners off limits
+        // just as for a ticket that starts a test server.
+        let local = self.local_antigravity();
+        let caged = if local {
+            agy::start(&turn, &self.program).await
+        } else {
+            turn.own_ports |= self.id() == ANTIGRAVITY.id;
+            match self.outfit(&turn) {
+                Ok(outfit) => start(&turn, outfit).await,
+                Err(error) => Err(error),
+            }
         };
         let mut caged = match caged {
             Ok(caged) => caged,
@@ -379,6 +432,7 @@ impl Executor for AcpExecutor {
             }
         };
         let mut talk = Talk {
+            local,
             referee: Referee::new(&turn),
             turn: &turn,
             name,
@@ -394,6 +448,7 @@ impl Executor for AcpExecutor {
 }
 
 struct Talk<'a> {
+    local: bool,
     referee: Referee<'a>,
     turn: &'a Turn,
     name: &'static str,
@@ -408,6 +463,9 @@ struct Talk<'a> {
 impl Talk<'_> {
     async fn converse(&mut self, line: &mut Line, stop: &mut watch::Receiver<bool>) -> End {
         let mut text = opening(&self.turn.input);
+        if self.local {
+            text.push_str(agy::TOOLS);
+        }
         if let Some(schema) = &self.turn.schema {
             text.push_str(&format!(
                 "\n\nYour last message must be JSON of this shape and nothing else, without a \
@@ -440,7 +498,7 @@ impl Talk<'_> {
                 Heard::Asked { id, method, params } => {
                     let answer = match method.as_str() {
                         // Whatever it still wants to do, it is not to begin with it.
-                        "session/request_permission" if stopped => Ok(cancelled()),
+                        "session/request_permission" if stopped || self.local => Ok(cancelled()),
                         "session/request_permission" => Ok(self.judge(&params)),
                         other => Err(Fault::no_such_method(other)),
                     };
@@ -467,6 +525,19 @@ impl Talk<'_> {
                         Ok(result) => result["stopReason"].as_str().unwrap_or("").to_string(),
                         Err(fault) => return self.failed(&fault),
                     };
+                    if self.local && reason == "end_turn" {
+                        let response = tokio::select! {
+                            result = agy::respond(&mut self.referee, &said) => result,
+                            _ = told_to_stop(stop) => return End::Interrupted,
+                        };
+                        if let Some(results) = response {
+                            if let Some(end) = self.referee.waits() {
+                                return end;
+                            }
+                            self.referee.unsaid.push(results);
+                            before.clear();
+                        }
+                    }
                     let had_refusals = !self.referee.refusals.is_empty();
                     if had_refusals {
                         reminders += 1;
@@ -566,7 +637,9 @@ impl Talk<'_> {
     /// Words before a call are what it says about it. What comes last is its result.
     fn tell_people(&mut self) -> String {
         let said = std::mem::take(&mut self.said).trim().to_string();
-        if self.turn.schema.is_none() {
+        // Host action envelopes can contain the entire new file. The activity
+        // feed already gets the checked operation and path from the referee.
+        if self.turn.schema.is_none() && !(self.local && said.contains("\"actions\"")) {
             self.referee.note(Act::Say, &said);
         }
         said

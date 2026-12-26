@@ -83,12 +83,19 @@
 		"before": 2,
 		"why_before": "只放在記憶體，有測試"
 	},
+	"mixed_vendor": {
+		"title": "用 Codex 和 Claude 分工",
+		"before": 0,
+		"why_before": "還沒接上",
+		"after": 2,
+		"why_after": "macOS 實測已登入的 Codex 和 Claude 在同一目標各寫一部分，另有 Antigravity 同時工作。詳見 experiments/desktop/observed.json"
+	},
 	"other_vendor": {
-		"title": "用 Codex、Gemini 或 Copilot",
+		"title": "用 Gemini 或 Copilot",
 		"before": 0,
 		"why_before": "還沒接上",
 		"after": 1,
-		"why_after": "Codex、Gemini、Copilot、Antigravity 都接上了，也能在同一個目標裡混用。Codex 用真正的模型做過工作；Gemini、Copilot 和混用只用替身程式試過"
+		"why_after": "Gemini CLI 和 Copilot CLI 都接上了，只用替身程式試過"
 	},
 	"cloud_provider": {
 		"title": "用公司的 Bedrock 或 Vertex",

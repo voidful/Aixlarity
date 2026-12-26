@@ -6,6 +6,7 @@
 
 import { above, forgetPlan, planAgain } from './desk.js';
 import { h } from './dom.js';
+import { assignments } from './team.js';
 import { editor } from './editor.js';
 import { edit } from './form.js';
 import { limit } from './header.js';
@@ -58,6 +59,7 @@ export function needs(app) {
 		urgent.map(need => decision(app, need)),
 		urgent.length > 0 && others.length > 0 && h('h2.later', { key: 'later' }, t`When it suits you`),
 		others.map(need => decision(app, need)),
+		assignments(app),
 		goal.accepted && accepted(app),
 		lately(app),
 		!goal.running && h('div.away', {}, deletion(app, 'goal')));

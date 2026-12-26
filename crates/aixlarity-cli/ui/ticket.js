@@ -25,7 +25,7 @@ export function ticket(app) {
 	const facts = known && [
 		known.data.ticket.attempt > 0 && t`try ${known.data.ticket.failures + 1} of ${known.data.ticket.tries}`,
 		app.goal.budget_usd !== null && t`${money(row.spent_usd)} of ${money(known.data.ticket.budget_usd)}`,
-		row.executor && agents(row.executor),
+		(app.goal.team?.length || row.executor) && agents(row.executor || app.goal.executor),
 		row.model,
 		row.id,
 	].filter(Boolean).join(' · ');

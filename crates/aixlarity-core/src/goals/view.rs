@@ -24,6 +24,8 @@ pub struct GoalView {
     pub title: String,
     pub workspace: String,
     pub executor: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub team: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reviewer: Option<Reviewer>,
     pub state: State,
@@ -310,6 +312,7 @@ pub fn goal(board: &Board, running: bool, now: u64) -> GoalView {
         title: board.spec.title.clone(),
         workspace: board.workspace.clone(),
         executor: board.spec.executor.clone(),
+        team: board.spec.team.clone(),
         reviewer: board.spec.reviewer.clone(),
         state: goal_state(board, &counts, running),
         mode: board.mode,

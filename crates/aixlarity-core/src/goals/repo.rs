@@ -778,10 +778,48 @@ impl Hub {
         Ok(changes)
     }
 
+    /// Read a changed regular file from the integrated tree. The page selects
+    /// a name, never an arbitrary path on disk, a Git expression or a symlink.
+    pub async fn changed_text(
+        &self,
+        from: &str,
+        to: &str,
+        path: &str,
+    ) -> io::Result<Option<String>> {
+        let Some(change) = self
+            .changes(from, to)
+            .await?
+            .into_iter()
+            .find(|c| c.path == path)
+        else {
+            return Ok(None);
+        };
+        if !matches!(change.new_mode.as_str(), "100644" | "100755") {
+            return Ok(None);
+        }
+        let id = change.new_id.as_str();
+        let size = self.git().args(["cat-file", "-s", id]).text().await?;
+        if size.parse::<usize>().unwrap_or(usize::MAX) > 512 * 1024 {
+            return Ok(None);
+        }
+        let raw = self.git().args(["cat-file", "blob", id]).bytes().await?;
+        Ok(String::from_utf8(raw)
+            .ok()
+            .filter(|text| !text.contains('\0')))
+    }
+
     /// Exactly what `git apply` accepts, whatever encoding the files have.
     pub async fn patch(&self, from: &str, to: &str) -> io::Result<Vec<u8>> {
         self.git()
-            .args(["diff-tree", "-r", "-p", "--binary", "--no-color"])
+            .args([
+                "-c",
+                "core.quotePath=false",
+                "diff-tree",
+                "-r",
+                "-p",
+                "--binary",
+                "--no-color",
+            ])
             .args(["--no-ext-diff", "--no-textconv", from, to])
             .bytes()
             .await

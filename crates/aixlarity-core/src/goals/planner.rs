@@ -165,10 +165,13 @@ impl Job {
                 bill,
             )
             .await?;
-        if cut.areas.is_empty() {
-            return Ok((cut.edit, cut.note));
-        }
-        areas::plan(self, cut, stop, bill).await
+        let (mut edit, note) = if cut.areas.is_empty() {
+            (cut.edit, cut.note)
+        } else {
+            areas::plan(self, cut, stop, bill).await?
+        };
+        distribute(&self.board, &mut edit)?;
+        Ok((edit, note))
     }
 
     /// People watch the records of the planner. What it has others do is part of it.
@@ -608,6 +611,39 @@ fn needs<'a>(
     found.flat_map(|index| board.needs(index)).collect()
 }
 
+/// Assign after assembling all areas, so three independent parts can go to
+/// three different agents even if a planner described each part separately.
+/// Preserve the graph and the user's earlier choices. No extra tickets are
+/// invented to fill seats. The scheduler still owns conflicts and budgets.
+fn distribute(board: &Board, edit: &mut Edit) -> Result<(), String> {
+    let team = &board.spec.team;
+    if team.is_empty() || edit.add.is_empty() {
+        return Ok(());
+    }
+    let planned = board.with(edit)?;
+    let mut order = (0..edit.add.len()).collect::<Vec<_>>();
+    order.sort_by_key(|&at| {
+        let index = planned
+            .position(&edit.add[at].id)
+            .expect("validated new ticket");
+        (
+            planned.tickets[index].waiting_for != 0,
+            std::cmp::Reverse(planned.chain(index)),
+        )
+    });
+    for (slot, at) in order.into_iter().enumerate() {
+        let ticket = &mut edit.add[at];
+        let which = slot % (team.len() + 1);
+        if which > 0 {
+            ticket.executor = Some(team[which - 1].clone());
+            // Model names supplied by the planner belong to its own program.
+            ticket.model = None;
+        }
+        board.spec.validate_ticket(ticket)?;
+    }
+    Ok(())
+}
+
 fn new_ticket(draft: Draft) -> TicketSpec {
     TicketSpec {
         id: draft.id,
@@ -1028,6 +1064,45 @@ mod tests {
         let begin = format!("- `{id}` (");
         let line = prompt.lines().find(|line| line.starts_with(&begin));
         line.unwrap().to_string()
+    }
+
+    #[test]
+    fn selected_team_gets_the_ready_tickets_first_and_keeps_dependencies() {
+        let mut base = board(&[("before", &[], "before")]);
+        base.spec.executor = "claude".into();
+        base.spec.limits.budget_usd = Some(4.0);
+        base.spec.team = vec!["codex".into(), "antigravity".into()];
+        let new = board(&[
+            ("a", &[], "a"),
+            ("later", &["a"], "later"),
+            ("b", &[], "b"),
+            ("c", &[], "c"),
+        ]);
+        let mut edit = Edit {
+            add: new.spec.tickets,
+            ..Edit::default()
+        };
+        for ticket in &mut edit.add {
+            ticket.model = Some("claude-model".into())
+        }
+        distribute(&base, &mut edit).unwrap();
+        let after = base.with(&edit).unwrap();
+        assert_eq!(after.spec.executors(), ["claude", "codex", "antigravity"]);
+        assert_eq!(
+            edit.add
+                .iter()
+                .map(|t| after.spec.executor_of(t))
+                .collect::<Vec<_>>(),
+            ["claude", "claude", "codex", "antigravity"]
+        );
+        assert_eq!(edit.add[1].depends_on, ["a"]);
+        assert_eq!(edit.add[2].model, None);
+        assert_eq!(edit.add[3].model, None);
+        assert_eq!(edit.add[0].model.as_deref(), Some("claude-model"));
+        for who in ["fake", "unknown", "claude", "codex"] {
+            base.spec.team = vec!["codex".into(), who.into()];
+            assert!(base.spec.validate_frame().is_err());
+        }
     }
 
     #[test]

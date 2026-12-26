@@ -19,7 +19,7 @@ import { GUTTER, pointed, score, TOP } from './score.js';
 import { looksOn, nothingToSee } from './share.js';
 import { before, blank, locked, start } from './start.js';
 import { ticket } from './ticket.js';
-import { standing } from './words.js';
+import { agents, standing } from './words.js';
 
 const root = document.getElementById('app');
 document.documentElement.lang = language;
@@ -47,7 +47,7 @@ const app = {
 	/** For the page where a project is chosen. */
 	hall: nothingChosen(),
 	/** What the user is about to ask for, on the first page. */
-	wish: { text: '', executor: 'claude', model: '', planning_model: '', reviewer: '', reviewer_model: '', usd: '', folders: [] },
+	wish: { text: '', executor: 'claude', team: [], model: '', planning_model: '', reviewer: '', reviewer_model: '', usd: '', folders: [] },
 	...nothingOpen(),
 
 	schedule, go, open, close, select, closeTicket, focusDesk, tell, act, load, look, read, report, show, see,
@@ -66,7 +66,7 @@ const app = {
 	/** Whether a ticket is what the user is looking for. */
 	matches(row) {
 		const words = app.filter.trim().toLowerCase();
-		const text = `${row.id} ${row.title} ${row.area}`.toLowerCase();
+		const text = `${row.id} ${row.title} ${row.area} ${agents(row.executor || app.goal.executor)} ${row.model || ''}`.toLowerCase();
 		return isWanted(row) && (!app.only || app.only.includes(standing(row))) && text.includes(words);
 	},
 };
@@ -102,7 +102,7 @@ function nothingOpen() {
 		expect: undefined,
 		dossier: undefined, popover: undefined, times: undefined, found: undefined,
 		/** The result, and by file which tickets it is from. */
-		patch: undefined, authors: {},
+		patch: undefined, authors: {}, revision: undefined, source: undefined, fileQuery: '',
 		/** From the program, from this page, and what went wrong. */
 		message: undefined, toast: undefined, problem: undefined,
 		/** Something the user did has not reached the program. */
@@ -426,8 +426,15 @@ async function look() {
 	}
 	app.view = 'result';
 	app.patch = undefined;
+	app.source = undefined;
+	app.fileQuery = '';
 	app.unselect();
+	const id = app.id;
 	const answer = await act('goals/diff');
+	if (app.id !== id) {
+		return;
+	}
+	app.revision = answer?.revision;
 	app.patch = answer?.diff ?? '';
 	app.authors = answer?.authors ?? {};
 	schedule();

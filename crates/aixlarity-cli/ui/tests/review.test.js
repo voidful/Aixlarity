@@ -5,7 +5,7 @@ import { doing } from '../words.js';
 import { key } from '../offer.js';
 
 const find = (node, match) => match(node) ? node : node.children?.map(child => find(child, match)).find(Boolean);
-const field = (node, label) => find(node, item => item.tag === 'label' && item.children[0].children?.[0].text === label)?.children[1];
+const field = (node, label) => find(node, item => item.tag === 'label' && item.children[0].children?.[0]?.text === label)?.children[1];
 const change = value => ({ target: { value } });
 
 function setup() {
@@ -83,4 +83,63 @@ test('the ticket identifies who reviews it while waiting and working', () => {
 	assert.equal(doing({}, row), 'waiting for review by Codex · three');
 	row.stage = 'working';
 	assert.equal(doing({}, row), 'Codex · three is reviewing');
+});
+
+test('a parallel team keeps its members when switching the planner and clears after success', async () => {
+	const { app, form, pick, submit, calls } = setup();
+	app.executors.push({ id: 'antigravity', models: [] });
+	find(form(), node => node.props?.class === 'team-summary').children[0].props.onclick();
+	pick('Who does it', 'codex');
+	assert.deepEqual(app.wish.team, ['claude', 'antigravity']);
+	pick('Peer review', 'antigravity');
+	app.act = async (method, args) => {
+		calls.push(args);
+		return { goal: { id: 'plan' } };
+	};
+	app.open = id => assert.equal(id, 'plan');
+	await submit();
+	assert.deepEqual(calls[0].team, ['claude', 'antigravity']);
+	assert.equal(calls[0].reviewer.executor, 'antigravity');
+	assert.deepEqual(app.wish.team, []);
+});
+
+test('a missing or unavailable partner blocks a paid request even on a direct submit', async () => {
+	const { app, form, pick, submit, disabled, calls } = setup();
+	find(form(), node => node.props?.class === 'team-summary').children[0].props.onclick();
+	assert.equal(disabled(), true);
+	await submit();
+	app.executors.push({ id: 'antigravity', models: [], problem: { says: 'Sign in' } });
+	assert.equal(disabled(), true);
+	await submit();
+	assert.equal(calls.length, 0);
+	pick('Who does it', 'fake');
+	assert.deepEqual(app.wish.team, []);
+	assert.equal(disabled(), false);
+});
+
+test('keyboard submit between frames uses the latest team and cannot start a second plan', async () => {
+	const { app, form, calls, pick } = setup();
+	const previous = form().props.onsubmit;
+	app.wish.team = ['codex'];
+	pick('Peer review', 'codex');
+	// The DOM handler from the previous frame is still installed.
+	const event = { preventDefault() {} };
+	await Promise.all([previous(event), previous(event)]);
+	assert.equal(calls.length, 1);
+	assert.deepEqual(calls[0].args.team, ['codex']);
+	assert.equal(calls[0].args.reviewer.executor, 'codex');
+	assert.equal(app.wish.submitting, false);
+	app.executors[1].problem = { says: 'no longer signed in' };
+	await previous(event);
+	assert.equal(calls.length, 1);
+});
+
+test('a missing planner stays visible and must be replaced explicitly', async () => {
+	const { app, disabled, submit, pick, calls } = setup();
+	app.executors.shift();
+	assert.equal(disabled(), true);
+	await submit();
+	assert.equal(calls.length, 0);
+	pick('Who does it', 'codex');
+	assert.equal(disabled(), false);
 });

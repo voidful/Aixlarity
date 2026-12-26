@@ -38,7 +38,7 @@ use aixlarity_core::goals::engine::Outcome;
 use aixlarity_core::goals::help::{help, Progress};
 use aixlarity_core::goals::journal::now_ms;
 use aixlarity_core::goals::launch::{self, ApiKey, Kit};
-use aixlarity_core::goals::repo::shorten;
+use aixlarity_core::goals::repo::{shorten, Hub};
 use aixlarity_core::goals::spec::GoalSpec;
 use aixlarity_core::goals::store::Store;
 use aixlarity_core::goals::view::{findings, GoalView};
@@ -389,9 +389,22 @@ impl GoalService {
                 json!({"times": forecast::with_more_agents(&board, most, now_ms())})
             }
             "goals/diff" => {
-                let patch = goals.patch(&store).await?;
+                let board = goals.board(&store)?;
+                let patch = Hub::open(store.hub())
+                    .patch(&board.base, &board.head)
+                    .await?;
                 let text = String::from_utf8_lossy(&patch);
-                json!({"diff": shorten(&text, LONGEST_DIFF), "authors": goals.authors(&store)?})
+                json!({"diff": shorten(&text, LONGEST_DIFF), "authors": goals.authors(&store)?, "revision":board.head})
+            }
+            "goals/changed_text" => {
+                let board = goals.board(&store)?;
+                if text("revision")? != board.head {
+                    return Ok(json!({"stale": true}));
+                }
+                let source = Hub::open(store.hub())
+                    .changed_text(&board.base, &board.head, text("path")?)
+                    .await?;
+                json!({"source":source})
             }
             "goals/command" => {
                 let command: Command = serde_json::from_value(params["command"].clone())?;

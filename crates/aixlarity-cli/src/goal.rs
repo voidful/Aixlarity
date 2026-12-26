@@ -48,7 +48,7 @@ pub enum GoalCommands {
         /// In your own words
         text: String,
         /// More work for this goal instead of a new one
-        #[arg(long, conflicts_with_all = ["budget", "agents", "executor", "model", "planner_model", "reviewer", "reviewer_model", "folders"])]
+        #[arg(long, conflicts_with_all = ["budget", "agents", "executor", "model", "planner_model", "team", "reviewer", "reviewer_model", "folders"])]
         goal: Option<String>,
         /// The most the goal may cost, in US dollars at API prices
         #[arg(long)]
@@ -60,6 +60,9 @@ pub enum GoalCommands {
         /// pretends to and costs nothing
         #[arg(long, default_value = "claude")]
         executor: String,
+        /// Also distribute new tickets to this agent. Repeat for several agents.
+        #[arg(long = "with", value_name = "EXECUTOR")]
+        team: Vec<String>,
         /// Model for the tickets
         #[arg(long)]
         model: Option<String>,
@@ -419,6 +422,7 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
             budget,
             agents,
             executor,
+            team,
             model,
             planner_model,
             reviewer,
@@ -439,6 +443,7 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
             let wish = Wish {
                 text,
                 executor,
+                team,
                 model,
                 planning_model: planner_model,
                 reviewer: reviewer.map(|executor| Reviewer {
@@ -982,6 +987,9 @@ fn introduce(board: &Board) -> String {
             .as_ref()
             .map_or(String::new(), |model| format!(", {model}")),
     );
+    if !spec.team.is_empty() {
+        text += &format!("  New tickets shared with {}.\n", spec.team.join(", "));
+    }
     if let Some(peer) = &spec.reviewer {
         text +=
             &format!("  Peer review with {peer} before integration, billed to the same tickets.\n");
@@ -1585,6 +1593,7 @@ mod tests {
             title: "G".into(),
             workspace: "/w".into(),
             executor: "claude".into(),
+            team: Vec::new(),
             reviewer: None,
             state: State::Running,
             mode: Mode::Running,

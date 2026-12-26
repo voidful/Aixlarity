@@ -695,3 +695,74 @@ async fn what_is_missing_is_said() {
     let problem = codex.ready().await.unwrap_err();
     assert!(problem.command.is_some_and(|it| it.contains("codex")));
 }
+
+// A signed-in client can only propose actions. Exercise the real ticket
+// sandbox without starting the client, touching Keychain or sending data.
+#[cfg(target_os = "macos")]
+#[tokio::test]
+async fn local_antigravity_keeps_tools_in_the_ticket_and_stops_for_consent() {
+    let Some(lab) = Lab::new("acp", "") else {
+        return;
+    };
+    let mut turn = lab.start(&[]);
+    turn.mandate.network.clear();
+    let mut judge = Referee::new(&turn);
+    let path = "src/a 'quoted' name.txt";
+    let data = "literal $(whoami)\nmore";
+    let request = json!({"actions":[
+        {"tool":"write","path":path,"content":data},
+        {"tool":"read","path":path},
+        {"tool":"run","command":"printf output"},
+        {"tool":"write","path":"docs/forbidden","content":"no"}
+    ]});
+    let answer = agy::respond(&mut judge, &request.to_string())
+        .await
+        .unwrap();
+    assert_eq!(fs::read_to_string(turn.dir.join(path)).unwrap(), data);
+    assert!(
+        answer.contains("literal $(whoami)") && answer.contains("output"),
+        "{answer}"
+    );
+    assert!(answer.contains("denied") && !turn.dir.join("docs/forbidden").exists());
+    assert!(judge.waits().is_none());
+    let request = json!({"actions":[
+        {"tool":"run","command":"rm -rf src"},
+        {"tool":"write","path":"src/after","content":"unreachable"}
+    ]});
+    agy::respond(&mut judge, &request.to_string())
+        .await
+        .unwrap();
+    assert!(matches!(judge.waits(), Some(End::Asked(_))));
+    assert!(turn.dir.join(path).exists() && !turn.dir.join("src/after").exists());
+}
+
+#[cfg(target_os = "macos")]
+#[tokio::test]
+async fn local_antigravity_rejects_ambiguous_actions_and_writes_through_links() {
+    let Some(lab) = Lab::new("acp", "") else {
+        return;
+    };
+    let turn = lab.start(&[]);
+    let mut judge = Referee::new(&turn);
+    for text in [
+        r#"{"actions":[{"tool":"run","command":"echo 1","allow":true}]}"#,
+        r#"{"actions":[{"tool":"edit","path":"src/stale"}]}"#,
+        r#"{"verdict":"approve","actions":[]}"#,
+    ] {
+        assert!(agy::respond(&mut judge, text).await.is_none());
+    }
+    let action = json!({"tool":"write","path":"src/file","content":"bad"});
+    let batch = json!({"actions":vec![action;9]});
+    assert!(agy::respond(&mut judge, &batch.to_string())
+        .await
+        .unwrap()
+        .contains("eight"));
+    assert!(!turn.dir.join("src/file").exists());
+    let outside = lab.root.join("elsewhere");
+    std::os::unix::fs::symlink(&outside, turn.dir.join("src/link")).unwrap();
+    let request = json!({"actions":[{"tool":"write","path":"src/link/out","content":"bad"}]});
+    agy::respond(&mut judge, &request.to_string())
+        .await
+        .unwrap();
+    assert!(!outside.join("out").exists());
+}

@@ -922,3 +922,34 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 	.clip.asking, .clip.parked, .swatch.asking, .swatch.parked { border: 3px double; }
 	.clip.working { border-width: 2px; }
 }
+
+/* Local programs share a budget. Keep each status with its checkbox,
+   including when the window is narrow or text has been enlarged. */
+.local-team { min-width: 0; margin: 22px 0 18px; padding: 0; border: 0; }
+.local-team legend { margin: 0 0 9px; padding: 0; font-size: 15px; font-weight: 650; }
+.members { display: grid; gap: 7px; grid-template-columns: repeat(auto-fit, minmax(min(128px, 100%), 1fr)); }
+.member { display: grid; grid-template-columns: 16px 1fr; align-items: center; column-gap: 7px; padding: 10px 8px; border-radius: 6px; border: 1px solid var(--line); background: var(--side); cursor: pointer; }
+.member b { font-size: 13px; overflow-wrap: anywhere; }
+.member small { grid-column: 2; font-size: 12px; }
+.member input { width: 15px; height: 15px; margin: 0; accent-color: var(--work); }
+.member.joined { background: var(--work-ahead); border-color: var(--work); }
+.member:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+.member:has(input:disabled) { cursor: default; }
+.member .available, .assignment small { color: var(--work); }
+.team-summary { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px 16px; padding-top: 10px; font-size: 13px; }
+.team-summary button { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.team-summary span { flex: 1 1 255px; }
+.partner { margin: 12px 0; }
+.assignments { margin: 14px 0; }
+.assignment { display: grid; width: 100%; align-items: baseline; grid-template-columns: 1fr auto; padding: 8px 10px; margin-top: 6px; text-align: left; border-color: var(--line); }
+.assignment[aria-pressed="true"] { background: var(--work-ahead); border-color: var(--work); }
+.assignment small { display: block; grid-column: 1 / -1; }
+.assignment span { font-size: 12px; font-variant-numeric: tabular-nums; }
+
+.result nav input { width: 100%; padding: 7px; margin-bottom: 8px; }
+.source-tabs { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 6px 0 12px 14px; }
+.source-tabs [aria-pressed=true] { color: var(--paper); background: var(--ink); }
+.source-tabs span { font-size: 12px; }
+.source .at button { min-width: 30px; text-align: right; padding: 2px 4px; }
+.source tr:hover, .source tr:focus-within { background: var(--work-ahead); }
+.result header { flex-wrap: wrap; }

@@ -1,6 +1,6 @@
 # Aixlarity 專案定義
 
-狀態：第 0、1 階段已完成。第 2 階段的功能已實作，驗收做了一部分：用最便宜的模型和單一代理比過兩個任務，結果是看工作的形狀。第 3 階段做了一部分：Codex 已接上並用真正的模型跑過；Gemini CLI、Antigravity 和 Copilot CLI 已接上，但只用替身程式測過，沒有用真正的帳號跑過。條款、介面與研究的查證日期是 2026-12-24。
+狀態：第 0、1 階段已完成。第 2 階段的功能已實作，驗收做了一部分：用最便宜的模型和單一代理比過兩個任務，結果是看工作的形狀。第 3 階段做了一部分：macOS 實測已登入的 Claude、Codex 和 Antigravity 同時工作及互審。Gemini CLI 和 Copilot CLI 只用替身程式測過。條款、介面與研究的查證日期是 2026-12-24。
 本文件寫的是要做成什麼樣子，各節會標明目前做到哪裡。
 協作與驗收的依據在[大規模協作的調查報告](research/large-scale-agents.md)，畫面的依據在[介面的調查報告](research/multi-agent-interfaces.md)。誰會在哪裡卡住，記在[使用情境的報告](research/user-scenarios.md)。程式的實際結構見 [architecture.md](architecture.md)。
 
@@ -23,7 +23,7 @@
 | 依約定提早開工、約定改變時通知、共用發現與失敗紀錄 | |
 | 執行者：Claude（登入過的 Claude Code，或輸入 API key，最多同時 20 個），以及離線用的假執行者 | |
 | 執行者：Codex（最多同時 20 個），用 OpenAI API 金鑰和 `gpt-6-luna` 實際跑過 16 個 | |
-| 執行者：Gemini CLI、Antigravity、Copilot CLI，也可以在一個目標裡混用幾家。只用替身程式測過 | |
+| 執行者可在同一個目標混用。[三方實測紀錄](../experiments/desktop/README.md)。Gemini CLI、Copilot CLI 只用替身程式測過 | |
 | 從手機回答、給同事旁觀的連結，經過使用者自己的加密通道 | |
 | 在瀏覽器、有自己視窗的 app，或使用者自己的 GitHub Codespace 裡打開 | |
 | 從 GitHub 取得專案，把結果送回成新分支 | |
@@ -296,7 +296,7 @@ pub trait Executor: Send + Sync {
 | Claude | `claude -p` 搭配 `stream-json`。每次使用工具前，`PreToolUse` hook 會先問 Aixlarity；需要使用者決定時回答 `defer`，程序結束，之後再接續同一段對話 | 已完成，用真實的 Claude 驗證過 |
 | 假執行者 | 照著工單裡的腳本寫檔案、提問、故意失敗，不連線也不花錢 | 已完成，供測試、示範與教學 |
 | Codex | `codex app-server`（stdio、JSON-RPC）。每一輪都能指定 `sandboxPolicy`，指令與檔案修改都有核准請求。費用由我們依 token 數計算，因為它只回報 token | 已完成，用真正的 OpenAI 模型驗證過 |
-| Antigravity | `agy acp`。條款點名允許的方式；headless 的 `agy -p` 無法在執行中回覆核准 | 已接上，只用替身程式測過 |
+| Antigravity | `agy acp`。條款點名允許的方式；headless 的 `agy -p` 無法在執行中回覆核准 | macOS 使用本機登入，實測過分工與互審 |
 | Gemini CLI、Copilot CLI | `--acp`，和 Antigravity 共用同一個 ACP 用戶端 | 已接上，只用替身程式測過 |
 | 內建代理 | 現有的 Rust 迴圈，使用 API 金鑰 | 第 3 階段，也可接本機模型 |
 
@@ -382,7 +382,7 @@ pub trait Executor: Send + Sync {
 | 接續「最近一次」對話，可能接到別人的對話 | **已修正**（第 0 階段） |
 | full-auto 下，Claude 不能執行使用者未事先允許的指令 | 在目標裡會改成詢問使用者。聊天裡仍有這個限制 |
 | 用量固定回報 0 | 在目標裡會記錄實際費用。聊天裡仍有這個限制 |
-| 沒有 Antigravity | 在目標裡已接上，只用替身程式測過。聊天裡沒有 |
+| 沒有 Antigravity | 在目標裡已接上，macOS 使用本機登入實測過。聊天裡沒有 |
 
 ### 停止投入
 
@@ -528,7 +528,7 @@ Linux、Windows 的 WSL2、SSH，以及把結果送到真正的 GitHub，之後�
 驗收：在 1、2、4、8、16 個代理下做同一組任務，和費用相同的單一代理比較，每組至少重複三次，並公布結果，包含失敗的部分。測量方法見[調查報告第 8 節](research/large-scale-agents.md#8-怎麼量才誠實)。沒有比較快的工作類型，預設就只用一個代理。
 還沒做的部分：1 和 2 個代理的團隊、更大的任務，以及更好的模型。團隊花的錢比較多，所以也還沒有和「把同樣的錢花完的單一代理」比過。
 
-**第 3 階段：三家一起。** 加入 Codex 與 Antigravity、組合的成績紀錄、依成績分配強弱模型、額度用完時接手，以及跨模型審查。已實作的是接上 Codex、Gemini CLI、Antigravity 和 Copilot CLI，並讓每張工單指定執行者；各家的人數與用量分開計算。Codex 用真正的模型跑過，其他三家和混用只用替身程式測過，因為實際執行要用到帳號與額度。其餘尚未實作。
+**第 3 階段：三家一起。** 加入 Codex 與 Antigravity、組合的成績紀錄、依成績分配強弱模型、額度用完時接手，以及跨模型審查。已實作的是接上 Codex、Gemini CLI、Antigravity 和 Copilot CLI，並讓每張工單指定執行者；各家的人數與用量分開計算。已實測 Claude、Codex 和 Antigravity 平行工作及交叉審查。Gemini CLI 和 Copilot CLI 只用替身程式測過。依成績分配模型與額度用完時自動接手尚未實作。
 驗收：
 - 一家停止服務時，其他家能接完剩下的工單，授權與證據保持不變。
 - 審查者無法寫入任何檔案。

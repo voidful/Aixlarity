@@ -110,8 +110,8 @@ aixlarity ui --stop</code></pre></div>
                 </tr>
                 <tr>
                     <td><strong>Antigravity</strong></td>
-                    <td>同樣用 Google AI Studio 的 API key</td>
-                    <td>只用替身程式測過，還沒用真正的帳號跑過</td>
+                    <td>macOS 可用 <code>agy login</code> 登入。未提供 Gemini API 金鑰時使用本機登入</td>
+                    <td>macOS 上和 Claude、Codex 同時做過工單，也審查過其他代理的修改</td>
                 </tr>
                 <tr>
                     <td><strong>Copilot CLI</strong></td>
@@ -128,6 +128,8 @@ aixlarity ui --stop</code></pre></div>
     </div>
 
     <h3>一個目標用好幾家</h3>
+    <p>在 <strong>並行協作</strong> 勾選成員，或按 <strong>一起使用 Claude、Codex 和 Antigravity</strong>。<strong>由誰來做</strong> 指定負責規劃的代理。選取的服務會收到專案內容，共用一筆預算。有成員還沒就緒時，可以先登入或取消勾選。使用本機登入仍會用到各家的雲端服務與額度。</p>
+    <p>系統先分配能獨立開始的工單，輪流交給成員。相依的工作會等候，改到同一個檔案的工作也可能要排隊。按 <strong>工單分配</strong> 下的名稱就能一次選取那個代理的工單。在終端機用 <code>aixlarity goal plan "製作三個獨立模組和整合測試" --executor claude --with codex --with antigravity --budget 5</code>。可加 <code>--reviewer antigravity</code> 開啟互審。</p>
     <p>開始前選的代理是預設值。想把其中幾張交給別家，就選取工單，再按 <strong>代理</strong>；也可以在 <strong>編輯</strong> 裡一張一張改。各家的人數和用量分開計算，某一家用完額度時，其他家會繼續做。Claude 會說一張工單花了多少；Codex 會說用了多少 token，畫面依 OpenAI 的 API 價格換算。其他代理兩樣都不說，不在價格表裡的 Codex 模型也算不出來，這時畫面上的費用是估計值。</p>
 
     <h3>讓兩個模型互相審查</h3>
@@ -140,7 +142,7 @@ aixlarity ui --stop</code></pre></div>
         <li><strong>選專案。</strong>在 <strong>從 GitHub</strong> 輸入 <code>owner/name</code>，或按 <strong>選擇資料夾…</strong>。</li>
         <li><strong>確認你信任它。</strong>代理會載入專案的設定，驗收會執行專案的程式碼。知道來源才按 <strong>我信任這個專案</strong>。</li>
         <li><strong>寫下要做什麼。</strong>說清楚怎樣算完成，例如「在食譜頁加上搜尋，要能找食材，沒有 JavaScript 也能用」。專案來自 GitHub 的話，可以直接挑一則 issue；也可以貼上 GitHub 或 GitLab 的 issue 網址。都要先讀過再送出。設計稿或截圖可以直接貼上，或拖進輸入框。</li>
-        <li><strong>填「最多花 US$」。</strong>這是整個目標的費用上限，快超過時不會再開始新的工單。未開啟互審時，欄位下方會依你在這個專案的紀錄，估計大約夠做幾張。接著按 <strong>開始規劃</strong>。</li>
+        <li><strong>填「最多花 US$」。</strong>這是整個目標的費用上限，快超過時不會再開始新的工單。只選一個代理且未開啟互審時，欄位下方會依你在這個專案的紀錄，估計大約夠做幾張。接著按 <strong>開始規劃</strong>。</li>
         <li><strong>看計畫。</strong>實線的工單可以馬上開始，虛線的在等別人。點開一張，可以看到它能改哪些檔案、怎樣算通過。</li>
         <li><strong>不滿意就寫意見。</strong>點選工單、寫一句話、按 <strong>加入意見</strong>。累積幾則後按 <strong>重新規劃</strong>，一次改好。</li>
         <li><strong>選代理數。</strong>右欄會比較開幾個要多久。選好後按 <strong>開始</strong>。</li>
@@ -277,6 +279,7 @@ aixlarity ui --stop</code></pre></div>
     </div>
 
     <h2>拿回結果</h2>
+    <p>在成果中可依檔名篩選。選 <strong>完整檔案</strong> 會顯示整合版本的文字檔，支援到 512 KiB。放進專案前，點行號就能把檔名和行號帶到後續工作的草稿，寫好再送出。</p>
     <p>全部整合後，按 <strong>查看成果</strong> 看差異，也可以用 VS Code、Cursor、Zed 等編輯器打開一份成果的複本。每個檔案都能連回修改它的工單。沒有測試能判斷的事，例如文字順不順，畫面會另外列出來，請你親自看過。接著選一種：</p>
     <ul>
         <li><strong>放進我的專案</strong>：寫進你的專案，但不 commit。反悔時按 <strong>從專案拿掉</strong>。</li>
@@ -305,7 +308,7 @@ aixlarity ui --stop</code></pre></div>
 
     <h2>還沒做到的事</h2>
     <ul>
-        <li>模型互審只用替身程式測過，還沒量過真實模型能抓到多少偏離需求的修改。</li>
+        <li>實測時 Antigravity 擋下過一個讓負數變正數的錯誤。還沒量過互審能抓到多少偏離需求的修改。</li>
         <li>還沒證明比一個代理快。下一階段會用相同的費用比較，再公布結果，包含失敗的部分。</li>
         <li>沒有連續執行過好幾個小時。</li>
     </ul>

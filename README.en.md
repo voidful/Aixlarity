@@ -81,12 +81,13 @@ A page opens in your browser that only this computer can reach. To look around f
 | Part | Status |
 |------|--------|
 | Planning, scheduling, checks, integration, recovery after a crash | Implemented |
-| Peer review | Implemented. Offline stand-ins exercised both directions, revisions and crash recovery. Detection quality with real models is unmeasured. |
+| Peer review | Implemented. Live cross-review included a negative-input bug missed by a weak check. The overall detection rate is unknown. |
 | The Claude Code you signed in to, as the agent | Implemented, up to 20 at once; tried with 5 on macOS |
 | An Anthropic API key instead | Implemented, not yet tried with a real key |
 | Getting a project from GitHub and sending the result back as a new branch | Implemented. A result went to the real GitHub as a branch; choosing a project from GitHub was tried only with a stand-in |
 | Codex as the agent | Implemented, up to 20 at once; tried with 16, an OpenAI API key, and `gpt-6-luna` |
-| Gemini CLI, Antigravity, and Copilot CLI as agents, and several vendors on one goal | Implemented, tried only with stand-ins, not yet with a real account |
+| Parallel team on macOS | Implemented. Signed-in Claude Code, Codex and Antigravity ran three tickets together before a dependent fourth. [Trials and desktop simulation](experiments/desktop/README.md) |
+| Gemini CLI and Copilot CLI | Implemented, tried with stand-ins only |
 | Databases and servers that checks need | Implemented, tried with PostgreSQL |
 | How much faster than one agent | [It depends on the work](https://aixlarity.com/en/faq/). For 40 unrelated small modules, 16 agents were 2.7 times as fast, at about 2.5 times the cost. For a small change through all files, teams were slower. Measured only with the cheapest model |
 
@@ -113,6 +114,8 @@ Integration (code) ──── one ticket at a time, checked again after the me
    │
 You read the changes, then put them into your project or send them to GitHub
 ```
+
+On macOS, sign in to Claude Code, Codex and Antigravity (`agy login`). Open the project, choose **Use Claude, Codex and Antigravity** under **Parallel team**, set the budget and press **Plan it**. Under **Ticket assignments**, click an agent to select its tickets. Dependent tickets wait for their prerequisites. A small change can stay with one agent. The terminal equivalent is `aixlarity goal plan "Build three separate modules and an integration test" --executor claude --with codex --with antigravity --budget 5`.
 
 Choose **Peer review** when creating a goal, or run `aixlarity goal plan "Search recipes by ingredient" --executor claude --reviewer codex --budget 5`. Codex reviews Claude’s tickets, and Claude reviews tickets assigned to Codex. To use one executor with two different models, specify both `--model` and `--reviewer-model`.
 

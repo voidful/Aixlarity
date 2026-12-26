@@ -175,7 +175,7 @@ function line(app, index) {
 			row.unread && h('i.unread', { title: t`Has not read your message yet` }),
 			row.first && h('i.first', { title: t`Comes first` }, '↑'),
 			h('button.link', { type: 'button', title: row.title }, row.title),
-			row.executor && h('span.dim.maker', {}, agents(row.executor))),
+			(!!app.goal.team?.length || !!row.executor) && h('span.dim.maker', {}, agents(row.executor || app.goal.executor))),
 		cell('doing', now(app, row, index)),
 		cell('where', area(row.area)),
 		cell('figure time', time > 0 && duration(time)),

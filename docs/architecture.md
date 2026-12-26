@@ -182,7 +182,8 @@ Status:
 | Sandbox for checks on Linux (`bwrap`) | Implemented, tried on GitHub's machines with Ubuntu 22.04 and 24.04, and in WSL2 |
 | Windows | Planned. There is no sandbox to run agents and checks in, so `ui`, `app`, and `goal` say so and stop. `packaging/windows/install.ps1` installs into WSL2 instead, tried on Windows Server 2025 |
 | Codex as executor, up to 20 agents at once | Implemented; tried with 16, an OpenAI API key, and `gpt-6-luna` |
-| Gemini CLI, Antigravity, and Copilot CLI as executors, and several vendors on one goal | Implemented, tested with stand-ins; not yet tried with a real account |
+| Parallel teams and peer review | Implemented. [macOS trials](../experiments/desktop/README.md) with signed-in Claude Code, Codex and Antigravity. Local agy sign-in runs in a private empty workspace. The referee checks tool requests and starts ticket commands separately under the usual sandbox. |
+| Gemini CLI and Copilot CLI | Implemented, tested with stand-ins |
 | Services for checks, such as a database | Implemented, tried with PostgreSQL on macOS |
 | The page on other devices, links to look on | Implemented, tried through SSH, through a tunnel over the internet, and in Safari of the iOS Simulator |
 | Messages to a phone or a team | Implemented, tested with stand-ins |
