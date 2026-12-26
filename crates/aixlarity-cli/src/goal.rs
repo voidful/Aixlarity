@@ -39,6 +39,56 @@ const LONGEST_LIST: usize = 10;
 
 #[derive(Subcommand, Debug)]
 pub enum GoalCommands {
+    // clap builds the whole command tree even for --version. In debug builds the
+    // generated builder keeps an argument's temporaries on the stack until it
+    // returns. Build these groups in separate frames so the Windows main thread
+    // can parse them on its 1 MiB stack. Flattening keeps the syntax unchanged.
+    #[command(flatten)]
+    Planning(PlanCommands),
+    #[command(flatten)]
+    Tickets(TicketCommands),
+    #[command(flatten)]
+    Control(ControlCommands),
+    /// Compare teams of different sizes with a single agent
+    ///
+    /// Everybody does the same tasks with the same limits, and tests that no agent has
+    /// seen judge the results. See experiments/ in the repository of Aixlarity.
+    Measure {
+        /// What to compare, as JSON
+        file: PathBuf,
+        /// Folder for the results; default: "results/<name of the file>" beside the file
+        #[arg(long)]
+        out: Option<PathBuf>,
+        /// Only write the report again
+        #[arg(long)]
+        report: bool,
+        #[command(flatten)]
+        start: StartFlags,
+    },
+    /// Run a command the way checks run, without any agent: on a clean copy, in the
+    /// sandbox, with the services of .aixlarity/services.json
+    Try {
+        /// Such as 'npm test'
+        command: String,
+        /// Let it open ports on this computer, for a server that it starts
+        #[arg(long)]
+        ports: bool,
+    },
+    /// Let an agent try to break out of its sandbox
+    Probe {
+        #[arg(default_value = "claude")]
+        executor: String,
+    },
+    /// Decide about one tool call; agents run this as a hook
+    #[command(hide = true)]
+    Gate {
+        #[arg(long)]
+        policy: PathBuf,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+pub enum PlanCommands {
     /// Create a goal from a JSON file and work on it
     Run {
         file: PathBuf,
@@ -67,19 +117,6 @@ pub enum GoalCommands {
         team: Vec<String>,
         #[command(flatten)]
         allocation: Box<AllocationFlags>,
-        /// Model for the tickets
-        #[arg(long)]
-        model: Option<String>,
-        /// Model for the plan, if it should be another one
-        #[arg(long)]
-        planner_model: Option<String>,
-        /// Agent to review every checked change before integration. Its own tickets
-        /// are reviewed by the main agent. Reviews count toward the same budget.
-        #[arg(long)]
-        reviewer: Option<String>,
-        /// Review model. Choose two distinct models if using the same executor.
-        #[arg(long, requires = "reviewer")]
-        reviewer_model: Option<String>,
         /// Give agents only this folder of a large project; may be repeated
         #[arg(long = "only", value_name = "FOLDER")]
         folders: Vec<String>,
@@ -110,6 +147,10 @@ pub enum GoalCommands {
     Status { goal: Option<String> },
     /// List the goals of this project
     List,
+}
+
+#[derive(Subcommand, Debug)]
+pub enum TicketCommands {
     /// Show everything known about one ticket
     Ticket {
         ticket: String,
@@ -210,6 +251,10 @@ pub enum GoalCommands {
         #[arg(long)]
         goal: Option<String>,
     },
+}
+
+#[derive(Subcommand, Debug)]
+pub enum ControlCommands {
     /// Change how many agents may work at the same time. It begins with a few and
     /// takes more as long as that goes well
     Agents {
@@ -281,42 +326,6 @@ pub enum GoalCommands {
         #[arg(long)]
         force: bool,
     },
-    /// Compare teams of different sizes with a single agent
-    ///
-    /// Everybody does the same tasks with the same limits, and tests that no agent has
-    /// seen judge the results. See experiments/ in the repository of Aixlarity.
-    Measure {
-        /// What to compare, as JSON
-        file: PathBuf,
-        /// Folder for the results; default: "results/<name of the file>" beside the file
-        #[arg(long)]
-        out: Option<PathBuf>,
-        /// Only write the report again
-        #[arg(long)]
-        report: bool,
-        #[command(flatten)]
-        start: StartFlags,
-    },
-    /// Run a command the way checks run, without any agent: on a clean copy, in the
-    /// sandbox, with the services of .aixlarity/services.json
-    Try {
-        /// Such as 'npm test'
-        command: String,
-        /// Let it open ports on this computer, for a server that it starts
-        #[arg(long)]
-        ports: bool,
-    },
-    /// Let an agent try to break out of its sandbox
-    Probe {
-        #[arg(default_value = "claude")]
-        executor: String,
-    },
-    /// Decide about one tool call; agents run this as a hook
-    #[command(hide = true)]
-    Gate {
-        #[arg(long)]
-        policy: PathBuf,
-    },
 }
 
 #[derive(clap::Args, Debug)]
@@ -324,6 +333,19 @@ pub struct AllocationFlags {
     /// Goal mode. Repeat for each selected program, including a separate reviewer.
     #[arg(long, value_name = "EXECUTOR=USD,AGENTS")]
     quota: Vec<String>,
+    /// Model for the tickets
+    #[arg(long)]
+    model: Option<String>,
+    /// Model for the plan, if it should be another one
+    #[arg(long)]
+    planner_model: Option<String>,
+    /// Agent to review every checked change before integration. Its own tickets
+    /// are reviewed by the main agent. Reviews count toward the same budget.
+    #[arg(long)]
+    reviewer: Option<String>,
+    /// Review model. Choose two distinct models if using the same executor.
+    #[arg(long, requires = "reviewer")]
+    reviewer_model: Option<String>,
 }
 
 #[derive(clap::Args, Debug)]
@@ -412,336 +434,9 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
     }
     let goals = Goals::open(app).await?;
     match command {
-        GoalCommands::Run { file, start } => {
-            let json = std::fs::read_to_string(&file)
-                .map_err(|error| io::Error::other(format!("{}: {error}", file.display())))?;
-            // Not after: a goal that cannot start would stay behind.
-            goals.check_trust()?;
-            let store = goals.create(&json).await?;
-            work(&goals, &store, start, format).await
-        }
-        GoalCommands::Plan {
-            text,
-            goal: Some(goal),
-            start,
-            ..
-        } => {
-            let store = goals.find(Some(&goal))?;
-            let about = Vec::new();
-            let running = goals
-                .tell(&store, &Command::Request { text, about })
-                .await?;
-            if running {
-                println!(
-                    "{}",
-                    local_format!(
-                        "另一個行程正在為 {} 規劃工單。請執行 aixlarity goal status {} 查看進度。",
-                        "Another process works on {} and makes a plan. To see it: aixlarity goal \
-                     status {}",
-                        store.id(),
-                        store.id()
-                    )
-                );
-                return Ok(DONE);
-            }
-            plan(&goals, &store, start, format).await
-        }
-        GoalCommands::Plan {
-            text,
-            budget,
-            agents,
-            allocation,
-            executor,
-            team,
-            model,
-            planner_model,
-            reviewer,
-            reviewer_model,
-            folders,
-            pictures,
-            start,
-            ..
-        } => {
-            if budget.is_none() && executor != "fake" {
-                let price = goals.price(&executor);
-                if format == Format::Text && chinese() {
-                    let note = price.map(taiwan_cost).unwrap_or_default();
-                    return Err(io::Error::other(format!(
-                        "請用 --budget <usd> 設定預算上限。費用以 API 牌價估算。{note}"
-                    )));
-                }
-                let known = price.map(what_tickets_cost);
-                return Err(io::Error::other(format!(
-                    "say what it may cost at most: --budget <usd>, counted at API prices. {}",
-                    known.unwrap_or_default()
-                )));
-            }
-            goals.check_trust()?;
-            let quotas = parse_quotas(allocation.quota)?;
-            let agents = agents.or((!quotas.is_empty()).then_some(12));
-            let wish = Wish {
-                quotas,
-                text,
-                executor,
-                team,
-                model,
-                planning_model: planner_model,
-                reviewer: reviewer.map(|executor| Reviewer {
-                    executor,
-                    model: reviewer_model,
-                }),
-                workers: agents,
-                budget_usd: budget,
-                folders,
-                pictures: pictures_from(&pictures)?,
-            };
-            let store = goals.plan(wish).await?;
-            plan(&goals, &store, start, format).await
-        }
-        GoalCommands::Adopt { goal } => {
-            let store = goals.find(goal.as_deref())?;
-            tell(&goals, &store, vec![Command::Adopt]).await
-        }
-        GoalCommands::Dismiss { goal } => {
-            let store = goals.find(goal.as_deref())?;
-            tell(&goals, &store, vec![Command::Dismiss]).await
-        }
-        GoalCommands::Edit { file, goal } => {
-            let store = goals.find(goal.as_deref())?;
-            let json = std::fs::read_to_string(&file)
-                .map_err(|error| io::Error::other(format!("{}: {error}", file.display())))?;
-            let edit = Box::new(serde_json::from_str::<Edit>(&json)?);
-            tell(&goals, &store, vec![Command::Edit { edit }]).await
-        }
-        GoalCommands::Resume { goal, start } => {
-            let store = goals.find(goal.as_deref())?;
-            work(&goals, &store, start, format).await
-        }
-        GoalCommands::Status { goal } => {
-            let view = goals.view(&goals.find(goal.as_deref())?)?;
-            show(&view, format);
-            Ok(DONE)
-        }
-        GoalCommands::List => {
-            list(&goals, format);
-            Ok(DONE)
-        }
-        GoalCommands::Ticket { ticket, goal } => {
-            let ticket = goals.ticket(&goals.find(goal.as_deref())?, &ticket)?;
-            match format {
-                Format::Text => print!("{}", describe_ticket(&ticket)),
-                _ => println!("{}", to_json(&ticket)),
-            }
-            Ok(DONE)
-        }
-        GoalCommands::Approve { tickets, goal } => {
-            let store = goals.find(goal.as_deref())?;
-            let answers = answers(&goals, &store, tickets, true, None)?;
-            tell(&goals, &store, answers).await
-        }
-        GoalCommands::Deny {
-            tickets,
-            note,
-            goal,
-        } => {
-            let store = goals.find(goal.as_deref())?;
-            let answers = answers(&goals, &store, tickets, false, note)?;
-            tell(&goals, &store, answers).await
-        }
-        GoalCommands::Retry {
-            tickets,
-            fresh,
-            note,
-            goal,
-        } => {
-            let store = goals.find(goal.as_deref())?;
-            let retry = Command::Retry {
-                tickets,
-                fresh,
-                note,
-            };
-            tell(&goals, &store, vec![retry]).await
-        }
-        GoalCommands::Recheck { tickets, goal } => {
-            let store = goals.find(goal.as_deref())?;
-            tell(&goals, &store, vec![Command::Recheck { tickets }]).await
-        }
-        GoalCommands::Tell {
-            text,
-            tickets,
-            pictures,
-            goal,
-        } => {
-            let store = goals.find(goal.as_deref())?;
-            let pictures = pictures_from(&pictures)?;
-            let running = goals
-                .tell_and_show(&store, &Command::Say { tickets, text }, &pictures)
-                .await?;
-            told(&goals, &store, running)
-        }
-        GoalCommands::Unsay { number, goal } => {
-            let store = goals.find(goal.as_deref())?;
-            tell(&goals, &store, vec![Command::Unsay { note: number }]).await
-        }
-        GoalCommands::Findings {
-            forget: Some(finding),
-            goal,
-        } => {
-            let store = goals.find(goal.as_deref())?;
-            tell(&goals, &store, vec![Command::Forget { finding }]).await
-        }
-        GoalCommands::Findings { forget: None, goal } => {
-            let board = goals.board(&goals.find(goal.as_deref())?)?;
-            let findings = findings(&board);
-            match format {
-                Format::Text => print!("{}", describe_findings(&findings)),
-                _ => println!("{}", to_json(&findings)),
-            }
-            Ok(DONE)
-        }
-        GoalCommands::Hold { tickets, goal } => {
-            let store = goals.find(goal.as_deref())?;
-            let hold = Command::Hold { tickets, on: true };
-            tell(&goals, &store, vec![hold]).await
-        }
-        GoalCommands::Release { mut tickets, goal } => {
-            let store = goals.find(goal.as_deref())?;
-            if tickets.is_empty() {
-                tickets = on_hold(&goals.board(&store)?);
-            }
-            let release = Command::Hold { tickets, on: false };
-            tell(&goals, &store, vec![release]).await
-        }
-        GoalCommands::First { tickets, not, goal } => {
-            let store = goals.find(goal.as_deref())?;
-            let first = Command::First { tickets, on: !not };
-            tell(&goals, &store, vec![first]).await
-        }
-        GoalCommands::Drop { tickets, goal } => {
-            let store = goals.find(goal.as_deref())?;
-            let edit = Box::new(Edit {
-                remove: tickets,
-                ..Edit::default()
-            });
-            tell(&goals, &store, vec![Command::Edit { edit }]).await
-        }
-        GoalCommands::Agents {
-            count,
-            exactly,
-            goal,
-        } => {
-            let store = goals.find(goal.as_deref())?;
-            tell(&goals, &store, vec![Command::Workers { count, exactly }]).await
-        }
-        GoalCommands::Quotas {
-            quota,
-            goal,
-            preview,
-        } => {
-            let store = goals.find(goal.as_deref())?;
-            let quotas = parse_quotas(quota)?;
-            if preview {
-                let result = aixlarity_core::goals::allocation::compare(
-                    goals.board(&store)?,
-                    quotas,
-                    aixlarity_core::goals::journal::now_ms(),
-                )
-                .map_err(io::Error::other)?;
-                match format {
-                    Format::Text => print!("{}", terminal::describe_allocation(&result)),
-                    _ => println!("{}", to_json(&result)),
-                }
-                return Ok(DONE);
-            }
-            tell(&goals, &store, vec![Command::Quotas { quotas }]).await
-        }
-        GoalCommands::Budget { usd, goal } => {
-            let store = goals.find(goal.as_deref())?;
-            tell(&goals, &store, vec![Command::Budget { usd }]).await
-        }
-        GoalCommands::Drain { goal } => set_mode(&goals, goal, Mode::Draining).await,
-        GoalCommands::Pause { goal } => set_mode(&goals, goal, Mode::Paused).await,
-        GoalCommands::Stop { goal } => set_mode(&goals, goal, Mode::Stopped).await,
-        GoalCommands::Diff { goal } => {
-            let store = goals.find(goal.as_deref())?;
-            io::stdout().write_all(&goals.patch(&store).await?)?;
-            Ok(DONE)
-        }
-        GoalCommands::Open { goal, editor } => {
-            let store = goals.find(goal.as_deref())?;
-            let folder = goals.result_folder(&store).await?;
-            let here = std::env::var_os("SSH_CONNECTION").is_none();
-            let first = || editors::found().first().map(|it| it.name.to_string());
-            if let Some(editor) = editor.or_else(|| first().filter(|_| here)) {
-                editors::open(&editor, &folder, None)?;
-            }
-            println!("{}", folder.display());
-            Ok(DONE)
-        }
-        GoalCommands::Issue { address } => {
-            println!("{}", issue_at(&address).await?.as_wish());
-            Ok(DONE)
-        }
-        GoalCommands::Accept { goal, partial } => {
-            let store = goals.find(goal.as_deref())?;
-            let files = goals.accept(&store, partial).await?;
-            println!("{}", local_format!("已將 {}的變更套用到專案，尚未提交至 Git。\n若要復原，請執行 aixlarity goal undo {}","{} changed in your project. Nothing is committed.\nTo take it out again: \
-                 aixlarity goal undo {}",
-                how_many(files),
-                store.id()
-            ));
-            Ok(DONE)
-        }
-        GoalCommands::Undo { goal } => {
-            let store = goals.find(goal.as_deref())?;
-            let files = goals.undo(&store).await?;
-            println!(
-                "{}",
-                local_format!(
-                    "已復原 {}的變更，保留你後續的修改。",
-                    "{} changed back. What you edited since is still there.",
-                    how_many(files)
-                )
-            );
-            Ok(DONE)
-        }
-        GoalCommands::Push { goal, partial } => {
-            let store = goals.find(goal.as_deref())?;
-            let sent = goals.publish(&store, partial).await?;
-            println!(
-                "{}",
-                local_format!(
-                    "已推送到分支 {}，尚未合併。",
-                    "Sent as the branch {}. Nothing is merged.",
-                    sent.branch
-                )
-            );
-            if let Some(page) = sent.page {
-                println!(
-                    "{}",
-                    local_format!("建立合併請求：{page}", "To open a pull request: {page}")
-                );
-            }
-            Ok(DONE)
-        }
-        GoalCommands::Remove { goal, force } => {
-            let store = goals.find(Some(&goal))?;
-            // A goal that cannot be read any more can still be deleted.
-            let lost = goals
-                .view(&store)
-                .is_ok_and(|view| view.counts.integrated > 0 && !view.accepted);
-            if lost && !force {
-                return Err(io::Error::other(
-                    "its result is not in your project and would be lost; use --force to delete it",
-                ));
-            }
-            goals.remove(&store).await?;
-            println!(
-                "{}",
-                local_format!("已刪除目標 {}。", "Deleted {}.", store.id())
-            );
-            Ok(DONE)
-        }
+        GoalCommands::Planning(command) => plan_or_resume(&goals, command, format).await,
+        GoalCommands::Tickets(command) => manage_tickets(&goals, command, format).await,
+        GoalCommands::Control(command) => manage_goal(&goals, command, format).await,
         GoalCommands::Try { command, ports } => {
             let result = goals.try_check(&command, ports).await?;
             if matches!(format, Format::Json) {
@@ -768,6 +463,354 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
         }
         GoalCommands::Probe { .. } | GoalCommands::Measure { .. } | GoalCommands::Gate { .. } => {
             unreachable!("handled above")
+        }
+    }
+}
+
+async fn plan_or_resume(goals: &Goals, command: PlanCommands, format: Format) -> io::Result<i32> {
+    match command {
+        PlanCommands::Run { file, start } => {
+            let json = std::fs::read_to_string(&file)
+                .map_err(|error| io::Error::other(format!("{}: {error}", file.display())))?;
+            // Not after: a goal that cannot start would stay behind.
+            goals.check_trust()?;
+            let store = goals.create(&json).await?;
+            work(goals, &store, start, format).await
+        }
+        PlanCommands::Plan {
+            text,
+            goal: Some(goal),
+            start,
+            ..
+        } => {
+            let store = goals.find(Some(&goal))?;
+            let about = Vec::new();
+            let running = goals
+                .tell(&store, &Command::Request { text, about })
+                .await?;
+            if running {
+                println!(
+                    "{}",
+                    local_format!(
+                        "另一個行程正在為 {} 規劃工單。請執行 aixlarity goal status {} 查看進度。",
+                        "Another process works on {} and makes a plan. To see it: aixlarity goal \
+                     status {}",
+                        store.id(),
+                        store.id()
+                    )
+                );
+                return Ok(DONE);
+            }
+            plan(goals, &store, start, format).await
+        }
+        PlanCommands::Plan {
+            text,
+            budget,
+            agents,
+            allocation,
+            executor,
+            team,
+            folders,
+            pictures,
+            start,
+            ..
+        } => {
+            if budget.is_none() && executor != "fake" {
+                let price = goals.price(&executor);
+                if format == Format::Text && chinese() {
+                    let note = price.map(taiwan_cost).unwrap_or_default();
+                    return Err(io::Error::other(format!(
+                        "請用 --budget <usd> 設定預算上限。費用以 API 牌價估算。{note}"
+                    )));
+                }
+                let known = price.map(what_tickets_cost);
+                return Err(io::Error::other(format!(
+                    "say what it may cost at most: --budget <usd>, counted at API prices. {}",
+                    known.unwrap_or_default()
+                )));
+            }
+            goals.check_trust()?;
+            let AllocationFlags {
+                quota,
+                model,
+                planner_model,
+                reviewer,
+                reviewer_model,
+            } = *allocation;
+            let quotas = parse_quotas(quota)?;
+            let agents = agents.or((!quotas.is_empty()).then_some(12));
+            let wish = Wish {
+                quotas,
+                text,
+                executor,
+                team,
+                model,
+                planning_model: planner_model,
+                reviewer: reviewer.map(|executor| Reviewer {
+                    executor,
+                    model: reviewer_model,
+                }),
+                workers: agents,
+                budget_usd: budget,
+                folders,
+                pictures: pictures_from(&pictures)?,
+            };
+            let store = goals.plan(wish).await?;
+            plan(goals, &store, start, format).await
+        }
+        PlanCommands::Adopt { goal } => {
+            let store = goals.find(goal.as_deref())?;
+            tell(goals, &store, vec![Command::Adopt]).await
+        }
+        PlanCommands::Dismiss { goal } => {
+            let store = goals.find(goal.as_deref())?;
+            tell(goals, &store, vec![Command::Dismiss]).await
+        }
+        PlanCommands::Edit { file, goal } => {
+            let store = goals.find(goal.as_deref())?;
+            let json = std::fs::read_to_string(&file)
+                .map_err(|error| io::Error::other(format!("{}: {error}", file.display())))?;
+            let edit = Box::new(serde_json::from_str::<Edit>(&json)?);
+            tell(goals, &store, vec![Command::Edit { edit }]).await
+        }
+        PlanCommands::Resume { goal, start } => {
+            let store = goals.find(goal.as_deref())?;
+            work(goals, &store, start, format).await
+        }
+        PlanCommands::Status { goal } => {
+            let view = goals.view(&goals.find(goal.as_deref())?)?;
+            show(&view, format);
+            Ok(DONE)
+        }
+        PlanCommands::List => {
+            list(goals, format);
+            Ok(DONE)
+        }
+    }
+}
+
+async fn manage_tickets(goals: &Goals, command: TicketCommands, format: Format) -> io::Result<i32> {
+    match command {
+        TicketCommands::Ticket { ticket, goal } => {
+            let ticket = goals.ticket(&goals.find(goal.as_deref())?, &ticket)?;
+            match format {
+                Format::Text => print!("{}", describe_ticket(&ticket)),
+                _ => println!("{}", to_json(&ticket)),
+            }
+            Ok(DONE)
+        }
+        TicketCommands::Approve { tickets, goal } => {
+            let store = goals.find(goal.as_deref())?;
+            let answers = answers(goals, &store, tickets, true, None)?;
+            tell(goals, &store, answers).await
+        }
+        TicketCommands::Deny {
+            tickets,
+            note,
+            goal,
+        } => {
+            let store = goals.find(goal.as_deref())?;
+            let answers = answers(goals, &store, tickets, false, note)?;
+            tell(goals, &store, answers).await
+        }
+        TicketCommands::Retry {
+            tickets,
+            fresh,
+            note,
+            goal,
+        } => {
+            let store = goals.find(goal.as_deref())?;
+            let retry = Command::Retry {
+                tickets,
+                fresh,
+                note,
+            };
+            tell(goals, &store, vec![retry]).await
+        }
+        TicketCommands::Recheck { tickets, goal } => {
+            let store = goals.find(goal.as_deref())?;
+            tell(goals, &store, vec![Command::Recheck { tickets }]).await
+        }
+        TicketCommands::Tell {
+            text,
+            tickets,
+            pictures,
+            goal,
+        } => {
+            let store = goals.find(goal.as_deref())?;
+            let pictures = pictures_from(&pictures)?;
+            let running = goals
+                .tell_and_show(&store, &Command::Say { tickets, text }, &pictures)
+                .await?;
+            told(goals, &store, running)
+        }
+        TicketCommands::Unsay { number, goal } => {
+            let store = goals.find(goal.as_deref())?;
+            tell(goals, &store, vec![Command::Unsay { note: number }]).await
+        }
+        TicketCommands::Findings {
+            forget: Some(finding),
+            goal,
+        } => {
+            let store = goals.find(goal.as_deref())?;
+            tell(goals, &store, vec![Command::Forget { finding }]).await
+        }
+        TicketCommands::Findings { forget: None, goal } => {
+            let board = goals.board(&goals.find(goal.as_deref())?)?;
+            let findings = findings(&board);
+            match format {
+                Format::Text => print!("{}", describe_findings(&findings)),
+                _ => println!("{}", to_json(&findings)),
+            }
+            Ok(DONE)
+        }
+        TicketCommands::Hold { tickets, goal } => {
+            let store = goals.find(goal.as_deref())?;
+            let hold = Command::Hold { tickets, on: true };
+            tell(goals, &store, vec![hold]).await
+        }
+        TicketCommands::Release { mut tickets, goal } => {
+            let store = goals.find(goal.as_deref())?;
+            if tickets.is_empty() {
+                tickets = on_hold(&goals.board(&store)?);
+            }
+            let release = Command::Hold { tickets, on: false };
+            tell(goals, &store, vec![release]).await
+        }
+        TicketCommands::First { tickets, not, goal } => {
+            let store = goals.find(goal.as_deref())?;
+            let first = Command::First { tickets, on: !not };
+            tell(goals, &store, vec![first]).await
+        }
+        TicketCommands::Drop { tickets, goal } => {
+            let store = goals.find(goal.as_deref())?;
+            let edit = Box::new(Edit {
+                remove: tickets,
+                ..Edit::default()
+            });
+            tell(goals, &store, vec![Command::Edit { edit }]).await
+        }
+    }
+}
+
+async fn manage_goal(goals: &Goals, command: ControlCommands, format: Format) -> io::Result<i32> {
+    match command {
+        ControlCommands::Agents {
+            count,
+            exactly,
+            goal,
+        } => {
+            let store = goals.find(goal.as_deref())?;
+            tell(goals, &store, vec![Command::Workers { count, exactly }]).await
+        }
+        ControlCommands::Quotas {
+            quota,
+            goal,
+            preview,
+        } => {
+            let store = goals.find(goal.as_deref())?;
+            let quotas = parse_quotas(quota)?;
+            if preview {
+                let result = aixlarity_core::goals::allocation::compare(
+                    goals.board(&store)?,
+                    quotas,
+                    aixlarity_core::goals::journal::now_ms(),
+                )
+                .map_err(io::Error::other)?;
+                match format {
+                    Format::Text => print!("{}", terminal::describe_allocation(&result)),
+                    _ => println!("{}", to_json(&result)),
+                }
+                return Ok(DONE);
+            }
+            tell(goals, &store, vec![Command::Quotas { quotas }]).await
+        }
+        ControlCommands::Budget { usd, goal } => {
+            let store = goals.find(goal.as_deref())?;
+            tell(goals, &store, vec![Command::Budget { usd }]).await
+        }
+        ControlCommands::Drain { goal } => set_mode(goals, goal, Mode::Draining).await,
+        ControlCommands::Pause { goal } => set_mode(goals, goal, Mode::Paused).await,
+        ControlCommands::Stop { goal } => set_mode(goals, goal, Mode::Stopped).await,
+        ControlCommands::Diff { goal } => {
+            let store = goals.find(goal.as_deref())?;
+            io::stdout().write_all(&goals.patch(&store).await?)?;
+            Ok(DONE)
+        }
+        ControlCommands::Open { goal, editor } => {
+            let store = goals.find(goal.as_deref())?;
+            let folder = goals.result_folder(&store).await?;
+            let here = std::env::var_os("SSH_CONNECTION").is_none();
+            let first = || editors::found().first().map(|it| it.name.to_string());
+            if let Some(editor) = editor.or_else(|| first().filter(|_| here)) {
+                editors::open(&editor, &folder, None)?;
+            }
+            println!("{}", folder.display());
+            Ok(DONE)
+        }
+        ControlCommands::Issue { address } => {
+            println!("{}", issue_at(&address).await?.as_wish());
+            Ok(DONE)
+        }
+        ControlCommands::Accept { goal, partial } => {
+            let store = goals.find(goal.as_deref())?;
+            let files = goals.accept(&store, partial).await?;
+            println!("{}", local_format!("已將 {}的變更套用到專案，尚未提交至 Git。\n若要復原，請執行 aixlarity goal undo {}","{} changed in your project. Nothing is committed.\nTo take it out again: \
+                 aixlarity goal undo {}",
+                how_many(files),
+                store.id()
+            ));
+            Ok(DONE)
+        }
+        ControlCommands::Undo { goal } => {
+            let store = goals.find(goal.as_deref())?;
+            let files = goals.undo(&store).await?;
+            println!(
+                "{}",
+                local_format!(
+                    "已復原 {}的變更，保留你後續的修改。",
+                    "{} changed back. What you edited since is still there.",
+                    how_many(files)
+                )
+            );
+            Ok(DONE)
+        }
+        ControlCommands::Push { goal, partial } => {
+            let store = goals.find(goal.as_deref())?;
+            let sent = goals.publish(&store, partial).await?;
+            println!(
+                "{}",
+                local_format!(
+                    "已推送到分支 {}，尚未合併。",
+                    "Sent as the branch {}. Nothing is merged.",
+                    sent.branch
+                )
+            );
+            if let Some(page) = sent.page {
+                println!(
+                    "{}",
+                    local_format!("建立合併請求：{page}", "To open a pull request: {page}")
+                );
+            }
+            Ok(DONE)
+        }
+        ControlCommands::Remove { goal, force } => {
+            let store = goals.find(Some(&goal))?;
+            // A goal that cannot be read any more can still be deleted.
+            let lost = goals
+                .view(&store)
+                .is_ok_and(|view| view.counts.integrated > 0 && !view.accepted);
+            if lost && !force {
+                return Err(io::Error::other(
+                    "its result is not in your project and would be lost; use --force to delete it",
+                ));
+            }
+            goals.remove(&store).await?;
+            println!(
+                "{}",
+                local_format!("已刪除目標 {}。", "Deleted {}.", store.id())
+            );
+            Ok(DONE)
         }
     }
 }
@@ -1567,6 +1610,66 @@ mod tests {
     use aixlarity_core::goals::throttle::Room;
     use aixlarity_core::goals::view::State;
     use aixlarity_core::goals::view::{Counts, Item};
+
+    #[test]
+    fn flattened_plan_preserves_team_limits_and_conflicts() {
+        use crate::{Cli, Commands};
+        use clap::{error::ErrorKind, Parser};
+
+        let parse = |args: &[&str]| {
+            Cli::try_parse_from(
+                ["aixlarity", "goal", "plan", "test"]
+                    .into_iter()
+                    .chain(args.iter().copied()),
+            )
+        };
+        let cli = parse(&[
+            "--executor",
+            "codex",
+            "--with",
+            "gemini",
+            "--quota",
+            "codex=2,1",
+            "--quota",
+            "gemini=4,2",
+            "--model",
+            "primary",
+            "--planner-model",
+            "planner",
+            "--reviewer",
+            "gemini",
+            "--reviewer-model",
+            "review",
+        ])
+        .unwrap();
+        let Some(Commands::Goal(GoalCommands::Planning(PlanCommands::Plan {
+            allocation,
+            team,
+            ..
+        }))) = cli.command
+        else {
+            panic!("expected goal plan");
+        };
+        assert_eq!(team, ["gemini"]);
+        assert_eq!(allocation.quota, ["codex=2,1", "gemini=4,2"]);
+        assert_eq!(allocation.model.as_deref(), Some("primary"));
+        assert_eq!(allocation.planner_model.as_deref(), Some("planner"));
+        assert_eq!(allocation.reviewer.as_deref(), Some("gemini"));
+        assert_eq!(allocation.reviewer_model.as_deref(), Some("review"));
+        for flag in ["--quota", "--model", "--planner-model", "--reviewer"] {
+            assert_eq!(
+                parse(&["--goal", "existing", flag, "value"])
+                    .unwrap_err()
+                    .kind(),
+                ErrorKind::ArgumentConflict,
+                "{flag}"
+            );
+        }
+        assert_eq!(
+            parse(&["--reviewer-model", "review"]).unwrap_err().kind(),
+            ErrorKind::MissingRequiredArgument
+        );
+    }
 
     #[test]
     fn goal_mode_accepts_each_program_only_once() {

@@ -115,14 +115,32 @@ jobs:
       - name: Build
         run: cargo build --bin aixlarity
 
+      # The debug parser used to exhaust the native main thread's stack before
+      # it could print even --version. Check both entry paths on Windows itself.
+      - name: Read the command tree in English and Taiwan Traditional Chinese
+        shell: bash
+        run: |
+          for lang in en zh-TW; do
+            export AIXLARITY_LANG="$lang"
+            target/debug/aixlarity.exe --version
+            target/debug/aixlarity.exe goal plan --help >plan.txt
+            grep -F -- '--reviewer-model' plan.txt
+            target/debug/aixlarity.exe goal quotas --help >quotas.txt
+            grep -F -- '--preview' quotas.txt
+          done
+          grep -F '試算' quotas.txt
+
       # Agents need a cage, and there is none for Windows yet. Whoever tries it must
       # be told so at once, and not by a check that fails an hour later.
       - name: Say what does not work here
         shell: bash
         run: |
-          target/debug/aixlarity.exe --version
-          ! target/debug/aixlarity.exe ui 2>said.txt
-          grep WSL2 said.txt
+          for lang in en zh-TW; do
+            if AIXLARITY_LANG="$lang" target/debug/aixlarity.exe ui 2>said.txt; then
+              exit 1
+            fi
+            grep -F WSL2 said.txt
+          done
 
   docs-check:
     runs-on: ubuntu-latest
