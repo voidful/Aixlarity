@@ -105,11 +105,12 @@ const legacyQuestions = {
 const schemaName = 'aixlarity.feedback.v2';
 const releases = ['0.7.0', '0.6.0', '0.5.0', '0.4.0', '0.3.0', '0.2.1', '0.2.0']
     .map(version => ['app-v' + version, 'Release ' + version, '發行版 ' + version]);
-const previews = [
-    ['mobile-1.0.0-3', 'Preview 1.0.0 (3)', '預覽版 1.0.0（3）'],
-    ['mobile-1.0.0-2', 'Preview 1.0.0 (2)', '預覽版 1.0.0（2）'],
-    ['mobile-1.0.0-1', 'Preview 1.0.0 (1)', '預覽版 1.0.0（1）'],
-];
+// The stores can receive different builds. Keep the newest first for the
+// guide links, and retain older builds so reviewed responses stay valid.
+const previews = { ios: [4, 3, 2, 1], android: [3, 2, 1] };
+function previewOption(build) {
+    return [`mobile-1.0.0-${build}`, `Preview 1.0.0 (${build})`, `預覽版 1.0.0（${build}）`];
+}
 const unspecified = [
     ['source', 'Custom build from source', '自行從原始碼建置的版本'],
     ['unknown', 'Other version or not sure', '其他版本或不確定'],
@@ -120,7 +121,7 @@ function companion(surface) {
 
 // Do not accept a project path, a private revision or arbitrary URL as a build.
 function builds(surface) {
-    if (companion(surface)) return [...previews, ...unspecified];
+    if (companion(surface)) return [...previews[surface].map(previewOption), ...unspecified];
     if (['desktop', 'browser', 'cli'].includes(surface)) return [...releases, ...unspecified];
     return unspecified;
 }
@@ -136,7 +137,7 @@ const questions = {
         ['android', 'Android companion preview', 'Android 手機預覽版'],
     ]),
     build: ['project', 'Which Aixlarity build did you use?', '這次用的是哪個 Aixlarity 版本？',
-        [...releases, ...previews, ...unspecified]],
+        [...releases, ...Array.from(new Set(Object.values(previews).flat()), previewOption), ...unspecified]],
     source: legacyQuestions.source,
     connection: ['project', 'Did your own goal appear on your phone?', '手機有顯示你自己的目標嗎？', [
         ['linked', 'Yes, I saw my goal', '有，我看到了自己的目標'],
@@ -304,5 +305,5 @@ function start() {
     form.hidden = false;
 }
 
-if (typeof module !== 'undefined') module.exports = { validate, questions };
+if (typeof module !== 'undefined') module.exports = { validate, questions, builds };
 if (typeof document !== 'undefined') start();

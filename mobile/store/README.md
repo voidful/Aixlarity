@@ -2,7 +2,15 @@
 
 [metadata.json](metadata.json) 是繁體中文（台灣）和美式英文的上架文案與英文審查操作說明。[privacy.json](privacy.json) 是資料流核對清單。公開支援與隱私詢問信箱為 [support@eric-lam.com](mailto:support@eric-lam.com)。商店憑證、審查人員私人聯絡資料與法律聲明另由帳號持有人管理。
 
-The public support and privacy contact is [support@eric-lam.com](mailto:support@eric-lam.com). The packet contains draft store fields and an engineering inventory. It contains no credentials or completed legal declarations.
+The public support and privacy contact is [support@eric-lam.com](mailto:support@eric-lam.com). The packet contains listing copy and an engineering inventory. It contains no credentials or completed legal declarations.
+
+### Google Play 封閉測試 · Closed testing
+
+[測試者操作指南 · Instructions for testers](closed-test.md)
+
+Android 1.0.0 第 3 版已發佈到 Alpha。請等測試者同意後，在 Play Console 加入名單，再私下分享操作指南。名單與測試回覆都應保留在儲存庫外。[Google 的申請條件](https://support.google.com/googleplay/android-developer/answer/14151465?hl=zh-Hant)要求至少 12 人連續加入滿 14 天。請從 Play Console 確認實際加入人數，並記錄使用情形、意見及修正結果。
+
+Android 1.0.0 build 3 is on Alpha. Add consenting testers in Play Console before sharing the guide with them. Keep addresses and individual responses outside the repository. [Google requires](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en) at least 12 people to stay opted in continuously for 14 days before applying for production access. Check the actual opt-in count in Play Console and document real use, feedback and fixes.
 
 從儲存庫根目錄執行下列檢查。第一行離線核對版本、識別碼、語系、字數、按鈕與網頁原始碼的聯絡方式。第二行另以 GET 核對正式服務的五個公開頁面和功能設定。這些檢查不會寄信、操作帳號或連到商店。
 
@@ -17,6 +25,7 @@ node mobile/store/check.mjs --live
 
 | JSON | 用途 · Destination |
 | --- | --- |
+| `buildNumber`, `iosBuildNumber` | Android 沿用 `pubspec.yaml` 的版本代碼，iOS 建置時另指定編號。Android uses the Flutter version code. The iOS archive uses an explicit build number. |
 | `apple.appInfoLocalizations[]` | [App Info Localization](https://developer.apple.com/documentation/appstoreconnectapi/appinfolocalization/attributes) · `zh-Hant`, `en-US`. [名稱與副標題](https://developer.apple.com/help/app-store-connect/reference/app-information/app-information/)各 30 字以內。 |
 | `apple.appStoreVersionLocalizations[]` | [App Store Version Localization](https://developer.apple.com/documentation/appstoreconnectapi/appstoreversionlocalization/attributes) · 首版省略 `whatsNew`。依 [Apple 限制](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/)檢查 4,000 字描述、170 字宣傳文字及 100 位元組關鍵字。 |
 | `apple.reviewNotes` | Apple App Review notes · 審查專用，最多 4,000 位元組。聯絡人與測試登入資料需私下另填。 |

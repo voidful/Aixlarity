@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:io' show Platform;
+import 'package:cupertino_http/cupertino_http.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
@@ -26,11 +28,20 @@ class SecureVault implements Vault {
 }
 
 class Relay {
-  final http.Client _client;
+  // Use iOS URLSession for system TLS. A shared cache could show an old
+  // command result after sign-out. Authentication uses bearer tokens only.
+  static http.Client _platformClient() {
+    if (!Platform.isIOS) return http.Client();
+    final config = URLSessionConfiguration.ephemeralSessionConfiguration()
+      ..cache = null
+      ..httpShouldSetCookies = false
+      ..timeoutIntervalForRequest = const Duration(seconds: 15);
+    return CupertinoClient.fromSessionConfiguration(config);
+  }
+
+  late final http.Client _client;
   final Uri _base;
-  Relay({http.Client? client, String origin = relayOrigin})
-    : _client = client ?? http.Client(),
-      _base = Uri.parse(origin) {
+  Relay({http.Client? client, String origin = relayOrigin}) : _base = Uri.parse(origin) {
     final local =
         kDebugMode && _base.scheme == 'http' && {'localhost', '127.0.0.1', '::1'}.contains(_base.host);
     if ((_base.scheme != 'https' && !local) ||
@@ -41,6 +52,7 @@ class Relay {
         (_base.path.isNotEmpty && _base.path != '/')) {
       throw const Failure('configuration');
     }
+    _client = client ?? _platformClient();
   }
 
   void close() => _client.close();

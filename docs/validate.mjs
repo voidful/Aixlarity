@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SITE, build, manifest, pages } from './build.mjs';
+import feedback from '../experiments/feedback/feedback.js';
 
 const docsDir = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.dirname(docsDir);
@@ -202,6 +203,12 @@ const homepageChecks = [
   ['feedback is optional and separate from the automated results',
     [indexHtml, englishHtml].every(html => html.includes('collaboration-500') && html.includes('/feedback/index.html?lang='))
     && built.get('feedback/index.html').includes("connect-src 'none'")],
+  ['the mobile guides suggest the latest feedback build for each platform in their own language',
+    [['', 'zh-TW'], ['en/', 'en']].every(([prefix, lang]) => ['ios', 'android'].every(surface => {
+      const [[latest]] = feedback.builds(surface);
+      return built.get(prefix + 'many-agents/index.html').includes(
+        `href="/feedback/index.html?lang=${lang}#surface=${surface}&amp;build=${latest}"`);
+    }))],
   ['docs/assets/aixlarity-icon.ai source exists', fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-icon.ai'))],
   ['docs/assets/aixlarity-icon.png exists', fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-icon.png'))],
   ['docs/favicon.ico exists for root browser favicon requests', fs.existsSync(path.join(docsDir, 'favicon.ico'))],

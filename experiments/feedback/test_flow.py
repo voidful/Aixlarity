@@ -54,13 +54,28 @@ def exercise(page, lang):
     assert link == "https://github.com/voidful/Aixlarity/issues/new?template=feedback.yml"
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
+    # A build hint only applies to the platform that received that build.
+    build = page.locator("select[name=build]")
+    for surface, number, expected in (
+        ("ios", 1, "mobile-1.0.0-1"),
+        ("android", 4, ""),
+        ("android", 3, "mobile-1.0.0-3"),
+        ("ios", 4, "mobile-1.0.0-4"),
+    ):
+        page.goto(url + f"#surface={surface}&build=mobile-1.0.0-{number}&connection=linked")
+        page.reload()
+        assert page.locator("select[name=surface]").input_value() == surface
+        assert build.input_value() == expected
+    page.locator("#language").click()
+    assert build.input_value() == "mobile-1.0.0-4"
+    page.locator("#language").click()
+
     # A user can change a suggested build. A phone browser is not the companion.
-    page.goto(url + "#surface=ios&build=mobile-1.0.0-1&connection=linked")
-    page.reload()
+    build.select_option("mobile-1.0.0-1")
     assert page.locator("#mobileHelp").is_visible()
     assert page.locator("select[name=surface]").input_value() == "ios"
     assert page.locator("select[name=build]").input_value() == "mobile-1.0.0-1"
-    for number in (1, 2, 3):
+    for number in (1, 2, 3, 4):
         option = page.locator(f"select[name=build] option[value='mobile-1.0.0-{number}']")
         assert option.text_content() == (f"預覽版 1.0.0（{number}）" if lang == "zh-TW" else f"Preview 1.0.0 ({number})")
     assert page.locator("select[name=connection]").is_disabled()
@@ -77,6 +92,7 @@ def exercise(page, lang):
     page.locator("select[name=surface]").select_option("android")
     assert page.locator("select[name=connection]").input_value() == ""
     assert not page.locator("select[name=build] option[value='app-v0.7.0']").count()
+    assert not page.locator("select[name=build] option[value='mobile-1.0.0-4']").count()
     phone = dict(build="mobile-1.0.0-3", domain="web", task="monitor", progress="na", action="no",
                  blocker="pairing", outcome="blocked", satisfaction="1", alternative="none")
     for key, value in phone.items():

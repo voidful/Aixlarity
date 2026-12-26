@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 const read = file => readFileSync(new URL(file, import.meta.url), 'utf8');
 const data = JSON.parse(read('metadata.json'));
 const privacy = JSON.parse(read('privacy.json'));
-const { apple, google, version, buildNumber, packageName, bundleId } = data;
+const { apple, google, version, buildNumber, iosBuildNumber, packageName, bundleId } = data;
 const site = 'https://mobile.aixlarity.com/';
 const args = process.argv.slice(2);
 assert.ok(!args.length || (args.length === 1 && args[0] === '--live'), 'Usage: node mobile/store/check.mjs [--live]');
@@ -13,6 +13,10 @@ assert.equal(data.schemaVersion, 1);
 assert.equal(packageName, 'ai.aixlarity.mobile');
 assert.equal(bundleId, packageName);
 assert.ok(read('../pubspec.yaml').split(/\r?\n/).includes(`version: ${version}+${buildNumber}`));
+// Play and App Store Connect advance independently. Do not accidentally
+// reuse the Android version code for an iOS-only upload.
+assert.ok(Number.isSafeInteger(iosBuildNumber) && iosBuildNumber > 0);
+assert.ok(read('../README.md').includes(`flutter build ipa --release --build-number=${iosBuildNumber}`));
 assert.ok(read('../ios/Runner.xcodeproj/project.pbxproj').includes(`PRODUCT_BUNDLE_IDENTIFIER = ${bundleId};`));
 assert.ok(read('../android/app/build.gradle.kts').includes(`applicationId = "${packageName}"`));
 
@@ -81,6 +85,7 @@ for (const label of ['Try demo without signing in', 'Sign up free or sign in', '
 assert.equal(privacy.scope.app, packageName);
 assert.equal(privacy.scope.version, version);
 assert.equal(privacy.scope.buildNumber, buildNumber);
+assert.equal(privacy.scope.iosBuildNumber, iosBuildNumber);
 assert.equal(privacy.scope.configUrl, site + 'v1/config');
 assert.deepEqual(privacy.scope.flags, { recovery: true, email: false, billing: false });
 assert.equal(google.dataDeletionUrl, site + 'unlink');
@@ -90,7 +95,7 @@ assert.ok(Object.values(privacy.ownerDeclarations).every(value => value === null
 for (const item of [privacy.relay, privacy.deletion, ...privacy.flows]) {
     for (const path of item.sources) assert.ok(read('../../' + path).length, path);
 }
-console.log(`Aixlarity ${version}+${buildNumber} · local checks passed · owner review pending`);
+console.log(`Aixlarity ${version} · Android ${buildNumber} · iOS ${iosBuildNumber} · local checks passed`);
 
 if (args.includes('--live')) {
     for (const path of ['', 'privacy', 'terms', 'delete', 'unlink', 'v1/config']) {

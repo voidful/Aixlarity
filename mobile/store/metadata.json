@@ -4,6 +4,7 @@
   "packageName": "ai.aixlarity.mobile",
   "version": "1.0.0",
   "buildNumber": 3,
+  "iosBuildNumber": 4,
   "apple": {
     "appInfoLocalizations": [
       {

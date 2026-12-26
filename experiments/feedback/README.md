@@ -67,7 +67,7 @@ Report both all-participant and paired denominators, plus unconfirmed receipts. 
 Organizers can append one of these fragments to a form link to suggest an editable interface and build. Only listed selections are accepted. Leave out codes, accounts and identifiers. Fragments stay off the server and cannot fill in ratings, real-use claims or consent.
 
 - [桌面版 · Desktop](index.html?lang=zh-TW#surface=desktop&build=app-v0.7.0)
-- iOS 預覽版 · iOS preview [1.0.0+3](index.html?lang=en#surface=ios&build=mobile-1.0.0-3) · [1.0.0+2](index.html?lang=en#surface=ios&build=mobile-1.0.0-2) · [1.0.0+1](index.html?lang=en#surface=ios&build=mobile-1.0.0-1)
+- iOS 預覽版 · iOS preview [1.0.0+4](index.html?lang=en#surface=ios&build=mobile-1.0.0-4) · [1.0.0+3](index.html?lang=en#surface=ios&build=mobile-1.0.0-3) · [1.0.0+2](index.html?lang=en#surface=ios&build=mobile-1.0.0-2) · [1.0.0+1](index.html?lang=en#surface=ios&build=mobile-1.0.0-1)
 - Android 預覽版 · Android preview [1.0.0+3](index.html?lang=en#surface=android&build=mobile-1.0.0-3) · [1.0.0+2](index.html?lang=en#surface=android&build=mobile-1.0.0-2) · [1.0.0+1](index.html?lang=en#surface=android&build=mobile-1.0.0-1)
 
 ## Offline checks · 離線檢查

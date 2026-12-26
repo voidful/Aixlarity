@@ -4,7 +4,7 @@
 
 iOS 與 Android 共用的 Flutter 用戶端。手機會顯示已連結目標的工單數量、執行狀態、待處理要求、代理上限與預算。手機連線指令不會傳送程式碼、檔案路徑或提示詞。需要授權、檢查修改或驗收成果時，請回到電腦。
 
-**發行進度（2026-12-26）**　Android 1.0.0+3 已上傳到 Google Play，封閉測試版尚未送審。Apple App Store Connect 尚未建立 App 紀錄。兩個商店都還沒公開上架。手機連線目前免費，沒有販售訂閱，桌面端使用的 AI 方案與模型費用另計。
+**發行進度（2026-12-26）**　Google Play 已將 Android 1.0.0 第 3 版發佈至 Alpha [封閉測試](store/closed-test.md)，測試名單待確認。iOS 1.0.0 第 4 版已通過 Apple 建置驗證並選為送審版本，尚未送審。兩個商店都還沒公開上架。手機連線目前免費，沒有販售訂閱，桌面端使用的 AI 方案與模型費用另計。
 
 [連線說明](https://mobile.aixlarity.com/) · [支援與隱私詢問](mailto:support@eric-lam.com) · [正式簽署](#signing) · [送審資料](store/README.md)
 
@@ -35,7 +35,7 @@ aixlarity mobile FULL_GOAL_ID
 
 This Flutter companion displays desktop goal counts, agent limits, requests, progress and spending in English or Traditional Chinese. Approvals and code review stay on the desktop.
 
-**Release status (2026-12-26)** Android 1.0.0+3 is staged for closed testing on Google Play, pending submission. There is no Apple App Store Connect app record yet. Neither store has a public release. Pairing is free and no subscriptions are for sale. Desktop model usage may incur separate charges.
+**Release status (2026-12-26)** Google Play has published Android 1.0.0 build 3 to [closed testing](store/closed-test.md#english) (Alpha). The tester list is pending. App Store Connect validated build 4 and linked it to iOS 1.0.0. App Review submission is pending. Neither store has a public release. Pairing is free and no subscriptions are for sale. Desktop model usage may incur separate charges.
 
 [Setup guide](https://mobile.aixlarity.com/) · [Support and privacy inquiries](mailto:support@eric-lam.com) · [Signing](#signing) · [Store review packet](store/README.md)
 
@@ -60,6 +60,8 @@ AIXLARITY_PREVIEW_APK=1 flutter build apk --release
 ```
 
 The preview flag opts into a development-signed APK for testing. The unsigned iOS app requires signing and provisioning before installation on a device. The simulator build uses the native host architecture.
+
+To exercise the iOS URLSession transport and Keychain, start a disposable [local relay](../cloud/README.md) on port 8787. On a fresh iOS simulator run `flutter run -d <simulator-id> -t integration/ios_transport.dart`. Look for `Aixlarity iOS transport passed` in the log. This checks registration, sign-in, sign-out, recovery, deletion and refusal to follow a redirect. Production builds use HTTPS. The test uses loopback only.
 
 ## Signing
 
@@ -86,13 +88,13 @@ The script checks the package and version, signs and verifies the AAB, validates
 
 ### Apple
 
-在 macOS 用 Xcode 開啟 `ios/Runner.xcworkspace`。選取 Runner 的 Signing & Capabilities，確認開發者團隊、`ai.aixlarity.mobile`、正式簽署憑證與描述檔。上傳前需在 App Store Connect 建立對應的 App 紀錄。
+在 macOS 用 Xcode 開啟 `ios/Runner.xcworkspace`。選取 Runner 的 Signing & Capabilities，確認開發者團隊、`ai.aixlarity.mobile`、正式簽署憑證與描述檔。上傳前核對 App Store Connect 既有紀錄。iOS 建置編號取自 `store/metadata.json` 的 `iosBuildNumber`。下次上傳時請同步更新兩份商店 JSON 和下方指令。
 
-On macOS, open `ios/Runner.xcworkspace` in Xcode. Under Runner → Signing & Capabilities, check the team, bundle ID `ai.aixlarity.mobile`, distribution certificate and provisioning profile. Prepare the corresponding App Store Connect record before uploading.
+On macOS, open `ios/Runner.xcworkspace` in Xcode. Under Runner → Signing & Capabilities, check the team, bundle ID `ai.aixlarity.mobile`, distribution certificate and provisioning profile. Check the existing App Store Connect record. For the next upload, advance `iosBuildNumber` in both store JSON files and the command below.
 
 ```sh
 node store/check.mjs
-flutter build ipa --release
+flutter build ipa --release --build-number=4
 ```
 
 [Flutter 的 iOS 發行流程](https://docs.flutter.dev/deployment/ios)會在成功簽署與匯出後產生 `build/ios/archive/` 中的封存檔與 `build/ios/ipa/` 中的 IPA。簽署成功不代表已上傳或通過審查。

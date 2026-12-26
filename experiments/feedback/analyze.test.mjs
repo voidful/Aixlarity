@@ -147,6 +147,19 @@ test('phone previews 1, 2 and 3 remain distinct, including when the reported bui
     assert.equal(analyze(entries, checked(entries)).goal.singleBuild, 'mobile-1.0.0-2');
 });
 
+test('iOS build 4 is separate from Android build 3 and cannot be reported on Android', () => {
+    const ios = current(1, { ...phone, build: 'mobile-1.0.0-4', connection: 'linked' });
+    const android = current(2, { ...phone, build: 'mobile-1.0.0-3', surface: 'android', connection: 'linked' });
+    const wrong = current(3, { ...phone, build: ios.answer.build, surface: 'android', connection: 'linked' });
+    const entries = [ios, android, wrong];
+    const { intake, reviewed } = analyze(entries, checked(entries));
+    assert.equal(schema.validate(wrong.answer), null);
+    assert.equal(intake.invalid, 1);
+    assert.equal(reviewed.n, 2);
+    assert.equal(reviewed.byBuild[ios.answer.build].bySurface.ios.n, 1);
+    assert.equal(reviewed.byBuild[android.answer.build].bySurface.android.n, 1);
+});
+
 test('500 simulations and a demo cannot enter a review sheet or either denominator', () => {
     const entries = Array.from({ length: 500 }, (_, i) => fixture(i + 1, { source: 'simulation' }));
     entries.push(fixture(501, { source: 'demo' }));

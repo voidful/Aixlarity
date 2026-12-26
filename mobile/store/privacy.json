@@ -5,6 +5,7 @@
     "app": "ai.aixlarity.mobile",
     "version": "1.0.0",
     "buildNumber": 3,
+    "iosBuildNumber": 4,
     "privacyContact": "support@eric-lam.com",
     "configurationObservedOn": "2026-12-26",
     "configUrl": "https://mobile.aixlarity.com/v1/config",
@@ -29,7 +30,7 @@
   },
   "relay": {
     "processorToReview": "Cloudflare Workers and D1",
-    "transport": "The production mobile client requires HTTPS and refuses redirects. The service can read the relay payload. There is no end-to-end encryption.",
+    "transport": "The production mobile client requires HTTPS and refuses redirects. iOS build 4 uses an ephemeral URLSession with caching and cookies disabled. The service can read the relay payload. There is no end-to-end encryption.",
     "omittedByDesktopBridge": [
       "source code",
       "file paths",
