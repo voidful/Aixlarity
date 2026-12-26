@@ -42,6 +42,7 @@ import type {
     PersistedAgentWorkspaceState,
 } from './aixlarityArtifactModel.js';
 import {
+    canRememberApproval,
     createAgentEvidenceBundle as createAgentEvidenceBundleModel,
     createApprovalDecisionArtifact as createApprovalDecisionArtifactModel,
     createApprovalConsequenceSummary as createApprovalConsequenceSummaryModel,
@@ -212,6 +213,7 @@ export class AixlarityAgentViewPane extends ViewPane {
     private agentTasks: Map<string, AgentTaskState> = new Map();
     private agentArtifacts: Map<string, AgentArtifactState> = new Map();
     private pendingApprovals: Map<string, PendingApprovalState> = new Map();
+    private approvalCards = new Map<string, HTMLElement>();
     private rpcToAgentTask: Map<string, string> = new Map();
     managerCheckpoints: any[] = [];
     private managerAuditEvents: any[] = [];
@@ -390,6 +392,7 @@ export class AixlarityAgentViewPane extends ViewPane {
 	                this.rpcMethodById.clear();
 	                this.rpcToAgentTask.clear();
 	                this.pendingApprovals.clear();
+	                this.approvalCards.clear();
 	                this.agentTasks.clear();
 	                this.agentArtifacts.clear();
 	                this.stoppedRpcIds.clear();
@@ -784,8 +787,8 @@ export class AixlarityAgentViewPane extends ViewPane {
             .aixlarity-approval-note { margin: 0 12px 6px 32px; width: calc(100% - 44px); box-sizing: border-box; padding: 4px 8px; font-size: 11px; font-family: var(--vscode-font-family); color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--vscode-panel-border)); border-radius: 3px; outline: none; }
             .aixlarity-approval-note:focus { border-color: var(--vscode-focusBorder); }
             .aixlarity-approval-detail { padding: 4px 12px 8px 32px; font-size: 11px; color: var(--vscode-descriptionForeground); }
-            .aixlarity-approval-detail pre { margin: 0; font-size: 11px; font-family: var(--vscode-editor-font-family); white-space: pre-wrap; max-height: 150px; overflow-y: auto; }
-            .aixlarity-approval-actions { display: flex; gap: 6px; padding: 6px 12px 10px; }
+            .aixlarity-approval-detail pre { margin: 0; overflow-wrap: anywhere; font-size: 11px; font-family: var(--vscode-editor-font-family); white-space: pre-wrap; max-height: 150px; overflow-y: auto; }
+            .aixlarity-approval-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 12px 10px; }
             .aixlarity-approval-btn { padding: 4px 14px; border-radius: 2px; font-size: 11px; font-weight: 600; border: none; cursor: pointer; transition: all 0.15s; }
             .aixlarity-approval-btn:hover { filter: brightness(1.15); }
             .aixlarity-approval-btn.allow { background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
@@ -2757,6 +2760,12 @@ export class AixlarityAgentViewPane extends ViewPane {
                                     // turn_started is intentionally not displayed to keep the UI clean
                                 } else if (payload.method === 'approval_request') {
                                     this.handleApprovalRequestPayload(payload);
+                                } else if (payload.method === 'approval_closed') {
+                                    const receipt = String(payload.params?.call_id || '');
+                                    if (this.pendingApprovals.delete(receipt)) {
+                                        this.closeApprovalCard(receipt, 'This approval is no longer available.');
+                                        this.refreshAgentManagerIfVisible();
+                                    }
                                 } else if (payload.result) {
                                     if (this.devMode) {
                                         console.warn('[Aixlarity DIAG] Got payload.result, keys:', Object.keys(payload.result).join(','), 'id:', payload.id);
@@ -4816,14 +4825,17 @@ export class AixlarityAgentViewPane extends ViewPane {
             params.tool_name,
             params.arguments,
             rpcId,
-            createRuntimeApprovalConsequenceSummaryModel(params.impact_level, params.impact_reasons)
+            createRuntimeApprovalConsequenceSummaryModel(params.impact_level, params.impact_reasons),
+            params.can_remember,
+            params.tool_call_id
         );
     }
 
-    private appendApprovalCard(callId: string, toolName: string, args: any, rpcId?: string, runtimeConsequence?: ApprovalConsequenceSummary): void {
+    private appendApprovalCard(callId: string, toolName: string, args: any, rpcId?: string, runtimeConsequence?: ApprovalConsequenceSummary, remember?: unknown, toolCallId?: string): void {
         const insertPoint = (this.activeStreamNode && this.activeStreamNode.parentElement)
             ? this.activeStreamNode.parentElement : null;
         const card = $('div.aixlarity-approval-card') as HTMLElement;
+        this.approvalCards.set(callId, card);
         if (insertPoint && insertPoint.parentNode === this.chatContainer) {
             this.chatContainer.insertBefore(card, insertPoint);
         } else {
@@ -4849,7 +4861,8 @@ export class AixlarityAgentViewPane extends ViewPane {
         const consequence = runtimeConsequence
             || createApprovalConsequenceSummaryModel(toolName, args, this.currentSandbox, this.currentPermission);
         const impactSource: 'runtime' | 'estimate' = runtimeConsequence ? 'runtime' : 'estimate';
-        this.recordPendingApproval(callId, toolName, desc, args, rpcId, consequence, impactSource);
+        const canRemember = canRememberApproval(remember, runtimeConsequence);
+        this.recordPendingApproval(callId, toolName, desc, args, rpcId, consequence, impactSource, canRemember, toolCallId);
         titleSpan.textContent = desc;
         // Tier the card frame by blast radius so high-impact asks read as
         // different before the text is read (yellow=medium, red=high).
@@ -4893,8 +4906,9 @@ export class AixlarityAgentViewPane extends ViewPane {
 
         if (args) {
             const detail = append(card, $('div.aixlarity-approval-detail'));
-            const pre = append(detail, $('pre'));
-            pre.textContent = this.stringifyForDisplay(args, 20000);
+            const pre = append(detail, $('pre', { tabindex: 0 }));
+            // The end of a command can change what the user is authorizing.
+            pre.textContent = this.stringifyForDisplay(args, Infinity);
         }
 
         const noteInput = append(card, $('input.aixlarity-approval-note', {
@@ -4908,27 +4922,18 @@ export class AixlarityAgentViewPane extends ViewPane {
         allowBtn.textContent = '✓ Allow';
         const denyBtn = append(actions, $('button.aixlarity-approval-btn.deny'));
         denyBtn.textContent = '✗ Deny';
-        const alwaysBtn = append(actions, $('button.aixlarity-approval-btn.always', {
-            title: 'Allow this tool for the rest of the session, capped at this impact level. Higher-impact calls will still ask.'
-        }));
-        alwaysBtn.textContent = '⚡ Always Allow This Tool';
 
-        const resolveCard = (decision: string, label: string, rgb: string) => {
-            const note = decision === 'deny' ? noteInput.value : undefined;
-            this.resolveApprovalRequest(callId, decision, label, note);
-            card.textContent = '';
-            card.style.borderColor = `rgba(${rgb},0.5)`;
-            card.style.background = `rgba(${rgb},0.07)`;
-            const resolved = append(card, $('div.aixlarity-approval-resolved'));
-            (resolved as HTMLElement).style.color = `rgba(${rgb},0.5)`;
-            const icon = decision === 'deny' ? '✗' : '✓';
-            const noteSuffix = note && note.trim() ? ` — ${note.trim().slice(0, 120)}` : '';
-            resolved.textContent = `${icon} ${toolName} — ${label}${noteSuffix}`;
-        };
-
-        allowBtn.addEventListener('click', () => resolveCard('allow', 'Allowed', '34,197,94'));
-        denyBtn.addEventListener('click', () => resolveCard('deny', 'Denied', '239,68,68'));
-        alwaysBtn.addEventListener('click', () => resolveCard('always', 'Always Allowed', '59,130,246'));
+        allowBtn.addEventListener('click', () => this.resolveApprovalRequest(callId, 'allow', 'Allowed'));
+        denyBtn.addEventListener('click', () => this.resolveApprovalRequest(callId, 'deny', 'Denied', noteInput.value));
+        if (canRemember) {
+            const alwaysBtn = append(actions, $('button.aixlarity-approval-btn.always', {
+                title: 'Allow this tool for the rest of this run, up to this impact level. Higher-impact calls still require approval.'
+            }));
+            alwaysBtn.textContent = 'Allow for this run';
+            alwaysBtn.addEventListener('click', () => this.resolveApprovalRequest(callId, 'always', 'Allowed for this run'));
+        } else {
+            append(actions, $('span')).textContent = 'This approval applies once.';
+        }
 
         this.chatContainer.scrollTop = this.chatContainer.scrollHeight;
     }
@@ -4976,12 +4981,12 @@ export class AixlarityAgentViewPane extends ViewPane {
         addRow('Boundary', boundary);
     }
 
-    private recordPendingApproval(callId: string, toolName: string, description: string, args: any, rpcId?: string, consequence?: ApprovalConsequenceSummary, impactSource?: 'runtime' | 'estimate'): void {
+    private recordPendingApproval(callId: string, toolName: string, description: string, args: any, rpcId?: string, consequence?: ApprovalConsequenceSummary, impactSource?: 'runtime' | 'estimate', canRemember = false, toolCallId?: string): void {
         const taskId = rpcId ? this.rpcToAgentTask.get(String(rpcId)) : undefined;
         const createdAt = Date.now();
         const argumentPreview = this.stringifyForDisplay(args, 4000);
         this.pendingApprovals.set(callId, {
-            callId,
+            callId, canRemember, toolCallId,
             rpcId,
             taskId,
             toolName,
@@ -5006,6 +5011,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         }));
         this.recordAuditEventToDaemon('approval_request', {
             call_id: callId,
+            tool_call_id: toolCallId || callId,
             rpc_id: rpcId || '',
             task_id: taskId || '',
             tool_name: toolName,
@@ -5022,14 +5028,34 @@ export class AixlarityAgentViewPane extends ViewPane {
         this.refreshAgentManagerIfVisible();
     }
 
-    private resolveApprovalRequest(callId: string, decision: string, label: string, reason?: string): void {
+    private closeApprovalCard(callId: string, message: string): void {
+        const card = this.approvalCards.get(callId);
+        if (!card) { return; }
+        this.approvalCards.delete(callId);
+        card.textContent = '';
+        card.style.borderColor = 'var(--vscode-widget-border, transparent)';
+        card.style.background = 'transparent';
+        append(card, $('div.aixlarity-approval-resolved', { role: 'status' })).textContent = message;
+    }
+
+    private resolveApprovalRequest(callId: string, decision: string, label: string, reason?: string): boolean {
         const pending = this.pendingApprovals.get(callId);
+        // The same prompt is visible in chat and Work. Only its first
+        // decision should reach the agent or be recorded as an answer.
+        if (!pending || (decision === 'always' && !pending.canRemember)) {
+            this.showManagerNotice('This approval is no longer available.');
+            return false;
+        }
         const resolvedAt = Date.now();
         const note = (reason || '').trim().slice(0, 2000) || undefined;
         // The daemon forwards `reason` to the model on denial so it can change
         // course instead of re-proposing the same call.
-        this.sendRpcToDaemon('approval_response', note ? { call_id: callId, decision, reason: note } : { call_id: callId, decision });
+        if (!this.sendRpcToDaemon('approval_response', note ? { call_id: callId, decision, reason: note } : { call_id: callId, decision })) {
+            return false;
+        }
         this.pendingApprovals.delete(callId);
+        const icon = decision === 'deny' ? '✗' : '✓';
+        this.closeApprovalCard(callId, `${icon} ${pending.toolName} — ${label}${note ? ` — ${note.slice(0, 120)}` : ''}`);
         if (pending) {
             this.upsertAgentArtifact(createApprovalDecisionArtifactModel({
                 callId,
@@ -5051,6 +5077,7 @@ export class AixlarityAgentViewPane extends ViewPane {
         }
         this.recordAuditEventToDaemon('approval_response', {
             call_id: callId,
+            tool_call_id: pending.toolCallId || callId,
             rpc_id: pending?.rpcId || '',
             task_id: pending?.taskId || '',
             tool_name: pending?.toolName || '',
@@ -5075,6 +5102,7 @@ export class AixlarityAgentViewPane extends ViewPane {
             }
         }
         this.refreshAgentManagerIfVisible();
+        return true;
     }
 
 	public appendMessage(role: 'user' | 'agent' | 'system', content: string): void {
@@ -7860,7 +7888,8 @@ export class AixlarityAgentViewPane extends ViewPane {
         const pre = append(card, $('pre', {
             style: 'margin: 0; padding: 8px; max-height: 150px; overflow: auto; white-space: pre-wrap; font-size: 11px; font-family: var(--vscode-editor-font-family); background: var(--vscode-textCodeBlock-background); border: 1px solid var(--vscode-panel-border); border-radius: 4px;'
         }));
-        pre.textContent = this.stringifyForDisplay(approval.arguments, 12000);
+        pre.tabIndex = 0;
+        pre.textContent = this.stringifyForDisplay(approval.arguments, Infinity);
         if (approval.consequence) {
             const consequence = append(card, $('div', {
                 style: 'border: 1px solid var(--vscode-panel-border); border-radius: 4px; padding: 8px; display: flex; flex-direction: column; gap: 3px; background: color-mix(in srgb, var(--vscode-editorWidget-background) 88%, var(--vscode-list-hoverBackground)); font-size: 11px; color: var(--vscode-descriptionForeground);'
@@ -7901,12 +7930,16 @@ export class AixlarityAgentViewPane extends ViewPane {
         append(denyBtn, $('span')).textContent = 'Deny';
         denyBtn.addEventListener('click', () => this.resolveApprovalRequest(approval.callId, 'deny', 'Denied', noteInput.value));
 
-        const alwaysBtn = append(actions, $('button.aixlarity-action-button.warning', {
-            title: 'Allow this tool for the rest of the session, capped at this impact level. Higher-impact calls will still ask.'
-        }));
-        append(alwaysBtn, $('span.codicon.codicon-shield'));
-        append(alwaysBtn, $('span')).textContent = 'Always (This Tool)';
-        alwaysBtn.addEventListener('click', () => this.resolveApprovalRequest(approval.callId, 'always', 'Always Allowed'));
+        if (approval.canRemember) {
+            const alwaysBtn = append(actions, $('button.aixlarity-action-button.warning', {
+                title: 'Allow this tool for the rest of this run, up to this impact level. Higher-impact calls still require approval.'
+            }));
+            append(alwaysBtn, $('span.codicon.codicon-shield'));
+            append(alwaysBtn, $('span')).textContent = 'Allow for this run';
+            alwaysBtn.addEventListener('click', () => this.resolveApprovalRequest(approval.callId, 'always', 'Allowed for this run'));
+        } else {
+            append(actions, $('span')).textContent = 'This approval applies once.';
+        }
     }
 
     private renderArtifactReviewCard(container: HTMLElement, artifact: AgentArtifactState): void {

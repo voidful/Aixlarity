@@ -17,7 +17,7 @@ use crate::providers::ProviderProfile;
 pub struct ApprovalDecision {
     pub allowed: bool,
     /// Grant this tool for the rest of the session, capped at the impact
-    /// level the user reviewed (see agent/permissions.rs ledger semantics).
+    /// level the user reviewed. High impact and explicit Ask rules always ask.
     pub always: bool,
     /// Optional human note; forwarded to the model on denial.
     pub reason: Option<String>,
@@ -40,6 +40,17 @@ impl ApprovalDecision {
 #[async_trait::async_trait]
 pub trait ApprovalHandler: Send + Sync + std::fmt::Debug {
     async fn request_approval(&self, call: &ToolCall) -> ApprovalDecision;
+
+    /// Let a frontend show only the choices the gate can honor. Existing
+    /// handlers still work. The gate checks their response independently.
+    async fn request_with_policy(
+        &self,
+        call: &ToolCall,
+        _assessment: &super::ConsequenceAssessment,
+        _can_remember: bool,
+    ) -> ApprovalDecision {
+        self.request_approval(call).await
+    }
 }
 
 const DEFAULT_MAX_TURNS: usize = 10;

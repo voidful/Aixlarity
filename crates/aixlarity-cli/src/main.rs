@@ -328,13 +328,35 @@ struct PendingIdeApproval {
     sender: tokio::sync::oneshot::Sender<aixlarity_core::agent::ApprovalDecision>,
 }
 
+/// Scope the reply to one prompt, including cancellation and timeout. Two
+/// providers can both call their first tool "call_1", even in the same chat.
+struct PromptReceipt<'a> {
+    owner: &'a IdeApprovalHandler,
+    id: String,
+}
+
+impl Drop for PromptReceipt<'_> {
+    fn drop(&mut self) {
+        if let Ok(mut pending) = self.owner.pending.lock() {
+            pending.remove(&self.id);
+        }
+        // The response handler removes successful approvals before resuming.
+        // A canceled or expired prompt also needs to leave both IDE surfaces.
+        let closed = serde_json::json!({
+            "id": self.owner.request_id, "method": "approval_closed",
+            "params": { "call_id": self.id }
+        });
+        let _ = self.owner.stdout_tx.send(format!("{closed}\n"));
+    }
+}
+
 /// IDE-based approval handler that sends approval requests to the frontend
 /// and waits for responses via an async oneshot channel.
 /// Design pattern from Claude Code's permission system — every write/shell
 /// operation is presented to the user for explicit approval.
 #[derive(Debug)]
 struct IdeApprovalHandler {
-    /// Shared pending-approval map: call_id → approval owner + oneshot sender.
+    /// Keyed by our one-use receipt, never by a provider-generated call ID.
     pending:
         std::sync::Arc<std::sync::Mutex<std::collections::HashMap<String, PendingIdeApproval>>>,
     /// The agent_chat JSON-RPC id that owns this approval request.
@@ -451,27 +473,44 @@ impl aixlarity_core::agent::ApprovalHandler for IdeApprovalHandler {
         &self,
         call: &aixlarity_core::agent::ToolCall,
     ) -> aixlarity_core::agent::ApprovalDecision {
+        let assessment = aixlarity_core::agent::assess_tool_call(call);
+        let can_remember = assessment.level != aixlarity_core::agent::ImpactLevel::High;
+        self.request_with_policy(call, &assessment, can_remember)
+            .await
+    }
+
+    async fn request_with_policy(
+        &self,
+        call: &aixlarity_core::agent::ToolCall,
+        assessment: &aixlarity_core::agent::ConsequenceAssessment,
+        can_remember: bool,
+    ) -> aixlarity_core::agent::ApprovalDecision {
+        let can_remember =
+            can_remember && assessment.level != aixlarity_core::agent::ImpactLevel::High;
+        let receipt = PromptReceipt {
+            owner: self,
+            id: uuid::Uuid::new_v4().to_string(),
+        };
         let (tx, rx) = tokio::sync::oneshot::channel();
         {
             let mut pending = self.pending.lock().unwrap();
             pending.insert(
-                call.id.clone(),
+                receipt.id.clone(),
                 PendingIdeApproval {
                     request_id: self.request_key.clone(),
                     sender: tx,
                 },
             );
         }
-        // Send approval request to IDE via stdout. The impact assessment is
-        // computed by the same classifier that drives the runtime gate, so the
-        // IDE shows the verdict that actually gated this call instead of
-        // re-deriving its own (one classifier, one truth).
-        let assessment = aixlarity_core::agent::assess_tool_call(call);
+        // Older clients already echo call_id. Keep that wire contract and
+        // make the model's identifier separately available for correlation.
         let msg = serde_json::json!({
             "id": self.request_id.clone(),
             "method": "approval_request",
             "params": {
-                "call_id": call.id,
+                "call_id": receipt.id,
+                "tool_call_id": call.id,
+                "can_remember": can_remember,
                 "tool_name": call.name,
                 "arguments": call.arguments,
                 "impact_level": assessment.level.as_str(),
@@ -480,11 +519,16 @@ impl aixlarity_core::agent::ApprovalHandler for IdeApprovalHandler {
         });
         let mut line = serde_json::to_string(&msg).unwrap();
         line.push('\n');
-        let _ = self.stdout_tx.send(line);
+        if self.stdout_tx.send(line).is_err() {
+            return aixlarity_core::agent::ApprovalDecision::denied();
+        }
 
         // Wait for IDE response with 5-minute timeout
         match tokio::time::timeout(std::time::Duration::from_secs(300), rx).await {
-            Ok(Ok(result)) => result,
+            Ok(Ok(mut result)) => {
+                result.always &= can_remember && result.allowed;
+                result
+            }
             Ok(Err(_)) => {
                 eprintln!("[Aixlarity DEBUG] Approval channel closed for {}", call.id);
                 aixlarity_core::agent::ApprovalDecision::denied()
@@ -2071,6 +2115,61 @@ mod tests {
     use std::fs;
     use std::path::PathBuf;
     use std::time::{SystemTime, UNIX_EPOCH};
+
+    #[tokio::test]
+    async fn concurrent_approvals_have_distinct_receipts_even_for_the_same_model_call_id() {
+        use aixlarity_core::agent::{ApprovalDecision, ApprovalHandler, ToolCall};
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let pending = std::sync::Arc::new(std::sync::Mutex::new(std::collections::HashMap::new()));
+        let request = |id: &str| {
+            let handler = super::IdeApprovalHandler {
+                request_key: id.to_string(),
+                request_id: serde_json::json!(id),
+                pending: pending.clone(),
+                stdout_tx: tx.clone(),
+            };
+            tokio::spawn(async move {
+                handler
+                    .request_approval(&ToolCall {
+                        id: "same-id".into(),
+                        name: "shell".into(),
+                        arguments: serde_json::json!({ "command": "git push origin main" }),
+                    })
+                    .await
+            })
+        };
+        let a = request("a");
+        let first: serde_json::Value = serde_json::from_str(&rx.recv().await.unwrap()).unwrap();
+        let b = request("b");
+        let second: serde_json::Value = serde_json::from_str(&rx.recv().await.unwrap()).unwrap();
+        let a_id = first["params"]["call_id"].as_str().unwrap();
+        let b_id = second["params"]["call_id"].as_str().unwrap();
+        assert_ne!(a_id, b_id);
+        assert_eq!(first["params"]["tool_call_id"], "same-id");
+        assert_eq!(first["params"]["can_remember"], false);
+        assert_eq!(pending.lock().unwrap().len(), 2);
+        pending
+            .lock()
+            .unwrap()
+            .remove(b_id)
+            .unwrap()
+            .sender
+            .send(ApprovalDecision::allowed(true))
+            .unwrap();
+        let decision = b.await.unwrap();
+        assert!(decision.allowed && !decision.always);
+        assert!(!a.is_finished());
+        // Cancellation must remove a receipt even without a late IDE reply.
+        a.abort();
+        assert!(a.await.unwrap_err().is_cancelled());
+        assert!(pending.lock().unwrap().is_empty());
+        for receipt in [b_id, a_id] {
+            let closed: serde_json::Value =
+                serde_json::from_str(&rx.recv().await.unwrap()).unwrap();
+            assert_eq!(closed["method"], "approval_closed");
+            assert_eq!(closed["params"]["call_id"], receipt);
+        }
+    }
 
     fn unique_dir(label: &str) -> PathBuf {
         let stamp = SystemTime::now()

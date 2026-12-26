@@ -18,6 +18,7 @@
 // resolves the same tension with deny → ask → allow rule precedence; we
 // resolve it with an impact lattice that every mode shares.
 
+use crate::locale::text;
 use std::collections::HashMap;
 
 use serde::Serialize;
@@ -215,9 +216,10 @@ pub(super) fn always_allows(
     call: &ToolCall,
     assessment: &ConsequenceAssessment,
 ) -> bool {
-    ledger
-        .get(&call.name)
-        .is_some_and(|granted| *granted >= assessment.level)
+    assessment.level != ImpactLevel::High
+        && ledger
+            .get(&call.name)
+            .is_some_and(|granted| *granted != ImpactLevel::High && *granted >= assessment.level)
 }
 
 /// Record an "always" grant at the impact level the user actually saw.
@@ -226,6 +228,11 @@ pub(super) fn record_always_grant(
     call: &ToolCall,
     assessment: &ConsequenceAssessment,
 ) {
+    // High impact is one decision for one call, even from older clients.
+    // It cannot extend a previous grant, even for a lower-impact call.
+    if assessment.level == ImpactLevel::High {
+        return;
+    }
     let entry = ledger.entry(call.name.clone()).or_insert(assessment.level);
     if assessment.level > *entry {
         *entry = assessment.level;
@@ -361,6 +368,27 @@ fn no_interactive_approver_denial(
     }
 }
 
+/// Translate only our own classifications. The daemon sends the original
+/// names so older clients and audit records can still interpret them.
+fn reason_tw(reason: &str) -> &str {
+    match reason {
+        "read-only inspection" => "僅讀取內容",
+        "recovery path" => "復原操作",
+        "local command execution" => "在這台電腦上執行指令",
+        "workspace mutation" => "修改工作區",
+        "persistent memory mutation" => "修改長期記憶",
+        "skill mutation" => "修改技能",
+        "network egress" => "對外連線",
+        "delegated execution" => "交由其他代理執行",
+        "external tool with unknown side effects" => "外部工具，影響範圍不明",
+        "destructive operation" => "可能破壞資料",
+        "privileged or unsandboxed execution" => "需要較高權限或在沙箱外執行",
+        "remote or deployed state change" => "變更遠端或已部署的內容",
+        "network or dependency side effect" => "連上網路或變更相依套件",
+        _ => reason,
+    }
+}
+
 /// Terminal fallback prompt (no IDE approval handler attached). Shows the
 /// runtime's own consequence verdict before asking — the human side of the
 /// harness needs Context and Consequence *before* the decision, not after.
@@ -373,45 +401,77 @@ fn no_interactive_approver_denial(
 pub(super) fn check_always_upgrade(
     call: &ToolCall,
     assessment: &ConsequenceAssessment,
+    can_remember: bool,
 ) -> ApprovalDecision {
     use std::io::IsTerminal;
     if !std::io::stdin().is_terminal() {
         return no_interactive_approver_denial(call, assessment);
     }
     eprintln!();
-    eprintln!("⚠️  Agent wants to call: \x1b[1;33m{}\x1b[0m", call.name);
+    eprintln!(
+        "⚠️  {}\x1b[1;33m{}\x1b[0m",
+        text("代理要求使用工具：", "Agent wants to call: "),
+        call.name
+    );
     let impact_color = match assessment.level {
         ImpactLevel::High => "\x1b[1;31m",
         ImpactLevel::Medium => "\x1b[1;33m",
         ImpactLevel::Low => "\x1b[1;32m",
     };
-    eprintln!(
-        "   Impact: {}{}\x1b[0m ({})",
-        impact_color,
-        assessment.level.as_str(),
-        assessment.reasons.join(", ")
-    );
-    if let Ok(pretty) = serde_json::to_string_pretty(&call.arguments) {
-        let display = if pretty.len() > 500 {
-            let truncated: String = pretty.chars().take(500).collect();
-            format!("{}...", truncated)
-        } else {
-            pretty
+    if crate::locale::chinese() {
+        let level = match assessment.level {
+            ImpactLevel::High => "高",
+            ImpactLevel::Medium => "中",
+            ImpactLevel::Low => "低",
         };
-        eprintln!("{}", display);
+        let reasons = assessment
+            .reasons
+            .iter()
+            .map(|s| reason_tw(s))
+            .collect::<Vec<_>>();
+        eprintln!(
+            "   影響程度：{impact_color}{level}\x1b[0m（{}）",
+            reasons.join("、")
+        );
+    } else {
+        eprintln!(
+            "   Impact: {}{}\x1b[0m ({})",
+            impact_color,
+            assessment.level.as_str(),
+            assessment.reasons.join(", ")
+        );
     }
-    eprint!("\x1b[1;36mAllow? [y/n/always] (always = allow this tool at this impact for the session): \x1b[0m");
+    if let Ok(pretty) = serde_json::to_string_pretty(&call.arguments) {
+        // The end can contain the part the user most needs to review.
+        eprintln!("{pretty}");
+    }
+    let can_remember = can_remember && assessment.level != ImpactLevel::High;
+    let ask = if can_remember {
+        text("是否允許？[y/n/always] 輸入 always 可在這次執行中允許同一工具在相同或更低影響程度下使用：", "Allow? [y/n/always] (always = allow this tool up to this impact for this run): ")
+    } else {
+        text(
+            "這項操作每次都要核准。是否允許這一次？[y/n] ",
+            "This action requires approval every time. Allow once? [y/n] ",
+        )
+    };
+    eprint!("\x1b[1;36m{ask}\x1b[0m");
     let _ = std::io::Write::flush(&mut std::io::stderr());
 
     let mut input = String::new();
     if std::io::stdin().read_line(&mut input).is_ok() {
         match input.trim().to_lowercase().as_str() {
-            "always" => ApprovalDecision::allowed(true),
+            "always" if can_remember => ApprovalDecision::allowed(true),
             "y" | "yes" => ApprovalDecision::allowed(false),
             _ => {
                 // A denial without a reason leaves the model guessing; offer
                 // one line of course correction before it retries blind.
-                eprint!("\x1b[1;36mWhy? (optional note sent to the agent, Enter to skip): \x1b[0m");
+                eprint!(
+                    "\x1b[1;36m{}\x1b[0m",
+                    text(
+                        "拒絕原因會傳給代理（選填，按 Enter 略過）：",
+                        "Why? (optional note sent to the agent, Enter to skip): "
+                    )
+                );
                 let _ = std::io::Write::flush(&mut std::io::stderr());
                 let mut reason = String::new();
                 let reason = if std::io::stdin().read_line(&mut reason).is_ok() {
@@ -1068,10 +1128,29 @@ mod tests {
         let edit = call("write_file", serde_json::json!({ "path": "a.rs" }));
         assert!(!always_allows(&ledger, &edit, &assess_tool_call(&edit)));
 
-        // An explicit High grant covers later High calls for that tool.
+        // A legacy client may answer "always" even for a one-time prompt.
         let push_assessment = assess_tool_call(&push_cmd);
         record_always_grant(&mut ledger, &push_cmd, &push_assessment);
-        assert!(always_allows(&ledger, &push_cmd, &push_assessment));
+        assert!(!always_allows(&ledger, &push_cmd, &push_assessment));
+        assert_eq!(ledger.get("shell"), Some(&ImpactLevel::Medium));
+    }
+
+    #[test]
+    fn high_impact_always_needs_a_fresh_decision() {
+        let call = shell("git push origin main");
+        let assessment = assess_tool_call(&call);
+        let mut ledger = AlwaysAllowLedger::new();
+        // Even an older in-memory grant cannot authorize this new call.
+        ledger.insert(call.name.clone(), ImpactLevel::High);
+        for mode in [
+            PermissionLevel::Suggest,
+            PermissionLevel::AutoEdit,
+            PermissionLevel::FullAuto,
+        ] {
+            for rule in [None, Some(ToolRuleAction::Ask), Some(ToolRuleAction::Allow)] {
+                assert!(confirm_required(rule, &call, &assessment, &mode, &ledger));
+            }
+        }
     }
 
     #[test]

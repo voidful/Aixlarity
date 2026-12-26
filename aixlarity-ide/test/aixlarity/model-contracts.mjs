@@ -10,6 +10,7 @@ import {
 	parseUnifiedDiff,
 } from '../../src/vs/workbench/contrib/aixlarity/browser/aixlarityDiffModel.ts';
 import {
+	canRememberApproval,
 	createAgentEvidenceBundle,
 	createApprovalConsequenceSummary,
 	createApprovalDecisionArtifact,
@@ -389,6 +390,11 @@ assert(runtimeHigh?.reasons.includes('destructive operation'));
 assert.equal(runtimeHigh?.recovery, installApproval.recovery);
 const runtimeCommand = createRuntimeApprovalConsequenceSummary('MEDIUM', ['local command execution']);
 assert.equal(runtimeCommand?.label, 'Command impact');
+assert.equal(canRememberApproval(true, runtimeCommand), true);
+assert.equal(canRememberApproval(false, runtimeCommand), false);
+assert.equal(canRememberApproval(true, runtimeHigh), false);
+assert.equal(canRememberApproval(true, undefined), false);
+assert.equal(canRememberApproval('true', runtimeCommand), false);
 const runtimeMutation = createRuntimeApprovalConsequenceSummary('medium', ['workspace mutation']);
 assert.equal(runtimeMutation?.label, 'Workspace impact');
 assert.equal(createRuntimeApprovalConsequenceSummary('low', [])?.label, 'Low impact');

@@ -347,7 +347,14 @@ pub async fn run_agent(
                 let tool_rule = match_tool_rule(&options.tool_rules, &call.name);
                 if tool_rule == Some(ToolRuleAction::Deny) {
                     if !options.quiet {
-                        eprintln!("\x1b[31m⛔ Denied by permission rule: {}\x1b[0m", call.name);
+                        eprintln!(
+                            "\x1b[31m⛔ {}{}\x1b[0m",
+                            crate::locale::text(
+                                "權限規則已拒絕使用工具：",
+                                "Denied by permission rule: "
+                            ),
+                            call.name
+                        );
                     }
                     track_event!(
                         events,
@@ -374,17 +381,24 @@ pub async fn run_agent(
                     &options.permission,
                     &always_allowed,
                 ) {
+                    let can_remember = tool_rule.is_none() && assessment.level != ImpactLevel::High;
                     let decision = if let Some(handler) = &options.approval_handler {
-                        handler.request_approval(call).await
+                        handler
+                            .request_with_policy(call, &assessment, can_remember)
+                            .await
                     } else {
-                        check_always_upgrade(call, &assessment)
+                        check_always_upgrade(call, &assessment, can_remember)
                     };
-                    if decision.always {
+                    if decision.allowed && decision.always && can_remember {
                         record_always_grant(&mut always_allowed, call, &assessment);
                     }
                     if !decision.allowed {
                         if !options.quiet {
-                            eprintln!("\x1b[31m✗ Denied: {}\x1b[0m", call.name);
+                            eprintln!(
+                                "\x1b[31m✗ {}{}\x1b[0m",
+                                crate::locale::text("已拒絕：", "Denied: "),
+                                call.name
+                            );
                         }
                         track_event!(
                             events,

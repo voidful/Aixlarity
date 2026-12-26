@@ -115,7 +115,15 @@ export interface PersistedAgentWorkspaceState {
     artifacts: any[];
 }
 
+/** Only a current runtime verdict can offer a grant for later calls. A
+ * display-side estimate or an older daemon can still allow this one call. */
+export function canRememberApproval(allowed: unknown, verdict?: ApprovalConsequenceSummary): boolean {
+    return allowed === true && (verdict?.level === 'low' || verdict?.level === 'medium');
+}
+
 export interface PendingApprovalState {
+    canRemember?: boolean;
+    toolCallId?: string;
     callId: string;
     rpcId?: string;
     taskId?: string;

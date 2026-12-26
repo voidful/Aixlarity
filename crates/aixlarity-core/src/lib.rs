@@ -11,6 +11,7 @@ pub mod goals;
 pub mod hooks;
 pub mod instructions;
 mod lines;
+pub mod locale;
 pub mod mcp;
 pub mod mission_control;
 pub mod notify;
