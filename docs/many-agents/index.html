@@ -169,6 +169,7 @@
             <a class="toc-item toc-h2" href="#section-12">追蹤進度與核准操作</a>
             <a class="toc-item toc-h3" href="#overview">同時跑好幾個專案，先看哪一個？</a>
             <a class="toc-item toc-h3" href="#dispatch">為什麼工單還沒開始？</a>
+            <a class="toc-item toc-h3" href="#trace">工單在等誰？</a>
             <a class="toc-item toc-h3" href="#section-13">離開後，怎麼知道代理做了什麼？</a>
             <a class="toc-item toc-h3" href="#section-14">先看哪張工單？</a>
             <a class="toc-item toc-h3" href="#section-15">設定通知</a>
@@ -189,7 +190,7 @@
             <a class="toc-item toc-h3" href="#section-29">怎麼移除？</a>
             <a class="toc-item toc-h2" href="#section-30">還沒做到的事</a>
         </nav>
-        <p class="rail-meta">約 17 分鐘讀完<br>更新於 <time datetime="2026-12-26">2026-12-26</time></p>
+        <p class="rail-meta">約 18 分鐘讀完<br>更新於 <time datetime="2026-12-26">2026-12-26</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -214,6 +215,9 @@
     </figure>
 
     <p>在專案頁面右上角可以切換繁體中文和英文，外觀可選 <strong>跟隨系統</strong>、<strong>淺色</strong> 或 <strong>深色</strong>。進入工單畫面後，按右上角的 <strong>?</strong> 就能調整。macOS 原生選單會跟隨系統為 App 設定的語言。</p>
+
+    <p>終端機會依序讀取 <code>AIXLARITY_LANG</code>、<code>LC_ALL</code>、<code>LC_MESSAGES</code> 和 <code>LANG</code>，採用第一個有值的設定。在 macOS 或 Linux 上執行 <code>AIXLARITY_LANG=zh-TW aixlarity goal --help</code> 就能查看繁中說明。要看英文，請將 <code>zh-TW</code> 改成 <code>en</code>。</p>
+    <p>編輯器版的 Aixlarity 面板會跟隨編輯器的顯示語言。切換語言不會翻譯你的任務、程式碼或指令。自動化流程仍可讀取原有的 <code>--json</code> 和 <code>--jsonl</code> 輸出。</p>
 
     <h2 id="section-1">安裝與啟動</h2>
     <p>使用 Mac 可以<a href="/#install">下載桌面版</a>。在蘋果選單選「關於這台 Mac」，看到 Apple M 系列晶片請選 Apple 晶片版，看到 Intel 處理器就選 Intel 版。開啟磁碟映像檔，把 Aixlarity 拖到「應用程式」即可。</p>
@@ -325,7 +329,7 @@ aixlarity ui --stop</code></pre></div>
     <p><a href="/compare/#muse-grok">Muse Code 和 Grok Build</a> 正在評估中，暫時無法指派工單、互審或分配額度。Muse Code 1.5.5 和 Grok Build 2.0.25 在 Apple 晶片 Mac 上都通過了<a class="external-link" href="https://github.com/voidful/Aixlarity/tree/main/experiments/acp" rel="noreferrer">離線 ACP 連線檢查</a>。這項檢查只確認程式能回應初始化要求，尚未測試登入或實際執行工單。</p>
     <div class="callout callout-info">
         <div class="callout-title">金鑰和程式碼會去哪裡</div>
-        <p>金鑰只留在記憶體裡，不寫進檔案，只送到發出它的那一家，Aixlarity 結束後就要重新輸入。代理讀到的程式碼會送到那個代理的廠商。用 Google 沒有開啟計費的金鑰時，內容可能被拿去改進產品，也可能有人看到，所以不要用在私人專案。</p>
+        <p>金鑰只留在記憶體裡，不寫進檔案，只送到發出它的那一家，Aixlarity 結束後就要重新輸入。代理會將讀到的程式碼傳給該服務商。使用未啟用計費的 Google 金鑰時，內容可能被拿去改進產品，也可能有人看到，所以不要用在私人專案。</p>
     </div>
 
     <h3 id="section-5">設定並行協作</h3>
@@ -335,7 +339,7 @@ aixlarity ui --stop</code></pre></div>
 
     <h3 id="section-6">目標模式與各家額度</h3>
     <p>先選好工具，開啟 <strong>目標模式</strong>，寫下目標和驗收條件。系統會規劃能分開驗收的工單，等你確認才開始執行。預設最多同時啟動 12 個代理，可以設為 1 到 100 個。首批人數會扣掉需要等候、會改到同一份檔案，或預算不足的工作。</p>
-    <p>例如總預算設為 24 美元，Claude 設 14 美元、6 個代理，Codex 設 8 美元、4 個代理，Antigravity 設 2 美元、2 個代理。各家欄位留空時，建立目標會沿用整體上限，實際人數還受工具限制。規劃和審查也會占用額度。這些金額依 API 價格估算，訂閱方案另有用量限制。</p>
+    <p>例如總預算設為 24 美元，Claude 設 14 美元、6 個代理，Codex 設 8 美元、4 個代理，Antigravity 設 2 美元、2 個代理。各家欄位留空時，建立目標會沿用整體上限，實際人數還受工具限制。規劃和審查也會用到額度。這些金額依 API 價格估算，訂閱方案另有用量限制。</p>
     <p>側欄會列出各家已用和預留的金額。排程器優先派給可用預算較多的工具。若工具回報本期用量，也會依剩餘比例調整。沒有用量資料時，畫面會註明。工具回報已達用量上限時，系統會暫停向它派工。</p>
     <p>按 <strong>調整各家額度</strong>，修改後按 <strong>套用額度</strong>。例如，想把 Codex 的剩餘用量留給其他專案，可以把它在這個目標的預算設為 0。已開始的工作會繼續，尚未開始且未指定代理或模型的工單可以自動改派。需要 Codex 審查的工單，仍須等 Codex 核准後才能整合。</p>
     <p>終端機也能啟用目標模式。每個工具各寫一個 <code>--quota</code>，依序填入預算和代理數。只負責審查的工具也要列入。調整時請一次列出全部工具。</p>
@@ -364,7 +368,7 @@ aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</cod
     <h3 id="section-9">縮小大型專案的工作範圍</h3>
     <p>按 <strong>指定代理可讀取的資料夾</strong>，勾選有關的資料夾。代理的複本就只有這些和最上層的檔案，建立得更快，也佔較少空間。git 子模組會一起放進複本，代理改了它，結果也會放回子模組。</p>
     <h3 id="section-10">團隊的規則</h3>
-    <p>專案裡的 <code>AGENTS.md</code>、<code>CLAUDE.md</code>、<code>GEMINI.md</code> 和 <code>AIXLARITY.md</code> 會交給每一個代理，不管它自己支不支援。所以同一套規則，換一家代理也有效。</p>
+    <p>專案裡的 <code>AGENTS.md</code>、<code>CLAUDE.md</code>、<code>GEMINI.md</code> 和 <code>AIXLARITY.md</code> 會交給每一個代理，不管它自己支不支援。所以同一套規則，改派其他代理也有效。</p>
     <h3 id="section-11">驗收需要資料庫或伺服器</h3>
     <p>把啟動的方法寫進 <code>.aixlarity/services.json</code>。每次驗收都會在沙箱裡啟動一份全新的，結束就關掉，工單之間不會互相影響。例如 PostgreSQL：</p>
     <div class="code-window slim">
@@ -394,7 +398,12 @@ aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</cod
     <h3 id="dispatch">為什麼工單還沒開始？</h3>
     <p>開啟 <strong>協作</strong>，在 <strong>派工預覽</strong> 點選原因即可篩選，再點一次就取消。數字涵蓋整個目標，下方工單還會依搜尋文字和執行狀態篩選。</p>
     <p>例如更新價目表和設定優惠條件都會改到同一個資料夾。選 <strong>檔案範圍重疊</strong>，點選工單裡的連結就能查看另一張工單。這時增加代理也要分批執行。若顯示 <strong>代理名額已滿</strong>，可先查看目前同時執行的人數上限。<strong>額度不足</strong> 表示可用服務的額度受限，<strong>預算上限</strong> 則是整個目標的剩餘預算不足。</p>
-    <p>每張等候中的工單只列一個主要原因。限流時間表示何時可以再試，實際派工順序仍會隨進度改變。預覽不會啟動草稿或繼續已暫停的目標。終端機可執行 <code>aixlarity goal ticket 工單ID --json</code> 取得相同判斷，若有 <code>dispatch.other</code>，值就是相關工單的 ID。</p>
+    <p>每張等候中的工單只列一個主要原因。用量暫時受限時，畫面會顯示何時可重試，實際派工順序仍會隨進度改變。預覽不會啟動草稿或繼續已暫停的目標。終端機可執行 <code>aixlarity goal ticket 工單ID --json</code> 取得相同判斷，若有 <code>dispatch.other</code>，值就是相關工單的 ID。</p>
+    <h3 id="trace">工單在等誰？</h3>
+    <p>在 <strong>協作</strong> 或工單詳細資料中，選 <strong>追查等待原因</strong>。假設結帳頁要等折扣功能完成，折扣功能又在等你核准一項指令，你會先看到這項請求所屬的工單。選 <strong>查看路徑</strong> 就能逐步核對，選 <strong>查看工單</strong> 再讀完整指令。</p>
+    <p>每個等待原因只列一條最短路徑。系統會區分開始前的必要條件、驗收前要等的成果，以及檔案範圍重疊。檔案重疊時只顯示排程器目前指出的一張工單。查看路徑不會核准指令。若要回到原處，按 <kbd>Esc</kbd>。</p>
+    <p>在終端機執行 <code>aixlarity goal ticket 工單ID</code> 也能查看等待路徑。箭頭指向要等的工單。畫面最多列出 10 個原因，過長的路徑會縮短。加上 <code>--json</code> 可查看完整資料。</p>
+    <p>若工單正在等候其他工單，<code>dispatch.trace.steps</code> 會從查詢的工單開始列出路徑。<code>roots</code> 是各個等待原因在清單中的編號（從 0 開始），沿著 <code>parent</code> 就能回到起點。若 <code>incomplete</code> 為 <code>true</code>，代表部分關聯無法確認，請查看最新進度。</p>
     <h3 id="section-13">離開後，怎麼知道代理做了什麼？</h3>
     <p>目標開始執行後，在「等你處理」旁開啟 <strong>進度回顧</strong>。第一次會從目標建立時看起，之後從上次標示已讀的位置接續。選 <strong>曾失敗或中斷</strong>，就能找出重試後才成功的工單。上方數字以工單為單位，同一張可能同時列在「曾失敗或中斷」和「已整合」。</p>
     <p>點工單查看完整紀錄。「目前」這一行會顯示負責的代理或審查者、現在的狀態和受影響的後續工單數。按 <strong>前往處理</strong>，就能跳到第一件等你決定的事。閱讀期間如果有新進度，按 <strong>載入新動態</strong> 就能更新。</p>
@@ -403,7 +412,7 @@ aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</cod
     <p>在右上角切換到 <strong>協作</strong>。選 <strong>影響範圍</strong>，先看需要你處理的工單，再看哪些工單牽動最多後續工作。點影響的工單數可展開清單，再點標題查看負責的代理、檔案和執行紀錄。同一張工單經由多條路徑相依時，只會算一次。</p>
     <p>有些工單在等前置工作完成，有些已經可以動工，只要等約定的成果到位再驗收。上方分開統計這兩種等待和正在互審的工單。搜尋會篩選卡片，統計仍涵蓋整個目標。回來接手時，選 <strong>最新動態</strong> 看最近的狀態變更和代理回報。</p>
     <p>若審查工具暫時達到用量上限，系統會保留原本的修改和審查者，等額度恢復後再試。每次嘗試都受預算和次數限制。到達上限後，請先確認方案用量，再決定是否重試。沒有通過互審的修改不會整合。</p>
-    <p>需要你的事都在右欄的 <strong>等你處理</strong>，先列會卡住工作的。按空白鍵跳到下一件，按 <kbd>Y</kbd> 同意，按 <kbd>N</kbd> 拒絕並告訴它該怎麼做。按 <kbd>?</kbd> 會列出全部按鍵。</p>
+    <p>在右欄的 <strong>等你處理</strong>，系統會優先列出影響最多工單的請求。只計入目前無法開始或驗收的工單，同一組請求影響到同一張工單時只算一次。按空白鍵跳到下一件，按 <kbd>Y</kbd> 同意，按 <kbd>N</kbd> 拒絕並告訴它該怎麼做。按 <kbd>?</kbd> 會列出全部按鍵。</p>
     <div class="comparison-table" data-plain>
         <table>
             <thead>
@@ -458,11 +467,11 @@ aixlarity mobile FULL_GOAL_ID</code></pre></div>
     </div>
     <p>再按目標右上方的 <strong>分享</strong>，填上它給你的網址，接著選一種：</p>
     <ul>
-        <li><strong>手機操作連結</strong>：用相機掃描 QR code。那台手機能做你在這裡能做的所有事，包括回答代理。</li>
-        <li><strong>唯讀分享連結</strong>：只看得到這個目標和裡面的程式碼，什麼都不能改。隨時可以讓連結失效。</li>
-        <li><strong>需要我時傳訊息</strong>：有事等了一分鐘，就傳到 ntfy、Slack、Teams、Mattermost 或 Discord。訊息裡不會寫是什麼事。</li>
+        <li><strong>手機操作連結</strong>：用手機相機掃描 QR Code。連結在 10 分鐘內有效，限用一次。連線後，手機會取得完整操作權限，包括核准代理的指令，直到你結束 Aixlarity。</li>
+        <li><strong>唯讀分享連結</strong>：任何取得連結的人都能查看這個目標及相關程式碼，無法修改內容。你可以隨時撤銷連結。</li>
+        <li><strong>需要我處理時傳送通知</strong>：有項目等你處理滿 1 分鐘，或所有工作完成時，系統會透過 ntfy、Slack、Teams、Mattermost 或 Discord 傳送通知。通知不含工作內容。</li>
     </ul>
-    <p>經過通道從網際網路連進來，以及用模擬的 iPhone 回答代理，都試過；還沒用實體手機。傳訊息只用替身試過。</p>
+    <p>我們測過透過加密通道從外網連線，也在模擬的 iPhone 上回覆過代理。這條連線方式尚未用實體手機測試。通知功能只測過模擬服務。</p>
 
     <h3 id="section-17">切換清單檢視</h3>
     <p>右上角可切換 <strong>時間軸</strong>、<strong>清單</strong> 和 <strong>協作</strong>。清單依「接下來輪到誰」分組，需要你看的排在最前面，<strong>現況</strong> 欄寫著每個代理此刻在做什麼。畫面會記住上次使用的檢視。</p>
@@ -487,7 +496,7 @@ aixlarity mobile FULL_GOAL_ID</code></pre></div>
             <tbody>
                 <tr>
                     <td><strong>對代理說話</strong></td>
-                    <td>切到 <strong>告訴代理</strong>。代理下次使用工具時就會讀到，不必停下來。還沒讀到的可以按 <strong>收回</strong> 收回</td>
+                    <td>切到 <strong>告訴代理</strong>。代理下次使用工具時就會收到指示。按 <strong>收回</strong> 可撤回指示，已讀取的代理會收到通知</td>
                 </tr>
                 <tr>
                     <td><strong>加工作</strong></td>
@@ -502,15 +511,15 @@ aixlarity mobile FULL_GOAL_ID</code></pre></div>
                     <td><strong>優先做</strong>、<strong>暫緩</strong>，或 <strong>移除</strong></td>
                 </tr>
                 <tr>
-                    <td><strong>讓後面的工單早點開工</strong></td>
+                    <td><strong>讓後續工單提早開始</strong></td>
                     <td>在 <strong>編輯</strong> 裡，把相依的工單從 <strong>要等</strong> 改成 <strong>不用等</strong>，並請對方的工單寫下約定：做完後別人能用什麼</td>
                 </tr>
                 <tr>
-                    <td><strong>刪掉錯誤的發現</strong></td>
-                    <td>點上方的 <strong>項發現</strong>，在那一條按 <strong>這是錯的</strong>。代理會互相轉達踩過的坑，但沒有人替它們確認</td>
+                    <td><strong>撤回錯誤的發現</strong></td>
+                    <td>點上方的 <strong>項發現</strong>，在那一條按 <strong>這是錯的</strong>。代理會分享工作中遇到的問題，內容仍需自行確認</td>
                 </tr>
                 <tr>
-                    <td><strong>換一家代理</strong></td>
+                    <td><strong>改派其他代理</strong></td>
                     <td>選取工單，按 <strong>代理</strong>。新的代理會從最新的程式碼開始</td>
                 </tr>
                 <tr>
@@ -522,10 +531,10 @@ aixlarity mobile FULL_GOAL_ID</code></pre></div>
     </div>
 
     <h2 id="section-19">檢視與套用成果</h2>
-    <p>在成果中可依檔名篩選。選 <strong>完整檔案</strong> 會顯示整合版本的文字檔，支援到 512 KiB。放進專案前，點行號就能把檔名和行號帶到後續工作的草稿，寫好再送出。</p>
+    <p>在成果中可依檔名篩選。選 <strong>完整檔案</strong> 會顯示整合版本的文字檔，支援到 512 KiB。套用到專案前，點行號就能把檔名和行號帶到後續工作的草稿，寫好再送出。</p>
     <p>全部整合後，按 <strong>查看成果</strong> 看差異，也可以用 VS Code、Cursor、Zed 等編輯器打開一份成果的複本。每個檔案都能連回修改它的工單。沒有測試能判斷的事，例如文字順不順，畫面會另外列出來，請你親自看過。接著選一種：</p>
     <ul>
-        <li>按 <strong>套用到專案</strong> 寫入修改，Git 不會自動提交。想還原時，按 <strong>復原套用</strong>。</li>
+        <li>按 <strong>套用到專案</strong> 寫入修改，Aixlarity 不會自動執行 <code>git commit</code>。想還原時，按 <strong>復原套用</strong>。</li>
         <li><strong>送到 …</strong>：送成 GitHub 上的新分支，你的專案不變，畫面會給你開 pull request 的連結。遠端是 GitLab 之類的服務時，連結由它提供。</li>
     </ul>
 

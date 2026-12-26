@@ -14,7 +14,7 @@ aixlarity goal measure experiments/speed.json
 |---|---|---|
 | `speed.json` | 真實的 Claude，**會花錢** | 很多代理是不是比費用相同的一個代理快 |
 | `speed-openai.json` | Codex 和 OpenAI 最便宜的模型，**會花錢**，但少很多 | 同樣的問題，只比 4、8、16 個代理的團隊 |
-| `overhead.json` | 假代理，免費，不用帳號 | 派工、驗收和整合本身多花多少時間 |
+| `overhead.json` | 模擬代理，免費，不用帳號 | 派工、驗收和整合本身多花多少時間 |
 
 前兩個檔案用同樣的兩個任務，因為兩種工作的結果可能完全不同：
 

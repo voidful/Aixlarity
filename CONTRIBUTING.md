@@ -6,14 +6,14 @@
 
 ### 🟢 最容易開始的貢獻
 
-- **修正錯字或翻譯問題**：文件全站繁體中文，如果發現用詞不自然或簡體用語，歡迎提 PR。
+- **修正錯字或翻譯問題**：網站以台灣繁體中文為主，產品和使用說明另有英文版。歡迎針對不自然的用詞提出 PR。
 - **補充練習題**：在 `exercises/` 目錄新增動手練習。
 - **新增 Skill**：在 `.aixlarity/skills/` 目錄新增可重用技能，格式參考 `code-review/SKILL.md`。
 
 ### 🟡 中等難度
 
 - **新增教學章節**：網站只講兩個主題：怎麼做多代理協作的 harness，以及代理的工具使用。在 `docs/chapters/` 新增 HTML 章節，並更新 `manifest.json`。
-- **改善現有章節**：補充原始碼對照、修正文實落差。
+- **改善現有章節**：補充原始碼對照、修正文件與實作不符之處。
 - **英文翻譯**：目前文件以繁中為主，歡迎翻譯重要章節。
 
 ### 🔴 需要 Rust 經驗
@@ -26,7 +26,7 @@
 ## 開發環境設定
 
 ```bash
-# 克隆
+# 下載原始碼
 git clone https://github.com/voidful/Aixlarity.git
 cd Aixlarity
 
@@ -36,15 +36,37 @@ cargo build
 # 測試
 cargo test
 
-# Lint
+# 檢查程式碼
 cargo clippy
 cargo fmt --check
 
 # 預覽文件網站
+node docs/build.mjs
 python3 -m http.server 8000 --directory docs
 ```
 
-或使用 GitHub Codespaces（零設定）：點 repo 頁面的 "Code" → "Codespaces" → "Create codespace"。
+也可以在 GitHub 儲存庫依序選擇「Code」→「Codespaces」→「Create codespace」。
+
+## 台灣繁體中文用詞
+
+中文介面、說明文件和版本說明都採用台灣用語。編修時可參考 [Michelin](https://github.com/voidful/michelin) 的台灣繁體中文文案指南。先看讀者要做什麼，再決定怎麼寫。錯誤訊息要交代哪一步失敗、哪些變更已生效，以及接下來可以怎麼做。
+
+| 情境 | 建議用詞 |
+| --- | --- |
+| 工作進度 | 代理回報完成 → 單獨檢查通過 → 已整合 → 已套用到專案。最後一步才會修改原專案。 |
+| 審查與權限 | 代理審查程式碼，使用者核准或拒絕指令。別把核准寫成檢查通過。 |
+| 服務與費用 | 用「已連線」表示狀態。「用量暫時受限」和「達到預算上限」要分開說明。 |
+| 檔案與資料 | 用「檔案、資料夾、儲存、載入、預設」。程式內容寫「程式碼」，交易、商品和錯誤識別碼可用「代碼」。 |
+
+保留既有英文版、技術名稱、指令、路徑、介接欄位和真實執行紀錄。翻譯顯示文字前先區分系統訊息與使用者輸入。服務商名稱、任務、檔名和工具回應都要照原文顯示。
+
+```bash
+node --test experiments/locale/taiwan.test.mjs
+node experiments/locale/taiwan.mjs
+AIXLARITY_LANG=zh-TW cargo test -p aixlarity --test taiwan
+```
+
+自動檢查只找常見用詞。送出前請在實際畫面讀一遍，確認數字、權限、限制和按鈕名稱都與程式行為一致。
 
 ## Skill 貢獻格式
 
@@ -77,7 +99,7 @@ metadata:
 
 ## 教學章節貢獻格式
 
-新增章節時：
+新增章節請依序完成以下步驟。
 
 1. 在 `docs/chapters/` 建立 `your-chapter-id.html`。
 2. 使用現有章節的 HTML 結構（`chapter-header` → `content-body`）。上一頁、下一頁和本章內容會自動產生。
@@ -103,7 +125,7 @@ macOS 版要讓使用者下載後直接打開，維護者需要在 GitHub Action
 
 - 一個 PR 做一件事。不要混合文件修改和程式碼修改。
 - 如果修改了 Rust 程式碼，確保 `cargo test` 和 `cargo clippy` 都通過。
-- 如果新增了教學內容，確保文實相符：不要寫「已完成」的功能描述來形容還在規劃中的特性。
+- 教學內容須符合實作進度。尚未實作的功能請標明「規劃中」。
 
 ## 授權
 

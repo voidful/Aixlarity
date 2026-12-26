@@ -106,6 +106,10 @@ aixlarity-cli/main.rs  (CLI entry point)
 6. **Document the "why", not just the "what".** Since this is a teaching project, code comments should explain design rationale, not just behavior.
 7. **Reference the source product.** When a design pattern comes from Claude Code, Gemini CLI, Codex, or Hermes, note it in a comment.
 
+## Taiwan Traditional Chinese
+
+Write Chinese copy in natural Taiwanese Traditional Chinese (zh-TW) for the site, IDE, terminal, mobile app, installers, release notes and examples. Use the same terms for the same states in every view. Follow the wording guide in `CONTRIBUTING.md`. Keep commands, file names, user text, raw tool output, stored records and machine-readable keys intact. Retain the English locale. Review full sentences and their context even when the vocabulary check passes.
+
 ## Key Design Decisions
 
 - **Why Rust?** Single binary, memory safety, fast startup. Not because Rust is better than Python for agents, but because rebuilding in a different language forces you to understand every design choice instead of copying code.
@@ -139,6 +143,7 @@ cargo test -p aixlarity --test goals -- --ignored   # 1,000 tickets, killed half
 (cd crates/aixlarity-cli/ui && npm test)            # Page of `aixlarity ui`; needs only Node
 packaging/macos/build.sh <aixlarity> <folder>       # App and disk image; packaging/linux/build.sh builds a deb
 packaging/try-install.sh <aixlarity> <folder>       # Installs them into a home folder that is thrown away
+node experiments/locale/taiwan.mjs  # Taiwan vocabulary in first-party source files
 node docs/build.mjs           # Makes the website after a change in docs/chapters
 node docs/validate.mjs        # Website; also compares it with its sources and with packaging/codespaces
 node experiments/scenarios/count.mjs --open         # What still stands in the way of 200 scenarios

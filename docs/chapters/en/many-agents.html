@@ -19,6 +19,9 @@
 
     <p>Use the controls at the top right of the project page to switch languages or choose <strong>System theme</strong>, <strong>Light</strong> or <strong>Dark</strong>. In the ticket view, find them under <strong>?</strong>. Native macOS menus follow the language macOS sets for the app.</p>
 
+    <p>The terminal uses the first nonempty value of <code>AIXLARITY_LANG</code>, <code>LC_ALL</code>, <code>LC_MESSAGES</code> and <code>LANG</code>. On macOS or Linux, run <code>AIXLARITY_LANG=zh-TW aixlarity goal --help</code> to see help in Traditional Chinese for Taiwan. Replace <code>zh-TW</code> with <code>en</code> for English.</p>
+    <p>The Aixlarity panel in the editor follows the editor’s display language. Switching languages preserves your tasks, code and commands. Scripts can keep reading the same <code>--json</code> and <code>--jsonl</code> output.</p>
+
     <h2>Install and launch</h2>
     <p>On macOS, <a href="/en/#install">download the app</a> for Apple silicon or Intel. Open the disk image and drag Aixlarity into Applications.</p>
     <p>On macOS and Linux, paste this line into a terminal:</p>
@@ -147,7 +150,7 @@ aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</cod
         <li><strong>Choose a project</strong> from GitHub or from this computer.</li>
         <li><strong>Say that you trust it.</strong> Agents load its settings, and the checks run its code.</li>
         <li><strong>Describe the work</strong> and how to verify it. The <strong>Add tests</strong>, <strong>Resolve TODOs</strong> and <strong>Write docs</strong> buttons append examples to your draft. For example: “Add a search to the recipe pages. It should find ingredients too, and work without JavaScript.” You can also begin with an issue: choose one of your project, or paste its address on GitHub or GitLab, and read it before you send it. Paste pictures, or drop them into the box.</li>
-        <li><strong>Set “At most US$”.</strong> It covers the whole goal. No new ticket starts when the limit is near. With one agent and peer review off, the page estimates how many tickets that might cover based on earlier tickets here.</li>
+        <li><strong>Set “At most US$”.</strong> It covers the whole goal. No new ticket starts when the limit is near. With one agent and peer review off, the page estimates how many tickets that might cover based on earlier tickets here. Then choose <strong>Plan it</strong>.</li>
         <li><strong>Read the plan.</strong> Click a ticket to see which files it may change and how it will be checked. Leave remarks, and press <strong>Plan again</strong>.</li>
         <li><strong>Start.</strong> The right side compares how long it takes with more or fewer agents.</li>
     </ol>
@@ -186,6 +189,11 @@ aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</cod
     <p>In <strong>Team</strong>, choose a filter under <strong>Dispatch preview</strong>. Select it again to clear it. The counts cover the entire goal. Your search and stage filters still narrow the cards below.</p>
     <p>If two tickets need to edit the same files, choose <strong>Overlapping files</strong> and follow the link to the other ticket. Adding agents cannot resolve this conflict. If <strong>No free agents</strong> is the main constraint, check the current parallel limit before raising it. <strong>Low quota</strong> concerns an eligible service. <strong>Spending limit</strong> concerns the goal as a whole.</p>
     <p>The scheduler reports one reason per waiting ticket. A rate limit shows when a service can be tried again. The next batch can change as other work finishes. A preview never starts a draft or resumes a paused goal. For the same decision in a script, run <code>aixlarity goal ticket TICKET_ID --json</code>. The optional <code>dispatch.other</code> names a related ticket.</p>
+    <h3 id="trace">Which ticket is holding this up?</h3>
+    <p>Choose <strong>Trace wait</strong> in <strong>Team</strong> or in the ticket details. Suppose checkout needs a discount rule and the agent writing that rule needs your permission. You’ll see the ticket waiting for permission. Select <strong>Show path</strong> to follow the links or <strong>Open ticket</strong> to read the command.</p>
+    <p>Each source has one shortest path. Links distinguish prerequisites, deferred checks and overlapping files. For file conflicts, the scheduler shows one current example. Following a path never grants permission. Press <kbd>Esc</kbd> to go back.</p>
+    <p>Run <code>aixlarity goal ticket TICKET_ID</code> in a terminal to follow the same waits. Each arrow points to the ticket being waited on. The terminal lists up to 10 causes and shortens long paths. Add <code>--json</code> for the full trace.</p>
+    <p>For a ticket waiting on others, <code>dispatch.trace.steps</code> starts with the requested ticket. Each entry in <code>roots</code> is a zero-based index into those steps. Follow <code>parent</code> back to the start. If <code>incomplete</code> is <code>true</code>, some links could not be confirmed. Check the latest status.</p>
     <h3>What changed while I was away?</h3>
     <p>Once work has started, open <strong>Catch up</strong> next to <strong>Needs you</strong>. The first recap starts at the beginning of the goal. Later recaps start where you last marked the goal as read. Select <strong>Had setbacks</strong> to see failures and interruptions, even if a later attempt succeeded. The counts are tickets, so a ticket can appear under both setbacks and integrations.</p>
     <p>Open a ticket for its history. The line starting with <strong>Now</strong> shows the current agent or reviewer, status and downstream impact. <strong>View requests</strong> takes you to the first decision. If work continues while you read, choose <strong>Show newer activity</strong> to refresh.</p>
@@ -194,7 +202,7 @@ aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</cod
     <p>Open <strong>Team</strong> and choose <strong>Impact</strong>. Decisions come first, followed by tickets with the most unfinished work downstream. Expand the downstream count and click a title to see the agent, files and activity. Each affected ticket counts once, even if two paths lead to it.</p>
     <p>A prerequisite can delay the start of work. A promise lets the agent start and defers checks until the promised work lands. The three totals show these two waits and active peer reviews across the whole goal, even while searching. Choose <strong>Latest activity</strong> to catch up on stage changes and agent reports.</p>
     <p>If a reviewer hits a temporary usage limit, the same changes wait for the designated reviewer to retry. Spending and attempt limits still apply. Check your plan usage before retrying manually. Changes requiring review cannot be integrated without it.</p>
-    <p>Press Space to go to what waits for you next, <kbd>Y</kbd> to allow it, <kbd>N</kbd> to say no and what to do instead, and <kbd>?</kbd> for all keys.</p>
+    <p><strong>Needs you</strong> puts decisions with the most tickets waiting first. Only tickets currently waiting to start or run checks count, and each ticket counts once per group. Press Space to go to the next decision, <kbd>Y</kbd> to allow it, <kbd>N</kbd> to say no and what to do instead, and <kbd>?</kbd> for all keys.</p>
     <div class="comparison-table">
         <table>
             <thead>
@@ -234,9 +242,9 @@ aixlarity mobile FULL_GOAL_ID</code></pre></div>
     </div>
     <p>Press <strong>Share</strong> at the top right of a goal, enter the address that this gives you, and choose:</p>
     <ul>
-        <li><strong>Link for my phone</strong>: scan the code with its camera. The phone can then do everything that you can do here, such as answering agents.</li>
+        <li><strong>Link for my phone</strong>: scan the QR code with your phone. The link works once within 10 minutes. Once connected, the phone has full control, including permission to approve commands, until you quit Aixlarity.</li>
         <li><strong>Link to look on</strong>: shows this goal and the code in it, and can change nothing. You can end it at any time.</li>
-        <li><strong>A message when I am needed</strong>: goes to ntfy, Slack, Teams, Mattermost, or Discord when something has waited for a minute. It does not say what it is about.</li>
+        <li><strong>A message when I am needed</strong>: sends a notification through ntfy, Slack, Teams, Mattermost, or Discord when a decision has waited for a minute or all work is done. The notification omits task details.</li>
     </ul>
     <p>We tried to come in over the internet through a tunnel, and to answer an agent on a simulated iPhone, but not yet a real phone. Messages were only sent to stand-ins.</p>
 

@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>開發計畫：已經做到哪裡，接下來做什麼 | Aixlarity</title>
-    <meta name="description" content="Aixlarity 的五個階段、每個階段的驗收結果、還沒驗證的部分，以及故意不做的事。">
+    <meta name="description" content="Aixlarity 的五個開發階段、各階段的驗收結果，以及尚未驗證或暫不安排的功能。">
     <meta name="robots" content="index,follow,max-image-preview:large">
     <meta name="theme-color" content="#131924">
     <link rel="canonical" href="https://aixlarity.com/roadmap/">
@@ -13,7 +13,7 @@
     <meta property="og:locale" content="zh_TW">
     <meta property="og:site_name" content="Aixlarity">
     <meta property="og:title" content="開發計畫：已經做到哪裡，接下來做什麼">
-    <meta property="og:description" content="Aixlarity 的五個階段、每個階段的驗收結果、還沒驗證的部分，以及故意不做的事。">
+    <meta property="og:description" content="Aixlarity 的五個開發階段、各階段的驗收結果，以及尚未驗證或暫不安排的功能。">
     <meta property="og:url" content="https://aixlarity.com/roadmap/">
     <meta property="og:image" content="https://aixlarity.com/assets/aixlarity-card.png">
     <meta property="og:image:width" content="1200">
@@ -40,7 +40,7 @@
         "url": "https://github.com/voidful"
       },
       "image": "https://aixlarity.com/assets/aixlarity-card.png",
-      "description": "Aixlarity 的五個階段、每個階段的驗收結果、還沒驗證的部分，以及故意不做的事。",
+      "description": "Aixlarity 的五個開發階段、各階段的驗收結果，以及尚未驗證或暫不安排的功能。",
       "inLanguage": "zh-Hant",
       "dateModified": "2026-12-26",
       "isPartOf": {
@@ -152,9 +152,9 @@
     <aside class="chapter-rail" aria-label="本章內容">
         <div class="rail-label">本章內容</div>
         <nav class="chapter-toc" id="chapterToc">
-            <a class="toc-item toc-h2" href="#section-1">方向改了</a>
+            <a class="toc-item toc-h2" href="#section-1">從單一代理到多代理協作</a>
             <a class="toc-item toc-h2" href="#section-2">五個階段</a>
-            <a class="toc-item toc-h3" href="#section-3">先止血</a>
+            <a class="toc-item toc-h3" href="#section-3">修正權限與對話接續問題</a>
             <a class="toc-item toc-h3" href="#section-4">大量派工與持續整合</a>
             <a class="toc-item toc-h3" href="#section-5">協作與實測，約 20 個代理</a>
             <a class="toc-item toc-h3" href="#section-6">跨模型分工與互審</a>
@@ -162,11 +162,11 @@
             <a class="toc-item toc-h2" href="#section-8">第 1 階段的驗收結果</a>
             <a class="toc-item toc-h2" href="#section-9">還沒驗證的部分</a>
             <a class="toc-item toc-h2" href="#section-10">還沒決定的事</a>
-            <a class="toc-item toc-h2" href="#section-11">故意不做的事</a>
+            <a class="toc-item toc-h2" href="#section-11">目前未排入開發時程的功能</a>
             <a class="toc-item toc-h3" href="#section-12">上千個代理同時執行</a>
-            <a class="toc-item toc-h3" href="#section-13">代管服務</a>
-            <a class="toc-item toc-h3" href="#section-14">「一律允許」</a>
-            <a class="toc-item toc-h3" href="#section-15">自己找事做</a>
+            <a class="toc-item toc-h3" href="#section-13">代管專案與模型金鑰</a>
+            <a class="toc-item toc-h3" href="#section-14">略過高風險指令的確認步驟</a>
+            <a class="toc-item toc-h3" href="#section-15">自動建立目標</a>
         </nav>
         <p class="rail-meta">約 4 分鐘讀完<br>更新於 <time datetime="2026-12-26">2026-12-26</time></p>
     </aside>
@@ -175,12 +175,12 @@
 <div class="chapter-header">
     <span class="chapter-number">專案</span>
     <h1>開發計畫</h1>
-    <p class="chapter-desc">已經做到哪裡、接下來做什麼、哪些事故意不做。每個階段都要通過驗收，才進下一個。</p>
+    <p class="chapter-desc">這裡列出各階段的實作進度、驗收結果，以及尚未驗證或暫不安排的功能。</p>
 </div>
 
 <div class="content-body">
-    <h2 id="section-1">方向改了</h2>
-    <p>2026 年 12 月以前，Aixlarity 是「一個代理加一個編輯器」。現在的主軸是<strong>讓很多代理同時處理同一個專案</strong>：你寫下目標，系統把它拆成工單、派給代理，在乾淨的複本裡驗收，通過才整合。你同意之前，專案不會改變。</p>
+    <h2 id="section-1">從單一代理到多代理協作</h2>
+    <p>2026 年 12 月以前，Aixlarity 以編輯器和單一代理為主。現在你可以<strong>讓多個代理在同一個專案分工</strong>。你提出目標，規劃代理拆成工單，確認計畫後由系統派工。每張工單都要先在乾淨的複本中通過檢查才能整合，等你確認後才會套用到原專案。</p>
     <p>完整的理由、各家條款的限制和每個階段的驗收條件，都寫在<a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/docs/project-definition.md" rel="noreferrer">專案定義</a>。</p>
 
     <h2 id="section-2">五個階段</h2>
@@ -188,22 +188,23 @@
         <article class="roadmap-item">
             <div class="roadmap-marker">00</div>
             <div class="roadmap-content">
-                <h3 id="section-3">先止血</h3>
-                <p><strong>已完成（2026-12-24）。</strong>聊天裡的 Claude、Codex、Gemini CLI 不再略過原廠的權限檢查。每段對話只續接自己記錄下來的那一段，不會接到別人的。</p>
+                <h3 id="section-3">修正權限與對話接續問題</h3>
+                <p><strong>已完成（2026-12-24）。</strong>對話中的 Claude、Codex 和 Gemini CLI 都會保留原廠的權限檢查。繼續對話時，系統只會使用該對話記錄的識別碼，避免接錯工作階段。</p>
             </div>
         </article>
         <article class="roadmap-item">
             <div class="roadmap-marker">01</div>
             <div class="roadmap-content">
                 <h3 id="section-4">大量派工與持續整合</h3>
-                <p><strong>已完成（2026-12-24）。</strong>可存檔的工單佇列、系統驗收、整合分支、沙箱、Claude 執行者和假執行者。規劃代理、新畫面、macOS app 和網頁版也一起完成。用法在<a href="/many-agents/">使用說明</a>。</p>
+                <p><strong>已完成（2026-12-24）。</strong>工單佇列可儲存進度。系統支援自動驗收、整合分支、沙箱、Claude 執行工具和模擬執行工具。這一階段也完成了規劃代理、協作畫面、macOS App 和網頁版。操作方式請見<a href="/many-agents/">使用說明</a>。</p>
             </div>
         </article>
         <article class="roadmap-item">
             <div class="roadmap-marker">02</div>
             <div class="roadmap-content">
                 <h3 id="section-5">協作與實測，約 20 個代理</h3>
-                <p><strong>功能已實作，驗收做了一部分。</strong>平行探索與分層規劃、先定好約定讓後面的工單提早開工、發現紀錄、變更通知、自動調整同時執行的數量，都用假代理測過。其中分區規劃和先定約定也由真正的模型用過，但沒有單獨量過各自有多少幫助。驗收是一場公開的比較：4、8、16 個代理和一個代理做同樣的兩個任務，各跑三次。互不相干的工作，16 個代理快 2.7 倍；互相牽連的工作，團隊比較慢。<a href="/scale/#measured">結果</a>已經公布。還沒做的是 1 和 2 個代理的團隊、更大的任務，以及更好的模型。</p>
+                <p><strong>已實作，部分項目已通過驗收。</strong>我們用模擬代理測過平行探索、分層規劃、依約定提早執行、共享發現、變更通知和自動調整同時執行的代理數。分區規劃和事先約定也曾用實際模型測試，尚未分別量出兩者的效益。</p>
+                <p><a href="/scale/#measured">公開比較</a>讓單一代理和 4、8、16 個代理組成的團隊執行相同的兩個任務，每組各跑三次。工作彼此獨立時，16 個代理的速度是單一代理的 2.7 倍。工作相互依賴時，團隊反而比較慢。仍待測試的情境包括只指派 1 或 2 個代理的團隊、更大的任務和其他能力更強的模型。</p>
             </div>
         </article>
         <article class="roadmap-item">
@@ -231,16 +232,16 @@
             </thead>
             <tbody>
                 <tr>
-                    <td>假執行者跑 1,000 張有相依關係的工單，同時 100 個，中途強制結束再啟動</td>
+                    <td>100 個模擬代理同時處理 1,000 張有相依關係的工單，中途強制結束再重新啟動</td>
                     <td>通過。整合到一半時用 <code>kill -9</code> 結束，重新啟動後 1,000 張全部整合，沒有遺漏或重複</td>
                 </tr>
                 <tr>
                     <td>謊報完成、逾時、寫到範圍外、製造衝突</td>
-                    <td>通過。系統都能擋下，並有自動測試固定</td>
+                    <td>通過。系統都能攔下這些狀況，並有自動化測試可重現。</td>
                 </tr>
                 <tr>
                     <td>後面的工單看得到前面完成的程式碼</td>
-                    <td>通過，有自動測試固定</td>
+                    <td>通過，並有自動化測試可重現。</td>
                 </tr>
                 <tr>
                     <td>用 Claude 同時跑 5 張真實工單，全部整合</td>
@@ -251,13 +252,13 @@
     </div>
 
     <h2 id="section-9">還沒驗證的部分</h2>
-    <p>下面這些都還沒有實際試過。文件和畫面不會把它們寫成已經可用。</p>
+    <p>部分情境已完成模擬測試，仍需在實際環境中驗證。</p>
     <ul>
-        <li>同時超過 16 個真實代理，以及連續執行好幾個小時。Claude 最多同時跑過 5 個。</li>
-        <li>當成代理的 Gemini CLI 和 Copilot CLI。只用替身程式測過，沒有用真正的帳號跑過。</li>
-        <li>真正的手機和 Tailscale。</li>
-        <li>在畫面上輸入真實的 API key。</li>
-        <li>聊天裡的 Codex 與 Gemini CLI。只驗證了啟動參數，沒有實際執行。</li>
+        <li>同時使用超過 16 個實際代理，或持續執行數小時。Claude 目前最多同時測過 5 個。</li>
+        <li>使用實際帳號讓 Gemini CLI 和 Copilot CLI 執行工單。目前只用模擬程式測過。</li>
+        <li>透過 Tailscale 連接實體手機，從瀏覽器操作目標。</li>
+        <li>在畫面上輸入實際的 API 金鑰。</li>
+        <li>透過對話介面使用 Codex 與 Gemini CLI。目前只驗證過啟動參數。</li>
         <li><strong>大型專案和更好的模型會不會比較快。</strong>目前只用最便宜的模型量過兩個小任務。用 Claude 跑同樣的比較估計要 25 到 45 美元，目前沒有排定。</li>
     </ul>
 
@@ -284,29 +285,29 @@
         </table>
     </div>
 
-    <h2 id="section-11">故意不做的事</h2>
+    <h2 id="section-11">目前未排入開發時程的功能</h2>
     <div class="feature-grid">
         <article class="feature-card">
             <h3 id="section-12">上千個代理同時執行</h3>
-            <p>公開的案例只有搜尋、證明和從零重建程式，所以不排入時程。現在只確保設計不會擋住它。</p>
+            <p>目前測過的是 100 個模擬代理處理 1,000 張工單。這項結果無法證明 1,000 個代理可以同時執行。已知的大規模案例集中在搜尋、證明與從頭重建程式。</p>
         </article>
         <article class="feature-card">
-            <h3 id="section-13">代管服務</h3>
-            <p>我們不經手你的金鑰和程式碼。網頁版跑在你自己的 GitHub Codespace。</p>
+            <h3 id="section-13">代管專案與模型金鑰</h3>
+            <p>網頁版在你自己的 GitHub Codespace 執行。Aixlarity 不代管專案程式碼或模型金鑰。</p>
         </article>
         <article class="feature-card">
-            <h3 id="section-14">「一律允許」</h3>
-            <p>高風險的指令每次都問。很多代理問同一件事時會合成一張卡片，但你的回答只涵蓋畫面上列出的那些。</p>
+            <h3 id="section-14">略過高風險指令的確認步驟</h3>
+            <p>每次執行高風險指令都需要你確認。多個代理提出相同請求時，系統會合併顯示。你的決定只適用於畫面上列出的請求。</p>
         </article>
         <article class="feature-card">
-            <h3 id="section-15">自己找事做</h3>
-            <p>不監聽 GitHub 或聊天軟體。目標一律由你提出。</p>
+            <h3 id="section-15">自動建立目標</h3>
+            <p>目標一律由你提出。系統不會監聽 GitHub 或聊天軟體來自行建立目標。</p>
         </article>
     </div>
 
     <div class="callout callout-warning">
-        <div class="callout-title">文件不能跑在實作前面</div>
-        <p>README 和 AGENTS.md 只在某個階段通過驗收後，才加入那個階段的功能。這是教學專案最不能欠的債：文件和實作一旦脫節，整個網站就不可信了。</p>
+        <div class="callout-title">如何判斷功能是否可用</div>
+        <p>每個階段都要通過驗收，才會在 README 和 AGENTS.md 中列為已完成。只有模擬測試的項目會標明驗證範圍。</p>
     </div>
 </div>
         <nav class="chapter-nav">

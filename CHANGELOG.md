@@ -30,7 +30,7 @@ All notable changes to Aixlarity are documented here. The format follows
 
 - 在目標中按 **G** 或點 **其他目標**，就能看見近期專案中等你核准、驗收失敗、進行中或待確認的工作。影響最多後續工單的待辦會排在最前面。
 - 點選一列切換目標，按 **Esc** 回到原處。有未送出的內容時可先查看進度，完成或取消編輯後再切換。唯讀訪客只看得到分享的目標。
-- 批次核准與重試只處理畫面上勾選的工單。派工預覽會區分預算不足、代理名額已滿及服務暫時限流。
+- 批次核准與重試只處理畫面上勾選的工單。派工預覽會區分預算不足、代理名額已滿及服務用量暫時受限。
 - [操作指南](https://aixlarity.com/many-agents/#overview) · [操作測試](https://github.com/voidful/Aixlarity/blob/main/experiments/desktop/collaboration-500.md) · [分享實際使用經驗](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=desktop&build=app-v0.8.0)
 
 ### Track goals across projects

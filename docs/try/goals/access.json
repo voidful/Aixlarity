@@ -25,7 +25,7 @@
     },
     {
       "id": "permission",
-      "title": "撰寫快捷鍵說明",
+      "title": "撰寫快速鍵說明",
       "depends_on": [],
       "instructions": "sleep 750\nwrite demo/access/permission.txt 按 Esc 關閉篩選面板\nask wc -l demo/access/permission.txt",
       "mandate": {

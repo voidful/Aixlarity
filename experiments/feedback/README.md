@@ -47,7 +47,7 @@ node experiments/feedback/analyze.mjs --responses "$STUDY/inbox" --issues "$STUD
 
 | 欄位 / Field | 如何解讀 | Interpretation |
 | --- | --- | --- |
-| `intake` | 收件數、格式或同意不符、示範、模擬、相同副本、相同代碼卻內容不同 | Incoming records, invalid or missing consent, demos, simulations, identical copies, conflicting codes |
+| `intake` | 收件數、格式或同意不符、示範、模擬、相同複本、相同代碼卻內容不同 | Incoming records, invalid or missing consent, demos, simulations, identical copies, conflicting codes |
 | `selfReported.n` | 自述實際使用且代碼無衝突的回覆，包含已核對者。重新開啟會產生新碼 | Distinct, unambiguous response codes claiming real use, including reviewed ones. Reloading generates a new code |
 | `reviewed.n` | 主辦人核對、每人一筆的分母 | Denominator of distinct people checked by the organizer |
 | `paired` | 同一任務有比較工具的人數，含平手、皆不選與未決定 | Same-task comparisons, including ties, neither and unsure |

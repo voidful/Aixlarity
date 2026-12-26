@@ -134,6 +134,11 @@ jobs:
         with:
           node-version: 22
 
+      - name: Check Taiwan Traditional Chinese across first-party sources
+        run: |
+          node --test experiments/locale/taiwan.test.mjs
+          node experiments/locale/taiwan.mjs
+
       - name: Validate docs and IDE landing page
         run: node docs/validate.mjs
 

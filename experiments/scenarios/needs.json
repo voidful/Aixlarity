@@ -2,7 +2,7 @@
 	"demo": {
 		"title": "不用帳號、不花錢就能看它怎麼運作",
 		"before": 2,
-		"why_before": "假代理示範，實際開過"
+		"why_before": "模擬代理示範，實際開過"
 	},
 	"mac": {
 		"title": "在 macOS 上執行",
@@ -21,7 +21,7 @@
 		"before": 0,
 		"why_before": "沒有能用的沙箱",
 		"after": 2,
-		"why_after": "在 Windows Server 2025 上執行那一行 PowerShell：裝進 WSL2、放進開始功能表、從 Windows 這邊打得開畫面，假代理也做完工作"
+		"why_after": "在 Windows Server 2025 上執行那一行 PowerShell：裝進 WSL2、放進開始功能表、從 Windows 這邊打得開畫面，模擬代理也做完工作"
 	},
 	"windows_msg": {
 		"title": "在 Windows 上說清楚為什麼不能用",
@@ -40,7 +40,7 @@
 		"before": 1,
 		"why_before": "在模擬的環境走完，真正的 Codespace 還沒試過",
 		"after": 2,
-		"why_after": "在真正的 2 核心 Codespace 用假代理走完：安裝、打開頁面、做完工單、送成分支、停機再接續；GitHub 的預設環境也試過。需要 0.2.1 或更新的版本"
+		"why_after": "在真正的 2 核心 Codespace 用模擬代理走完：安裝、打開頁面、做完工單、送成分支、停機再接續；GitHub 的預設環境也試過。需要 0.2.1 或更新的版本"
 	},
 	"browser_cost": {
 		"title": "知道網頁版每月的免費時數",
@@ -124,7 +124,7 @@
 	"stopmoney": {
 		"title": "不會超過上限",
 		"before": 2,
-		"why_before": "開工前先檢查，有測試"
+		"why_before": "開始執行前先檢查，有測試"
 	},
 	"spend_total": {
 		"title": "看所有目標一共花多少",
@@ -132,7 +132,7 @@
 		"why_before": "每個目標分開顯示"
 	},
 	"plan": {
-		"title": "開工前先看計畫並修改",
+		"title": "開始執行前先看計畫並修改",
 		"before": 2,
 		"why_before": "可以留意見、改單張、重新規劃"
 	},
@@ -303,7 +303,7 @@
 	"badcheck": {
 		"title": "檢查指令壞掉時不白花錢",
 		"before": 2,
-		"why_before": "缺程式不開工，兩次都一樣就停"
+		"why_before": "缺程式不開始執行，兩次都一樣就停"
 	},
 	"lookat": {
 		"title": "列出要人看的事",
@@ -318,7 +318,7 @@
 	"promise": {
 		"title": "先定介面，兩邊同時做",
 		"before": 1,
-		"why_before": "只用假代理測過",
+		"why_before": "只用模擬代理測過",
 		"after": 2,
 		"why_after": "真正的代理（Codex 加 gpt-6-luna）照同一份約定同時寫伺服器和用戶端，合起來能用，測試連的是真的伺服器"
 	},
@@ -345,7 +345,7 @@
 	"sandbox_msg": {
 		"title": "沙箱不能用時會說明並停下",
 		"before": 2,
-		"why_before": "開工前先試，不能用就不開始"
+		"why_before": "開始執行前先試，不能用就不開始"
 	},
 	"trust": {
 		"title": "陌生的專案先問我信不信任",
@@ -360,7 +360,7 @@
 	"where": {
 		"title": "知道程式碼會送去哪裡",
 		"before": 2,
-		"why_before": "開工前會寫出來"
+		"why_before": "開始執行前會寫出來"
 	},
 	"telemetry": {
 		"title": "確認沒有遙測",
@@ -468,7 +468,7 @@
 	"script": {
 		"title": "用指令和 JSON 完成全部流程",
 		"before": 2,
-		"why_before": "結束代碼 0、1、3"
+		"why_before": "結束狀態碼 0、1、3"
 	},
 	"audit": {
 		"title": "留下完整紀錄",
@@ -595,7 +595,7 @@
 		"before": 0,
 		"why_before": "內容要靠 JavaScript 才出現",
 		"after": 2,
-		"why_after": "內容直接寫在網頁裡，另有 llms.txt 和全文檔"
+		"why_after": "網頁直接提供完整內容，也提供 llms.txt 和全文文字檔"
 	},
 	"compare": {
 		"title": "說明和類似產品的差別",

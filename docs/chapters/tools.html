@@ -44,7 +44,7 @@
         <li><strong>代理提出呼叫。</strong> 例如用 <code>Edit</code> 改 <code>src/cart/total.js</code>。</li>
         <li><strong>閘門判斷。</strong> 對照這張工單的授權，得到「可以」、「不行」或「問使用者」。</li>
         <li><strong>寫進紀錄。</strong> 寫不進去就不放行。</li>
-        <li><strong>附上消息。</strong> 你剛說的話、剩下多少時間，跟著這次的結果一起交給代理。</li>
+        <li><strong>附上最新訊息。</strong> 你剛說的話、剩下多少時間，跟著這次的結果一起交給代理。</li>
         <li><strong>在沙箱裡執行。</strong> 指令真正能碰到什麼，由<a href="/sandbox/">沙箱</a>決定。</li>
     </ol>
     <p>第 2 步是一個獨立的小程式，由 Claude Code 的 <code>PreToolUse</code> hook 在每次使用工具前啟動。它當掉或讀不到規則時，那次呼叫會被擋下，不會放行。</p>

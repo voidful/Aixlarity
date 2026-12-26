@@ -1,7 +1,7 @@
 <div class="chapter-header">
     <span class="chapter-number">做一個多代理 harness</span>
     <h1><span>代理怎麼合作：</span><span>不聊天，</span><span>靠檔案和系統</span></h1>
-    <p class="chapter-desc">代理之間沒有對話。它們共用的是已經整合的程式碼，其餘的消息都由系統轉達。</p>
+    <p class="chapter-desc">代理之間沒有對話。它們共用的是已經整合的程式碼，其他訊息由系統轉達。</p>
 </div>
 
 <div class="content-body">
@@ -80,27 +80,27 @@ If the ticket cannot be done within these limits, change nothing and say why.
     </ul>
     <p>文字只是方便代理工作。真正的限制由閘門、沙箱和驗收執行，代理不照做也過不了。</p>
 
-    <h2>你說的話怎麼送到</h2>
-    <p>代理工作時不必停下來。你說的話先存成檔案，等它下一次使用工具，連同工具的結果一起交給它，開頭寫明 <code>Message from the user</code>。</p>
+    <h2>代理怎麼收到你的指示？</h2>
+    <p>你可以在代理執行任務時補充指示。系統會先把指示存成檔案，等代理下次使用工具，再把指示和工具回傳的結果一起交給代理。指示的開頭會標示 <code>Message from the user</code>。</p>
     <ul>
-        <li><strong>看得到誰讀了。</strong> 還沒讀到的可以收回；已經讀到的，收回時會再告訴它一次「這句話不算了」。</li>
-        <li><strong>可以只對幾張工單說，也可以對所有代理說。</strong> 對所有代理說的話，後來才開始的也會看到。</li>
-        <li><strong>改工單比說話更明確。</strong> 改了說明或檢查，正在工作的代理會先停下來，再收到新的內容。</li>
+        <li><strong>查看誰已讀取指示。</strong> 你可以收回指示。已讀取的代理會收到通知，得知這項指示不再適用。</li>
+        <li><strong>指定接收對象。</strong> 你可以只選幾張工單，也可以把指示傳給所有代理。選擇所有代理時，稍後才開始工作的代理也會收到。</li>
+        <li><strong>調整工作範圍時，請直接修改工單。</strong> 修改說明或檢查項目後，代理會先暫停，再讀取更新後的工單。</li>
     </ul>
 
-    <h2>先約定，就不必等</h2>
-    <p>等前一張工單做完才開始，隊伍就會很長。所以工單可以帶一段<strong>約定</strong>：寫明做完後別人能用什麼，例如函式的名稱、參數和錯誤。依賴它的工單改用 <code>relies_on</code>，不等它做完就開工。開工時會看到這段話：</p>
+    <h2>先約定介面，讓工單平行執行</h2>
+    <p>如果後續工單只需要知道函式名稱、參數和可能回傳的錯誤，就可以把這些資訊寫成<strong>約定</strong>。後續工單用 <code>relies_on</code> 指定提供約定的工單，即可先依照約定實作。</p>
     <div class="code-window slim">
-        <div class="window-header"><span class="window-title">還沒做好的東西，開工時這樣說</span></div>
+        <div class="window-header"><span class="window-title">前置工單還沒完成時，代理會收到這段說明</span></div>
         <div class="window-body"><pre class="prose"><code># Being made right now by other agents
 
 Your ticket builds on this, and it is not in your files yet. Do not wait for it, do
 not write it yourself, and do not put anything in its place. Write your part as if
 it were there, exactly as promised: …</code></pre></div>
     </div>
-    <p>提早開工不代表提早算完成。這種工單做好後會先放著，等約定的那一份整合了，才把兩邊放在一起檢查。</p>
-    <p><strong>約定可能守不住。</strong> 負責的代理發現做不到時，在摘要最後寫一行 <code>Promise:</code>，說明實際變成什麼。系統會把它交給所有依照舊約定開工的代理，已經做完的也會重新打開。</p>
-    <p>一項實驗在程式介面改變時主動通知受影響的代理，救回了 82% 原本會失敗的執行（<a href="https://arxiv.org/abs/2609.25396">2609.25396</a>）。通知只送給依賴它的工單，因為不相干的消息只會讓代理分心。</p>
+    <p>後續工單可以提早開始，但仍須等提供約定的工單整合後，才能一起驗收。</p>
+    <p><strong>約定改變時，受影響的代理會收到通知。</strong> 負責的代理發現做不到時，在摘要最後寫一行 <code>Promise:</code>，說明實際變成什麼。系統會通知所有依照舊約定執行的代理，已完成的相關工單也會重新開啟。</p>
+    <p>一項實驗在程式介面改變時主動通知受影響的代理，救回了 82% 原本會失敗的執行（<a href="https://arxiv.org/abs/2609.25396">2609.25396</a>）。通知只送給依賴它的工單，因為無關的訊息只會讓代理分心。</p>
 
     <h2>一個人踩過的坑，別人不必再踩</h2>
     <p>代理做完時可以多寫幾行，每張工單最多三條：</p>
@@ -161,7 +161,7 @@ Tried [package.json]: fake timers, but the runner ignores them</code></pre></div
                 <tr>
                     <td>你選「重新開始」</td>
                     <td>最新的程式碼</td>
-                    <td>只有工單和你說過的話</td>
+                    <td>只有工單和你給的指示</td>
                 </tr>
             </tbody>
         </table>

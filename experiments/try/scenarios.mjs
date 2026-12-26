@@ -157,7 +157,7 @@ const examples = [
 			'Tab through Search, Filters and Results in order. Escape must close the panel and return focus to Filters.',
 		],
 		permission: [
-			'要允許代理統計快捷鍵說明的行數，方便安排提示區，還是略過統計？',
+			'要允許代理統計快速鍵說明的行數，方便安排提示區，還是略過統計？',
 			'Allow a line count to size the keyboard help area, or skip the count?',
 		],
 		issue: [
@@ -167,7 +167,7 @@ const examples = [
 		miss: ['搜尋 → 結果', 'Search → Results'],
 		source: record('列出可操作的元件', 'List the controls',
 			'搜尋欄位、篩選按鈕、搜尋結果', 'Search field, Filters button and Results list'),
-		permissionTicket: record('撰寫快捷鍵說明', 'Draft keyboard help',
+		permissionTicket: record('撰寫快速鍵說明', 'Draft keyboard help',
 			'按 Esc 關閉篩選面板', 'Press Escape to close the filter panel'),
 		check: record('核對 Tab 順序', 'Check the Tab sequence',
 			'搜尋 → 篩選 → 結果', 'Search → Filters → Results'),

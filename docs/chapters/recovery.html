@@ -68,7 +68,7 @@
         </table>
     </div>
     <p>第二項容易漏掉：主程式被 <code>kill -9</code> 時，它啟動的程式不會跟著結束。所以每個子程序都先留一張便條，重新啟動時照著便條清理，才不會有兩組檢查同時跑。</p>
-    <p>我們用 100 個假代理處理 1,000 張工單，整合到一半時強制結束，重新啟動後全部整合，沒有遺漏或重複。這項測試在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-cli/tests/goals.rs">goals.rs</a>，平常執行較小的版本。</p>
+    <p>我們用 100 個模擬代理處理 1,000 張工單，整合到一半時強制結束，重新啟動後全部整合，沒有遺漏或重複。這項測試在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-cli/tests/goals.rs">goals.rs</a>，平常執行較小的版本。</p>
 
     <h2>只有一個程式能寫</h2>
     <p>畫面和終端機可以同時打開同一個目標，但只有一個程式握有鎖，負責寫紀錄。其他的把要求放進收件匣，由它依序處理。每個要求都有編號，當掉後重做也不會執行兩次。</p>
@@ -102,7 +102,7 @@
     <p>三種都能用 <code>aixlarity goal resume</code> 繼續。額度用完時系統也會自己暫停，時間到再接著做。這不算工單失敗，不會用掉重試的次數。</p>
 
     <h2>你的專案不受影響</h2>
-    <p>代理在自己的小型複本裡工作，成果放在目標專屬的 git 倉庫。它借用你專案已有的內容，所以不必整份複製，也不會在你的專案裡留下分支。</p>
+    <p>代理在自己的小型複本裡工作，成果放在目標專屬的 Git 儲存庫。它借用你專案已有的內容，所以不必整份複製，也不會在你的專案裡留下分支。</p>
     <p>不用 git worktree 是因為它和你的專案共用同一個 <code>.git</code>。代理如果改了裡面的設定或 hook，之後你自己執行 git 時就會中招。</p>
     <div class="callout callout-info">
         <div class="callout-title">對應的程式碼</div>

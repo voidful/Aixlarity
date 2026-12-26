@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI 代理說做完了？驗收與自動整合怎麼做 | Aixlarity</title>
+    <title>AI 代理回報完成後，如何驗收與自動整合？ | Aixlarity</title>
     <meta name="description" content="檢查由系統自己跑，在代理沒碰過的目錄裡。四種「完成」、退回重做、一次整合一張，以及檢查本身壞掉時怎麼辦。">
     <meta name="robots" content="index,follow,max-image-preview:large">
     <meta name="theme-color" content="#131924">
@@ -12,7 +12,7 @@
     <meta property="og:type" content="article">
     <meta property="og:locale" content="zh_TW">
     <meta property="og:site_name" content="Aixlarity">
-    <meta property="og:title" content="AI 代理說做完了？驗收與自動整合怎麼做">
+    <meta property="og:title" content="AI 代理回報完成後，如何驗收與自動整合？">
     <meta property="og:description" content="檢查由系統自己跑，在代理沒碰過的目錄裡。四種「完成」、退回重做、一次整合一張，以及檢查本身壞掉時怎麼辦。">
     <meta property="og:url" content="https://aixlarity.com/judging/">
     <meta property="og:image" content="https://aixlarity.com/assets/aixlarity-card.png">
@@ -33,7 +33,7 @@
       "@type": "TechArticle",
       "@id": "https://aixlarity.com/judging/",
       "url": "https://aixlarity.com/judging/",
-      "headline": "AI 代理說做完了？驗收與自動整合怎麼做",
+      "headline": "AI 代理回報完成後，如何驗收與自動整合？",
       "author": {
         "@type": "Person",
         "name": "voidful",
@@ -212,7 +212,7 @@
         <li><strong>檢查範圍。</strong> 改到工單以外的檔案，整份退回。</li>
         <li><strong>還原受保護的檔案。</strong> 換回原版，再繼續。</li>
         <li><strong>套用到乾淨的複本。</strong> 這個目錄代理從來沒進去過。</li>
-        <li><strong>在沙箱裡執行每一條檢查。</strong> 每一條都從乾淨的檔案開始，用結束代碼判斷。</li>
+        <li><strong>在沙箱裡執行每一條檢查。</strong> 每一條都從乾淨的檔案開始，用結束狀態碼判斷。</li>
         <li><strong>全部跑完才回報。</strong> 有一條失敗，其他的還是照跑，代理可以一次修完。</li>
     </ol>
     <p>檢查是代理寫的程式第一次在沒有人看的情況下執行，所以一定要有沙箱。沒有沙箱的系統，預設不執行驗收。</p>
@@ -267,8 +267,8 @@ Your files are as you left them. Fix the cause and finish again.</code></pre></d
     <p>好的退回訊息說三件事：發生了什麼、檔案現在是什麼樣子、接下來可以怎麼做。最後一句也很重要：做不到就說出來，然後停下。</p>
 
     <h2 id="section-5">檢查通過，還可能做錯事</h2>
-    <p>檢查檔案存在，無法證明內容符合要求。開啟模型互審後，系統把通過檢查的提交交給另一個模型，在新對話和獨立的目錄中核對。審查者沒有可寫入的路徑，系統只採用它的判斷，不會收集它的檔案。即使它說通過，仍要跑整合檢查。</p>
-    <p>在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/engine/review.rs" rel="noreferrer"><code>engine/review.rs</code></a> 看審查者收到什麼，在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/board.rs" rel="noreferrer"><code>board.rs</code></a> 看系統怎麼核對工單、回合和提交。只有明確通過的版本能排隊整合。使用者在審查中補充要求，原代理要先讀過再交件。代理想轉告其他工單的發現和新約定，也要等整合後才送出。</p>
+    <p>檔案存在，內容卻可能不符合要求。開啟模型互審後，修改通過檢查才會交給另一個模型審查。審查模型會另開對話，在獨立的目錄中核對修改。它沒有寫入權限，系統也只會採用審查結果。即使互審通過，仍須執行整合檢查。</p>
+    <p>在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/engine/review.rs" rel="noreferrer"><code>engine/review.rs</code></a> 看審查者收到什麼，在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/board.rs" rel="noreferrer"><code>board.rs</code></a> 看系統怎麼核對工單、執行回合和 Git 提交紀錄。只有明確通過的版本能排隊整合。使用者在審查中補充要求，原代理要先讀過再交件。代理想轉告其他工單的發現和新約定，也要等整合後才送出。</p>
 
     <h2 id="section-6">整合一次一張</h2>
     <p>通過驗收的修改還不能直接用，因為驗收之後，別人的修改可能已經進來了。</p>
@@ -327,7 +327,7 @@ Your files are as you left them. Fix the cause and finish again.</code></pre></d
     <h2 id="section-8">檢查本身也會壞</h2>
     <p>我們第一次用真實代理試跑時，四張工單全部失敗，白付了 8 次。原因是檢查指令在那台電腦上永遠不會通過，和程式寫得對不對無關。檢查出錯時，每多試一次都是白花錢，所以系統做三件事：</p>
     <ol>
-        <li><strong>開始前先看程式在不在。</strong> 檢查寫 <code>npm test</code>，就先問這台電腦有沒有 <code>npm</code>。沒有就退回給規劃代理，請它換一個；你自己寫的工單則不啟動代理，直接告訴你。工單自己可能做出來的東西（例如 <code>./run-tests</code>）不算。</li>
+        <li><strong>開始前先看程式在不在。</strong> 檢查寫 <code>npm test</code>，就先問這台電腦有沒有 <code>npm</code>。沒有就退回給規劃代理，請它換一個；你自己寫的工單則不啟動代理，直接告訴你。執行工單時才會建立的檔案（例如 <code>./run-tests</code>）不算。</li>
         <li><strong>失敗時，拿沒有修改的版本再跑一次。</strong> 兩次說的話一模一樣，代表檢查看不到這份修改。代理會知道這件事，並先找原因；第二次還是一樣，就停下來問你。只有「失敗」而沒有任何文字的檢查不列入，因為比不出差別。</li>
         <li><strong>修好之後只重新檢查。</strong> 你把缺的伺服器打開，按 <strong>重新檢查</strong>，系統就用同一份修改再驗收一次。不必請原代理重做。如果啟用互審，仍要再付一次審查費用。</li>
     </ol>
@@ -346,7 +346,7 @@ Needs you: cannot be judged, because its checks need a program that is not here
     </ul>
 
     <h2 id="section-10">放進專案，以及拿出來</h2>
-    <p>接受時，結果會和你這段期間的修改合併，寫進專案但不 commit。反悔時執行 <code>aixlarity goal undo</code>，只拿掉這個目標改的部分。你也可以用 <code>aixlarity goal push</code> 把結果送成 GitHub 上的新分支，專案完全不動。</p>
+    <p>接受時，結果會和你這段期間的修改合併，寫進專案但不 commit。反悔時執行 <code>aixlarity goal undo</code>，只復原這個目標造成的變更。你也可以用 <code>aixlarity goal push</code> 把結果送成 GitHub 上的新分支，專案完全不動。</p>
     <div class="callout callout-info">
         <div class="callout-title">對應的程式碼</div>
         <p><a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/scope.rs" rel="noreferrer"><code>goals/scope.rs</code></a> 判斷範圍，<a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/checks.rs" rel="noreferrer"><code>goals/checks.rs</code></a> 執行檢查，<a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/checks/needs.rs" rel="noreferrer"><code>goals/checks/needs.rs</code></a> 看檢查需要哪個程式，合併在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/repo.rs" rel="noreferrer"><code>goals/repo.rs</code></a> 的 <code>merge</code>，代理收到的每一句話都在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/prompts.rs" rel="noreferrer"><code>goals/prompts.rs</code></a>。</p>

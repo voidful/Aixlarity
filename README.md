@@ -42,6 +42,8 @@ Aixlarity 是支援多模型協作的開源 IDE。你可以讓 **Claude Code、C
 
 按 **G** 或點 **其他目標** 開啟[跨專案進度總覽](https://aixlarity.com/many-agents/#overview)。可以直接搜尋專案、目標或 ID，也可以先找出哪個目標卡住最多後續工單，再切換到該專案處理。查看總覽不會核准任何指令。
 
+工單遲遲沒有進展時，選[追查等待原因](https://aixlarity.com/many-agents/#trace)，就能沿著相依關係查出哪些工單還在等核准、等整合，或和其他工單修改了同一批檔案。終端機也能用 `aixlarity goal ticket` 查看。若要看台灣繁中說明，可執行 `AIXLARITY_LANG=zh-TW aixlarity goal --help`。
+
 ## 用手機查看工作進度
 
 [iOS 與 Android 預覽版](mobile/README.md)可先離線試用。免費版可連結一台電腦，查看進度、預算與待處理的工單，並要求暫停。搭配電腦端 0.7.0 以上的 `aixlarity mobile`，還能查看每種派工原因的工單數。電腦端與連線指令都更新到 0.9.0 以上後，其他工單先完成也不會讓同一輪的暫停要求失效。審查與授權仍在電腦上完成。
@@ -60,54 +62,54 @@ macOS 和 Linux 也可以在終端機執行以下指令安裝。
 curl -fsSL https://aixlarity.com/install.sh | sh
 ```
 
-Windows 在 PowerShell 執行，會裝進內建的 Linux（WSL2）：
+Windows 請在 PowerShell 執行下列指令，安裝程式會將 Aixlarity 安裝在 WSL2 的 Linux 環境。
 
 ```powershell
 irm https://aixlarity.com/install.ps1 | iex
 ```
 
-安裝程式會核對發布時的檢查碼。如果沒有適合你系統的檔案，會改從原始碼建置，要等幾分鐘。想看它做了什麼，打開 [install.sh](packaging/install.sh)。
+安裝程式會核對發行檔的檢查碼。若找不到適用的版本，會改從原始碼建置，可能需要幾分鐘。完整步驟請見 [install.sh](packaging/install.sh)。
 
-接著到你的專案資料夾執行：
+接著在專案資料夾執行下列指令。
 
 ```bash
 aixlarity ui
 ```
 
-瀏覽器會打開一個只有這台電腦連得到的頁面。想先看看，按 **開啟示範**：30 張工單、10 個模擬代理，不需要帳號，也不花錢。
+瀏覽器會開啟協作畫面，預設只有這台電腦能連線。想先試用，可以按 **開啟示範**，看看 10 個模擬代理如何分工處理 30 張工單。免登入，也不會使用模型額度。
 
-- **發任務**：寫下要做什麼和費用上限，規劃代理讀過專案後切成工單。
+- **設定目標**　寫下任務和預算上限，規劃代理會讀取專案並提出工單。
 - **模型互審**（選用）可指定另一個模型，在整合前對照需求和實際修改。偏離需求就附理由退回。審查也會讀取專案，並計入工單預算。
-- **看進度**：所有工單都在同一條時間軸上，也可以切換成清單。
-- **做決定**：需要你的事集中在右欄，先列會卡住工作的。
-- **微調**：隨時可以加工作、改工單、對代理說話、調整順序，或改代理數和費用上限。
-- **拿回結果**：看過差異，再放進專案，或送回 GitHub 變成新分支。
+- **查看進度**　所有工單都在同一條時間軸上，也可以切換成清單。
+- **處理請求**　右欄會先列出影響最多後續工單的請求。
+- **調整分工**　隨時可以新增任務、修改工單、補充指示，也能調整優先順序、代理數和預算上限。
+- **套用成果**　確認差異後，將成果套用到專案，或推送到 GitHub 的新分支。
 
 每一步怎麼做，見[使用說明](https://aixlarity.com/many-agents/)。想邊做邊學，見[練習](exercises/README.md)。
 
 ### 在哪裡用
 
-| 方式 | 怎麼打開 | 狀態 |
+| 平台 | 開啟方式 | 驗證狀態 |
 |------|----------|------|
-| macOS | `~/Applications` 裡的 app，或 `aixlarity ui` | Implemented，實測過 |
-| Linux | `aixlarity ui`，或用 `aixlarity app` 開獨立視窗 | Implemented，在 GitHub 的 Linux 機器上安裝過，也從桌面的選單打開過 |
-| [網頁版](https://aixlarity.com/web-version/) | 在你自己的 GitHub Codespace 裡執行，輸入 API 金鑰就能用 | Implemented，在真正的 Codespace 用模擬代理走完過；需要 0.2.1 或更新的版本 |
-| Windows | 開始功能表裡的 Aixlarity，在 WSL2 裡執行，因為 Windows 沒有能用的沙箱 | Implemented，在 Windows Server 2025 上安裝過，模擬代理也在沙箱裡做完工作 |
-| 手機、同事 | 經過 Tailscale 之類的加密通道，用連結打開同一個畫面 | Implemented，經過通道從網際網路連過，也在模擬的 iPhone 上用 Safari 操作過；還沒用真的手機 |
+| macOS | `~/Applications` 資料夾中的 App，或 `aixlarity ui` | 已實作，已在 macOS 實測 |
+| Linux | `aixlarity ui`，或用 `aixlarity app` 開獨立視窗 | 已實作，已在 GitHub 的 Linux 環境安裝，並從桌面選單啟動 |
+| [網頁版](https://aixlarity.com/web-version/) | 在你自己的 GitHub Codespace 裡執行，輸入 API 金鑰就能用 | 已實作，已在 GitHub Codespace 用模擬代理完成流程。需要 0.2.1 以上版本 |
+| Windows | 開始功能表裡的 Aixlarity，在 WSL2 裡執行，因為 Windows 沒有能用的沙箱 | 已實作，在 Windows Server 2025 上安裝過，模擬代理也在沙箱裡做完工作 |
+| 手機、同事 | 經過 Tailscale 之類的加密通道，用連結打開同一個畫面 | 已實作，經過通道從網際網路連過，也在模擬的 iPhone 上用 Safari 操作過；尚未使用實體手機測試 |
 
-### 做到哪裡了
+### 功能與驗證進度
 
 | 項目 | 狀態 |
 |------|------|
-| 規劃、派工、驗收、整合、中斷後接續 | Implemented |
-| 模型互審 | Implemented，實測三方交叉審查。Antigravity 攔下過一個測試漏掉的負數錯誤。尚未量過整體辨識率 |
-| 用你登入的 Claude Code 當代理 | Implemented，最多同時 20 個，在 macOS 上實際跑過 5 個 |
-| 改用 Anthropic API 金鑰 | Implemented，還沒有用真實的金鑰測過 |
-| 從 GitHub 取得專案，把結果送回成新分支 | Implemented，結果送到真正的 GitHub 成為分支過；從 GitHub 挑選專案只用替身測過 |
-| 用 Codex 當代理 | Implemented，最多同時 20 個，用 OpenAI API 金鑰和 `gpt-6-luna` 實際跑過 16 個 |
-| macOS 並行協作 | Implemented，用已登入的 Claude Code、Codex 和 Antigravity 同時完成三張工單，再做相依的第四張。[實測與桌面模擬](experiments/desktop/README.md) |
-| Gemini CLI、Copilot CLI | Implemented，只用替身程式測過 |
-| 驗收時啟動資料庫或伺服器 | Implemented，用 PostgreSQL 測過 |
+| 規劃、派工、驗收、整合、中斷後接續 | 已實作 |
+| 模型互審 | 已實作，實測三方交叉審查。Antigravity 攔下過一個測試漏掉的負數錯誤。尚未量過整體辨識率 |
+| 用你登入的 Claude Code 當代理 | 已實作，最多同時 20 個，在 macOS 上實際跑過 5 個 |
+| 改用 Anthropic API 金鑰 | 已實作，還沒有用真實的金鑰測過 |
+| 從 GitHub 取得專案並將成果推送到新分支 | 已實作，已推送到 GitHub 的新分支。選取專案只用模擬程式測過 |
+| 用 Codex 當代理 | 已實作，最多同時 20 個，用 OpenAI API 金鑰和 `gpt-6-luna` 實際跑過 16 個 |
+| macOS 並行協作 | 已實作，用已登入的 Claude Code、Codex 和 Antigravity 同時完成三張工單，再做相依的第四張。[實測與桌面模擬](experiments/desktop/README.md) |
+| Gemini CLI、Copilot CLI | 已實作，只用替身程式測過 |
+| 驗收時啟動資料庫或伺服器 | 已實作，用 PostgreSQL 測過 |
 | 比一個代理快多少 | [看工作](https://aixlarity.com/scale/)。40 個互不相干的小模組，16 個代理快 2.7 倍，費用約 2.5 倍。互相牽連的小修改，團隊比較慢。只用最便宜的模型量過 |
 
 設計的理由寫在[專案定義](docs/project-definition.md)、[規模的調查](docs/research/large-scale-agents.md)、[介面的調查](docs/research/multi-agent-interfaces.md)和 [200 種使用情境](docs/research/user-scenarios.md)。
@@ -131,7 +133,7 @@ aixlarity ui
    │
 整合（程式）─────── 一次一張，合併後再檢查一次
    │
-你看過差異，放進專案，或送回 GitHub
+確認差異後，套用到專案或推送到 GitHub
 ```
 
 在 macOS 上登入 Claude Code、Codex 和 Antigravity（`agy login`），打開專案，在 **並行協作** 按 **一起使用 Claude、Codex 和 Antigravity**。確認預算後按 **開始規劃**。在 **工單分配** 點代理名稱可一次選取它的工單。相依的工單會等前面的工作整合，單一工作不會硬拆成三份。終端機可用 `aixlarity goal plan "分別實作三個獨立模組和整合測試" --executor claude --with codex --with antigravity --budget 5`。
@@ -232,7 +234,7 @@ packaging/              # 安裝程式、macOS app、Linux 安裝包、Windows�
 
 ## 設計從哪裡來
 
-工單、授權和派工分開的概念來自 [DeepSeek 的 dsh-superagent](https://github.com/deepseek-ai/dsh-superagent-prototype)；使用工具前先問的 hook 來自 [Claude Code](https://code.claude.com/docs/en/hooks)；沙箱與核准分開來自 [OpenAI Codex](https://github.com/openai/codex)；技能的格式來自 [Hermes Agent](https://github.com/NousResearch/hermes-agent)；用拿掉工具的方式限制角色，來自 [agent-skills](https://github.com/addyosmani/agent-skills)。研究論文和其他來源列在[參考來源](https://aixlarity.com/refs/)。
+工單、授權和派工分開的概念來自 [DeepSeek 的 dsh-superagent](https://github.com/deepseek-ai/dsh-superagent-prototype)；使用工具前先問的 hook 來自 [Claude Code](https://code.claude.com/docs/en/hooks)；沙箱與核准分開來自 [OpenAI Codex](https://github.com/openai/codex)；技能的格式來自 [Hermes Agent](https://github.com/NousResearch/hermes-agent)；依角色限制可用工具，來自 [agent-skills](https://github.com/addyosmani/agent-skills)。研究論文和其他來源列在[參考來源](https://aixlarity.com/refs/)。
 
 ## 授權
 

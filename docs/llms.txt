@@ -31,7 +31,7 @@ Facts, as of the date in the sitemap:
 - [網頁版｜在 GitHub Codespaces 使用多個 AI 代理](https://aixlarity.com/web-version/): 在 GitHub Codespaces 開啟專案儲存庫，透過瀏覽器安裝 Aixlarity，並使用自己的 API 金鑰執行任務。
 - [多代理開發工具比較｜Aixlarity、Conductor、Paradev 等](https://aixlarity.com/compare/): Conductor、Paradev、Paseo、Emdash、Claude Squad、Claude Code agent teams 和 Aixlarity 差在哪裡：工作由誰拆、成果由誰驗收、你看的是對話還是工單。
 - [常見問題：費用、隱私、支援的系統和代理](https://aixlarity.com/faq/): Aixlarity 要付費嗎？會比一個代理快嗎？程式碼和金鑰會傳到哪裡？支援 Windows 嗎？可以用自己的 Claude 訂閱嗎？直接回答。
-- [開發計畫：已經做到哪裡，接下來做什麼](https://aixlarity.com/roadmap/): Aixlarity 的五個階段、每個階段的驗收結果、還沒驗證的部分，以及故意不做的事。
+- [開發計畫：已經做到哪裡，接下來做什麼](https://aixlarity.com/roadmap/): Aixlarity 的五個開發階段、各階段的驗收結果，以及尚未驗證或暫不安排的功能。
 - [多代理協作試用招募｜分享你的實際開發經驗](https://aixlarity.com/participate/): 邀請全球 500 位開發者，分享多個 AI 代理在同一個專案協作的實際經驗。可私下回覆、比較開發工具，也有中英文邀請可轉傳。
 
 ## 教學
@@ -40,15 +40,15 @@ Facts, as of the date in the sitemap:
 - [多代理 harness 是什麼？從一個代理到很多個](https://aixlarity.com/harness/): 包在模型外面的程式叫做 harness。代理變多以後，它還要分工、驗收、整合，並且記得每件事做到哪裡。看一個目標從頭跑到完。
 - [怎麼切工單，讓多個 AI 代理平行開發](https://aixlarity.com/tickets/): 代理之間不會商量，需要知道的事都要寫在工單裡。切工單的七條規則、怎麼授權，以及開始前就算出多開代理有沒有用。
 - [多代理排程：誰先做、同時開幾個、錢怎麼分](https://aixlarity.com/scheduling/): 哪些工單可以開始、為什麼不讓代理自己搶工作、期限與晚到的結果、費用怎麼預留，以及怎麼由結果決定代理數。
-- [AI 代理說做完了？驗收與自動整合怎麼做](https://aixlarity.com/judging/): 檢查由系統自己跑，在代理沒碰過的目錄裡。四種「完成」、退回重做、一次整合一張，以及檢查本身壞掉時怎麼辦。
-- [多個 AI 代理怎麼合作：不聊天，靠檔案和系統](https://aixlarity.com/teamwork/): 代理之間為什麼不傳訊息、怎麼先約定再同時開工、一個代理踩過的坑怎麼告訴別人，以及怎麼避免同時改同一個檔案。
+- [AI 代理回報完成後，如何驗收與自動整合？](https://aixlarity.com/judging/): 檢查由系統自己跑，在代理沒碰過的目錄裡。四種「完成」、退回重做、一次整合一張，以及檢查本身壞掉時怎麼辦。
+- [多個 AI 代理怎麼合作：不聊天，靠檔案和系統](https://aixlarity.com/teamwork/): 代理如何事先約定工作介面、平行執行、分享遇到的問題，並避免同時修改同一個檔案。
 - [多代理系統中斷後怎麼接續，不漏也不重做](https://aixlarity.com/recovery/): 電腦重開、程式被強制結束或額度用完之後，怎麼從停下的地方繼續：只有一份事實、先寫再做、只有一個程式能寫。
 - [一個人怎麼管幾十個 AI 代理](https://aixlarity.com/steering/): 看工單，不看對話。什麼時候才該打斷人、三種介入的成本、怎麼拒絕才有用：給多代理介面的設計原則。
 - [多個 AI 代理會比一個快嗎？先看證據](https://aixlarity.com/scale/): 多開代理不一定比較快，而且比較貴。整理公開研究，說明哪三個條件都符合才加代理，以及怎麼量才不會騙自己。
 - [AI 代理的工具使用：怎麼判斷指令能不能執行](https://aixlarity.com/tools/): 只給代理四個工具，每次使用前先問閘門。哪些指令算高風險、三種結果怎麼選，附上閘門的真實回答。
 - [AI 代理的沙箱：閘門看不到的，由它擋](https://aixlarity.com/sandbox/): 為什麼要有閘門又要有沙箱、指令能碰到什麼、怎麼請代理試著逃出去來驗證設定，以及沙箱不保證什麼。
 - [怎麼把 Claude Code 接成執行者，而不是模型](https://aixlarity.com/executors/): Claude Code 自己就有迴圈、工具和沙箱。用 hook 在每次使用工具前先問，並由系統驗收它的成果。附介面和原始碼。
-- [子代理（subagent）：由代理呼叫代理的分工方式](https://aixlarity.com/subagents/): 兩種分工方式的差別、spawn_agent 怎麼用、用角色拿掉工具，以及怎麼加上自己的規則。
+- [子代理（subagent）：由代理呼叫代理的分工方式](https://aixlarity.com/subagents/): 比較兩種分工方式，說明如何使用 spawn_agent、依角色限制可用工具，以及加入自訂規則。
 - [參考來源：多代理協作的論文、產品與原始碼](https://aixlarity.com/refs/): Aixlarity 的每個設計從哪裡來：協作與規模、驗收與整合、工具與權限的論文和產品，以及原始碼地圖。
 
 ## Product

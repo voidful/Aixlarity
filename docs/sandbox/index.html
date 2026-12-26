@@ -42,7 +42,7 @@
       "image": "https://aixlarity.com/assets/aixlarity-card.png",
       "description": "為什麼要有閘門又要有沙箱、指令能碰到什麼、怎麼請代理試著逃出去來驗證設定，以及沙箱不保證什麼。",
       "inLanguage": "zh-Hant",
-      "dateModified": "2026-12-24",
+      "dateModified": "2026-12-26",
       "isPartOf": {
         "@type": "WebSite",
         "@id": "https://aixlarity.com/#site",
@@ -160,7 +160,7 @@
             <a class="toc-item toc-h2" href="#section-6">同一個連結，兩種錯法</a>
             <a class="toc-item toc-h2" href="#section-7">它不保證什麼</a>
         </nav>
-        <p class="rail-meta">約 3 分鐘讀完<br>更新於 <time datetime="2026-12-24">2026-12-24</time></p>
+        <p class="rail-meta">約 3 分鐘讀完<br>更新於 <time datetime="2026-12-26">2026-12-26</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -224,7 +224,7 @@
                 </tr>
                 <tr>
                     <td><strong>環境變數</strong></td>
-                    <td>名稱像金鑰的都先拿掉</td>
+                    <td>先移除名稱疑似含有金鑰的環境變數</td>
                 </tr>
                 <tr>
                     <td><strong>其他檔案</strong></td>
@@ -282,7 +282,7 @@
     <h2 id="section-6">同一個連結，兩種錯法</h2>
     <p>第一次在真正的 GitHub Codespace 執行時，每張工單都停在同一個錯誤：「這台電腦沒有 <code>grep</code>」。那裡當然有 <code>grep</code>。原因是 <code>~/.docker</code> 在 Codespace 裡是一個連結，指到別的地方。</p>
     <ul>
-        <li><strong>Linux 太嚴。</strong> <code>bwrap</code> 不能把東西蓋在連結上，所以整個沙箱建不起來，任何檢查都跑不了。</li>
+        <li><strong>Linux 無法建立沙箱。</strong> <code>bwrap</code> 不允許把檔案掛載到符號連結上，導致所有檢查都無法執行。</li>
         <li><strong>macOS 太鬆。</strong> 規則寫的是連結的位置，系統比對的是檔案真正的位置，所以沒有擋到。有人用工具管理設定檔，<code>~/.ssh</code> 常常就是連結。</li>
     </ul>
     <p>建不起來會被發現，沒擋到不會有任何訊息。修正以後，兩邊都先找出真正的位置再隱藏，測試也故意用連結。我們另外改了兩件事：開始前的測試改用正式的設定，不再用比較簡單的版本；沙箱自己失敗時，也不再當成缺少程式。</p>

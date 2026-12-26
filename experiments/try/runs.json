@@ -1284,7 +1284,7 @@
     {
       "id": "access",
       "lang": "zh-Hant",
-      "sha256": "f1414a44fce205ba60aafe9bbe55c0aa0b57e40b3660e9dcab5548600f701a70",
+      "sha256": "ec379af4443aa634ec6a4d3620cddf4d1224517cb2a6f6deeb09b12a01f26a25",
       "actions": [
         "allow",
         "retry"
@@ -1316,7 +1316,7 @@
     {
       "id": "access",
       "lang": "zh-Hant",
-      "sha256": "f1414a44fce205ba60aafe9bbe55c0aa0b57e40b3660e9dcab5548600f701a70",
+      "sha256": "ec379af4443aa634ec6a4d3620cddf4d1224517cb2a6f6deeb09b12a01f26a25",
       "actions": [
         "deny",
         "retry"
@@ -1348,7 +1348,7 @@
     {
       "id": "access",
       "lang": "zh-Hant",
-      "sha256": "f1414a44fce205ba60aafe9bbe55c0aa0b57e40b3660e9dcab5548600f701a70",
+      "sha256": "ec379af4443aa634ec6a4d3620cddf4d1224517cb2a6f6deeb09b12a01f26a25",
       "actions": [
         "retry",
         "allow"
@@ -1380,7 +1380,7 @@
     {
       "id": "access",
       "lang": "zh-Hant",
-      "sha256": "f1414a44fce205ba60aafe9bbe55c0aa0b57e40b3660e9dcab5548600f701a70",
+      "sha256": "ec379af4443aa634ec6a4d3620cddf4d1224517cb2a6f6deeb09b12a01f26a25",
       "actions": [
         "retry",
         "deny"

@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>子代理（subagent）：由代理呼叫代理的分工方式 | Aixlarity</title>
-    <meta name="description" content="兩種分工方式的差別、spawn_agent 怎麼用、用角色拿掉工具，以及怎麼加上自己的規則。">
+    <meta name="description" content="比較兩種分工方式，說明如何使用 spawn_agent、依角色限制可用工具，以及加入自訂規則。">
     <meta name="robots" content="index,follow,max-image-preview:large">
     <meta name="theme-color" content="#131924">
     <link rel="canonical" href="https://aixlarity.com/subagents/">
@@ -13,7 +13,7 @@
     <meta property="og:locale" content="zh_TW">
     <meta property="og:site_name" content="Aixlarity">
     <meta property="og:title" content="子代理（subagent）：由代理呼叫代理的分工方式">
-    <meta property="og:description" content="兩種分工方式的差別、spawn_agent 怎麼用、用角色拿掉工具，以及怎麼加上自己的規則。">
+    <meta property="og:description" content="比較兩種分工方式，說明如何使用 spawn_agent、依角色限制可用工具，以及加入自訂規則。">
     <meta property="og:url" content="https://aixlarity.com/subagents/">
     <meta property="og:image" content="https://aixlarity.com/assets/aixlarity-card.png">
     <meta property="og:image:width" content="1200">
@@ -40,9 +40,9 @@
         "url": "https://github.com/voidful"
       },
       "image": "https://aixlarity.com/assets/aixlarity-card.png",
-      "description": "兩種分工方式的差別、spawn_agent 怎麼用、用角色拿掉工具，以及怎麼加上自己的規則。",
+      "description": "比較兩種分工方式，說明如何使用 spawn_agent、依角色限制可用工具，以及加入自訂規則。",
       "inLanguage": "zh-Hant",
-      "dateModified": "2026-12-24",
+      "dateModified": "2026-12-26",
       "isPartOf": {
         "@type": "WebSite",
         "@id": "https://aixlarity.com/#site",
@@ -154,11 +154,11 @@
         <nav class="chapter-toc" id="chapterToc">
             <a class="toc-item toc-h2" href="#section-1">兩種分工方式</a>
             <a class="toc-item toc-h2" href="#section-2">spawn_agent 怎麼用</a>
-            <a class="toc-item toc-h2" href="#section-3">用角色拿掉工具</a>
+            <a class="toc-item toc-h2" href="#section-3">依角色限制可用工具</a>
             <a class="toc-item toc-h2" href="#section-4">內建的工具</a>
             <a class="toc-item toc-h2" href="#section-5">加上自己的規則</a>
         </nav>
-        <p class="rail-meta">約 2 分鐘讀完<br>更新於 <time datetime="2026-12-24">2026-12-24</time></p>
+        <p class="rail-meta">約 2 分鐘讀完<br>更新於 <time datetime="2026-12-26">2026-12-26</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -221,20 +221,20 @@
 }</code></pre></div>
     </div>
     <ul>
-        <li>專案是 git 倉庫時，每個子代理在自己的 worktree 工作。</li>
+        <li>專案是 Git 儲存庫時，每個子代理在自己的 worktree 工作。</li>
         <li>沒有相依關係的同時執行，前一批的結果會交給下一批。</li>
         <li>全部做完後，由<a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/tools/merge_gate.rs" rel="noreferrer">合併閘門</a>檢查範圍和衝突，再一份一份套用。</li>
     </ul>
 
-    <h2 id="section-3">用角色拿掉工具</h2>
-    <p><code>.aixlarity/personas/</code> 裡每個檔案是一個角色，<code>allowed_tools</code> 列出它能用的工具。沒列出的，在送給模型之前就拿掉了：</p>
+    <h2 id="section-3">依角色限制可用工具</h2>
+    <p><code>.aixlarity/personas/</code> 裡的每個檔案定義一個角色。系統只會把 <code>allowed_tools</code> 列出的工具提供給模型。</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">.aixlarity/personas/Architect.md（節錄）</span></div>
         <div class="window-body"><pre><code class="language-yaml">name: architect
 allowed_tools: [read_file, search_files, list_dir, fetch_url, spawn_agent]</code></pre></div>
     </div>
-    <p>架構師自己不能改檔案，不是因為提示叫它別改，而是它沒有寫檔的工具。新增角色只要放一個檔案，不必改 Rust。</p>
-    <p>拿掉工具時要看清楚還剩什麼。<code>code-reviewer</code> 沒有寫檔的工具，但保留了 <code>shell</code> 來跑測試，而指令一樣可以改檔案。所以審查者的指令仍然要經過權限檢查。</p>
+    <p>系統不提供架構師寫入檔案的工具。即使架構師忽略提示，也無法直接修改檔案。新增角色只要放一個檔案，不必改 Rust。</p>
+    <p>限制工具時，別忘了檢查保留下來的工具能做哪些事。<code>code-reviewer</code> 沒有直接寫入檔案的工具，但仍可使用 <code>shell</code> 執行測試。由於指令也能修改檔案，審查者執行指令時仍須通過權限檢查。</p>
 
     <h2 id="section-4">內建的工具</h2>
     <div class="comparison-table" data-plain>
@@ -281,7 +281,7 @@ allowed_tools: [read_file, search_files, list_dir, fetch_url, spawn_agent]</code
                 </tr>
                 <tr>
                     <td><code>.aixlarity/hooks.json</code></td>
-                    <td>使用工具前後執行自己的程式。使用前的 hook 以結束代碼 2 擋下呼叫</td>
+                    <td>使用工具前後執行自己的程式。使用前的 hook 以結束狀態碼 2 擋下呼叫</td>
                 </tr>
                 <tr>
                     <td><code>.aixlarity/skills/</code></td>

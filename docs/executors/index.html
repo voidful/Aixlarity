@@ -304,7 +304,7 @@
     </div>
 
     <h2 id="section-4">先寫假的執行者</h2>
-    <p>假執行者照著工單裡的腳本做事，不需要模型。它讓系統可以在幾秒內測試一千張工單，也可以準時犯錯：</p>
+    <p>模擬執行工具照著工單裡的腳本做事，不需要模型。它讓系統可以在幾秒內測試一千張工單，也可以準時犯錯：</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">工單的 instructions 就是腳本</span></div>
         <div class="window-body"><pre><code>read shop/money.txt
@@ -371,7 +371,7 @@ claim All prices are in the list.
     <p>替身只會照你以為的方式回答。所以替身通過只能算「還沒試過」，要用真的跑過一次才算完成。這些問題花不到兩美元就全部找到了。</p>
     <div class="callout callout-info">
         <div class="callout-title">對應的程式碼</div>
-        <p>介面在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/executor.rs" rel="noreferrer"><code>goals/executor.rs</code></a>，Claude 在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/claude.rs" rel="noreferrer"><code>goals/claude.rs</code></a>，其他各家在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/vendors.rs" rel="noreferrer"><code>goals/vendors.rs</code></a>，假執行者在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/fake.rs" rel="noreferrer"><code>goals/fake.rs</code></a>。</p>
+        <p>介面在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/executor.rs" rel="noreferrer"><code>goals/executor.rs</code></a>，Claude 在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/claude.rs" rel="noreferrer"><code>goals/claude.rs</code></a>，其他各家在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/vendors.rs" rel="noreferrer"><code>goals/vendors.rs</code></a>，模擬執行工具在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/fake.rs" rel="noreferrer"><code>goals/fake.rs</code></a>。</p>
     </div>
 </div>
         <nav class="chapter-nav">

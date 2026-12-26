@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SITE, build, manifest, pages } from './build.mjs';
 import feedback from '../experiments/feedback/feedback.js';
+import { words as desktopLabels } from '../crates/aixlarity-cli/ui/zh.js';
 
 const docsDir = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.dirname(docsDir);
@@ -175,6 +176,43 @@ for (const [name, source] of [['script.js', scriptJs], ['score.js', scoreJs], ['
 const app = JSON.parse(indexHtml.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'].find((part) => part['@type'] === 'SoftwareApplication');
 const faqs = pages.filter(({ id }) => id === 'faq').map(({ address }) => read(`docs${address}index.html`));
 
+// The UI stores English message keys and the Taiwan wording side by side.
+// Checking both rendered guides also catches a button that changed in just
+// one language. Dynamic counts are deliberately omitted in the instructions.
+function verifyControls(file, controls, language, source = read(file)) {
+  for (const key of controls) {
+    const label = language === 'en' ? key : desktopLabels[key];
+    if (!Object.hasOwn(desktopLabels, key) || !label) {
+      fail(`Missing desktop label for "${key}" in ui/zh.js`);
+      continue;
+    }
+    const name = label.split(' · {')[0];
+    if (!source.includes(name)) fail(`${file} should call "${key}" by its desktop label "${name}"`);
+  }
+}
+
+const guideControls = [
+  'Other goals', 'Across recent projects', 'Goal activity', 'Ready to review', 'Dispatch preview',
+  'Overlapping files', 'Catch up', 'Show newer activity', 'Mark as read', 'Team', 'Latest activity',
+  'Impact', 'Trace wait', 'Open ticket', 'Show path · {} tickets', 'Try the demo', 'Open the demo',
+  'Light', 'Dark', 'System theme', 'Goal mode', 'Adjust allocation', 'Apply limits', 'Add tests',
+  'Resolve TODOs', 'Write docs', 'Who does it', 'At most US$', 'Review model', 'Plan it',
+  'Put into my project', 'Take it out again', 'Check again', 'Give agents only some folders',
+  'Link for my phone', 'Link to look on', 'A message when I am needed', 'Use an API key',
+];
+const tryControls = [
+  'Paste tickets as JSON', 'Show the plan', 'Try again', 'Make it one', 'I trust this project',
+  'What should be done?', 'Plan it',
+];
+for (const [language, prefix] of [['zh-TW', ''], ['en', 'en/']]) {
+  verifyControls(`docs/chapters/${prefix}many-agents.html`, guideControls, language);
+  const exercise = `${prefix}try/index.html`;
+  verifyControls('docs/' + exercise, tryControls, language, built.get(exercise));
+}
+verifyControls('exercises/01-many-agents/README.md', [
+  'Open the demo', 'I trust this project', 'Put into my project', 'Take it out again',
+], 'zh-TW');
+
 // A retry, duplicate or partial batch cannot support a full matrix on the site.
 // These entries test the UI. They are never read by the participant survey.
 const scenarios = JSON.parse(read('experiments/desktop/collaboration-500-recap.json'));
@@ -192,9 +230,6 @@ const homepageChecks = [
           && fallback.includes('href="' + url + '"') && Object.keys(steps).length === 8
           && built.get(url.slice(1)) === JSON.stringify(goal, null, 2) + '\n');
     })],
-  ['the browser exercises match the buttons in the desktop app',
-    ['貼上 JSON 格式的工單', '顯示計畫', '再試一次', '建立 Git 儲存庫', '我信任這個專案', '這次想完成什麼？', '開始規劃']
-      .every(name => built.get('try/index.html').includes(name) && read('crates/aixlarity-cli/ui/zh.js').includes(`'${name}'`))],
   ['the desktop evidence covers 25 products and 20 distinct tasks per product',
     products.size === 25 && scenarios.length === 500 && pairs.size === 500
     && scenarios.every(row => Number.isInteger(row.case) && row.case >= 0 && row.case < 20
@@ -244,7 +279,6 @@ const homepageChecks = [
   ['the screenshot controls point to the eight app views in both languages', [indexHtml, englishHtml].every(html =>
     ['overview', 'dispatch', 'coordination', 'recap', 'goal', 'timeline', 'list', 'team'].every(view => html.includes(`aria-controls="shot-${view}"`) && html.includes(`id="shot-${view}"`)))],
   ['the installer finds the files that a release has', ['aixlarity-cli-', 'Aixlarity-app-mac-', 'SHASUMS256.txt'].every((name) => read('docs/install.sh').includes(name) && read('.github/workflows/app-release.yml').concat(read('packaging/macos/build.sh')).includes(name))],
-  ['the guide shows the names of buttons as the page does', ['其他目標', '近期專案進度', '目標進度總覽', '待確認', '派工預覽', '檔案範圍重疊', '進度回顧', '載入新動態', '標示為已讀', '協作', '最新動態', '影響範圍', '試試示範', '開啟示範', '淺色', '深色', '跟隨系統', '目標模式', '調整各家額度', '套用額度', '補上測試', '處理 TODO', '撰寫文件', '主代理', '預算上限（美元）', '審查模型', '開始規劃', '套用到專案', '復原套用', '重新檢查', '指定代理可讀取的資料夾', '手機操作連結', '唯讀分享連結', '需要我時傳訊息', '使用 API 金鑰'].every((name) => read('docs/chapters/many-agents.html').includes(name) && read('crates/aixlarity-cli/ui/zh.js').includes(`'${name}'`))],
   ['the course overview links to every chapter about the harness and about tools', chinese.filter(({ icon }) => /^[HT]\d/.test(icon)).every(({ address }) => learnHtml.includes(`href="${address}"`))],
   ['home links to the guide and to the web version', homeHtml.includes('href="/many-agents/"') && homeHtml.includes('href="/web-version/"')],
   ['web version page shows the dev container file that we ship', shownText.includes(devContainer)],

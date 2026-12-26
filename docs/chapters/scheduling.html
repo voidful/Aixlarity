@@ -45,7 +45,7 @@
     </div>
     <ul>
         <li><strong>逾期就收回。</strong> 時間由系統計算，不問代理做完沒。</li>
-        <li><strong>編號不是最新的，結果直接丟掉。</strong> 被換掉的代理晚交的東西，蓋不掉接手者的成果。</li>
+        <li><strong>只採用最新編號的結果。</strong> 即使原本的代理較晚回報，也不會覆寫接手代理的成果。</li>
         <li><strong>重新開始就換一個目錄。</strong> 舊代理即使還在寫，也寫不到新代理的檔案。</li>
     </ul>
     <p>代理感覺不到時間經過，所以剩下不到五分之一時，系統會在它下次使用工具時告訴它還有幾分鐘。</p>
@@ -60,7 +60,7 @@
     <p>如果只有一種名額，要嘛代理開太少，要嘛測試一起跑把電腦塞滿。所以 <code>workers</code> 和 <code>checkers</code> 是兩個數字，預設是 4 和 2。</p>
 
     <h2>準備工作要排隊</h2>
-    <p>每張工單開工前，要先替它建一份專案副本。這一步只用到磁碟，一起做不會比較快，只會讓大家一起等。我們在 2 核心的 GitHub Codespace 量過 7 份 216 MB 的副本：</p>
+    <p>每張工單開始執行前，要先替它建一份專案複本。這一步只用到磁碟，一起做不會比較快，只會讓大家一起等。我們在 2 核心的 GitHub Codespace 量過 7 份 216 MB 的複本：</p>
     <div class="comparison-table" data-plain>
         <table>
             <thead>
@@ -72,7 +72,7 @@
             </tbody>
         </table>
     </div>
-    <p>總時間幾乎一樣，但排隊時，先拿到副本的代理早就開始工作了。所以現在同時建立的份數，等於電腦的核心數。</p>
+    <p>總時間幾乎一樣，但排隊時，先拿到複本的代理早就開始工作了。所以現在同時建立的份數，等於電腦的核心數。</p>
 
     <h2>開幾個，由結果決定</h2>
     <p>你設的數字是上限。真正同時工作的人數由系統一邊做一邊調整，做法和 TCP 控制網路流量一樣：先開 4 個，結果好就增加，出問題就減半。</p>
@@ -108,7 +108,7 @@
     <p>畫面會寫出現在幾個，以及為什麼不是你要的數字。想固定人數，就勾選 Always this many，或用 <code>aixlarity goal agents 8 --exactly</code>。</p>
 
     <h2>多開有沒有用</h2>
-    <p>畫面右欄會比較不同數量要花多久。它的算法是把剩下的工單，用真正的派工規則從頭演練一次：誰等誰、誰和誰搶檔案、檢查同時能跑幾個、整合一次一張。只有每張工單要多久是猜的，依據是已經整合的工單。</p>
+    <p>畫面右欄會比較不同代理數量所需的時間。系統會依實際派工規則，模擬剩餘工單的執行順序。誰等誰、誰和誰搶檔案、檢查同時能跑幾個、整合一次一張。只有每張工單要多久是猜的，依據是已經整合的工單。</p>
     <div class="comparison-table" data-plain>
         <table>
             <thead>
@@ -134,7 +134,7 @@
             </tbody>
         </table>
     </div>
-    <p>目前的上限是 Claude 20 個、假代理 100 個。我們用真實的 Claude 只試過同時 5 個。</p>
+    <p>目前的上限是 Claude 20 個、模擬代理 100 個。我們用真實的 Claude 只試過同時 5 個。</p>
     <div class="callout callout-info">
         <div class="callout-title">對應的程式碼</div>
         <p><a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/scheduler.rs"><code>goals/scheduler.rs</code></a> 是一組沒有副作用的函式，測試直接把這些規則寫成例子。演練在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/forecast.rs"><code>goals/forecast.rs</code></a>，人數的調整在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/throttle.rs"><code>goals/throttle.rs</code></a>。</p>
