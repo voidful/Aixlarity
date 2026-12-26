@@ -1,21 +1,21 @@
 """Exercise the built /try/ pages, locally by default or with --base https://aixlarity.com.
 
-Needs Python Playwright with Chromium or Chrome. Never starts an agent, grants
-clipboard access, posts feedback or saves the sample goals outside the browser.
+Needs Python Playwright with Chromium, Chrome, Firefox or WebKit. Never starts an
+agent, grants clipboard access, posts feedback or keeps downloaded goals.
 """
 
 import argparse
+import json
+import re
+import sys
 from contextlib import contextmanager
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-import json
-import re
 from pathlib import Path
 from threading import Thread
 from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
-
 
 PRODUCTS = ("shop", "transit", "notes", "audio", "archive", "access")
 TICKETS = ("source", "permission", "check", "join", "finish")
@@ -44,8 +44,17 @@ def site(base):
             thread.join()
 
 
+def launch(pw, engine):
+    if engine == "chromium" and not Path(pw.chromium.executable_path).is_file():
+        return pw.chromium.launch(channel="chrome", headless=True)
+    return getattr(pw, engine).launch(headless=True)
+
+
 class Visit:
     def __init__(self, browser, base, language, width):
+        engine = browser.browser_type.name
+        # Option-Tab includes links on Macs where WebKit skips them by default.
+        self.tab = "Alt+Tab" if engine == "webkit" and sys.platform == "darwin" else "Tab"
         self.mobile = width == 320
         self.zh = language == "zh-Hant"
         self.width = width
@@ -54,7 +63,8 @@ class Visit:
         self.trial = self.home + "try/"
         self.context = browser.new_context(
             viewport={"width": width, "height": 780}, color_scheme=self.scheme,
-            has_touch=self.mobile, is_mobile=self.mobile, service_workers="block",
+            # Firefox can exercise a narrow touch viewport but has no mobile emulation.
+            has_touch=self.mobile, is_mobile=self.mobile and engine != "firefox", service_workers="block",
         )
         self.blocked = []
         self.errors = []
@@ -72,8 +82,12 @@ class Visit:
             # Chromium requests the same icon as "other" after hash changes.
             icon = request.resource_type == "other" and request.url in (
                 base + "/favicon.ico", base + "/assets/aixlarity-icon.png")
+            # WebKit classifies the static manifest as "other". Restrict this
+            # exception to its exact URL during page load, with no query string.
+            manifest = request.resource_type == "other" and request.url == base + "/site.webmanifest"
             page_asset = (self.loading and request.url.startswith(base + "/") and
-                          request.resource_type in {"document", "script", "stylesheet", "image", "font", "manifest"})
+                          (manifest or request.resource_type in {
+                              "document", "script", "stylesheet", "image", "font", "manifest"}))
             # The only permitted interaction request is the chosen static JSON
             # while explicitly downloading it. No query or decision is included.
             if request.method == "GET" and (page_asset or icon or request.url == self.download):
@@ -108,12 +122,17 @@ class Visit:
         if self.mobile:
             control.tap()
             return control
-        # Programmatic focus would conceal a missing tab stop or a focus trap.
+        # Walk backwards to earlier controls. Tabbing past the footer in Firefox
+        # can return to the edited draft instead of the first link. Calling
+        # focus() directly would conceal a missing tab stop or a focus trap.
+        reverse = control.evaluate("""target => document.activeElement !== document.body &&
+            !!(target.compareDocumentPosition(document.activeElement) & Node.DOCUMENT_POSITION_FOLLOWING)""")
+        key = "Shift+" + self.tab if reverse else self.tab
         for _ in range(90):
             if self.page.evaluate("s => document.activeElement.matches(s)", selector):
                 return control
-            self.page.keyboard.press("Tab")
-        raise AssertionError(f"Tab could not reach {selector} from {self.page.url}")
+            self.page.keyboard.press(key)
+        raise AssertionError(f"{key} could not reach {selector} from {self.page.url}")
 
     def activate(self, selector):
         control = self.reach(selector)
@@ -353,29 +372,28 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--screenshots", type=Path, help="Save the allocation preview at each size")
     parser.add_argument("--allocation-only", action="store_true")
+    parser.add_argument("--browser", choices=("chromium", "firefox", "webkit"), default="chromium")
     parser.add_argument("--base", help="Use an existing website instead of serving docs/ on loopback.")
     args = parser.parse_args()
-    with site(args.base) as base, sync_playwright() as pw:
-        channel = None if Path(pw.chromium.executable_path).is_file() else "chrome"
-        with pw.chromium.launch(channel=channel, headless=True) as browser:
-            for language in ("zh-Hant", "en"):
-                for width in (320, 1280):
-                    visit = Visit(browser, base, language, width)
-                    try:
-                        visit.open(language)
-                        if args.allocation_only:
-                            visit.allocation(args.screenshots)
-                            print(f"{language} · {width}px · {visit.scheme} · 4 allocations passed", flush=True)
-                            continue
-                        for product in PRODUCTS:
-                            for decision in ("allow", "deny"):
-                                visit.run(product, decision)
-                        original = visit.private_draft()
+    with site(args.base) as base, sync_playwright() as pw, launch(pw, args.browser) as browser:
+        for language in ("zh-Hant", "en"):
+            for width in (320, 1280):
+                visit = Visit(browser, base, language, width)
+                try:
+                    visit.open(language)
+                    if args.allocation_only:
                         visit.allocation(args.screenshots)
-                        visit.reopen(original)
-                        print(f"{language} · {width}px · {visit.scheme} · 12 paths + private draft passed", flush=True)
-                    finally:
-                        visit.context.close()
+                        print(f"{language} · {width}px · {visit.scheme} · 4 allocations passed", flush=True)
+                        continue
+                    for product in PRODUCTS:
+                        for decision in ("allow", "deny"):
+                            visit.run(product, decision)
+                    original = visit.private_draft()
+                    visit.allocation(args.screenshots)
+                    visit.reopen(original)
+                    print(f"{language} · {width}px · {visit.scheme} · 12 paths + private draft passed", flush=True)
+                finally:
+                    visit.context.close()
     if not args.allocation_only:
         print("48 browser paths, 4 private drafts and 16 allocation previews passed. Only icons and explicit JSON downloads allowed.")
 

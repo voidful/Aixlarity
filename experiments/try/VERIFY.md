@@ -51,15 +51,20 @@ The [checkout example](https://aixlarity.com/en/try/#allocation) uses a scripted
 
 ## 瀏覽器與桌面版操作 · Browser and desktop checks
 
-需要 Python Playwright 和 Chromium 或 Google Chrome。先用 `node docs/build.mjs` 建置網頁，再執行下列指令。第二個測試使用上面的桌面版執行檔，可加上 `--binary` 指定位置。
+需要 Python Playwright 和 Chromium 或 Google Chrome。先用 `node docs/build.mjs` 建置網頁，再執行下列指令。`test_desktop.py` 使用上面的桌面版執行檔，可加上 `--binary` 指定位置。
 
 ```sh
 python3 -B experiments/try/test_browser.py
 python3 -B experiments/try/test_desktop.py
+python3 -B experiments/try/test_guides.py
 ```
 
 - `test_browser.py` 在本機提供靜態網頁。中英文各以窄螢幕觸控模擬與桌面鍵盤完成 12 條路徑，另檢查草稿、重新載入、複製失敗、檔案下載與網路請求。切換情境會分別保留進度和草稿。網址只記錄情境，重開頁面會從頭開始。加上 `--base https://aixlarity.com` 可驗證正式站。
 - `test_desktop.py` 從 12 個新資料夾開始，在桌面版服務的頁面建立 Git 儲存庫，明確信任當次測試資料夾，貼上各語言版本的範例 JSON，再由「協作」檢視確認每次決策後的整合進度。測試停在等待套用的畫面。操作介面使用 Chrome，沒有走 macOS 原生的資料夾選取視窗。
-- 兩個測試都不會把草稿交給模型。自訂草稿是要貼到「這次想完成什麼？」的一般文字，與可以直接執行的模擬工單 JSON 分開。這些練習和測試都不列入真人滿意度統計。
+- `test_guides.py` 依網站地圖逐頁測試 10 種寬度，檢查「回到頂端」是否遮住內文。在招募頁按下按鈕後，會確認鍵盤焦點回到文章。中英文招募頁各下載 4 次邀請單，逐一比對 PDF，並測試手動複製和切換語言。測試不會改寫剪貼簿或送出回饋。
+- 網站測試 `test_browser.py` 和 `test_guides.py` 也可加上 `--browser firefox` 或 `--browser webkit`。請先安裝對應的 Playwright 瀏覽器。Firefox 用窄視窗模擬觸控操作。macOS 的 WebKit 用 Option + Tab 選取連結。要回到上一個控制項，可搭配 Shift 鍵反向移動。
+- 以上測試都不會把草稿交給模型。自訂草稿是要貼到「這次想完成什麼？」的一般文字，與可以直接執行的模擬工單 JSON 分開。這些練習和測試都不列入真人滿意度統計。
 
 Build the site first. The commands above need Python Playwright and Chromium or Google Chrome. The browser test checks touch emulation and desktop keyboard navigation, including downloads, private drafts and the clipboard fallback. Pass `--base https://aixlarity.com` to check the public site. The desktop test imports each of the 12 exercise files in a fresh folder through the helper’s web interface. It uses Git and the fake executor, checks progress after each decision and stops before applying changes. It does not exercise the native Mac folder picker. A customized draft is plain text for the planner and stays separate from the executable practice files. Neither test sends a draft to a model or counts towards user ratings.
+
+`test_guides.py` checks every page in the sitemap at ten widths, then verifies focus, PDF downloads, language links and both clipboard outcomes on the invitation pages. It never sends feedback or writes to the system clipboard. Both website tests accept `--browser firefox` and `--browser webkit` with the corresponding Playwright browser installed. Firefox uses a narrow touch viewport. On macOS, WebKit uses Option-Tab to include links. These checks do not cover physical phones.
