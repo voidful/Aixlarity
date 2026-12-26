@@ -10,6 +10,8 @@ On December 26, 2026, all [500 product and task pairs](collaboration-500-recap.j
 
 The separate [two-window test](recap.py) exercised interrupted receipts, keyboard navigation, text bounds, a server restart on a new port, and reconnecting in Chromium. We simulated the visibility signal. A separate WebKit 26.0 run covered filtering, retrying, reloading and jumping to pending permissions at 375 and 1280 pixels. No physical phones were involved.
 
+A separate [Rust recovery test](../../crates/aixlarity-cli/tests/goals.rs) killed a 1,000-ticket run with a 100-agent limit after at least 400 integrations. We marked the first recap as read before restarting. Across the two recaps, each integration appeared exactly once and the failure count matched the journal. This run took 143.38 seconds locally and is outside the matrix.
+
 ```sh
 helper=dist/app-v0.6.0/Aixlarity.app/Contents/Helpers/aixlarity
 python3 experiments/desktop/collaboration_500.py --binary "$helper" --recap --output /tmp/recap-500.json

@@ -282,6 +282,20 @@ fn kill_in_the_middle(tickets: usize, agents: usize, ms: usize) {
     );
     assert_eq!(status["counts"]["integrated"], before);
 
+    // A user can read the last complete entry even if the writer was killed
+    // mid-line. Resuming must neither replay those integrations nor swallow
+    // work that was in flight at the time of the crash.
+    let store = aixlarity_core::goals::store::Store {
+        dir: room.folder("large").unwrap(),
+    };
+    let boundary = status["sequence"].as_u64().unwrap();
+    let earlier = store.recap(boundary).unwrap();
+    assert_eq!(
+        earlier.tickets.iter().filter(|t| t.integrated).count(),
+        before
+    );
+    assert_eq!(store.mark_seen(boundary).unwrap(), boundary);
+
     let second = room.goal(&["resume", "--yes"]).output().unwrap();
     let said = String::from_utf8_lossy(&second.stdout).into_owned();
     assert!(
@@ -289,8 +303,30 @@ fn kill_in_the_middle(tickets: usize, agents: usize, ms: usize) {
         "{said}{}",
         String::from_utf8_lossy(&second.stderr)
     );
-    let most = audit(&room.events("large"), &goal);
+    let events = room.events("large");
+    let most = audit(&events, &goal);
     assert!(most > agents / 2, "only {most} agents at once");
+    let later = store.recap(events.len() as u64).unwrap();
+    assert_eq!(later.after, boundary);
+    let both = earlier.tickets.iter().chain(&later.tickets);
+    let merged: HashSet<_> = both
+        .clone()
+        .filter(|t| t.integrated)
+        .map(|t| &t.id)
+        .collect();
+    assert_eq!(merged.len(), tickets);
+    assert_eq!(
+        later.tickets.iter().filter(|t| t.integrated).count(),
+        tickets - before
+    );
+    // Every tenth worker claims a bogus first result. The engine can be
+    // killed before some attempts reach the checker, so use actual verdicts.
+    let failed = events
+        .iter()
+        .filter(|e| e["event"]["outcome"]["is"] == "failed")
+        .count();
+    assert!(failed > 0);
+    assert_eq!(both.map(|t| t.failures as usize).sum::<usize>(), failed);
 
     assert!(
         room.file("part/0/0.txt").is_none(),
