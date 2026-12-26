@@ -1,9 +1,8 @@
-import type { BillingEnv } from './billing.ts';
+import { reviewAccount, type BillingEnv } from './billing.ts';
 
 export interface Env extends BillingEnv {
   DB: D1Database;
   ALLOW_RECOVERY?: string;
-  ENABLE_BILLING?: string;
   OTP_SECRET?: string;
   RECEIPT_KEY?: string;
   EMAIL_FROM?: string;
@@ -65,8 +64,13 @@ export async function limit(env: Env, key: string, window: number, max: number) 
   check(res, 'rate_limited', 429);
 }
 
+// Re-evaluate review eligibility even between scheduled checks. Removing a
+// review ID disables test access immediately without affecting paid orders.
+// Bind these two values at each occurrence of memberColumns in a query.
+export const reviewAccounts = (env: Env) => [reviewAccount(env, 'apple'), reviewAccount(env, 'google')];
 export const memberColumns = `a.id, a.email,
   (SELECT MAX(s.expires) FROM subscriptions s WHERE s.owner=a.id AND s.active=1
+    AND (s.purchase_key NOT LIKE '%:test:%' OR s.owner=CASE s.store WHEN 'apple' THEN ? WHEN 'google' THEN ? END)
     AND s.superseded=0 AND s.checked>unixepoch()-43200 AND s.expires>unixepoch()) AS expiresAt`;
 export const account = (m: Member) => ({
   id: m.id,
@@ -79,7 +83,7 @@ export async function identity(env: Env, session: string) {
     `SELECT ${memberColumns} FROM accounts a
     JOIN sessions ON sessions.owner=a.id WHERE sessions.token_hash=? AND sessions.expires>unixepoch()`,
   )
-    .bind(session)
+    .bind(...reviewAccounts(env), session)
     .first<Member>();
   check(member, 'unauthorized', 401);
   return member;

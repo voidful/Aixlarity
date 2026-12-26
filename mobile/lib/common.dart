@@ -55,16 +55,27 @@ extension Words on BuildContext {
     'applied' => t('已執行', 'Applied'),
     'pending' => t('等待確認', 'Pending confirmation'),
     'expired' => t('已逾時，請重新整理後再試。', 'Expired. Refresh before retrying.'),
-    'failed' ||
-    'denied' => t('電腦未執行這項操作。請到電腦查看。', 'The desktop did not apply this action. Check it there.'),
+    'failed' || 'denied' => t('電腦未執行這項操作。請到電腦查看。', 'The desktop did not apply this action. Check it there.'),
     'verified' => t('訂閱已驗證，Pro 已啟用。', 'Subscription verified. Pro is active.'),
     'restoring' => t('正在向商店查詢…', 'Checking the store…'),
-    'restore_requested' || 'check_again' => t(
-      '已向商店查詢。驗證完成前，方案維持不變。',
-      'Store check requested. Your plan changes only after verification.',
+    'checking_plan' => t('正在確認訂閱狀態…', 'Checking your subscription…'),
+    'already_active' => t('這個帳號已有 Pro 訂閱，無須再購買。', 'Pro is already active. No new purchase is needed.'),
+    'nothing_to_restore' => t('商店查無可回復的訂閱。', 'No current subscription was found in this store.'),
+    'price_changed' => t('售價已更新，請確認新價格再訂閱。', 'Prices changed. Review the updated price before subscribing.'),
+    'payment_pending' => t(
+      '商店尚未確認付款。請勿重複購買，付款完成後可回復購買項目。',
+      'Payment is pending. Avoid buying again. You can restore once payment is complete.',
+    ),
+    'check_again' => t(
+      '尚未收到商店確認。請先到商店查看訂閱，再回復購買項目，以免重複扣款。',
+      'Waiting for store confirmation. Check your subscriptions and restore to avoid paying twice.',
     ),
     'cancelled' => t('已取消購買。', 'Purchase cancelled.'),
     'store_failed' => t('商店目前無法提供方案，請稍後再試。', 'Store plans are unavailable. Please try again later.'),
+    'wrong_account' => t(
+      '這筆訂閱屬於其他 Aixlarity 帳號，請登入原帳號回復購買項目。',
+      'This subscription belongs to another Aixlarity account. Sign in to the original account to restore it.',
+    ),
     'unverified' => t('尚未驗證訂閱，請使用原帳號回復購買。', 'Purchase not verified. Restore using the original account.'),
     _ => t('暫時無法連線。請稍後再試。', 'Could not connect. Please try again.'),
   };
@@ -112,20 +123,25 @@ Future<void> external(BuildContext c, String url) async {
 }
 
 class Policies extends StatelessWidget {
-  const Policies({super.key, this.deletion = false});
-  final bool deletion;
+  const Policies({super.key, this.deletion = false, this.terms = true, this.appleEula = false});
+  final bool deletion, terms, appleEula;
   @override
   Widget build(BuildContext c) => Wrap(
     alignment: WrapAlignment.center,
     children: [
       for (final link in <String, String>{
-        'privacy': c.t('隱私權政策', 'Privacy'),
-        'terms': c.t('服務條款', 'Terms'),
+        if (terms) 'privacy': c.t('隱私權政策', 'Privacy Policy'),
+        if (terms) 'terms': c.t('服務條款', 'Terms'),
         if (deletion) 'delete': c.t('刪除帳號說明', 'Account deletion'),
       }.entries)
         TextButton(
           onPressed: () => external(c, 'https://mobile.aixlarity.com/${link.key}'),
           child: Text(link.value),
+        ),
+      if (appleEula)
+        TextButton(
+          onPressed: () => external(c, 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/'),
+          child: Text(c.t('Apple 標準授權合約（EULA）', 'Apple Standard EULA')),
         ),
     ],
   );

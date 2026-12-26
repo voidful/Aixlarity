@@ -9,7 +9,8 @@ import 'relay.dart';
 class Session extends ChangeNotifier {
   final Relay relay;
   final Vault _vault;
-  Session(this.relay, this._vault);
+  final Storefront storefront;
+  Session(this.relay, this._vault, {Storefront? storefront}) : storefront = storefront ?? Storefront();
   Account? account;
   List<Device> devices = [];
   String? _token;
@@ -21,7 +22,7 @@ class Session extends ChangeNotifier {
   Billing? billing;
   Demo? _demo;
   Timer? _timer;
-  int _generation = 0;
+  int _generation = 0, _balanceRevision = 0, _configuredAt = 0;
 
   bool get demo => _demo != null;
   bool get signedIn => account != null || _token != null;
@@ -45,10 +46,12 @@ class Session extends ChangeNotifier {
   }
 
   Future<void> config() async {
-    final flags = await relay.call('GET', 'config');
+    final flags = await relay.call('GET', 'config', query: {'store': storefront.apple ? 'apple' : 'google'});
+    if (_closed) return;
     emailEnabled = flags['email'] == true;
     recoveryEnabled = flags['recovery'] == true;
     billingEnabled = flags['billing'] == true;
+    _configuredAt = now;
     if (!billingEnabled) {
       billing?.dispose();
       billing = null;
@@ -66,7 +69,10 @@ class Session extends ChangeNotifier {
   void active(bool foreground) {
     _foreground = foreground;
     _timer?.cancel();
-    if (foreground && ready) _watch();
+    if (foreground && ready) {
+      _watch();
+      billing?.reconcile();
+    }
   }
 
   void exercise() {
@@ -127,46 +133,65 @@ class Session extends ChangeNotifier {
 
   void _initStore() {
     final id = account?.id;
-    if (!billingEnabled || billing != null || id == null || demo) return;
+    if (!billingEnabled || billing != null || id == null || demo || _closed) return;
     final token = _auth;
+    bool current() => !_closed && token == _token && id == account?.id && billingEnabled;
     billing = Billing(
       id,
       (proof) async {
-        if (token != _token) throw const Failure('unauthorized');
+        if (!current()) throw const Failure('unauthorized');
         final result = await relay.call('POST', 'billing/verify', token: token, body: proof);
-        if (token != _token) throw const Failure('unauthorized');
+        if (!current()) throw const Failure('unauthorized');
         return Account.parse(result['account'] as Json);
       },
       (verified) {
-        if (token == _token) {
+        if (current()) {
+          _balanceRevision++;
           account = verified;
           _draw();
-          refresh();
+        }
+      },
+      shop: storefront,
+      entitled: () => !current() || account!.entitled,
+      beforeBuy: () async {
+        // A second phone or the other store may already have activated Pro.
+        if (!current()) throw const Failure('unauthorized');
+        await config();
+        if (!current()) throw const Failure('unavailable');
+        final fresh = (await relay.me(token)).account;
+        if (!current() || id != fresh.id || busy || !_foreground) throw const Failure('stale');
+        if (fresh.pro) {
+          // A phone with a fast clock must not pay twice either.
+          if (!fresh.entitled) throw const Failure('stale');
+          _balanceRevision++;
+          account = fresh;
+          _draw();
         }
       },
     );
+    billing!.reconcile();
   }
 
   Future<void> refresh() async {
     if (_closed || syncing || busy || !_foreground || _token == null) return;
     syncing = true;
-    final generation = _generation;
+    final generation = _generation, balance = _balanceRevision;
     try {
       final result = await relay.me(_auth);
       if (_closed || _generation != generation) return;
       if (account != null && result.account.id != account!.id) throw const Failure('unauthorized');
-      account = result.account;
+      // A poll started before a successful verification can still say Free.
+      if (balance == _balanceRevision) account = result.account;
       devices = result.devices;
       updated = now;
       connected = true;
       error = null;
-      if (billing == null && (!emailEnabled && !recoveryEnabled || billingEnabled)) {
-        try {
-          await config();
-          if (!_closed && generation == _generation) _initStore();
-        } catch (_) {
-          billingEnabled = false;
-        }
+      try {
+        if (now - _configuredAt >= 300) await config();
+        if (!_closed && generation == _generation) _initStore();
+      } catch (_) {
+        // A store outage must leave the account and desktop controls usable.
+        if (billing == null) billingEnabled = false;
       }
     } catch (e) {
       if (_generation != generation || _closed) return;

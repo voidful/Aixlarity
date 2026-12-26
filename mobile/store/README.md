@@ -4,21 +4,44 @@
 
 The public support and privacy contact is [support@eric-lam.com](mailto:support@eric-lam.com). The packet contains listing copy and an engineering inventory. It contains no credentials or completed legal declarations.
 
+## 1.0.0 第 5 版 · Build 5
+
+2026-12-26 回查時，App Store Connect 的 iOS 1.0.0（5）、Pro 群組與月繳、年繳訂閱已一同送審，狀態為等待審查。Google Play 的兩種基本方案已啟用，Alpha 封閉測試管道已更新至第 5 版。後端已為兩家商店開啟驗單，實際購買、還原與續訂仍待商店測試。這些狀態不代表一般使用者已可購買。
+
+On December 26, 2026, Apple was waiting to review build 5 and the initial subscription group and products. Both Google Play base plans were active and the Alpha track contained build 5. Server verification is enabled for both stores. Public availability and successful store transactions, restores and renewals remain unconfirmed.
+
+兩家商店的月繳與年繳方案都還沒正式開賣。送審前核對安裝檔、公開說明和商店內購商品。App 只顯示商店傳回且週期相符的續訂價格。Apple 的描述與購買頁都應提供[隱私權政策](https://mobile.aixlarity.com/privacy)和 [Apple 標準授權合約](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/)，並依 [Apple 訂閱說明](https://developer.apple.com/app-store/subscriptions/)核對內容。
+
+Neither store has launched paid sales. Both use `ai.aixlarity.mobile.pro.monthly` and `ai.aixlarity.mobile.pro.yearly`. Check that the configured products are monthly and annual auto-renewing subscriptions. The store supplies the localized price. Verify that the purchase sheet, cancellation instructions, privacy policy and terms are reachable on the signed build.
+
+| 版本 · Build | 服務設定 · Config | 預期結果 · Expected |
+| --- | --- | --- |
+| 先前版本 · Legacy | [GET /v1/config](https://mobile.aixlarity.com/v1/config) | `billing=false`，不顯示購買選項 · no paywall |
+| iOS 5 | [GET /v1/config?store=apple](https://mobile.aixlarity.com/v1/config?store=apple) | 只看 Apple 設定 · Apple gate only |
+| Android 5 | [GET /v1/config?store=google](https://mobile.aixlarity.com/v1/config?store=google) | 只看 Google Play 設定 · Google Play gate only |
+
+**測試購買**　僅限提供給該商店的專用 Aixlarity 審查帳號。復原碼只填在各商店的私密欄位，請勿填入公開文案。Apple 測試交易與 Google Play 測試交易各自綁定一個不同的帳號。免費自助註冊和離線示範可試用其他功能。請另外建立可刪除的帳號來檢查刪除流程。
+
+**Test purchases** require the dedicated Aixlarity review account assigned to the matching store. Configure the corresponding server-side review UUID privately. Provide the recovery code only in the matching store’s restricted access fields. Use the store’s test purchase environment and verify access on the original account, restore, interrupted delivery and rejection of a second purchase while active. Use a separate disposable account for deletion. Never use a personal payment method.
+
 ### Google Play 封閉測試 · Closed testing
 
 [測試者操作指南 · Instructions for testers](closed-test.md)
 
-Android 1.0.0 第 3 版已發佈到 Alpha。請等測試者同意後，在 Play Console 加入名單，再私下分享操作指南。名單與測試回覆都應保留在儲存庫外。[Google 的申請條件](https://support.google.com/googleplay/android-developer/answer/14151465?hl=zh-Hant)要求至少 12 人連續加入滿 14 天。請從 Play Console 確認實際加入人數，並記錄使用情形、意見及修正結果。
+先前 Android 第 3 版使用 Alpha 封閉測試。分享測試指南前，請確認 Play Console 目前提供的版本，以及測試者已同意加入。名單與個別回覆留在儲存庫外。若屬 [Google 新個人帳號規定](https://support.google.com/googleplay/android-developer/answer/14151465?hl=zh-Hant)適用對象，申請正式發行前需至少 12 人連續加入滿 14 天。請在 Play Console 核對實際加入人數並記錄使用意見與修正。
 
-Android 1.0.0 build 3 is on Alpha. Add consenting testers in Play Console before sharing the guide with them. Keep addresses and individual responses outside the repository. [Google requires](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en) at least 12 people to stay opted in continuously for 14 days before applying for production access. Check the actual opt-in count in Play Console and document real use, feedback and fixes.
+Android build 3 used the Alpha track. Confirm the current build and obtain testers’ consent before sharing the guide. Keep addresses and individual responses outside the repository. For [applicable new personal accounts](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en), check the 12-person, 14-day opt-in requirement in Play Console. A [test track alone](https://developer.android.com/google/play/billing/test) does not make checkout free.
 
-從儲存庫根目錄執行下列檢查。第一行離線核對版本、識別碼、語系、字數、按鈕與網頁原始碼的聯絡方式。第二行另以 GET 核對正式服務的五個公開頁面和功能設定。這些檢查不會寄信、操作帳號或連到商店。
+### 核對方式 · Validation
 
-Run from the repository root. The default check is offline. The optional live check reads the public support, privacy, terms, deletion and configuration endpoints. It sends no email and makes no account or store changes.
+從儲存庫根目錄執行。第一行離線核對文案、版號、按鈕、隱私清單與支援管道。第二行另以 GET 核對五個公開頁面和三個設定端點。第三行是 Apple 已開放購買檢查的範例，需檢查 Google Play 時用 `google`，也可以同時指定兩家。服務設定為 `true` 仍須另查商店商品供應情形、審查狀態和真實測試結果。
+
+Run from the repository root. The default check is offline. The live check reads five public pages and all three configuration routes. Only append a store name when that store must already report billing enabled. Use `--live apple google` to require both. These checks send no email and perform no transactions or account changes.
 
 ```sh
 node mobile/store/check.mjs
 node mobile/store/check.mjs --live
+node mobile/store/check.mjs --live apple
 ```
 
 ## 欄位對照 · Field map
@@ -41,7 +64,7 @@ Match Apple attributes by locale. On creation, supply the corresponding parent r
 
 - **聯絡方式。** [支援頁](https://mobile.aixlarity.com/)與[隱私權頁](https://mobile.aixlarity.com/privacy)均提供公開信箱。請確認有人能收信與回覆，並在 Apple 私密審查欄位另填聯絡人姓名、電話和電子郵件。[Apple 聯絡資料規定](https://developer.apple.com/help/app-store-connect/reference/app-information/platform-version-information/)和 [Google 使用者資料政策](https://support.google.com/googleplay/android-developer/answer/10144311?hl=en)適用不同欄位。
 - **審查存取。** 可直接選「離線試用，不用登入」，或「免費註冊或登入」→「建立免費帳號」，點「顯示」後妥善保存復原碼，勾選確認再繼續。離線範例包含額外控制，無法測試真實配對。請依 [Apple 2.1、2.2 與 2.3](https://developer.apple.com/app-store/review/guidelines/)確認正式版本、審查專用帳號與連線資源。如果因法律或安全因素改用內建示範替代帳號，須先取得 Apple 同意。依 [Play 審查規定](https://support.google.com/googleplay/android-developer/answer/15748846?hl=en)確認登入方式可重複使用、不限地區。測試環境應隔離真實專案與付費模型。任何測試憑證只放商店的私密欄位。
-- **功能與版本。** 核對正式簽署檔與文案版本相同。再次檢查[服務設定](https://mobile.aixlarity.com/v1/config)，應為 `recovery=true`、`email=false`、`billing=false`。用實機確認註冊、配對、等候原因、暫停回覆、離線、解除連結及刪除。正式畫面與截圖應避免讓人誤以為示範中的繼續執行、多台電腦或收尾已開放。
+- **功能與版本。** 核對正式簽署檔、文案與審查截圖。舊版必須維持免費介面。新版兩個設定端點都應成功回覆，並確認要送審的商店可取得方案。用實機驗證註冊、配對、等候原因、暫停、收尾、桌面授權後繼續執行、回復購買項目、解除連結與刪除。測試圖產製方式見[手機說明](../README.md#relay-configuration)，請核對實際商店售價與正式版畫面。
 - **隱私與刪除。** [Apple 隱私權標籤](https://developer.apple.com/app-store/app-privacy-details/)及 [Play 資料安全性](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en)需各自核對。即使免信箱，資料仍會連結到帳號。請確認第三方 SDK、Cloudflare 邊緣紀錄與備份期限、裝置識別碼、IP 限流、費用估算及來自電腦的別名如何分類。以專用測試帳號確認 [App 內刪除](https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion)及[網頁刪除](https://mobile.aixlarity.com/delete)均可完成，並依 [Play 刪除要求](https://support.google.com/googleplay/android-developer/answer/13327111?hl=en)核對保留例外。
 - **發行設定。** 由帳號持有人確認發行主體、著作權、上架地區、價格、年齡與內容分級、目標對象、廣告、加密出口、商標與素材權利。另備正式簽署檔及商店要求的實機畫面與圖像。不依此清單自動勾選任何聲明。
 
@@ -49,6 +72,7 @@ Match Apple attributes by locale. On creation, supply the corresponding parent r
 
 - Check the public support contact, privacy inquiry channel, Play support email and private Apple review contact. Confirm the developer identity, rights, ratings, territories, price, ads, export status, screenshots and signed builds in each console.
 - An offline walkthrough and free self-registration are useful review paths. Neither alone establishes complete review access. Follow the linked Apple and Google access rules. If needed, provide reusable credentials through private console fields for a dedicated test account with a safe, running goal. Never use a personal recovery code, paid workload or live customer project.
-- Recheck the public service flags before release. Test pairing with an awake, connected desktop running the mobile bridge in aixlarity 0.7.0 or later. Check that a pause is acknowledged, approvals remain on desktop, extra actions are demo-only and the signed app offers no subscriptions.
+- Recheck the service flags above before distributing build 5. An older relay that rejects store queries will block registration. Test pairing with an awake, connected desktop running the mobile bridge in aixlarity 0.7.0 or later. Verify that free users can pause, Pro users can finish current work, and Resume requires explicit desktop permission. Approvals stay on the desktop.
 - In `privacy.json`, each flow records its origin, data, retention, account linkage and possible labels. Reconcile desktop-originated fields with the two stores’ collection definitions. Check all regions and active versions. Inspect the release SDKs, merged Android permissions and iOS privacy report. Verify Cloudflare’s actual role, logs, use of IP addresses and backup retention. Transport uses HTTPS and the relay can read payloads.
-- Test deletion both in the app and on the web using disposable test accounts. Keep the owner declarations unset in this repository. Complete store forms only after verifying the actual data flows. Reassess them if the relay enables email, billing or new processing.
+- Include account-linked transaction identifiers and purchase history when reviewing [Apple privacy details](https://developer.apple.com/app-store/app-privacy-details/) and [Google Play Data safety](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en). The client can check unfinished orders after sign-in or resume. The server stores encrypted purchase references and rechecks store status. Confirm all SDK behavior, automatic queries, provider retention and sharing.
+- Test deletion in the app and on the web with disposable accounts. Account deletion removes relay entitlements and cannot cancel store billing. Cancel in the original store first. Leave owner declarations unset here and confirm each answer against the actual release.

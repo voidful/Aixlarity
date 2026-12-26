@@ -218,6 +218,32 @@ test('server requires both a current entitlement and local permission to resume'
   assert.equal(await db.prepare('SELECT COUNT(*) AS n FROM subscriptions').first('n'), 0);
 });
 
+test('removing review access takes effect on account, pairing and bridge sync immediately', async () => {
+  const { env, post, linked, db, get } = fixture({ ENABLE_APPLE_BILLING: 'true' });
+  const { user, device, path } = await linked();
+  const send = () => post('bridge/sync', { status }, device.token);
+  await db
+    .prepare("INSERT INTO subscriptions VALUES ('apple:test:fake',?,'apple','test','test',?,1,'active',?,?,0)")
+    .bind(user.account.id, now() + 86400, now(), now() + 3600)
+    .run();
+  env.ENABLE_GOOGLE_BILLING = 'true';
+  env.GOOGLE_REVIEW_ACCOUNT_ID = user.account.id;
+  assert.equal((await get(user.token)).account.pro, false);
+  assert.equal((await send()).pro, false);
+  env.APPLE_REVIEW_ACCOUNT_ID = user.account.id;
+  assert.equal((await get(user.token)).account.pro, true);
+  assert.equal((await send()).pro, true);
+  const { code } = await post('pair', {}, user.token);
+  delete env.APPLE_REVIEW_ACCOUNT_ID;
+  assert.equal((await get(user.token)).account.pro, false);
+  assert.equal((await send()).pro, false);
+  await post(path, { action: 'drain', sequence: status.sequence }, user.token, 403);
+  await post('bridge/link', { code, label: 'Second', allowResume: false }, undefined, 409);
+  env.APPLE_REVIEW_ACCOUNT_ID = user.account.id;
+  env.ENABLE_APPLE_BILLING = 'false';
+  assert.equal((await send()).pro, false);
+});
+
 test('replaced and expired codes fail, and only one concurrent redemption wins', async () => {
   const { post, register, db } = fixture();
   const user = await register();
@@ -294,6 +320,57 @@ test('public mobile pages offer support and keep credentials out of public repor
     if (path === '/delete') {
       assert.ok(html.includes('href="/unlink"'));
       assert.match(html, /id="erase"/);
+    }
+  }
+});
+
+test('plan descriptions are bilingual and keep free features separate from example store pricing', async () => {
+  const { env } = fixture();
+  for (const path of ['/', '/terms']) {
+    const html = await (await worker.fetch(new Request('https://relay.test' + path), env)).text();
+    for (const phrase of [
+      '免費版', 'No subscription is required', 'Aixlarity Pro', '五台電腦', 'five desktop links',
+      '做完手邊工作再停', 'Finish current work', '自動續訂參考價', 'Example auto-renewal prices',
+      'NT$150', 'NT$1,290', 'US$4.99', 'US$39.99', '查看商店價格', 'See store prices',
+      '以 App Store 或 Google Play 顯示為準', 'Availability, local prices and currency',
+      '不含 AI 方案或模型額度', 'AI plans and model usage are separate',
+    ]) assert.ok(html.includes(phrase), path + ' ' + phrase);
+    assert.doesNotMatch(html, /If subscriptions become available|extra controls are available in the offline demo only/);
+    if (path === '/') {
+      assert.ok(html.includes('href="/terms#renewal"'));
+      assert.match(html, /--allow-resume/);
+    } else {
+      assert.ok(html.includes('id="renewal"'));
+      assert.ok(html.includes('href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/"'));
+      assert.match(html, /按月或按年自動續訂/);
+      assert.match(html, /renew automatically each month or year/);
+      assert.match(html, /回復購買項目/);
+      assert.match(html, /Restore purchases/);
+    }
+  }
+});
+
+test('before account deletion, describe purchase data, loss of access and separate store cancellation', async () => {
+  const { env } = fixture();
+  for (const path of ['/terms', '/privacy', '/delete']) {
+    const html = await (await worker.fetch(new Request('https://relay.test' + path), env)).text();
+    for (const phrase of [
+      '刪除帳號不會取消自動續訂', 'Deleting your account does not cancel automatic renewal',
+      '不會移轉至新帳號', 'do not transfer to a new account',
+      'href="https://apps.apple.com/account/subscriptions"',
+      'href="https://play.google.com/store/account/subscriptions"',
+    ]) assert.ok(html.includes(phrase), path + ' ' + phrase);
+    if (path === '/delete') assert.ok(html.indexOf('刪除帳號不會取消自動續訂') < html.indexOf('id="erase"'));
+    if (path === '/privacy' || path === '/delete') {
+      assert.match(html, /加密的購買識別碼/);
+      assert.match(html, /encrypted purchase reference/);
+      assert.match(html, /Stores retain their own transaction records/);
+    }
+    if (path === '/privacy') {
+      assert.match(html, /Google Play 購買權杖/);
+      assert.match(html, /Apple transaction ID or Google Play purchase token/);
+      assert.match(html, /Aixlarity 不會取得信用卡號/);
+      assert.match(html, /never receives your card number/);
     }
   }
 });

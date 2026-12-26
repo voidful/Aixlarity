@@ -8,6 +8,7 @@ import {
   memberColumns,
   now,
   randomToken,
+  reviewAccounts,
   str,
 } from './common.ts';
 import type { Body, Env, Member } from './common.ts';
@@ -111,7 +112,7 @@ export async function link(env: Env, body: Body) {
       SELECT ?,p.owner,?,?,?,unixepoch() FROM pairs p JOIN (SELECT ${memberColumns} FROM accounts a) m ON m.id=p.owner
       WHERE p.code_hash=? AND p.expires>unixepoch() AND
       (SELECT count(*) FROM devices WHERE owner=p.owner)<CASE WHEN m.expiresAt IS NULL THEN 1 ELSE 5 END RETURNING id`,
-    ).bind(id, await hash(token), label, +body.allowResume, key),
+    ).bind(id, await hash(token), label, +body.allowResume, ...reviewAccounts(env), key),
     env.DB.prepare('DELETE FROM pairs WHERE code_hash=? AND expires>unixepoch() RETURNING owner').bind(key),
     env.DB.prepare('SELECT a.id,a.email FROM accounts a JOIN devices d ON a.id=d.owner WHERE d.id=?').bind(
       id,
@@ -161,7 +162,7 @@ export async function sync(env: Env, tokenHash: string, body: Body) {
     ).bind(payload, sequence, ack?.id ?? null, ack?.result ?? null, sequence, tokenHash, sequence),
     env.DB.prepare(
       `SELECT ${memberColumns} FROM accounts a JOIN devices d ON a.id=d.owner WHERE d.token_hash=?`,
-    ).bind(tokenHash),
+    ).bind(...reviewAccounts(env), tokenHash),
   ]);
   const d = updated.results[0] as Device;
   check(d && owner.results.length, 'unauthorized', 401);

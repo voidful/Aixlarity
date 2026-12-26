@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'access.dart';
 import 'billing.dart';
@@ -12,6 +11,8 @@ class AccountPage extends StatelessWidget {
   Widget build(BuildContext c) {
     final s = session, a = s.account;
     final id = a?.id ?? '';
+    final showPro = !s.demo && a != null && (s.billingEnabled || a.entitled);
+    final apple = s.storefront.apple;
     return PageBody(
       refresh: s.refresh,
       children: [
@@ -53,7 +54,7 @@ class AccountPage extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
-            if (s.billingEnabled || a.entitled) ...[
+            if (showPro) ...[
               Panel(
                 children: [
                   Text('Aixlarity Pro', style: c.text.titleLarge),
@@ -78,16 +79,28 @@ class AccountPage extends StatelessWidget {
                         'Subscriptions are unavailable. You can keep using the free plan.',
                       ),
                     ),
+                  if (a.entitled)
+                    Text(
+                      c.t(
+                        '請到原訂閱商店管理或取消自動續訂。登出或刪除帳號不會取消訂閱。',
+                        'Manage or cancel automatic renewal in the original store. Signing out or deleting your account does not cancel the subscription.',
+                      ),
+                    ),
                   if (a.entitled || s.billing != null)
                     TextButton(
                       onPressed: () => external(
                         c,
-                        Platform.isIOS
+                        apple
                             ? 'https://apps.apple.com/account/subscriptions'
                             : 'https://play.google.com/store/account/subscriptions',
                       ),
-                      child: Text(c.t('管理或取消訂閱', 'Manage or cancel subscription')),
+                      child: Text(
+                        apple
+                            ? c.t('在 App Store 管理或取消訂閱', 'Manage or cancel in the App Store')
+                            : c.t('在 Google Play 管理或取消訂閱', 'Manage or cancel in Google Play'),
+                      ),
                     ),
+                  Policies(appleEula: apple),
                 ],
               ),
               const SizedBox(height: 16),
@@ -123,7 +136,7 @@ class AccountPage extends StatelessWidget {
             ),
         ],
         const SizedBox(height: 14),
-        const Policies(deletion: true),
+        Policies(deletion: true, terms: !showPro),
       ],
     );
   }
@@ -145,39 +158,51 @@ class _Plans extends StatelessWidget {
         const SizedBox(height: 12),
         if (!subscribed && store.products.isEmpty)
           FilledButton(
-            onPressed: store.busy ? null : store.load,
+            onPressed: store.canPurchase ? store.load : null,
             child: Text(c.t('查看商店價格', 'See store prices')),
           ),
         if (!subscribed && store.products.isNotEmpty) ...[
           Text(
-            c.t(
-              '方案會自動續訂。如不想續訂，請在本期結束至少 24 小時前到商店取消。',
-              'Subscriptions renew automatically. Cancel in your store at least 24 hours before the period ends to avoid renewal.',
-            ),
+            store.shop.apple
+                ? c.t(
+                    '確認後由 Apple 帳號扣款，按月或按年自動續訂。若不續訂，請在本期結束至少 24 小時前到 App Store 取消。',
+                    'Your Apple Account is charged at confirmation. Plans renew automatically each month or year. Cancel in the App Store at least 24 hours before the period ends to avoid renewal.',
+                  )
+                : c.t(
+                    '確認後由 Google Play 扣款，按月或按年自動續訂。若不續訂，請在下次扣款日前到 Google Play 取消。',
+                    'Google Play charges you at confirmation. Plans renew automatically each month or year. Cancel in Google Play before your next billing date to avoid renewal.',
+                  ),
           ),
           for (final sku in [monthly, yearly])
             if (store.products[sku] case final plan?)
               Padding(
                 padding: const EdgeInsets.only(top: 10),
                 child: FilledButton(
-                  onPressed: store.busy ? null : () => store.purchase(plan),
+                  onPressed: store.canPurchase ? () => store.purchase(plan) : null,
                   child: Text(
                     sku == monthly
-                        ? c.t('每月訂閱  ${plan.price}', 'Subscribe · ${plan.price} / month')
-                        : c.t('每年訂閱  ${plan.price}', 'Subscribe · ${plan.price} / year'),
+                        ? c.t('訂閱月繳方案　每月 ${plan.price}', 'Subscribe · ${plan.price} / month')
+                        : c.t('訂閱年繳方案　每年 ${plan.price}', 'Subscribe · ${plan.price} / year'),
+                    textAlign: TextAlign.center,
                   ),
                 ),
               ),
         ],
         if (store.busy) const Padding(padding: EdgeInsets.all(12), child: LinearProgressIndicator()),
         if (store.message != null) Notice(c.message(store.message)),
+        if (!subscribed)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(
+              c.t(
+                '已訂閱？請用原本的 Aixlarity 帳號和商店帳號回復購買項目，以免重複付費。',
+                'Already subscribed? Restore with your original Aixlarity and store accounts to avoid paying twice.',
+              ),
+              style: c.text.bodyMedium,
+            ),
+          ),
         TextButton(
-          onPressed: store.busy
-              ? null
-              : () async {
-                  if (!store.available) await store.load();
-                  if (c.mounted) await store.purchase(null);
-                },
+          onPressed: store.busy ? null : () => store.purchase(null),
           child: Text(c.t('回復購買項目', 'Restore purchases')),
         ),
       ],

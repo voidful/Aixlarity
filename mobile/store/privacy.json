@@ -4,15 +4,19 @@
   "scope": {
     "app": "ai.aixlarity.mobile",
     "version": "1.0.0",
-    "buildNumber": 3,
-    "iosBuildNumber": 4,
+    "buildNumber": 5,
+    "iosBuildNumber": 5,
     "privacyContact": "support@eric-lam.com",
-    "configurationObservedOn": "2026-12-26",
     "configUrl": "https://mobile.aixlarity.com/v1/config",
     "flags": {
       "recovery": true,
       "email": false,
       "billing": false
+    },
+    "configUse": "The unqualified URL is the legacy route. Its billing flag must remain false. Build 5 queries only its own store. Each store may independently return billing=false or billing=true. A true flag does not establish approval, availability or a transaction.",
+    "storeConfigUrls": {
+      "apple": "https://mobile.aixlarity.com/v1/config?store=apple",
+      "google": "https://mobile.aixlarity.com/v1/config?store=google"
     }
   },
   "notice": {
@@ -30,7 +34,7 @@
   },
   "relay": {
     "processorToReview": "Cloudflare Workers and D1",
-    "transport": "The production mobile client requires HTTPS and refuses redirects. iOS build 4 uses an ephemeral URLSession with caching and cookies disabled. The service can read the relay payload. There is no end-to-end encryption.",
+    "transport": "The production mobile client requires HTTPS and refuses redirects. The iOS client uses an ephemeral URLSession with caching and cookies disabled. The service can read the relay payload. There is no end-to-end encryption.",
     "omittedByDesktopBridge": [
       "source code",
       "file paths",
@@ -40,7 +44,7 @@
       "provider names",
       "model API keys"
     ],
-    "storage": "The phone stores a session token using flutter_secure_storage. The relay retains the latest snapshot and the latest command with its result for each linked device.",
+    "storage": "The phone stores a session token using flutter_secure_storage. The relay retains the latest snapshot and the latest command with its result for each linked device. Subscription rows hold the account, store, product, hashed purchase key, status, expiry and verification schedule. The service separately encrypts the purchase proof for periodic checks.",
     "deviceCleanup": "Device rows are removed on unlink, account deletion or scheduled cleanup after 24 hours offline. An unused link has a five-minute initial window. Scheduled cleanup is configured every 15 minutes. Provider logs and backup retention need independent confirmation.",
     "sources": [
       "mobile/lib/relay.dart",
@@ -56,7 +60,7 @@
     "zh-Hant": "帳號 → 刪除帳號 → 輸入復原碼 → 確認刪除 → 永久刪除。網頁也可使用復原碼刪除。",
     "en-US": "Account → Delete account → enter the recovery code → Review deletion → Delete permanently. Recovery-code deletion is also available on the web.",
     "url": "https://mobile.aixlarity.com/delete",
-    "effect": "Deletes the account, associated sessions, pairing codes, device snapshots, commands and any entitlement rows by database cascade. It does not stop desktop work. Expiring rate-limit buckets and provider backups are separate. Lost recovery codes cannot be reissued.",
+    "effect": "Deletes the account, associated sessions, pairing codes, device snapshots, commands and any entitlement rows by database cascade. It does not stop desktop work. Expiring rate-limit buckets and provider backups are separate. Lost recovery codes cannot be reissued. Deletion does not cancel renewal or erase records retained by the store. A new account cannot reclaim a subscription bound to the deleted UUID. Cancel in the original store first.",
     "sources": [
       "mobile/lib/access.dart",
       "mobile/lib/account.dart",
@@ -231,8 +235,8 @@
     {
       "id": "pause",
       "description": {
-        "zh-Hant": "暫停指令、目標狀態序號、指令識別碼、到期時間及處理結果。",
-        "en-US": "Pause request, expected sequence, command UUID, deadline and result."
+        "zh-Hant": "暫停要求、目標狀態序號、指令識別碼、到期時間及處理結果。Pro 另可要求收尾，經桌面端授權後還能要求繼續執行。",
+        "en-US": "Pause requests, expected sequence, command UUID, deadline and result. Pro also supports Finish current work and desktop-authorized Resume requests."
       },
       "route": "Phone ↔ relay ↔ desktop",
       "retention": "Action expires after 35 seconds. The most recent result persists until replaced or device cleanup.",
@@ -266,7 +270,7 @@
         "en-US": "The edge receives IP addresses. The Worker uses a time-bucketed hash for rate limits on auth, link and web deletion. Confirm the actual IP use and any provider logs before choosing an identifier or location category."
       },
       "route": "Phone or desktop → Cloudflare → Worker",
-      "retention": "Five-minute IP buckets, then scheduled cleanup. Account pairing and global registration have separate limit buckets.",
+      "retention": "Five-minute IP buckets, then scheduled cleanup. Account pairing, purchase verification and global registration use separate rate limits.",
       "linkage": "IP buckets have no account foreign key. Check correlation and retention at the edge.",
       "appleCandidates": {
         "types": [
@@ -289,6 +293,47 @@
         "cloud/src/index.ts",
         "cloud/src/common.ts",
         "cloud/src/auth.ts"
+      ]
+    },
+    {
+      "id": "purchases",
+      "condition": "Store-specific billing=true and a signed-in relay account. The demo never initializes billing. Store inventory checks can occur automatically after sign-in or on return to the foreground. A new checkout requires explicit action.",
+      "description": {
+        "zh-Hant": "購買時以帳號 UUID 綁定商店交易，Apple 使用 appAccountToken，Google Play 使用 obfuscatedAccountId。購買、回復與未完成的交易會送出商店、商品識別碼和 Apple 交易編號或 Google Play 購買權杖供伺服器驗證。連線服務會記錄訂閱狀態、到期日與查核時間，並重查續訂與撤銷狀態。付款工具由商店處理。",
+        "en-US": "The random account UUID goes to Apple as appAccountToken or to Google Play as obfuscatedAccountId at checkout. Purchases, restores and unfinished orders send store, product ID and Apple transaction ID or Google Play purchase token to the relay. The relay checks store APIs and records entitlement, expiry and check times for renewal and revocation checks. The store handles payment instruments."
+      },
+      "route": "Phone ↔ App Store or Google Play. Phone → authenticated relay ↔ matching store API. Store-specific test purchases require the assigned review account.",
+      "retention": "The relay stores a hashed purchase key and an AES-GCM encrypted transaction reference tied to owner and store. References can remain after expiry for rechecks. Replacement or definitive verification failures can clear the encrypted proof while retaining a status record. Account deletion removes associated relay rows. Check independent store records and backup retention with each provider.",
+      "linkage": "Account-linked. No email or recovery code is used as the store attribution ID. Confirm processing of SDK identifiers and any third-party sharing before declaring.",
+      "appleCandidates": {
+        "types": [
+          "User ID",
+          "Purchase History"
+        ],
+        "purposes": [
+          "App Functionality"
+        ]
+      },
+      "googleCandidates": {
+        "types": [
+          "Personal info / User IDs",
+          "Financial info / Purchase history"
+        ],
+        "purposes": [
+          "App functionality",
+          "Fraud prevention, security, and compliance"
+        ],
+        "usage": "Optional Pro purchase. Also check automatic pending purchase queries on sign-in and resume, and the stores’ own SDK processing."
+      },
+      "sources": [
+        "mobile/lib/storefront.dart",
+        "mobile/lib/billing.dart",
+        "mobile/lib/session.dart",
+        "cloud/src/index.ts",
+        "cloud/src/billing.ts",
+        "cloud/src/subscriptions.ts",
+        "cloud/src/common.ts",
+        "cloud/migrations/0001_mobile.sql"
       ]
     },
     {
@@ -321,11 +366,6 @@
       "id": "email",
       "condition": "email=true",
       "review": "Reassess Email Address, account linkage, OTP records and the email delivery provider before enabling."
-    },
-    {
-      "id": "purchases",
-      "condition": "billing=true",
-      "review": "Reassess purchase history, encrypted purchase references, account attribution, acknowledgement and store processing before enabling. The client includes in_app_purchase even when sales are disabled. Check SDK traffic and the final manifest separately."
     }
   ]
 }

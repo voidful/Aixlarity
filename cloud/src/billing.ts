@@ -5,6 +5,10 @@ import { createHash, X509Certificate } from 'node:crypto';
 
 export type Store = 'apple' | 'google';
 export interface BillingEnv {
+  ENABLE_APPLE_BILLING?: string;
+  ENABLE_GOOGLE_BILLING?: string;
+  APPLE_REVIEW_ACCOUNT_ID?: string;
+  GOOGLE_REVIEW_ACCOUNT_ID?: string;
   APPLE_ISSUER_ID?: string;
   APPLE_KEY_ID?: string;
   APPLE_PRIVATE_KEY?: string;
@@ -39,12 +43,29 @@ export class BillingError extends Error {
 const APP = 'ai.aixlarity.mobile';
 const PRODUCTS = new Set([APP + '.pro.monthly', APP + '.pro.yearly']);
 const APPLE = 'https://api.storekit.apple.com/inApps/v1';
+const APPLE_SANDBOX = 'https://api.storekit-sandbox.apple.com/inApps/v1';
 const PLAY = 'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/' + APP;
 const OAUTH = 'https://oauth2.googleapis.com/token';
 const UUID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const TRANSACTION = /^[0-9]{1,32}$/;
 const UNAVAILABLE = 'billing_unavailable';
 const INVALID = 'invalid_receipt';
+
+export function billingEnabled(env: BillingEnv, store: Store) {
+  return (
+    (store === 'apple' && env.ENABLE_APPLE_BILLING === 'true') ||
+    (store === 'google' && env.ENABLE_GOOGLE_BILLING === 'true')
+  );
+}
+
+// Exactly one authenticated relay account per store can use test purchases.
+// The app cannot select the review account or the receipt environment.
+export function reviewAccount(env: BillingEnv, store: Store) {
+  const id = store === 'apple' ? env.APPLE_REVIEW_ACCOUNT_ID : env.GOOGLE_REVIEW_ACCOUNT_ID;
+  return billingEnabled(env, store) && id && UUID.test(id) && id !== '00000000-0000-0000-0000-000000000000'
+    ? id.toLowerCase()
+    : null;
+}
 
 function requireReceipt(value: unknown): asserts value {
   if (!value) throw new BillingError(INVALID);
@@ -66,8 +87,10 @@ function boundTo(owner: unknown, accountId: string) {
   }
 }
 
-function purchaseKey(store: Store, reference: string): string {
-  return store + ':' + createHash('sha256').update(reference).digest('hex');
+function purchaseKey(store: Store, reference: string, test: boolean): string {
+  // Keep every existing production key and AES-GCM context intact. A test
+  // replacement or refund must never overwrite a paid subscription.
+  return store + (test ? ':test:' : ':') + createHash('sha256').update(reference).digest('hex');
 }
 
 function entitlement(
@@ -76,13 +99,14 @@ function entitlement(
   reference: string,
   expiresAt: number,
   status: Status,
+  test: boolean,
 ): VerifiedSubscription {
   const payable = status === 'active' || status === 'grace' || status === 'canceled';
   if (payable && expiresAt <= Date.now()) status = 'expired';
   return {
     store,
     productId: id,
-    purchaseKey: purchaseKey(store, reference),
+    purchaseKey: purchaseKey(store, reference, test),
     expiresAt,
     status,
     active: payable && status !== 'expired',
@@ -102,13 +126,22 @@ async function guarded<T>(operation: () => Promise<T>): Promise<T> {
 }
 
 async function request(url: string, init: RequestInit) {
-  return fetch(url, { ...init, redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(10_000) });
+  // Workerd can reject redirect:'error' before sending the request. Never
+  // forward a bearer token to another origin, even on a 307 or 308.
+  const reply = await fetch(url, {
+    ...init, redirect: 'manual', cache: 'no-store', signal: AbortSignal.timeout(10_000),
+  });
+  if (reply.status >= 300 && reply.status < 400) throw new BillingError(UNAVAILABLE);
+  return reply;
+}
+
+async function checkedResponse(response: Response) {
+  if (!response.ok) throw new BillingError([400, 404, 410].includes(response.status) ? INVALID : UNAVAILABLE);
+  return object(await response.json());
 }
 
 async function get(url: string, token: string) {
-  const response = await request(url, { headers: { Authorization: 'Bearer ' + token } });
-  if (!response.ok) throw new BillingError([400, 404, 410].includes(response.status) ? INVALID : UNAVAILABLE);
-  return object(await response.json());
+  return checkedResponse(await request(url, { headers: { Authorization: 'Bearer ' + token } }));
 }
 
 function encoded(value: unknown) {
@@ -184,7 +217,7 @@ function milliseconds(value: unknown): number {
 // https://github.com/apple/app-store-server-library-node/blob/main/jws_verification.ts
 // Only accept JWS from a fresh server API request. Offline chain checks use
 // the signed date because historical transactions may predate a key rotation.
-async function applePayload(jws: unknown) {
+async function applePayload(jws: unknown, environment: 'Production' | 'Sandbox') {
   try {
     requireReceipt(typeof jws === 'string' && jws.length < 64_000);
     const parts = jws.split('.');
@@ -229,7 +262,7 @@ async function applePayload(jws: unknown) {
       at <= Date.now() + 60_000 &&
         [root, ca, leaf].every((cert) => Date.parse(cert.validFrom) <= at && at <= Date.parse(cert.validTo)),
     );
-    requireReceipt(data.environment === 'Production');
+    requireReceipt(data.environment === environment);
     return data;
   } catch {
     throw new BillingError(INVALID);
@@ -251,29 +284,41 @@ function transaction(data: Record<string, unknown>, accountId: string) {
   return { productId: product(data.productId), original: data.originalTransactionId };
 }
 
-async function apple(env: BillingEnv, accountId: string, reference: string) {
+async function apple(env: BillingEnv, accountId: string, reference: string, savedTest?: boolean) {
   requireReceipt(TRANSACTION.test(reference));
   if (!env.APPLE_ISSUER_ID || !env.APPLE_KEY_ID) throw new BillingError(UNAVAILABLE);
-  const load = async (path: string) =>
-    get(
-      APPLE + path,
-      await jwt(
-        env.APPLE_PRIVATE_KEY,
-        'ES256',
-        { iss: env.APPLE_ISSUER_ID, aud: 'appstoreconnect-v1', bid: APP },
-        env.APPLE_KEY_ID,
-      ),
-    );
+  const token = await jwt(
+    env.APPLE_PRIVATE_KEY,
+    'ES256',
+    { iss: env.APPLE_ISSUER_ID, aud: 'appstoreconnect-v1', bid: APP },
+    env.APPLE_KEY_ID,
+  );
 
   // A subscription lookup may return *other* subscriptions for this Apple ID.
   // Resolve the exact submitted transaction first, then follow only its chain.
-  const lookup = await load('/transactions/' + reference);
-  const submitted = await applePayload(lookup.signedTransactionInfo);
+  // Before the first release Apple can deny production API access (401).
+  // After release the normal miss is TransactionIdNotFoundError (4040010).
+  // Only a new review lookup can retry. Stored orders stay in their own environment.
+  // https://developer.apple.com/forums/thread/806452
+  // https://developer.apple.com/documentation/appstoreserverapi
+  const path = '/transactions/' + reference;
+  const headers = { Authorization: 'Bearer ' + token };
+  let host = savedTest ? APPLE_SANDBOX : APPLE;
+  let lookup = await request(host + path, { headers });
+  if (savedTest === undefined && reviewAccount(env, 'apple') === accountId.toLowerCase()) {
+    const error = lookup.status === 404 ? await lookup.json<{ errorCode?: number }>().catch(() => null) : null;
+    if (lookup.status === 401 || error?.errorCode === 4040010) {
+      host = APPLE_SANDBOX;
+      lookup = await request(host + path, { headers });
+    }
+  }
+  const environment = host === APPLE_SANDBOX ? 'Sandbox' : 'Production';
+  const submitted = await applePayload((await checkedResponse(lookup)).signedTransactionInfo, environment);
   const initial = transaction(submitted, accountId);
   requireReceipt(submitted.transactionId === reference);
-  const response = await load('/subscriptions/' + initial.original);
+  const response = await get(host + '/subscriptions/' + initial.original, token);
   requireReceipt(
-    response.environment === 'Production' && response.bundleId === APP && Array.isArray(response.data),
+    response.environment === environment && response.bundleId === APP && Array.isArray(response.data),
   );
   const matches = response.data.flatMap((value) => {
     const entries = object(value).lastTransactions;
@@ -282,7 +327,7 @@ async function apple(env: BillingEnv, accountId: string, reference: string) {
   });
   requireReceipt(matches.length === 1);
   const item = matches[0];
-  const latest = await applePayload(item.signedTransactionInfo);
+  const latest = await applePayload(item.signedTransactionInfo, environment);
   const current = transaction(latest, accountId);
   requireReceipt(current.original === initial.original);
   let expiresAt = milliseconds(latest.expiresDate);
@@ -299,7 +344,7 @@ async function apple(env: BillingEnv, accountId: string, reference: string) {
   else if (item.status === 2) status = 'expired';
   else if (item.status === 3) status = 'on_hold';
   else if (item.status === 4) {
-    const renewal = await applePayload(item.signedRenewalInfo);
+    const renewal = await applePayload(item.signedRenewalInfo, environment);
     requireReceipt(
       renewal.originalTransactionId === current.original && renewal.productId === current.productId,
     );
@@ -307,7 +352,7 @@ async function apple(env: BillingEnv, accountId: string, reference: string) {
     expiresAt = milliseconds(renewal.gracePeriodExpiresDate);
     status = 'grace';
   } else throw new BillingError(INVALID);
-  return entitlement('apple', current.productId, current.original, expiresAt, status);
+  return entitlement('apple', current.productId, current.original, expiresAt, status, environment === 'Sandbox');
 }
 
 async function googleAccess(env: BillingEnv) {
@@ -371,11 +416,34 @@ function googleTime(value: unknown) {
   return time;
 }
 
-async function google(env: BillingEnv, accountId: string, reference: string) {
+async function google(env: BillingEnv, accountId: string, reference: string, savedTest?: boolean) {
   const token = purchaseToken(reference);
-  const access = await googleAccess(env);
-  const purchase = await get(subscriptionURL(token), access);
-  requireReceipt(purchase.testPurchase == null && Array.isArray(purchase.lineItems));
+  // Newly granted Play permissions can propagate unevenly. Refresh OAuth
+  // once per verification, only for read requests rejected before validation.
+  // A second 401 is an outage, never proof of a valid or expired purchase.
+  let access = await googleAccess(env);
+  let refreshed = false;
+  const read = async (url: string) => {
+    const send = () => request(url, { headers: { Authorization: 'Bearer ' + access } });
+    let response = await send();
+    if (!refreshed && response.status === 401) {
+      refreshed = true;
+      await response.body?.cancel();
+      access = await googleAccess(env);
+      response = await send();
+    }
+    return checkedResponse(response);
+  };
+  const purchase = await read(subscriptionURL(token));
+  const test = Object.hasOwn(purchase, 'testPurchase');
+  // A changed environment cannot establish the status of a saved order.
+  // Keep its old expiry and checked time until the next successful recheck.
+  if (savedTest !== undefined && savedTest !== test) throw new BillingError(UNAVAILABLE);
+  if (test) {
+    object(purchase.testPurchase);
+    requireReceipt(reviewAccount(env, 'google') === accountId.toLowerCase());
+  }
+  requireReceipt(Array.isArray(purchase.lineItems));
   boundTo(object(purchase.externalAccountIdentifiers).obfuscatedExternalAccountId, accountId);
   let status = googleStatus(purchase.subscriptionState);
   if (
@@ -394,7 +462,7 @@ async function google(env: BillingEnv, accountId: string, reference: string) {
     line.expiryTime == null && (status === 'pending' || status === 'revoked')
       ? 0
       : googleTime(line.expiryTime);
-  const result = entitlement('google', id, token, expiresAt, status);
+  const result = entitlement('google', id, token, expiresAt, status, test);
   if (!result.active) return result;
 
   requireReceipt(googleTime(purchase.startTime) <= Date.now());
@@ -406,7 +474,7 @@ async function google(env: BillingEnv, accountId: string, reference: string) {
   // https://developers.google.com/android-publisher/api-ref/rest/v3/orders
   const orderId = line.latestSuccessfulOrderId;
   requireReceipt(typeof orderId === 'string' && /^[A-Za-z0-9][A-Za-z0-9.-]{0,199}$/.test(orderId));
-  const order = await get(PLAY + '/orders/' + encodeURIComponent(orderId), access);
+  const order = await read(PLAY + '/orders/' + encodeURIComponent(orderId));
   requireReceipt(
     order.purchaseToken === token &&
       order.orderId === orderId &&
@@ -414,28 +482,30 @@ async function google(env: BillingEnv, accountId: string, reference: string) {
       order.lineItems.some((entry) => object(entry).productId === id),
   );
   if (['REFUNDED', 'PARTIALLY_REFUNDED', 'PENDING_REFUND', 'CANCELED'].includes(String(order.state))) {
-    return entitlement('google', id, token, expiresAt, 'revoked');
+    return entitlement('google', id, token, expiresAt, 'revoked', test);
   }
   requireReceipt(order.state === 'PROCESSED');
   // Network calls may straddle the expiry boundary.
-  const verified = entitlement('google', id, token, expiresAt, status);
+  const verified = entitlement('google', id, token, expiresAt, status, test);
   if (!verified.active) return verified;
   verified.needsAcknowledgement = purchase.acknowledgementState === ACK_PENDING;
   if (purchase.linkedPurchaseToken != null) {
     const replaced = purchaseToken(purchase.linkedPurchaseToken);
     requireReceipt(replaced !== token);
-    verified.replacedPurchaseKey = purchaseKey('google', replaced);
+    verified.replacedPurchaseKey = purchaseKey('google', replaced, test);
   }
   return verified;
 }
 
 /** Use for first verification and scheduled refresh. accountId is the server's
- * authenticated UUID. Atomically bind purchaseKey to it, retiring replacedPurchaseKey. */
+ * authenticated UUID. savedTest comes only from the authenticated stored key
+ * on rechecks. Atomically bind purchaseKey to the owner, retiring replacedPurchaseKey. */
 export async function verifySubscription(
   env: BillingEnv,
   accountId: string,
   store: Store,
   reference: string,
+  savedTest?: boolean,
 ): Promise<VerifiedSubscription> {
   return guarded(async () => {
     requireReceipt(
@@ -444,8 +514,9 @@ export async function verifySubscription(
         accountId !== '00000000-0000-0000-0000-000000000000' &&
         typeof reference === 'string',
     );
-    if (store === 'apple') return apple(env, accountId, reference);
-    if (store === 'google') return google(env, accountId, reference);
+    if (savedTest) requireReceipt(reviewAccount(env, store) === accountId.toLowerCase());
+    if (store === 'apple') return apple(env, accountId, reference, savedTest);
+    if (store === 'google') return google(env, accountId, reference, savedTest);
     throw new BillingError(INVALID);
   });
 }

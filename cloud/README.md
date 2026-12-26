@@ -1,12 +1,20 @@
-# Aixlarity mobile relay
+# Aixlarity 手機連線服務 · Mobile relay
 
-[手機操作與建置](../mobile/README.md) · [訂閱模式與成本](BUSINESS.md) · [Live preview](https://mobile.aixlarity.com/)
+[手機操作與建置 · App guide](../mobile/README.md) · [訂閱與成本 · Plans and costs](BUSINESS.md) · [連線服務 · Service](https://mobile.aixlarity.com/)
+
+手機透過 Cloudflare Worker 與 D1 連到 macOS 或 Linux 電腦上的前景程式。只有主動配對才會分享進度。桌面介面仍在本機，連線服務無法代為執行任意指令。電腦端請使用 CLI 0.7.0 以上，自行架設時請先更新 Worker，舊版無法接收派工統計。
 
 A Cloudflare Worker and D1 database connect a [Flutter client](../mobile) to the Rust [foreground bridge](../crates/aixlarity-cli/src/mobile.rs) on macOS or Linux. The regular desktop UI remains local. This is a separate, opt-in relay with no general-purpose command endpoint. Use CLI 0.7.0 or later. For self-hosted installations update the Worker first. Older Workers reject the new counters.
 
-## Local check
+## 本機測試 · Local checks
 
-Use Node 22.22 or newer with npm, Python 3, Git and the Rust toolchain. After dependency installation the test suite uses in-memory SQLite, synthetic accounts and store responses. No AI keys or store credentials are needed.
+準備 Node 22.22 以上、npm、OpenSSL、Python 3、Git 與 Rust 工具鏈。本機測試使用 SQLite、本機 D1、模擬帳號與商店回應，無須模型金鑰或商店憑證。
+
+Use Node 22.22 or newer with npm, OpenSSL, Python 3, Git and the Rust toolchain. After dependency installation the test suite uses in-memory SQLite, local D1, synthetic accounts and store responses. No AI keys or store credentials are needed.
+
+`npm test` 會以 Miniflare 啟動實際的 workerd，檢查 Apple 驗單與排程續驗。測試攔截所有商店請求，僅在記憶體中的測試版本使用臨時根憑證指紋。若只要離線執行這項檢查，在 `cloud` 目錄執行 `node --experimental-strip-types --test --test-name-pattern workerd tests/billing.test.ts`。
+
+The workerd test runs under Miniflare as part of `npm test`. It intercepts store requests and pins an ephemeral test root only in its in-memory bundle. It covers Apple verification and scheduled rechecks, including certificate chains, signatures, account binding and rejection of redirects. Run the command above from `cloud` to repeat it offline. A passing test verifies runtime compatibility with the fixture. Live store access requires separate testing.
 
 ```sh
 cargo build --locked -p aixlarity
@@ -18,13 +26,17 @@ npm run migrate
 npm run dev -- --ip 127.0.0.1 --port 8787
 ```
 
+讓 Worker 保持執行。在另一個終端機切到專案根目錄，執行下列整合測試。測試只信任自行建立的暫存專案，使用模擬代理檢查手機收到的狀態有沒有夾帶私密內容，最後刪除測試帳號。
+
 From another shell at the repository root, run the end-to-end test. It trusts only the temporary project it creates, uses a fake executor, checks the mobile status for private test data and removes the test account.
 
 ```sh
 python3 cloud/tests/bridge_smoke.py target/debug/aixlarity http://127.0.0.1:8787
 ```
 
-With the same local Worker running, exercise the real Flutter session and HTTP client against it. This test uses a simulated desktop and an in-memory credential store.
+以下測試使用同一個本機 Worker 與實際的 Flutter 連線程式。第一項模擬電腦端，憑證只留在記憶體。第二項會啟動本機 CLI，在隔離的家目錄與 Git 專案配對、檢查工單統計與暫停回報，再解除配對。可將 `AIXLARITY_TEST_BINARY` 設成要驗證的執行檔絕對路徑。
+
+With the same local Worker running, exercise the real Flutter session and HTTP client against it. The first test uses a simulated desktop and an in-memory credential store.
 
 ```sh
 cd mobile
@@ -35,7 +47,13 @@ flutter test integration/desktop_test.dart
 
 The second test starts a real local CLI, pairs with it through the Flutter session, verifies the counts and pause receipt against the running goal and unlinks. It creates an isolated home and Git project and uses a fake executor. By default it runs `../target/debug/aixlarity`. To check a release, set `AIXLARITY_TEST_BINARY` to the absolute path of the packaged CLI.
 
-## What crosses the boundary
+## 連線與資料範圍 · What crosses the boundary
+
+- 復原碼只顯示一次，任何拿到的人都能登入或刪除帳號，請存入密碼管理工具。登入期限為 30 天，配對碼為 10 碼、5 分鐘內限用一次。電腦端核對帳號並確認後才傳送進度。
+- 連線採 HTTPS，未提供端對端加密。服務看得到裝置別名、最近一次進度、依階段與派工原因統計的工單數、預算、支出及最近一次指令與結果。專案名稱、程式碼、路徑、提示詞和授權決定留在電腦上。別名請避開機密資料。
+- 電腦約每 10 秒更新一次，手機只在前景輪詢。超過 35 秒未更新就會禁止遠端操作。電腦會重新檢查信任狀態、進度序號和權限，觀察到狀態改變才回報成功。逾時或解除連線不會撤銷已交給引擎的要求。緊急停止請在電腦上確認。
+- 免費版可連結一台電腦查看一個目標並要求暫停。Pro 最多可同時連結五台，並能要求「做完手邊工作再停」。若要遠端繼續執行，必須事先加上 `--allow-resume`，且目標曾執行、由使用者手動暫停、預算足夠並通過安全檢查。授權與審查留在電腦上。到期後仍能查看現有連線與要求暫停，不能新增超出免費上限的連線。
+- 未完成配對的連線在 5 分鐘後失效，離線滿一天的裝置由排程清除。刪除帳號會移除所有登入連線、配對和訂閱權益資料。電腦端工作與商店自動續訂須分別處理。
 
 - A 32-byte random recovery credential is displayed once. Anyone with it can sign in again or delete the account. Save it in a password manager. There is no recovery service for lost codes. The phone stores its 30-day bearer token securely. D1 stores hashes of high-entropy credentials. Optional six-digit email codes are HMAC protected, short-lived and attempt-limited.
 - A phone issues a single-use, 10-character code valid for five minutes. Type it at the desktop prompt. The relay receives the device alias and resume preference when linking. No progress is uploaded until the desktop user confirms the full account ID. Every link covers one goal. The token stays in the foreground process. Unpair from the app if the process cannot disconnect cleanly.
@@ -44,10 +62,45 @@ The second test starts a real local CLI, pairs with it through the Flutter sessi
 - Free accounts may link one goal and request pause. Verified subscribers may link up to five and request drain. Resume also requires local `--allow-resume`, an eligible manual pause, prior execution, remaining budget and desktop safety checks. Review and approval remain local. Expiry disables new paid actions and extra pairing. Existing links remain available for observation and pause until disconnected.
 - Sessions, codes and rate buckets expire. Scheduled cleanup removes unused links after five minutes and disconnected records after a day. Deleting an account removes sessions, links and entitlement records together. The relay cannot cancel store renewal or halt an independent desktop session.
 
-## Operating a separate deployment
+## 自行架設 · Operating a separate deployment
+
+建立專用 D1 資料庫，複製範例為本機設定檔，填入自己的網域和資料庫識別碼。測試環境和正式環境要分開。套用資料庫遷移並部署後，檢查下列頁面與兩家商店的設定端點。電子郵件登入預設關閉，與復原碼帳號分開。請勿提交任何密鑰，也不要記錄請求本文。
 
 1. From this directory, use your Cloudflare login and create a new database with `npx wrangler d1 create YOUR_DATABASE --no-update-config`. Copy `wrangler.jsonc` to the ignored `wrangler.local.jsonc`. Set your unique Worker name, D1 name and ID, and a new custom domain route under your control. Keep the binding named DB. Do not point a development Worker at an existing production database.
 2. Apply migrations with `npx wrangler d1 migrations apply DB --remote --config wrangler.local.jsonc`. Deploy with `npx wrangler deploy --config wrangler.local.jsonc`. Check `/health`, `/v1/config`, `/privacy`, `/terms` and `/delete`. Use `--server` on the CLI and `--dart-define=AIXLARITY_API=https://your-relay.example` when building the client. Use only an origin you trust.
 3. Keep recovery enabled for existing accounts. Email requires a verified sender, a Workers Email Sending binding named EMAIL, EMAIL_FROM and a secret OTP_SECRET with at least 32 random characters. It is disabled by default. Email identities and recovery identities are separate. Review [sending limits](https://developers.cloudflare.com/email-service/platform/pricing/) first. Do not commit credentials or enable request-body logging.
-4. Keep ENABLE_BILLING false for the preview. The opt-in path requires both stores, the products documented in the client, APPLE_ISSUER_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY, GOOGLE_SERVICE_ACCOUNT_EMAIL, GOOGLE_PRIVATE_KEY and RECEIPT_KEY. Supply secrets with Wrangler secret bindings. Keys are PKCS#8 PEM. RECEIPT_KEY is 32 random bytes encoded as unpadded base64url. Preserve it to recheck subscriptions. Changing it without migrating existing ciphertext invalidates those checks.
-5. Verification fetches store state server-side, checks ownership and persists encrypted references. A successful check is usable for at most 12 hours or until expiry. The 15-minute preview schedule checks at most five due subscriptions per tick, 120 per six hours before retries. Before scaling, shorten the renewal interval between batches or add a queue with monitoring. Check actual limits and current store policies. See the [launch checklist](BUSINESS.md) for live-store work still outstanding.
+
+## 分商店啟用訂閱 · Per-store subscriptions
+
+範例預設關閉兩家商店的訂閱，免費功能照常提供。月繳與年繳均自動續訂。台灣參考價為每月 NT$150、每年 NT$1,290，美國為每月 US$4.99、每年 US$39.99。各地是否開放、幣別與售價以商店顯示為準。訂閱不含 AI 方案或模型額度。
+
+Both stores default to off. Free access remains available. Monthly and yearly plans renew automatically. Example prices are NT$150 per month or NT$1,290 per year in Taiwan and US$4.99 per month or US$39.99 per year in the US. The store determines availability, currency and actual price. Model usage is separate.
+
+| 平台 · Store | 開關 · Set to `"true"` | 驗單設定 · Required credentials | 選用審查帳號 · Optional reviewer |
+| --- | --- | --- | --- |
+| App Store | `ENABLE_APPLE_BILLING` | `APPLE_ISSUER_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` (P-256) | `APPLE_REVIEW_ACCOUNT_ID` |
+| Google Play | `ENABLE_GOOGLE_BILLING` | `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY` (RSA ≥ 2048 bits) | `GOOGLE_REVIEW_ACCOUNT_ID` |
+
+兩家共用 `RECEIPT_KEY`，以 32 個隨機位元組編成不含填補字元的 base64url。私鑰格式為 PKCS#8 PEM。請用 Wrangler 的加密機密變數保存憑證與審查帳號。更換 `RECEIPT_KEY` 前須先遷移既有密文，否則續驗會失敗。商品代碼為 `ai.aixlarity.mobile.pro.monthly` 和 `ai.aixlarity.mobile.pro.yearly`，App 識別碼為 `ai.aixlarity.mobile`。
+
+Use Wrangler secret bindings for credentials and reviewer IDs. Private keys must be PKCS#8 PEM. Both platforms need the same stable `RECEIPT_KEY`, 32 random bytes in unpadded base64url. Rotating it without migrating the ciphertext breaks rechecks. The product IDs above belong to the configured app. A separate app needs matching identifiers in both server and client.
+
+| 設定查詢 · GET | `billing` |
+| --- | --- |
+| `/v1/config` | 舊版一律為 `false` · Always false for older free builds |
+| `/v1/config?store=apple` | 僅檢查 Apple 開關、憑證與共用密鑰 · Apple flag and credentials plus receipt key |
+| `/v1/config?store=google` | 僅檢查 Google 開關、憑證與共用密鑰 · Google flag and credentials plus receipt key |
+
+舊的 `ENABLE_BILLING` 已停用。每家商店獨立驗單與續驗。設定回傳 `true` 只代表本機憑證格式通過檢查。正式上線前仍要驗證商店權限與真實交易流程。每家可指定一個獨立的 Aixlarity 審查帳號，填入服務產生的完整 UUID。請勿填入信箱、商店帳號或復原碼。移除設定或關閉該商店後，測試交易立即失去權益，正式交易獨立保存。
+
+The legacy `ENABLE_BILLING` switch has no effect. Verification and scheduled refresh run independently per store. Readiness checks local configuration only. Verify live store permissions before launch. Each optional reviewer value must be one dedicated Aixlarity account UUID from the relay. Do not enter email, store credentials or a recovery code here. Removing the ID or switching off its store immediately disables test access. Production purchases have separate keys.
+
+Apple 初次驗單先查正式環境。首次上架前正式 API 可能回傳 HTTP 401，已上架的 App 查無交易時可能回傳 HTTP 404 與錯誤碼 `4040010`。只有指定審查帳號的初次交易查詢遇到這兩種情況之一時，才會改查沙盒一次。正式交易續驗固定使用正式環境。Google Play 只接受指定帳號的測試交易。兩者都必須符合商店回傳的帳號與商品。請在商店審查說明提供專用測試帳號登入方式，並避免放入任何實際專案或私人連線。
+
+Apple checks production first. Only the reviewer’s initial transaction lookup can retry once in the sandbox on HTTP 401 ([production access before release](https://developer.apple.com/forums/thread/806452)) or HTTP 404 with `4040010` ([App Store Server API](https://developer.apple.com/documentation/appstoreserverapi)). Existing production rechecks never switch environments. Play test purchases also require the designated reviewer. Store-reported account and product checks still apply. Provide access to that dedicated account in confidential review notes. Keep personal links and projects out of it. See [Apple sandbox review](https://developer.apple.com/help/app-review/before-submitting-for-review/configure-in-app-purchases/) and [Play subscriptions](https://developers.google.com/android-publisher/api-ref/rest/v3/purchases.subscriptionsv2).
+
+服務加密保存購買識別碼，並記錄購買識別碼雜湊值、商店、商品、狀態與到期時間。有效權益以到期時間或上次驗證後 12 小時較早者為準。排程每 15 分鐘最多續驗 5 筆，未計重試前每 6 小時可驗 120 筆。刪除帳號會移除服務保存的購買資料，無法移轉至新帳號，亦不會取消商店自動續訂。
+
+The relay stores encrypted purchase references, hashed identifiers, store, product, status and expiry. A verification remains valid until expiry or 12 hours, whichever comes first. The schedule checks up to five due records every 15 minutes, or 120 per six hours before retries. Monitor the queue before scaling. Deletion removes relay purchase records. Subscriptions do not transfer to a new account, and deletion does not cancel renewal in the store.
+
+[隱私權 · Privacy](https://mobile.aixlarity.com/privacy) · [使用條款 · Terms](https://mobile.aixlarity.com/terms) · [Apple 標準授權合約 · Standard EULA](https://www.apple.com/legal/internet-services/itunes/dev/stdeula/) · [刪除帳號 · Delete account](https://mobile.aixlarity.com/delete)

@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
 import { test, type TestContext } from 'node:test';
 import { BillingError } from '../src/billing.ts';
-import { account, Fault, memberColumns, now, randomToken } from '../src/common.ts';
+import { account, Fault, memberColumns, now, randomToken, reviewAccounts } from '../src/common.ts';
 import type { Env, Member } from '../src/common.ts';
+import worker from '../src/index.ts';
 import { billingReady, renew, verify } from '../src/subscriptions.ts';
 import { database } from './database.ts';
 
@@ -44,7 +45,8 @@ async function setup(t: TestContext) {
   }
   const env: Env = {
     DB,
-    ENABLE_BILLING: 'true',
+    ENABLE_APPLE_BILLING: 'true',
+    ENABLE_GOOGLE_BILLING: 'true',
     RECEIPT_KEY: randomToken(),
     APPLE_ISSUER_ID: first.id,
     APPLE_KEY_ID: 'LOCALTEST0',
@@ -57,7 +59,7 @@ async function setup(t: TestContext) {
   const member = async () =>
     account(
       (await DB.prepare(`SELECT ${memberColumns} FROM accounts a WHERE id=?`)
-        .bind(first.id)
+        .bind(...reviewAccounts(env), first.id)
         .first<Member>())!,
     );
   const due = () => DB.prepare('UPDATE subscriptions SET next_check=unixepoch()-1').run();
@@ -70,6 +72,7 @@ async function setup(t: TestContext) {
     ack: false,
     ackStatus: 204,
     ackAfterGrant: false,
+    test: false,
     queries: 0,
     expiry,
     wait: undefined as Promise<void> | undefined,
@@ -106,6 +109,7 @@ async function setup(t: TestContext) {
       startTime: new Date((now() - 86400) * 1000).toISOString(),
       acknowledgementState: data.ack ? 'ACKNOWLEDGEMENT_STATE_PENDING' : 'ACKNOWLEDGEMENT_STATE_ACKNOWLEDGED',
       externalAccountIdentifiers: { obfuscatedExternalAccountId: data.owner },
+      testPurchase: data.test ? {} : undefined,
       linkedPurchaseToken: data.linked || undefined,
       lineItems: [
         {
@@ -119,33 +123,79 @@ async function setup(t: TestContext) {
   return { env, DB, play, rows, due, member };
 }
 
-test('billing needs both store signing keys, a 32-byte encryption key and an explicit switch', async (t) => {
+test('each store needs its own switch and signing key, plus the shared encryption key', async (t) => {
   const { env, play } = await setup(t);
-  assert.ok(billingReady(env));
-  assert.ok(billingReady({ ...env, RECEIPT_KEY: env.RECEIPT_KEY + '=' }));
-  for (const key of Object.keys(env).filter((k) => k !== 'DB')) {
-    assert.equal(billingReady({ ...env, [key]: undefined }), false, key);
-  }
-  for (const override of [
-    { ENABLE_BILLING: 'false' },
-    { RECEIPT_KEY: 'not-a-key' },
-    { APPLE_ISSUER_ID: 'not-an-issuer' },
-    { APPLE_KEY_ID: ' ' },
-    { GOOGLE_SERVICE_ACCOUNT_EMAIL: 'invalid' },
-    { APPLE_PRIVATE_KEY: env.GOOGLE_PRIVATE_KEY },
-    { GOOGLE_PRIVATE_KEY: 'bad' },
-  ]) {
-    const bad = { ...env, ...override };
-    assert.equal(billingReady(bad), false);
-    await assert.rejects(verify(bad, first, body()), (e: unknown) => e instanceof Fault && e.status === 503);
-    await renew(bad);
+  for (const store of ['apple', 'google'] as const) {
+    const other = store === 'apple' ? 'google' : 'apple';
+    assert.ok(billingReady(env, store));
+    assert.ok(billingReady({ ...env, RECEIPT_KEY: env.RECEIPT_KEY + '=' }, store));
+    const overrides = store === 'apple'
+      ? [
+          { ENABLE_APPLE_BILLING: 'false' },
+          { APPLE_ISSUER_ID: 'not-an-issuer' },
+          { APPLE_KEY_ID: ' ' },
+          { APPLE_PRIVATE_KEY: env.GOOGLE_PRIVATE_KEY },
+        ]
+      : [
+          { ENABLE_GOOGLE_BILLING: 'TRUE' },
+          { GOOGLE_SERVICE_ACCOUNT_EMAIL: 'invalid' },
+          { GOOGLE_PRIVATE_KEY: 'bad' },
+          { GOOGLE_PRIVATE_KEY: env.APPLE_PRIVATE_KEY },
+        ];
+    for (const override of overrides) {
+      const bad = { ...env, ...override };
+      assert.equal(billingReady(bad, store), false);
+      assert.equal(billingReady(bad, other), true);
+      await assert.rejects(
+        verify(bad, first, { ...body('101'), store }),
+        (e: unknown) => e instanceof Fault && e.status === 503,
+      );
+    }
+    for (const key of Object.keys(env).filter((k) => k !== 'DB')) {
+      assert.equal(billingReady({ ...env, [key]: undefined }, store), key.includes(other.toUpperCase()), key);
+    }
+    assert.equal(billingReady({ ...env, RECEIPT_KEY: 'not-a-key' }, store), false);
   }
   assert.equal(play.queries, 0);
+});
+
+test('only store-aware clients can see a paywall and only for their own configured platform', async (t) => {
+  const { env } = await setup(t);
+  const fetch = (path: string, method = 'GET') =>
+    worker.fetch(new Request('https://relay.test/v1/' + path, { method }), env);
+  const config = async (query: string, billing: boolean) => {
+    const reply = await fetch('config' + query);
+    assert.equal(reply.status, 200);
+    assert.equal(reply.headers.get('Cache-Control'), 'no-store');
+    assert.deepEqual(await reply.json(), { recovery: true, email: false, billing });
+  };
+  env.ALLOW_RECOVERY = 'true';
+  Object.assign(env, { ENABLE_BILLING: 'true' }); // Old switch cannot turn on either platform.
+  await config('', false);
+  await config('?store=apple', true);
+  await config('?store=google', true);
+  delete env.GOOGLE_PRIVATE_KEY;
+  await config('?store=apple', true);
+  await config('?store=google', false);
+  delete env.ENABLE_APPLE_BILLING;
+  await config('?store=apple', false);
+  for (const path of [
+    'config?store=other',
+    'config?store=apple&store=google',
+    'config?store=apple&x=y',
+    'me?store=apple',
+  ]) {
+    assert.equal((await fetch(path)).status, 400, path);
+  }
+  assert.equal((await fetch('config?store=apple', 'POST')).status, 400);
 });
 
 test('verify rejects extra client fields and product substitution, persists before acknowledging and returns no proof', async (t) => {
   const { env, play, rows } = await setup(t);
   await assert.rejects(verify(env, first, { ...body(), expires: expiry }), Fault);
+  await assert.rejects(verify(env, first, { ...body(), environment: 'Sandbox' }), Fault);
+  await assert.rejects(verify(env, first, { ...body(), testPurchase: true }), Fault);
+  await assert.rejects(verify(env, first, { ...body(), reviewAccount: first.id }), Fault);
   await assert.rejects(
     verify(env, first, { ...body(), productId: productId.replace('monthly', 'yearly') }),
     Fault,
@@ -165,6 +215,83 @@ test('verify rejects extra client fields and product substitution, persists befo
   const [again] = await rows();
   assert.notEqual(saved.sealed, again.sealed);
   assert.equal(saved.purchase_key, again.purchase_key);
+});
+
+test('Play test purchases require a dedicated account, verified ownership and successful orders', async (t) => {
+  const { env, play, rows, member, due } = await setup(t);
+  play.test = true;
+  env.APPLE_REVIEW_ACCOUNT_ID = first.id;
+  for (const id of [undefined, second.id, first.id + ',*']) {
+    env.GOOGLE_REVIEW_ACCOUNT_ID = id;
+    await assert.rejects(verify(env, first, body()), BillingError);
+  }
+  env.GOOGLE_REVIEW_ACCOUNT_ID = first.id.toUpperCase();
+  play.owner = second.id;
+  await assert.rejects(verify(env, first, body()), mismatch);
+  assert.deepEqual(await rows(), []);
+  play.owner = first.id;
+  play.ack = true;
+  assert.ok((await verify(env, first, body())).account.pro);
+  assert.ok(play.ackAfterGrant);
+  assert.match((await rows())[0].purchase_key, /^google:test:[a-f0-9]{64}$/);
+  await due();
+  await renew(env);
+  assert.ok((await member()).pro);
+  env.GOOGLE_REVIEW_ACCOUNT_ID = second.id;
+  assert.equal((await member()).pro, false);
+  const before = play.queries;
+  await due();
+  await renew(env);
+  assert.equal(play.queries, before);
+  assert.equal((await rows())[0].active, 0);
+  env.GOOGLE_REVIEW_ACCOUNT_ID = first.id;
+  play.order = 'REFUNDED';
+  assert.equal((await verify(env, first, body())).account.pro, false);
+});
+
+test('Play test replacements and renewals cannot revoke or extend a paid order', async (t) => {
+  const { env, play, rows, member, due } = await setup(t);
+  env.GOOGLE_REVIEW_ACCOUNT_ID = first.id;
+  await verify(env, first, body('old'));
+  const [paid] = await rows();
+  play.test = true;
+  play.linked = 'old';
+  play.expiry = expiry + 3600;
+  await verify(env, first, body('new'));
+  const all = await rows();
+  assert.equal(all.length, 3);
+  assert.deepEqual(all.find((r) => r.purchase_key === paid.purchase_key), paid);
+  assert.match(all.find((r) => r.superseded)!.purchase_key, /^google:test:/);
+  assert.equal((await member()).expiresAt, play.expiry);
+  await due();
+  await renew(env); // The paid token unexpectedly came back marked as a test.
+  const stillPaid = (await rows()).find((r) => r.purchase_key === paid.purchase_key)!;
+  assert.equal(stillPaid.sealed, paid.sealed);
+  assert.equal(stillPaid.active, 1);
+  assert.equal(stillPaid.checked, paid.checked);
+  delete env.GOOGLE_REVIEW_ACCOUNT_ID;
+  assert.equal((await member()).expiresAt, paid.expires);
+});
+
+test('disabled or misconfigured stores neither consume renewal leases nor block a ready store', async (t) => {
+  const { env, DB, play, rows, due } = await setup(t);
+  delete env.APPLE_PRIVATE_KEY;
+  await verify(env, first, body());
+  for (let n = 0; n < 5; n++) {
+    await DB.prepare("INSERT INTO subscriptions VALUES (?,?,'apple',?,'unreadable',?,1,'active',?,0,0)")
+      .bind('apple:' + n, first.id, productId, expiry, now())
+      .run();
+  }
+  await due();
+  const before = await rows();
+  delete env.ENABLE_GOOGLE_BILLING;
+  await renew(env);
+  assert.deepEqual(await rows(), before);
+  env.ENABLE_GOOGLE_BILLING = 'true';
+  await renew(env);
+  assert.equal(play.queries, 2);
+  assert.deepEqual((await rows()).slice(0, 5), before.slice(0, 5));
+  assert.ok((await rows())[5].next_check > now());
 });
 
 test('a failed acknowledgement keeps the verified grant and retries on the next tick', async (t) => {

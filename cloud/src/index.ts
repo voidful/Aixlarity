@@ -3,6 +3,7 @@ import type { Body, Env } from './common.ts';
 import { emailEnabled, enter, removeAccount, sendCode } from './auth.ts';
 import { command, link, me, pair, sync } from './relay.ts';
 import { BillingError } from './billing.ts';
+import type { Store } from './billing.ts';
 import { billingReady, renew, verify } from './subscriptions.ts';
 import { page } from './pages.ts';
 
@@ -29,11 +30,16 @@ async function read(request: Request): Promise<Body> {
   return obj;
 }
 
-async function api(req: Request, path: string, env: Env) {
+async function api(req: Request, path: string, env: Env, store?: Store) {
   const db = env.DB;
   const method = req.method;
   if (method === 'GET' && path === '/v1/config') {
-    return { recovery: env.ALLOW_RECOVERY === 'true', email: emailEnabled(env), billing: billingReady(env) };
+    // Existing free builds do not specify a store. Keep their paywall off.
+    return {
+      recovery: env.ALLOW_RECOVERY === 'true',
+      email: emailEnabled(env),
+      billing: store !== undefined && billingReady(env, store),
+    };
   }
   if (method === 'POST') {
     const data = await read(req);
@@ -70,7 +76,6 @@ async function api(req: Request, path: string, env: Env) {
       return { ok: true };
     }
     if (path === '/v1/billing/verify') {
-      check(billingReady(env), 'billing_unavailable', 503);
       await limit(env, 'verify:' + user.id, 300, 10);
       return verify(env, user, data);
     }
@@ -109,17 +114,20 @@ export default {
   async fetch(request: Request, env: Env) {
     try {
       const url = new URL(request.url);
-      check(
-        !url.search &&
-          (url.protocol === 'https:' || ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)),
-      );
+      check(url.protocol === 'https:' || ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname));
+      let store: Store | undefined;
+      if (url.search) {
+        check(request.method === 'GET' && url.pathname === '/v1/config');
+        check(url.search === '?store=apple' || url.search === '?store=google');
+        store = url.search === '?store=apple' ? 'apple' : 'google';
+      }
       const origin = request.headers.get('origin');
       check(!origin || origin === url.origin, 'forbidden', 403);
       if (request.method === 'GET' && !url.pathname.startsWith('/v1/')) {
         if (url.pathname === '/health') return json({ ok: true });
         return page(url.pathname, emailEnabled(env));
       }
-      return json(await api(request, url.pathname, env));
+      return json(await api(request, url.pathname, env, store));
     } catch (e) {
       if (e instanceof Fault) return json({ error: e.message }, e.status);
       if (e instanceof BillingError) return json({ error: e.code }, e.status);
@@ -137,6 +145,6 @@ export default {
       db.prepare(`DELETE FROM devices WHERE last_seen<=unixepoch()-86400
         OR (last_seen IS NULL AND linked<=unixepoch()-300)`),
     ]);
-    if (billingReady(env)) await renew(env);
+    await renew(env);
   },
 };

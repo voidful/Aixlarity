@@ -1,8 +1,8 @@
 import { Buffer } from 'node:buffer';
 import { createPrivateKey } from 'node:crypto';
-import { acknowledgeGoogle, BillingError, verifySubscription } from './billing.ts';
+import { acknowledgeGoogle, billingEnabled, BillingError, verifySubscription } from './billing.ts';
 import type { Store, VerifiedSubscription } from './billing.ts';
-import { account, b64, bytes, check, encoder, fields, memberColumns, now, str } from './common.ts';
+import { account, b64, bytes, check, encoder, fields, memberColumns, now, reviewAccounts, str } from './common.ts';
 import type { Body, Env, Member } from './common.ts';
 
 const INTERVAL = 6 * 3600;
@@ -29,24 +29,22 @@ function privateKey(value?: string) {
 
 // Do not present a paywall with missing store bindings or an unreadable
 // encryption key. Store permissions can only be tested by a live verification.
-export function billingReady(env: Env): boolean {
-  if (
-    env.ENABLE_BILLING !== 'true' ||
-    !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(env.APPLE_ISSUER_ID ?? '') ||
-    !/^[a-z0-9]{10}$/i.test(env.APPLE_KEY_ID ?? '') ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(env.GOOGLE_SERVICE_ACCOUNT_EMAIL ?? '')
-  )
-    return false;
+export function billingReady(env: Env, store: Store): boolean {
+  if (!billingEnabled(env, store)) return false;
   try {
     receiptKey(env);
-    const apple = privateKey(env.APPLE_PRIVATE_KEY);
+    if (store === 'apple') {
+      if (
+        !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(env.APPLE_ISSUER_ID ?? '') ||
+        !/^[a-z0-9]{10}$/i.test(env.APPLE_KEY_ID ?? '')
+      )
+        return false;
+      const apple = privateKey(env.APPLE_PRIVATE_KEY);
+      return apple.asymmetricKeyType === 'ec' && apple.asymmetricKeyDetails?.namedCurve === 'prime256v1';
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(env.GOOGLE_SERVICE_ACCOUNT_EMAIL ?? '')) return false;
     const google = privateKey(env.GOOGLE_PRIVATE_KEY);
-    return (
-      apple.asymmetricKeyType === 'ec' &&
-      apple.asymmetricKeyDetails?.namedCurve === 'prime256v1' &&
-      google.asymmetricKeyType === 'rsa' &&
-      (google.asymmetricKeyDetails?.modulusLength ?? 0) >= 2048
-    );
+    return google.asymmetricKeyType === 'rsa' && (google.asymmetricKeyDetails?.modulusLength ?? 0) >= 2048;
   } catch {
     return false;
   }
@@ -151,17 +149,16 @@ async function save(env: Env, owner: string, proof: string, value: VerifiedSubsc
 }
 
 export async function verify(env: Env, m: Member, body: Body) {
-  check(billingReady(env), 'billing_unavailable', 503);
-  fields(body, 'store', 'productId', 'proof');
   const store = body.store;
-  check(store === 'apple' || store === 'google');
+  check((store === 'apple' || store === 'google') && billingReady(env, store), 'billing_unavailable', 503);
+  fields(body, 'store', 'productId', 'proof');
   const proof = str(body.proof, 4096);
   const product = str(body.productId);
   const value = await verifySubscription(env, m.id, store, proof);
   check(product === value.productId, 'invalid_receipt');
   await save(env, m.id, proof, value);
   const current = await env.DB.prepare(`SELECT ${memberColumns} FROM accounts a WHERE a.id=?`)
-    .bind(m.id)
+    .bind(...reviewAccounts(env), m.id)
     .first<Member>();
   check(current, 'unauthorized', 401);
   return { account: account(current) };
@@ -183,7 +180,8 @@ async function refresh(env: Env, row: Saved) {
     return;
   }
   try {
-    const value = await verifySubscription(env, row.owner, row.store, proof);
+    const savedTest = row.purchase_key.startsWith(row.store + ':test:');
+    const value = await verifySubscription(env, row.owner, row.store, proof, savedTest);
     await save(env, row.owner, proof, value, row);
   } catch (error) {
     if (!(error instanceof BillingError)) throw error;
@@ -198,18 +196,20 @@ async function refresh(env: Env, row: Saved) {
 }
 
 export async function renew(env: Env) {
-  if (!billingReady(env)) return;
+  const apple = billingReady(env, 'apple');
+  const google = billingReady(env, 'google');
+  if (!apple && !google) return;
   const at = now();
   // One atomic lease. A timed-out store request can be retried on the next
   // tick, without moving the 12-hour freshness deadline in memberColumns.
   const due = await env.DB.prepare(
     `UPDATE subscriptions SET next_check=?
     WHERE purchase_key IN (SELECT purchase_key FROM subscriptions
-      WHERE superseded=0 AND sealed<>'' AND next_check<=?
+      WHERE superseded=0 AND sealed<>'' AND next_check<=? AND store IN (?,?)
       ORDER BY next_check,purchase_key LIMIT 5)
     RETURNING purchase_key,owner,store,sealed`,
   )
-    .bind(at + RETRY, at)
+    .bind(at + RETRY, at, apple ? 'apple' : null, google ? 'google' : null)
     .all<Saved>();
   await Promise.all(due.results.map((row) => refresh(env, row)));
 }

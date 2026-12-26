@@ -57,9 +57,15 @@ class Relay {
 
   void close() => _client.close();
 
-  Future<Json> call(String method, String route, {String? token, Json? body}) async {
+  Future<Json> call(
+    String method,
+    String route, {
+    String? token,
+    Json? body,
+    Map<String, String>? query,
+  }) async {
     try {
-      final request = http.Request(method, _base.replace(path: '/v1/$route'))
+      final request = http.Request(method, _base.replace(path: '/v1/$route', queryParameters: query))
         // Never forward a bearer token, OTP or purchase proof to a redirect.
         ..followRedirects = false
         ..headers['Accept'] = 'application/json';

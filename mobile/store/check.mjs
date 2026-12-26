@@ -7,8 +7,11 @@ const data = JSON.parse(read('metadata.json'));
 const privacy = JSON.parse(read('privacy.json'));
 const { apple, google, version, buildNumber, iosBuildNumber, packageName, bundleId } = data;
 const site = 'https://mobile.aixlarity.com/';
+const eula = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
+const stores = ['apple', 'google'];
 const args = process.argv.slice(2);
-assert.ok(!args.length || (args.length === 1 && args[0] === '--live'), 'Usage: node mobile/store/check.mjs [--live]');
+assert.ok(!args.length || (args[0] === '--live' && args.slice(1).every(store => stores.includes(store))),
+    'Usage: node mobile/store/check.mjs [--live [apple] [google]]');
 assert.equal(data.schemaVersion, 1);
 assert.equal(packageName, 'ai.aixlarity.mobile');
 assert.equal(bundleId, packageName);
@@ -53,8 +56,18 @@ for (const [locale, language] of [['zh-Hant', 'zh-TW'], ['en-US', 'en-US']]) {
         bounded('description', description, 4000);
         assert.ok(description.includes('aixlarity 0.7.0'));
         assert.ok(description.includes(locale === 'zh-Hant' ? '離線試用，不用登入' : 'Try demo without signing in'));
-        assert.ok(description.includes(locale === 'zh-Hant' ? '沒有販售訂閱' : 'No subscriptions'));
+        const zh = locale === 'zh-Hant';
+        for (const part of ['Aixlarity Pro', site + 'privacy',
+            ...(zh ? ['月繳', '年繳', '自動續訂', '回復購買項目', '取消', '五台'] :
+                ['monthly', 'annual', 'renew automatically', 'Restore purchases', 'Cancel', 'five computers'])]) {
+            assert.ok(description.includes(part), locale + ' / ' + part);
+        }
+        assert.doesNotMatch(description, /沒有販售訂閱|No subscriptions|demo only|NT\$|US\$/i);
     }
+    assert.ok(page.description.includes(eula) && page.description.includes('App Store'));
+    assert.ok(page.description.includes(locale === 'zh-Hant' ? '24 小時' : '24 hours'));
+    assert.ok(listing.fullDescription.includes('Google Play'));
+    assert.doesNotMatch(listing.fullDescription, /App Store|Apple|24 hours|24 小時/);
     console.log(`${locale} / ${language} · Apple keywords ${bytes} bytes · Play short description ${short} characters`);
 }
 assert.equal(google.supportUrl, site);
@@ -75,10 +88,15 @@ assert.equal(google.accountDeletionUrl, site + 'delete');
 assert.equal(google.privacyPolicyUrl, site + 'privacy');
 bounded('Apple review notes', apple.reviewNotes, 4000, true);
 bounded('Play access instructions', google.reviewNotes, 500); // Our concise English version.
+for (const [notes, platform] of [[apple.reviewNotes, 'Apple'], [google.reviewNotes, 'Google Play']]) {
+    for (const label of ['Only the Aixlarity review account supplied to ' + platform, 'test purchases',
+        'See store prices', 'Restore purchases', 'monthly', 'yearly']) assert.ok(notes.includes(label), label);
+}
 const ui = ['main', 'access', 'dashboard', 'common', 'dispatch', 'account']
     .map(name => read('../lib/' + name + '.dart')).join('\n');
 for (const label of ['Try demo without signing in', 'Sign up free or sign in', 'Create a free account', 'Sign in with a recovery code',
-    'Dispatch preview', 'Link desktop', 'Review deletion', 'Delete permanently', '離線試用，不用登入', '派工預覽']) {
+    'Dispatch preview', 'Link desktop', 'Review deletion', 'Delete permanently', '離線試用，不用登入', '派工預覽',
+    'See store prices', '查看商店價格', 'Restore purchases', '回復購買項目', eula]) {
     assert.ok(ui.includes(label), 'Check app label ' + label);
     assert.ok(JSON.stringify(data).includes(label), 'Review instructions missing ' + label);
 }
@@ -88,6 +106,22 @@ assert.equal(privacy.scope.buildNumber, buildNumber);
 assert.equal(privacy.scope.iosBuildNumber, iosBuildNumber);
 assert.equal(privacy.scope.configUrl, site + 'v1/config');
 assert.deepEqual(privacy.scope.flags, { recovery: true, email: false, billing: false });
+const proxy = read('../../cloud/src/index.ts');
+assert.ok(proxy.includes('store !== undefined && billingReady(env, store)'), 'legacy billing suppression');
+for (const store of stores) {
+    assert.equal(privacy.scope.storeConfigUrls[store], site + 'v1/config?store=' + store);
+    assert.ok(proxy.includes('?store=' + store));
+    assert.ok(read('../README.md').includes('/v1/config?store=' + store));
+}
+const orders = privacy.flows.find(flow => flow.id === 'purchases');
+assert.ok(orders.appleCandidates.types.includes('Purchase History'));
+assert.ok(orders.googleCandidates.types.includes('Financial info / Purchase history'));
+assert.ok(!privacy.offByConfiguration.some(flow => flow.id === 'purchases'));
+for (const period of ['monthly', 'yearly']) {
+    const sku = packageName + '.pro.' + period;
+    assert.ok(read('../lib/storefront.dart').includes(sku), sku);
+    assert.ok(read('../README.md').includes(sku), sku);
+}
 assert.equal(google.dataDeletionUrl, site + 'unlink');
 assert.equal(privacy.deletion.url, google.accountDeletionUrl);
 assert.equal(privacy.status, 'review_required');
@@ -98,14 +132,22 @@ for (const item of [privacy.relay, privacy.deletion, ...privacy.flows]) {
 console.log(`Aixlarity ${version} · Android ${buildNumber} · iOS ${iosBuildNumber} · local checks passed`);
 
 if (args.includes('--live')) {
-    for (const path of ['', 'privacy', 'terms', 'delete', 'unlink', 'v1/config']) {
+    for (const path of ['', 'privacy', 'terms', 'delete', 'unlink', 'v1/config',
+        ...stores.map(store => 'v1/config?store=' + store)]) {
         const url = site + path;
         const response = await fetch(url, {
             method: 'GET', redirect: 'error', credentials: 'omit', signal: AbortSignal.timeout(10000),
         });
         assert.equal(response.status, 200, url);
-        if (path === 'v1/config') {
-            assert.deepEqual(await response.json(), privacy.scope.flags, 'Check store copy against live flags');
+        if (path.startsWith('v1/config')) {
+            const store = new URL(url).searchParams.get('store');
+            const flags = await response.json();
+            // A staged release can enable each store independently. The old
+            // route must still hide subscriptions on submitted free builds.
+            assert.equal(typeof flags.billing, 'boolean');
+            assert.deepEqual(flags, { ...privacy.scope.flags, billing: store ? flags.billing : false }, url);
+            if (args.includes(store)) assert.equal(flags.billing, true, store + ' billing is disabled');
+            console.log(`${store ?? 'legacy'} billing=${flags.billing}`);
         } else {
             const html = await response.text();
             checkSupport(html, url);
