@@ -69,6 +69,7 @@ const app = {
 	offer: name => app.executors?.find(({ id }) => id === (name || app.goal.executor)),
 	/** Whether a ticket is what the user is looking for. */
 	matches(row) {
+		if (app.view === 'team' && app.dispatchFilter && row.dispatch?.reason !== app.dispatchFilter) return false;
 		const words = app.filter.trim().toLowerCase();
 		const review = row.review_by ? `${agents(row.review_by.executor)} ${row.review_by.model || ''}` : '';
 		const text = `${row.id} ${row.title} ${row.area} ${agents(row.executor || app.goal.executor)} ${row.model || ''} ${review}`.toLowerCase();
@@ -88,7 +89,7 @@ function nothingOpen() {
 		view: localStorage.getItem(VIEW) ?? 'timeline', zoom: 1, picture: undefined,
 		/** Elements that are drawn on their own, and the part of the picture that is. */
 		layers: {}, window: undefined,
-		filter: '', only: undefined,
+		filter: '', only: undefined, dispatchFilter: undefined,
 		handoffs: undefined, expandedTeam: undefined, teamLimit: undefined, teamChildren: undefined, recentFirst: false,
 		teamOrder: undefined, teamInUse: 0,
 		/** The list: what it is sorted by, what is folded, and its order while it is in use. */
@@ -381,6 +382,7 @@ function show(kind) {
 
 /** Look at the goal as a timeline or as a list, the next one as well. */
 function see(view) {
+	if (view !== 'team') app.dispatchFilter = undefined;
 	app.view = view;
 	localStorage.setItem(VIEW, view);
 	schedule();
@@ -390,6 +392,11 @@ function see(view) {
 function select(index) {
 	if (isUnsaved(app)) {
 		return;
+	}
+	// A linked prerequisite or conflict may sit outside this filter.
+	if (app.view === 'team' && !app.matches(app.rows[index])) {
+		app.dispatchFilter = app.only = undefined;
+		app.filter = '';
 	}
 	choose(app, [index]);
 	app.selected = app.cursor = app.reveal = index;
@@ -445,6 +452,7 @@ async function look() {
 		return;
 	}
 	app.view = 'result';
+	app.dispatchFilter = undefined;
 	app.patch = undefined;
 	app.source = undefined;
 	app.fileQuery = '';
@@ -641,7 +649,7 @@ document.onkeydown = event => {
 	} else if (event.key === 't') {
 		event.preventDefault();
 		focusDesk();
-	} else if (event.key === 'x' && app.rows[app.cursor] && !app.form) {
+	} else if (event.key === 'x' && app.rows[app.cursor] && app.matches(app.rows[app.cursor]) && !app.form) {
 		toggle(app, app.cursor);
 	} else if (event.key.startsWith('Arrow') && app.view !== 'result') {
 		move(event);
@@ -674,6 +682,7 @@ function escape(field) {
 	} else if (app.view === 'result') {
 		back();
 	} else {
+		app.dispatchFilter = undefined;
 		app.only = undefined;
 		app.filter = '';
 	}

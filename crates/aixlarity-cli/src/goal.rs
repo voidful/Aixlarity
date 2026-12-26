@@ -1435,6 +1435,35 @@ pub fn describe_ticket(ticket: &TicketView) -> String {
         ticket.budget_usd,
         ticket.scope.replace('\n', "\n  "),
     );
+    if let Some(dispatch) = &ticket.dispatch {
+        use aixlarity_core::goals::scheduler::Reason;
+        let reason = match dispatch.reason {
+            Reason::Ready => "eligible for the next batch",
+            Reason::Prerequisite => "waiting for a prerequisite",
+            Reason::CheckDependency => "waiting for promised work before verification",
+            Reason::Held => "on hold",
+            Reason::Draining => "no new work while finishing current tickets",
+            Reason::Planning => "waiting for the planner",
+            Reason::Workers => "waiting for an agent slot",
+            Reason::ProviderCapacity => "waiting for an available provider slot",
+            Reason::Cooldown => "provider cooldown",
+            Reason::Quota => "insufficient unreserved provider budget",
+            Reason::Budget => "insufficient unreserved budget",
+            Reason::Overlap => "overlapping write scope",
+        };
+        text += &format!("  Dispatch preview — {reason}");
+        if let Some(name) = &dispatch.executor {
+            text += &format!(" · {name}");
+        }
+        if let Some(other) = &dispatch.other {
+            text += &format!(" · see ticket {other}");
+        }
+        if let Some(until) = dispatch.until {
+            let left = until.saturating_sub(aixlarity_core::goals::journal::now_ms());
+            text += &format!(" · {} seconds remaining", left.div_ceil(1000));
+        }
+        text.push('\n');
+    }
     let mut list = |title: &str, items: &[String]| {
         if !items.is_empty() {
             text += &format!("  {title}\n{}", bullets(items));

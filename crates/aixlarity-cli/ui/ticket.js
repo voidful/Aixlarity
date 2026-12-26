@@ -4,6 +4,7 @@
 
 import { isGuest } from './api.js';
 import { unsay } from './desk.js';
+import { dispatchReason } from './dispatch.js';
 import { h } from './dom.js';
 import { headline, lines, parse } from './diff.js';
 import { form } from './form.js';
@@ -64,6 +65,7 @@ function told(app, { spec, ticket }, more) {
 			unread.has(note.id) && h('span.dim', {}, t` (not read yet)`), !isGuest() && more?.(note)))),
 	];
 	return column('told', t`Told`, h('div.body', {},
+		dispatchReason(app, rows[selected], true),
 		ticket.reviewer && h('p.dim', {}, t`Peer reviewer: ${reviewerName(ticket.reviewer)}`),
 		goal.executor === 'fake' && h('p.dim', {}, t`A script, because this agent is pretended:`),
 		goal.executor === 'fake' ? h('p.script', {}, spec.instructions) : h('div.prose', {}, prose(spec.instructions)),

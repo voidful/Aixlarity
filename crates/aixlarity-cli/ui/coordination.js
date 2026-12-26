@@ -1,6 +1,7 @@
 // A promise allows work to start early. Counting all the downstream tickets
 // as blocked would confuse a possible effect with an actual wait.
 import { toggle } from './choice.js';
+import { dispatchFilters, dispatchReason } from './dispatch.js';
 import { h } from './dom.js';
 import { t } from './i18n.js';
 import { isOpen, isWanted } from './layout.js';
@@ -112,12 +113,12 @@ export function coordination(app) {
 	const last = app.teamOrder;
 	const filtered = order.filter(i => app.matches(rows[i]));
 	if (last && performance.now() < app.teamInUse && last.sort === app.recentFirst
-		&& last.filter === app.filter && last.only === app.only) {
+		&& last.filter === app.filter && last.only === app.only && last.dispatch === app.dispatchFilter) {
 		filtered.sort((a, b) => (last.places.get(a) ?? Infinity) - (last.places.get(b) ?? Infinity));
 	} else if (app.recentFirst) {
 		filtered.sort((a, b) => updated(rows[b]) - updated(rows[a]));
 	}
-	app.teamOrder = { sort: app.recentFirst, filter: app.filter, only: app.only,
+	app.teamOrder = { sort: app.recentFirst, filter: app.filter, only: app.only, dispatch: app.dispatchFilter,
 		places: new Map(filtered.map((index, position) => [index, position])) };
 	const limit = app.teamLimit ?? PAGE;
 	const position = filtered.indexOf(app.reveal);
@@ -143,6 +144,7 @@ export function coordination(app) {
 			h('span', {}, h('b', {}, digits(waiting)), t`Waiting for a prerequisite`),
 			h('span', {}, h('b', {}, digits(checks)), t`Waiting to run checks`),
 			h('span', {}, h('b', {}, digits(reviews)), t`In peer review`)),
+		dispatchFilters(app, order),
 		h('p.dim', {}, app.recentFirst
 			? t`Latest stage change or reported activity first. Totals cover the whole goal.`
 			: t`Decisions first, then tickets with the most unfinished work downstream. Totals cover the whole goal.`),
@@ -182,6 +184,7 @@ function handoff(app, i, links) {
 				},
 			}, t`${digits(impact)} downstream`, h('span', { 'aria-hidden': 'true' }, open ? ' −' : ' +'))),
 		note && note !== STAGES[status].toLowerCase() && h('p.dim', {}, note),
+		dispatchReason(app, row),
 		incoming(t`Starts after`, before),
 		incoming(t`Checks depend on`, promises),
 		open && dependents(app, i, links));

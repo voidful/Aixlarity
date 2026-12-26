@@ -36,11 +36,11 @@ Aixlarity is an open-source IDE for **Claude Code, Codex and Antigravity**. Assi
 
 It is teaching material as well: the website explains [how to build a harness for many agents](https://aixlarity.com/en/harness/) and how to control their tool use. The [full course](https://aixlarity.com/learn/), with real output and source code, is in Traditional Chinese.
 
-Open **Team** to trace dependent work across agents. Sort by impact or recent activity, inspect a handoff and see which reviews need attention. Open **Catch up** to find reassignments, setbacks and integrations since you last marked the goal as read. [Share your experience](https://aixlarity.com/feedback/index.html?lang=en)
+Open **Team** to trace dependent work across agents. Sort by impact or recent activity, inspect a handoff and see which reviews need attention. Filter **Dispatch preview** to find the next batch or follow a link to overlapping work. Open **Catch up** to find reassignments, setbacks and integrations since you last marked the goal as read. [Share your experience](https://aixlarity.com/feedback/index.html?lang=en)
 
 ## Follow a goal on your phone
 
-The [iOS and Android preview](mobile/README.md) shows progress, spending and attention requests. You can ask agents to pause. Try the offline demo or build the desktop CLI from this checkout to pair a real project. The published 0.6.0 packages predate `aixlarity mobile`. Pairing is optional. Reviews and approvals stay on the computer.
+The [iOS and Android preview](mobile/README.md) shows progress, spending and attention requests. You can ask agents to pause. Build the mobile app from source. Try the offline demo or pair with `aixlarity mobile` in CLI 0.7.0 or later to see ticket counts by scheduling reason. Pairing is optional. Reviews and approvals stay on the computer.
 
 [Pairing guide](https://mobile.aixlarity.com/) · [Cloudflare relay and tests](cloud/README.md)
 

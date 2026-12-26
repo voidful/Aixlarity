@@ -34,7 +34,7 @@ Json machine({
   'lastSeen': now,
   'allowResume': allow,
   'command': pending ? {'action': 'pause', 'result': 'pending'} : null,
-  'status': {
+  'status': <String, dynamic>{
     'sequence': sequence,
     'state': state,
     'running': running,

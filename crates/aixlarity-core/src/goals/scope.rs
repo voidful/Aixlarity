@@ -134,6 +134,18 @@ impl Scope {
         globs.extend(self.unlock.iter().map(String::as_str));
         globs.join(", ")
     }
+
+    /// Two globs can meet if either fixed beginning contains the other. Use
+    /// the same conservative rule for both counts and the scheduler's witness.
+    fn conflict<T>(
+        &self,
+        within: impl Fn(&str) -> Option<T>,
+        at: impl Fn(&str) -> Option<T>,
+    ) -> Option<T> {
+        self.places
+            .iter()
+            .find_map(|place| within(place).or_else(|| ways_up(place).find_map(&at)))
+    }
 }
 
 /// The files that unfinished tickets hold. Answers whether one more would get in
@@ -177,11 +189,35 @@ impl Occupied {
     /// Two globs can meet if the fixed beginning of one contains the other's.
     pub fn clashes_with(&self, scope: &Scope) -> bool {
         let held = |counts: &HashMap<String, usize>, place: &str| {
-            counts.get(place).is_some_and(|count| *count > 0)
+            counts.get(place).copied().filter(|count| *count > 0)
         };
-        scope.places.iter().any(|place| {
-            held(&self.within, place) || ways_up(place).any(|outer| held(&self.at, outer))
-        })
+        scope
+            .conflict(|p| held(&self.within, p), |p| held(&self.at, p))
+            .is_some()
+    }
+}
+
+/// During one dispatch pass tickets only acquire files. Keeping the first
+/// holder per prefix suffices to name a real conflict without scanning tickets.
+/// Use `Occupied` instead wherever places are also released.
+#[derive(Default)]
+pub(super) struct Holders<'a> {
+    at: HashMap<&'a str, usize>,
+    within: HashMap<&'a str, usize>,
+}
+
+impl<'a> Holders<'a> {
+    pub fn add(&mut self, scope: &'a Scope, ticket: usize) {
+        for place in &scope.places {
+            self.at.entry(place).or_insert(ticket);
+            for outer in ways_up(place) {
+                self.within.entry(outer).or_insert(ticket);
+            }
+        }
+    }
+
+    pub fn blocking(&self, scope: &Scope) -> Option<usize> {
+        scope.conflict(|p| self.within.get(p).copied(), |p| self.at.get(p).copied())
     }
 }
 

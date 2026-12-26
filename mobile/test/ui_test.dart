@@ -49,6 +49,10 @@ void main() {
       await press(t, zh ? '離線試用，不用登入' : 'Try demo without signing in');
       expect(s.demo, true);
       expect(s.devices.length, 3);
+      final preview = zh ? '派工預覽' : 'Dispatch preview';
+      await press(t, preview);
+      expect(find.text(zh ? '檔案範圍重疊' : 'Overlapping files'), findsOneWidget);
+      await press(t, preview);
       for (final title in zh ? ['暫停', '繼續執行', '做完手邊工作再停'] : ['Pause', 'Resume', 'Finish current work']) {
         t.state<ScrollableState>(find.byType(Scrollable).first).position.jumpTo(0);
         await t.pumpAndSettle();

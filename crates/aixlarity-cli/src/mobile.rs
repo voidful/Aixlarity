@@ -2,7 +2,7 @@
 //! to the relay. Neither the project nor the command can be chosen by the phone.
 mod relay;
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::io::{self, BufRead, Read};
 use std::path::PathBuf;
 use std::time::Duration;
@@ -10,6 +10,7 @@ use std::time::Duration;
 use aixlarity_core::goals::board::Board;
 use aixlarity_core::goals::commands::Command;
 use aixlarity_core::goals::journal::{now_ms, Event, Mode};
+use aixlarity_core::goals::scheduler::{explain, Reason};
 use aixlarity_core::goals::store::Store;
 use aixlarity_core::goals::view::{self, GoalView, RequestStage, State};
 use aixlarity_core::goals::Goals;
@@ -53,11 +54,19 @@ struct Status {
     workers: usize,
     spent_usd: f64,
     budget_usd: Option<f64>,
+    dispatch: BTreeMap<Reason, usize>,
 }
 
-impl From<GoalView> for Status {
-    fn from(view: GoalView) -> Self {
+impl Status {
+    fn snapshot(board: &Board, view: &GoalView, now: u64) -> Self {
+        // Only counts leave the computer. Keep the executor, cooldown,
+        // conflicting ticket and file paths out of the mobile protocol.
+        let mut dispatch = BTreeMap::new();
+        for decision in explain(board, view.room.agents, now).into_iter().flatten() {
+            *dispatch.entry(decision.reason).or_default() += 1;
+        }
         Self {
+            dispatch,
             sequence: view.sequence,
             state: view.state,
             running: view.running,
@@ -178,12 +187,17 @@ impl Target {
     }
 
     fn status(&self) -> Result<Status> {
-        let view = self.service.look(&self.store)?;
+        // A second read could mix the progress of one revision with the
+        // dispatch reasons of another. Replay the journal once.
+        let board = Board::replay(&self.store.read()?).map_err(io::Error::other)?;
+        let running = self.service.is_at_work(&self.store) || self.store.is_running();
+        let now = now_ms();
+        let view = view::goal(&board, running, now);
         ensure!(
             view.created_at == self.created_at && view.id == self.store.id(),
             "The linked goal has changed"
         );
-        Ok(view.into())
+        Ok(Status::snapshot(&board, &view, now))
     }
 
     async fn apply(&self, app: &App, request: &Request, pro: bool, sent: u64) -> Result<Outcome> {
@@ -349,7 +363,7 @@ fn pairing_code(line: &str) -> Result<String> {
 async fn confirm(target: &Target, app: &App, relay: &Relay, link: &Link) -> Result<()> {
     link.validate()?;
     eprintln!("Account: {}", link.owner);
-    eprintln!("Share status, ticket counts, worker limit, spending and budget. This account can pause work and, with Pro, finish work in progress.");
+    eprintln!("Share status, ticket counts by stage and scheduling reason, worker limit, spending and budget. This account can pause work and, with Pro, finish work in progress.");
     if target.allow_resume {
         eprintln!("You also allow Pro to resume manually paused work. This may spend money.");
     }

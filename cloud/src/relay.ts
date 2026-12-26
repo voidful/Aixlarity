@@ -27,6 +27,20 @@ const states = new Set([
 ]);
 const ONLINE = 35;
 const counters = ['total', 'integrated', 'working', 'waiting', 'blocked', 'needs', 'workers'];
+const dispatchReasons = [
+  'ready',
+  'prerequisite',
+  'check_dependency',
+  'held',
+  'draining',
+  'planning',
+  'workers',
+  'provider_capacity',
+  'cooldown',
+  'quota',
+  'budget',
+  'overlap',
+];
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 function object(v: unknown): Body {
@@ -45,10 +59,20 @@ function status(value: unknown) {
   const s = object(value);
   // Fail closed on new fields like prompts and diffs, even if the desktop
   // accidentally serializes one. This is all we retain from the desktop.
-  fields(s, 'sequence', 'state', 'running', ...counters, 'spentUsd', 'budgetUsd');
+  fields(s, 'sequence', 'state', 'running', ...counters, 'spentUsd', 'budgetUsd', 'dispatch');
   check(typeof s.running === 'boolean' && states.has(str(s.state)));
   for (const key of counters) integer(s[key], 1_000_000);
-  check(integer(s.integrated) <= integer(s.total));
+  const unfinished = integer(s.total) - integer(s.integrated);
+  check(unfinished >= 0);
+  if (s.dispatch !== undefined) {
+    // One reason at most per unfinished ticket. Keep both keys and values
+    // closed so ticket IDs, provider names and explanations stay on desktop.
+    const dispatch = object(s.dispatch);
+    fields(dispatch, ...dispatchReasons);
+    let counted = 0;
+    for (const count of Object.values(dispatch)) counted += integer(count, unfinished);
+    check(counted <= unfinished);
+  }
   amount(s.spentUsd);
   if (s.budgetUsd !== null) amount(s.budgetUsd);
   return { sequence: integer(s.sequence), payload: JSON.stringify(s) };

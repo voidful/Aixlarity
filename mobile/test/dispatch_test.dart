@@ -1,0 +1,138 @@
+import 'dart:convert';
+import 'package:aixlarity_mobile/demo.dart';
+import 'package:aixlarity_mobile/main.dart';
+import 'package:aixlarity_mobile/model.dart';
+import 'package:aixlarity_mobile/relay.dart';
+import 'package:aixlarity_mobile/session.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+import 'session_test.dart' show MemoryVault, account, machine, user;
+import 'ui_test.dart' show press;
+
+const labels = {
+  'ready': ('下一批可派工', 'Ready for the next batch'),
+  'prerequisite': ('等前置工單整合', 'Waiting for prerequisites'),
+  'check_dependency': ('等其他工單完成才能驗收', 'Checks need another ticket’s work'),
+  'held': ('已暫緩', 'On hold'),
+  'draining': ('收尾中，暫不派新工單', 'Finishing current work'),
+  'planning': ('等候新計畫', 'Waiting for the new plan'),
+  'workers': ('代理名額已滿', 'No free agents'),
+  'provider_capacity': ('服務名額已滿', 'Service at capacity'),
+  'cooldown': ('服務暫時限流', 'Service rate limit'),
+  'quota': ('服務額度不足', 'Low service quota'),
+  'budget': ('目標剩餘預算不足', 'Low goal budget'),
+  'overlap': ('檔案範圍重疊', 'Overlapping files'),
+};
+
+void main() {
+  test('Only known counts on unfinished tickets reach the preview', () {
+    expect(Device.parse(machine()).goal!.dispatch, isEmpty);
+    for (final malformed in [
+      null,
+      {},
+      ['ready'],
+      {'ready': 0},
+      {'overlap': -1},
+      {'budget': 1.5},
+      {'ready': '1'},
+      {'ready': 4},
+      {'ready': 2, 'quota': 2},
+      {'quota': 1, 'private name': 1},
+    ]) {
+      final data = machine();
+      data['status']['dispatch'] = malformed;
+      final device = Device.parse(data);
+      expect(device.goal!.dispatch, isEmpty);
+      expect(device.allows('pause', account), isTrue);
+      expect(device.allows('drain', account), isFalse);
+    }
+    expect(DispatchReason.parse({'held': 0, 'ready': 1, 'prerequisite': 2}, 3), {
+      DispatchReason.ready: 1,
+      DispatchReason.prerequisite: 2,
+    });
+  });
+
+  test('Demo counts change with free slots and reset locally', () {
+    final demo = Demo();
+    for (final (action, ready) in [('pause', 4), ('resume', 0), ('drain', 2)]) {
+      demo.command(demo.devices.first, action);
+      final goal = demo.devices.first.goal!;
+      expect(goal.dispatch[DispatchReason.ready] ?? 0, ready);
+      expect(goal.dispatch.values.fold(0, (sum, n) => sum + n), goal.waiting);
+    }
+    expect(Demo().devices.first.goal!.dispatch[DispatchReason.ready], 1);
+  });
+
+  for (final language in ['zh', 'en']) {
+    testWidgets('$language preview on a free account, narrow screen and large text', (t) async {
+      final zh = language == 'zh';
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(320, 660);
+      t.platformDispatcher.textScaleFactorTestValue = 1.7;
+      t.platformDispatcher.platformBrightnessTestValue = zh ? Brightness.dark : Brightness.light;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+
+      final device = machine();
+      final status = device['status'] as Json;
+      status.addAll({
+        'total': 15,
+        'waiting': 13,
+        'dispatch': {for (final key in labels.keys) key: key == 'ready' ? 2 : 1},
+      });
+      final s = Session(
+        Relay(
+          client: MockClient((r) async {
+            expect(r.method, 'GET');
+            final data = switch (r.url.path) {
+              '/v1/config' => {'recovery': true, 'email': false, 'billing': false},
+              '/v1/me' => {
+                'account': user,
+                'devices': [device],
+              },
+              _ => fail('No command should be sent'),
+            };
+            return http.Response.bytes(utf8.encode(jsonEncode(data)), 200);
+          }),
+        ),
+        MemoryVault()..token = 'mock-session',
+      );
+      await t.pumpWidget(Aixlarity(s, initialLocale: Locale(language)));
+      await t.pumpAndSettle();
+      final title = zh ? '派工預覽' : 'Dispatch preview';
+      expect(find.text(zh ? '可派工 2 張 · 等候 11 張' : '2 ready · 11 waiting'), findsOneWidget);
+      expect(find.text(zh ? '服務額度不足' : 'Low service quota'), findsNothing);
+      await press(t, title);
+      for (final value in labels.values) {
+        expect(find.text(zh ? value.$1 : value.$2), findsOneWidget);
+      }
+      expect(
+        find.bySemanticsLabel(zh ? '下一批可派工，2 張工單' : 'Ready for the next batch, 2 tickets'),
+        findsOneWidget,
+      );
+      expect(find.textContaining(zh ? '實際派工時間由電腦決定' : 'desktop decides when work starts'), findsOneWidget);
+      expect(find.text(zh ? '暫停' : 'Pause'), findsOneWidget);
+      expect(find.text(zh ? '做完手邊工作再停' : 'Finish current work'), findsNothing);
+
+      // Polling should update the counts in place, not collapse the preview.
+      status['dispatch'] = {'quota': 3};
+      await s.refresh();
+      await t.pumpAndSettle();
+      expect(find.text(zh ? '服務額度不足' : 'Low service quota'), findsOneWidget);
+      expect(find.text(zh ? '檔案範圍重疊' : 'Overlapping files'), findsNothing);
+      expect(find.text(zh ? '可派工 0 張 · 等候 3 張' : '0 ready · 3 waiting'), findsOneWidget);
+      status.remove('dispatch');
+      await s.refresh();
+      await t.pumpAndSettle();
+      expect(find.text(title), findsNothing);
+      expect(find.text(zh ? '暫停' : 'Pause'), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    });
+  }
+}

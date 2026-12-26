@@ -5,6 +5,7 @@
 // the lines on the screen are drawn.
 
 import { choose, toggle } from './choice.js';
+import { dispatchText } from './dispatch.js';
 import { h } from './dom.js';
 import { t } from './i18n.js';
 import { linesAt } from './layout.js';
@@ -24,6 +25,7 @@ const GROUPS = {
 	working: t`Agents work on these`,
 	proving: t`Being checked and integrated`,
 	next: t`Start next`,
+	queued: t`Waiting for dispatch`,
 	later: t`Wait for other tickets`,
 	held: t`On hold`,
 	integrated: t`Integrated`,
@@ -32,6 +34,9 @@ const GROUPS = {
 /** Whose turn it is. */
 function groupOf(row) {
 	const stands = standing(row);
+	if (stands === 'waiting' && row.dispatch) {
+		return row.dispatch.reason === 'ready' ? 'next' : row.dispatch.reason === 'prerequisite' ? 'later' : 'queued';
+	}
 	return stands === 'waiting' ? (row.ready ? 'next' : 'later')
 		: stands === 'claimed' || stands === 'verified' ? 'proving' : stands;
 }
@@ -51,6 +56,7 @@ function rank(app, group, index) {
 		case 'asking':
 		case 'parked': return app.asks.get(row.id)?.number ?? 0;
 		case 'next':
+		case 'queued':
 		case 'later': return (row.first ? 0 : 1e15) + (app.clips[index]?.from ?? 0);
 		case 'integrated': return -row.since;
 		// Whoever began first stays on top, and new ones come below.
@@ -76,7 +82,8 @@ export function arranged(app) {
 	if (last && performance.now() < app.inUse && last.wish.every((part, i) => part === wish[i])
 		&& app.rows.length === last.rows.length
 		&& app.rows.every((row, i) => row === last.rows[i]
-			|| (row.held === last.rows[i].held && app.matches(row) === last.visible[i]))) {
+			|| (row.held === last.rows[i].held && row.dispatch?.reason === last.rows[i].dispatch?.reason
+				&& app.matches(row) === last.visible[i]))) {
 		return last.groups;
 	}
 	const found = new Map(Object.keys(GROUPS).map(name => [name, []]));
@@ -162,7 +169,8 @@ function line(app, index) {
 	const row = app.rows[index];
 	const { number } = app.asks.get(row.id) ?? {};
 	const time = spent(app, row);
-	const cell = (name, ...content) => h('span', { role: 'cell', class: name }, ...content);
+	const cell = (name, ...content) => h('span', { role: 'cell', class: name,
+		title: name === 'doing' && content[0] || undefined }, ...content);
 	return h('div.line', {
 		key: index, role: 'row', 'data-index': index,
 		class: [
@@ -199,7 +207,9 @@ function now(app, row, index) {
 			const more = waits.length > 1 ? t` and ${count(waits.length - 1, 'other')}` : '';
 			return t`after ${app.rows[waits[0]]?.title ?? '…'}${more}`;
 		}
+		case 'queued': return dispatchText(app, row);
 		case 'next': {
+			if (row.dispatch) return dispatchText(app, row);
 			const clip = app.clips[index];
 			const isKnown = app.forecast?.pace.basis > 0 && app.scene.runs && clip && !clip.beyond;
 			return doing(app, row) ?? (isKnown ? t`in about ${duration(clip.from - app.present())}`

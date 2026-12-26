@@ -41,6 +41,7 @@ pub struct Follower {
 }
 
 struct Told {
+    at: u64,
     goal: GoalView,
     rows: Vec<Row>,
     clips: Vec<Option<Clip>>,
@@ -135,6 +136,29 @@ impl Follower {
         }
         let areas = &memory.areas[..self.board.tickets.len()];
         let mut rows = rows(&self.board, &self.store, areas);
+        // Activity logs can change several times a second while the plan
+        // stays the same. Reuse the last decision unless the journal or a
+        // provider timer changed. A plain (non-quota) goal can rest too.
+        let previous = self.told.as_ref().filter(|last| {
+            news.is_empty()
+                && last.goal.quotas == goal.quotas
+                && last.goal.room == goal.room
+                && self
+                    .board
+                    .resting
+                    .values()
+                    .all(|(until, _)| (last.at < *until) == (now < *until))
+        });
+        if let Some(previous) = previous {
+            for (row, old) in rows.iter_mut().zip(&previous.rows) {
+                row.dispatch.clone_from(&old.dispatch);
+            }
+        } else {
+            let dispatch = super::scheduler::explain(&self.board, goal.room.agents, now);
+            for (row, decision) in rows.iter_mut().zip(dispatch) {
+                row.dispatch = decision;
+            }
+        }
         if let Some((edit, after)) = &self.suggestion {
             suggest(&mut rows, edit, after, &self.store, &memory.areas);
         }
@@ -176,6 +200,7 @@ impl Follower {
             return Ok(None);
         }
         self.told = Some(Told {
+            at: now,
             goal: update.goal.clone(),
             rows,
             clips: shown.clips,
@@ -201,6 +226,7 @@ mod tests {
     use crate::goals::activity::{note, Act};
     use crate::goals::board::Stage;
     use crate::goals::journal::{Event, Journal, Mode};
+    use crate::goals::scheduler::Reason;
     use crate::goals::spec::GoalSpec;
     use serde_json::json;
 
@@ -237,9 +263,34 @@ mod tests {
         let first = follower.look(false).unwrap().unwrap();
         assert_eq!((first.rows.len(), first.clips.len()), (2, 2));
         assert_eq!(first.forecast.unwrap().plan.len(), 2);
+        assert_eq!(
+            first.rows[0].1.dispatch.as_ref().unwrap().reason,
+            Reason::Ready
+        );
         assert_eq!((first.now, first.runs), (0, false));
         assert!(first.frame.is_some() && first.news.is_some());
         assert_eq!(follower.look(false).unwrap(), None);
+        // A draft has no live worker to refresh this view. The decision
+        // must survive idle reads and change on the very next journal entry.
+        for (on, reason) in [(true, Reason::Held), (false, Reason::Ready)] {
+            journal
+                .append(Event::Held {
+                    command: format!("hold-{on}"),
+                    tickets: vec!["a".into()],
+                    on,
+                })
+                .unwrap();
+            let update = follower.look(false).unwrap().unwrap();
+            assert_eq!(update.rows[0].0, 0);
+            assert_eq!(update.rows[0].1.dispatch.as_ref().unwrap().reason, reason);
+            assert_eq!(
+                view::dispatch(follower.board(), 0, now_ms())
+                    .unwrap()
+                    .reason,
+                reason
+            );
+            assert_eq!(follower.look(false).unwrap(), None);
+        }
         assert!(
             follower.look(true).unwrap().is_some(),
             "somebody started it"
@@ -267,6 +318,7 @@ mod tests {
         let next = follower.look(true).unwrap().unwrap();
         assert_eq!(next.rows.len(), 1);
         assert_eq!((next.rows[0].0, next.rows[0].1.stage), (1, Stage::Working));
+        assert_eq!(next.rows[0].1.dispatch, None);
         assert!(next.runs && next.forecast.is_some());
         assert_eq!(next.news, None);
 

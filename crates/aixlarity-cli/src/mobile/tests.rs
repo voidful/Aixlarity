@@ -116,14 +116,15 @@ fn three_controls_only_and_no_untyped_command_fields() {
 
 #[test]
 fn private_fields_are_never_part_of_the_status() {
-    let view = view::goal(&board(), false, 0);
+    let board = board();
+    let view = view::goal(&board, false, 0);
     let workers = view.workers;
     assert_eq!(
-        serde_json::to_value(Status::from(view)).unwrap(),
+        serde_json::to_value(Status::snapshot(&board, &view, 0)).unwrap(),
         json!({
             "sequence":1,"state":"draft","running":false,"total":1,"integrated":0,
             "working":0,"waiting":1,"blocked":0,"needs":0,"workers":workers,
-            "spentUsd":0.0,"budgetUsd":null
+            "spentUsd":0.0,"budgetUsd":null,"dispatch":{"ready":1}
         })
     );
 }

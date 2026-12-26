@@ -109,6 +109,11 @@ def exercise(binary, worker, owner, root):
             "instructions": "sleep 120000\nwrite private-file private-content",
             "mandate": {"write": ["private-file"]},
             "checks": [{"name": "private-check", "run": "test -s private-file"}],
+        }, {
+            "id": "private-later", "title": "private-step", "depends_on": ["private-ticket"],
+            "instructions": "write private-second private-content",
+            "mandate": {"write": ["private-second"]},
+            "checks": [{"name": "private-check", "run": "test -s private-second"}],
         }]
     }))
 
@@ -150,6 +155,7 @@ def exercise(binary, worker, owner, root):
             require(device["label"] == "Aixlarity" and device["allowResume"] is False, "Unsafe defaults")
             view = device["status"]
             require(view["state"] == "running" and view["working"] == 1, "Wrong fake goal status")
+            require(view["dispatch"] == {"prerequisite": 1}, "Wrong dispatch counts")
             path = "/v1/devices/" + str(uuid.UUID(device["id"]))
             result = worker.api("POST", path + "/command", {"action": "pause", "sequence": view["sequence"]})
             require(result["ok"], "Pause was refused")

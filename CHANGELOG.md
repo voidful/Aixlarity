@@ -6,6 +6,22 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-26
+
+### 派工預覽與手機連線
+
+- 在「協作」的「派工預覽」篩選下一批工單、檔案範圍重疊、代理名額已滿或額度不足等原因。點選衝突工單就能查看負責的代理與修改範圍。「清單」也會分開顯示下一批與等候派工的工單。
+- 在終端機執行 `aixlarity goal ticket 工單ID --json` 可取得相同的派工判斷。草稿及暫停中的目標只顯示預覽，操作權限維持不變。
+- 新增 `aixlarity mobile`。選用的 [iOS 和 Android 預覽版](https://github.com/voidful/Aixlarity/tree/app-v0.7.0/mobile)可連結一個目標、查看派工統計與預算、要求暫停。手機 App 需自行建置，目前未開放商店下載或付費。請妥善保存復原碼。
+- [操作指南](https://aixlarity.com/many-agents/) · [隱私權](https://mobile.aixlarity.com/privacy) · [分享實際使用經驗](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=desktop&build=app-v0.7.0)
+
+### Dispatch preview and phone pairing
+
+- In Team, filter the next batch or see why tickets wait. Follow links to overlapping work. The list separates available slots from the rest of the queue.
+- Inspect the same decision with `aixlarity goal ticket TICKET_ID --json`. Previewing a draft or a paused goal never starts agents or grants permission.
+- Pair one goal with `aixlarity mobile` and the optional [iOS and Android source preview](https://github.com/voidful/Aixlarity/tree/app-v0.7.0/mobile). Check counts by scheduling reason, monitor spending and request a pause. Save the recovery code. Store downloads and purchases are unavailable.
+- [Guide](https://aixlarity.com/en/many-agents/) · [Privacy](https://mobile.aixlarity.com/privacy) · [Share your experience](https://aixlarity.com/feedback/index.html?lang=en#surface=desktop&build=app-v0.7.0)
+
 ## [0.6.0] — 2026-12-26
 
 ### 進度回顧

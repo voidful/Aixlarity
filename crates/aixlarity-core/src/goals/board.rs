@@ -544,8 +544,14 @@ impl Board {
     /// If it has begun already, because the tickets were changed since, it does
     /// not hold them: its work is put on top of the other's when that is there.
     pub fn is_in_its_own_way(&self, index: usize) -> bool {
-        let mut shared = self.shares_files_with(index).iter();
-        shared.any(|&other| self.tickets[other].is_unfinished())
+        self.unfinished_overlap(index).is_some()
+    }
+
+    pub(super) fn unfinished_overlap(&self, index: usize) -> Option<usize> {
+        self.shares_files_with(index)
+            .iter()
+            .copied()
+            .find(|&other| self.tickets[other].is_unfinished())
     }
 
     pub fn shares_files_with(&self, index: usize) -> &[usize] {

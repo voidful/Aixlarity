@@ -40,6 +40,10 @@ pub struct Row {
     pub promises: bool,
     /// Everything it needs to begin is integrated.
     pub ready: bool,
+    /// The next dispatch has tighter constraints than dependency readiness.
+    /// The follower fills this for the current board, never for a proposal.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dispatch: Option<super::scheduler::Dispatch>,
     /// What it relies on is not integrated yet, so it cannot be judged.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub promised: bool,
@@ -111,6 +115,7 @@ pub fn rows(board: &Board, store: &Store, areas: &[String]) -> Vec<Row> {
             relies_on: positions(&spec.relies_on),
             promises: spec.promise.is_some(),
             ready: ticket.waiting_for == 0,
+            dispatch: None,
             promised: ticket.promised > 0,
             began: ticket
                 .past

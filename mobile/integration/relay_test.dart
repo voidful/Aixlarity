@@ -1,5 +1,6 @@
 // Run explicitly against a disposable wrangler dev instance. No store,
 // platform keychain, project files or public account are touched.
+import 'package:aixlarity_mobile/model.dart';
 import 'package:aixlarity_mobile/relay.dart';
 import 'package:aixlarity_mobile/session.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,7 +37,8 @@ void main() {
         await phone.refresh();
         expect(phone.devices.single.online, isFalse);
         final token = link['token'] as String;
-        final status = machine()['status'];
+        final status = machine()['status'] as Json;
+        status['dispatch'] = {'ready': 1, 'provider_capacity': 1};
         Future<Map<String, dynamic>> heartbeat() => relay.call(
           'POST',
           'bridge/sync',
@@ -46,6 +48,10 @@ void main() {
         await heartbeat();
         await phone.refresh();
         expect(phone.devices.single.goal!.sequence, 3);
+        expect(phone.devices.single.goal!.dispatch, {
+          DispatchReason.ready: 1,
+          DispatchReason.providerCapacity: 1,
+        });
         expect(phone.devices.single.label, '測試裝置');
         await phone.act(phone.devices.single, 'pause');
         expect(phone.devices.single.command!.result, 'pending');
@@ -67,6 +73,7 @@ void main() {
         await phone.refresh();
         expect(phone.devices.single.command!.result, 'applied');
         expect(phone.devices.single.goal!.state, 'paused');
+        expect(phone.devices.single.goal!.dispatch, isEmpty);
         await phone.act(phone.devices.single, 'unlink');
         expect(phone.devices, isEmpty);
       } finally {

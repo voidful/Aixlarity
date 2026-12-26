@@ -8,6 +8,8 @@ iOS 與 Android 共用的 Flutter 用戶端。手機會顯示已連結目標的�
 
 在首頁選「離線試用，不用登入」。可以暫停、繼續、讓代理做完手邊的工作再停，也可以新增或移除示範裝置。示範只更新記憶體中的資料，不會連接桌面、商店或模型。選「重設」就能重新開始。
 
+在總覽展開「派工預覽」，就能看到下一批可派工的數量，以及因前置工單、檔案範圍重疊、服務額度等原因而等候的工單數。免費版也能查看。預覽只顯示各類工單數，實際派工時間由電腦決定。舊版電腦未提供預覽或沒有待派工單時，這一區會自動隱藏。
+
 ## 連結自己的目標
 
 1. 選「免費註冊或登入」。復原碼只會顯示一次，請先存進密碼管理工具。任何拿到復原碼的人都能使用帳號。若服務已開啟電子郵件登入，也能用一次性驗證碼。
@@ -28,6 +30,7 @@ aixlarity mobile FULL_GOAL_ID
 This Flutter companion displays desktop goal counts, agent limits, requests, progress and spending in English or Traditional Chinese. Approvals and code review stay on the desktop.
 
 - Choose **Try demo without signing in** to exercise controls locally. Use **Reset** to start over. Demo changes are held in memory and do not contact a model, store or desktop.
+- Expand **Dispatch preview** in **Overview** to see how many tickets are ready and how many are waiting for prerequisites, overlapping files, service quota or other constraints. This free preview shows counts only. The desktop decides when work starts. The preview stays hidden when no counts are available, including with older desktops.
 - Choose **Sign up free or sign in** to connect a real goal. Store the recovery code shown only once in your password manager. Anyone holding it can access your account. Email sign-in is shown only when the relay enables it.
 - Open **Devices → Link desktop**. Run the two commands above from the project folder, substituting the full goal ID. Type the pairing code at the desktop prompt and compare the complete account ID before typing yes. Leave the command running for updates.
 - Free accounts can link and pause one desktop. Pro allows five links, finishing current work and remote resume. Resume requires desktop opt-in with `--allow-resume`, a paused goal, available workers and remaining budget. It can consume your separate AI allowance.

@@ -4,11 +4,11 @@ const pages: Record<string, [string, string, string]> = {
   '/': [
     '手機遠端控制',
     'Mobile companion',
-    `<p>在手機上查看多個 AI 的工作進度、待處理事項和預算。離開電腦時，也能傳送暫停要求。</p>
-    <p lang="en">Track progress, attention requests and budget from your phone. Ask agents to pause while you are away.</p>
+    `<p>在手機上查看多個 AI 的工作進度、等候原因、待處理事項和預算。離開電腦時，也能傳送暫停要求。</p>
+    <p lang="en">Track progress, scheduling delays, attention requests and budget from your phone. Ask agents to pause while you are away.</p>
     <h2>開始配對 · Pair your computer</h2>
     <ol><li>在手機 App 建立帳號，將復原碼存入密碼管理工具，點選配對。<br>Create an account in the app, keep the recovery code in your password manager and start pairing.</li>
-    <li>在電腦開啟專案，使用支援手機連線的預覽版。將第二行的 FULL_GOAL_ID 換成第一行列出的完整目標 ID。<br>Open the project with a mobile-enabled preview build. Replace FULL_GOAL_ID with the complete ID from the first command.<code>aixlarity goal list</code><code>aixlarity mobile FULL_GOAL_ID</code></li>
+    <li>在電腦開啟專案，使用 0.7.0 以上的指令列工具。將第二行的 FULL_GOAL_ID 換成第一行列出的完整目標 ID。<br>Open the project with CLI version 0.7.0 or later. Replace FULL_GOAL_ID with the complete ID from the first command.<code>aixlarity goal list</code><code>aixlarity mobile FULL_GOAL_ID</code></li>
     <li>在終端機輸入手機配對碼，確認兩端帳號完全相同，再輸入 yes。按 Ctrl-C 就會結束連線。<br>Enter the pairing code at the prompt. Type yes only if the accounts match. Press Ctrl-C to disconnect.</li></ol>
     <p>預覽版未開放付費。電腦必須保持連線。<br>Purchases are off in this preview. Keep the desktop online.</p>
     <p><a href="https://github.com/voidful/Aixlarity/tree/main/mobile">手機版原始碼與建置說明 · Source and build guide ↗</a></p>`,
@@ -17,9 +17,9 @@ const pages: Record<string, [string, string, string]> = {
     '隱私權說明',
     'Privacy',
     `<p>手機連線為選用功能。Cloudflare 代為處理請求，Aixlarity 可讀取傳送的資料。連線使用 HTTPS，未提供端對端加密。</p>
-    <p>我們儲存隨機帳號、復原碼與登入憑證的雜湊值，以及裝置別名、連線時間、最近一次進度與額度、遠端指令及執行結果。請勿在別名中加入機密。電腦端不會傳送程式碼、檔案路徑、工作名稱或提示詞。限流用的網路位址雜湊值會定期清除。</p>
+    <p>我們儲存隨機帳號、復原碼與登入憑證的雜湊值，以及裝置別名、連線時間、最近一次進度、依派工原因統計的工單數與額度、遠端指令及執行結果。請勿在別名中加入機密。電腦端不會傳送程式碼、檔案路徑、工作名稱或提示詞。限流用的網路位址雜湊值會定期清除。</p>
     <p>登入效期為 30 天。配對碼 5 分鐘後失效，已連線的裝置離線滿一天後會自動清除。可在手機解除配對，或<a href="/delete">刪除帳號</a>及其關聯資料。備份可能保留至服務商的復原期限。啟用信箱或訂閱後，驗證身分與付款狀態會另用到電子郵件或加密的購買識別碼。商店依其規定保存交易紀錄。</p>
-    <div lang="en"><p>Optional pairing uses Cloudflare and HTTPS. Aixlarity can read relay data. There is no end-to-end encryption. We store an account ID, hashed credentials, device alias, connection times, latest counters and budget, and the latest action and result. Avoid secrets in aliases. The bridge omits code, paths, task names and prompts. Temporary rate limits use hashed IP buckets.</p>
+    <div lang="en"><p>Optional pairing uses Cloudflare and HTTPS. Aixlarity can read relay data. There is no end-to-end encryption. We store an account ID, hashed credentials, device alias, connection times, latest counts by stage and scheduling reason, budget, and the latest action and result. Avoid secrets in aliases. The bridge omits code, paths, task names and prompts. Temporary rate limits use hashed IP buckets.</p>
     <p>Sessions last 30 days. Pairing codes expire in 5 minutes. Device records are cleaned up after a day offline. Unpair in the app or <a href="/delete">delete your account</a> and associated records. Backups may remain for the provider’s recovery period. When enabled, email sign-in uses an email address and billing uses encrypted purchase references. Store transaction retention is separate.</p></div>`,
   ],
   '/terms': [

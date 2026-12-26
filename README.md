@@ -38,11 +38,11 @@ Aixlarity 是支援多模型協作的開源 IDE。你可以讓 **Claude Code、C
 
 它也是一份教材：[網站](https://aixlarity.com/harness/)用真實的輸出和原始碼，說明怎麼做一個多代理協作的 harness，以及怎麼管理代理的工具使用。
 
-在**協作**檢視中，展開一張工單就能追蹤它影響的後續工作，也可以依最新動態找出正在審查或需要你決定的工單。離開一陣子後，開啟**進度回顧**，就能看見上次已讀後哪些工單改由其他代理接手、哪些曾失敗、哪些已經整合。 [分享實際使用經驗](https://aixlarity.com/feedback/index.html?lang=zh-TW)
+在**協作**檢視中，展開一張工單就能追蹤它影響的後續工作，也可以依最新動態找出正在審查或需要你決定的工單。開啟**派工預覽**，可依等待原因篩選，或直接追到修改範圍重疊的工單。離開一陣子後，開啟**進度回顧**，就能看見上次已讀後哪些工單改由其他代理接手、哪些曾失敗、哪些已經整合。 [分享實際使用經驗](https://aixlarity.com/feedback/index.html?lang=zh-TW)
 
 ## 用手機查看工作進度
 
-[iOS 與 Android 預覽版](mobile/README.md)可查看進度、預算與待處理數量，並要求暫停工作。可先離線試用。實際連線要從這份原始碼建置電腦端，0.6.0 已發布的安裝檔尚未包含 `aixlarity mobile`。手機配對是選用功能，審查與授權仍在電腦上完成。
+[iOS 與 Android 預覽版](mobile/README.md)可查看進度、預算與待處理數量，並要求暫停工作。可先離線試用。手機 App 需自行建置。搭配電腦端 0.7.0 以上的 `aixlarity mobile`，還能查看每種派工原因的工單數。手機配對是選用功能，審查與授權仍在電腦上完成。
 
 [配對說明](https://mobile.aixlarity.com/) · [Cloudflare 連線服務與測試](cloud/README.md) · [訂閱策略與成本試算](cloud/BUSINESS.md)
 

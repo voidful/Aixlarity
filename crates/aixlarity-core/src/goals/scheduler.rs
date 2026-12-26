@@ -9,7 +9,13 @@ use std::cmp::Reverse;
 use super::board::{Board, Phase, Stage};
 use super::journal::{Cause, Failure, Mode, Next};
 use super::launch::most_workers;
-use super::scope::Occupied;
+use super::scope::Holders;
+
+mod explain;
+#[cfg(test)]
+mod explain_tests;
+use explain::Report;
+pub use explain::{explain, Dispatch, Reason};
 
 /// A turn may begin.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -115,13 +121,26 @@ pub fn turns_to_start(board: &Board, workers: usize, now: u64) -> Vec<Start> {
 }
 
 pub fn preview(board: &Board, workers: usize, now: u64) -> Vec<Start> {
-    plan_with(board, workers, now, |name| !rests(board, name, now)).starts
+    plan_with(
+        board,
+        workers,
+        now,
+        |name| !rests(board, name, now),
+        &mut Report::default(),
+    )
+    .starts
 }
 
 /// The same without looking at whether the goal is running, for those who want
 /// to know what would happen.
 pub fn plan(board: &Board, workers: usize) -> Plan {
-    plan_with(board, workers, board.updated_at, |_| true)
+    plan_with(
+        board,
+        workers,
+        board.updated_at,
+        |_| true,
+        &mut Report::default(),
+    )
 }
 
 /// Whether the service of these agents has asked us to wait.
@@ -159,11 +178,19 @@ impl<'a> Seats<'a> {
     }
 }
 
-fn plan_with(board: &Board, workers: usize, now: u64, may_begin: impl Fn(&str) -> bool) -> Plan {
+fn plan_with(
+    board: &Board,
+    workers: usize,
+    now: u64,
+    may_begin: impl Fn(&str) -> bool,
+    report: &mut Report,
+) -> Plan {
     let working = count(board, |phase| phase.stage() == Stage::Working);
     let mut free = workers.saturating_sub(working);
     let mut plan = Plan::default();
-    if free == 0 || (!board.spec.limits.quotas.is_empty() && board.planning_busy()) {
+    let planning = !board.spec.limits.quotas.is_empty() && board.planning_busy();
+    report.waiting(board, free > 0 && planning);
+    if free == 0 || planning {
         return plan;
     }
 
@@ -177,10 +204,10 @@ fn plan_with(board: &Board, workers: usize, now: u64, may_begin: impl Fn(&str) -
         .collect();
     candidates.sort_by_key(|&index| priority(board, index));
 
-    let mut occupied = Occupied::default();
+    let mut occupied = Holders::default();
     for (index, ticket) in board.tickets.iter().enumerate() {
         if ticket.holds_files() && !board.is_in_its_own_way(index) {
-            occupied.add(board.scope(index));
+            occupied.add(board.scope(index), index);
         }
     }
     let mut seats = Seats::of(board);
@@ -202,12 +229,21 @@ fn plan_with(board: &Board, workers: usize, now: u64, may_begin: impl Fn(&str) -
         let most = board.ticket_money_left(index);
         let mut provider = None;
         if allocations.is_empty() {
-            if !may_begin(executor) || *seats.left(executor) == 0 {
+            if !may_begin(executor) {
+                let until = board.resting.get(executor).map(|p| p.0);
+                report.record(index, Reason::Cooldown, Some(executor), until, None);
+                continue;
+            }
+            if *seats.left(executor) == 0 {
+                report.record(index, Reason::ProviderCapacity, Some(executor), None, None);
                 continue;
             }
         } else {
             let flexible = board.flexible(index);
             let mut best = -1.0;
+            let mut cooling = None;
+            let mut full = None;
+            let mut depleted = None;
             let mut blocked = false;
             for (i, a) in allocations.iter().enumerate() {
                 let eligible = if flexible {
@@ -215,11 +251,30 @@ fn plan_with(board: &Board, workers: usize, now: u64, may_begin: impl Fn(&str) -
                 } else {
                     a.executor == executor
                 };
-                if !eligible || !may_begin(&a.executor) || a.active + assigned[i] >= a.capacity {
+                if !eligible {
                     continue;
                 }
-                if !purses[i].has_room(most) {
-                    blocked = true;
+                let available = may_begin(&a.executor);
+                // When there is a choice, don't count down to a service that
+                // would still lack a seat or money when its cooldown ends.
+                // As before, only an available route counts as quota-blocked.
+                if available || flexible {
+                    if a.active + assigned[i] >= a.capacity {
+                        full.get_or_insert(a.executor.as_str());
+                        continue;
+                    }
+                    if !purses[i].has_room(most) {
+                        depleted.get_or_insert(a.executor.as_str());
+                        blocked |= available;
+                        continue;
+                    }
+                }
+                if !available {
+                    if let Some(until) = a.resting_until {
+                        if cooling.is_none_or(|(first, _)| until < first) {
+                            cooling = Some((until, a.executor.as_str()));
+                        }
+                    }
                     continue;
                 }
                 let score = a.weight(assigned[i]);
@@ -230,21 +285,34 @@ fn plan_with(board: &Board, workers: usize, now: u64, may_begin: impl Fn(&str) -
             }
             if provider.is_none() {
                 plan.quota_blocked += usize::from(blocked);
+                // For an automatic assignment a refusal by one service does
+                // not block the ticket until all eligible routes have failed.
+                if let Some((until, name)) = cooling {
+                    report.record(index, Reason::Cooldown, Some(name), Some(until), None);
+                } else if full.is_some() {
+                    report.record(index, Reason::ProviderCapacity, full, None, None);
+                } else {
+                    report.record(index, Reason::Quota, depleted, None, None);
+                }
                 continue;
             }
         }
         if !purse.has_room(most) {
             plan.unaffordable += 1;
+            report.record(index, Reason::Budget, None, None, None);
             continue;
         }
-        let clashes = !board.spec.allow_overlap
-            && !ticket.holds_files()
-            && (board.is_in_its_own_way(index) || occupied.clashes_with(board.scope(index)));
-        if clashes {
-            plan.clashing += 1;
-            continue;
+        if !board.spec.allow_overlap && !ticket.holds_files() {
+            let conflict = board
+                .unfinished_overlap(index)
+                .or_else(|| occupied.blocking(board.scope(index)));
+            if conflict.is_some() {
+                plan.clashing += 1;
+                report.record(index, Reason::Overlap, None, None, conflict);
+                continue;
+            }
         }
-        occupied.add(board.scope(index));
+        occupied.add(board.scope(index), index);
         purse.add(most);
         if let Some(i) = provider {
             purses[i].add(most);
@@ -252,6 +320,8 @@ fn plan_with(board: &Board, workers: usize, now: u64, may_begin: impl Fn(&str) -
         } else {
             seats.take(executor);
         }
+        let selected = provider.map_or(executor, |i| allocations[i].executor.as_str());
+        report.record(index, Reason::Ready, Some(selected), None, None);
         providers.push(provider);
         free -= 1;
         plan.starts.push(Start {
@@ -314,7 +384,13 @@ pub fn next_retry(board: &Board, now: u64) -> Option<(&str, u64, &str)> {
     }
     pending
         .filter_map(|(name, (until, reason))| {
-            let retry = plan_with(board, workers, *until, |executor| executor == name);
+            let retry = plan_with(
+                board,
+                workers,
+                *until,
+                |executor| executor == name,
+                &mut Report::default(),
+            );
             (!retry.starts.is_empty()).then_some((name.as_str(), *until, reason.as_str()))
         })
         .min_by_key(|(_, until, _)| *until)

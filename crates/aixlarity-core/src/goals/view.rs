@@ -259,6 +259,10 @@ pub struct TicketView {
     pub id: String,
     pub title: String,
     pub state: &'static str,
+    /// Standalone ticket reads use stable names. The live UI receives the
+    /// same decision on its timeline row so it can refresh without a dossier.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub dispatch: Option<TicketDispatch>,
     pub held: bool,
     pub since: u64,
     pub depends_on: Vec<String>,
@@ -286,6 +290,28 @@ pub struct TicketView {
     pub session: String,
     /// Where its files are while it is unfinished.
     pub directory: Option<String>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct TicketDispatch {
+    pub reason: super::scheduler::Reason,
+    pub executor: Option<String>,
+    /// Unix milliseconds, when an executor has reported a cooldown.
+    pub until: Option<u64>,
+    /// One actual predecessor or another ticket with overlapping scope.
+    pub other: Option<String>,
+}
+
+pub fn dispatch(board: &Board, index: usize, now: u64) -> Option<TicketDispatch> {
+    let workers = room(board, agents(board)).agents;
+    let mut decisions = super::scheduler::explain(board, workers, now);
+    let decision = decisions.get_mut(index)?.take()?;
+    Some(TicketDispatch {
+        reason: decision.reason,
+        executor: decision.executor,
+        until: decision.until,
+        other: decision.other.map(|i| board.ticket_spec(i).id.clone()),
+    })
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -794,6 +820,7 @@ pub fn ticket(board: &Board, store: &Store, name: &str) -> Option<TicketView> {
         id: spec.id.clone(),
         title: spec.title.clone(),
         state: state(ticket),
+        dispatch: None,
         held: ticket.held,
         since: ticket.since,
         depends_on: spec.depends_on.clone(),

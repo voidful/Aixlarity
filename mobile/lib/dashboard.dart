@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'common.dart';
+import 'dispatch.dart';
 import 'model.dart';
 import 'session.dart';
 
@@ -383,6 +384,11 @@ class GoalCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(10),
                         minHeight: 6,
                       ),
+                    ),
+                  if (g.dispatch.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: DispatchPreview(deviceId: d.id, counts: g.dispatch),
                     ),
                   if (!d.online)
                     Text(c.t('電腦離線，顯示上次收到的進度。', 'Desktop offline. Showing the last update.'))

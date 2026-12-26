@@ -281,7 +281,7 @@ function views(app) {
 		app.filter = event.target.value;
 		app.schedule();
 	};
-	const found = (app.filter.trim() || app.only)
+	const found = (app.filter.trim() || app.only || app.dispatchFilter)
 		&& app.rows.flatMap((row, index) => app.matches(row) ? [index] : []);
 	return h('div.views', {},
 		h('input.filter', {

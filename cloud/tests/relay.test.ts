@@ -90,6 +90,55 @@ test('single-use pairing, token separation, account isolation and revocation', a
   await post('bridge/sync', { status }, device.token, 401);
 });
 
+test('dispatch can be absent, sparse or complete, and each snapshot replaces the last', async () => {
+  const { post, linked, get, register } = fixture();
+  const { user, device } = await linked();
+  const other = await register();
+  const dispatch = {
+    ready: 1, prerequisite: 1, check_dependency: 1, held: 1, draining: 1, planning: 1,
+    workers: 1, provider_capacity: 1, cooldown: 1, quota: 1, budget: 1, overlap: 1,
+  };
+  for (const snapshot of [
+    status,
+    { ...status, sequence: 10, dispatch: {} },
+    { ...status, sequence: 11, dispatch: { ready: 2, cooldown: 0 } },
+    { ...status, sequence: 12, total: 18, dispatch },
+    { ...status, sequence: 13 },
+  ]) {
+    await post('bridge/sync', { status: snapshot }, device.token);
+    assert.deepEqual((await get(user.token)).devices[0].status, snapshot);
+    assert.deepEqual((await get(other.token)).devices, []);
+  }
+});
+
+test('invalid dispatch counts or private fields cannot update a snapshot or acknowledge a command', async () => {
+  const { post, linked, get, db } = fixture();
+  const { user, device, path } = await linked();
+  const snapshot = { ...status, dispatch: { ready: 1, workers: 7 } };
+  await post('bridge/sync', { status: snapshot }, device.token);
+  await post(path, { action: 'pause', sequence: status.sequence }, user.token);
+  const { command } = await post('bridge/sync', { status: snapshot }, device.token);
+  const ack = { id: command.id, result: 'applied' };
+  for (const dispatch of [
+    null, false, 'private', 1, [], [1],
+    { prompt: 'private prompt' }, { 'private-ticket': 0 }, { ['__proto__']: 1 },
+    { provider_capacity: { provider: 'private provider' } }, { overlap: ['private/path'] },
+    { ready: null }, { ready: true }, { ready: '1' }, { ready: -1 }, { ready: 0.5 },
+    { ready: 9 }, { held: 5, quota: 4 }, { ready: Number.MAX_SAFE_INTEGER + 1 },
+  ]) {
+    const invalid = { ...status, sequence: 10, dispatch };
+    const res = await post('bridge/sync', { status: invalid, ack }, device.token, 400);
+    assert.deepEqual(res, { error: 'invalid_request' });
+  }
+  await post('bridge/sync', { status: { ...snapshot, prompt: 'private' }, ack }, device.token, 400);
+  const stored = await db.prepare('SELECT snapshot FROM devices WHERE id=?').bind(device.id).first('snapshot');
+  assert.equal(stored, JSON.stringify(snapshot));
+  const current = (await get(user.token)).devices[0];
+  assert.deepEqual(current.status, snapshot);
+  assert.equal(current.command.result, 'pending');
+  assert.deepEqual((await post('bridge/sync', { status: snapshot }, device.token)).command, command);
+});
+
 test('pending actions are immutable, bound to the displayed version and acknowledged once', async () => {
   const { post, linked, get } = fixture();
   const { user, device, path } = await linked(true);

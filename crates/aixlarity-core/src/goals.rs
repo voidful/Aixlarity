@@ -350,7 +350,12 @@ impl Goals {
     }
 
     pub fn ticket(&self, store: &Store, ticket: &str) -> io::Result<TicketView> {
-        view::ticket(&self.board(store)?, store, ticket).ok_or_else(|| unknown(ticket))
+        let board = self.board(store)?;
+        let mut value = view::ticket(&board, store, ticket).ok_or_else(|| unknown(ticket))?;
+        if let Some(index) = board.position(ticket) {
+            value.dispatch = view::dispatch(&board, index, journal::now_ms());
+        }
+        Ok(value)
     }
 
     /// The whole text of tickets, also of those that were removed: they can come

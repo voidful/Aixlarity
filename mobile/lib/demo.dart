@@ -43,6 +43,26 @@ class Demo {
         'budgetUsd': 5.0,
       },
     });
+    _preview(_rows.last['status'] as Json);
+  }
+
+  // Only the offline demo invents a queue. Recompute after every action so
+  // the preview never assigns more tickets than the four demo slots allow.
+  static void _preview(Json status) {
+    final waiting = status['waiting'] as int;
+    final free = (status['workers'] as int) - (status['working'] as int);
+    final ready = status['state'] == 'needs_you' ? 0 : waiting.clamp(0, free);
+    final rest = waiting - ready;
+    final overlap = rest > 1 ? 1 : 0;
+    status['dispatch'] = <String, int>{
+      'ready': ready,
+      'prerequisite': rest ~/ 2,
+      'overlap': overlap,
+      if (status['state'] == 'needs_you')
+        'quota': rest - rest ~/ 2 - overlap
+      else
+        'workers': rest - rest ~/ 2 - overlap,
+    };
   }
 
   List<Device> get devices => _rows.map(Device.parse).toList();
@@ -64,6 +84,7 @@ class Demo {
       'waiting': g.total - done - working - g.blocked,
       'spentUsd': done * .12,
     });
+    _preview(data);
     row['lastSeen'] = now;
     row['command'] = {'action': action, 'result': 'applied'};
   }
