@@ -7,7 +7,9 @@ import 'package:aixlarity_mobile/model.dart';
 import 'package:aixlarity_mobile/relay.dart';
 import 'package:aixlarity_mobile/session.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -119,6 +121,48 @@ void main() {
   });
 
   for (final language in ['zh', 'en']) {
+    testWidgets('$language status labels and counts stay together at 320 dp and 200% text', (t) async {
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      final names = language == 'zh'
+          ? ['進行中', '等候中', '受阻', '等你處理']
+          : ['Working', 'Waiting', 'Blocked', 'Needs you'];
+      for (final (width, scale, waiting) in [(720.0, 1.0, 2), (320.0, 2.0, 2), (320.0, 1.6, 999998)]) {
+        t.view.physicalSize = Size(width, 1200);
+        t.platformDispatcher.textScaleFactorTestValue = scale;
+        final data = machine();
+        (data['status'] as Json).addAll({'waiting': waiting, 'total': waiting + 2});
+        await t.pumpWidget(
+          MaterialApp(
+            locale: Locale(language),
+            supportedLocales: const [Locale('zh'), Locale('en')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            home: Scaffold(
+              body: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: GoalCard(Device.parse(data)),
+              ),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        // A RenderFlex overflow check misses words split across several lines.
+        for (final text in [...names, '$waiting']) {
+          final box = t.renderObject<RenderParagraph>(find.text(text));
+          expect(
+            box.size.width + 0.1,
+            greaterThanOrEqualTo(box.getMaxIntrinsicWidth(double.infinity)),
+            reason: '$text at $width dp and $scale text',
+          );
+        }
+        final rows = names.map((label) => t.getTopLeft(find.text(label)).dy).toSet();
+        expect(rows.length, width > 600 ? 1 : greaterThan(1));
+        expect(find.bySemanticsLabel('${names[1]} $waiting'), findsOneWidget);
+      }
+    });
+
     testWidgets('$language preview on a free account, narrow screen and large text', (t) async {
       final zh = language == 'zh';
       t.view.devicePixelRatio = 1;

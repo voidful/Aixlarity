@@ -342,15 +342,7 @@ class GoalCard extends StatelessWidget {
                   const SizedBox(height: 20),
                   const Divider(color: Color(0x32ffffff), height: 1),
                   const SizedBox(height: 14),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _metric(c, g.working, c.t('進行中', 'Working')),
-                      _metric(c, g.waiting, c.t('等候中', 'Waiting')),
-                      _metric(c, g.blocked, c.t('受阻', 'Blocked')),
-                      _metric(c, g.needs, c.t('等你處理', 'Needs you'), attention: g.needs > 0),
-                    ],
-                  ),
+                  _StatusCounts(g),
                 ],
               ],
             ),
@@ -433,27 +425,78 @@ class GoalCard extends StatelessWidget {
       ),
     );
   }
+}
 
-  Widget _metric(BuildContext c, int value, String label, {bool attention = false}) => Expanded(
-    child: Semantics(
-      label: '$label $value',
-      excludeSemantics: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '$value',
-            style: TextStyle(
-              color: attention ? amber : Colors.white,
-              fontWeight: FontWeight.w700,
-              fontSize: 22,
-            ),
-          ),
-          Text(label, style: TextStyle(fontSize: 13, color: attention ? amber : const Color(0xffc0d6e0))),
-        ],
-      ),
-    ),
-  );
+class _StatusCounts extends StatelessWidget {
+  final Goal goal;
+  const _StatusCounts(this.goal);
+
+  @override
+  Widget build(BuildContext c) {
+    final entries = [
+      (c.t('進行中', 'Working'), goal.working, false),
+      (c.t('等候中', 'Waiting'), goal.waiting, false),
+      (c.t('受阻', 'Blocked'), goal.blocked, false),
+      (c.t('等你處理', 'Needs you'), goal.needs, goal.needs > 0),
+    ];
+    final base = DefaultTextStyle.of(c).style;
+    final digits = base.copyWith(fontWeight: FontWeight.w700, fontSize: 22);
+    final caption = base.copyWith(
+      fontSize: 13,
+      fontWeight: MediaQuery.boldTextOf(c) ? FontWeight.bold : null,
+    );
+    final scaler = MediaQuery.textScalerOf(c);
+    double width(String text, TextStyle style) => TextPainter.computeWidth(
+      text: TextSpan(text: text, style: style),
+      textDirection: Directionality.of(c),
+      locale: Localizations.localeOf(c),
+      textScaler: scaler,
+    );
+
+    // A phone can fit four small counts but only two translated labels at
+    // larger text sizes. Measure both before assigning columns, without
+    // shrinking the user's type or splitting a number across lines.
+    final required = [
+      for (final (label, count, _) in entries) ...[width(label, caption), width('$count', digits)],
+    ].reduce((a, b) => a > b ? a : b).ceilToDouble();
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        const gap = 8.0;
+        final columns = [
+          4,
+          2,
+          1,
+        ].firstWhere((n) => n * required + (n - 1) * gap <= bounds.maxWidth, orElse: () => 1);
+        return Wrap(
+          spacing: gap,
+          runSpacing: 12,
+          children: [
+            for (final (label, count, attention) in entries)
+              SizedBox(
+                width: (bounds.maxWidth - (columns - 1) * gap) / columns,
+                child: Semantics(
+                  container: true,
+                  label: '$label $count',
+                  excludeSemantics: true,
+                  child: Wrap(
+                    direction: columns == 1 ? Axis.horizontal : Axis.vertical,
+                    crossAxisAlignment: columns == 1 ? WrapCrossAlignment.center : WrapCrossAlignment.start,
+                    spacing: columns == 1 ? 12 : 0,
+                    children: [
+                      Text('$count', style: digits.copyWith(color: attention ? amber : Colors.white)),
+                      Text(
+                        label,
+                        style: caption.copyWith(color: attention ? amber : const Color(0xffc0d6e0)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
 }
 
 class PairPage extends StatefulWidget {
