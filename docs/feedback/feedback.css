@@ -46,7 +46,7 @@ form h2::before { counter-increment: step; content: counter(step, decimal-leadin
 .grid p, #project:has([name=connection]:disabled) label:has([name=source]) { grid-column: 1 / -1; margin-bottom: 0; }
 label { font-weight: 600; }
 .grid label:not([hidden]) { display: flex; justify-content: end; flex-direction: column; min-width: 0; }
-button, select, textarea, .button {
+button, select, textarea, .button, #privateAddress {
     background: var(--paper);
     color: inherit;
     font: inherit;
@@ -62,7 +62,9 @@ button, .button { font-weight: 600; text-decoration: none; }
 button:hover, .button:hover { box-shadow: 0 0 0 2px currentColor; }
 :focus-visible { outline: .19rem solid var(--teal); outline-offset: .2rem; }
 .confirm { display: flex; align-items: flex-start; gap: .7rem; margin-bottom: 1rem; }
-input { flex-shrink: 0; width: 1.25rem; height: 1.25rem; margin: .2rem 0; accent-color: var(--teal); }
+.confirm input { flex-shrink: 0; width: 1.25rem; height: 1.25rem; margin: .2rem 0; accent-color: var(--teal); }
+#privateAddress { flex: 1 1 15rem; min-width: 0; }
+#addressStatus { color: var(--teal); }
 a, summary { color: var(--teal); text-underline-offset: .18em; font-weight: 600; }
 summary { margin-bottom: 1rem; }
 .primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }

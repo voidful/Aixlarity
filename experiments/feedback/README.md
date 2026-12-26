@@ -6,11 +6,14 @@
 
 請先確認你使用的 **Aixlarity 介面與版本**，再選自己開發的產品類型。例如用 Android 預覽版追蹤網站修正進度，介面選「Android 手機預覽版」，產品選「網站或網頁應用程式」。手機瀏覽器開啟電腦頁面時選「瀏覽器」。嘗試連結自己的目標但配對失敗，仍可回報。只用過「離線試用」請選示範。版本不明可以選「其他版本或不確定」。
 
-**預覽、複製、下載都不會送出回覆。** 受邀者可依約定的私下管道交給主辦人。自願公開的人可以預覽後開啟 GitHub 回饋表單，自行貼上 JSON 並送出。這一步需要登入，帳號和完整回覆都會公開，也可能被他人留存。請勿分享專案、個資、對話或金鑰。
+**預覽、複製、下載都不會送出回覆。** 你可以只在本機保留檔案。若要分享實際使用經驗，請選一種方式。示範和模擬結果請留在本機。
+
+- **私下寄送，免 GitHub 帳號。** 在預覽區選「下載 JSON」，再展開「用電子郵件私下分享」。自行開啟郵件程式，收件人填 `support@eric-lam.com`，只附上剛下載的 JSON，確認後再決定是否寄出。支援團隊會看到寄件地址、附件與自行填寫的內容，包含簽名檔。請移除不必要的個資，勿附上復原碼、配對碼、金鑰、專案資料或對話。若要撤回，請用同一個寄件信箱來信並註明原信日期。受邀者也可改用主辦人約定的私下管道。
+- **自願公開。** 複製 JSON，開啟 GitHub 回饋表單，登入後自行貼上並送出。帳號和完整回覆都會公開，也可能被他人留存。
 
 ## 如何核對來源
 
-1. 先決定這輪納入的版本、期間和參加條件。保留失敗經驗，勿依答案挑人。公開募集有自選偏差，請勿推論成全球使用者的偏好。
+1. 先決定這輪納入的版本、期間和參加條件。保留失敗經驗，勿依答案挑人。公開募集有自選偏差，請勿推論成全球使用者的偏好。以電子郵件收件時，只匯入回覆 JSON。請勿將寄件地址、信件內容或簽名檔寫入分析檔或核對清單。收到郵件本身無法證明是不同真人。
 2. 只在儲存庫外保留必要的核對資料。將每份私下收到的 JSON 依序命名為 `private-1.json`、`private-2.json`。公開回覆可依議題編號命名為 `issue-123.json`，或另用 `--issues` 讀取已匯出的議題陣列。每則只需 `number`、`title`、`body`。請保留範本標題開頭和勾選同意的原文。同一份來源只匯入一次。
 3. 執行下方指令產生待核對清單。主辦人核對原始回覆、本人實際使用的依據與同意狀態，例如已取得同意的觀察紀錄。以 `p1`、`p2` 等代號辨識不同的人。同一人跨管道沿用同一代號。每人事先約定一筆主要回覆，僅該筆填入 `person` 並將 `checkedRealUse` 改成 `true`。無法核對就保留 `false`。公開議題、隨機碼或雜湊值本身都無法證明是不同真人。若收到撤回要求，移除來源和相對應的核對列，再重新統計。
 4. 用相同的來源檔和核對清單重新分析。回覆被修改、消失或與核對紀錄不符時，`review.stale` 會增加，該筆不列入。若同一人有多份相異的主要回覆，或同一代碼對應多人，請先查清楚再重跑。不要覆寫已核對的清單。對外只公布適當彙整的結果，小樣本請合併或省略，切勿上傳原始檔、清單或可追溯個人的明細。事先約定保存期限，到期刪除私下資料。
@@ -49,9 +52,12 @@ Open [index.html](index.html) with its two sibling assets, feedback.js and feedb
 
 Check the **Aixlarity interface and build** first. For example, when tracking a website fix from the Android companion, choose the Android preview and the web project category. Choose Browser if you used a phone browser. Failed attempts to connect your own goal count as experiences. Choose Demo if you only tried the offline demo. You can still respond without knowing the version.
 
-**Previewing, copying and downloading send nothing.** Invited participants can use their organizer’s private channel. Public sharing is voluntary. The GitHub form needs sign-in and manual pasting and submission. Your account and response will be public and others may retain copies. Leave out personal details, projects, chats and credentials.
+**Previewing, copying and downloading send nothing.** You can keep the file locally. If you choose to share a real experience, use one method. Keep demos and simulations local.
 
-1. Define the product version, study window and eligibility criteria before seeing answers. Include failures. Voluntary samples are subject to selection bias.
+- **Private email, no GitHub account needed.** Choose Download JSON in the preview, then expand “Share privately by email”. Open your email app yourself, address a message to `support@eric-lam.com` and attach only the JSON you just downloaded. Review it before deciding whether to send it. Support will see your sender address, attachments and anything you write, including your signature. Remove unnecessary personal details and leave out recovery codes, pairing codes, keys, projects and chats. To request withdrawal, write from the same email account and mention the original date. Invited participants may use their organizer’s private channel instead.
+- **Optional public post.** Copy the JSON, open the GitHub form, sign in, paste and submit manually. Your account and response will be public and others may retain copies.
+
+1. Define the product version, study window and eligibility criteria before seeing answers. Include failures. Voluntary samples are subject to selection bias. Import only the response JSON from emailed feedback. Keep sender addresses, email messages and signatures out of the analysis and review sheet. An email alone cannot verify a distinct person.
 2. Keep private data outside the checkout. Save private responses as `private-1.json`, `private-2.json`, etc. Use `issue-123.json` for a public response from issue 123, or supply an exported array with `number`, `title` and `body` via `--issues`. The importer expects the issue template title prefix, JSON block and checked public consent. Import each source once.
 3. Run the commands above. Review the original receipt, consent and evidence of personal use, such as a consented observation. Assign the same local `person` alias (e.g. `p1`) across channels. Mark `checkedRealUse` true for one preselected primary response per person. Leave uncertain entries unchecked. Public posts, random codes and content hashes alone cannot verify unique people. For withdrawals, remove the source and its review row and rerun.
 4. Preserve the reviewed sheet. Each checked receipt binds to a SHA-256 digest of its normalized answers. Edited or missing sources become stale and are excluded. Resolve conflicting people or multiple different approved responses per person before reporting. Agree on a deletion date, then remove private records. Publish only aggregates. Suppress small groups, raw responses and the review sheet.
@@ -67,8 +73,8 @@ Report both all-participant and paired denominators, plus unconfirmed receipts. 
 Organizers can append one of these fragments to a form link to suggest an editable interface and build. Only listed selections are accepted. Leave out codes, accounts and identifiers. Fragments stay off the server and cannot fill in ratings, real-use claims or consent.
 
 - [桌面版 · Desktop](index.html?lang=zh-TW#surface=desktop&build=app-v0.7.0)
-- iOS 預覽版 · iOS preview [1.0.0+4](index.html?lang=en#surface=ios&build=mobile-1.0.0-4) · [1.0.0+3](index.html?lang=en#surface=ios&build=mobile-1.0.0-3) · [1.0.0+2](index.html?lang=en#surface=ios&build=mobile-1.0.0-2) · [1.0.0+1](index.html?lang=en#surface=ios&build=mobile-1.0.0-1)
-- Android 預覽版 · Android preview [1.0.0+3](index.html?lang=en#surface=android&build=mobile-1.0.0-3) · [1.0.0+2](index.html?lang=en#surface=android&build=mobile-1.0.0-2) · [1.0.0+1](index.html?lang=en#surface=android&build=mobile-1.0.0-1)
+- iOS 預覽版 · iOS preview [1.0.0+5](index.html?lang=en#surface=ios&build=mobile-1.0.0-5) · [1.0.0+4](index.html?lang=en#surface=ios&build=mobile-1.0.0-4) · [1.0.0+3](index.html?lang=en#surface=ios&build=mobile-1.0.0-3) · [1.0.0+2](index.html?lang=en#surface=ios&build=mobile-1.0.0-2) · [1.0.0+1](index.html?lang=en#surface=ios&build=mobile-1.0.0-1)
+- Android 預覽版 · Android preview [1.0.0+5](index.html?lang=en#surface=android&build=mobile-1.0.0-5) · [1.0.0+3](index.html?lang=en#surface=android&build=mobile-1.0.0-3) · [1.0.0+2](index.html?lang=en#surface=android&build=mobile-1.0.0-2) · [1.0.0+1](index.html?lang=en#surface=android&build=mobile-1.0.0-1)
 
 ## Offline checks · 離線檢查
 

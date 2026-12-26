@@ -145,7 +145,7 @@
             <a class="toc-item toc-h3" href="#dispatch">Why is a ticket waiting?</a>
             <a class="toc-item toc-h3" href="#section-13">What changed while I was away?</a>
             <a class="toc-item toc-h3" href="#section-14">Which ticket needs attention first?</a>
-            <a class="toc-item toc-h3" href="#mobile">Pair the iOS or Android preview</a>
+            <a class="toc-item toc-h3" href="#mobile">Pair the iOS or Android app</a>
             <a class="toc-item toc-h3" href="#section-15">From your phone, or together with colleagues</a>
             <a class="toc-item toc-h2" href="#section-16">Review and apply changes</a>
             <a class="toc-item toc-h2" href="#section-17">Only the terminal</a>
@@ -365,15 +365,17 @@ aixlarity goal quotas --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</cod
         </table>
     </div>
 
-    <h3 id="mobile">Pair the iOS or Android preview</h3>
-    <p>Build the <a class="external-link" href="https://github.com/voidful/Aixlarity/tree/main/mobile" rel="noreferrer">mobile app</a> from source. Install desktop CLI 0.7.0 or later. Create an account in the app, save the recovery code, then select <strong>Devices → Link desktop</strong>. Replace FULL_GOAL_ID below with the full ID printed by the first command.</p>
+    <h3 id="mobile">Pair the iOS or Android app</h3>
+    <p>Have the <a class="external-link" href="https://github.com/voidful/Aixlarity/tree/main/mobile" rel="noreferrer">mobile app and build guide</a> handy and install desktop CLI 0.7.0 or later. Create an account in the app, save the recovery code, then select <strong>Devices → Link desktop</strong>. Replace FULL_GOAL_ID below with the full ID printed by the first command.</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">macOS / Linux</span></div>
         <div class="window-body"><pre><code class="language-bash">aixlarity goal list
 aixlarity mobile FULL_GOAL_ID</code></pre></div>
     </div>
     <p>Enter the code in the terminal. Type yes only when the account IDs match. Keep the terminal open. A free link shares progress and spending through Cloudflare and accepts pause requests. In the mobile overview, expand <strong>Dispatch preview</strong> to see counts by reason. Ticket titles and file paths stay on your computer. A pause may take time. Check its result. Ctrl-C disconnects the phone and leaves the goal on the computer. <a class="external-link" href="https://mobile.aixlarity.com/privacy" rel="noreferrer">Privacy</a></p>
-    <p>Even if pairing failed, you can share feedback for <a href="/feedback/index.html?lang=en#surface=ios&amp;build=mobile-1.0.0-4">iOS</a> or <a href="/feedback/index.html?lang=en#surface=android&amp;build=mobile-1.0.0-3">Android</a>. Check that the suggested build matches the one you used. Leave out account details, pairing codes and recovery codes.</p>
+    <p>Free accounts can link one desktop at a time. Each link shares one goal. Where subscriptions are available, open Account for <a href="/en/faq/#pro">Aixlarity Pro plans and pricing</a>. Pro supports up to five links at once. Choose <strong>Finish current work</strong> to let active tickets finish without starting new ones.</p>
+    <p>To use <strong>Resume</strong> with Pro, add <code>--allow-resume</code> to the second command when pairing. Only manually paused goals that pass local safety checks can resume. This may use your AI allowance. Reviews and approvals stay on the desktop.</p>
+    <p>Even if pairing failed, you can share feedback for <a href="/feedback/index.html?lang=en#surface=ios&amp;build=mobile-1.0.0-5">iOS</a> or <a href="/feedback/index.html?lang=en#surface=android&amp;build=mobile-1.0.0-5">Android</a>. Check that the suggested build matches the one you used. Leave out account details, pairing codes, recovery codes and receipts.</p>
 
     <h3 id="section-15">From your phone, or together with colleagues</h3>
     <p>Only this computer can reach the page. To see it from elsewhere, you need an encrypted way here that only your own people can use, for example <a class="external-link" href="https://tailscale.com/docs/features/tailscale-serve" rel="noreferrer">Tailscale</a>:</p>

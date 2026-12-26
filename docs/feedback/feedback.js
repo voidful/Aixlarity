@@ -107,7 +107,7 @@ const releases = ['0.7.0', '0.6.0', '0.5.0', '0.4.0', '0.3.0', '0.2.1', '0.2.0']
     .map(version => ['app-v' + version, 'Release ' + version, '發行版 ' + version]);
 // The stores can receive different builds. Keep the newest first for the
 // guide links, and retain older builds so reviewed responses stay valid.
-const previews = { ios: [4, 3, 2, 1], android: [3, 2, 1] };
+const previews = { ios: [5, 4, 3, 2, 1], android: [5, 3, 2, 1] };
 function previewOption(build) {
     return [`mobile-1.0.0-${build}`, `Preview 1.0.0 (${build})`, `預覽版 1.0.0（${build}）`];
 }
@@ -189,6 +189,7 @@ function start() {
     const form = get('survey');
     const preview = get('preview');
     const payload = get('payload');
+    const address = get('privateAddress');
     const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
     const requested = new URLSearchParams(location.search).get('lang');
     let zh = /^zh/i.test(requested || navigator.language);
@@ -217,7 +218,7 @@ function start() {
         get('language').lang = zh ? 'en' : 'zh-TW';
         get('language').textContent = zh ? 'English' : '繁體中文';
         for (const [node, en] of original) node.textContent = zh ? node.dataset.zh : en;
-        get('status').textContent = '';
+        get('status').textContent = get('addressStatus').textContent = '';
         for (const [name, [section, en, tw, choices]] of Object.entries(questions)) {
             let control = form.elements.namedItem(name);
             if (!control) {
@@ -276,10 +277,16 @@ function start() {
         if (!record) return;
         payload.value = JSON.stringify(record, null, 2);
         get('download').href = URL.createObjectURL(new Blob([payload.value], {type: 'application/json'}));
-        get('share').hidden = record.source !== 'real';
-        get('practice').hidden = !get('share').hidden;
-        get('share').open = false;
-        get('status').textContent = '';
+        const real = record.source === 'real';
+        for (const panel of [get('privateShare'), get('share')]) {
+            panel.hidden = !real;
+            panel.open = false;
+        }
+        // Keep the recipient outside the survey and the exported JSON. A
+        // read-only field also works offline without a registered mail app.
+        address.value = real ? 'support@eric-lam.com' : '';
+        get('practice').hidden = real;
+        get('status').textContent = get('addressStatus').textContent = '';
         form.hidden = true;
         preview.hidden = false;
         get('previewTitle').focus();
@@ -287,21 +294,27 @@ function start() {
     get('edit').onclick = () => {
         URL.revokeObjectURL(get('download').href);
         get('download').removeAttribute('href');
-        payload.value = '';
+        address.value = payload.value = '';
         preview.hidden = true;
         form.hidden = false;
         form.elements.source.focus();
     };
-    get('copy').onclick = async () => {
+    async function copy(field, status, success, fallback) {
         try {
-            await navigator.clipboard.writeText(payload.value);
-            get('status').textContent = zh ? '已複製，尚未送出。' : 'Copied. Nothing sent.';
+            await navigator.clipboard.writeText(field.value);
+            status.textContent = success;
         } catch {
-            payload.focus();
-            payload.select();
-            get('status').textContent = zh ? '已選取內容，請手動複製。' : 'Response selected. Please copy it manually.';
+            field.focus();
+            field.select();
+            status.textContent = fallback;
         }
-    };
+    }
+    get('copy').onclick = () => copy(payload, get('status'),
+        zh ? '已複製，尚未送出。' : 'Copied. Nothing sent.',
+        zh ? '已選取內容，請手動複製。' : 'Response selected. Please copy it manually.');
+    get('copyAddress').onclick = () => copy(address, get('addressStatus'),
+        zh ? '已複製信箱地址，尚未寄出。' : 'Email address copied. Nothing sent.',
+        zh ? '已選取信箱地址，請手動複製。' : 'Email address selected. Please copy it manually.');
     form.hidden = false;
 }
 

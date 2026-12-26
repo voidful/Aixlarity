@@ -160,6 +160,24 @@ test('iOS build 4 is separate from Android build 3 and cannot be reported on And
     assert.equal(reviewed.byBuild[android.answer.build].bySurface.android.n, 1);
 });
 
+test('build 5 shares a version across stores but keeps each platform’s results distinct', () => {
+    const build = 'mobile-1.0.0-5';
+    const entries = [
+        current(1, { ...phone, build, connection: 'linked' }),
+        current(2, { ...phone, build, surface: 'android', connection: 'attempted',
+            outcome: 'blocked', alternative: 'none', satisfaction: '1' }),
+    ];
+    for (const [surface, versions] of [['ios', [5, 4, 3, 2, 1]], ['android', [5, 3, 2, 1]]]) {
+        assert.deepEqual(schema.builds(surface).map(([value]) => value).filter(id => id.startsWith('mobile-')),
+            versions.map(number => `mobile-1.0.0-${number}`));
+    }
+    const { reviewed, goal } = analyze(entries, checked(entries));
+    assert.equal(goal.singleBuild, build);
+    assert.equal(reviewed.n, 2);
+    assert.equal(reviewed.byBuild[build].bySurface.ios.topAndPreferred, 1);
+    assert.equal(reviewed.byBuild[build].bySurface.android.outcome.blocked, 1);
+});
+
 test('500 simulations and a demo cannot enter a review sheet or either denominator', () => {
     const entries = Array.from({ length: 500 }, (_, i) => fixture(i + 1, { source: 'simulation' }));
     entries.push(fixture(501, { source: 'demo' }));

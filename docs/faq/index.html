@@ -75,7 +75,23 @@
           "name": "要付費嗎？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Aixlarity 免費，以 Apache-2.0 授權開源。代理用的是你自己的方案或 API 金鑰，費用直接付給 Anthropic、OpenAI、Google 或 GitHub，不經過我們。"
+            "text": "桌面版免費，以 Apache-2.0 授權開源。代理使用你自己的方案或 API 金鑰，模型費用由各家供應商收取。手機免費版可連結一台電腦查看一個目標、確認預算和要求暫停，無須訂閱。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "手機版 Aixlarity Pro 怎麼計費？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Pro 最多可同時連結五台電腦，每個連線對應一個目標。你可以讓代理做完手邊工作再停，或在電腦預先允許後，從手機繼續執行符合條件的目標。訂閱不含 AI 方案或模型額度。 Pro 按月或按年自動續訂。台灣參考價為每月 NT$150 或每年 NT$1,290，美國為每月 US$4.99 或每年 US$39.99。支援訂閱的版本可在「帳號」選「查看商店價格」。是否開放購買、幣別與實際價格以 App Store 或 Google Play 顯示為準。沒有訂閱選項時仍可使用免費版。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "換手機或刪除帳號時，訂閱怎麼辦？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "換機時，請用原本的 Aixlarity 帳號和商店帳號登入，在「帳號」選「回復購買項目」。服務會保存加密的購買識別碼，向商店確認訂閱狀態。刪除帳號會移除這筆紀錄，既有訂閱無法移轉至新帳號。 刪除帳號不會取消自動續訂。若不想再扣款，請先到原購買商店的 App Store 或 Google Play 取消。詳見手機版使用條款、隱私權說明與 Apple 標準授權合約（EULA）。"
           }
         },
         {
@@ -131,7 +147,7 @@
           "name": "可以用手機看嗎？同事呢？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "手機 App 預覽版可以查看進度、依派工原因統計的工單數和預算，也能要求暫停工作，授權留在電腦處理。若要從手機操作完整桌面介面或分享唯讀連結給同事，可以使用 Tailscale 等加密通道。"
+            "text": "手機 App 可以查看進度、依派工原因統計的工單數和預算，也能要求暫停工作，授權留在電腦處理。若要從手機操作完整桌面介面或分享唯讀連結給同事，可以使用 Tailscale 等加密通道。"
           }
         },
         {
@@ -317,25 +333,27 @@
             <a class="toc-item toc-h3" href="#section-5">介面有中文嗎？</a>
             <a class="toc-item toc-h2" href="#section-6">費用</a>
             <a class="toc-item toc-h3" href="#section-7">要付費嗎？</a>
-            <a class="toc-item toc-h3" href="#section-8">一個目標大概要花多少錢？</a>
-            <a class="toc-item toc-h3" href="#section-9">不花錢可以試用嗎？</a>
-            <a class="toc-item toc-h2" href="#section-10">代理和系統</a>
-            <a class="toc-item toc-h3" href="#section-11">可以用哪些代理和模型？</a>
-            <a class="toc-item toc-h3" href="#section-12">測試通過了，修改卻不符合需求，怎麼辦？</a>
-            <a class="toc-item toc-h3" href="#section-13">可以沿用自己的 Claude 訂閱嗎？</a>
-            <a class="toc-item toc-h3" href="#section-14">支援哪些作業系統？</a>
-            <a class="toc-item toc-h3" href="#section-15">可以用手機看嗎？同事呢？</a>
-            <a class="toc-item toc-h3" href="#section-16">看過「進度回顧」，代理就會繼續執行嗎？</a>
-            <a class="toc-item toc-h3" href="#section-17">測試需要資料庫怎麼辦？</a>
-            <a class="toc-item toc-h3" href="#section-18">專案一定要放在 GitHub 嗎？</a>
-            <a class="toc-item toc-h2" href="#section-19">安全和隱私</a>
-            <a class="toc-item toc-h3" href="#section-20">我的程式碼和金鑰會傳到哪裡？</a>
-            <a class="toc-item toc-h3" href="#section-21">代理會弄壞我的專案嗎？</a>
-            <a class="toc-item toc-h3" href="#section-22">代理想執行危險的指令怎麼辦？</a>
-            <a class="toc-item toc-h3" href="#section-23">兩個代理改到同一個檔案會怎樣？</a>
-            <a class="toc-item toc-h3" href="#section-24">電腦當掉或程式被關掉怎麼辦？</a>
+            <a class="toc-item toc-h3" href="#pro">手機版 Aixlarity Pro 怎麼計費？</a>
+            <a class="toc-item toc-h3" href="#section-8">換手機或刪除帳號時，訂閱怎麼辦？</a>
+            <a class="toc-item toc-h3" href="#section-9">一個目標大概要花多少錢？</a>
+            <a class="toc-item toc-h3" href="#section-10">不花錢可以試用嗎？</a>
+            <a class="toc-item toc-h2" href="#section-11">代理和系統</a>
+            <a class="toc-item toc-h3" href="#section-12">可以用哪些代理和模型？</a>
+            <a class="toc-item toc-h3" href="#section-13">測試通過了，修改卻不符合需求，怎麼辦？</a>
+            <a class="toc-item toc-h3" href="#section-14">可以沿用自己的 Claude 訂閱嗎？</a>
+            <a class="toc-item toc-h3" href="#section-15">支援哪些作業系統？</a>
+            <a class="toc-item toc-h3" href="#section-16">可以用手機看嗎？同事呢？</a>
+            <a class="toc-item toc-h3" href="#section-17">看過「進度回顧」，代理就會繼續執行嗎？</a>
+            <a class="toc-item toc-h3" href="#section-18">測試需要資料庫怎麼辦？</a>
+            <a class="toc-item toc-h3" href="#section-19">專案一定要放在 GitHub 嗎？</a>
+            <a class="toc-item toc-h2" href="#section-20">安全和隱私</a>
+            <a class="toc-item toc-h3" href="#section-21">我的程式碼和金鑰會傳到哪裡？</a>
+            <a class="toc-item toc-h3" href="#section-22">代理會弄壞我的專案嗎？</a>
+            <a class="toc-item toc-h3" href="#section-23">代理想執行危險的指令怎麼辦？</a>
+            <a class="toc-item toc-h3" href="#section-24">兩個代理改到同一個檔案會怎樣？</a>
+            <a class="toc-item toc-h3" href="#section-25">電腦當掉或程式被關掉怎麼辦？</a>
         </nav>
-        <p class="rail-meta">約 4 分鐘讀完<br>更新於 <time datetime="2026-12-26">2026-12-26</time></p>
+        <p class="rail-meta">約 5 分鐘讀完<br>更新於 <time datetime="2026-12-26">2026-12-26</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -358,40 +376,46 @@
 
     <h2 id="section-6">費用</h2>
     <h3 id="section-7">要付費嗎？</h3>
-    <p>Aixlarity 免費，以 Apache-2.0 授權開源。代理用的是你自己的方案或 API 金鑰，費用直接付給 Anthropic、OpenAI、Google 或 GitHub，不經過我們。</p>
-    <h3 id="section-8">一個目標大概要花多少錢？</h3>
+    <p>桌面版免費，以 Apache-2.0 授權開源。代理使用你自己的方案或 API 金鑰，模型費用由各家供應商收取。手機免費版可連結一台電腦查看一個目標、確認預算和要求暫停，無須訂閱。</p>
+    <h3 id="pro">手機版 Aixlarity Pro 怎麼計費？</h3>
+    <p>Pro 最多可同時連結五台電腦，每個連線對應一個目標。你可以讓代理做完手邊工作再停，或在電腦預先允許後，從手機繼續執行符合條件的目標。訂閱不含 AI 方案或模型額度。</p>
+    <p>Pro 按月或按年自動續訂。台灣參考價為每月 NT$150 或每年 NT$1,290，美國為每月 US$4.99 或每年 US$39.99。支援訂閱的版本可在「帳號」選「查看商店價格」。是否開放購買、幣別與實際價格以 App Store 或 Google Play 顯示為準。沒有訂閱選項時仍可使用免費版。</p>
+    <h3 id="section-8">換手機或刪除帳號時，訂閱怎麼辦？</h3>
+    <p>換機時，請用原本的 Aixlarity 帳號和商店帳號登入，在「帳號」選「回復購買項目」。服務會保存加密的購買識別碼，向商店確認訂閱狀態。刪除帳號會移除這筆紀錄，既有訂閱無法移轉至新帳號。</p>
+    <p><strong>刪除帳號不會取消自動續訂。</strong>若不想再扣款，請先到原購買商店的 <a class="external-link" href="https://apps.apple.com/account/subscriptions" rel="noreferrer">App Store</a> 或 <a class="external-link" href="https://play.google.com/store/account/subscriptions" rel="noreferrer">Google Play</a> 取消。詳見<a class="external-link" href="https://mobile.aixlarity.com/terms" rel="noreferrer">手機版使用條款</a>、<a class="external-link" href="https://mobile.aixlarity.com/privacy" rel="noreferrer">隱私權說明</a>與 <a class="external-link" href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" rel="noreferrer">Apple 標準授權合約（EULA）</a>。</p>
+    <h3 id="section-9">一個目標大概要花多少錢？</h3>
     <p>看工作大小和模型。我們試跑 8 張小工單共花 0.42 美元。做過幾張以後，畫面會依你在這個專案的紀錄估計。開始前要先填費用上限，快超過時不會再開始新的工單。</p>
-    <h3 id="section-9">不花錢可以試用嗎？</h3>
+    <h3 id="section-10">不花錢可以試用嗎？</h3>
     <p>可以。內建示範由 10 個模擬代理執行 30 張工單，免登入，也不會使用模型額度。</p>
 
-    <h2 id="section-10">代理和系統</h2>
-    <h3 id="section-11">可以用哪些代理和模型？</h3>
+    <h2 id="section-11">代理和系統</h2>
+    <h3 id="section-12">可以用哪些代理和模型？</h3>
     <p>Claude Code、Codex、Gemini CLI、Antigravity 和 Copilot CLI。同一個專案可以搭配不同的工具，每張工單都能指定代理和模型。macOS 實測用已登入的 Claude Code、Codex 和 Antigravity 同時工作。Gemini CLI 和 Copilot CLI 只用替身程式測過。</p>
-    <h3 id="section-12">測試通過了，修改卻不符合需求，怎麼辦？</h3>
+    <h3 id="section-13">測試通過了，修改卻不符合需求，怎麼辦？</h3>
     <p>建立目標時可開啟<a href="/many-agents/">模型互審</a>。另一個模型能在整合前要求修改，拿不準時會停下來問你。審查會讀取專案，費用計入工單預算。模型仍可能漏看問題，最後請你核對差異。</p>
-    <h3 id="section-13">可以沿用自己的 Claude 訂閱嗎？</h3>
+    <h3 id="section-14">可以沿用自己的 Claude 訂閱嗎？</h3>
     <p>可以用你已經登入的 Claude Code，Aixlarity 只負責啟動它，不經手帳號。訂閱的額度以一般個人使用為前提，若要同時執行大量代理，請改用 API 金鑰。以 <a class="external-link" href="https://code.claude.com/docs/en/legal-and-compliance" rel="noreferrer">Anthropic 的規定</a>為準。</p>
-    <h3 id="section-14">支援哪些作業系統？</h3>
+    <h3 id="section-15">支援哪些作業系統？</h3>
     <p>支援 macOS 和 Linux。Windows 版透過 WSL 2 執行，已在 Windows Server 2025 測試。請到<a href="/#install">下載與安裝</a>選擇適合你的版本。</p>
-    <h3 id="section-15">可以用手機看嗎？同事呢？</h3>
-    <p><a href="/many-agents/#mobile">手機 App 預覽版</a>可以查看進度、依派工原因統計的工單數和預算，也能要求暫停工作，授權留在電腦處理。若要從手機操作完整桌面介面或分享唯讀連結給同事，可以使用 Tailscale 等加密通道。</p>
-    <h3 id="section-16">看過「進度回顧」，代理就會繼續執行嗎？</h3>
+    <h3 id="section-16">可以用手機看嗎？同事呢？</h3>
+    <p><a href="/many-agents/#mobile">手機 App</a> 可以查看進度、依派工原因統計的工單數和預算，也能要求暫停工作，授權留在電腦處理。若要從手機操作完整桌面介面或分享唯讀連結給同事，可以使用 Tailscale 等加密通道。</p>
+    <h3 id="section-17">看過「進度回顧」，代理就會繼續執行嗎？</h3>
     <p>不會。按「標示為已讀」只會記下這個目標看到哪裡，等你授權的指令仍然要另外回答。連回同一個目標的操作裝置會共用已讀位置，持有唯讀連結的訪客看不到這個位置。</p>
-    <h3 id="section-17">測試需要資料庫怎麼辦？</h3>
+    <h3 id="section-18">測試需要資料庫怎麼辦？</h3>
     <p>在專案裡寫下怎麼啟動，每次驗收就會有一份全新的，工單之間不會互相影響。用 PostgreSQL 試過。</p>
-    <h3 id="section-18">專案一定要放在 GitHub 嗎？</h3>
+    <h3 id="section-19">專案一定要放在 GitHub 嗎？</h3>
     <p>不需要。只要專案有使用 Git 管理版本即可。你可以把修改套用到本機，或將分支推送到 GitHub、GitLab 或其他遠端儲存庫，也能從 GitHub 或 GitLab 的議題建立任務。</p>
 
-    <h2 id="section-19">安全和隱私</h2>
-    <h3 id="section-20">我的程式碼和金鑰會傳到哪裡？</h3>
+    <h2 id="section-20">安全和隱私</h2>
+    <h3 id="section-21">我的程式碼和金鑰會傳到哪裡？</h3>
     <p>代理讀到的程式碼會傳給那個代理的廠商，或你的 Claude Code 所設定的雲端服務。金鑰只留在記憶體裡，只傳給發出它的那一家。用 Google 沒有開啟計費的金鑰時，內容可能被用來改進產品，所以不要用在私人專案。若你主動連結手機 App，Cloudflare 代管的服務會收到裝置別名、進度、派工統計、預算與指令結果。這項服務不會收到程式碼、提示詞或模型金鑰。<a class="external-link" href="https://mobile.aixlarity.com/privacy" rel="noreferrer">手機隱私權說明</a></p>
-    <h3 id="section-21">代理會弄壞我的專案嗎？</h3>
+    <h3 id="section-22">代理會弄壞我的專案嗎？</h3>
     <p>每個代理都在自己的複本裡工作。全部完成後，你看過差異，按下 <strong>套用到專案</strong> 才會寫入。Git 不會自動提交，之後也可以按 <strong>復原套用</strong>。</p>
-    <h3 id="section-22">代理想執行危險的指令怎麼辦？</h3>
+    <h3 id="section-23">代理想執行危險的指令怎麼辦？</h3>
     <p>刪除檔案、使用特殊權限、改動遠端這類指令，每次都會停下來問你，沒有「以後都允許」。其他指令關在沙箱裡執行。判斷的方式見<a href="/tools/">工具與閘門</a>。</p>
-    <h3 id="section-23">兩個代理改到同一個檔案會怎樣？</h3>
+    <h3 id="section-24">兩個代理改到同一個檔案會怎樣？</h3>
     <p>每張工單都寫明可以改哪些檔案。可能改到同一個檔案的工單不會同時進行，改了範圍外的檔案會被退回。</p>
-    <h3 id="section-24">電腦當掉或程式被關掉怎麼辦？</h3>
+    <h3 id="section-25">電腦當掉或程式被關掉怎麼辦？</h3>
     <p>每一步都先寫進磁碟。重新打開後按 <strong>繼續</strong>，已整合的工單不會重做。我們試過 1,000 張工單、100 個模擬代理，中途強制結束再接續，沒有遺漏或重複。</p>
 </div>
         <nav class="chapter-nav">

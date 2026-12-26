@@ -53,7 +53,7 @@
     </form>
     <section id="preview" hidden aria-labelledby="previewTitle">
         <h2 tabindex="-1" id="previewTitle" data-zh="回覆已整理好，尚未送出">Ready for review. Nothing sent.</h2>
-        <p data-zh="下方包含所有要分享的內容。隨機代碼可辨識同一份回覆的副本。若受邀參加測試，可下載檔案，透過邀請人約定的私下管道提供。">Everything you would share is below. A random code helps identify duplicate copies. If invited to a study, you can download this file and share it through the private channel arranged with the organizer.</p>
+        <p data-zh="下方是 JSON 檔案的完整內容。隨機代碼可辨識重複的回覆。你可以只留在本機，下載檔案也不會送出。">The JSON below shows the entire file. A random code helps identify duplicate copies. You can keep it to yourself. Downloading sends nothing.</p>
         <label for="payload" data-zh="回覆內容（JSON）">Response (JSON)</label>
         <textarea id="payload" rows="9" readonly autocomplete="off" spellcheck="false"></textarea>
         <div class="actions">
@@ -62,13 +62,25 @@
             <button type="button" id="edit" data-zh="回去修改">Edit answers</button>
         </div>
         <p id="status" role="status"></p>
-        <details id="share">
+        <details id="privateShare" hidden>
+            <summary data-zh="用電子郵件私下分享（自願，免 GitHub 帳號）">Share privately by email (optional, no GitHub account needed)</summary>
+            <p data-zh="先按上方的「下載 JSON」，再自行開啟郵件程式，附上剛下載的回覆檔。這個網頁不會開啟信箱、附檔或寄信。">First choose Download JSON above. In your email app, attach the file you just downloaded. This page never opens your email app, attaches files or sends mail.</p>
+            <label for="privateAddress" data-zh="Aixlarity 支援團隊信箱">Aixlarity support email</label>
+            <div class="actions">
+                <input id="privateAddress" type="text" readonly autocomplete="off" spellcheck="false">
+                <button id="copyAddress" type="button" data-zh="複製信箱地址">Copy email address</button>
+            </div>
+            <p id="addressStatus" role="status"></p>
+            <p class="privacy" data-zh="寄出後，支援團隊會收到你的寄件地址、附件和自行填寫的內容，包含簽名檔。請移除不必要的個資，勿附上復原碼、配對碼、金鑰或專案內容。確認後再決定是否寄出。">If you send the email, support will receive your sender address, attachments and anything you write, including your signature. Remove unnecessary personal details. Leave out recovery codes, pairing codes, keys and project content. Review the email before deciding whether to send it.</p>
+            <p data-zh="若想撤回回覆，請用同一個寄件信箱來信，註明原信的寄送日期。若已有約定的私下管道，請擇一分享即可。">To request withdrawal, write to the same address from your original email account and mention the date you sent your response. If you already have a private study channel, use just one method.</p>
+        </details>
+        <details id="share" hidden>
             <summary data-zh="自願公開分享給 Aixlarity 團隊">Share publicly with the Aixlarity team (optional)</summary>
             <p data-zh="GitHub 需要登入，送出後任何人都能看到你的帳號和完整回覆，內容可能被他人留存。若不希望公開，請勿張貼。">GitHub requires sign-in. Once posted, your account and the entire response will be public and others may keep copies. Skip this option to keep your response private.</p>
             <p data-zh="先複製回覆，再開啟空白的 GitHub 回饋表單，僅貼上這份 JSON。請勿附上個資、程式碼、金鑰、紀錄或截圖。確認內容後再自行送出。">Copy your response, open the blank GitHub form and paste only the JSON. Leave out personal details, source code, keys, logs and screenshots. Review it before posting.</p>
             <a target="_blank" rel="noopener noreferrer" href="https://github.com/voidful/Aixlarity/issues/new?template=feedback.yml" data-zh="在新分頁開啟 GitHub 公開回饋表單">Open public GitHub form in a new tab</a>
         </details>
-        <p id="practice" hidden data-zh="示範與模擬僅供本機練習，統計時會排除，請勿公開張貼。">Demos and simulations are for local practice only. They are excluded from the results. Please do not post them.</p>
+        <p id="practice" hidden data-zh="示範與模擬僅供本機練習，統計時會排除，請勿寄送或公開張貼。">Demos and simulations are for local practice only. They are excluded from the results. Please do not email or post them.</p>
     </section>
 </main>
 </body>
