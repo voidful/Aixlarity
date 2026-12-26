@@ -1,0 +1,159 @@
+import 'dart:convert';
+import 'package:aixlarity_mobile/main.dart';
+import 'package:aixlarity_mobile/relay.dart';
+import 'package:aixlarity_mobile/session.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'session_test.dart' show MemoryVault, user;
+
+Future<void> press(WidgetTester t, String title, {bool last = false}) async {
+  final target = last ? find.text(title).last : find.text(title).first;
+  if (find.text(title).evaluate().isEmpty) {
+    await t.scrollUntilVisible(
+      find.text(title),
+      95,
+      scrollable: find.byType(Scrollable).first,
+      maxScrolls: 12,
+    );
+  }
+  await t.ensureVisible(target);
+  await t.pumpAndSettle();
+  await t.tap(target);
+  await t.pumpAndSettle();
+  expect(t.takeException(), isNull);
+}
+
+void main() {
+  for (final lang in ['zh', 'en']) {
+    testWidgets('$lang offline demo works on narrow screens without requests', (t) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(335, 700);
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      final zh = lang == 'zh';
+      final vault = MemoryVault();
+      final requests = <String>[];
+      final s = Session(
+        Relay(
+          client: MockClient((r) async {
+            requests.add(r.url.path);
+            return http.Response('{}', 400);
+          }),
+        ),
+        vault,
+      );
+      await t.pumpWidget(Aixlarity(s, initialLocale: Locale(lang)));
+      await t.pumpAndSettle();
+      await press(t, zh ? '離線試用，不用登入' : 'Try demo without signing in');
+      expect(s.demo, true);
+      expect(s.devices.length, 3);
+      for (final title in zh ? ['暫停', '繼續執行', '做完手邊工作再停'] : ['Pause', 'Resume', 'Finish current work']) {
+        t.state<ScrollableState>(find.byType(Scrollable).first).position.jumpTo(0);
+        await t.pumpAndSettle();
+        await press(t, title);
+        await press(t, title, last: true);
+      }
+      expect(s.devices.first.goal!.integrated, 12);
+      await press(t, zh ? '裝置' : 'Devices');
+      await press(t, zh ? '新增示範裝置' : 'Add demo desktop');
+      expect(s.devices.length, 4);
+      await press(t, zh ? '解除連結' : 'Unlink');
+      await press(t, zh ? '解除連結' : 'Unlink', last: true);
+      expect(s.devices.length, 3);
+      t.state<ScrollableState>(find.byType(Scrollable).first).position.jumpTo(0);
+      await t.pumpAndSettle();
+      await press(t, zh ? '重設' : 'Reset');
+      expect(s.devices.first.goal!.integrated, 8);
+      await press(t, zh ? '帳號' : 'Account');
+      await press(t, zh ? '返回首頁' : 'Back to start');
+      expect(s.signedIn, false);
+      expect(requests, isEmpty);
+      expect(vault.token, isNull);
+    });
+  }
+
+  testWidgets(
+    'Recovery signup requires saving, then links by full UUID without showing any paid controls',
+    (t) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(390, 844);
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      final vault = MemoryVault();
+      final issued = 'Z' * 43;
+      final requests = <String>[];
+      final s = Session(
+        Relay(
+          client: MockClient((r) async {
+            requests.add(r.url.path);
+            final data = switch (r.url.path) {
+              '/v1/config' => {'recovery': true, 'email': false, 'billing': false},
+              '/v1/auth/register' => {'recovery': issued, 'account': user, 'token': 'session'},
+              '/v1/me' => {'account': user, 'devices': []},
+              '/v1/pair' => {
+                'code': 'ABCDEFGHIJ',
+                'expiresAt': DateTime.now().millisecondsSinceEpoch ~/ 1000 + 60,
+              },
+              _ => {'ok': true},
+            };
+            return http.Response(jsonEncode(data), 200);
+          }),
+        ),
+        vault,
+      );
+      await t.pumpWidget(Aixlarity(s, initialLocale: const Locale('en')));
+      await t.pumpAndSettle();
+      await press(t, 'Sign up free or sign in');
+      expect(find.text('Sign in or register by email'), findsNothing);
+      await press(t, 'Create a free account');
+      expect(vault.token, isNull);
+      expect(t.widget<FilledButton>(find.widgetWithText(FilledButton, 'Continue')).onPressed, isNull);
+      await t.tap(find.byTooltip('Show'));
+      await t.pumpAndSettle();
+      expect(find.text(issued), findsOneWidget);
+      await press(t, 'I saved this code in my password manager.');
+      await press(t, 'Continue');
+      expect(vault.token, 'session');
+      expect(find.text(issued), findsNothing);
+      await press(t, 'Link a desktop');
+      await press(t, 'Link desktop');
+      expect(find.text('#${user['id']}'), findsOneWidget);
+      expect(find.text('ABCDEFGHIJ'), findsOneWidget);
+      await t.pageBack();
+      await t.pumpAndSettle();
+      await press(t, 'Account');
+      expect(find.text('#aabbccdd'), findsOneWidget);
+      expect(find.text('See store prices'), findsNothing);
+      await press(t, 'Delete account');
+      await t.enterText(find.byType(TextField), issued);
+      await press(t, 'Review deletion');
+      await press(t, 'Delete permanently');
+      expect(vault.token, isNull);
+      expect(requests.last, '/v1/account');
+      await t.pumpWidget(const SizedBox());
+    },
+  );
+
+  testWidgets('Large text, dark mode and language change remain usable', (t) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(360, 800);
+    t.platformDispatcher.textScaleFactorTestValue = 1.65;
+    t.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+    addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    final s = Session(Relay(client: MockClient((r) async => fail('Should not connect'))), MemoryVault());
+    await t.pumpWidget(Aixlarity(s, initialLocale: const Locale('en')));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('繁體中文'));
+    await t.pumpAndSettle();
+    expect(find.text('隨時掌握代理進度'), findsOneWidget);
+    await press(t, '離線試用，不用登入');
+    await press(t, '裝置');
+    await press(t, '帳號');
+    await press(t, '結束示範');
+  });
+}

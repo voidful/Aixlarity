@@ -133,6 +133,13 @@ jobs:
       - name: Validate docs and IDE landing page
         run: node docs/validate.mjs
 
+      - name: Check the mobile relay with SQLite and simulated stores
+        working-directory: cloud
+        run: |
+          npm ci --ignore-scripts
+          npm run check
+          npm test
+
       - name: Test the page of `aixlarity ui`
         working-directory: crates/aixlarity-cli/ui
         run: npm test

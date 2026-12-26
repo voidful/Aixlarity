@@ -1,0 +1,17 @@
+{
+  "name": "aixlarity-mobile-relay",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "check": "tsc -p tsconfig.json",
+    "dev": "wrangler dev --local",
+    "migrate": "wrangler d1 migrations apply DB --local"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261223.1",
+    "@types/node": "^22.19.0",
+    "typescript": "~5.9.3",
+    "wrangler": "4.177.0"
+  }
+}

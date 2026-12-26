@@ -38,6 +38,12 @@ It is teaching material as well: the website explains [how to build a harness fo
 
 Open **Team** to trace dependent work across agents. Sort by impact or recent activity, inspect a handoff and see which reviews need attention. Open **Catch up** to find reassignments, setbacks and integrations since you last marked the goal as read. [Share your experience](https://aixlarity.com/feedback/index.html?lang=en)
 
+## Follow a goal on your phone
+
+The [iOS and Android preview](mobile/README.md) shows progress, spending and attention requests. You can ask agents to pause. Try the offline demo or build the desktop CLI from this checkout to pair a real project. The published 0.6.0 packages predate `aixlarity mobile`. Pairing is optional. Reviews and approvals stay on the computer.
+
+[Pairing guide](https://mobile.aixlarity.com/) · [Cloudflare relay and tests](cloud/README.md)
+
 ## Quick Start
 
 [Mac (Apple silicon)](https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-app-mac-arm64.dmg) · [Mac (Intel)](https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-app-mac-x64.dmg) · [GitHub Releases](https://github.com/voidful/Aixlarity/releases/latest) · [Parallel team and review tests](experiments/desktop/README.md)

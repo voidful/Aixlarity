@@ -14,6 +14,8 @@ aixlarity-core = { path = "../aixlarity-core" }
 clap = { version = "4", features = ["derive"] }
 tokio = { version = "1", features = ["full"] }
 anyhow = "1.0"
+# Same HTTPS client and TLS stack as core, for the outbound mobile link.
+reqwest = { version = "0.11", default-features = false, features = ["json", "rustls-tls"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 rustyline = "14"

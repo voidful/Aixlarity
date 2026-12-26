@@ -1,0 +1,4 @@
+#include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"
+#include "Generated.xcconfig"
+// Xcode 27 lipo verifies one architecture per invocation. Build the simulator for this host only.
+ARCHS[sdk=iphonesimulator*] = $(NATIVE_ARCH_ACTUAL)

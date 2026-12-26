@@ -511,7 +511,7 @@ impl GoalService {
         }))
     }
 
-    fn start(&self, goals: &Goals, store: &Store, watched: bool) {
+    pub(crate) fn start(&self, goals: &Goals, store: &Store, watched: bool) {
         let (service, goals, store) = (self.clone(), goals.clone(), store.clone());
         let (project, goal) = (goals.project.root.clone(), store.clone());
         // Held until the engine is in the list, or it could end before it is.

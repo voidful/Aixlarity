@@ -1,0 +1,9 @@
+node_modules/
+.wrangler/
+.dev.vars*
+!.dev.vars.example
+wrangler.local.jsonc
+coverage/
+*.sqlite*
+*.log
+dist/

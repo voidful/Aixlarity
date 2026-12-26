@@ -1,0 +1,403 @@
+//! An outbound link for one foreground session. Never expose the UI's RPC surface
+//! to the relay. Neither the project nor the command can be chosen by the phone.
+mod relay;
+
+use std::collections::HashMap;
+use std::io::{self, BufRead, Read};
+use std::path::PathBuf;
+use std::time::Duration;
+
+use aixlarity_core::goals::board::Board;
+use aixlarity_core::goals::commands::Command;
+use aixlarity_core::goals::journal::{now_ms, Event, Mode};
+use aixlarity_core::goals::store::Store;
+use aixlarity_core::goals::view::{self, GoalView, RequestStage, State};
+use aixlarity_core::goals::Goals;
+use aixlarity_core::App;
+use anyhow::{ensure, Result};
+use serde::{Deserialize, Serialize};
+use uuid::Uuid;
+
+use crate::goal_service::GoalService;
+use relay::{Link, Relay, Sync};
+
+#[derive(Debug, clap::Args)]
+pub struct Options {
+    /// Full ID from 'aixlarity goal list' in this project
+    #[arg(value_name = "FULL_GOAL_ID")]
+    goal: String,
+    /// Alias visible to the paired account. Leave out names and secrets
+    #[arg(long, default_value = "Aixlarity")]
+    label: String,
+    /// Let a Pro phone resume manually paused work, which may cost money
+    #[arg(long)]
+    allow_resume: bool,
+    /// Trusted HTTPS relay origin (HTTP only on loopback for development)
+    #[arg(long, default_value = "https://mobile.aixlarity.com")]
+    server: String,
+}
+
+// A positive list. Adding a field to GoalView must never put it on the wire.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Status {
+    sequence: u64,
+    state: State,
+    running: bool,
+    total: usize,
+    integrated: usize,
+    working: usize,
+    waiting: usize,
+    blocked: usize,
+    needs: usize,
+    workers: usize,
+    spent_usd: f64,
+    budget_usd: Option<f64>,
+}
+
+impl From<GoalView> for Status {
+    fn from(view: GoalView) -> Self {
+        Self {
+            sequence: view.sequence,
+            state: view.state,
+            running: view.running,
+            total: view.counts.total,
+            integrated: view.counts.integrated,
+            working: view.counts.working,
+            waiting: view.counts.waiting,
+            blocked: view.counts.blocked,
+            needs: view.needs.len(),
+            workers: view.workers,
+            spent_usd: view.spent_usd,
+            budget_usd: view.budget_usd,
+        }
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+struct Request {
+    id: String,
+    action: String,
+    sequence: u64,
+    expires_at: u64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+enum Outcome {
+    Applied,
+    Stale,
+    Denied,
+    Failed,
+}
+
+#[derive(Serialize)]
+struct Ack {
+    id: String,
+    result: Outcome,
+}
+
+fn uuid(id: &str) -> Result<Uuid> {
+    Uuid::try_parse(id)
+        .ok()
+        .filter(|v| {
+            v.get_version_num() == 4 && v.get_variant() == uuid::Variant::RFC4122 && id.len() == 36
+        })
+        .ok_or_else(|| anyhow::anyhow!("Invalid relay identifier"))
+}
+
+impl Request {
+    fn mode(&self, view: &GoalView, pro: bool, allow_resume: bool) -> Option<Mode> {
+        match self.action.as_str() {
+            "pause"
+                if view.running
+                    && matches!(
+                        view.state,
+                        State::Running | State::Finishing | State::NeedsYou
+                    ) =>
+            {
+                Some(Mode::Paused)
+            }
+            "drain" if pro && view.running && view.state == State::Running => Some(Mode::Draining),
+            "resume" if pro && allow_resume && !view.running && view.state == State::Paused => {
+                Some(Mode::Running)
+            }
+            _ => None,
+        }
+    }
+
+    fn stale(&self, sent: u64, latest: u64, now: u64) -> bool {
+        self.sequence != sent || self.sequence != latest || self.expires_at <= now / 1000
+    }
+}
+
+// Resuming clears cooldowns in the engine. A local decision about a limit,
+// failed check, proposal, or permission must never become a remote one.
+fn safe_to_resume(board: &Board, view: &GoalView, now: u64) -> bool {
+    view.mode == Mode::Paused
+        && view.mode_reason.is_none()
+        && !view.accepted
+        && view.needs.is_empty()
+        && view.workers > 0
+        && view.counts.total > view.counts.integrated
+        && view.counts.blocked == 0
+        && view.counts.held == 0
+        && view
+            .request
+            .as_ref()
+            .is_none_or(|r| r.stage == RequestStage::Adopted)
+        && !board.spec.allow_unsandboxed_checks
+        && board.money_left() > 0.0
+        && !board.resting.values().any(|(until, _)| *until > now)
+}
+
+struct Target {
+    project: PathBuf,
+    store: Store,
+    service: GoalService,
+    created_at: u64,
+    allow_resume: bool,
+}
+
+impl Target {
+    async fn open(app: &App, options: &Options) -> Result<Self> {
+        let goals = Goals::open(app).await?;
+        goals.check_trust()?;
+        let store = goals.find(Some(&options.goal))?;
+        ensure!(store.id() == options.goal, "Use the full goal ID");
+        let service = GoalService::new();
+        let created_at = service.look(&store)?.created_at;
+        Ok(Self {
+            project: goals.project.root,
+            store,
+            service,
+            created_at,
+            allow_resume: options.allow_resume,
+        })
+    }
+
+    fn status(&self) -> Result<Status> {
+        let view = self.service.look(&self.store)?;
+        ensure!(
+            view.created_at == self.created_at && view.id == self.store.id(),
+            "The linked goal has changed"
+        );
+        Ok(view.into())
+    }
+
+    async fn apply(&self, app: &App, request: &Request, pro: bool, sent: u64) -> Result<Outcome> {
+        // The desktop may have acted while the request was in flight. Reload
+        // trust, the live runner lock, the inbox and the journal before dispatch.
+        let goals = Goals::open(app).await?;
+        if !goals.is_trusted() || goals.find(Some(&self.store.id()))?.dir != self.store.dir {
+            return Ok(Outcome::Denied);
+        }
+        let records = self.store.read()?;
+        let board = Board::replay(&records).map_err(io::Error::other)?;
+        let running = self.store.is_running() || self.service.is_at_work(&self.store);
+        let now = now_ms();
+        let view = view::goal(&board, running, now);
+        if request.stale(sent, view.sequence, now)
+            || self.created_at != view.created_at
+            || view.id != self.store.id()
+            || !self.store.commands()?.is_empty()
+        {
+            return Ok(Outcome::Stale);
+        }
+        let Some(mode) = request.mode(&view, pro, self.allow_resume) else {
+            return Ok(Outcome::Denied);
+        };
+        if mode == Mode::Running
+            && (!safe_to_resume(&board, &view, now)
+                || !records.iter().any(|record| {
+                    matches!(
+                        record.event,
+                        Event::Mode {
+                            mode: Mode::Running,
+                            command: Some(_),
+                            ..
+                        }
+                    )
+                }))
+        {
+            return Ok(Outcome::Denied);
+        }
+        // No remote strings reach the service. tell() uses the existing owner's
+        // inbox, and does not start a runner when the desktop is absent.
+        let owned = goals.tell(&self.store, &Command::Mode { mode }).await?;
+        if mode == Mode::Running && !owned {
+            if goals.board(&self.store)?.mode != Mode::Running {
+                return Ok(Outcome::Failed);
+            }
+            // Exactly the desktop launch path. Never opt into a failed probe.
+            self.service.start(&goals, &self.store, false);
+        }
+        // The owner reads its inbox asynchronously. Delivering the command
+        // to that inbox is not evidence that the mode actually changed.
+        // A long-running drain need only reach "finishing", not finish here.
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(2);
+        while tokio::time::Instant::now() < deadline {
+            let current = self.service.look(&self.store)?;
+            if current.sequence > sent && current.mode == mode && current.state != State::Stopping {
+                if mode != Mode::Running || self.store.is_running() {
+                    return Ok(Outcome::Applied);
+                }
+                // The local launch task may finish before the next poll.
+                if !current.running {
+                    if current.state == State::Interrupted {
+                        return Ok(Outcome::Failed);
+                    }
+                    return Ok(Outcome::Applied);
+                }
+            } else if !current.running {
+                return Ok(Outcome::Stale);
+            }
+            tokio::time::sleep(Duration::from_millis(75)).await;
+        }
+        Ok(Outcome::Failed)
+    }
+
+    async fn watch(&self, app: &App, relay: &Relay, link: &Link) -> Result<()> {
+        let mut seen = HashMap::new();
+        let mut ack = None;
+        let mut offline = false;
+        loop {
+            let status = self.status()?;
+            // The pairing may outlive a trust rule. Reload the rule even for
+            // read-only heartbeats and retries, before sending any counters.
+            if app.trust_state(&self.project)?.restricts_project_config() {
+                eprintln!("This project is no longer trusted. Ending the phone link.");
+                return Ok(());
+            }
+            match relay.sync(link, &status, ack.as_ref()).await? {
+                Sync::Revoked => {
+                    eprintln!("The phone link has been revoked or expired.");
+                    return Ok(());
+                }
+                Sync::Retry => {
+                    if !offline {
+                        eprintln!("Relay unavailable. Retrying in 10 seconds.");
+                        offline = true;
+                    }
+                }
+                Sync::Received(reply) => {
+                    if offline {
+                        eprintln!("Relay reconnected.");
+                        offline = false;
+                    }
+                    // Only a successful reply consumes an ack. A lost reply
+                    // must never repeat a command, even after a later pause.
+                    ack = None;
+                    if let Some(request) = reply.command {
+                        let id = uuid(&request.id)?;
+                        if let Some(&result) = seen.get(&id) {
+                            ack = Some(Ack {
+                                id: request.id,
+                                result,
+                            });
+                        } else {
+                            ensure!(
+                                seen.len() < 8192,
+                                "Start a new link to receive more commands"
+                            );
+                            let result = self
+                                .apply(app, &request, reply.pro, status.sequence)
+                                .await
+                                .unwrap_or(Outcome::Failed);
+                            seen.insert(id, result);
+                            ack = Some(Ack {
+                                id: request.id,
+                                result,
+                            });
+                            eprintln!("Phone command: {result:?}");
+                            continue; // deliver an ack promptly
+                        }
+                    }
+                }
+            }
+            tokio::time::sleep(Duration::from_secs(10)).await;
+        }
+    }
+}
+
+async fn input() -> Result<String> {
+    // Tokio stdin may keep shutdown waiting for a newline after Ctrl-C.
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    std::thread::spawn(move || {
+        let mut line = String::new();
+        let result = io::stdin().lock().take(128).read_line(&mut line);
+        let _ = tx.send(result.map(|_| line));
+    });
+    let line = rx.await??;
+    ensure!(line.len() < 128, "Input too long");
+    Ok(line)
+}
+
+fn pairing_code(line: &str) -> Result<String> {
+    let code = line
+        .trim_end_matches(['\r', '\n'])
+        .replace([' ', '-'], "")
+        .to_ascii_uppercase();
+    ensure!(
+        code.len() == 10 && code.bytes().all(|b| b.is_ascii_alphanumeric()),
+        "Enter the 10-character code shown on your phone"
+    );
+    Ok(code)
+}
+
+async fn confirm(target: &Target, app: &App, relay: &Relay, link: &Link) -> Result<()> {
+    link.validate()?;
+    eprintln!("Account: {}", link.owner);
+    eprintln!("Share status, ticket counts, worker limit, spending and budget. This account can pause work and, with Pro, finish work in progress.");
+    if target.allow_resume {
+        eprintln!("You also allow Pro to resume manually paused work. This may spend money.");
+    }
+    eprintln!("Only continue if this is your account. Type yes to share:");
+    if input().await?.trim() != "yes" {
+        eprintln!("Pairing cancelled.");
+        return Ok(());
+    }
+    eprintln!("Sharing until Ctrl-C. Keep this terminal open.");
+    target.watch(app, relay, link).await
+}
+
+pub async fn run(app: &App, options: Options) -> Result<()> {
+    let relay = Relay::new(&options.server)?;
+    let label = options.label.trim();
+    ensure!(
+        (1..=40).contains(&label.chars().count())
+            && label
+                .chars()
+                .all(|c| c.is_alphanumeric() || " ._-".contains(c))
+            && !label.contains(&options.goal),
+        "Use a short alias without goal IDs, paths or secrets"
+    );
+    let target = Target::open(app, &options).await?;
+    eprintln!("Relay: {}   Public alias: {label}", options.server);
+    eprintln!("Enter the pairing code shown on your phone:");
+    // Start listening before linking. If Ctrl-C arrives while the server is
+    // creating the device, wait for its token and revoke it before exiting.
+    let stop = tokio::signal::ctrl_c();
+    tokio::pin!(stop);
+    let code = tokio::select! {
+        biased;
+        _ = &mut stop => return Ok(()),
+        line = input() => pairing_code(&line?)?,
+    };
+    let link = relay.link(&code, label, options.allow_resume).await?;
+    drop(code);
+    let result = tokio::select! {
+        biased;
+        _ = &mut stop => Ok(()),
+        result = confirm(&target, app, &relay, &link) => result,
+    };
+    let (unlinked, ()) = tokio::join!(relay.unlink(&link), target.service.close());
+    if !unlinked {
+        eprintln!("Could not confirm unlink. Remove the link on your phone.");
+    }
+    result
+}
+
+#[cfg(test)]
+mod tests;

@@ -4,6 +4,7 @@ mod door;
 mod goal;
 mod goal_service;
 mod http;
+mod mobile;
 mod project_service;
 mod share;
 mod ui;
@@ -127,6 +128,9 @@ enum Commands {
     #[command(subcommand)]
     Goal(goal::GoalCommands),
 
+    /// Share one goal's counters and limited controls with your phone until Ctrl-C
+    Mobile(mobile::Options),
+
     /// Open the screen for many agents in your browser
     Ui {
         /// Port on this computer; default: 4767, or any if that is taken
@@ -241,7 +245,7 @@ async fn run(cli: Cli) -> anyhow::Result<()> {
     }
     let needs_cages = matches!(
         command,
-        Commands::Ui { .. } | Commands::App { .. } | Commands::Goal(_)
+        Commands::Ui { .. } | Commands::App { .. } | Commands::Goal(_) | Commands::Mobile(_)
     );
     if cfg!(windows) && needs_cages {
         anyhow::bail!(
@@ -279,6 +283,9 @@ async fn run(cli: Cli) -> anyhow::Result<()> {
     }
     if let Commands::App { shell } = command {
         return desktop::run(shell).await;
+    }
+    if let Commands::Mobile(options) = command {
+        return mobile::run(&app, options).await;
     }
     if let Commands::Goal(command) = command {
         let format = match (cli.jsonl, cli.json) {
@@ -2043,7 +2050,11 @@ fn map_command(cmd: Commands) -> AppCommand {
                 approval_handler: None,
             })
         }
-        Commands::Serve | Commands::Ui { .. } | Commands::App { .. } | Commands::Goal(_) => {
+        Commands::Serve
+        | Commands::Ui { .. }
+        | Commands::App { .. }
+        | Commands::Goal(_)
+        | Commands::Mobile(_) => {
             unreachable!("handled in main")
         }
     }
