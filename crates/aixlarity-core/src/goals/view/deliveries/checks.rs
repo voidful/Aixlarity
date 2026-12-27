@@ -227,11 +227,51 @@ impl Saved {
     }
 }
 
+/// One count per instruction and original ticket. Two different instructions
+/// for the same change can have different answers. "Pending" includes a
+/// blocked correction, so it says nothing about an agent working right now.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize)]
+pub struct Corrections {
+    pub no_ticket: usize,
+    pub held: usize,
+    pub pending: usize,
+    pub ready: usize,
+}
+
+impl Corrections {
+    pub fn total(self) -> usize {
+        self.no_ticket + self.held + self.pending + self.ready
+    }
+}
+
+impl<'a> std::iter::Sum<&'a Self> for Corrections {
+    fn sum<I: Iterator<Item = &'a Self>>(iter: I) -> Self {
+        iter.fold(Self::default(), |mut all, row| {
+            all.no_ticket += row.no_ticket;
+            all.held += row.held;
+            all.pending += row.pending;
+            all.ready += row.ready;
+            all
+        })
+    }
+}
+
 impl Store {
-    /// Summarize explicit concerns when the owner inspects the result. Walk
-    /// files that actually exist, never the messages × tickets matrix. A
-    /// missing or withdrawn instruction cannot reappear as an open concern.
     pub fn instruction_issues(&self, board: &Board) -> io::Result<BTreeMap<u64, usize>> {
+        Ok(self
+            .instruction_corrections(board)?
+            .into_iter()
+            .map(|(note, counts)| (note, counts.total()))
+            .collect())
+    }
+
+    /// Walk the owner's sparse files, never the messages × tickets matrix.
+    /// Use the journal to verify every link before counting a correction.
+    /// A withdrawn instruction cannot reappear as an open concern.
+    pub fn instruction_corrections(&self, board: &Board) -> io::Result<BTreeMap<u64, Corrections>> {
+        if board.goal != self.id() {
+            return Err(io::Error::other(STALE));
+        }
         let broadcast: HashSet<_> = board.guidance.iter().map(|note| note.id).collect();
         let direct: HashSet<_> = board
             .tickets
@@ -251,13 +291,23 @@ impl Store {
                 continue;
             };
             let saved = Saved::load(self, board, note, broadcast.contains(&note))?;
-            let count = saved
-                .tickets
-                .values()
-                .filter(|e| e.assessment.verdict == Verdict::NeedsChanges)
-                .count();
-            if count != 0 {
-                counts.insert(note, count);
+            let mut group = Corrections::default();
+            for (ticket, entry) in saved.tickets {
+                if entry.assessment.verdict != Verdict::NeedsChanges {
+                    continue;
+                }
+                let index = board
+                    .position(&ticket)
+                    .ok_or_else(|| io::Error::other(INVALID))?;
+                match correction(board, note, index, entry.assessment).state {
+                    Progress::Available => group.no_ticket += 1,
+                    Progress::Held => group.held += 1,
+                    Progress::Active => group.pending += 1,
+                    Progress::Integrated => group.ready += 1,
+                }
+            }
+            if group.total() != 0 {
+                counts.insert(note, group);
             }
         }
         Ok(counts)

@@ -42,6 +42,8 @@ Aixlarity 是開放原始碼的多代理協作平台。你可以讓 **Claude Cod
 
 按 **G** 或點 **其他目標** 開啟[跨專案進度總覽](https://aixlarity.com/many-agents/#overview)。選 **等你處理**，依原因篩選待辦，先看影響最多後續工單或等待最久的請求。點選目標就能查看對應的待辦，核准前可先確認實際指令。命令列用 `aixlarity goal list --needs-you --oldest-first` 查看目前專案。
 
+先前要求修正的成果，哪些可以核對了？用**成果需要修正**[篩選各專案的待辦](https://aixlarity.com/many-agents/#corrections)，逐則核對同一張工單上的不同指示。命令列用 `aixlarity goal deliveries --issues --goal GOAL_ID` 查看。
+
 已有工單檔案時，展開**貼上 JSON 格式的工單**，貼上內容後按**顯示計畫**。若格式有誤，可直接[選取出錯的那一行](https://aixlarity.com/many-agents/#import)修正。確認各張工單能改哪些檔案、會執行哪些驗收指令後，再開始執行。
 
 多張工單都在等時，先開啟[等待總覽](https://aixlarity.com/many-agents/#wait-overview)，看看哪些在等同一張工單、哪些還有其他等待原因。可用工單名稱或 ID 搜尋。終端機執行 `aixlarity goal waits`，加上 `--source 工單ID` 查看受影響的工作。也可以直接試試[網路商店練習](https://aixlarity.com/try/#shop)。

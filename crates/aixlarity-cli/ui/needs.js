@@ -95,11 +95,13 @@ export function needs(app) {
 	const { goal } = app;
 	const urgent = app.needs.filter(isUrgent);
 	const others = app.needs.filter(need => !isUrgent(need));
+	const reminder = !goal.accepted && instructionIssues(app);
 	return h('aside.side', { key: 'needs', 'aria-label': t`Needs you` },
 		h('div.needs-title', {},
 			h('h2', { tabindex: -1 }, t`Needs you`, app.needs.length > 0 && h('b.number', {}, app.needs.length)),
 			h('div.needs-tools', {}, deliveriesButton(app), recapButton(app))),
-		app.needs.length === 0 && h('p.calm', {}, calm(goal)),
+		app.view !== 'result' && !app.needs.some(n => n.kind === 'accept') && reminder,
+		app.needs.length === 0 && !reminder && h('p.calm', {}, calm(goal)),
 		app.needs.length === 0 && goal.running && !willCall() && calling(app),
 		urgent.map(need => decision(app, need)),
 		urgent.length > 0 && others.length > 0 && h('h2.later', { key: 'later' }, t`When it suits you`),

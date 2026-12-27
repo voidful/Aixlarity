@@ -22,6 +22,42 @@ const tab = (app, key) => nodes(overview(app)).find(node => node.key === key && 
 const choose = (app, attr, value) => nodes(overview(app)).find(node =>
 	node.tag === 'select' && node.props[attr] !== undefined).props.onchange({ target: { value } });
 
+test('pending work stays live and only owner decisions change the attention count', () => {
+	const pending = { no_ticket: 0, held: 0, pending: 2, ready: 0 };
+	const projects = [project('/team',
+		goal('busy', [], { corrections: pending }),
+		goal('fix', [], { corrections: { ...pending, no_ticket: 1 } }),
+		{ ...done('verify'), corrections: { ...pending, ready: 3, pending: 0 } },
+		{ ...done('history'), accepted: true, corrections: { ...pending, ready: 4 } },
+		goal('read-error', [], { checks_unavailable: true }), done('ordinary'))];
+	const { groups } = activity(projects);
+	assert.deepEqual(groups.running.map(row => row.goal.id), ['busy']);
+	assert.deepEqual(groups.attention.map(row => row.goal.id), ['fix', 'verify', 'read-error']);
+	assert.deepEqual(groups.review.map(row => row.goal.id), ['ordinary']);
+	const app = page(...projects);
+	tab(app, 'attention').props.onclick();
+	choose(app, 'data-reason', 'corrections');
+	assert.equal(rows(app).length, 2);
+	assert.match(text(rows(app)[0]), /Changes requested.*No follow-up yet · 1.*Pending integration · 2/);
+	assert.match(text(rows(app)[1]), /Ready to verify · 3/);
+	rows(app)[1].props.onclick();
+	assert.deepEqual(app.opened.pop(), ['/team', 'verify', { kind: 'corrections' }]);
+	choose(app, 'data-reason', 'checks_unavailable');
+	assert.match(text(rows(app)[0]), /Instruction checks unavailable/);
+});
+
+test('corrections in the same goal as an approval never preselect an approval', () => {
+	const request = { ...permission, tickets: 2, oldest_since: 123456 };
+	const app = page(project('/one', goal('g', [request], { corrections: { ready: 2 } })));
+	tab(app, 'attention').props.onclick();
+	rows(app)[0].props.onclick();
+	assert.deepEqual(app.opened.pop(), ['/one', 'g', request]);
+	choose(app, 'data-reason', 'corrections');
+	rows(app)[0].props.onclick();
+	assert.deepEqual(app.opened.pop(), ['/one', 'g', { kind: 'corrections' }]);
+	assert.doesNotMatch(text(rows(app)[0]), /Permission|Longest wait|held up/);
+});
+
 test('unrelated activity cannot bury an older request, and sorting changes the intended group', () => {
 	const now = Date.now();
 	const short = { ...permission, tickets: 1, oldest_since: now - 30000 };
@@ -338,4 +374,45 @@ test('returning to a visible tab refreshes stale results and abort stops the wat
 	controller.abort();
 	document.dispatchEvent(new Event('visibilitychange'));
 	assert.deepEqual(requests, [['/api/call', 'projects/list']]);
+});
+
+test('the foreground owner sees external checks without disturbing an open comparison', async t => {
+	const app = { ...page(), id: 'chosen', project: '/a', goal: goal('chosen'), instructionIssues: { checkedAt: 0 } };
+	const controller = new AbortController();
+	t.after(() => controller.abort());
+	const document = Object.assign(new EventTarget(), { hidden: true });
+	Object.assign(globalThis, {
+		document, location: { hash: '' }, sessionStorage: { getItem: () => 'test' },
+		fetch: async () => Response.json({ result: { projects: [] } }),
+	});
+	let checks = 0;
+	const wake = async () => {
+		document.dispatchEvent(new Event('visibilitychange'));
+		await new Promise(resolve => setImmediate(resolve));
+	};
+	watchOverview(app, controller.signal, () => { checks++; });
+	await wake();
+	assert.equal(checks, 0);
+	document.hidden = false;
+	app.deliveries = {};
+	await wake();
+	assert.equal(checks, 0);
+	app.deliveries = undefined;
+	await wake();
+	assert.equal(checks, 1);
+	app.instructionIssues.checkedAt = Date.now();
+	await wake();
+	assert.equal(checks, 1);
+	app.instructionIssues.checkedAt -= 5001;
+	await wake();
+	assert.equal(checks, 2);
+	app.goal.accepted = true;
+	await wake();
+	app.goal.accepted = false;
+	app.guest = true;
+	await wake();
+	app.guest = false;
+	controller.abort();
+	await wake();
+	assert.equal(checks, 2);
 });

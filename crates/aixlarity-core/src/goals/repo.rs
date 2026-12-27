@@ -750,13 +750,28 @@ impl Hub {
     /// Try the merge without a checkout. Comparing lists of changed files is
     /// not enough: git also understands renames and edits to the same file.
     pub async fn merge(&self, base: &str, ours: &str, theirs: &str) -> io::Result<Merge> {
-        let output = self
-            .git()
-            .args(["merge-tree", "--write-tree", "--name-only"])
-            .args(["--no-messages", "-z"])
-            .args([&format!("--merge-base={base}"), ours, theirs])
-            .output()
-            .await?;
+        let merge_tree = || {
+            self.git()
+                .args(["merge-tree", "--write-tree", "--name-only"])
+                .args(["--no-messages", "-z"])
+                .args([&format!("--merge-base={base}"), ours, theirs])
+                .output()
+        };
+        let mut output = merge_tree().await?;
+        // On shared storage we have seen temporary object creation fail during
+        // recovery. Only this calculation on the same three immutable inputs
+        // can be repeated. It moves no refs and runs no agent or ticket check.
+        // Keep other errors, conflicts and any second failure visible.
+        if output.status.code() == Some(128)
+            && output.stdout.is_empty()
+            && String::from_utf8_lossy(&output.stderr).lines().eq([
+                "error: unable to create temporary file: No such file or directory",
+                "fatal: failure to merge",
+            ])
+        {
+            tokio::time::sleep(std::time::Duration::from_millis(40)).await;
+            output = merge_tree().await?;
+        }
         let text = String::from_utf8_lossy(&output.stdout).into_owned();
         let mut parts = text.split('\0').filter(|part| !part.is_empty());
         let tree = parts.next().unwrap_or("").to_string();

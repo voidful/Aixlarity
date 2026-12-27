@@ -129,6 +129,46 @@ impl Case {
 }
 
 #[tokio::test]
+async fn owner_counters_follow_the_link_without_changing_the_journal() {
+    let c = Case::new().await;
+    let counts = || {
+        let before = c.board();
+        let groups = c.store.instruction_corrections(&before).unwrap();
+        assert_eq!(before.sequence, c.board().sequence);
+        let whole: view::Corrections = groups.values().sum();
+        assert_eq!(
+            whole.total(),
+            c.store
+                .instruction_issues(&before)
+                .unwrap()
+                .values()
+                .sum::<usize>()
+        );
+        [whole.no_ticket, whole.held, whole.pending, whole.ready]
+    };
+    assert_eq!(counts(), [1, 0, 0, 0]);
+    let (source, ticket) = c.draft();
+    let id = ticket.id.clone();
+    c.tell(&request(source, ticket)).await.unwrap();
+    assert_eq!(counts(), [0, 1, 0, 0]);
+    c.tell(&Command::Hold {
+        tickets: vec![id.clone()],
+        on: false,
+    })
+    .await
+    .unwrap();
+    assert_eq!(counts(), [0, 0, 1, 0]);
+    assert_eq!(c.run().await, Outcome::Done);
+    assert_eq!(counts(), [0, 0, 0, 1]);
+    let integrated = c.board();
+    c.assess(1, Verdict::Resolved, Some((&id, &integrated.head)))
+        .unwrap();
+    assert_eq!(counts(), [0; 4]);
+    assert_eq!(c.board().sequence, integrated.sequence);
+    c.finish().await;
+}
+
+#[tokio::test]
 async fn only_the_exact_current_assessment_can_create_a_correction() {
     let c = Case::new().await;
     let before = c.board();

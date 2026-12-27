@@ -265,7 +265,9 @@ fn describe(service: &GoalService, project: &Path, stores: Vec<Store>) -> Value 
         };
         running |= view.running;
         if !view.accepted {
-            needs += view.needs.len();
+            // The private reminder can be the only open decision. When a
+            // hold or acceptance already shows it, count that group once.
+            needs += view.needs.len().max(usize::from(view.check_attention()));
         }
         if view.active() {
             activity.push(view);

@@ -208,6 +208,7 @@ fn argument(command: &str, id: &str) -> Option<&'static str> {
         ("check-instruction" | "follow-up", "commit") => "deliveries 列出的完整整合提交識別碼",
         ("check-instruction", "previous") => "deliveries 列出的核對紀錄版本，第一次核對請填 0",
         ("deliveries", "patch") => "顯示這張工單整合時的變更，須一併指定 --note",
+        ("deliveries", "issues") => "依指示列出待修正和待核對的數量，不顯示指示內容",
         ("plan", "reviewer_model") => "審查模型。若使用同一套執行工具，請選擇兩個不同模型",
         ("plan", "folders") => "只開放專案中的指定資料夾，可重複指定",
         ("plan", "pictures") => "提供圖片給規劃代理轉交，可重複指定",

@@ -235,6 +235,9 @@ pub enum TicketCommands {
     },
     /// Track a user instruction across its tickets, defaulting to the latest
     Deliveries {
+        /// Show outstanding corrections grouped by instruction, without message text
+        #[arg(long, conflicts_with_all = ["note", "patch"])]
+        issues: bool,
         /// Instruction number shown by deliveries, status or ticket
         #[arg(long)]
         note: Option<u64>,
@@ -836,9 +839,33 @@ async fn manage_tickets(goals: &Goals, command: TicketCommands, format: Format) 
                 .await?;
             told(goals, &store, running)
         }
-        TicketCommands::Deliveries { note, patch, goal } => {
+        TicketCommands::Deliveries {
+            issues,
+            note,
+            patch,
+            goal,
+        } => {
             let store = goals.find(goal.as_deref())?;
             let board = goals.board(&store)?;
+            if issues {
+                let groups = store.instruction_corrections(&board).map_err(|_| {
+                    io::Error::other(tr(
+                        "無法讀取已儲存的指示核對紀錄。",
+                        "Cannot read the saved instruction checks.",
+                    ))
+                })?;
+                if format == Format::Text {
+                    print!("{}", terminal::corrections(&store.id(), &groups));
+                } else {
+                    println!(
+                        "{}",
+                        serde_json::json!({
+                            "goal": store.id(), "sequence": board.sequence, "corrections": groups
+                        })
+                    );
+                }
+                return Ok(DONE);
+            }
             let report = store.deliveries(&board, note);
             let (diff, follow_up_diff) = if let Some(ticket) = &patch {
                 let change = report.work(ticket).ok_or_else(|| io::Error::other(tr(
@@ -1765,9 +1792,8 @@ fn attention(goals: &Goals, format: Format, oldest_first: bool) {
     let mut waiting = Vec::new();
     let mut unreadable = Vec::new();
     for store in goals.stores() {
-        match goals.view(&store) {
-            Ok(view) => {
-                let row = Summary::from(view);
+        match Summary::read(&store, store.is_running()) {
+            Ok(row) => {
                 if row.needs_attention() {
                     waiting.push(row);
                 }

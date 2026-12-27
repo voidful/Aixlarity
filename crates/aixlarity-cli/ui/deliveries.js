@@ -19,17 +19,18 @@ export function deliveriesButton(app) {
 export function openDeliveries(app, request = call, concern) {
 	if (app.guest || !app.goal) return;
 	app.toast = app.popover = undefined;
-	app.deliveries = { filter: concern ? 'needs_changes' : 'all', note: concern,
+	app.deliveries = { filter: concern ? 'needs_changes' : 'all', note: concern, flagged: Boolean(concern),
 		limit: PAGE, search: '', request, project: app.project, goal: app.id };
 	return load(app, app.deliveries);
 }
 
-// Read only when the result comes into view or a personal check changes.
+// No personal checks exist until an instructed ticket integrates. Reuse the
+// last count during a burst of agent events, then read again on returning.
 // Guest links and the live goal feed never carry the owner's assessment.
 export async function refreshIssues(app, force = false, request = call) {
 	const { goal, id, project } = app;
 	if (app.guest || !goal?.has_messages ||
-		(app.view !== 'result' && !['finished', 'accepted'].includes(goal.state))) {
+		(!force && !goal.counts?.integrated && app.view !== 'result' && !['finished', 'accepted'].includes(goal.state))) {
 		app.instructionIssues = undefined;
 		return;
 	}
@@ -37,19 +38,46 @@ export async function refreshIssues(app, force = false, request = call) {
 	const same = old?.project === project && old?.id === id;
 	const resultReady = ['finished', 'accepted'].includes(goal.state);
 	if (!force && same && (old.sequence >= goal.sequence || !resultReady)) return;
-	const state = app.instructionIssues = { id, project, sequence: goal.sequence, counts: same ? old.counts : undefined };
+	const state = app.instructionIssues = { id, project, sequence: goal.sequence,
+		counts: same ? old.counts : undefined, corrections: same ? old.corrections : undefined };
 	const current = () => !app.guest && app.id === id && app.project === project && app.instructionIssues === state;
 	try {
 		const report = await request('goals/instruction_issues', { goal: id }, project);
 		if (!current()) return;
 		if (!(report.sequence >= state.sequence) || !report.issues) throw new Error();
 		state.counts = report.issues;
+		state.corrections = report.corrections;
 		state.sequence = report.sequence;
 	} catch {
 		if (!current()) return;
 		state.error = true;
 	}
+	state.checkedAt = Date.now();
 	app.schedule();
+	return state;
+}
+
+// The switcher carries no private note numbers. Resolve the queue after
+// entering the goal and recheck the recipient when opening its diff. Never
+// substitute the most recent message when the queue has since emptied.
+function concerns(state) {
+	return Object.keys(state?.counts ?? {}).map(Number)
+		.filter(id => Number.isSafeInteger(id) && id > 0 && state.counts[id] > 0)
+		.sort((a, b) => Number(Boolean(state.corrections?.[b]?.ready))
+			- Number(Boolean(state.corrections?.[a]?.ready)) || a - b);
+}
+
+export async function openCorrections(app, request = call) {
+	const { project, id, overview } = app;
+	const here = () => !app.guest && app.goal && app.id === id && app.project === project &&
+		app.overview === overview && !overview?.open && !app.form && !app.deliveries && !app.recap && !app.waits;
+	if (!here()) return;
+	const latest = await refreshIssues(app, true, request);
+	if (!here() || latest !== app.instructionIssues) return;
+	if (latest?.error) return app.report(t`Cannot read the saved instruction checks.`);
+	const [note] = concerns(latest);
+	if (!note || app.goal.accepted) return app.report(t`The list changed. Check this goal’s current instructions.`);
+	return openDeliveries(app, request, note);
 }
 
 export function instructionIssues(app) {
@@ -57,12 +85,11 @@ export function instructionIssues(app) {
 	if (app.guest || !state || state.id !== app.id || state.project !== app.project) return;
 	if (state.error) return h('button.link', { type: 'button', onclick: () => refreshIssues(app, true) },
 		t`Could not read your checks. Try again.`);
-	const entries = Object.entries(state.counts ?? {});
-	if (!entries.length) return;
-	const total = entries.reduce((sum, [, n]) => sum + n, 0);
-	const latest = entries.reduce((id, [note]) => Math.max(id, Number(note)), 0);
+	const [first] = concerns(state);
+	if (!first) return;
+	const total = Object.values(state.counts).reduce((sum, n) => sum + n, 0);
 	return h('button.instruction-issues', { type: 'button', 'aria-haspopup': 'dialog',
-		onclick: () => openDeliveries(app, call, latest) }, t`Marked for changes · ${digits(total)}`, ' ↗');
+		onclick: () => openDeliveries(app, call, first) }, t`Marked for changes · ${digits(total)}`, ' ↗');
 }
 
 const active = (app, state) => !app.guest && app.deliveries === state &&
@@ -94,10 +121,12 @@ async function load(app, state, note = state.note) {
 		state.data = data;
 		if (app.instructionIssues && data.selected && !data.checks_unavailable) {
 			const counts = { ...app.instructionIssues.counts };
-			const flagged = assessments(data.recipients).needs_changes.length;
-			if (flagged) counts[data.selected] = flagged;
+			const flagged = assessments(data.recipients).needs_changes;
+			if (flagged.length) counts[data.selected] = flagged.length;
 			else delete counts[data.selected];
 			app.instructionIssues.counts = counts;
+			const ready = flagged.filter(item => item.work.follow_up?.state === 'integrated').length;
+			app.instructionIssues.corrections = { ...app.instructionIssues.corrections, [data.selected]: { ready } };
 		}
 		state.note ??= data.selected ?? undefined;
 		if (!data.selected) {
@@ -234,6 +263,7 @@ function recipient(app, state, item) {
 		item.needs_user ? t`Needs you` : row ? STAGES[standing(row)] : '';
 	const work = item.work;
 	const verdict = work?.assessment?.verdict;
+	const ready = verdict === 'needs_changes' && work.follow_up?.state === 'integrated';
 	return h('li', { key: item.ticket }, h('button', {
 		type: 'button', 'data-delivery-ticket': item.ticket, disabled, onclick: inspect,
 	}, h('strong', {}, row?.title || item.ticket),
@@ -242,7 +272,7 @@ function recipient(app, state, item) {
 	!disabled && h('span.arrow', { 'aria-hidden': 'true' }, '↗')),
 	work && h('div.inspect-row', {},
 		h('span', { class: verdict === 'needs_changes' ? 'delivery-attention' : 'dim' },
-			!state.data.checks_unavailable && verdictLabel(verdict)),
+			!state.data.checks_unavailable && (ready ? t`Ready to verify` : verdictLabel(verdict))),
 		h('button', { type: 'button', 'data-inspect-ticket': item.ticket, disabled: state.saving || state.confirm || Boolean(state.error),
 			'aria-label': t`Compare ${row?.title || item.ticket} with this instruction`, onclick: () => examine(app, state, item),
 		}, t`Compare changes`), correction(app, state, item)));
@@ -398,11 +428,20 @@ function highlighted(diff, label = t`Integrated change`) {
 function receipt(app, state) {
 	const { recipients, text } = state.data;
 	const groups = { ...buckets(recipients), ...assessments(recipients) };
+	// Verification is a personal decision. Bring integrated fixes into
+	// view before open work, even when the list is longer than one page.
+	const ready = item => item.work.follow_up?.state === 'integrated';
+	groups.needs_changes.sort((a, b) => Number(ready(b)) - Number(ready(a)));
 	const filters = { all: t`All tickets`, waiting: t`Awaiting delivery`, included: t`In the prompt`, received: t`Delivered`, needs: t`Needs you` };
 	const checked = { unchecked: t`Not checked yet`, matches: t`Matches instruction`, needs_changes: t`Needs changes` };
 	if (groups.resolved.length || state.filter === 'resolved') checked.resolved = t`Correction verified`;
 	const canCheck = !state.data.checks_unavailable && recipients.some(r => r.work);
 	if (!canCheck && Object.hasOwn(checked, state.filter)) state.filter = 'all';
+	// A narrow screen should reach the fix before the explanatory material
+	// about delivery. Keep the full receipt one explicit action away.
+	const focused = state.flagged && canCheck;
+	const relevant = Object.fromEntries(Object.entries(checked)
+		.filter(([key]) => key === 'needs_changes' || key === 'resolved'));
 	const search = state.search.trim().toLowerCase();
 	const visible = groups[state.filter].filter(item => {
 		if (!search) return true;
@@ -419,16 +458,24 @@ function receipt(app, state) {
 	}, h('b', {}, digits(groups[key].length)), title));
 	return [
 		h('p.delivery-note', { dir: 'auto' }, readable(text)),
-		h('div.recap-filters.delivery-filters', { role: 'group', 'aria-label': t`Delivery status` }, buttons(filters)),
-		h('p.dim', {}, t`In the prompt means the instruction was included at launch. Delivered means the agent showed activity after receiving it. Check the work to see whether it followed it.`),
-		canCheck && h('section.instruction-totals', {}, h('h3', {}, t`Your checks on integrated work`),
+		focused && h('div.correction-filters', {},
+			h('div.recap-filters', { role: 'group', 'aria-label': t`Your checks on integrated work` }, buttons(relevant)),
+			h('button.link', { type: 'button', 'data-show-delivery': '', onclick: () => {
+				state.flagged = false;
+				select('all');
+				app.afterDraw = () => document.querySelector('#deliveries [data-delivery-filter=all]')?.focus();
+			} }, t`Show delivery status`)),
+		!focused && h('div.recap-filters.delivery-filters', { role: 'group', 'aria-label': t`Delivery status` }, buttons(filters)),
+		!focused && h('p.dim', {}, t`In the prompt means the instruction was included at launch. Delivered means the agent showed activity after receiving it. Check the work to see whether it followed it.`),
+		!focused && canCheck && h('section.instruction-totals', {}, h('h3', {}, t`Your checks on integrated work`),
 			h('div.recap-filters', { role: 'group', 'aria-label': t`Your checks on integrated work` }, buttons(checked))),
 		state.data.checks_unavailable && h('p.bad', { role: 'alert' }, t`Cannot read the saved instruction checks.`),
 		state.result && h('p.recap-current', { role: 'status' }, state.result.message),
-		h('input', { type: 'search', value: state.search, placeholder: t`Find a ticket, agent or model`, 'aria-label': t`Find a ticket, agent or model`,
+		(!focused || recipients.length > 4 || state.search) && h('input', { type: 'search', value: state.search, placeholder: t`Find a ticket, agent or model`, 'aria-label': t`Find a ticket, agent or model`,
 			oninput: e => { state.search = e.target.value; select(state.filter); } }),
 		visible.length ? h('ul', {}, visible.slice(0, state.limit).map(item => recipient(app, state, item))) :
-			h('p.dim', { role: 'status' }, t`No matching tickets.`),
+			h('p.dim', { role: 'status' }, focused && !search && state.filter === 'needs_changes'
+				? t`No outstanding corrections for this instruction.` : t`No matching tickets.`),
 		visible.length > state.limit && h('button', { type: 'button', onclick: () => { state.limit += PAGE; app.schedule(); } }, t`Show more`),
 	];
 }
@@ -455,9 +502,12 @@ export function deliveries(app) {
 	const current = data?.selected && data.selected === state.note;
 	const message = current && data.messages.find(note => note.id === state.note);
 	const hasOther = data?.messages.length > 0;
-	const choose = id => {
-		Object.assign(state, { search: '', limit: PAGE, filter: 'all', confirm: false, withdrawn: undefined, result: undefined });
-		load(app, state, id);
+	const remaining = concerns(app.instructionIssues).filter(id => data?.messages.some(m => m.id === id));
+	const next = remaining.length ? remaining[(remaining.indexOf(state.note) + 1) % remaining.length] : undefined;
+	const choose = (id, flagged = false) => {
+		Object.assign(state, { search: '', limit: PAGE, filter: flagged ? 'needs_changes' : 'all', flagged,
+			confirm: false, withdrawn: undefined, result: undefined });
+		return load(app, state, id);
 	};
 	const closeIt = () => close(app);
 	return h('dialog.recap.delivery', {
@@ -469,6 +519,10 @@ export function deliveries(app) {
 		h('button.close', { type: 'button', 'aria-label': t`Close`, onclick: closeIt }, '×')),
 	current && state.comparison ? comparison(app, state) : [
 	h('div.recap-body', {},
+		state.flagged && next && next !== state.note && h('button.link', {
+			type: 'button', 'data-next-concern': '', disabled: Boolean(loading || saving || confirm),
+			onclick: () => choose(next, true),
+		}, t`Next instruction needing changes · #${String(next)}`, ' →'),
 		hasOther && h('label.direction-choice', {}, h('span.dim', {}, t`Instruction`),
 			h('select', { disabled: saving, value: String(state.note ?? ''), onchange: e => choose(Number(e.target.value)) },
 				!current && !data.messages.some(m => m.id === state.note) && h('option', { value: String(state.note ?? ''), disabled: true }, t`Choose an instruction`),

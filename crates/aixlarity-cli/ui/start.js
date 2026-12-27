@@ -10,7 +10,7 @@ import { masthead } from './help.js';
 import { fromProgram, jsonLocation, language, place, t } from './i18n.js';
 import { decision, deletion } from './needs.js';
 import { key, obstacle } from './offer.js';
-import { overview } from './overview.js';
+import { checkAttention, overview } from './overview.js';
 import { launchOversight } from './oversight.js';
 import { forServer, pictures, readable, takes, waiting } from './pictures.js';
 import { assignments, teamPicker } from './team.js';
@@ -467,13 +467,14 @@ function entry(app, goal) {
 	}
 	const { counts } = goal;
 	const share = `${(100 * counts.integrated / Math.max(1, counts.total)).toFixed(1)}%`;
+	const decisions = goal.needs.length || Number(checkAttention(goal));
 	const done = counts.total > 0 ? t`${digits(counts.integrated)} of ${digits(counts.total)} integrated` : t`no tickets yet`;
 	return h('li', { key: goal.id },
 		h('button', { type: 'button', onclick: () => app.open(goal.id) },
 			h('b', {}, goal.title),
 			h('span.dim', {}, `${STATES[goal.state]} · ${done} · ${day(goal.updated_at)}${app.sizes[goal.id] ? ` · ${bytes(app.sizes[goal.id])}` : ''}`),
 			h('i.share', {}, h('i', { style: { width: share } }))),
-		goal.needs.length > 0 && !goal.accepted && h('b.number', { title: t`Needs you` }, goal.needs.length));
+		decisions > 0 && !goal.accepted && h('b.number', { title: t`Needs you` }, decisions));
 }
 
 /** Agents leave more behind than one would think. */

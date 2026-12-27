@@ -6,8 +6,8 @@
 
 mod deliveries;
 pub use deliveries::{
-    deliveries, CorrectionProof, Deliveries, Delivery, FollowUp, FollowUpState, InstructionCheck,
-    Verdict,
+    deliveries, CorrectionProof, Corrections, Deliveries, Delivery, FollowUp, FollowUpState,
+    InstructionCheck, Verdict,
 };
 mod waits;
 pub(crate) use waits::summary as wait_summary;

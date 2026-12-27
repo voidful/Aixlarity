@@ -4,7 +4,9 @@
 mod checks;
 use super::super::board::{Board, Note, Phase, Ticket};
 use checks::Assessment;
-pub use checks::{CorrectionProof, FollowUp, InstructionCheck, Progress as FollowUpState, Verdict};
+pub use checks::{
+    CorrectionProof, Corrections, FollowUp, InstructionCheck, Progress as FollowUpState, Verdict,
+};
 use serde::Serialize;
 use std::collections::{BTreeMap, HashSet};
 

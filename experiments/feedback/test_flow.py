@@ -41,17 +41,17 @@ def exercise(page, lang):
         assert page.locator("select[name=surface]").input_value() == expected
         assert page.locator("select[name=build]").input_value() == ""
         assert page.locator("select[name=choice]").input_value() == ""
-    page.goto(url + "#surface=desktop&build=app-v0.18.0")
+    page.goto(url + "#surface=desktop&build=app-v0.19.0")
     page.reload()
-    assert page.locator("select[name=build]").input_value() == "app-v0.18.0"
-    assert page.locator("option[value='app-v0.18.0']").text_content() == (
-        "發行版 0.18.0" if lang == "zh-TW" else "Release 0.18.0"
+    assert page.locator("select[name=build]").input_value() == "app-v0.19.0"
+    assert page.locator("option[value='app-v0.19.0']").text_content() == (
+        "發行版 0.19.0" if lang == "zh-TW" else "Release 0.19.0"
     )
     assert page.locator("option[value='app-v0.7.0']").count() == 1
     for code, label in [("muse", "Muse Code"), ("grok", "Grok Build"), ("cursor", "Cursor")]:
         assert page.locator(f"select[name=alternative] option[value={code}]").text_content() == label
     answers = dict(source="simulation", domain="mobile", task="fix", surface="desktop",
-                   build="app-v0.18.0",
+                   build="app-v0.19.0",
                    progress="no", action="yes", blocker="conflict", outcome="stopped",
                    satisfaction="2", alternative="muse" if lang == "zh-TW" else "grok",
                    otherSatisfaction="4", choice="alternative")

@@ -8,6 +8,7 @@ Facts, as of the date in the sitemap:
 - Release checks cover installation on macOS (Apple silicon and Intel) and Linux (arm64 and x64). On Windows it runs in WSL 2, tested on Windows Server 2025.
 - [Voluntary study](https://aixlarity.com/en/participate/) recruiting 500 developers worldwide. Official-site submission requires explicit confirmation and supports withdrawal. Self-reports and automated scenarios are counted separately from verified participants.
 - [Browser exercise](https://aixlarity.com/en/try/) with six downloadable practice projects. Replays recorded outcomes from the built-in scripted executor. The page runs no commands and calls no AI.
+- In 0.19.0, owners can [track corrections across projects](https://aixlarity.com/en/many-agents/#corrections) or use `aixlarity goal deliveries --issues --goal GOAL_ID` to see what can be verified now. One check belongs to one instruction and one original ticket. Integration does not confirm compliance.
 - In 0.18.0, owners can run `aixlarity feedback` to print a [voluntary feedback link](https://aixlarity.com/en/many-agents/#feedback) that suggests only the interface and build. An [offline worksheet](https://aixlarity.com/en/participate/#compare) helps compare two tools on the same task. It sends no answers.
 - Version 0.17.0 lets the owner [draft a follow-up](https://aixlarity.com/en/many-agents/#follow-up) for an integrated change marked as needing work. The new ticket starts on hold with the original as a dependency. The owner supplies instructions, permissions and checks. Compare the two independent commit diffs with `aixlarity goal deliveries --note NUMBER --patch TICKET`. Only an explicit assessment can verify the correction.
 - Version 0.16.0 lets an owner sort [requests across projects](https://aixlarity.com/en/many-agents/#overview) by downstream impact or waiting time. Select a reason to isolate approvals, failed checks, blocked handoffs or pending reviews. In the current project, `aixlarity goal list --needs-you --oldest-first --json` returns compact summaries and unreadable goal IDs. Viewing the list never answers a request.
@@ -36,7 +37,7 @@ Facts, as of the date in the sitemap:
 
 Source: https://aixlarity.com/
 
-v0.18.0用相同任務比較協作工具
+v0.19.0跨專案追蹤待核對的修正
 
 ## 多個 AI 分工， 彼此把關。
 
@@ -540,6 +541,18 @@ aixlarity goal try 'npm test'
 點選一列切換目標，或按 `Esc` 回到原處。文字、圖片或工單還沒編輯完時，可以先查看進度，完成或取消編輯後再切換。檢視總覽不會核准指令或標示已讀。唯讀訪客只能看分享給他的目標。
 
 在命令列用 `aixlarity goal list --needs-you` 查目前專案的待辦。加上 `--oldest-first` 會先列出等候最久的請求。加上 `--json` 可取得目標摘要和無法讀取的目標 ID。指令內容、工單標題和失敗詳情只在個別目標裡顯示。
+
+#### 哪個專案的修正可以核對了？
+
+按 `G` 開啟**其他目標**，選**等你處理**，把**待辦原因**改成**成果需要修正**。同一張工單上的兩則指示會分成兩項。總覽只顯示各階段的數量，開啟目標後才讀取指示內容。
+
+(每月對帳範例已整合三張工單，有一項修正等你核對，另一項還沒開修正工單。)
+
+「每月對帳」的退款金額已改為負數，等你核對。另一則要求保留原本日期的指示，還沒開修正工單。
+
+點選目標，優先查看已有修正成果的指示。按**核對成果**比較兩次變更。若還有別的項目，點選**下一則待核對的指示**。按**顯示交付狀態**可切回所有收件工單。如果代理還在執行修正工單，也沒有其他事等你決定，目標會留在**進行中**。有工單暫緩、等待核准或需要你確認時，才會列入**等你處理**。
+
+在終端機用 `aixlarity goal deliveries --issues --goal GOAL_ID` 依指示列出待核對、還沒開修正工單、暫緩中和其他尚未整合的項目。加上 `--json`，分別查看 `ready`、`no_ticket`、`held` 和 `pending`。如果無法讀取核對紀錄，其他授權請求仍會顯示。[如何建立修正工單](#follow-up)
 
 #### 為什麼工單還沒開始？
 
@@ -2683,7 +2696,7 @@ Source: https://aixlarity.com/refs/
 
 Source: https://aixlarity.com/en/
 
-v0.18.0Compare tools on the same task
+v0.19.0Track corrections across projects
 
 ## One project. One AI team.
 
@@ -3172,6 +3185,18 @@ Press `G` and type a project, goal title, reason or ID. Try “bus permission”
 Select a row to switch goals or press `Esc` to return. You can look while editing a ticket or composing a message with attachments. Finish or discard those edits before switching. Viewing the list leaves permissions and read positions unchanged. Guests see only the goal shared with them.
 
 In a terminal, `aixlarity goal list --needs-you` lists decisions for the current project. Add `--oldest-first` to start with the oldest request. Add `--json` for goal summaries and unreadable goal IDs. Open a specific goal to see commands, ticket titles and failure details.
+
+#### Which project has a fix I can verify?
+
+Press `G` for **Other goals**, select **Needs you** and set **Reason** to **Changes requested**. Two instructions for one ticket count separately. The overview shows counts by stage. It reads the instruction text only after you open the goal.
+
+(Monthly reconciliation has three integrated tickets, one correction ready to verify and one without a follow-up.)
+
+The change to show refunds as negative is ready to verify. Keeping the original date still needs a follow-up.
+
+Open the goal to see integrated fixes first. Choose **Compare changes** to inspect both commits. Use **Next instruction needing changes** to move through the queue. **Show delivery status** brings back all recipients. A correction in progress stays under **Running** until there is a decision, such as releasing a hold, answering a request or verifying the change.
+
+Run `aixlarity goal deliveries --issues --goal GOAL_ID` to group outstanding work by instruction. Add `--json` for counts of integrated fixes awaiting verification (`ready`), missing follow-ups (`no_ticket`), held tickets (`held`) and other unfinished corrections (`pending`). If a personal check cannot be read, other decisions remain visible. [How to draft a follow-up](#follow-up)
 
 #### Why is a ticket waiting?
 

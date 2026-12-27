@@ -1642,6 +1642,9 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .recap.delivery { width: min(680px, 95vw); }
 .delivery .delivery-filters { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .delivery .direction-choice { display: grid; gap: 5px; }
+.delivery .correction-filters { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+.delivery .correction-filters .recap-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.delivery .correction-filters button, .delivery [data-next-concern] { min-height: 38px; overflow-wrap: anywhere; }
 .delivery select, .delivery input {
 	display: block; box-sizing: border-box; width: 100%; min-width: 0; min-height: 40px;
 	padding: 7px 10px; border: 1px solid var(--edge); border-radius: 7px; background: var(--side);

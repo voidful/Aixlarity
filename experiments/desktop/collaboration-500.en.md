@@ -1,5 +1,29 @@
 # Team view across 25 sample products
 
+## Cross-project progress in 0.19.0
+
+On 27 December 2026, [`active_500.py --open`](active_500.py) ran against the locally packaged Linux x64 Debian build in Chromium 161.0.8219.4. One overview held 20 goals from each of 25 temporary projects. It listed 400 needing attention and 100 awaiting acceptance. Traditional Chinese at 390 px and English at 1,280 px each covered half. **500 / 500** searches opened the right goal and decision. Event sequences and working directories stayed unchanged.
+
+| Operation | Count | Median | 95th percentile | Maximum |
+| --- | ---: | ---: | ---: | ---: |
+| Wait for the other-goal count and open the switcher | 498 | 98 ms | 276 ms | 915 ms |
+| Enter project and ID until just the intended result remains | 500 | 42 ms | 57 ms | 81 ms |
+| Press Enter until the goal and decision are verified | 500 | 95 ms | 129 ms | 309 ms |
+
+First loads took 1,089 and 509 ms. The [measurement summary and executable digest](active-500-0.19.0.json) include browser test waits on a shared machine. The 500 goals covered the same five states as in 0.16.0 below. [Two projects in two windows](corrections.py) separately exercised progress by instruction. Both tests use scripted agents and contribute no participant responses.
+
+## Desktop operations in 0.17.0 and 0.18.0
+
+On 27 December 2026, Chromium 161.0.8219.4 on Linux x64 ran 20 actions for each of 25 sample products, at most two batches at once. All three runs matched the [recorded fields](collaboration-500-recap.json) for 300 drafts, 150 integrations, 25 recoveries and 25 intentionally blocked goals with a reason. Times run from choosing import to seeing the title. These automated checks tell us nothing about individual satisfaction.
+
+| Linux x64 executable | Passed | Median | 95th percentile | Maximum |
+| --- | ---: | ---: | ---: | ---: |
+| [Published 0.17.0](https://github.com/voidful/Aixlarity/releases/tag/app-v0.17.0) | 500 / 500 | 186 ms | 273 ms | 935 ms |
+| Local 0.18.0 | 500 / 500 | 190 ms | 293 ms | 941 ms |
+| [Published 0.18.0](https://github.com/voidful/Aixlarity/releases/tag/app-v0.18.0) | 500 / 500 | 191 ms | 330 ms | 955 ms |
+
+The respective executable SHA-256 digests were `c7b6c4920fc96fb4cc266bc8e712924a5e3fc5350e92ad42a361f02647f9e411`, `e0e470a2350c0c69c104893d790c6fc447c637c60261db147ada1c4e4769044b` and `4f0741c888b9a2512c8e71d9c949b30c5344f697fa8d11cd607135543756e641`. The published 0.17.0 package also passed all 12 Chromium flows for [follow-up tickets](follow_up.py) and [tracking instructions](deliveries.py) in both languages at three widths.
+
 ## Finding 500 goals in one list in 0.16.0
 
 On December 27, 2026, the [cross-project test](active_500.py) used the local Linux x64 Debian package and Chromium 161.0.8219.4. Each of 25 temporary Git repositories ran 20 goals. All 500 remained in the same list. Every pair shared a title, so navigation had to identify the project and goal ID. The agents were scripted. This run measured the number of goals visible together. It did not run 500 agents at once or add any human participants.

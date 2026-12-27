@@ -208,6 +208,19 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
     <p>Press <kbd>G</kbd> and type a project, goal title, reason or ID. Try “bus permission” to match both words. Search includes rows you have yet to expand and works with the status filters. Check the path or goal ID to tell duplicate names apart. Press <kbd>↓</kbd> to focus the first match and <kbd>Enter</kbd> to open it. Search terms stay in this view.</p>
     <p>Select a row to switch goals or press <kbd>Esc</kbd> to return. You can look while editing a ticket or composing a message with attachments. Finish or discard those edits before switching. Viewing the list leaves permissions and read positions unchanged. Guests see only the goal shared with them.</p>
     <p>In a terminal, <code>aixlarity goal list --needs-you</code> lists decisions for the current project. Add <code>--oldest-first</code> to start with the oldest request. Add <code>--json</code> for goal summaries and unreadable goal IDs. Open a specific goal to see commands, ticket titles and failure details.</p>
+    <h3 id="corrections">Which project has a fix I can verify?</h3>
+    <p>Press <kbd>G</kbd> for <strong>Other goals</strong>, select <strong>Needs you</strong> and set <strong>Reason</strong> to <strong>Changes requested</strong>. Two instructions for one ticket count separately. The overview shows counts by stage. It reads the instruction text only after you open the goal.</p>
+    <figure class="screen-picture wait-picture">
+        <a href="/assets/aixlarity-ui-en-changes.png">
+            <picture>
+                <source media="(max-width: 620px)" srcset="/assets/aixlarity-ui-en-changes-compact.png" width="372" height="404">
+                <img src="/assets/aixlarity-ui-en-changes.png" alt="Monthly reconciliation has three integrated tickets, one correction ready to verify and one without a follow-up." width="760" height="332" loading="lazy">
+            </picture>
+        </a>
+        <figcaption>The change to show refunds as negative is ready to verify. Keeping the original date still needs a follow-up.</figcaption>
+    </figure>
+    <p>Open the goal to see integrated fixes first. Choose <strong>Compare changes</strong> to inspect both commits. Use <strong>Next instruction needing changes</strong> to move through the queue. <strong>Show delivery status</strong> brings back all recipients. A correction in progress stays under <strong>Running</strong> until there is a decision, such as releasing a hold, answering a request or verifying the change.</p>
+    <p>Run <code>aixlarity goal deliveries --issues --goal GOAL_ID</code> to group outstanding work by instruction. Add <code>--json</code> for counts of integrated fixes awaiting verification (<code>ready</code>), missing follow-ups (<code>no_ticket</code>), held tickets (<code>held</code>) and other unfinished corrections (<code>pending</code>). If a personal check cannot be read, other decisions remain visible. <a href="#follow-up">How to draft a follow-up</a></p>
     <h3 id="dispatch">Why is a ticket waiting?</h3>
     <p>In <strong>Team</strong>, choose a filter under <strong>Dispatch preview</strong>. Select it again to clear it. The counts cover the entire goal. Your search and stage filters still narrow the cards below.</p>
     <p>If two tickets need to edit the same files, choose <strong>Overlapping files</strong> and follow the link to the other ticket. Adding agents cannot resolve this conflict. If <strong>No free agents</strong> is the main constraint, check the current parallel limit before raising it. <strong>Low quota</strong> concerns an eligible service. <strong>Spending limit</strong> concerns the goal as a whole.</p>

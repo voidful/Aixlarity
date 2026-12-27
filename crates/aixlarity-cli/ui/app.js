@@ -18,7 +18,7 @@ import { take } from './news.js';
 import { callAbout } from './notify.js';
 import { destination, openSwitcher, switcher, watchOverview } from './overview.js';
 import { hearHall, nothingChosen, openFolder, projects } from './projects.js';
-import { deliveries, refreshDeliveries, refreshIssues, revisitDeliveries } from './deliveries.js';
+import { deliveries, openCorrections, refreshDeliveries, refreshIssues, revisitDeliveries } from './deliveries.js';
 import { recap } from './recap.js';
 import { oversight, leaveOversight } from './oversight.js';
 import { result } from './result.js';
@@ -218,7 +218,7 @@ function route() {
 	document.title = project?.split(/[\\/]/).filter(Boolean).at(-1) ?? 'Aixlarity';
 	watching = new AbortController();
 	const { signal } = watching;
-	if (!isGuest()) watchOverview(app, signal);
+	if (!isGuest()) watchOverview(app, signal, () => refreshIssues(app, true));
 	watch({ project, id }, signal);
 	if (id) {
 		call('goals/view', { goal: id, with_position: !isGuest() }).then(info => {
@@ -531,7 +531,8 @@ function draw() {
 	const side = root.querySelector('.side');
 	const answering = side?.contains(document.activeElement);
 	const wanted = app.scene && !isGuest() && app.requested;
-	const request = wanted && destination(app.goal.needs, wanted);
+	const corrections = wanted?.kind === 'corrections';
+	const request = wanted && !corrections && destination(app.goal.needs, wanted);
 	if (app.scene) {
 		app.requested = undefined;
 		arrange(app, side?.matches(':hover, :has(.decision:focus-within)'), request, wanted?.oldestFirst);
@@ -552,7 +553,9 @@ function draw() {
 	const afterDraw = app.afterDraw;
 	app.afterDraw = undefined;
 	afterDraw?.();
-	if (wanted) {
+	if (corrections) {
+		openCorrections(app);
+	} else if (wanted) {
 		const id = request?.items[0].ticket;
 		const card = id && [...root.querySelectorAll('.decision[data-tickets]')]
 			.find(node => node.dataset.tickets.split(' ').includes(id));

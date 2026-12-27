@@ -9,8 +9,10 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime};
 
+use aixlarity_core::goals::board::Board;
+use aixlarity_core::goals::journal::now_ms;
 use aixlarity_core::goals::store::Store;
-use aixlarity_core::goals::view::{Counts, GoalView, NeedKind, State};
+use aixlarity_core::goals::view::{self, Corrections, Counts, GoalView, NeedKind, State};
 use aixlarity_core::goals::Goals;
 use serde::Serialize;
 
@@ -39,6 +41,14 @@ pub struct Summary {
     pub running: bool,
     pub accepted: bool,
     pub needs: Vec<Group>,
+    // Owner-only navigation. Neither the shared goal stream nor a guest
+    // needs to know what the owner thought about a change.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub corrections: Option<Corrections>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub checks_unavailable: bool,
+    #[serde(skip)]
+    has_messages: bool,
 }
 
 #[derive(Clone, Serialize)]
@@ -61,9 +71,34 @@ pub struct Group {
 }
 
 impl Summary {
+    /// Replay once for the ordinary view and the private counters. A damaged
+    /// personal file must not hide permission requests or real failures.
+    pub fn read(store: &Store, running: bool) -> io::Result<Self> {
+        let board = Board::replay(&store.read()?).map_err(io::Error::other)?;
+        let mut row = Self::from(view::goal(&board, running, now_ms()));
+        if row.has_messages && !row.accepted {
+            match store.instruction_corrections(&board) {
+                Ok(groups) if !groups.is_empty() => row.corrections = Some(groups.values().sum()),
+                Err(_) => row.checks_unavailable = true,
+                _ => {}
+            }
+        }
+        Ok(row)
+    }
+
+    pub fn check_attention(&self) -> bool {
+        // A correction still being handled by an agent is progress. It
+        // becomes a decision again when it is integrated or put on hold.
+        self.checks_unavailable
+            || self
+                .corrections
+                .is_some_and(|c| c.ready + c.no_ticket + c.held > 0)
+    }
+
     pub fn active(&self) -> bool {
         !self.accepted
             && (self.running
+                || self.check_attention()
                 || !self.needs.is_empty()
                 || matches!(self.state, State::Interrupted | State::NeedsYou))
     }
@@ -73,6 +108,7 @@ impl Summary {
     pub fn needs_attention(&self) -> bool {
         !self.accepted
             && (matches!(self.state, State::NeedsYou | State::Interrupted)
+                || self.check_attention()
                 || self
                     .needs
                     .iter()
@@ -112,6 +148,9 @@ impl From<GoalView> for Summary {
             updated_at: view.updated_at,
             running: view.running,
             accepted: view.accepted,
+            has_messages: view.has_messages,
+            corrections: None,
+            checks_unavailable: false,
             needs: view
                 .needs
                 .into_iter()
@@ -150,6 +189,9 @@ struct Stamp {
 
 struct Saved {
     stamp: Stamp,
+    // Personal decisions are atomic replacements in this directory. They
+    // leave the event sequence alone, including decisions made by the CLI.
+    checked_dir: Option<SystemTime>,
     at: Instant,
     summary: Summary,
 }
@@ -172,16 +214,26 @@ impl Overview {
         let now = Instant::now();
         let fresh =
             |saved: &Saved| now.saturating_duration_since(saved.at) < Duration::from_secs(60);
-        if let Some(saved) = self.0.lock().unwrap().get(&store.dir) {
-            if stamp == saved.stamp && fresh(saved) {
-                return Ok(saved.summary.clone());
+        let cached = self
+            .0
+            .lock()
+            .unwrap()
+            .get(&store.dir)
+            .filter(|saved| stamp == saved.stamp && fresh(saved))
+            .map(|saved| (saved.summary.clone(), saved.checked_dir));
+        let modified = || fs::metadata(&store.dir)?.modified();
+        if let Some((summary, previous)) = cached {
+            if previous.is_none() || (!summary.checks_unavailable && Some(modified()?) == previous)
+            {
+                return Ok(summary);
             }
         }
-        let view = Goals::look(store, running)?;
-        // The full view includes time-sensitive provider windows and retry
-        // hints. Summary omits both. Its counts, state and decisions depend
-        // only on the journal and the running flag, even during a long turn.
-        let summary = Summary::from(view);
+        // Sample before reading decisions so a concurrent rename invalidates
+        // this snapshot on the next poll. Idle goals without instructions
+        // keep the fast path with only the journal stamp and running flag.
+        let before = modified()?;
+        let summary = Summary::read(store, running)?;
+        let checked_dir = (summary.has_messages && !summary.accepted).then_some(before);
         let mut saved = self.0.lock().unwrap();
         if saved.len() >= 4096 {
             saved.retain(|_, item| fresh(item));
@@ -191,6 +243,7 @@ impl Overview {
                 store.dir.clone(),
                 Saved {
                     stamp,
+                    checked_dir,
                     at: now,
                     summary: summary.clone(),
                 },

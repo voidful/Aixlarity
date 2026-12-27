@@ -6,6 +6,22 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.19.0] — 2026-12-27
+
+### 跨專案追蹤待核對的修正
+
+- 按 **G**，在**等你處理**裡選**成果需要修正**，就能看出[哪些專案已經有修正成果](https://aixlarity.com/many-agents/#corrections)。同一張工單上的兩則指示可以分別核對，還在執行的修正不會單獨觸發待辦。
+- 點選目標，先看已整合的修正，逐項比較原本和修正後的變更。另一個視窗或命令列更新核對結果後，回到目標就能看到新進度。讀不到核對紀錄時，其他授權請求仍會顯示。
+- 在終端機用 `aixlarity goal deliveries --issues --goal GOAL_ID` 查看各則指示的進度。加上 `--json` 取得分類數量，報表不包含指示原文。
+- 在共用儲存空間恢復工作時，若 Git 因找不到路徑而無法建立合併用的暫存檔，會用相同的版本重算一次。代理和工單檢查都不會因此重跑。若仍然失敗，就暫停並顯示原因。
+
+### Track corrections across projects
+
+- Press **G**, open **Needs you** and filter by **Changes requested** to [find fixes ready to verify](https://aixlarity.com/en/many-agents/#corrections). Two instructions on the same ticket can have different outcomes. A fix still in progress does not require a decision on its own.
+- Open a goal to compare the original and corrected changes, starting with integrated fixes. The active view picks up decisions made in another window or the CLI. If a check record is unreadable, other pending approvals remain visible.
+- Run `aixlarity goal deliveries --issues --goal GOAL_ID` for a breakdown by instruction. Add `--json` for counts by status. The report omits the instruction text.
+- Recovery retries a Git merge calculation once if temporary file creation reports a missing path. The same commits are used. This does not repeat an agent turn or a ticket check. Persistent errors still pause the goal with a reason.
+
 ## [0.18.0] — 2026-12-27
 
 ### 用同一項任務比較協作工具

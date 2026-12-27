@@ -176,6 +176,76 @@ fn the_exercise_goes_as_its_text_says() {
     );
 }
 
+/// A merge-tree object write failed this way during a restart on a shared
+/// filesystem. Inject the diagnostic only in this child's private Git wrapper.
+/// An agent turn, its check and publication must never be replayed for it.
+#[test]
+fn only_a_transient_merge_tree_write_is_retried_once() {
+    use std::os::unix::fs::PermissionsExt;
+    for (fault, tries, done) in [("once", 2, 1), ("always", 2, 0), ("denied", 1, 0)] {
+        let room = Room::new("merge-retry");
+        let file = room.plan(
+            "retry",
+            json!([{
+                "id": "a", "title": "One edit", "instructions": "append result.txt once",
+                "mandate": {"write": ["result.txt"]},
+                "checks": [{"name": "once", "run": "grep -qx once result.txt"}]
+            }]),
+        );
+        let wrapper = room.0.join("git");
+        fs::write(
+            &wrapper,
+            r#"#!/bin/sh
+for word in "$@"; do
+    if [ "$word" = merge-tree ]; then
+        reason='No such file or directory'
+        if [ "$FAULT" = once ] && [ -s "$ATTEMPTS" ]; then
+            printf x >> "$ATTEMPTS"
+            break
+        fi
+        if [ "$FAULT" = denied ]; then reason='Permission denied'; fi
+        printf x >> "$ATTEMPTS"
+        echo "error: unable to create temporary file: $reason" >&2
+        echo 'fatal: failure to merge' >&2
+        exit 128
+    fi
+done
+PATH="$ORIGINAL_PATH" exec git "$@"
+"#,
+        )
+        .unwrap();
+        fs::set_permissions(&wrapper, fs::Permissions::from_mode(0o755)).unwrap();
+        let attempts = room.0.join("attempts");
+        let original = std::env::var_os("PATH").unwrap();
+        let path = std::iter::once(room.0.clone()).chain(std::env::split_paths(&original));
+        let output = room
+            .goal(&["run", &file, "--yes"])
+            .env("PATH", std::env::join_paths(path).unwrap())
+            .env("ORIGINAL_PATH", &original)
+            .env("ATTEMPTS", &attempts)
+            .env("FAULT", fault)
+            .output()
+            .unwrap();
+        assert_eq!(
+            fs::read_to_string(&attempts).unwrap_or_default().len(),
+            tries,
+            "{fault}: {output:?}"
+        );
+        let events = room.events("retry");
+        let count = |kind| events.iter().filter(|e| e["event"]["type"] == kind).count();
+        assert_eq!(count("turn_started"), 1);
+        assert_eq!(count("checked"), 1);
+        assert_eq!(integrated(&events), done, "{fault}: {events:?}");
+        if done == 0 {
+            assert!(events.iter().any(|e| e["event"]["mode"] == "paused"
+                && e["event"]["reason"]
+                    .as_str()
+                    .is_some_and(|reason| reason.contains("could not integrate"))));
+        }
+        assert_eq!(room.file("result.txt"), None);
+    }
+}
+
 // ---- killed in the middle ----
 
 /// `agents` chains next to each other, with some links between them. A ticket's

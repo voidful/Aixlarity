@@ -13,6 +13,7 @@ const labels = {
 	budget: t`Check the budget`, held: t`Work on hold`, paused: t`Check the pause`,
 	no_plan: t`Planning stopped`, suggestion: t`Review the plan`, accept: t`Review the result`,
 	handoff: t`Handoff blocked`, review: t`Review needs your attention`, interrupted: t`Run interrupted`,
+	corrections: t`Changes requested`, checks_unavailable: t`Instruction checks unavailable`,
 };
 
 const reasonOf = need => need.context_blocked ? 'handoff' : need.review_pending ? 'review' : need.kind;
@@ -60,8 +61,16 @@ export function destination(needs, target) {
 	return found.length === 1 ? found[0] : undefined;
 }
 
+export function checkAttention(goal) {
+	// Keep the same boundary as Summary::needs_attention. An agent still
+	// working on a fix needs no answer until it stops or integrates.
+	const changes = goal.corrections;
+	return Boolean(goal.checks_unavailable || changes?.ready || changes?.no_ticket || changes?.held);
+}
+
 function classify(goal) {
 	if (goal.accepted || goal.error) return;
+	if (checkAttention(goal)) return 'attention';
 	if (goal.needs.some(n => n.kind !== 'accept' && n.kind !== 'suggestion')
 		|| goal.state === 'needs_you' || goal.state === 'interrupted') return 'attention';
 	if (goal.needs.length) return 'review';
@@ -83,6 +92,8 @@ export function activity(projects) {
 			const group = classify(goal);
 			if (!group) continue;
 			const reasons = new Set(goal.needs.map(reasonOf));
+			if (goal.corrections) reasons.add('corrections');
+			if (goal.checks_unavailable) reasons.add('checks_unavailable');
 			if (goal.state === 'interrupted') reasons.add('interrupted');
 			groups[group].push({ project, label, goal, group, reasons: [...reasons],
 				...priority(goal), duplicate: titles.get(goal.title) > 1 });
@@ -128,13 +139,20 @@ export async function refreshOverview(app, request = call) {
 	}
 }
 
-export function watchOverview(app, signal) {
+export function watchOverview(app, signal, readChecks) {
 	app.overview = { limit: PAGE };
 	let timer;
 	const tick = async () => {
 		clearTimeout(timer);
 		if (signal.aborted || document.hidden) return;
 		await refreshOverview(app);
+		// The current goal is excluded from the other-projects query.
+		// Personal edits in a second window don't advance its event stream.
+		// Share one foreground clock, leaving an open comparison undisturbed.
+		if (!signal.aborted && !document.hidden && !app.guest && !app.deliveries &&
+			!app.goal?.accepted && Date.now() - app.instructionIssues?.checkedAt >= INTERVAL) {
+			await readChecks?.();
+		}
 		if (!signal.aborted && !document.hidden) {
 			clearTimeout(timer);
 			timer = setTimeout(tick, INTERVAL);
@@ -222,7 +240,7 @@ function options(app, rows) {
 	reasons.delete('suggestion');
 	reasons.delete('accept');
 	if (state.reason) reasons.add(state.reason);
-	const filterable = reasons.size > 1 || state.reason;
+	const filterable = reasons.size > 1 || reasons.has('corrections') || state.reason;
 	const sortable = rows.filter(row => row.oldest_since).length > 1 || state.oldest;
 	if (!filterable && !sortable) return;
 	const change = (key, value) => {
@@ -347,11 +365,22 @@ function entry(app, row, local, unsaved, searching) {
 		const { first } = priority(goal, reason, state.oldest);
 		if (first) app.go(project.path, goal.id,
 			state.oldest && first.tickets > 1 ? { ...first, oldestFirst: true } : first);
-		else app.go(project.path, goal.id);
+		else if (reason === 'corrections' || reason === 'checks_unavailable' ||
+			(!reason && (goal.corrections || goal.checks_unavailable) &&
+				goal.needs.every(n => ['accept', 'suggestion'].includes(n.kind)))) {
+			// Fetch the owner's current list after navigation. Never store
+			// instruction numbers, text or patch identifiers in this route.
+			app.go(project.path, goal.id, { kind: 'corrections' });
+		} else app.go(project.path, goal.id);
 	};
+	const fixes = goal.corrections;
 	const progress = [
 		counts.total > 0 && h('span', {}, t`${digits(counts.integrated)} of ${digits(counts.total)} integrated`),
 		goal.running && counts.working > 0 && h('span', {}, t`${digits(counts.working)} working`),
+		fixes?.ready > 0 && h('span', {}, t`Ready to verify · ${digits(fixes.ready)}`),
+		fixes?.no_ticket > 0 && h('span', {}, t`No follow-up yet · ${digits(fixes.no_ticket)}`),
+		fixes?.held > 0 && h('span', {}, t`Follow-ups on hold · ${digits(fixes.held)}`),
+		fixes?.pending > 0 && h('span', {}, t`Pending integration · ${digits(fixes.pending)}`),
 		impact > 0 && h('span', { title: t`One ticket holds up ${count(impact, 'ticket')}` },
 			t`${count(impact, 'ticket')} held up`),
 		oldest_since && now >= oldest_since && h('span', {}, t`Longest wait ${duration(now - oldest_since)}`),

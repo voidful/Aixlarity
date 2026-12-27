@@ -445,8 +445,12 @@ impl GoalService {
                 tokio::task::spawn_blocking(move || -> io::Result<Value> {
                     let board = aixlarity_core::goals::board::Board::replay(&store.read()?)
                         .map_err(io::Error::other)?;
-                    Ok(json!({"issues": store.instruction_issues(&board)?, "sequence": board.sequence}))
-                }).await??
+                    let groups = store.instruction_corrections(&board)?;
+                    let counts: std::collections::BTreeMap<_, _> =
+                        groups.iter().map(|(note, n)| (*note, n.total())).collect();
+                    Ok(json!({"issues": counts, "corrections": groups, "sequence": board.sequence}))
+                })
+                .await??
             }
             "goals/check_instruction" => {
                 if store.id() != goal {

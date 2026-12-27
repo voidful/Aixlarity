@@ -5,7 +5,8 @@ use crate::messages::notice;
 use aixlarity_core::goals::board::About;
 use aixlarity_core::goals::scheduler::Reason;
 use aixlarity_core::goals::view::{
-    describe_check, FindingView, GoalView, Need, NeedKind, State, TicketView, WaitReport, WaitTrace,
+    describe_check, Corrections, FindingView, GoalView, Need, NeedKind, State, TicketView,
+    WaitReport, WaitTrace,
 };
 use aixlarity_core::local_format;
 use aixlarity_core::locale::{chinese, text as tr};
@@ -15,6 +16,12 @@ pub(super) fn attention(row: &crate::overview::Summary, now: u64) -> String {
     let mut labels = Vec::new();
     if row.state == State::Interrupted {
         labels.push(tr("執行中斷", "Run interrupted"));
+    }
+    if row.corrections.is_some() {
+        labels.push(tr("成果需要修正", "Changes requested"));
+    }
+    if row.checks_unavailable {
+        labels.push(tr("無法讀取指示核對紀錄", "Instruction checks unavailable"));
     }
     for group in &row.needs {
         let label = match group.kind {
@@ -58,13 +65,61 @@ pub(super) fn attention(row: &crate::overview::Summary, now: u64) -> String {
         };
         parts.push(local_format!("最久已等候 {wait}", "Longest wait {wait}"));
     }
-    format!(
+    if let Some(group) = row.corrections {
+        parts.push(progress(group));
+    }
+    let mut text = format!(
         "{}  {}\n  {}\n  aixlarity goal status {}",
         row.id.bold(),
         row.title,
         parts.join(" · "),
         row.id
+    );
+    if row.corrections.is_some() || row.checks_unavailable {
+        text.push_str(&format!(
+            "\n  aixlarity goal deliveries --issues --goal {}",
+            row.id
+        ));
+    }
+    text
+}
+
+fn progress(group: Corrections) -> String {
+    let Corrections {
+        ready,
+        no_ticket,
+        held,
+        pending,
+    } = group;
+    local_format!(
+        "待核對 {ready}、未開修正工單 {no_ticket}、暫緩中 {held}、尚未整合 {pending}",
+        "Ready to verify {ready}, no follow-up {no_ticket}, on hold {held}, pending integration {pending}"
     )
+}
+
+pub(super) fn corrections(
+    id: &str,
+    groups: &std::collections::BTreeMap<u64, Corrections>,
+) -> String {
+    if groups.is_empty() {
+        return tr(
+            "目前沒有需要修正的紀錄。\n",
+            "No outstanding corrections.\n",
+        )
+        .into();
+    }
+    // An integrated fix can be verified immediately. Within a group keep
+    // instructions in the order they were given, as on the team page.
+    let mut rows: Vec<_> = groups.iter().collect();
+    rows.sort_by_key(|(_, n)| n.ready == 0);
+    let mut text = String::new();
+    for (note, group) in rows {
+        text.push_str(&format!(
+            "#{note}  {}\n  aixlarity goal deliveries --goal {id} --note {note}\n",
+            progress(*group)
+        ));
+    }
+    text
 }
 
 /// `3/12 integrated, 1 passed alone, 2 reported done, 4 working, ...`

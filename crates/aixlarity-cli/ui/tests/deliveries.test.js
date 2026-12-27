@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { assessments, buckets, deliveries, instructionIssues, openDeliveries, refreshDeliveries, refreshIssues, revisitDeliveries } from '../deliveries.js';
+import { assessments, buckets, deliveries, instructionIssues, openCorrections, openDeliveries, refreshDeliveries, refreshIssues, revisitDeliveries } from '../deliveries.js';
 import { edit, form, waitFor } from '../form.js';
 
 const page = () => ({
@@ -281,6 +281,46 @@ test('the result warns about active concerns without exposing counts to guests o
 	await refreshIssues(app, true, request);
 	assert.equal(requests, 1);
 	assert.equal(app.instructionIssues, undefined);
+});
+
+test('the current correction queue starts with integrated work and steps across multiple instructions', async () => {
+	const app = page(), reads = [];
+	app.goal.has_messages = true;
+	await openCorrections(app, async (method, params) => {
+		reads.push([method, params.note]);
+		if (method === 'goals/instruction_issues') {
+			return { sequence: 9, issues: { 6: 1, 8: 1 }, corrections: { 8: { ready: 1 } } };
+		}
+		const result = data(params.note);
+		result.recipients[0].work = { assessment: { verdict: 'needs_changes' } };
+		return result;
+	});
+	assert.equal(app.deliveries.note, 8);
+	assert.equal(app.deliveries.filter, 'needs_changes');
+	const next = nodes(deliveries(app)).find(node => node.props?.['data-next-concern'] !== undefined);
+	await next.props.onclick();
+	assert.equal(app.deliveries.note, 6);
+	assert.equal(app.deliveries.filter, 'needs_changes');
+	assert.deepEqual(reads, [['goals/instruction_issues', undefined], ['goals/deliveries', 8], ['goals/deliveries', 6]]);
+});
+
+test('a stale or unavailable list never substitutes the latest instruction or crosses owner windows', async () => {
+	for (const mode of ['empty', 'stale', 'guest', 'another goal', 'opened form', 'other dialog']) {
+		const app = page(), reads = [], messages = [];
+		app.report = message => messages.push(message);
+		app.goal.has_messages = true;
+		const pending = Promise.withResolvers();
+		const done = openCorrections(app, method => { reads.push(method); return pending.promise; });
+		if (mode === 'guest') app.guest = true;
+		if (mode === 'another goal') app.id = 'g2';
+		if (mode === 'opened form') app.form = {};
+		if (mode === 'other dialog') app.recap = {};
+		pending.resolve({ sequence: mode === 'stale' ? 8 : 9, issues: mode === 'empty' ? {} : { 6: 1 } });
+		await done;
+		assert.equal(app.deliveries, undefined);
+		assert.equal(messages.length, Number(['empty', 'stale'].includes(mode)));
+		assert.deepEqual(reads, ['goals/instruction_issues']);
+	}
 });
 
 test('a check is bound to the exact instruction, change and previous assessment, separate from agent commands', async () => {

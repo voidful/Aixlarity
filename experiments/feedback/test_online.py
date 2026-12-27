@@ -68,7 +68,7 @@ def run(page, port, lang, width):
     page.route("**/*", intercept)
     page.set_default_timeout(5000)
     url = "https://aixlarity.com/feedback/index.html?lang=" + lang
-    page.goto(url + "#surface=desktop&build=app-v0.18.0&confirmSend=on&withdraw=on")
+    page.goto(url + "#surface=desktop&build=app-v0.19.0&confirmSend=on&withdraw=on")
     assert not page.locator("#confirmSend").is_checked()
     assert not page.locator("#confirmWithdrawal").is_checked()
     answers = dict(source="simulation", domain="web", task="monitor", progress="partial", action="yes",
@@ -92,7 +92,7 @@ def run(page, port, lang, width):
         page.click("#saveOriginal")
     copy = json.loads(event.value.path().read_text())
     assert rejected == [copy] and copy == json.loads(page.input_value("#payload"))
-    assert copy["build"] == "app-v0.18.0" and first not in json.dumps(copy)
+    assert copy["build"] == "app-v0.19.0" and first not in json.dumps(copy)
     assert not calls and page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.click("#edit")
     page.click("button[type=submit]")
