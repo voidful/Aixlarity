@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SITE, build, manifest, pages } from './build.mjs';
@@ -157,6 +158,22 @@ for (const [relativePath, text] of corpus) {
 const indexHtml = read('docs/index.html');
 const homeHtml = read('docs/chapters/home.html');
 const englishHtml = read('docs/en/index.html');
+
+// A stale card can outlive a corrected headline in social caches. Require the
+// content hash and the actual dimensions on every page in the same language.
+for (const [language, name] of [['zh-Hant', 'aixlarity-card.png'], ['en', 'aixlarity-card-en.png']]) {
+  const bytes = fs.readFileSync(path.join(docsDir, 'assets', name));
+  if (bytes.length < 24 || bytes.toString('hex', 0, 8) !== '89504e470d0a1a0a' ||
+      bytes.readUInt32BE(16) !== 1200 || bytes.readUInt32BE(20) !== 630) fail(`${name}: expected a 1200 × 630 PNG`);
+  const url = `${SITE}/assets/${name}?v=${createHash('sha256').update(bytes).digest('hex').slice(0, 12)}`;
+  for (const { address } of pages.filter(page => page.language === language)) {
+    const html = read(`docs${address}index.html`);
+    for (const tag of ['og:image', 'twitter:image']) {
+      if (!html.includes(`"${tag}" content="${url}"`) ||
+          !html.includes(`"${tag}:alt" content="Aixlarity`)) fail(`${address}: missing or stale ${tag} preview`);
+    }
+  }
+}
 const learnHtml = read('docs/chapters/learn.html');
 const styleCss = read('docs/style.css');
 const scriptJs = read('docs/script.js');
@@ -326,7 +343,6 @@ const homepageChecks = [
   ['docs manifest icons exist', fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-icon-192.png')) && fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-icon-512.png'))],
   ['index uses Aixlarity icon asset', indexHtml.includes('assets/aixlarity-icon.png')],
   ['index exposes root favicon, apple touch icon, and web manifest', indexHtml.includes('href="/favicon.ico"') && indexHtml.includes('href="/apple-touch-icon.png"') && indexHtml.includes('href="/site.webmanifest"')],
-  ['each language has a card for social previews', [[indexHtml, 'aixlarity-card.png'], [englishHtml, 'aixlarity-card-en.png']].every(([html, name]) => html.includes(`${SITE}/assets/${name}`) && fs.existsSync(path.join(docsDir, 'assets', name)))],
   ['index exposes canonical, robots, Open Graph, and Twitter metadata', indexHtml.includes('rel="canonical" href="https://aixlarity.com/"') && indexHtml.includes('name="robots" content="index,follow,max-image-preview:large"') && indexHtml.includes('property="og:title"') && indexHtml.includes('name="twitter:card"')],
   // The app has multiple installers. Keep the platform choice on the product page.
   ['the manifest and structured data agree on the name and show platform-specific downloads on the page', app?.name === 'Aixlarity' && JSON.parse(read('docs/site.webmanifest')).name === app.name && app.offers.price === '0' && Boolean(app.license) && !app.downloadUrl && !app.aggregateRating],

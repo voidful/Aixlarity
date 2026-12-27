@@ -35,13 +35,13 @@ const WORDS = {
 		locale: 'zh_TW', skip: '跳到主要內容', menu: '章節選單', home: 'Aixlarity 首頁', tabs: '網站分頁',
 		find: '找章節（按 /）', findLabel: '找章節', chapters: '章節導覽', here: '本章內容', top: '回到頂端',
 		minutes: count => `約 ${count} 分鐘讀完`, updated: date => `更新於 ${date}`, before: '← ', after: '下一頁：',
-		other: 'English', card: 'aixlarity-card.png', cardText: 'Aixlarity 多個 AI 分工，彼此把關。Claude、Codex 和 Antigravity 的協作時間軸。',
+		other: 'English', card: 'aixlarity-card.png', cardText: 'Aixlarity 多代理協作平台。時間軸顯示 Claude 和 Antigravity 正在工作，Codex 等你核准。',
 	},
 	en: {
 		locale: 'en_US', skip: 'Skip to the text', menu: 'Pages', home: 'Aixlarity, front page', tabs: 'Parts of this site',
 		find: 'Find a page (press /)', findLabel: 'Find a page', chapters: 'Pages', here: 'On this page', top: 'Back to the top',
 		minutes: count => `${count} min to read`, updated: date => `Updated ${date}`, before: '← ', after: 'Next: ',
-		other: '繁中', card: 'aixlarity-card-en.png', cardText: 'Aixlarity. One project. One AI team. A timeline with Claude, Codex and Antigravity.',
+		other: '繁中', card: 'aixlarity-card-en.png', cardText: 'Aixlarity, an open-source multi-agent platform. Claude and Antigravity keep working while Codex waits for approval.',
 	},
 };
 
@@ -64,8 +64,12 @@ const plain = html => unescape(html.replace(/<[^>]+>/g, '')).replace(/\s+/g, ' '
 const file = address => `${address.slice(1)}index.html`;
 
 /** A new name for a new content, so that nobody sees new pages with an old style. */
-const versions = Object.fromEntries(['style.css', 'script.js', 'score.js', 'try.js', 'try.css'].map(name => [name, hash(fs.readFileSync(path.join(docs, name)))]));
+const versions = Object.fromEntries([
+	'style.css', 'script.js', 'score.js', 'try.js', 'try.css',
+	...Object.values(WORDS).map(({ card }) => `assets/${card}`),
+].map(name => [name, hash(fs.readFileSync(path.join(docs, name)))]));
 const asset = name => `/${name}?v=${versions[name]}`;
+const preview = language => SITE + asset(`assets/${WORDS[language].card}`);
 
 /** The day on which the text of a page last changed. */
 function dated(known, today) {
@@ -112,7 +116,7 @@ function facts(page, body, day) {
 		'@type': asked.length ? 'FAQPage' : 'TechArticle',
 		'@id': url,
 		url,
-		...(asked.length ? { name: page.title, mainEntity: asked } : { headline: page.title, author: maker, image: `${SITE}/assets/${WORDS[page.language].card}` }),
+		...(asked.length ? { name: page.title, mainEntity: asked } : { headline: page.title, author: maker, image: preview(page.language) }),
 		description: page.description,
 		inLanguage: page.language,
 		dateModified: day,
@@ -154,11 +158,14 @@ function head(page, body, day) {
     <meta property="og:title" content="${escape(page.title)}">
     <meta property="og:description" content="${escape(page.description)}">
     <meta property="og:url" content="${SITE}${page.address}">
-    <meta property="og:image" content="${SITE}/assets/${words.card}">
+    <meta property="og:image" content="${preview(page.language)}">
+    <meta property="og:image:type" content="image/png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="${escape(words.cardText)}">
     <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="${preview(page.language)}">
+    <meta name="twitter:image:alt" content="${escape(words.cardText)}">
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">

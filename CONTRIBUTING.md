@@ -109,6 +109,17 @@ metadata:
 4. 章節最後註明對應的原始碼。例子要用實際執行過的輸出。
 5. 網站的內容改在 `docs/chapters/`，改完執行 `node docs/build.mjs` 產生網頁，兩邊一起 commit。再執行 `node docs/validate.mjs`，它會檢查網頁是不是最新的，以及章節、練習、原始碼和圖片的連結。
 
+### 更新社群分享預覽圖
+
+預覽圖使用中英文首頁的標誌、標題與協作時間軸。先安裝 Python Playwright、Chromium 和支援台灣繁體中文的字型，例如 Noto Sans CJK TC。執行下列指令後，請逐張檢視 `docs/assets/aixlarity-card.png` 與 `docs/assets/aixlarity-card-en.png`，確認字型、換行和工單內容。第二次建置會依圖片內容更新各頁的分享網址。
+
+```bash
+node docs/build.mjs
+python3 -B experiments/desktop/social_cards.py
+node docs/build.mjs
+node docs/validate.mjs
+```
+
 ## 驗證多代理協作
 
 先用範例專案或模擬代理檢查分工、用量上限、交接與復原。下列測試不用登入模型服務。
