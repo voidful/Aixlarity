@@ -768,6 +768,8 @@ export const words = {
 	'Holds up {}': '有 {0} 在等這張工單',
 	'Show {} more': '再顯示 {0} 個',
 	'Waiting on this group · {}': '有 {0} 在等這組工單。',
+	'The first request had the longest wait when you opened this group.': '開啟這組請求時，第一筆等候的時間最長。',
+	'The first request held up the most tickets when you opened this group.': '開啟這組請求時，第一筆影響的後續工單最多。',
 	'Shared tickets count once.': '同一張工單只算一次。',
 	'{} all {}': '全部{0}（{1} 個）',
 	'{} {} of {}': '{0}其中 {1} 個（共 {2} 個）',
@@ -1237,10 +1239,19 @@ export const words = {
 	'Goal activity': '目標進度總覽',
 	'Across recent projects': '近期專案進度',
 	'Filter goals': '篩選目標',
+	'Reason': '待辦原因',
+	'All reasons': '所有原因',
+	'Sort by': '排序方式',
+	'Most tickets held up': '影響工單最多',
+	'Longest wait': '等待最久',
+	'Longest wait {}': '最久已等候 {0}',
+	'No requests match. Select all reasons to see the other requests.': '沒有符合的待辦。選擇「所有原因」可查看其他待辦。',
+	'The request changed. Check the current decisions before answering.': '待辦內容已變動，請先確認最新狀況再回覆。',
 	'Updates interrupted. Showing the last known status.': '更新中斷，目前顯示上次取得的狀態。',
 	'Could not read {}.': '無法讀取 {0}。',
 	'Run interrupted': '執行中斷',
 	'One ticket holds up {}': '有一張工單卡住了後續 {0}',
+	'{} held up': '最多影響 {0}',
 };
 
 /** What stands after a number. */

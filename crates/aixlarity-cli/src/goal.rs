@@ -148,7 +148,14 @@ pub enum PlanCommands {
     /// Show the numbers and what needs you
     Status { goal: Option<String> },
     /// List the goals of this project
-    List,
+    List {
+        /// Show only goals that need you, most tickets held up first
+        #[arg(long)]
+        needs_you: bool,
+        /// Put the longest outstanding request first
+        #[arg(long, requires = "needs_you")]
+        oldest_first: bool,
+    },
 }
 
 #[derive(Subcommand, Debug)]
@@ -655,8 +662,15 @@ async fn plan_or_resume(goals: &Goals, command: PlanCommands, format: Format) ->
             show(&view, format);
             Ok(DONE)
         }
-        PlanCommands::List => {
-            list(goals, format);
+        PlanCommands::List {
+            needs_you,
+            oldest_first,
+        } => {
+            if needs_you {
+                attention(goals, format, oldest_first);
+            } else {
+                list(goals, format);
+            }
             Ok(DONE)
         }
     }
@@ -1649,14 +1663,56 @@ fn show(view: &GoalView, format: Format) {
     }
 }
 
+fn attention(goals: &Goals, format: Format, oldest_first: bool) {
+    use crate::overview::Summary;
+    // Drop each full view before reading the next. A list for navigating
+    // must not accumulate the commands or failure details of every agent.
+    let mut waiting = Vec::new();
+    let mut unreadable = Vec::new();
+    for store in goals.stores() {
+        match goals.view(&store) {
+            Ok(view) => {
+                let row = Summary::from(view);
+                if row.needs_attention() {
+                    waiting.push(row);
+                }
+            }
+            Err(_) => unreadable.push(store.id()),
+        }
+    }
+    waiting.sort_by(|a, b| a.priority(b, oldest_first));
+    if format != Format::Text {
+        println!(
+            "{}",
+            serde_json::json!({ "goals": waiting, "unreadable": unreadable })
+        );
+        return;
+    }
+    if waiting.is_empty() && unreadable.is_empty() {
+        println!(
+            "{}",
+            tr("目前沒有目標等你處理。", "No goals need your attention.")
+        );
+    }
+    let now = aixlarity_core::goals::journal::now_ms();
+    for row in waiting {
+        println!("{}", terminal::attention(&row, now));
+    }
+    for id in unreadable {
+        println!(
+            "{}",
+            local_format!("無法讀取目標 {id}", "Could not read goal {id}")
+        );
+    }
+}
+
 fn list(goals: &Goals, format: Format) {
     let stores = goals.stores();
     let size = |id: &str| {
         let store = stores.iter().find(|store| store.id() == id);
         store.map_or(0, |store| disk::size(&store.dir))
     };
-    let views: Vec<(String, io::Result<GoalView>)> = goals
-        .stores()
+    let views: Vec<(String, io::Result<GoalView>)> = stores
         .iter()
         .map(|store| (store.id(), goals.view(store)))
         .collect();

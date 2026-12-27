@@ -6,6 +6,20 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.16.0] — 2026-12-27
+
+### 哪個專案最需要你？
+
+- 按 G 開啟[其他目標](https://aixlarity.com/many-agents/#overview)，選「等你處理」。可以依待辦原因篩選，先看影響最多後續工單的請求，也能改看等待最久的。其他代理的進度不會重設等待時間。
+- 點選目標會帶你查看對應的請求。同組有多張工單時，預設只勾選依排序找到的第一張。若別的視窗已回覆，或無法確定是哪一組，畫面會提醒你重新確認。查看清單不會代替你核准指令。
+- 命令列用 `aixlarity goal list --needs-you` 查看目前專案。加上 `--oldest-first` 就能優先查看等待最久的請求。摘要不包含工單標題、指令或失敗詳情。
+
+### Find the oldest request across projects
+
+- Press G for [Other goals](https://aixlarity.com/en/many-agents/#overview), then choose Needs you. Filter by reason and rank by downstream impact or waiting time. Activity on other tickets leaves the original wait intact.
+- Select a goal to inspect the matching request. Within a group, only the first ticket by your sort order is selected. If the request changed or several groups match, review the current list. Opening a request leaves permissions unchanged.
+- Use `aixlarity goal list --needs-you --oldest-first` in the current project. Add `--json` for summaries and unreadable goal IDs. Ticket titles, commands and failure details stay out of this list.
+
 ## [0.15.0] — 2026-12-27
 
 ### 哪些工單真的照做了？

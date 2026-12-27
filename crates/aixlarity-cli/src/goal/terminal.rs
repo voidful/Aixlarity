@@ -11,6 +11,62 @@ use aixlarity_core::local_format;
 use aixlarity_core::locale::{chinese, text as tr};
 use colored::Colorize;
 
+pub(super) fn attention(row: &crate::overview::Summary, now: u64) -> String {
+    let mut labels = Vec::new();
+    if row.state == State::Interrupted {
+        labels.push(tr("執行中斷", "Run interrupted"));
+    }
+    for group in &row.needs {
+        let label = match group.kind {
+            NeedKind::Approve => tr("等你核准", "Permission needed"),
+            NeedKind::Look if group.context_blocked => tr("已攔下交接內容", "Handoff blocked"),
+            NeedKind::Look if group.review_pending => {
+                tr("互審需要你確認", "Review needs your attention")
+            }
+            NeedKind::Look => tr("查看失敗原因", "Check a failure"),
+            NeedKind::Budget => tr("確認預算", "Check the budget"),
+            NeedKind::Quotas => tr("調整各家額度", "Adjust allocation"),
+            NeedKind::NoPlan => tr("規劃已中止", "Planning stopped"),
+            NeedKind::Held => tr("有工單暫緩", "Work on hold"),
+            NeedKind::Paused => tr("確認暫停原因", "Check the pause"),
+            NeedKind::Accept | NeedKind::Suggestion => continue,
+        };
+        if !labels.contains(&label) {
+            labels.push(label);
+        }
+    }
+    if labels.is_empty() {
+        labels.push(tr("等你處理", "Needs you"));
+    }
+    let mut parts = vec![labels.join(" · ")];
+    let n = row.impact();
+    if n == 1 {
+        parts.push(tr("影響後續 1 張工單", "Holds up 1 ticket").into());
+    } else if n > 1 {
+        parts.push(local_format!("影響後續 {n} 張工單", "Holds up {n} tickets"));
+    }
+    if let Some(since) = row.oldest_since().filter(|at| *at <= now) {
+        let seconds = (now - since) / 1000;
+        let minutes = seconds / 60;
+        let wait = if minutes >= 60 {
+            let (h, m) = (minutes / 60, minutes % 60);
+            local_format!("{h} 小時 {m} 分鐘", "{h} h {m} min")
+        } else if minutes > 0 {
+            local_format!("{minutes} 分鐘", "{minutes} min")
+        } else {
+            local_format!("{seconds} 秒", "{seconds} s")
+        };
+        parts.push(local_format!("最久已等候 {wait}", "Longest wait {wait}"));
+    }
+    format!(
+        "{}  {}\n  {}\n  aixlarity goal status {}",
+        row.id.bold(),
+        row.title,
+        parts.join(" · "),
+        row.id
+    )
+}
+
 /// `3/12 integrated, 1 passed alone, 2 reported done, 4 working, ...`
 pub(super) fn numbers(view: &GoalView) -> String {
     let counts = &view.counts;

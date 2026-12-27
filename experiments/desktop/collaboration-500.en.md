@@ -1,5 +1,39 @@
 # Team view across 25 sample products
 
+## Finding 500 goals in one list in 0.16.0
+
+On December 27, 2026, the [cross-project test](active_500.py) used the local Linux x64 Debian package and Chromium 161.0.8219.4. Each of 25 temporary Git repositories ran 20 goals. All 500 remained in the same list. Every pair shared a title, so navigation had to identify the project and goal ID. The agents were scripted. This run measured the number of goals visible together. It did not run 500 agents at once or add any human participants.
+
+Each project tested a single ticket, a chain, a fork and a join. Each shape had five cases covering a permission request, a failed check, a blocked handoff, a permission request alongside a failed check and a result awaiting acceptance. The list showed 400 goals needing attention and 100 ready to review. We opened 250 in Traditional Chinese at 390 pixels and 250 in English at 1,280 pixels. **All 500 opened the expected goal and decision.** Shared successors counted once. We also verified both CLI sort orders, the absence of test ticket titles and commands from the summaries, unchanged journal positions and clean working directories.
+
+| Operation | Observations | Median | 95th percentile | Longest |
+| --- | ---: | ---: | ---: | ---: |
+| Wait for the other goals count and open the switcher | 498 | 84.5 ms | 168 ms | 284 ms |
+| Fill in project and ID and check the single matching result | 500 | 44 ms | 58 ms | 69 ms |
+| Press Enter and verify the goal and decision | 500 | 102 ms | 139 ms | 223 ms |
+
+First loads took 1,043 and 400 ms in two browser contexts sharing one local service. An earlier run received a termination signal after goal 325. The table uses only the full run with freshly created projects. The [measurements and executable checksum](active-500.json) omit project contents. Times include browser test overhead and are affected by other work on the same machine.
+
+```sh
+python3 -B experiments/desktop/active_500.py --binary target/release/aixlarity --open
+```
+
+Firefox 162.0.1 and WebKit 27.2 each passed 40 additional goals in two projects. All three browsers passed the [priority](priority.py) and [navigation](overview.py) checks in both languages at 320, 390 and 1,280 pixels, including selecting just one of eight tickets and detecting a decision made elsewhere. These checks are listed separately.
+
+## Checking instructions and repeating the desktop suite in 0.15.0
+
+On December 27, 2026, we ran the same 25 sample products with 20 operations each on Linux x64 and Chromium 161.0.8219.4. We tested a local Debian package and the [published package](https://github.com/voidful/Aixlarity/releases/tag/app-v0.15.0) after verifying its checksum, running at most two products at a time. Both runs matched all 500 [recorded results](collaboration-500-recap.json) field by field. Each covered 300 drafts, 150 integrated goals, 25 recoveries and 25 goals left blocked with the reason visible.
+
+| Executable | Passed | Median from import click to visible title | 95th percentile | Longest |
+| --- | ---: | ---: | ---: | ---: |
+| Local package | 500 / 500 | 187 ms | 270 ms | 432 ms |
+| GitHub release | 500 / 500 | 181 ms | 278 ms | 915 ms |
+
+The [instruction check](deliveries.py) used two windows and the CLI to inspect the same change in the public release. A stale window could not overwrite a newer assessment. These six additional cases covered English and Traditional Chinese at 320, 390 and 1,280 pixels. Other workloads ran on the same machine, so timings are for reproduction only. These automated checks add no human participants.
+
+- Local executable SHA-256 was `55e5a0bcb6e5c4a3ecd3331f554dd9d01a62833f545a1b22a7803fa6927eed56`.
+- Published executable SHA-256 was `76b17f3a395da6885f3a48bad1dbb919f9639977bf218087da557c555e6383ac`.
+
 ## Linux packages in 0.14.0
 
 On December 27, 2026, Chromium 161.0.8219.4 ran the suite twice on Linux x64, first from a locally built Debian package and then from the [published package](https://github.com/voidful/Aixlarity/releases/tag/app-v0.14.0) after checksum verification. Both runs passed all 500 operations on the first attempt and matched every field of the [recorded cases](collaboration-500-recap.json). These are the same 500 automated cases. No human participants were added.

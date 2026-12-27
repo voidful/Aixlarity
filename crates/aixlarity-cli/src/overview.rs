@@ -31,9 +31,9 @@ pub fn stores(project: &Path, skip: Option<&str>) -> (Vec<Store>, bool) {
 
 #[derive(Clone, Serialize)]
 pub struct Summary {
-    id: String,
-    title: String,
-    state: State,
+    pub id: String,
+    pub title: String,
+    pub state: State,
     counts: Counts,
     updated_at: u64,
     pub running: bool,
@@ -43,11 +43,21 @@ pub struct Summary {
 
 #[derive(Clone, Serialize)]
 pub struct Group {
-    kind: NeedKind,
+    pub kind: NeedKind,
     tickets: usize,
     /// A common successor of two tickets must not be counted twice.
     /// Report the largest individual impact instead of adding them up.
     most_held_up: usize,
+    /// Only an actual request starts a clock. Plan and result items carry
+    /// ticket timestamps too, but they don't say when the owner was asked.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    oldest_since: Option<u64>,
+    /// Safe categories for navigating back to a decision. Keep its contents
+    /// and the identifiers that could answer it in the selected goal.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub context_blocked: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub review_pending: bool,
 }
 
 impl Summary {
@@ -56,6 +66,39 @@ impl Summary {
             && (self.running
                 || !self.needs.is_empty()
                 || matches!(self.state, State::Interrupted | State::NeedsYou))
+    }
+
+    /// Match the “Needs you” group in ui/overview.js. A completed goal
+    /// awaiting acceptance belongs to the separate review queue.
+    pub fn needs_attention(&self) -> bool {
+        !self.accepted
+            && (matches!(self.state, State::NeedsYou | State::Interrupted)
+                || self
+                    .needs
+                    .iter()
+                    .any(|n| !matches!(n.kind, NeedKind::Accept | NeedKind::Suggestion)))
+    }
+
+    pub fn oldest_since(&self) -> Option<u64> {
+        self.needs.iter().filter_map(|n| n.oldest_since).min()
+    }
+
+    pub fn impact(&self) -> usize {
+        self.needs.iter().map(|n| n.most_held_up).max().unwrap_or(0)
+    }
+
+    pub fn priority(&self, other: &Self, oldest_first: bool) -> std::cmp::Ordering {
+        let age = self
+            .oldest_since()
+            .unwrap_or(u64::MAX)
+            .cmp(&other.oldest_since().unwrap_or(u64::MAX));
+        let impact = other.impact().cmp(&self.impact());
+        let order = if oldest_first {
+            age.then(impact)
+        } else {
+            impact.then(age)
+        };
+        order.then(self.updated_at.cmp(&other.updated_at))
     }
 }
 
@@ -75,6 +118,17 @@ impl From<GoalView> for Summary {
                 .map(|need| Group {
                     kind: need.kind,
                     tickets: need.items.len(),
+                    oldest_since: match need.kind {
+                        NeedKind::Approve | NeedKind::Look => need
+                            .items
+                            .iter()
+                            .map(|item| item.since)
+                            .filter(|time| *time > 0)
+                            .min(),
+                        _ => None,
+                    },
+                    context_blocked: need.items.iter().any(|item| item.context_blocked),
+                    review_pending: need.items.iter().any(|item| item.review.is_some()),
                     most_held_up: need
                         .items
                         .iter()

@@ -38,7 +38,7 @@ It is teaching material as well: the website explains [how to build a harness fo
 
 Open **Team** to trace dependent work across agents. Sort by impact or recent activity, inspect a handoff and see which reviews need attention. Filter **Dispatch preview** to find the next batch or follow a link to overlapping work. Open **Catch up** to find reassignments, setbacks and integrations since you last marked the goal as read. [Share your experience](https://aixlarity.com/feedback/index.html?lang=en) · [Join the study or copy an invitation](https://aixlarity.com/en/participate/)
 
-Press **G** or choose **Other goals** to [check recent projects](https://aixlarity.com/en/many-agents/#overview). Search by project, goal or ID, or find the goal holding up the most downstream work. Opening the list leaves permissions unchanged.
+Press **G** or choose **Other goals** to [check recent projects](https://aixlarity.com/en/many-agents/#overview). Choose **Needs you** to filter by reason and find the oldest request or the one holding up the most work. Open it to read the decision before you respond. In a terminal, `aixlarity goal list --needs-you --oldest-first` checks the current project.
 
 Already have a plan? Open **Paste tickets as JSON** and choose **Show the plan**. You can [select a reported line](https://aixlarity.com/en/many-agents/#import) and fix the draft in place. Review each ticket’s file access and check commands before starting.
 

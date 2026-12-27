@@ -4,7 +4,7 @@ import { call } from './api.js';
 import { icon } from './appearance.js';
 import { h } from './dom.js';
 import { t } from './i18n.js';
-import { count, digits, STATES } from './words.js';
+import { count, digits, duration, STATES } from './words.js';
 
 const PAGE = 4;
 const INTERVAL = 5000;
@@ -12,7 +12,53 @@ const labels = {
 	approve: t`Permission needed`, look: t`Check a failure`, quotas: t`Adjust allocation`,
 	budget: t`Check the budget`, held: t`Work on hold`, paused: t`Check the pause`,
 	no_plan: t`Planning stopped`, suggestion: t`Review the plan`, accept: t`Review the result`,
+	handoff: t`Handoff blocked`, review: t`Review needs your attention`, interrupted: t`Run interrupted`,
 };
+
+const reasonOf = need => need.context_blocked ? 'handoff' : need.review_pending ? 'review' : need.kind;
+const start = group => group.oldest_since || Number.MAX_SAFE_INTEGER;
+const byImpact = (a, b) => (b.most_held_up || 0) - (a.most_held_up || 0) || start(a) - start(b);
+const byAge = (a, b) => start(a) - start(b) || byImpact(a, b);
+
+// Use the request's own clock, not the last event from another agent in
+// the same goal. A plan, a stopped runner or a budget has no such clock.
+function priority(goal, filter, oldest) {
+	let impact = 0, oldest_since, first;
+	const compare = oldest ? byAge : byImpact;
+	for (const need of goal.needs) {
+		if (filter && reasonOf(need) !== filter) continue;
+		impact = Math.max(impact, need.most_held_up || 0);
+		if (!need.oldest_since) continue;
+		if (!oldest_since || need.oldest_since < oldest_since) oldest_since = need.oldest_since;
+		if (!first || compare(need, first) < 0) first = need;
+	}
+	return { impact, oldest_since, first };
+}
+
+function rank(rows, oldest) {
+	rows.sort((a, b) => {
+		const time = start(a) - start(b);
+		const impact = b.impact - a.impact;
+		return (oldest ? time || impact : impact || time) || a.goal.updated_at - b.goal.updated_at;
+	});
+	return rows;
+}
+
+// Only resolve a destination after the owner has opened the real goal.
+// Never put commands, approval tokens, question text or ticket IDs in a
+// project summary. If the group has changed, do not guess a replacement.
+export function destination(needs, target) {
+	const found = needs.filter(need => {
+		const items = need.items ?? [];
+		if (need.kind !== target.kind || !items.length || items.length !== target.tickets) return false;
+		const since = items.map(item => item.since).filter(value => value > 0);
+		return Math.min(...since) === target.oldest_since &&
+			Math.max(...items.map(item => item.holds_up)) === target.most_held_up &&
+			items.some(item => item.context_blocked) === Boolean(target.context_blocked) &&
+			items.some(item => item.review != null) === Boolean(target.review_pending);
+	});
+	return found.length === 1 ? found[0] : undefined;
+}
 
 function classify(goal) {
 	if (goal.accepted || goal.error) return;
@@ -36,11 +82,13 @@ export function activity(projects) {
 		for (const goal of project.activity || []) {
 			const group = classify(goal);
 			if (!group) continue;
-			const impact = goal.needs.reduce((n, need) => Math.max(n, need.most_held_up || 0), 0);
-			groups[group].push({ project, label, goal, impact, group, duplicate: titles.get(goal.title) > 1 });
+			const reasons = new Set(goal.needs.map(reasonOf));
+			if (goal.state === 'interrupted') reasons.add('interrupted');
+			groups[group].push({ project, label, goal, group, reasons: [...reasons],
+				...priority(goal), duplicate: titles.get(goal.title) > 1 });
 		}
 	}
-	groups.attention.sort((a, b) => b.impact - a.impact || a.goal.updated_at - b.goal.updated_at);
+	rank(groups.attention);
 	return { groups, unreadable };
 }
 
@@ -48,34 +96,35 @@ export function activity(projects) {
 // a forgotten project, replace a newly loaded list or leak into a guest tab.
 export async function refreshOverview(app, request = call) {
 	const { overview, project, id, workspace, hall } = app;
-	if (!overview || overview.pending) return;
+	if (app.guest || !overview || overview.pending) return;
 	const known = hall.known;
+	const current = () => !app.guest && overview === app.overview && project === app.project && id === app.id
+		&& hall === app.hall && (id || (project ? app.workspace === workspace : hall.known === known));
 	if (!id && !(project ? workspace : known)) return;
 	overview.pending = true;
 	try {
 		const data = id ? await request('projects/list', { current: project, skip: id })
 			: project ? await request('goals/list', { summary: true }, project)
 				: await request('projects/list');
-		if (overview !== app.overview) return;
+		if (!current()) return;
 		if (id) {
 			// A goal ID is local to a project. A second copy of the same repo
 			// can have exactly the same ID and still need a separate decision.
 			overview.snapshot = activity(data.projects.map(p => p.path === project
 				? { ...p, activity: p.activity.filter(goal => goal.id !== id) } : p));
 		} else if (project) {
-			if (app.workspace !== workspace) return;
 			app.workspace = { ...workspace, goals: data.goals };
 		} else {
-			if (hall.known !== known) return;
 			hall.known = data;
 		}
 		overview.stale = false;
+		overview.asOf = Date.now();
 	} catch {
 		// This says nothing about the selected goal's own follow stream.
-		overview.stale = true;
+		if (current()) overview.stale = true;
 	} finally {
 		overview.pending = false;
-		if (overview === app.overview) app.schedule();
+		if (!app.guest && overview === app.overview) app.schedule();
 	}
 }
 
@@ -100,14 +149,14 @@ export function openSwitcher(app, keyboard = false) {
 	const state = app.overview;
 	if (!state || !app.id) return;
 	app.popover = undefined;
-	Object.assign(state, { open: true, keyboard, limit: PAGE, filter: undefined, query: '' });
+	Object.assign(state, { open: true, keyboard, limit: PAGE, filter: undefined, query: '', reason: '', oldest: false });
 	app.schedule();
 	if (state.stale) refreshOverview(app);
 }
 
 export function otherGoals(app) {
 	const state = app.overview;
-	if (!state) return;
+	if (!state || app.guest) return;
 	const n = state.snapshot?.groups.attention.length;
 	const unavailable = state.stale || state.snapshot?.unreadable;
 	const hint = unavailable ? t`Some goal statuses are unavailable`
@@ -154,13 +203,44 @@ const tabs = { attention: t`Needs you`, running: t`Running`, review: t`Ready to 
 // project name to a service, put it in the URL or persist it between views.
 const fold = text => String(text ?? '').normalize('NFKC').toLowerCase();
 
+const wordsIn = state => fold(state.query).match(/\S+/gu) ?? [];
+
+function matches({ label, goal, reasons }, terms, local) {
+	const fields = [goal.title, goal.id, local ? '' : label, ...reasons.map(key => labels[key])].map(fold);
+	return terms.every(term => fields.some(value => value.includes(term)));
+}
+
 function matching(groups, terms, local) {
 	if (!terms.length) return groups;
-	const matches = ({ label, goal }) => {
-		const fields = [goal.title, goal.id, local ? '' : label].map(fold);
-		return terms.every(term => fields.some(value => value.includes(term)));
+	return Object.fromEntries(Object.entries(groups).map(([key, rows]) => [key,
+		rows.filter(row => matches(row, terms, local))]));
+}
+
+function options(app, rows) {
+	const state = app.overview;
+	const reasons = new Set(rows.flatMap(row => row.reasons));
+	reasons.delete('suggestion');
+	reasons.delete('accept');
+	if (state.reason) reasons.add(state.reason);
+	const filterable = reasons.size > 1 || state.reason;
+	const sortable = rows.filter(row => row.oldest_since).length > 1 || state.oldest;
+	if (!filterable && !sortable) return;
+	const change = (key, value) => {
+		state[key] = value;
+		state.limit = PAGE;
+		app.schedule();
 	};
-	return Object.fromEntries(Object.entries(groups).map(([key, rows]) => [key, rows.filter(matches)]));
+	return h('div.attention-options', {},
+		filterable && h('label', {}, t`Reason`,
+			h('select', { 'data-reason': '', value: state.reason || '', onchange: e => change('reason', e.target.value) },
+				h('option', { value: '' }, t`All reasons`),
+				Object.keys(labels).filter(key => reasons.has(key)).map(key =>
+					h('option', { key, value: key }, labels[key])))),
+		sortable && h('label', {}, t`Sort by`,
+			h('select', { 'data-priority': '', value: state.oldest ? 'oldest' : 'impact',
+				onchange: e => change('oldest', e.target.value === 'oldest') },
+				h('option', { value: 'impact' }, t`Most tickets held up`),
+				h('option', { value: 'oldest' }, t`Longest wait`))));
 }
 
 function search(app, state, local, found, total) {
@@ -196,21 +276,28 @@ function search(app, state, local, found, total) {
 
 export function overview(app) {
 	const state = app.overview;
-	if (!state) return;
+	if (!state || app.guest) return;
 	const local = app.project && !app.id;
 	const { groups: source, unreadable } = app.id ? state.snapshot ?? activity([]) : activity(local
 		? [{ path: app.project, activity: app.workspace.goals, unreadable: app.workspace.goals.filter(g => g.error).length }]
 		: app.hall.known.projects);
 	const filter = state.filter;
-	const terms = fold(state.query).match(/\S+/gu) ?? [];
+	const terms = wordsIn(state);
 	const groups = matching(source, terms, local);
 	const total = Object.values(source).reduce((n, group) => n + group.length, 0);
 	const all = Object.values(groups).flat();
 	if (!app.id && !total && !state.stale && !unreadable && !filter && !state.query) return;
-	const rows = filter ? groups[filter] : all;
+	const attention = filter === 'attention';
+	const reason = attention && state.reason;
+	const rows = attention && (reason || state.oldest)
+		? rank(groups.attention.filter(row => !reason || row.reasons.includes(reason))
+			.map(row => ({ ...row, ...priority(row.goal, reason, state.oldest) })), state.oldest)
+		: filter ? groups[filter] : all;
 	const limit = state.limit;
 	const choose = key => {
 		state.filter = key === filter ? undefined : key;
+		state.reason = '';
+		state.oldest = false;
 		state.limit = PAGE;
 		app.schedule();
 	};
@@ -224,13 +311,15 @@ export function overview(app) {
 					key, type: 'button', 'data-group': key, 'aria-pressed': String(filter === key),
 					disabled: !groups[key].length && key !== filter, onclick: () => choose(key),
 				}, label, h('b', {}, digits(groups[key].length)))))),
-		(app.id || total > PAGE || state.query !== undefined) && search(app, state, local, rows.length, total),
+		(app.id || attention || total > PAGE || state.query !== undefined) && search(app, state, local, rows.length, total),
+		attention && options(app, source.attention),
 		state.stale && h('p.bad', { role: 'status' }, app.id && !state.snapshot
 			? t`Some goal statuses are unavailable` : t`Updates interrupted. Showing the last known status.`),
 		unreadable > 0 && h('p.bad', {}, t`Could not read ${count(unreadable, 'goal')}.`),
 		unsaved && h('p.dim', {}, t`To switch goals, finish or discard your edits in the current goal first.`),
 		!rows.length && !state.stale && !unreadable && h('p.dim', { role: 'status' },
-			filter && terms.length && all.length ? t`No matches in this group. Select the group again to see all matches.`
+			reason ? t`No requests match. Select all reasons to see the other requests.`
+				: filter && terms.length && all.length ? t`No matches in this group. Select the group again to see all matches.`
 				: filter || terms.length ? t`None found` : state.snapshot ? t`No other goals are active.` : t`Reading…`),
 		h('ul', {}, rows.slice(0, limit).map(row => entry(app, row, local, unsaved, terms.length > 0))),
 		rows.length > limit && h('button.link', { type: 'button', onclick: () => {
@@ -240,24 +329,40 @@ export function overview(app) {
 		} }, t`Show ${digits(Math.min(PAGE, rows.length - limit))} more`));
 }
 
-function entry(app, { project, label, goal, group, impact, duplicate }, local, unsaved, searching) {
-	const { counts, needs } = goal;
-	const reasons = [...new Set(needs.map(need => labels[need.kind]).filter(Boolean))];
-	if (goal.state === 'interrupted') reasons.unshift(t`Run interrupted`);
-	const status = reasons.length ? reasons.join(' · ') : STATES[goal.state];
+function entry(app, row, local, unsaved, searching) {
+	const { project, label, goal, group, impact, duplicate, reasons, oldest_since } = row;
+	const state = app.overview;
+	const { counts } = goal;
+	const selected = state.filter === 'attention' && state.reason;
+	const labelsHere = selected ? [labels[selected]] : reasons.map(key => labels[key]).filter(Boolean);
+	const status = labelsHere.length ? labelsHere.join(' · ') : STATES[goal.state];
+	const now = app.overview.stale ? app.overview.asOf : Date.now();
+	const open = () => {
+		if (app.guest || app.overview !== state || (app.id && editing(app))) return;
+		// WebKit can deliver Enter between a native select changing and the
+		// next frame. Don't follow a row or a reason that just disappeared.
+		if ((state.filter && state.filter !== group) || !matches(row, wordsIn(state), local)) return;
+		const reason = state.filter === 'attention' && state.reason;
+		if (reason && !reasons.includes(reason)) return;
+		const { first } = priority(goal, reason, state.oldest);
+		if (first) app.go(project.path, goal.id,
+			state.oldest && first.tickets > 1 ? { ...first, oldestFirst: true } : first);
+		else app.go(project.path, goal.id);
+	};
 	const progress = [
-		counts.total > 0 && t`${digits(counts.integrated)} of ${digits(counts.total)} integrated`,
-		goal.running && counts.working > 0 && t`${digits(counts.working)} working`,
-		impact > 0 && t`One ticket holds up ${count(impact, 'ticket')}`,
-	].filter(Boolean).join(' · ');
+		counts.total > 0 && h('span', {}, t`${digits(counts.integrated)} of ${digits(counts.total)} integrated`),
+		goal.running && counts.working > 0 && h('span', {}, t`${digits(counts.working)} working`),
+		impact > 0 && h('span', { title: t`One ticket holds up ${count(impact, 'ticket')}` },
+			t`${count(impact, 'ticket')} held up`),
+		oldest_since && now >= oldest_since && h('span', {}, t`Longest wait ${duration(now - oldest_since)}`),
+	].filter(Boolean);
 	return h('li', { key: JSON.stringify([project.path, goal.id]) },
-		h('button.activity-row', { type: 'button', 'data-group': group, disabled: unsaved,
-			onclick: () => app.go(project.path, goal.id) },
+		h('button.activity-row', { type: 'button', 'data-group': group, disabled: unsaved, onclick: open },
 			h('span.activity-state', {}, status),
 			h('span.activity-goal', {},
 				h('strong', {}, goal.title),
 				!local && h('span.dim', { title: project.path }, label),
 				(duplicate || searching) && h('span.dim.goal-id', { dir: 'ltr' }, goal.id),
-				progress && h('span.dim', {}, progress)),
+				progress.length > 0 && h('span.dim.activity-progress', {}, progress)),
 			icon('arrow')));
 }

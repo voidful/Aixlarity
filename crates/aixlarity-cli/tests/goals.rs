@@ -975,6 +975,92 @@ fn work_is_sent_managed_and_tuned_from_the_page() {
 }
 
 #[test]
+fn attention_lists_real_requests_by_impact_or_age_without_exposing_commands() {
+    let room = Room::new("attention");
+    let page = Page::open(&room, "project");
+    page.call("goals/trust", json!({}));
+    let create = |name: &str, waiting: usize| {
+        let mut items = vec![json!({
+            "id":"ask", "title":"private-title", "mandate":{"write":["app"]},
+            "instructions":"ask private-tool private-command\nwrite app/result done",
+            "checks":[{"name":"ready","run":"grep -q done app/result"}]
+        })];
+        for i in 0..waiting {
+            items.push(json!({
+                "id":format!("after{i}"), "title":"another", "depends_on":["ask"],
+                "mandate":{"write":[format!("part{i}")]}, "instructions":format!("write part{i} done"),
+                "checks":[{"name":"ready","run":format!("grep -q done part{i}")}]
+            }));
+        }
+        let path = room.plan(name, Value::Array(items));
+        let made = page.call("goals/create", json!({"path":path}));
+        let id = made["goal"]["id"].as_str().unwrap();
+        page.tell(id, json!({"do":"mode","mode":"running"}));
+        page.wait_for(id, "the request", |v, _| {
+            v["running"] == false && v["counts"]["blocked"] == 1
+        });
+        id.to_owned()
+    };
+    let older = create("older", 1);
+    let bigger = create("bigger", 2);
+    let later = create("later", 1);
+    // A new instruction is unrelated to the age of the approval.
+    page.tell(&older, json!({"do":"say", "text":"private-instruction"}));
+    // Let the short-lived runner started by the instruction return to
+    // waiting before checking that reading the list changes no records.
+    page.wait_for(&older, "the instruction and the same request", |v, _| {
+        v["running"] == false && v["has_messages"] == true && v["counts"]["blocked"] == 1
+    });
+    let before = room.events("older");
+    let read = |args: &[&str], language| {
+        let output = room
+            .goal(&["list", "--needs-you"])
+            .args(args)
+            .env("AIXLARITY_LANG", language)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let response = String::from_utf8(output.stdout).unwrap();
+        assert!(!response.contains("private-"), "{response}");
+        response
+    };
+    let ordered = |args: &[&str]| {
+        let report: Value = serde_json::from_str(&read(args, "en")).unwrap();
+        assert_eq!(report["unreadable"], json!([]));
+        report["goals"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|g| g["id"].as_str().unwrap().to_owned())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        ordered(&["--json"]),
+        [&bigger, &older, &later].map(Clone::clone)
+    );
+    assert_eq!(
+        ordered(&["--oldest-first", "--json"]),
+        [&older, &bigger, &later].map(Clone::clone)
+    );
+    let text = read(&[], "zh-TW");
+    assert!(
+        text.contains("等你核准")
+            && text.contains("影響後續 2 張工單")
+            && text.contains("最久已等候")
+    );
+    let text = read(&["--oldest-first"], "en");
+    assert!(text.contains(&format!("aixlarity goal status {older}")));
+    assert!(text.contains("Longest wait") && text.contains("Holds up 1 ticket"));
+    assert_eq!(before, room.events("older"));
+    assert!(!room
+        .goal(&["list", "--oldest-first"])
+        .output()
+        .unwrap()
+        .status
+        .success());
+}
+
+#[test]
 fn project_overview_keeps_older_questions_and_refreshes_their_summaries() {
     let room = Room::new("overview");
     let page = Page::open(&room, "project");
@@ -1035,8 +1121,21 @@ fn project_overview_keeps_older_questions_and_refreshes_their_summaries() {
     }
     let project = || page.call("projects/list", json!({}))["projects"][0].clone();
     let summaries = || page.call("goals/list", json!({"summary": true}));
-    let check = |needs: Value| {
+    let check = |mut needs: Value| {
         let v = page.call("goals/view", json!({"goal": goal}))["goal"].clone();
+        for (i, group) in needs.as_array_mut().unwrap().iter_mut().enumerate() {
+            if group["kind"] == "approve" {
+                let oldest = v["needs"][i]["items"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|item| item["since"].as_u64().unwrap())
+                    .min()
+                    .unwrap();
+                assert!(oldest > 0);
+                group["oldest_since"] = oldest.into();
+            }
+        }
         let row = summary(&v, needs.clone());
         let p = project();
         assert_eq!(p["goals"], 6);
@@ -1151,6 +1250,16 @@ fn project_overview_keeps_older_questions_and_refreshes_their_summaries() {
     assert_eq!(p["unreadable"], 1);
     assert_eq!(p["activity"], json!([]));
     assert!(!p.to_string().contains("private-action"));
+    let attention = room
+        .goal(&["list", "--needs-you", "--json"])
+        .output()
+        .unwrap();
+    assert!(attention.status.success());
+    let attention: Value = serde_json::from_slice(&attention.stdout).unwrap();
+    assert_eq!(
+        attention,
+        json!({"goals": [], "unreadable":[drafts[0]["id"]]})
+    );
     let unreadable = json!({"id": drafts[0]["id"], "error": "Cannot read this goal"});
     for list in [
         summaries(),

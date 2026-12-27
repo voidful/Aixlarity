@@ -15,7 +15,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from panel import address, expect, project, require, sync_playwright
-from recap import desktop, environment
+from recap import desktop, environment, fixtures
 
 SWITCH = "button.other-goals"
 PANEL = ".overview-switcher"
@@ -95,7 +95,7 @@ class Visit:
 
     def fits(self, box):
         overflow = box.evaluate("""box => {
-          const selectors = '.overview-filters button,.goal-search,.activity-row,.activity-state,.activity-goal,.activity-goal span';
+          const selectors = '.overview-filters button,.goal-search,.attention-options select,.activity-row,.activity-state,.activity-goal,.activity-goal span';
           return [box, ...box.querySelectorAll(selectors)].filter(node => {
             const rect = node.getBoundingClientRect();
             return rect.width < 1 || rect.left < -1 || rect.right > innerWidth + 1 ||
@@ -113,6 +113,20 @@ class Visit:
             tab.press("Enter")
             expect(tab).to_have_attribute("aria-pressed", "true")
             self.rows(box, [name for name in names if name.endswith(suffix)])
+            if label == "attention":
+                priority = box.locator("[data-priority]")
+                reason = box.locator("[data-reason]")
+                first = box.locator(".activity-row").first
+                expect(priority).to_have_value("impact")
+                expect(first).to_contain_text("reports question")
+                expect(first).to_contain_text("最久已等候" if self.zh else "Longest wait")
+                priority.select_option("oldest")
+                expect(first).to_contain_text("notebook question")
+                reason.select_option("look")
+                self.rows(box, ["reports question"])
+                expect(priority).to_have_value("oldest")
+                reason.select_option("")
+                expect(first).to_contain_text("notebook question")
         group.locator('[data-group="review"]').press("Space")
         self.rows(box, names)
 
@@ -211,7 +225,21 @@ class Visit:
         self.filters(home, goals)
         current = "reports complete"
         target = "notebook question"
-        self.go(home, current, goals)
+        home.locator('.overview-filters [data-group="attention"]').click()
+        home.locator('[data-reason]').select_option("look")
+        self.go(home, "reports question", goals)
+        failure = p.locator(".decision.look")
+        expect(failure).to_be_focused()
+        expect(failure.locator('.which[data-ticket="check"]')).to_be_visible()
+        p.locator("button.back").click()
+        local = p.locator(".setup .overview")
+        self.rows(local, ["reports question", current])
+        local.locator('.overview-filters [data-group="attention"]').click()
+        local.locator('[data-reason]').select_option("approve")
+        self.go(local, "reports question", goals)
+        expect(p.locator(".decision.approve")).to_be_focused()
+        local = self.back(goals[current][0], goals)
+        self.go(local, current, goals)
         local = self.back(goals[current][0], goals)
         self.go(local, current, goals)
         others = [name for name in goals if name != current]
@@ -228,7 +256,7 @@ class Visit:
         # Open directly from an approval that would normally accept Y or N.
         question = p.locator(".decision.approve:not([data-moved])")
         expect(question).to_be_visible()
-        question.focus()
+        expect(question).to_be_focused()
         self.open_switcher([name for name in goals if name != target], shortcut=True)
         expect(p.locator(PANEL + " :focus")).to_have_count(1)
         p.keyboard.press("y")
@@ -252,7 +280,7 @@ def run(binary, root, browser):
     trusted.with_name("recent-projects.txt").write_text(
         "".join(f"{folder}\n" for folder, _, _ in projects), encoding="utf-8"
     )
-    reports, _, seed_reports = projects[0]
+    reports, command, seed_reports = projects[0]
     notes, _, seed_notes = projects[1]
     goals = {
         "reports complete": (reports, seed_reports(False)),
@@ -261,7 +289,7 @@ def run(binary, root, browser):
     before = snapshot(binary, projects)
     with desktop(binary, env, root) as service:
         for locale in ("zh-TW", "en-US"):
-            for width in (1280, 390):
+            for width in (1280, 390, 320):
                 with browser.new_context(
                     locale=locale,
                     viewport={"width": width, "height": 800},
@@ -275,7 +303,15 @@ def run(binary, root, browser):
                         # Simulate other people finishing work while the owner is
                         # already on the dashboard. Do not reload the browser.
                         tab.rows(tab.page.locator(".welcome .overview"), goals)
-                        goals["reports question"] = (reports, seed_reports(True))
+                        # Newer than the notebook, with a larger impact, a
+                        # permission and a failed check in the same goal.
+                        mixed = fixtures()["shop", "en"]
+                        mixed["title"] = "reports question"
+                        file = root / "practice.json"
+                        file.write_text(json.dumps(mixed))
+                        made = json.loads(command(binary, "goal", "run", file, "--yes", "--json", allow_wait=True))
+                        require(made["counts"]["blocked"] == 2, "Missing approval or failure")
+                        goals["reports question"] = (reports, made["id"])
                         goals["notebook complete"] = (notes, seed_notes(False))
                         after = snapshot(binary, projects)
                         require(all(after[k] == v for k, v in before.items()), "Opening the dashboard changed a goal")

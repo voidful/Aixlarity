@@ -5,9 +5,10 @@
 Facts, as of the date in the sitemap:
 
 - Runs on the user's own computer or in their own GitHub Codespace. Desktop goals run locally. The optional [iOS and Android source preview](https://aixlarity.com/en/many-agents/#mobile) pairs one goal with a Cloudflare relay for status and pause. Pair with CLI 0.7.0 or later to see counts by scheduling reason. [Pro subscriptions](https://aixlarity.com/en/faq/#pro) require a supported store build and store availability. The service verifies purchases for both stores. Public sales have not been verified.
-- macOS has been tried completely. Linux was tried on GitHub's machines, with and without a desktop. On Windows it runs in WSL2, tried on Windows Server 2025.
+- Release checks cover installation on macOS (Apple silicon and Intel) and Linux (arm64 and x64). On Windows it runs in WSL 2, tested on Windows Server 2025.
 - [Voluntary study](https://aixlarity.com/en/participate/) recruiting 500 developers worldwide. Official-site submission requires explicit confirmation and supports withdrawal. Self-reports and automated scenarios are counted separately from verified participants.
 - [Browser exercise](https://aixlarity.com/en/try/) with six downloadable practice projects. Replays recorded outcomes from the built-in scripted executor. The page runs no commands and calls no AI.
+- Version 0.16.0 lets an owner sort [requests across projects](https://aixlarity.com/en/many-agents/#overview) by downstream impact or waiting time. Select a reason to isolate approvals, failed checks, blocked handoffs or pending reviews. In the current project, `aixlarity goal list --needs-you --oldest-first --json` returns compact summaries and unreadable goal IDs. Viewing the list never answers a request.
 - Version 0.15.0 lets the owner [compare an instruction with each integrated change](https://aixlarity.com/en/many-agents/#check-instruction). Run `aixlarity goal deliveries --note NUMBER --patch TICKET` to see the change. Personal assessments stay on the host. A flag is a reminder and never authorizes a tool, starts a worker or applies a result.
 - [Track instructions](https://aixlarity.com/en/many-agents/#deliveries) lets an owner check one message across tickets with `aixlarity goal deliveries --json`. A prompt can include an instruction before a receipt exists. Verify the actual work even after delivery. Withdrawing a message leaves previous actions in place.
 - Version 0.14.0 checks [agent and tool handoffs](https://aixlarity.com/en/supervision/#handoff) before forwarding text. Built-in rules work offline. A local classifier is optional. Try the desktop Handoff guard or pipe a reply to `aixlarity handoff --json`. A refusal stops the run. Only exit code 0 means pass.
@@ -33,7 +34,7 @@ Facts, as of the date in the sitemap:
 
 Source: https://aixlarity.com/
 
-v0.15.0對照指示與成果，追蹤需要修正的工單
+v0.16.0跨專案找出等待最久的請求
 
 ## 多個 AI 分工， 彼此把關。
 
@@ -115,9 +116,9 @@ rm -rf .cache/search-index
 
 收據為什麼還沒產生？模擬代理的小計檢查沒通過，另一張工單則在等你核准。展開路徑，就能看出各自影響哪些工作。 [追查單張工單](https://aixlarity.com/many-agents/#trace) · [查看等待總覽](https://aixlarity.com/many-agents/#wait-overview)
 
-(在結帳專案按 G，搜尋「公車」就能找到等待核准的目標。清除搜尋後，還能看到離線筆記驗收失敗、電子書版稅待確認。畫面來自模擬代理實測。)
+(近期專案進度依等待時間排序。離線筆記的檢查未通過，排在影響兩張後續工單的公車提醒之前。)
 
-在結帳專案按 G，搜尋「公車」就能找到等待核准的目標。清除搜尋後，還能看到離線筆記驗收失敗、電子書版稅待確認。畫面來自模擬代理實測。 [查看操作步驟](https://aixlarity.com/many-agents/#overview)
+在這次模擬中，公車提醒影響兩張後續工單，離線筆記的檢查則等得更久。按 G，選「等你處理」，改用「等待最久」排序，就能先查看離線筆記。 [查看操作步驟](https://aixlarity.com/many-agents/#overview)
 
 (兩個代理名額，哪些工單能先做？這份範例可以同時更新價目表和編排收據。優惠條件和價目表的修改範圍重疊，會分批執行。)
 
@@ -524,11 +525,19 @@ aixlarity goal try 'npm test'
 
 開啟桌面版，在 **近期專案進度** 查看各專案的目標。進入專案後，**目標進度總覽** 只列出這個專案的動態。已經在看某個目標時，按 `G` 或點 **其他目標**，就能查看同一台電腦上近期專案的其他工作。橘色數字表示有幾個其他目標等你處理。驚嘆號表示部分狀態無法讀取。
 
-選 **等你處理** 找出授權、驗收失敗或額度不足等問題。每個目標以影響最多後續工單的那一張來排序，避免重複計算共同的後續工作。選 **進行中** 查看其餘執行中的目標，選 **待確認** 檢視計畫或成果。再按一次可取消篩選。
+選 **等你處理** 找出授權、驗收失敗或額度不足等問題。如果有多種**待辦原因**，可以只看**等你核准**、**已攔下交接內容**或**互審需要你確認**等項目。選 **進行中** 查看其餘執行中的目標，選 **待確認** 檢視計畫或成果。再按一次可取消篩選。
 
-按 `G` 後可以直接輸入專案名稱、目標名稱或 ID。試著輸入「公車 到站」，找出兩個詞都符合的目標。搜尋涵蓋清單裡尚未展開的項目，也能搭配分類使用。名稱重複時，請核對專案路徑或目標 ID。按 `↓` 移到第一筆結果，確認後按 `Enter` 開啟。搜尋詞只留在這個畫面。
+兩個以上的目標有請求等你回覆時，可以變更**排序方式**。例如公車提醒的授權請求牽涉兩張後續工單，離線筆記的檢查只影響一張，但已經等得更久。
+- **影響工單最多**會先列出公車提醒。每個目標只取單張工單影響的最大張數，避免把相同的後續工單重複相加。張數相同時，等候較久的排在前面。
+- **等待最久**會先列出離線筆記。從代理提出請求或工單因失敗而停下時開始計時。後來的訊息不會重設等待時間。沒有請求時間的項目會排在後面。
+
+點選目標會開啟對應的待辦。如果好幾張工單在等同一種決定，依排序選出的那張會排在最前面，預設只勾選這一張。展開清單不會多勾其他工單。別的視窗若已回覆，或有多組請求符合相同條件，請依畫面提示重新確認。核准前，請先查看實際指令和影響範圍。
+
+按 `G` 後可以直接輸入專案名稱、目標名稱、待辦原因或 ID。試著輸入「公車 核准」，找出兩個詞都符合的目標。搜尋涵蓋清單裡尚未展開的項目，也能搭配分類使用。名稱重複時，請核對專案路徑或目標 ID。按 `↓` 移到第一筆結果，確認後按 `Enter` 開啟。搜尋詞只留在這個畫面。
 
 點選一列切換目標，或按 `Esc` 回到原處。文字、圖片或工單還沒編輯完時，可以先查看進度，完成或取消編輯後再切換。檢視總覽不會核准指令或標示已讀。唯讀訪客只能看分享給他的目標。
+
+在命令列用 `aixlarity goal list --needs-you` 查目前專案的待辦。加上 `--oldest-first` 會先列出等候最久的請求。加上 `--json` 可取得目標摘要和無法讀取的目標 ID。指令內容、工單標題和失敗詳情只在個別目標裡顯示。
 
 #### 為什麼工單還沒開始？
 
@@ -994,7 +1003,11 @@ Source: https://aixlarity.com/compare/
 
 ### 用同一個任務比較協作流程
 
-[VS Code 的 Agents 視窗](https://code.visualstudio.com/docs/agents/run/agents-window)能跨專案切換工作階段與檢查成果。[Conductor 0.39.0](https://www.conductor.build/changelog/0.39.0-insta-summarize-command-palette-opus-4-6) 的指令選單可跳到下一個需要處理的工作階段。[Claude Code agent teams](https://code.claude.com/docs/en/agent-teams) 共用工作清單，隊友的授權請求會交給主工作階段處理。Aixlarity 會在[其他目標](https://aixlarity.com/many-agents/#overview)中，依待辦影響的後續工單數排序。
+同時有幾個專案需要你處理時，先想想這次要做什麼決定。以下依各家在 2026 年 12 月 27 日可查到的文件整理。目前還沒有使用者針對這些流程逐一比較的評分。
+- **回到需要回覆的對話。**[VS Code 的實驗性 Inbox 模式](https://code.visualstudio.com/docs/agents/run/sessions/organize-sessions)能集中查看各工作區的待辦，可以標示已處理或稍後再提醒。[Conductor 0.39.0](https://www.conductor.build/changelog/0.39.0-insta-summarize-command-palette-opus-4-6) 的指令選單可跳到下一個需要處理的工作階段。
+- **協調多個 Claude Code 工作階段。**[Agent view](https://code.claude.com/docs/en/agent-view) 分開顯示等你回覆、進行中和已完成的工作。[Agent teams](https://code.claude.com/docs/en/agent-teams) 共用工作清單，隊友的授權請求會交給主工作階段處理。
+- **在 GitHub 追蹤進度。**[GitHub 的代理面板](https://docs.github.com/en/copilot/how-tos/copilot-on-github/use-copilot-agents/manage-and-track-agents)能跨儲存庫查看工作。開啟工作階段就能查看進度、詞元用量和經過時間。Copilot 雲端代理的提交紀錄也會連回工作階段紀錄。
+- **決定先讓哪些工單繼續。**在 Aixlarity 開啟[其他目標](https://aixlarity.com/many-agents/#overview)，選「等你處理」。可以比較影響的後續工單張數、改看等待最久的請求，或找出交接內容遭攔下的目標。點選後，再查看當下的待辦內容。
 
 如果你常在專案之間切換，可以先在兩個專案各安排一項同名工作。一項等你核准，另一項只是在等前置工作。離開再回來，記下找到正確專案和待核准指令花了幾秒、有沒有點錯。換工具時交替測試順序，逾時也要保留。這能比較判讀進度的難易度，無法單憑操作時間判定程式品質。
 
@@ -2630,7 +2643,7 @@ Source: https://aixlarity.com/refs/
 
 Source: https://aixlarity.com/en/
 
-v0.15.0Check changes against your instructions
+v0.16.0Find the longest wait across projects
 
 ## One project. One AI team.
 
@@ -2712,9 +2725,9 @@ Three agents
 
 What’s holding up the summary? In this simulated run, a check failed and a separate ticket needs your approval. Expand a path to see how the work is connected. [Trace one ticket](https://aixlarity.com/en/many-agents/#trace) · [See the wait overview](https://aixlarity.com/en/many-agents/#wait-overview)
 
-(Press G from checkout and search for “bus” to find the pending approval. Clear the search to see the failed notes check and the ebook report awaiting review. Captured with simulated agents.)
+(Across recent projects, the older failed check now appears above the permission request holding up two tickets.)
 
-Press G from checkout and search for “bus” to find the pending approval. Clear the search to see the failed notes check and the ebook report awaiting review. Captured with simulated agents. [See how it works](https://aixlarity.com/en/many-agents/#overview)
+In this simulation, two tickets are waiting for the bus alert. The notes check has waited longer. Press G and sort by longest wait to bring it to the top. [See how it works](https://aixlarity.com/en/many-agents/#overview)
 
 (Sample plan with two agent slots. The price list and receipt can start together. Promotion rules need the same files as the price list, so the scheduler separates them.)
 
@@ -3106,11 +3119,19 @@ Tests that start a server themselves need no `services.json`. Tick **They start 
 
 Start in **Across recent projects** on the desktop. Open a project to narrow **Goal activity** to that project. Inside a goal, press `G` or choose **Other goals** to see work across recent projects on the same computer. The orange count excludes the goal on screen. An exclamation mark means some statuses are unavailable.
 
-Choose **Needs you** for requests, failed checks and allocation issues. Goals are sorted by the largest number of downstream tickets held up by a single ticket in each goal. This avoids counting shared dependencies twice. Use **Running** for other ongoing work and **Ready to review** for plans and results. Choose a filter again to clear it.
+Choose **Needs you** for requests, failed checks and allocation issues. When several causes appear, use **Reason** to narrow the list to **Permission needed**, **Handoff blocked** or **Review needs your attention**, for example. Use **Running** for other ongoing work and **Ready to review** for plans and results. Choose a filter again to clear it.
 
-Press `G` and type a project, goal title or ID. Try “bus times” to match both words. Search includes rows you have yet to expand and works with the status filters. Check the path or goal ID to tell duplicate names apart. Press `↓` to focus the first match and `Enter` to open it. Search terms stay in this view.
+Use **Sort by** when two or more goals have requests waiting for you. For example, two tickets depend on a bus alert permission. Only one ticket depends on a failed notes check, but that check has waited longer.
+- **Most tickets held up** puts the bus alert first. Each goal uses the largest number held up by a single ticket. This avoids double counting shared dependencies. The oldest request breaks a tie.
+- **Longest wait** puts the notes check first. Time starts when an agent asks or a ticket stops after a failure. Later activity leaves the clock running. Entries without a request time come last.
+
+Open a goal to focus the matching request. If several tickets need the same kind of decision, your sort order puts one first. Only that ticket is selected. Expanding the list leaves the others unchecked. If another window already answered it or multiple groups match, check the current list again. Read the command and its scope before approving it.
+
+Press `G` and type a project, goal title, reason or ID. Try “bus permission” to match both words. Search includes rows you have yet to expand and works with the status filters. Check the path or goal ID to tell duplicate names apart. Press `↓` to focus the first match and `Enter` to open it. Search terms stay in this view.
 
 Select a row to switch goals or press `Esc` to return. You can look while editing a ticket or composing a message with attachments. Finish or discard those edits before switching. Viewing the list leaves permissions and read positions unchanged. Guests see only the goal shared with them.
+
+In a terminal, `aixlarity goal list --needs-you` lists decisions for the current project. Add `--oldest-first` to start with the oldest request. Add `--json` for goal summaries and unreadable goal IDs. Open a specific goal to see commands, ticket titles and failure details.
 
 #### Why is a ticket waiting?
 
@@ -3438,7 +3459,11 @@ Many tools run several coding agents in parallel. They differ in who divides the
 
 ### Compare the same task across tools
 
-The [VS Code Agents window](https://code.visualstudio.com/docs/agents/run/agents-window) lets you switch sessions and review results across projects. The command palette in [Conductor 0.39.0](https://www.conductor.build/changelog/0.39.0-insta-summarize-command-palette-opus-4-6) can jump to the next session needing attention. [Claude Code agent teams](https://code.claude.com/docs/en/agent-teams) share a task list and route teammates’ permission requests to the lead. In Aixlarity, [Other goals](https://aixlarity.com/en/many-agents/#overview) sorts requests by the number of downstream tickets they hold up.
+When several projects need attention at once, start with the decision you need to make. These examples follow the tools’ documentation as of December 27, 2026. We have no head-to-head user ratings for these workflows.
+- **Return to a conversation.** [VS Code’s experimental Inbox mode](https://code.visualstudio.com/docs/agents/run/sessions/organize-sessions) groups sessions that need attention across workspaces. You can acknowledge or snooze a session. The command palette in [Conductor 0.39.0](https://www.conductor.build/changelog/0.39.0-insta-summarize-command-palette-opus-4-6) can jump to the next session asking for input.
+- **Coordinate Claude Code sessions.** [Agent view](https://code.claude.com/docs/en/agent-view) separates sessions that need input from active and completed work. [Agent teams](https://code.claude.com/docs/en/agent-teams) share a task list and route permission requests to the lead.
+- **Follow work on GitHub.** The [GitHub agents panel](https://docs.github.com/en/copilot/how-tos/copilot-on-github/use-copilot-agents/manage-and-track-agents) spans repositories. Open a session to see progress, token usage and elapsed time. A Copilot cloud agent commit links back to its session log.
+- **Decide which dependency to unblock.** In Aixlarity, open [Other goals](https://aixlarity.com/en/many-agents/#overview) and choose Needs you. Compare how many downstream tickets are waiting, switch to Longest wait or filter for a blocked handoff. Selecting a request opens the current goal for inspection.
 
 If you often switch projects, give two tasks in separate projects the same title. Leave one waiting for permission and the other waiting for a prerequisite. After taking a break, time how long it takes to identify the correct project and command. Record wrong selections and timeouts. Alternate which tool goes first. This measures progress visibility. Code quality needs separate checks.
 

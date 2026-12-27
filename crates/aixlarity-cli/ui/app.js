@@ -16,7 +16,7 @@ import { besides, list, showLine } from './list.js';
 import { arrange, needs } from './needs.js';
 import { take } from './news.js';
 import { callAbout } from './notify.js';
-import { openSwitcher, switcher, watchOverview } from './overview.js';
+import { destination, openSwitcher, switcher, watchOverview } from './overview.js';
 import { hearHall, nothingChosen, openFolder, projects } from './projects.js';
 import { deliveries, refreshDeliveries, refreshIssues, revisitDeliveries } from './deliveries.js';
 import { recap } from './recap.js';
@@ -171,7 +171,11 @@ async function load() {
 }
 
 /** To a goal, to a project, or to the list of projects. */
-function go(project, goal) {
+let navigating;
+function go(project, goal, request) {
+	// A local navigation hint lasts one route. It never becomes part of a
+	// link, history entry, guest view or request to the program.
+	navigating = request && !isGuest() ? { project, goal, request } : undefined;
 	location.hash = address(project, goal);
 }
 
@@ -208,6 +212,9 @@ function route() {
 		Object.assign(app, { workspace: undefined, files: undefined, issues: undefined, sizes: {}, hall: nothingChosen() });
 	}
 	Object.assign(app, nothingOpen(), { project, id });
+	app.requested = !isGuest() && navigating?.goal === id && navigating?.project === project
+		? navigating?.request : undefined;
+	navigating = undefined;
 	document.title = project?.split(/[\\/]/).filter(Boolean).at(-1) ?? 'Aixlarity';
 	watching = new AbortController();
 	const { signal } = watching;
@@ -523,8 +530,11 @@ function draw() {
 	const atEnd = !log || log.scrollHeight - log.scrollTop - log.clientHeight < 30;
 	const side = root.querySelector('.side');
 	const answering = side?.contains(document.activeElement);
+	const wanted = app.scene && !isGuest() && app.requested;
+	const request = wanted && destination(app.goal.needs, wanted);
 	if (app.scene) {
-		arrange(app, side?.matches(':hover, :has(.decision:focus-within)'));
+		app.requested = undefined;
+		arrange(app, side?.matches(':hover, :has(.decision:focus-within)'), request, wanted?.oldestFirst);
 	}
 	if (app.scene && app.size) {
 		app.picture = place({
@@ -542,6 +552,17 @@ function draw() {
 	const afterDraw = app.afterDraw;
 	app.afterDraw = undefined;
 	afterDraw?.();
+	if (wanted) {
+		const id = request?.items[0].ticket;
+		const card = id && [...root.querySelectorAll('.decision[data-tickets]')]
+			.find(node => node.dataset.tickets.split(' ').includes(id));
+		if (card) {
+			card.focus({ preventScroll: true });
+			card.scrollIntoView({ block: 'start' });
+		} else {
+			report(t`The request changed. Check the current decisions before answering.`);
+		}
+	}
 	if (answering) {
 		stayAmongDecisions();
 	}

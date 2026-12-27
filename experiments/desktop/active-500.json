@@ -1,0 +1,37 @@
+{
+  "cases": 500,
+  "projects": 25,
+  "states": {
+    "approve": 100,
+    "look": 100,
+    "handoff": 100,
+    "both": 100,
+    "accept": 100
+  },
+  "opened": 500,
+  "search_ms": {
+    "n": 500,
+    "median": 44.0,
+    "p95": 58,
+    "maximum": 69
+  },
+  "open_ms": {
+    "n": 500,
+    "median": 102.0,
+    "p95": 139,
+    "maximum": 223
+  },
+  "initial_load_ms": [
+    1043,
+    400
+  ],
+  "switcher_ms": {
+    "n": 498,
+    "median": 84.5,
+    "p95": 168,
+    "maximum": 284
+  },
+  "browser": "chromium 161.0.8219.4",
+  "version": "aixlarity 0.16.0",
+  "sha256": "ad2191f524ed833ef92d9d62aa4b5293649191ff0613da68c821c651805cd133"
+}

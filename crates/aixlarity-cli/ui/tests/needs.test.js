@@ -12,7 +12,7 @@ const item = ticket => ({
 });
 
 /** Draw the real decision, including the checkboxes that survive a live update. */
-function panel(kind, count) {
+function panel(kind, count, target) {
 	const root = page();
 	const items = Array.from({ length: count }, (_, i) => item('task-' + (i + 1)));
 	const sent = [];
@@ -23,7 +23,12 @@ function panel(kind, count) {
 	};
 	function draw(next = app.goal.needs[0].items, holds_up = 0) {
 		app.goal.needs = [{ kind, title: 'Question', items: next, holds_up }];
-		arrange(app, false);
+		if (target) {
+			items.at(-1).since = 1;
+			items.at(-2).holds_up = 9;
+		}
+		arrange(app, false, target && app.goal.needs[0], target === 'oldest');
+		target = undefined;
 		render(root, decision(app, app.needs[0]));
 	}
 	const boxes = () => nodes(root).filter(node => attribute(node, 'type') === 'checkbox');
@@ -44,6 +49,33 @@ function panel(kind, count) {
 	draw();
 	return { app, items, root, sent, draw, boxes, check, button, submit };
 }
+
+test('entering a group by age brings the oldest ticket above the fold and isolates the retry', () => {
+	const { root, items, boxes, sent, submit, draw, button } = panel('look', 20, 'oldest');
+	assert.match(root.text, /longest wait when you opened/);
+	assert.deepEqual(boxes().map(box => box.checked), [true, false, false, false, false, false]);
+	button('Show 14 more').onclick();
+	draw([item('just-arrived'), ...items]);
+	assert.equal(boxes().length, 21);
+	assert.equal(boxes().filter(box => box.checked).length, 1);
+	submit();
+	assert.deepEqual(sent[0].tickets, ['task-20']);
+	draw(items.slice(0, -1));
+	assert.doesNotMatch(root.text, /longest wait when you opened/);
+	assert.ok(boxes().every(box => !box.checked));
+});
+
+test('a project opened by impact selects only the most consequential call, even after refresh', () => {
+	const { root, items, sent, draw, button, boxes } = panel('approve', 20, 'impact');
+	assert.match(root.text, /held up the most/);
+	draw(items.map(x => ({ ...x })));
+	assert.ok(boxes()[0].checked);
+	button('Allow 1 of 20').onclick();
+	assert.deepEqual(sent.map(x => x.call), ['ask-task-19']);
+	draw(items.map(x => ({ ...x, call: x.call + '-new' })));
+	assert.doesNotMatch(root.text, /held up the most/);
+	assert.ok(boxes().every(box => !box.checked));
+});
 
 test('group impact is the union, independent of which commands the user selects', () => {
 	const { items, root, draw, boxes, check, submit, sent } = panel('look', 2);

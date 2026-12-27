@@ -148,6 +148,33 @@ async fn watch(world: &World) -> (Arc<Watched>, Engine, Outcome) {
     (watched, engine, outcome)
 }
 
+/// Wait for the engine to record each proposal before changing the promise.
+/// A delay in the script cannot guarantee that a busy filesystem has even
+/// finished preparing the other worktrees. An earlier change would reach a
+/// still-working agent instead, exercising a different delivery path.
+async fn after_proposals(world: &World, tickets: &[&str]) -> (Arc<Watched>, Engine, Outcome) {
+    let hold = |on| Command::Hold {
+        tickets: vec!["store".into()],
+        on,
+    };
+    world.tell(hold(true));
+    let (watched, mut engine, outcome) = watch(world).await;
+    assert_eq!(
+        outcome,
+        Outcome::Waiting(Stuck::NeedsYou),
+        "{}",
+        world.story()
+    );
+    for name in tickets {
+        let board = engine.board();
+        let ticket = &board.tickets[board.position(name).unwrap()];
+        assert_eq!(ticket.phase, Phase::Claimed, "{name}: {}", world.story());
+    }
+    world.tell(hold(false));
+    let outcome = within(engine.run()).await;
+    (watched, engine, outcome)
+}
+
 #[tokio::test]
 async fn a_promise_is_enough_to_begin_but_not_to_be_judged() {
     let world = together(
@@ -326,7 +353,7 @@ async fn news_about_finished_work_wait_until_it_fails() {
                 "store",
                 promises("a/x says one"),
                 "a",
-                "sleep 900\nwrite a/x 2\nclaim Promise: write b/x two",
+                "write a/x 2\nclaim Promise: write b/x two",
                 "true",
             ),
             // Handed in before it changes. One of them has to be adapted, and the
@@ -342,9 +369,9 @@ async fn news_about_finished_work_wait_until_it_fails() {
         ],
     )
     .await;
-    let (watched, engine, outcome) = watch(&world).await;
+    let (watched, engine, outcome) = after_proposals(&world, &["page", "fine"]).await;
     assert_eq!(outcome, Outcome::Done, "{}", world.story());
-    assert_eq!(world.failures(), [Cause::ChecksFailed]);
+    assert_eq!(world.failures(), [Cause::ChecksFailed], "{}", world.story());
     let board = engine.board();
     let turns = |name: &str| board.tickets[board.position(name).unwrap()].turn;
     assert_eq!((turns("page"), turns("fine")), (2, 1));

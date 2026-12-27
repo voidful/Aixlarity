@@ -937,6 +937,24 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .overview-filters [data-group=attention]:enabled b { background: var(--ask); color: var(--on-ask); }
 .overview-filters [data-group=running]:enabled b { background: var(--work-ahead); color: var(--work); }
 .overview-filters button[aria-pressed=true] { color: var(--work); background: var(--work-ahead); border-color: currentColor; }
+.attention-options {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 275px), 1fr));
+	gap: 8px 16px;
+	margin-top: 10px;
+}
+.attention-options label {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: center;
+	gap: 10px;
+	font-size: 13px;
+	color: var(--dim);
+}
+.attention-options select { min-width: 0; min-height: 40px; font: inherit; }
+@media (pointer: coarse) {
+	.attention-options select { min-height: 44px; }
+}
 .overview-filters [data-group=attention][aria-pressed=true] { color: var(--ask-text); background: var(--attention); }
 .overview > p, .overview ul:not(:empty) { margin-top: 12px; }
 .overview li { border-top: 1px solid var(--line); padding-block: 4px; }
@@ -964,6 +982,8 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .activity-row[data-group=running] .activity-state { color: var(--work); background: var(--work-ahead); }
 .activity-goal { display: grid; gap: 3px; min-width: 0; font-size: 13px; }
 .activity-goal strong { font-size: 15px; }
+.activity-progress { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.activity-progress span { min-width: 0; }
 .welcome .activity-goal .dim:first-of-type { font: 12px/1.5 var(--mono); }
 .overview > .link { display: block; width: 100%; min-height: 42px; margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--line); border-radius: 0; text-align: center; }
 @container (max-width: 620px) {

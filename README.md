@@ -40,7 +40,7 @@ Aixlarity 是開放原始碼的多代理協作平台。你可以讓 **Claude Cod
 
 在**協作**檢視中，展開一張工單就能追蹤它影響的後續工作，也可以依最新動態找出正在審查或需要你決定的工單。開啟**派工預覽**，可依等待原因篩選，或直接追到修改範圍重疊的工單。離開一陣子後，開啟**進度回顧**，就能看見上次已讀後哪些工單改由其他代理接手、哪些曾失敗、哪些已經整合。 [分享實際使用經驗](https://aixlarity.com/feedback/index.html?lang=zh-TW) · [參與試用，轉傳中英文邀請](https://aixlarity.com/participate/)
 
-按 **G** 或點 **其他目標** 開啟[跨專案進度總覽](https://aixlarity.com/many-agents/#overview)。可以直接搜尋專案、目標或 ID，也可以先找出哪個目標卡住最多後續工單，再切換到該專案處理。查看總覽不會核准任何指令。
+按 **G** 或點 **其他目標** 開啟[跨專案進度總覽](https://aixlarity.com/many-agents/#overview)。選 **等你處理**，依原因篩選待辦，先看影響最多後續工單或等待最久的請求。點選目標就能查看對應的待辦，核准前可先確認實際指令。命令列用 `aixlarity goal list --needs-you --oldest-first` 查看目前專案。
 
 已有工單檔案時，展開**貼上 JSON 格式的工單**，貼上內容後按**顯示計畫**。若格式有誤，可直接[選取出錯的那一行](https://aixlarity.com/many-agents/#import)修正。確認各張工單能改哪些檔案、會執行哪些驗收指令後，再開始執行。
 

@@ -97,12 +97,18 @@ done
 
 ## 從其他專案找到待辦
 
-[跨專案測試](overview.py)在兩個暫存 Git 專案各建立一個待核准和一個已完成的目標。測試涵蓋新增目標時自動更新、斷線與復原、草稿保留、鍵盤切換和在選單中依序按下核准與拒絕的快速鍵。最後比對目標紀錄和工作目錄，確認查看進度不會替你做決定。
+[跨專案測試](overview.py)在兩個暫存 Git 專案各建立一個待核准和一個已完成的目標。其中一個目標還有一張檢查失敗的工單。測試從同一個目標分別找到這兩張工單，並檢查新增目標時自動更新、斷線與復原、草稿保留、鍵盤切換和在選單中依序按下核准與拒絕的快速鍵。最後比對目標紀錄和工作目錄，確認查看進度不會替你做決定。
+
+[待辦排序測試](priority.py)讓等待最久的請求和影響最多工單的請求分屬不同專案。篩選後先在命令列拒絕其中一筆，再回到尚未更新的畫面按 Enter，確認畫面會提醒你重新查看。另用 320 像素寬的畫面開啟同組的八張工單，確認原本排第八、唯一影響後續工作的那張會排到最前面，而且展開清單後仍然只勾選這一張。加上 `--screenshots 資料夾` 可另存繁中與英文的桌面和窄螢幕截圖。
+
+[500 個目標的操作測試](active_500.py)先在 25 個暫存專案各執行 20 個目標，再從同一份清單逐一尋找。加上 `--open` 會實際開啟各目標，核對專案、識別碼與選取的待辦。只想試跑一小批時可以加上 `--projects 1`。每次執行都只信任臨時建立的 Git 專案，代理使用內建腳本。
 
 ```sh
 for browser in chromium firefox webkit; do
   python3 -B experiments/desktop/overview.py --binary target/debug/aixlarity --browser "$browser"
+  python3 -B experiments/desktop/priority.py --binary target/debug/aixlarity --browser "$browser"
 done
+python3 -B experiments/desktop/active_500.py --binary target/release/aixlarity --open
 ```
 
 ## 貼上工單與修正錯誤

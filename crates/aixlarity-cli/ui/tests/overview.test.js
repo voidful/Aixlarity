@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { activity, otherGoals, overview, refreshOverview, switcher, watchOverview } from '../overview.js';
+import { activity, destination, otherGoals, overview, refreshOverview, switcher, watchOverview } from '../overview.js';
 
 const goal = (id, needs = [], more = {}) => ({
 	id, title: id, needs, running: true, state: 'running', updated_at: 4,
@@ -19,6 +19,80 @@ const rows = app => nodes(overview(app)).filter(node => node.props?.class === 'a
 const search = app => nodes(overview(app)).find(node => node.props?.role === 'searchbox');
 const type = (app, value) => search(app).props.oninput({ target: { value } });
 const tab = (app, key) => nodes(overview(app)).find(node => node.key === key && node.tag === 'button');
+const choose = (app, attr, value) => nodes(overview(app)).find(node =>
+	node.tag === 'select' && node.props[attr] !== undefined).props.onchange({ target: { value } });
+
+test('unrelated activity cannot bury an older request, and sorting changes the intended group', () => {
+	const now = Date.now();
+	const short = { ...permission, tickets: 1, oldest_since: now - 30000 };
+	const long = { ...permission, tickets: 1, oldest_since: now - 300000 };
+	const held = { kind: 'look', context_blocked: true, tickets: 2, oldest_since: now - 900000, most_held_up: 1 };
+	const review = { kind: 'look', review_pending: true, tickets: 1, oldest_since: now - 600000, most_held_up: 0 };
+	const app = page(project('/team', goal('busy', [long], { updated_at: now }), goal('quiet', [short]),
+		goal('mixed', [held, { ...short, most_held_up: 6 }]), goal('reviewer', [review]),
+		goal('cost', [{ kind: 'budget' }])));
+	tab(app, 'attention').props.onclick();
+	assert.match(text(rows(app)[0]), /Handoff blocked.*Permission needed.*mixed.*6 tickets held up/);
+	assert.match(text(rows(app)[1]), /busy.*Longest wait 5 min/);
+	assert.match(text(rows(app)[2]), /quiet/);
+	rows(app)[0].props.onclick();
+	assert.deepEqual(app.opened.pop(), ['/team', 'mixed', { ...short, most_held_up: 6 }]);
+	choose(app, 'data-priority', 'oldest');
+	assert.match(text(rows(app)[1]), /Review needs your attention.*reviewer/);
+	rows(app)[0].props.onclick();
+	assert.deepEqual(app.opened.pop(), ['/team', 'mixed', { ...held, oldestFirst: true }]);
+	// Simulate a fast Enter before the native select's first redraw.
+	const beforeDraw = rows(app);
+	choose(app, 'data-reason', 'handoff');
+	beforeDraw[1].props.onclick();
+	assert.equal(app.opened.length, 0);
+	beforeDraw[0].props.onclick();
+	assert.deepEqual(app.opened.pop(), ['/team', 'mixed', { ...held, oldestFirst: true }]);
+	assert.equal(rows(app).length, 1);
+	assert.match(text(rows(app)[0]), /Handoff blocked.*1 ticket held up.*Longest wait 15 min/);
+	assert.doesNotMatch(text(rows(app)[0]), /Permission needed/);
+	app.hall.known.projects[0].activity.splice(2, 1);
+	assert.equal(rows(app).length, 0);
+	assert.match(text(overview(app)), /Select all reasons/);
+	choose(app, 'data-reason', '');
+	type(app, 'review needs');
+	assert.equal(rows(app).length, 1);
+	assert.match(text(rows(app)[0]), /reviewer/);
+	type(app, 'cost');
+	assert.doesNotMatch(text(rows(app)[0]), /Longest wait/);
+});
+
+test('a request with a missing, changed or ambiguous destination never selects another decision', () => {
+	const target = { kind: 'look', tickets: 2, oldest_since: 40, most_held_up: 5, review_pending: true };
+	const request = { kind: 'look', items: [
+		{ ticket: 'one', since: 50, holds_up: 5, review: 8 }, { ticket: 'two', since: 40, holds_up: 4, review: 9 },
+	] };
+	assert.equal(destination([request], target), request);
+	assert.equal(destination([], target), undefined);
+	assert.equal(destination([request, request], target), undefined);
+	for (const change of [{ oldest_since: 49 }, { tickets: 1 }, { kind: 'approve' },
+		{ context_blocked: true }, { review_pending: false }, { most_held_up: 9 }]) {
+		assert.equal(destination([request], { ...target, ...change }), undefined);
+	}
+});
+
+test('a changed guest or route invalidates both successful and failed reads even with a retained snapshot', async () => {
+	const app = page(project('/original'));
+	const late = Promise.withResolvers();
+	const pending = refreshOverview(app, () => late.promise);
+	app.guest = true;
+	late.resolve({ projects: [project('/private')] });
+	await pending;
+	assert.equal(overview(app), undefined);
+	assert.equal(app.hall.known.projects[0].path, '/original');
+	app.guest = false;
+	const error = Promise.withResolvers();
+	const next = refreshOverview(app, () => error.promise);
+	app.project = '/elsewhere';
+	error.reject(Error('offline'));
+	await next;
+	assert.equal(app.overview.stale, undefined);
+});
 
 test('a running goal can need permission, and the largest blocked branch is first', () => {
 	const { groups, unreadable } = activity([
@@ -40,7 +114,7 @@ test('identical goal names open the correct project, even after filtering and pa
 	const app = page(project('/client-a', goal('release', [permission])),
 		project('/client-b', goal('release', [permission]), goal('a'), goal('b'), goal('c'), done('done')));
 	assert.equal(rows(app).length, 4);
-	assert.match(text(rows(app)[0]), /Permission needed.*client-a.*3 of 10 integrated.*2 working.*holds up 3 tickets/);
+	assert.match(text(rows(app)[0]), /Permission needed.*client-a.*3 of 10 integrated.*2 working.*3 tickets held up/);
 	rows(app)[1].props.onclick();
 	assert.deepEqual(app.opened, [['/client-b', 'release']]);
 	nodes(overview(app)).find(node => node.props?.class === 'link').props.onclick();

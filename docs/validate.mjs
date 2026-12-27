@@ -220,6 +220,8 @@ function verifyControls(file, controls, language, source = read(file)) {
 
 const guideControls = [
   'Other goals', 'Across recent projects', 'Goal activity', 'Ready to review', 'Dispatch preview',
+  'Reason', 'Sort by', 'Most tickets held up', 'Longest wait', 'Permission needed',
+  'Handoff blocked', 'Review needs your attention',
   'Overlapping files', 'Catch up', 'Show newer activity', 'Mark as read', 'Team', 'Latest activity',
   'Wait overview', 'Show waiting tickets', 'Show path', 'Paste tickets as JSON', 'Show the plan',
   'Impact', 'Trace wait', 'Open ticket', 'Show path · {} tickets', 'Try the demo', 'Open the demo',

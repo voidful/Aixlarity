@@ -279,14 +279,23 @@ impl Store {
     /// Never says yes for a goal whose process has ended, so nobody waits for an
     /// engine that will not read its inbox again.
     pub fn is_running(&self) -> bool {
-        if !self.dir.exists() {
+        // A runner publishes its owner file only after taking the lock.
+        // Most goals in a cross-project overview are idle. Looking at them
+        // must not create a lock or compete with a runner for a write lock.
+        // A positive marker alone is never proof that a process survived.
+        let owner = self.owner();
+        if !owner.exists() {
             return false;
         }
         match self.try_lock() {
-            Ok(None) => self.owner().exists(),
-            Ok(Some(_free)) => {
+            Ok(None) => owner.exists(),
+            Ok(Some(free)) => {
                 // Left by a process that was killed.
-                let _ = fs::remove_file(self.owner());
+                let _ = fs::remove_file(owner);
+                // A child starting alongside this read can briefly inherit
+                // the descriptor. Release the probe before returning so it
+                // cannot delay the runner that is about to take over.
+                let _ = free.unlock();
                 false
             }
             Err(_) => false,
@@ -597,6 +606,23 @@ mod tests {
         assert!(Store::cut_off(&state).is_empty());
         assert!(other.read_dir().unwrap().next().is_none());
         fs::remove_dir_all(state).unwrap();
+    }
+
+    #[test]
+    fn reading_idle_goals_neither_creates_locks_nor_trusts_stale_owner_files() {
+        let goal = store();
+        for _ in 0..3 {
+            assert!(!goal.is_running());
+        }
+        assert!(!goal.dir.join("lock").exists());
+        fs::write(goal.owner(), "0").unwrap();
+        assert!(!goal.is_running());
+        assert!(!goal.owner().exists());
+        let lock = goal.lock().unwrap().unwrap();
+        assert!(goal.is_running());
+        drop(lock);
+        assert!(!goal.is_running());
+        fs::remove_dir_all(goal.dir.parent().unwrap().parent().unwrap()).unwrap();
     }
 
     #[test]

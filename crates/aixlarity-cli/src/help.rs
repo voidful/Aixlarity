@@ -174,6 +174,8 @@ fn argument(command: &str, id: &str) -> Option<&'static str> {
         ("use", "global") => "套用至所有工作區",
         ("replay", "turn") => "只重播指定回合",
         ("plan", "text") => "用自己的話描述目標",
+        ("list", "needs_you") => "只列出等你處理的目標，優先顯示影響最多後續工單的目標",
+        ("list", "oldest_first") => "搭配 --needs-you，先列出已等候最久的請求",
         ("plan", "goal") => "在現有目標追加工作",
         ("plan", "budget") => "以 API 牌價估算的預算上限，單位為美元",
         ("plan", "agents") => "同時工作的代理數上限",

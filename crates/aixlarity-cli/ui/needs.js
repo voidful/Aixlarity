@@ -42,14 +42,30 @@ export function keepOrder(before, now, name) {
  * is among them. Then none changes its place, and what is new comes last; nobody
  * should have to look for the command they were just reading.
  */
-export function arrange(app, inUse) {
+export function arrange(app, inUse, target, oldestFirst = false) {
+	app.spared ??= new Set();
 	const before = inUse ? app.needs : [];
 	const previous = new Map(app.needs.map(need => [nameOf(need), need]));
 	const all = keepOrder(before, app.goal.needs, nameOf).map(need => {
 		if (!need.items) return need;
 		const prior = previous.get(nameOf(need));
-		const items = keepOrder(inUse && prior ? prior.items : [], need.items, item => item.ticket);
+		const items = keepOrder(prior && (inUse || prior.pin) ? prior.items : [], need.items, item => item.ticket);
 		const card = { ...need, items };
+		if (need === target && items.length > 1 && !prior) {
+			// The requested item can be well below the six visible rows.
+			// Start with just that item. Revealing its neighbours or receiving
+			// new ones must never extend this selection on the owner's behalf.
+			const wait = item => item.since || Number.MAX_SAFE_INTEGER;
+			items.sort((a, b) => {
+				const age = wait(a) - wait(b), impact = b.holds_up - a.holds_up;
+				return oldestFirst ? age || impact : impact || age;
+			});
+			for (const item of items.slice(1)) app.spared.add(item.ticket);
+			card.pin = { oldestFirst: oldestFirst || !items[0].holds_up };
+		} else if (prior?.pin && items.length > 1 && items[0].ticket === prior.items[0].ticket
+			&& items[0].since === prior.items[0].since && items[0].call === prior.items[0].call) {
+			card.pin = prior.pin;
+		}
 		if (need.kind === 'approve' || need.kind === 'look') prepareBatch(app, card, prior);
 		return card;
 	});
@@ -61,7 +77,6 @@ export function arrange(app, inUse) {
 /** An answer must never grow just because the list opened, moved or received news. */
 function prepareBatch(app, need, prior) {
 	const earlier = new Map(prior?.items.map(item => [item.ticket, item]));
-	app.spared ??= new Set();
 	if (!prior) app.unfolded?.delete(nameOf(need));
 	const folded = !app.unfolded?.has(nameOf(need));
 	need.checklist = prior?.checklist || need.items.length > 1;
@@ -152,7 +167,9 @@ const checked = (app, item) => !app.spared.has(item.ticket) && !app.sent.has(ite
 function tickets(app, need, content, canDiffer = false) {
 	const { items } = need;
 	const shown = shownOf(app, need);
-	const now = app.now();
+	// Even when all workers have stopped, the owner can still be away.
+	// Keep the execution timeline frozen but count time awaiting a reply.
+	const now = app.lost ?? Date.now();
 	const grouped = items.length > 1 && need.holds_up > 0;
 	const alike = grouped && items.every(item => item.holds_up === items[0].holds_up);
 	const selected = app.rows?.[app.selected]?.id;
@@ -163,7 +180,10 @@ function tickets(app, need, content, canDiffer = false) {
 			app.schedule();
 		},
 	});
-	return [grouped && h('p.dim.group-impact', {},
+	return [need.pin && h('p.dim', {}, need.pin.oldestFirst
+		? t`The first request had the longest wait when you opened this group.`
+		: t`The first request held up the most tickets when you opened this group.`),
+	grouped && h('p.dim.group-impact', {},
 		t`Waiting on this group · ${count(need.holds_up, 'ticket')}`, ' ',
 		items.reduce((n, item) => n + item.holds_up, 0) > need.holds_up && t`Shared tickets count once.`),
 	h('ol.tickets', {},

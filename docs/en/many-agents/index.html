@@ -162,7 +162,7 @@
             <a class="toc-item toc-h2" href="#section-16">Only the terminal</a>
             <a class="toc-item toc-h2" href="#section-17">Agents on another machine</a>
         </nav>
-        <p class="rail-meta">22 min to read<br>Updated <time datetime="2026-12-27">2026-12-27</time></p>
+        <p class="rail-meta">23 min to read<br>Updated <time datetime="2026-12-27">2026-12-27</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -367,9 +367,16 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
     <h2 id="section-11">Manage and adjust</h2>
     <h3 id="overview">Which project needs me first?</h3>
     <p>Start in <strong>Across recent projects</strong> on the desktop. Open a project to narrow <strong>Goal activity</strong> to that project. Inside a goal, press <kbd>G</kbd> or choose <strong>Other goals</strong> to see work across recent projects on the same computer. The orange count excludes the goal on screen. An exclamation mark means some statuses are unavailable.</p>
-    <p>Choose <strong>Needs you</strong> for requests, failed checks and allocation issues. Goals are sorted by the largest number of downstream tickets held up by a single ticket in each goal. This avoids counting shared dependencies twice. Use <strong>Running</strong> for other ongoing work and <strong>Ready to review</strong> for plans and results. Choose a filter again to clear it.</p>
-    <p>Press <kbd>G</kbd> and type a project, goal title or ID. Try “bus times” to match both words. Search includes rows you have yet to expand and works with the status filters. Check the path or goal ID to tell duplicate names apart. Press <kbd>↓</kbd> to focus the first match and <kbd>Enter</kbd> to open it. Search terms stay in this view.</p>
+    <p>Choose <strong>Needs you</strong> for requests, failed checks and allocation issues. When several causes appear, use <strong>Reason</strong> to narrow the list to <strong>Permission needed</strong>, <strong>Handoff blocked</strong> or <strong>Review needs your attention</strong>, for example. Use <strong>Running</strong> for other ongoing work and <strong>Ready to review</strong> for plans and results. Choose a filter again to clear it.</p>
+    <p>Use <strong>Sort by</strong> when two or more goals have requests waiting for you. For example, two tickets depend on a bus alert permission. Only one ticket depends on a failed notes check, but that check has waited longer.</p>
+    <ul>
+        <li><strong>Most tickets held up</strong> puts the bus alert first. Each goal uses the largest number held up by a single ticket. This avoids double counting shared dependencies. The oldest request breaks a tie.</li>
+        <li><strong>Longest wait</strong> puts the notes check first. Time starts when an agent asks or a ticket stops after a failure. Later activity leaves the clock running. Entries without a request time come last.</li>
+    </ul>
+    <p>Open a goal to focus the matching request. If several tickets need the same kind of decision, your sort order puts one first. Only that ticket is selected. Expanding the list leaves the others unchecked. If another window already answered it or multiple groups match, check the current list again. Read the command and its scope before approving it.</p>
+    <p>Press <kbd>G</kbd> and type a project, goal title, reason or ID. Try “bus permission” to match both words. Search includes rows you have yet to expand and works with the status filters. Check the path or goal ID to tell duplicate names apart. Press <kbd>↓</kbd> to focus the first match and <kbd>Enter</kbd> to open it. Search terms stay in this view.</p>
     <p>Select a row to switch goals or press <kbd>Esc</kbd> to return. You can look while editing a ticket or composing a message with attachments. Finish or discard those edits before switching. Viewing the list leaves permissions and read positions unchanged. Guests see only the goal shared with them.</p>
+    <p>In a terminal, <code>aixlarity goal list --needs-you</code> lists decisions for the current project. Add <code>--oldest-first</code> to start with the oldest request. Add <code>--json</code> for goal summaries and unreadable goal IDs. Open a specific goal to see commands, ticket titles and failure details.</p>
     <h3 id="dispatch">Why is a ticket waiting?</h3>
     <p>In <strong>Team</strong>, choose a filter under <strong>Dispatch preview</strong>. Select it again to clear it. The counts cover the entire goal. Your search and stage filters still narrow the cards below.</p>
     <p>If two tickets need to edit the same files, choose <strong>Overlapping files</strong> and follow the link to the other ticket. Adding agents cannot resolve this conflict. If <strong>No free agents</strong> is the main constraint, check the current parallel limit before raising it. <strong>Low quota</strong> concerns an eligible service. <strong>Spending limit</strong> concerns the goal as a whole.</p>
