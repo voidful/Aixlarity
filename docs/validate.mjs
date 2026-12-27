@@ -210,6 +210,12 @@ const guideControls = [
   'Put into my project', 'Take it out again', 'Check again', 'Give agents only some folders',
   'Link for my phone', 'Link to look on', 'A message when I am needed', 'Use an API key',
 ];
+const supervisionControls = [
+  'Mutual supervision', 'Simulate an incident', 'Model checks', 'Project audit', 'Scan locally',
+  'Open report', 'Download report', 'Mutual supervision across providers', 'Inspect risks and decide',
+  'Allow this revision only', 'Run model check', 'Send for independent review', 'Refresh records',
+  'Working tree and index', 'Two Git revisions', 'Pasted patch', 'Pasted instructions', 'Run simulation',
+];
 const tryControls = [
   'Wait overview', 'Paste tickets as JSON', 'Show the plan', 'Try again', 'Make it one', 'I trust this project',
   'What should be done?', 'Plan it',
@@ -217,6 +223,7 @@ const tryControls = [
 for (const [language, prefix] of [['zh-TW', ''], ['en', 'en/']]) {
   const guide = `docs/chapters/${prefix}many-agents.html`;
   verifyControls(guide, guideControls, language);
+  verifyControls(`docs/chapters/${prefix}supervision.html`, supervisionControls, language);
   const select = language === 'en' ? 'Select line {}' : desktopLabels['Select line {}'];
   const example = select?.replace(language === 'en' ? '{}' : '{0}', '3');
   const section = read(guide).split('<h3 id="import">')[1]?.split('<h3')[0];

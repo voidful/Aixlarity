@@ -210,7 +210,12 @@ impl AcpExecutor {
         })
     }
 
-    async fn greet(&self, line: &mut Line, turn: &Turn) -> Result<String, End> {
+    async fn greet(
+        &self,
+        line: &mut Line,
+        turn: &Turn,
+        models: &mut crate::goals::models::Readings,
+    ) -> Result<String, End> {
         let using_key = self.key().is_some();
         let not_ready = |fault: Fault| End::NotReady {
             detail: match fault.code {
@@ -264,10 +269,12 @@ impl AcpExecutor {
             turn.dir.clone()
         };
         let mut terms = json!({"cwd": cwd, "mcpServers": []});
+        let mut selected;
         let session = match &turn.input {
             Input::Start(_) => {
                 let new = line.settle("session/new", terms).await.map_err(not_ready)?;
                 let session = new["sessionId"].as_str().unwrap_or_default().to_string();
+                selected = new;
                 keep_session(turn, &session).map_err(|error| End::NotReady {
                     detail: format!("the name of the session cannot be kept: {error}"),
                 })?;
@@ -283,7 +290,8 @@ impl AcpExecutor {
                     _ => "session/resume",
                 };
                 terms["sessionId"] = known.clone().into();
-                line.settle(method, terms)
+                selected = line
+                    .settle(method, terms)
                     .await
                     .map_err(|_| End::SessionLost)?;
                 known
@@ -291,7 +299,8 @@ impl AcpExecutor {
         };
         if let Some(model) = &turn.model {
             let choice = json!({"sessionId": session, "modelId": model});
-            line.settle("session/set_model", choice)
+            selected = line
+                .settle("session/set_model", choice)
                 .await
                 .map_err(|fault| End::NotReady {
                     detail: format!(
@@ -300,6 +309,9 @@ impl AcpExecutor {
                     ),
                 })?;
         }
+        // The original default is stale after set_model. An empty
+        // acknowledgement is not evidence of the requested identity.
+        record_models(&selected, models);
         Ok(session)
     }
 }
@@ -413,7 +425,8 @@ impl Executor for AcpExecutor {
             }
         };
         let _note = turn.running.note(caged.line.group.id());
-        let greeting = self.greet(&mut caged.line, &turn);
+        let mut models = crate::goals::models::Readings::default();
+        let greeting = self.greet(&mut caged.line, &turn, &mut models);
         let session = match tokio::time::timeout(GREETING, greeting).await {
             Ok(Ok(session)) => session,
             Ok(Err(end)) => {
@@ -432,6 +445,7 @@ impl Executor for AcpExecutor {
             }
         };
         let mut talk = Talk {
+            models,
             local,
             referee: Referee::new(&turn),
             turn: &turn,
@@ -443,11 +457,26 @@ impl Executor for AcpExecutor {
         };
         let end = talk.converse(&mut caged.line, &mut stop).await;
         caged.line.close().await;
-        Report::new(end, talk.usd)
+        let mut report = Report::new(end, talk.usd);
+        report.models = talk.models;
+        report
+    }
+}
+
+fn record_models(data: &Value, models: &mut crate::goals::models::Readings) {
+    models.record(data["models"]["currentModelId"].as_str());
+    if let Some(options) = data["configOptions"].as_array() {
+        for option in options
+            .iter()
+            .filter(|option| option["category"] == "model" || option["id"] == "model")
+        {
+            models.record(option["currentValue"].as_str());
+        }
     }
 }
 
 struct Talk<'a> {
+    models: crate::goals::models::Readings,
     local: bool,
     referee: Referee<'a>,
     turn: &'a Turn,
@@ -603,8 +632,15 @@ impl Talk<'_> {
     }
 
     fn follow(&mut self, mut params: Value) {
+        if params["sessionId"]
+            .as_str()
+            .is_some_and(|id| id != self.session)
+        {
+            return;
+        }
         let mut update = params["update"].take();
         match update["sessionUpdate"].as_str() {
+            Some("config_option_update") => record_models(&update, &mut self.models),
             Some("agent_message_chunk") => {
                 self.said
                     .push_str(update["content"]["text"].as_str().unwrap_or(""));

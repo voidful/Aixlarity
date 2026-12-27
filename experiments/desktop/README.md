@@ -2,6 +2,32 @@
 
 2026-12-26 在 Apple Silicon 上分三部分驗證。真實模型只接觸臨時的算術專案。桌面操作模擬使用獨立測試專案，不會讓 200 次操作消耗模型額度。
 
+## 互相監督的驗證方式
+
+2026-12-27 在 Apple Silicon 上檢查 0.13.0。這一輪只使用固定腳本、暫存的 Git 專案及本機模擬服務，沒有使用真實模型帳號或金鑰，也沒有送出研究回覆。
+
+| 問題 | 做法與觀察 |
+|---|---|
+| 兩個代理都說沒問題時，資料還是會不見嗎？ | [工單整合測試](../../crates/aixlarity-cli/tests/supervised_goal.rs)讓腳本刪掉三筆訂單，只檢查匯出檔是否存在。複查腳本同意後，程式仍暫停。只接受同一目標、提交與審查編號的決定一次。重新啟動後完成整合，使用者的原始檔仍有四筆訂單。 |
+| 介面上的核准對應到哪個版本？ | [核准操作](confirm_review.py)在 Chromium、Firefox、WebKit 各開啟 1,280 像素英文畫面和 375 像素繁中畫面。核對實際變更、雙方回報的模型及提交編號。沒勾選就按按鈕時沒有送出請求。 |
+| 送出的片段和看到的一樣嗎？ | [桌面操作](oversight.py)在三個瀏覽器引擎各跑四組語言與寬度，確認實際傳送的片段符合預覽。測試也檢查答題異常、切換服務商、快速改寫貼上的文字、拒絕同一家服務商代審、下載兩種報告及關閉後重開。 |
+| 本機檢查會誤攔哪些修改？ | [500 個變更案例](supervision_checks.py)涵蓋 25 種測試寫法，每種搭配 20 個情境。第一輪發現 32 個判讀差異，包含並列否定句和不同語言的測試寫法。修正後，275 個風險案例被攔下、200 個允許通過（含中度提醒）、25 個不完整的變更檔遭拒絕。這些是針對已知規則的回歸測試，無法推估真實專案中的準確率。 |
+
+重跑時需要 Git、Rust 和作業系統的沙箱。兩項瀏覽器測試另需 Python Playwright 及指定的瀏覽器。核准測試會自行建立臨時專案和使用者目錄，只有這個目錄中的測試專案獲得信任。
+
+```sh
+cargo build -p aixlarity --locked
+cargo test -p aixlarity-core --lib oversight
+cargo test -p aixlarity --test oversight --test supervised_goal
+python3 -B experiments/desktop/supervision_checks.py --binary target/debug/aixlarity
+for browser in chromium firefox webkit
+do
+  python3 -B experiments/desktop/oversight.py --binary target/debug/aixlarity --browser "$browser"
+  AIXLARITY_TEST_PYTHON="$(python3 -c 'import sys; print(sys.executable)')" \
+    AIXLARITY_TEST_REVIEW_BROWSER="$browser" cargo test -p aixlarity --test supervised_goal -- --nocapture
+done
+```
+
 ## 協作檢視操作測試
 
 [新版 500 個情境](collaboration-500.md) · [English report](collaboration-500.en.md) · [含進度回顧的逐筆結果](collaboration-500-recap.json) · [原始協作紀錄](collaboration-500.json)

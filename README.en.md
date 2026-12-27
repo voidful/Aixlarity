@@ -82,6 +82,7 @@ A page opens in your browser that only this computer can reach. To look around f
 
 - **Send work**: write what should be done and a spending limit. A planning agent reads the project and cuts the work into tickets.
 - **Peer review** is optional. A second model compares the changes with the request before integration and can send them back with a reason. Both agents see the project and share the ticket budget.
+- **[Mutual supervision](https://aixlarity.com/en/supervision/)** lets you investigate missing orders and a test that always passes. Choose **Simulate an incident** to try it offline without sending any project data.
 - **See the progress**: every ticket is on one timeline, or in a list.
 - **Decide**: what needs you is in the right column, with what holds up work first.
 - **Steer**: add work, edit tickets, talk to agents, change the order, the number of agents, or the spending limit at any time.
@@ -105,6 +106,7 @@ A page opens in your browser that only this computer can reach. To look around f
 |------|--------|
 | Planning, scheduling, checks, integration, recovery after a crash | Implemented |
 | Peer review | Implemented. Live cross-review included a negative-input bug missed by a weak check. The overall detection rate is unknown. |
+| Cross-provider supervision, project audits and model checks | Implemented. Verified with scripted agents, temporary Git repositories and loopback provider responses. The new checks and independent opinions have yet to be tested against paid services. |
 | The Claude Code you signed in to, as the agent | Implemented, up to 20 at once; tried with 5 on macOS |
 | An Anthropic API key instead | Implemented, not yet tried with a real key |
 | Getting a project from GitHub and sending the result back as a new branch | Implemented. A result went to the real GitHub as a branch; choosing a project from GitHub was tried only with a stand-in |
@@ -154,7 +156,11 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
 
 Choose **Peer review** when creating a goal, or run `aixlarity goal plan "Search recipes by ingredient" --executor claude --reviewer codex --budget 5`. Codex reviews Claude’s tickets, and Claude reviews tickets assigned to Codex. To use one executor with two different models, specify both `--model` and `--reviewer-model`.
 
-Two rules run through all of it:
+For independent oversight, enable **Mutual supervision across providers** or append `--supervise` to the command above. A reported model mismatch pauses the ticket. If local checks flag a high-risk change such as data loss or disabled tests, even a favorable review requires your decision on that exact change. A new instruction or recheck invalidates the previous confirmation.
+
+Run `aixlarity audit . --no-history` for a local project check or `aixlarity canary --profile demo` for a simulated model check. Both work offline. See the [workflow, data boundaries and report formats](https://aixlarity.com/en/supervision/).
+
+Two principles guide collaboration.
 
 - **What code can decide is not asked of a model.** Scheduling, judging, budgets, and merging are ordinary code: repeatable and covered by tests.
 - **What an agent says is a claim, not a fact.** "Says it is done", "passed the checks", and "integrated" are recorded and shown apart.

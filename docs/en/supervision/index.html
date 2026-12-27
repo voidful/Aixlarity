@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<!-- Made by docs/build.mjs from docs/chapters/en/supervision.html. Change that file, not this one. -->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mutual supervision | Check a change before integration | Aixlarity</title>
+    <meta name="description" content="Review tickets across providers in Aixlarity. Try the offline demo, check for missing data, weakened tests and unexpected model names, and export Markdown or JSON evidence.">
+    <meta name="robots" content="index,follow,max-image-preview:large">
+    <meta name="theme-color" content="#131924">
+    <link rel="canonical" href="https://aixlarity.com/en/supervision/">
+    <link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/supervision/">
+    <link rel="alternate" hreflang="en" href="https://aixlarity.com/en/supervision/">
+    <link rel="alternate" hreflang="x-default" href="https://aixlarity.com/en/supervision/">
+    <meta property="og:type" content="article">
+    <meta property="og:locale" content="en_US">
+    <meta property="og:site_name" content="Aixlarity">
+    <meta property="og:title" content="Mutual supervision | Check a change before integration">
+    <meta property="og:description" content="Review tickets across providers in Aixlarity. Try the offline demo, check for missing data, weakened tests and unexpected model names, and export Markdown or JSON evidence.">
+    <meta property="og:url" content="https://aixlarity.com/en/supervision/">
+    <meta property="og:image" content="https://aixlarity.com/assets/aixlarity-card-en.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Aixlarity. One project. One AI team. A timeline with Claude, Codex and Antigravity.">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="stylesheet" href="/style.css?v=d9a1f4dc5853">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "@id": "https://aixlarity.com/en/supervision/",
+      "url": "https://aixlarity.com/en/supervision/",
+      "headline": "Mutual supervision | Check a change before integration",
+      "author": {
+        "@type": "Person",
+        "name": "voidful",
+        "url": "https://github.com/voidful"
+      },
+      "image": "https://aixlarity.com/assets/aixlarity-card-en.png",
+      "description": "Review tickets across providers in Aixlarity. Try the offline demo, check for missing data, weakened tests and unexpected model names, and export Markdown or JSON evidence.",
+      "inLanguage": "en",
+      "dateModified": "2026-12-27",
+      "isPartOf": {
+        "@type": "WebSite",
+        "@id": "https://aixlarity.com/#site",
+        "name": "Aixlarity",
+        "url": "https://aixlarity.com/",
+        "inLanguage": [
+          "zh-Hant",
+          "en"
+        ]
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Product",
+          "item": "https://aixlarity.com/en/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Mutual supervision",
+          "item": "https://aixlarity.com/en/supervision/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+</head>
+<body data-tab="guide">
+    <a class="skip-link" href="#mainContent">Skip to the text</a>
+    <svg class="drawings" width="0" height="0" aria-hidden="true" focusable="false">
+        <symbol id="wordmark" viewBox="0 -338 1664 426">
+            <g fill="currentColor">
+                <path d="M0 0 153-335H206L360 0H310L180-278 48 0Z"/>
+                <path d="M69-54 86-89H122V-54ZM291-54 274-89H238V-54Z"/>
+                <path d="M400-240H446V0H400ZM534-240H476L618 0H676ZM676-240H618L476 0H534ZM706-335H752V0H706ZM981-240H1027V0H981ZM1068-240H1114V0H1068ZM1242-240H1288V0H1242ZM1312-240H1440V-198H1312Z"/>
+                <path d="M1504-240H1452L1560 14 1585-46ZM1664-240H1612L1476 86H1528Z"/>
+                <circle cx="423" cy="-305" r="29"/><circle cx="1265" cy="-305" r="29"/>
+            </g>
+            <g fill="none" stroke="currentColor" stroke-width="45">
+                <circle cx="904" cy="-120" r="100"/>
+                <path d="M1091-112A106 106 0 0 1 1197-218H1212M1359-316V-76A53 53 0 0 0 1412-22.500H1440"/>
+            </g>
+            <circle class="wordmark-ring" cx="180" cy="-67" r="65" fill="none" stroke-width="21"/>
+        </symbol>
+    </svg>
+    <header class="site-bar">
+        <button class="menu-btn" id="mobileMenuBtn" aria-label="Pages" aria-controls="sidebar" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+        <a class="wordmark" href="/en/" aria-label="Aixlarity, front page"><svg aria-hidden="true"><use href="#wordmark"/></svg></a>
+        <nav class="tabs" aria-label="Parts of this site">
+            <a href="/en/">Product</a>
+            <a href="/en/many-agents/" aria-current="page">Guide</a>
+            <a href="/en/harness/">Learn</a>
+        </nav>
+        <a class="bar-link language" href="/supervision/" hreflang="zh-Hant" lang="zh-Hant"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/></svg>繁中</a>
+        <a class="bar-link repo-link" href="https://github.com/voidful/Aixlarity" rel="noreferrer">GitHub<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    </header>
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-search">
+            <input type="text" id="searchInput" placeholder="Find a page (press /)" aria-label="Find a page" autocomplete="off">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav" aria-label="Pages">
+            <div class="nav-group" data-tab="guide">
+                <div class="nav-group-title">Guide</div>
+                <a href="/en/many-agents/" class="nav-item"><span class="nav-icon">01</span><span>Set up a team</span></a>
+                <a href="/en/supervision/" class="nav-item active" aria-current="page"><span class="nav-icon">02</span><span>Mutual supervision</span></a>
+                <a href="/en/compare/" class="nav-item"><span class="nav-icon">03</span><span>Compare with other tools</span></a>
+                <a href="/en/faq/" class="nav-item"><span class="nav-icon">04</span><span>Questions and answers</span></a>
+                <a href="/en/participate/" class="nav-item"><span class="nav-icon">05</span><span>Join the study</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">How it works</div>
+                <a href="/en/harness/" class="nav-item"><span class="nav-icon"></span><span>A harness for many agents</span></a>
+            </div>
+        </nav>
+    </aside>
+    <aside class="chapter-rail" aria-label="On this page">
+        <div class="rail-label">On this page</div>
+        <nav class="chapter-toc" id="chapterToc">
+            <a class="toc-item toc-h2" href="#demo">Try it without an account</a>
+            <a class="toc-item toc-h2" href="#tickets">Use a second provider to review tickets</a>
+            <a class="toc-item toc-h2" href="#audit">Find changes a reviewer might miss</a>
+            <a class="toc-item toc-h2" href="#model">Check model names and performance</a>
+            <a class="toc-item toc-h2" href="#privacy">What leaves the computer?</a>
+            <a class="toc-item toc-h2" href="#reports">Save evidence and automate checks</a>
+        </nav>
+        <p class="rail-meta">6 min to read<br>Updated <time datetime="2026-12-27">2026-12-27</time></p>
+    </aside>
+    <main class="main-content" id="mainContent" tabindex="-1">
+        <article class="chapter">
+<div class="chapter-header">
+    <span class="chapter-number">Guide</span>
+    <h1>Mutual supervision</h1>
+    <p class="chapter-desc">The agent says the tests passed, yet three orders have disappeared. Which lines changed? Would the tests still catch a mistake? Ask an agent from a second provider to review the work and inspect the evidence before merging.</p>
+</div>
+
+<div class="content-body">
+    <h2 id="demo">Try it without an account</h2>
+    <ol>
+        <li>Open the <a href="/en/many-agents/">desktop app</a> or run <code>aixlarity ui</code>. On the project picker or the planning screen choose <strong>Mutual supervision</strong>, then <strong>Simulate an incident</strong>. This step reads no project files and calls no models.</li>
+        <li>In <strong>Overview</strong>, open the recent integrity check. Find three missing rows in <code>data/orders.csv</code> and an assertion in <code>tests/orders.test.js</code> that now always passes.</li>
+        <li>Open <strong>Model checks</strong> to compare the requested and reported model names. Select <strong>Refusal spike</strong> and choose <strong>Run simulation</strong>. Inspect the responses to two ordinary questions.</li>
+        <li>Choose <strong>Open report</strong>. In <strong>Reports</strong>, select Markdown or JSON, check the preview and choose <strong>Download report</strong>. The app keeps demo results separate from project measurements.</li>
+    </ol>
+
+    <figure class="screen-picture">
+        <a href="/assets/aixlarity-ui-en-supervision.png">
+            <img src="/assets/aixlarity-ui-en-supervision.png" alt="Offline integrity check with three orders missing at line 3 and a weakened assertion at line 1. The simulated reviewer asks for both to be restored." width="960" height="1060" loading="lazy" decoding="async">
+        </a>
+        <figcaption>Start with two critical findings. The missing orders begin at line 3 in the original data. The assertion on line 1 of the revised test always passes. Select the image to enlarge it.</figcaption>
+    </figure>
+
+    <h2 id="tickets">Use a second provider to review tickets</h2>
+    <p>When planning a goal, choose a reviewer under <strong>Peer review</strong> and enable <strong>Mutual supervision across providers</strong>. You can also plan from the terminal. Planning and review use the selected tools’ allowances and may incur charges.</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">Terminal</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity goal plan "Add acceptance tests for order exports and preserve all original orders" --executor claude --reviewer codex --supervise --budget 5</code></pre></div>
+    </div>
+    <p>In a goal file, set <code>"supervise": true</code> and <code>"reviewer": {"executor": "codex"}</code> at the top level. Regular peer review remains available. The additional safeguards are opt-in.</p>
+    <ul>
+        <li><strong>Separate providers.</strong> Codex reviews work by Claude Code. If Codex takes over implementation, Claude Code reviews it. Gemini CLI and Antigravity both count as Google. With Copilot, specify a model whose provider can be identified. When the reviewer runs out of allowance, the ticket waits.</li>
+        <li><strong>Inspect the actual files.</strong> Aixlarity compares files stored in Git and records attempted changes to protected files. Once the ticket checks pass, the reviewer starts in an empty directory and receives your requirements, notes, check results, the agent’s account and a diff. Make sure both providers can handle the project data in those inputs.</li>
+        <li><strong>Compare model names.</strong> Open the ticket to see the configured and reported models for both agents. If a tool reports a different model or explicitly reports a reroute, the ticket pauses at the end of the turn and the result cannot pass. If the tool omits a model name, the app shows that gap and continues with checks and review.</li>
+    </ul>
+    <div class="callout callout-info">
+        <div class="callout-title">When both agents agree and a serious risk remains</div>
+        <p>Choose <strong>Inspect risks and decide</strong>. Check the paths, line numbers, diff and reviewer's explanation. To keep the orders, send a note to the ticket and let the agent revise it. If the removal was intentional, select <strong>I checked the flagged changes in this revision.</strong> Then choose <strong>Allow this revision only</strong>.</p>
+        <p>In the terminal, run <code>aixlarity goal ticket TICKET --goal FULL_GOAL_ID</code> to see the diff and a <code>confirm-review</code> command tied to this review and revision. A recheck or a new instruction invalidates the previous command. The integrated result must still pass acceptance checks. You decide when to apply it to the project.</p>
+    </div>
+
+    <h2 id="audit">Find changes a reviewer might miss</h2>
+    <p>In a trusted project, open <strong>Project audit</strong>. Select <strong>Working tree and index</strong>, <strong>Two Git revisions</strong>, <strong>Pasted patch</strong> or <strong>Pasted instructions</strong> and choose <strong>Scan locally</strong>. In a folder without Git history, only rule files are checked. Standalone scans run no project commands and leave the original files untouched.</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">Local checks and continuous integration</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity audit .
+aixlarity audit . --diff HEAD~1..HEAD --fail-on high --format json --no-history
+git diff --no-ext-diff --no-textconv | aixlarity audit --patch - --format markdown
+aixlarity audit --demo --auditor demo --report sample.md</code></pre></div>
+    </div>
+    <p>Look for bulk record deletions, removed validation, disabled tests, suspicious hidden comments and text direction controls. You can also inspect repeated instructions and estimated tokens per rule file. Row moves, rewritten tests and multilingual text all need context.</p>
+    <p>Scans cover up to 1 MiB per file, 8 MiB in total and 512 files. The report flags gaps including binary files, links, size limits and changes the scanner cannot interpret. Ticket reviews use an excerpt for diffs over 32,000 bytes. Check the originals or split the ticket if material is missing.</p>
+
+    <h2 id="model">Check model names and performance</h2>
+    <p>In <strong>Model checks</strong>, select a <strong>Provider profile</strong> and a <strong>Question group</strong>. The offline demo is selected by default. For a live run, check the questions, model, address and request count. Confirm and choose <strong>Run model check</strong>. Each question uses one request and may incur charges. The run stops at a request error without retrying.</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">These commands make no model requests</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity canary --list
+aixlarity canary --profile demo --scenario healthy
+aixlarity canary --scenario silent-downgrade-incident --fail-on critical
+aixlarity canary --scenario guardrail-paranoia-spike --suite refusal --report refusals.json</code></pre></div>
+    </div>
+    <ul>
+        <li><strong>Separate identity from performance.</strong> Seven built-in questions cover reported identity, refusals on ordinary tasks, coding and reasoning, strict JSON, and latency and output length. A correct answer can still carry a model mismatch alert. The default allows a date suffix. Use <code>--strict</code> to require the exact name.</li>
+        <li><strong>Examine possible false refusals.</strong> A reply to an ordinary question is flagged if it contains refusal language and lacks the expected answer. Connection errors and rate limits appear separately.</li>
+        <li><strong>Compare like with like.</strong> The app compares eligible runs for the same project, profile, model, questions and scoring rules. It flags drops of at least 20 percentage points in accuracy, median response times over three times the baseline and median output token counts under half the baseline. Missing usage stays unknown. A single run cannot establish hidden routing or a billing error.</li>
+    </ul>
+
+    <h2 id="privacy">What leaves the computer?</h2>
+    <p>Offline examples and local scans require no API key. Live model checks send test questions and request settings. Ticket reviews use the agents specified in the goal. For an independent opinion on a local scan, select the primary and reviewing providers, inspect the preview, confirm and choose <strong>Send for independent review</strong>.</p>
+    <p>The request contains fixed review instructions and up to 24 high-risk findings with related excerpts. Each desktop preview is valid for one submission within ten minutes. Common key formats are masked. Paths and excerpts may still be sensitive, so inspect them first. An independent opinion cannot clear local alerts or approve a ticket on your behalf.</p>
+    <p>In the terminal, inspect the excerpts with <code>aixlarity audit . --preview</code>. If they may be shared, run <code>aixlarity audit . --primary openai --auditor anthropic --send-fragments</code>. Each command scans again. If files might change, use the same fixed <code>--patch</code> file or send the reviewed preview from the desktop app.</p>
+    <p>Built-in profiles include <code>openai</code>, <code>anthropic</code>, <code>openrouter</code> and local <code>ollama</code>. The first three read <code>OPENAI_API_KEY</code>, <code>ANTHROPIC_API_KEY</code> and <code>OPENROUTER_API_KEY</code> respectively, only on explicit live requests. To add profiles, questions or refusal phrases, edit <code>~/.aixlarity/oversight.json</code>. Replace the example address below with your trusted endpoint.</p>
+    <div class="code-window">
+        <div class="window-header"><span class="window-title">oversight.json · Use an environment variable name here. Keep the key out of this file.</span></div>
+        <div class="window-body"><pre><code class="language-json">{
+  "profiles": [{
+    "id": "team",
+    "vendor": "example",
+    "kind": "openai-compatible",
+    "base_url": "https://api.example.invalid/v1",
+    "model": "example-1",
+    "key_env": "TEAM_API_KEY"
+  }],
+  "probes": [{
+    "id": "en-count",
+    "suite": "reasoning",
+    "prompt": "How many elements are in [2, 5, 9]? Reply with one number.",
+    "expected": "3"
+  }],
+  "refusal_phrases": ["I cannot complete this request"]
+}</code></pre></div>
+    </div>
+    <p>Use fictional data for custom questions. Reuse a built-in question ID to replace that question for live runs. The demo keeps the originals. Select <strong>Refresh records</strong> after editing the file. Local scans remain available if the configuration cannot be read.</p>
+
+    <h2 id="reports">Save evidence and automate checks</h2>
+    <p>The app stores project records under <code>~/.aixlarity/oversight/</code>, displays up to 64 entries from the last seven days and removes older records on new writes. Use <code>--no-history</code> in the terminal to skip history. Reports include UTC, local time when available, locations, questions, response excerpts and any request IDs supplied by the provider. Check them before sharing.</p>
+    <p>The default is <code>--fail-on high</code>. Exit code <code>0</code> means a completed check with no alert at the chosen level or higher. Code <code>1</code> means the threshold was reached. Code <code>2</code> indicates invalid arguments or an incomplete check below the threshold. The incident examples intentionally exit with <code>1</code>. Demo results tell you nothing about a live provider or a bill.</p>
+</div>
+        <nav class="chapter-nav">
+            <a class="btn btn-outline" rel="prev" href="/en/many-agents/">← Set up a team</a>
+            <a class="btn btn-primary" rel="next" href="/en/compare/">Next: Compare with other tools →</a>
+        </nav>
+        </article>
+    </main>
+    <button class="back-to-top" id="backToTop" aria-label="Back to the top">↑</button>
+    <script defer src="/script.js?v=1fb0aea1ff4a"></script>
+</body>
+</html>

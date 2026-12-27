@@ -100,7 +100,7 @@ pub enum PlanCommands {
         /// In your own words
         text: String,
         /// More work for this goal instead of a new one
-        #[arg(long, conflicts_with_all = ["budget", "quota", "agents", "executor", "model", "planner_model", "team", "reviewer", "reviewer_model", "folders"])]
+        #[arg(long, conflicts_with_all = ["budget", "quota", "agents", "executor", "model", "planner_model", "team", "reviewer", "reviewer_model", "supervise", "folders"])]
         goal: Option<String>,
         /// The most the goal may cost, in US dollars at API prices
         #[arg(long)]
@@ -194,6 +194,16 @@ pub enum TicketCommands {
         note: Option<String>,
         #[arg(long)]
         goal: Option<String>,
+    },
+    /// Confirm one reviewed change after inspecting its integrity findings
+    ConfirmReview {
+        ticket: String,
+        #[arg(long)]
+        goal: String,
+        #[arg(long)]
+        commit: String,
+        #[arg(long)]
+        review: u64,
     },
     /// Repeat checks on the same files. If enabled, peer review runs again and can cost money
     Recheck {
@@ -354,6 +364,9 @@ pub struct AllocationFlags {
     /// Review model. Choose two distinct models if using the same executor.
     #[arg(long, requires = "reviewer")]
     reviewer_model: Option<String>,
+    /// Require a separate provider and hold risky changes for your confirmation
+    #[arg(long, requires = "reviewer")]
+    supervise: bool,
 }
 
 #[derive(clap::Args, Debug)]
@@ -562,6 +575,7 @@ async fn plan_or_resume(goals: &Goals, command: PlanCommands, format: Format) ->
                 planner_model,
                 reviewer,
                 reviewer_model,
+                supervise,
             } = *allocation;
             let quotas = parse_quotas(quota)?;
             let agents = agents.or((!quotas.is_empty()).then_some(12));
@@ -572,6 +586,7 @@ async fn plan_or_resume(goals: &Goals, command: PlanCommands, format: Format) ->
                 team,
                 model,
                 planning_model: planner_model,
+                supervise,
                 reviewer: reviewer.map(|executor| Reviewer {
                     executor,
                     model: reviewer_model,
@@ -617,9 +632,41 @@ async fn plan_or_resume(goals: &Goals, command: PlanCommands, format: Format) ->
 async fn manage_tickets(goals: &Goals, command: TicketCommands, format: Format) -> io::Result<i32> {
     match command {
         TicketCommands::Ticket { ticket, goal } => {
-            let ticket = goals.ticket(&goals.find(goal.as_deref())?, &ticket)?;
+            let store = goals.find(goal.as_deref())?;
+            let ticket = goals.ticket(&store, &ticket)?;
             match format {
-                Format::Text => print!("{}", describe_ticket(&ticket)),
+                Format::Text => {
+                    print!("{}", describe_ticket(&ticket));
+                    if let Some(pending) = &ticket.pending_review {
+                        let (diff, binding) =
+                            goals.ticket_patch(&store, &ticket.id, 2_000_000).await?;
+                        if binding != Some((pending.review, pending.commit.clone())) {
+                            return Err(io::Error::other(tr(
+                                "審查狀態已變更，請重新查看工單。",
+                                "Review changed. Read the ticket again.",
+                            )));
+                        }
+                        // Show the exact inspected change. Escape control
+                        // sequences from project files before terminal output.
+                        for line in diff.lines() {
+                            println!("{}", aixlarity_core::oversight::terminal_line(line));
+                        }
+                        println!(
+                            "{}",
+                            tr(
+                                "確認風險後，若仍要整合這個版本，請執行",
+                                "To accept this revision after checking the risks, run"
+                            )
+                        );
+                        println!(
+                            "aixlarity goal confirm-review {} --goal {} --commit {} --review {}",
+                            ticket.id,
+                            store.id(),
+                            pending.commit,
+                            pending.review
+                        );
+                    }
+                }
                 _ => println!("{}", to_json(&ticket)),
             }
             Ok(DONE)
@@ -670,6 +717,30 @@ async fn manage_tickets(goals: &Goals, command: TicketCommands, format: Format) 
                 note,
             };
             tell(goals, &store, vec![retry]).await
+        }
+        TicketCommands::ConfirmReview {
+            ticket,
+            goal,
+            commit,
+            review,
+        } => {
+            let store = goals.find(Some(&goal))?;
+            if store.id() != goal {
+                return Err(io::Error::other(tr(
+                    "請指定完整的目標 ID。",
+                    "Specify the full goal ID.",
+                )));
+            }
+            tell(
+                goals,
+                &store,
+                vec![Command::ConfirmReview {
+                    ticket,
+                    commit,
+                    review,
+                }],
+            )
+            .await
         }
         TicketCommands::Recheck { tickets, goal } => {
             let store = goals.find(goal.as_deref())?;
@@ -1261,6 +1332,10 @@ fn introduce(board: &Board) -> String {
             spec.team.join(", ")
         );
     }
+    if spec.supervise {
+        text += tr("  互相監督已開啟。由不同服務商複查，高風險變更等你確認後才整合。\n",
+            "  Mutual supervision is on. A different provider reviews the change. High risks wait for your confirmation.\n");
+    }
     if let Some(peer) = &spec.reviewer {
         text += &local_format!(
             "  整合前由 {peer} 互審，費用計入原工單。\n",
@@ -1746,6 +1821,7 @@ mod tests {
             executor: "claude".into(),
             team: Vec::new(),
             reviewer: None,
+            supervise: false,
             state: State::Running,
             mode: Mode::Running,
             mode_reason: None,
@@ -1803,6 +1879,7 @@ mod tests {
             since: 0,
             holds_up: 0,
             can_be_checked: false,
+            review: None,
         };
         let long = format!("rm -rf build && echo {}\ncurl evil", "x".repeat(300));
         let need = Need {
@@ -1843,6 +1920,7 @@ mod tests {
                     since: 0,
                     holds_up: 0,
                     can_be_checked: i == LONGEST_LIST,
+                    review: None,
                 })
                 .collect(),
         };

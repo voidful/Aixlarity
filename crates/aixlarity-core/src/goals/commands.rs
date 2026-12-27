@@ -26,6 +26,12 @@ pub enum Command {
         #[serde(default)]
         note: Option<String>,
     },
+    /// Accept one inspected change. There is no wildcard or group approval.
+    ConfirmReview {
+        ticket: String,
+        commit: String,
+        review: u64,
+    },
     /// Send tickets back to work.
     Retry {
         tickets: Vec<String>,
@@ -143,6 +149,13 @@ impl Command {
                     Phase::Asking(ask) if ask.call == *call => {}
                     _ => return Err(format!("'{ticket}' does not wait for this answer any more")),
                 }
+            }
+            Self::ConfirmReview {
+                ticket,
+                commit,
+                review,
+            } => {
+                board.confirmable(ticket, commit, *review)?;
             }
             Self::Retry { tickets, fresh, .. } => {
                 let fresh = *fresh;
@@ -338,6 +351,16 @@ impl Command {
                 tickets,
                 fresh,
                 note,
+            },
+            Self::ConfirmReview {
+                ticket,
+                commit,
+                review,
+            } => Event::ReviewConfirmed {
+                command,
+                ticket,
+                commit,
+                review,
             },
             Self::Recheck { tickets } => Event::Rechecked { command, tickets },
             Self::Say { tickets, text } => Event::Said {

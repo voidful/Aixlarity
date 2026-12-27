@@ -778,9 +778,17 @@ impl Hub {
             .args(["--no-abbrev", from, to])
             .text()
             .await?;
-        let mut parts = raw.split('\0');
+        Self::parse_changes(&raw)
+    }
+
+    pub(crate) fn parse_changes(raw: &str) -> io::Result<Vec<Change>> {
+        let mut parts = raw.split_terminator('\0');
         let mut changes = Vec::new();
-        while let (Some(head), Some(path)) = (parts.next(), parts.next()) {
+        while let Some(head) = parts.next() {
+            let path = parts
+                .next()
+                .filter(|p| !p.is_empty())
+                .ok_or_else(|| failed("git: missing change path"))?;
             let fields: Vec<&str> = head.trim_start_matches(':').split(' ').collect();
             if let [old_mode, new_mode, old_id, new_id, _status] = fields[..] {
                 changes.push(Change {
@@ -790,9 +798,22 @@ impl Hub {
                     old_id: old_id.to_string(),
                     new_id: new_id.to_string(),
                 });
+            } else {
+                return Err(failed("git: unrecognized change record"));
             }
         }
         Ok(changes)
+    }
+
+    /// Read evidence by object id, without worktree filters, attributes or
+    /// symlink traversal. A filename from an agent is never a revision.
+    pub(crate) async fn audit_blob(&self, id: &str) -> io::Result<Option<String>> {
+        let size = self.git().args(["cat-file", "-s", id]).text().await?;
+        if size.parse::<usize>().unwrap_or(usize::MAX) > crate::oversight::audit::FILE_LIMIT {
+            return Ok(None);
+        }
+        let bytes = self.git().args(["cat-file", "blob", id]).bytes().await?;
+        Ok(String::from_utf8(bytes).ok().filter(|s| !s.contains('\0')))
     }
 
     /// Read a changed regular file from the integrated tree. The page selects
@@ -1220,7 +1241,7 @@ pub fn failed(message: impl AsRef<str>) -> io::Error {
 }
 
 /// One git command with a predictable environment.
-struct Git {
+pub(crate) struct Git {
     dir: PathBuf,
     /// Empty: let git find the repository, as for the user's own project.
     repository: PathBuf,
@@ -1233,7 +1254,7 @@ struct Git {
 }
 
 impl Git {
-    fn new(dir: &Path) -> Self {
+    pub(crate) fn new(dir: &Path) -> Self {
         Self {
             dir: dir.to_path_buf(),
             repository: PathBuf::new(),
@@ -1256,13 +1277,13 @@ impl Git {
         self
     }
 
-    fn args<S: AsRef<OsStr>>(mut self, args: impl IntoIterator<Item = S>) -> Self {
+    pub(crate) fn args<S: AsRef<OsStr>>(mut self, args: impl IntoIterator<Item = S>) -> Self {
         self.args
             .extend(args.into_iter().map(|arg| arg.as_ref().to_os_string()));
         self
     }
 
-    fn env(mut self, key: &'static str, value: impl AsRef<OsStr>) -> Self {
+    pub(crate) fn env(mut self, key: &'static str, value: impl AsRef<OsStr>) -> Self {
         self.envs.insert(key, value.as_ref().to_os_string());
         self
     }
@@ -1272,7 +1293,7 @@ impl Git {
         self
     }
 
-    async fn output(self) -> io::Result<std::process::Output> {
+    pub(crate) async fn output(self) -> io::Result<std::process::Output> {
         let _slot = GIT_SLOTS.acquire().await.map_err(io::Error::other)?;
         let mut command = Command::new("git");
         command.current_dir(&self.dir).kill_on_drop(true);
@@ -1328,13 +1349,13 @@ impl Git {
     }
 
     /// Run and return stdout without the final newline.
-    async fn text(self) -> io::Result<String> {
+    pub(crate) async fn text(self) -> io::Result<String> {
         let text = String::from_utf8(self.bytes().await?)
             .map_err(|_| failed("git: a file name is not valid UTF-8"))?;
         Ok(text.trim_end_matches('\n').to_string())
     }
 
-    async fn bytes(self) -> io::Result<Vec<u8>> {
+    pub(crate) async fn bytes(self) -> io::Result<Vec<u8>> {
         let name = self
             .args
             .iter()
@@ -1353,7 +1374,7 @@ impl Git {
 }
 
 #[cfg(test)]
-pub(super) mod tests {
+pub(crate) mod tests {
     use super::*;
 
     /// Run git the way a user would, for setting up test projects.

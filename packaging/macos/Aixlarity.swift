@@ -8,6 +8,7 @@
 // through pipes. `crates/aixlarity-cli/src/desktop.rs` says what they say.
 
 import Cocoa
+import UniformTypeIdentifiers
 import WebKit
 
 /// The program behind the windows.
@@ -79,6 +80,7 @@ final class Screen: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDelega
 	let page: WKWebView
 	private unowned let app: Aixlarity
 	private var title: NSKeyValueObservation?
+	private var helperPort: Int?
 	/// The page puts a dot before its title while somebody waits for the user.
 	private(set) var needsUser = false
 
@@ -92,6 +94,7 @@ final class Screen: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDelega
 			backing: .buffered, defer: false)
 		super.init()
 		settings.userContentController.add(self, name: "chooseFolder")
+		settings.userContentController.add(self, name: "saveReport")
 		page.navigationDelegate = self
 		page.uiDelegate = self
 		page.allowsMagnification = false
@@ -123,7 +126,9 @@ final class Screen: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDelega
 
 	private func load(_ place: String) {
 		app.engine?.link { [weak self] link in
-			if let address = URL(string: link.absoluteString + place) {
+			if link.scheme == "http", link.host == "127.0.0.1", let port = link.port,
+				let address = URL(string: link.absoluteString + place) {
+				self?.helperPort = port
 				self?.page.load(URLRequest(url: address))
 			}
 		}
@@ -142,12 +147,45 @@ final class Screen: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDelega
 	// ---- what the page asks for ----
 
 	func userContentController(_: WKUserContentController, didReceive message: WKScriptMessage) {
-		app.chooseFolder(for: self)
+		let frame = message.frameInfo
+		let origin = frame.securityOrigin
+		guard message.webView === page, frame.isMainFrame, origin.host == "127.0.0.1",
+			origin.protocol == "http", origin.port == helperPort, window.attachedSheet == nil else { return }
+		switch message.name {
+		case "chooseFolder": app.chooseFolder(for: self)
+		case "saveReport": saveReport(message.body)
+		default: break
+		}
+	}
+
+	/// WKWebView cannot use the browser's blob download here. The page may
+	/// suggest a record ID, but only a person using the save panel picks a path.
+	private func saveReport(_ body: Any) {
+		guard let report = body as? [String: String],
+			let name = report["id"], let id = UUID(uuidString: name),
+			let format = report["format"], ["json", "md"].contains(format),
+			let type = UTType(filenameExtension: format),
+			let contents = report["contents"], !contents.isEmpty,
+			contents.utf8.count <= 2 * 1024 * 1024 else { return }
+		let panel = NSSavePanel()
+		panel.allowedContentTypes = [type]
+		panel.allowsOtherFileTypes = false
+		panel.nameFieldStringValue = "aixlarity-\(id.uuidString.lowercased()).\(format)"
+		panel.beginSheetModal(for: window) { answer in
+			guard answer == .OK, let url = panel.url, url.isFileURL else { return }
+			do {
+				try Data(contents.utf8).write(to: url, options: .atomic)
+			} catch {
+				NSAlert(error: error).runModal()
+			}
+		}
 	}
 
 	/// Only our own page belongs into this window. Everything else is the browser's.
 	func webView(_: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-		guard let address = action.request.url, action.targetFrame == nil || address.host != "127.0.0.1" else {
+		guard let address = action.request.url else { return decisionHandler(.cancel) }
+		if action.targetFrame?.isMainFrame == true, address.scheme == "http", address.host == "127.0.0.1",
+			let port = helperPort, address.port == port {
 			return decisionHandler(.allow)
 		}
 		decisionHandler(.cancel)

@@ -116,6 +116,10 @@ function set(element, before, props) {
 			if (element.value !== props.value) {
 				element.value = props.value;
 			}
+		} else if (name === 'checked') {
+			// A check and a change of provider may happen before the next
+			// frame. The browser has already ticked the box in that case.
+			if (element.checked !== Boolean(props.checked)) element.checked = Boolean(props.checked);
 		} else if (before[name] !== props[name]) {
 			setOne(element, name, props[name], before[name]);
 		}

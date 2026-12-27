@@ -7,6 +7,7 @@ mod help;
 mod http;
 mod messages;
 mod mobile;
+mod oversight;
 mod overview;
 mod project_service;
 mod share;
@@ -45,6 +46,12 @@ struct Cli {
 
 #[derive(Subcommand, Debug)]
 enum Commands {
+    /// Check agent instructions and proposed changes without modifying the project
+    Audit(oversight::AuditArgs),
+
+    /// Measure model metadata, benign refusals, task quality and latency
+    Canary(oversight::CanaryArgs),
+
     /// Show general overview of workspace and settings
     Overview,
 
@@ -299,6 +306,12 @@ async fn run(cli: Cli) -> anyhow::Result<()> {
     }
     if let Commands::Mobile(options) = command {
         return mobile::run(&app, options).await;
+    }
+    if let Commands::Audit(args) = command {
+        oversight::exit(oversight::audit(&app, args, cli.json || cli.jsonl).await);
+    }
+    if let Commands::Canary(args) = command {
+        oversight::exit(oversight::canary(&app, args, cli.json || cli.jsonl).await);
     }
     if let Commands::Goal(command) = command {
         let format = match (cli.jsonl, cli.json) {
@@ -2177,6 +2190,8 @@ fn map_command(cmd: Commands) -> AppCommand {
             })
         }
         Commands::Serve
+        | Commands::Audit(_)
+        | Commands::Canary(_)
         | Commands::Ui { .. }
         | Commands::App { .. }
         | Commands::Goal(_)

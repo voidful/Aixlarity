@@ -38,6 +38,8 @@ pub struct GoalView {
     pub team: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reviewer: Option<Reviewer>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub supervise: bool,
     pub state: State,
     pub mode: Mode,
     pub mode_reason: Option<String>,
@@ -258,6 +260,8 @@ pub struct Item {
     /// it can be judged once more without an agent.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub can_be_checked: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub review: Option<u64>,
 }
 
 /// One ticket with everything known about it.
@@ -289,8 +293,16 @@ pub struct TicketView {
     pub evidence: Evidence,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub reviewer: Option<Reviewer>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub supervise: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub approval: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pending_review: Option<super::board::PendingReview>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub author_model: Option<super::models::ModelCheck>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub review_model: Option<super::models::ModelCheck>,
     pub last_failure: Option<LastFailure>,
     /// What the user said about it, oldest first.
     pub notes: Vec<Note>,
@@ -383,6 +395,7 @@ pub fn goal(board: &Board, running: bool, now: u64) -> GoalView {
         executor: board.spec.executor.clone(),
         team: board.spec.team.clone(),
         reviewer: board.spec.reviewer.clone(),
+        supervise: board.spec.supervise,
         state: goal_state(board, &counts, running),
         mode: board.mode,
         mode_reason: board.mode_reason.clone(),
@@ -625,6 +638,7 @@ fn needs(
                 .get_or_insert_with(|| Waiters::new(board))
                 .count([index]),
             can_be_checked: ticket.can_be_judged_again(),
+            review: ticket.pending_review.as_ref().map(|p| p.review),
         });
     }
     let mut needs: Vec<Need> = groups
@@ -732,6 +746,7 @@ fn to_look_at(board: &Board) -> Vec<Item> {
                 since: ticket.since,
                 holds_up: 0,
                 can_be_checked: false,
+                review: None,
             }
         })
         .collect()
@@ -776,6 +791,7 @@ fn suggested(board: &Board) -> Vec<Item> {
         since: at,
         holds_up: 0,
         can_be_checked: false,
+        review: None,
     };
     let Edit {
         add,
@@ -915,7 +931,11 @@ pub fn ticket(board: &Board, store: &Store, name: &str) -> Option<TicketView> {
         summary: ticket.summary.clone(),
         evidence: ticket.evidence.clone(),
         reviewer: board.spec.reviewer_for(spec),
+        supervise: board.spec.supervise,
         approval: ticket.approval.clone(),
+        pending_review: ticket.pending_review.clone(),
+        author_model: ticket.author_model.clone(),
+        review_model: ticket.review_model.clone(),
         last_failure: ticket.last_failure.as_ref().map(|failure| LastFailure {
             cause: failure.cause,
             text: failure.cause.describe(),

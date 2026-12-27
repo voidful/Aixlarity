@@ -268,6 +268,8 @@ impl Executor for CodexExecutor {
         };
         let begins = matches!(turn.input, Input::Start(_));
         let mut bill = Bill::new(&model, begins);
+        let mut models = crate::goals::models::Readings::default();
+        models.record(Some(&model));
         let mut window = None;
         let end = converse(
             &mut caged.line,
@@ -276,11 +278,13 @@ impl Executor for CodexExecutor {
             &mut bill,
             &mut stop,
             &mut window,
+            &mut models,
         )
         .await;
         caged.line.close().await;
         let mut report = Report::new(end, bill.session_usd());
         report.window = window;
+        report.models = models;
         report
     }
 }
@@ -351,6 +355,7 @@ async fn converse(
     bill: &mut Bill,
     stop: &mut watch::Receiver<bool>,
     window: &mut Option<super::super::allocation::Window>,
+    models: &mut crate::goals::models::Readings,
 ) -> End {
     let mut talk = Talk {
         referee: Referee::new(turn),
@@ -415,6 +420,12 @@ async fn converse(
                 if params["threadId"]
                     .as_str()
                     .is_some_and(|it| it != talk.thread) => {}
+            Heard::Told { method, params }
+                if method == "model/rerouted" && params["threadId"] == talk.thread =>
+            {
+                models.rerouted = true;
+                models.record(params["toModel"].as_str());
+            }
             Heard::Told { method, params } if method == "turn/completed" => {
                 if let Some(end) = talk.referee.waits() {
                     return end;

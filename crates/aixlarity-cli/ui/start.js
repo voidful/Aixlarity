@@ -11,6 +11,7 @@ import { fromProgram, jsonLocation, language, place, t } from './i18n.js';
 import { decision, deletion } from './needs.js';
 import { key, obstacle } from './offer.js';
 import { overview } from './overview.js';
+import { launchOversight } from './oversight.js';
 import { forServer, pictures, readable, takes, waiting } from './pictures.js';
 import { assignments, teamPicker } from './team.js';
 import { prose } from './prose.js';
@@ -50,7 +51,7 @@ export function start(app) {
 	const { goals } = workspace;
 	const name = workspace.workspace.split(/[\\/]/).filter(Boolean).at(-1);
 	return h('main.start.setup', {},
-		masthead(), strip(app),
+		masthead(launchOversight(app)), strip(app),
 		h('div.where', {},
 			h('button.link', { type: 'button', onclick: () => app.go(), title: t`All projects` }, icon('back'), t`Projects`),
 			name && h('b.project-name', { title: workspace.workspace }, name),
@@ -168,15 +169,17 @@ function choices(app) {
 	const authorModel = wish.model.trim().toLowerCase();
 	const peerModel = wish.reviewer_model.trim().toLowerCase();
 	const invalidPair = peer && ((same && (!authorModel || !peerModel)) || (authorModel && authorModel === peerModel));
+	const service = id => id === 'antigravity' ? 'gemini' : id;
+	const shared = Boolean(wish.supervise && peer && service(peer.id) === service(wish.executor));
 	const costs = wish.executor !== 'fake';
 	const disabled = Boolean(!app.executors || offer.problem || !app.workspace.trusted ||
-		unavailable || invalidPair || peer?.problem || missingPeer || wish.submitting);
-	return { offers, offer, peer, missingPeer, team, partners, same, invalidPair, costs, disabled };
+		unavailable || invalidPair || shared || peer?.problem || missingPeer || wish.submitting);
+	return { offers, offer, peer, missingPeer, team, partners, same, shared, invalidPair, costs, disabled };
 }
 
 function wish(app) {
 	const { wish } = app;
-	const { offers, offer, peer, missingPeer, team, partners, same, invalidPair, costs, disabled } = choices(app);
+	const { offers, offer, peer, missingPeer, team, partners, same, shared, invalidPair, costs, disabled } = choices(app);
 	const set = name => event => {
 		wish[name] = event.target.value;
 		app.schedule();
@@ -198,6 +201,7 @@ function wish(app) {
 				text, executor, team, ...allocation(app),
 				model: model.trim() || null,
 				planning_model: planning_model.trim() || null,
+				supervise: Boolean(peer && wish.supervise),
 				reviewer: peer ? { executor: peer.id, model: wish.reviewer_model.trim() || null } : null,
 				budget_usd: costs ? Number(usd) : null,
 				folders: wish.folders,
@@ -213,6 +217,7 @@ function wish(app) {
 			wish.goalMode = false;
 			wish.limits = undefined;
 			wish.team = [];
+			wish.supervise = false;
 			wish.reviewer = '';
 			wish.reviewer_model = '';
 			app.parts = undefined;
@@ -227,13 +232,14 @@ function wish(app) {
 		wish.team = team.map(id => id === wish.executor ? previous : id);
 		if (wish.executor === 'fake') {
 			wish.team = [];
-			Object.assign(wish, { reviewer: '', reviewer_model: '' });
+			Object.assign(wish, { reviewer: '', reviewer_model: '', supervise: false });
 		}
 		app.keying = undefined;
 		app.schedule();
 	};
 	const choosePeer = event => {
 		Object.assign(wish, { reviewer: event.target.value, reviewer_model: '' });
+		if (!wish.reviewer) wish.supervise = false;
 		app.schedule();
 	};
 	const pick = (name, label, none, { id, models } = offer) => h('label', { key: `${name}-${id}` }, h('span', {}, label),
@@ -261,7 +267,7 @@ function wish(app) {
 			costs && pick('model', t`Model`, t`its default`),
 			costs && pick('planning_model', t`Model for the plan`, t`the same`),
 			costs && h('label', { key: 'reviewer' }, h('span', {}, t`Peer review`),
-				h('select', { value: wish.reviewer, onchange: choosePeer },
+				h('select', { value: wish.reviewer, 'data-reviewer': true, onchange: choosePeer },
 					h('option', { value: '' }, t`Off`),
 					missingPeer && h('option', { value: wish.reviewer, disabled: true }, agents(wish.reviewer)),
 					offers.filter(({ id }) => id !== 'fake').map(({ id }) => h('option', { key: id, value: id }, agents(id))))),
@@ -279,8 +285,15 @@ function wish(app) {
 				one.key_from && (one.problem || one.has_key) && key(app, one))),
 		missingPeer && h('p.warn', { role: 'alert' }, t`The selected reviewer is unavailable. Choose another agent.`),
 		peer && h('div.peer', { key: 'peer' },
-			invalidPair && h('p.warn', { role: 'alert' }, t`Choose two different models or a different agent for peer review.`),
-			h('p', {}, t`${agents(peer.id)} reviews each ticket after checks pass. The main agent reviews its tickets. Both see the project and share the spending limit.`),
+			h('label.supervise', {},
+				h('input', { type: 'checkbox', name: 'supervise', checked: Boolean(wish.supervise),
+					onchange: event => { wish.supervise = event.target.checked; app.schedule(); } }),
+				h('strong', {}, t`Mutual supervision across providers`)),
+			h('p', {}, t`Check for missing data, weakened tests and rule changes locally. A high risk waits for your decision even if the reviewer agrees.`),
+			shared && h('p.warn', { role: 'alert' }, t`Choose a different provider. Gemini and Antigravity share a provider.`),
+			!shared && invalidPair && h('p.warn', { role: 'alert' }, t`Choose two different models or a different agent for peer review.`),
+			wish.supervise ? h('p', {}, t`The reviewer receives the request, changes and check results in a separate session. Both agents use the ticket budget.`)
+				: h('p', {}, t`${agents(peer.id)} reviews each ticket after checks pass. The main agent reviews its tickets. Both see the project and share the spending limit.`),
 			!same && peer.destination && h('p.dim', {}, fromProgram(peer.destination)),
 			!same && peer.problem && obstacle(app, peer),
 			!same && peer.key_from && key(app, peer)),
@@ -557,7 +570,8 @@ export function before(app) {
 		app.remarks.length > 0
 			&& h('p.warn', { key: 'remarks' }, t`The plan does not have your ${count(app.remarks.length, 'remark')} yet.`),
 		goal.reviewer && [
-			h('h3', {}, t`Peer review`),
+			h('h3', {}, goal.supervise ? t`Mutual supervision across providers` : t`Peer review`),
+			goal.supervise && h('p', {}, t`Check for missing data, weakened tests and rule changes locally. A high risk waits for your decision even if the reviewer agrees.`),
 			h('p', {}, t`${reviewerName(goal.reviewer)} reviews the changes before integration. If it does the work, ${own} reviews it. Both use the ticket budget.`)],
 		h('h3', {}, t`What they see`),
 		seen(info),

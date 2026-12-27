@@ -1025,6 +1025,7 @@ impl Engine {
         let step = &job.step;
         let spec = self.board.ticket_spec(index);
         let check = CheckJob {
+            supervise: self.board.spec.supervise,
             hub: self.hub.clone(),
             runner: self.checks.clone(),
             dir: self.store.tree(&step.ticket, step.attempt),
@@ -1053,6 +1054,7 @@ impl Engine {
         let job = self.job(index);
         let step = &job.step;
         let merge = MergeJob {
+            supervise: self.board.spec.supervise,
             hub: self.hub.clone(),
             runner: self.checks.clone(),
             dir: self.store.tree(&step.ticket, step.attempt),
@@ -1373,8 +1375,29 @@ impl Engine {
                 };
             }
         }
+        // Do this after accounting, before the claim, tool request or
+        // messages can reach the board. A retry starts with a fresh session.
+        let models = if self.board.spec.supervise {
+            report.models.clone()
+        } else {
+            Default::default()
+        };
+        if super::models::ModelCheck::assess(&self.board.spec, index, false, &models)
+            .is_some_and(|model| model.mismatch)
+        {
+            outcome = TurnOutcome::Failed {
+                failure: super::journal::Failure {
+                    cause: Cause::ModelMismatch,
+                    detail: "Check the author's model settings before restarting this ticket."
+                        .into(),
+                    next: Next::Fresh { hint: None },
+                    gave_up: true,
+                },
+            };
+        }
         self.record(Event::TurnEnded {
             step: self.board.current_step(index),
+            models,
             outcome,
             session_usd,
             estimated,
@@ -1719,6 +1742,7 @@ async fn with_leftovers(
 }
 
 struct CheckJob {
+    supervise: bool,
     hub: Hub,
     runner: Arc<CheckRunner>,
     dir: PathBuf,
@@ -1742,6 +1766,7 @@ impl CheckJob {
             Err(error) => return Ok(Checked::Unreadable(error.to_string())),
         };
         let mut evidence = Evidence {
+            audit: None,
             files: proposal.files,
             restored: proposal.restored,
             ignored: proposal.ignored,
@@ -1777,6 +1802,13 @@ impl CheckJob {
                 }
             };
             commit = self.hub.commit(&tree, Some(onto), &self.message).await?;
+        }
+        if self.supervise {
+            let base = self.onto.as_ref().unwrap_or(&self.base);
+            evidence.audit = Some(
+                crate::oversight::project::candidate(&self.hub, base, &commit, &evidence.restored)
+                    .await?,
+            );
         }
         evidence.checks = self
             .runner
@@ -1825,6 +1857,7 @@ fn is_our_fault(error: &io::Error) -> bool {
 }
 
 struct MergeJob {
+    supervise: bool,
     hub: Hub,
     runner: Arc<CheckRunner>,
     dir: PathBuf,
@@ -1849,6 +1882,26 @@ impl MergeJob {
                 });
             }
         };
+        if self.supervise && self.base != self.head {
+            // A textual merge can succeed while producing a third version
+            // of a file. Consent covered both endpoints of the inspected
+            // change. Disjoint work is fine, changed endpoints need review.
+            let files = crate::oversight::project::changed_since_review(
+                &self.hub,
+                &self.base,
+                &self.commit,
+                &self.head,
+                &tree,
+            )
+            .await?;
+            if !files.is_empty() {
+                let diff = self
+                    .hub
+                    .diff(&self.base, &self.commit, DIFF_FOR_AGENT)
+                    .await?;
+                return Ok(Merged::Conflict { files, diff });
+            }
+        }
         let commit = self
             .hub
             .commit(&tree, Some(&self.head), &self.message)

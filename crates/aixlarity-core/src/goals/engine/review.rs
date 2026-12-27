@@ -69,9 +69,18 @@ fn brief(board: &Board, index: usize) -> String {
         "changed_files": evidence.files,
         "protected_files_restored": evidence.restored,
         "passed_checks": passed,
+        "integrity_check": evidence.audit,
+        "author_model_metadata": ticket.author_model,
         "author_claim": shorten(&ticket.summary, 2000),
         "proposed_messages_to_other_agents": ticket.pending_remarks
     });
+    let access = if board.spec.supervise {
+        "Use only the supplied evidence. The review directory is intentionally empty. \
+        Cross-check removals against the request, account for every integrity finding, \
+        and escalate if the evidence is insufficient."
+    } else {
+        "The diff may be shortened. Inspect the checked copy if needed."
+    };
     format!(
         "Independently review this one ticket against the user's goal and corrections. \
         Inspect the actual changes. Look for ignored instructions, unrelated work, weakened \
@@ -81,7 +90,7 @@ fn brief(board: &Board, index: usize) -> String {
         Choose 'approve' only if the ticket is satisfied. Request 'revise' for a concrete defect. \
         Choose 'escalate' for ambiguity or insufficient evidence. Cite specific evidence in a \
         short reason in the user's language (under 4000 bytes). Return only JSON with verdict \
-        and reason. The diff may be shortened. Inspect the checked copy if needed.\n{context}\n"
+        and reason. {access}\n{context}\n"
     )
 }
 
@@ -111,6 +120,7 @@ impl Engine {
         // author's files, approval mailbox or vendor session records.
         let name = format!("_review_{}", step.ticket);
         let dir = self.store.tree(&name, step.attempt);
+        let supervise = self.board.spec.supervise;
         let mut turn = Turn {
             step: step.clone(),
             round: ticket.failures + 1,
@@ -130,7 +140,11 @@ impl Engine {
             deadline,
             records: self.store.records(&name, step.attempt),
             running: self.store.running(),
-            environment: self.hub.environment(&dir),
+            environment: if supervise {
+                Vec::new()
+            } else {
+                self.hub.environment(&dir)
+            },
             schema: Some(schema()),
         };
         self.record(Event::ReviewStarted {
@@ -145,12 +159,21 @@ impl Engine {
         let (stop, mut stopped) = watch::channel(false);
         let task = self.spawn(async move {
             let prepare = async {
-                let diff = hub.diff(&base, &commit, 32_000).await?;
+                let diff = hub
+                    .diff(&base, &commit, crate::oversight::project::REVIEW_LIMIT)
+                    .await?;
                 if let Input::Start(text) = &mut turn.input {
                     text.push_str(&diff);
                 }
                 disk::has_room(dir.parent().unwrap_or(&dir)).await?;
-                hub.make_tree(&dir, &commit).await
+                if supervise {
+                    // Never let the reviewer's CLI auto-load the proposed
+                    // instructions, hooks, dependencies or local settings.
+                    crate::goals::brought::discard(&dir, &dir)?;
+                    std::fs::create_dir_all(&dir)
+                } else {
+                    hub.make_tree(&dir, &commit).await
+                }
             };
             let report = match prepare.await {
                 Ok(()) if *stopped.borrow() => Report::new(End::Interrupted, Some(0.0)),
@@ -205,7 +228,7 @@ impl Engine {
                 same_session: true,
                 base: None,
                 tree: None,
-                pointless: (cause == Cause::ReviewIncomplete)
+                pointless: matches!(cause, Cause::ReviewIncomplete | Cause::ModelMismatch)
                     .then_some("a person must check the review"),
             };
             ReviewOutcome::Failed {
@@ -220,7 +243,25 @@ impl Engine {
         } else {
             report.end
         };
+        let models = if self.board.spec.supervise {
+            report.models
+        } else {
+            Default::default()
+        };
         let outcome = match end {
+            _ if crate::goals::models::ModelCheck::assess(
+                &self.board.spec,
+                index,
+                true,
+                &models,
+            )
+            .is_some_and(|model| model.mismatch) =>
+            {
+                failure(
+                    Cause::ModelMismatch,
+                    "Check the reviewer's model settings. The verdict was discarded.".into(),
+                )
+            }
             End::RateLimited { .. } if self.last_interruption(index) => blocked(RETRY_LIMIT.into()),
             // A rate limit says nothing about the change. Preserve the
             // checked commit and its designated reviewer, just as on restart.
@@ -236,7 +277,19 @@ impl Engine {
                 Ok(Answer {
                     verdict: Verdict::Approve,
                     reason,
-                }) => ReviewOutcome::Approved { reason },
+                }) => {
+                    if self.board.spec.supervise
+                        && ticket
+                            .evidence
+                            .audit
+                            .as_ref()
+                            .is_none_or(crate::oversight::Audit::needs_confirmation)
+                    {
+                        ReviewOutcome::Flagged { reason }
+                    } else {
+                        ReviewOutcome::Approved { reason }
+                    }
+                }
                 Ok(Answer {
                     verdict: Verdict::Revise,
                     reason,
@@ -255,6 +308,7 @@ impl Engine {
             End::SessionLost => blocked("The review session was lost.".into()),
         };
         self.record(Event::ReviewEnded {
+            models,
             step: self.board.current_step(index),
             commit: commit.clone(),
             outcome,

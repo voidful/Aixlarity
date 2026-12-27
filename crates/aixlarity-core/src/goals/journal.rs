@@ -76,6 +76,8 @@ pub enum Event {
     },
     TurnEnded {
         step: Step,
+        #[serde(default, skip_serializing_if = "super::models::Readings::empty")]
+        models: super::models::Readings,
         outcome: TurnOutcome,
         /// Cost of the whole session so far, not of this turn alone.
         session_usd: f64,
@@ -106,10 +108,20 @@ pub enum Event {
     },
     ReviewEnded {
         step: Step,
+        #[serde(default, skip_serializing_if = "super::models::Readings::empty")]
+        models: super::models::Readings,
         commit: String,
         outcome: ReviewOutcome,
         usd: f64,
         estimated: bool,
+    },
+    /// A person's decision is bound to the exact immutable change and to
+    /// one review, including after a restart or a repeated check.
+    ReviewConfirmed {
+        command: String,
+        ticket: String,
+        commit: String,
+        review: u64,
     },
     /// The system tried the proposal on top of everything integrated so far.
     Merged {
@@ -318,6 +330,7 @@ pub enum TurnOutcome {
 #[serde(tag = "is", rename_all = "snake_case")]
 pub enum ReviewOutcome {
     Approved { reason: String },
+    Flagged { reason: String },
     Failed { failure: Failure },
     Interrupted,
 }
@@ -394,6 +407,8 @@ pub enum Cause {
     ChecksFailed,
     ReviewRejected,
     ReviewIncomplete,
+    ModelMismatch,
+    Integrity,
     /// Clashes with something integrated in the meantime.
     Conflict,
     /// Fine alone, broken together with the newer work.
@@ -412,6 +427,8 @@ impl Cause {
             Self::NoChanges => "said it was done, but nothing changed",
             Self::OutOfScope => "changed files outside the scope",
             Self::ChecksFailed => "the checks failed",
+            Self::ModelMismatch => "the agent reported an unexpected model",
+            Self::Integrity => "the integrity check found a risk that needs your confirmation",
             Self::ReviewRejected => "the reviewer requested changes",
             Self::ReviewIncomplete => "peer review needs your attention",
             Self::Conflict => "ran into a conflict with newer work",
@@ -474,6 +491,8 @@ pub struct Ask {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Evidence {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub audit: Option<crate::oversight::Audit>,
     pub files: Vec<String>,
     /// Protected files the agent changed; the originals were used instead.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

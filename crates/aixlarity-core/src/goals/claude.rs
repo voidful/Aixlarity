@@ -432,6 +432,7 @@ impl Executor for ClaudeExecutor {
 /// What matters in Claude Code's `stream-json` output.
 #[derive(Debug, Default)]
 struct Stream {
+    models: super::models::Readings,
     window: Option<super::allocation::Window>,
     started: bool,
     result: Option<Value>,
@@ -449,7 +450,15 @@ impl Stream {
         };
         let acts = acts(&message);
         match (message["type"].as_str(), message["subtype"].as_str()) {
-            (Some("system"), Some("init")) => self.started = true,
+            (Some("system"), Some("init")) => {
+                self.started = true;
+                self.models.record(message["model"].as_str());
+            }
+            // A child tool run may legitimately use another model. Only
+            // collect top-level protocol metadata, never tool result text.
+            (Some("assistant"), _) if message["parent_tool_use_id"].is_null() => {
+                self.models.record(message["message"]["model"].as_str());
+            }
             (Some("system"), Some("api_retry")) => {
                 self.trouble = message["error"].as_str().map(str::to_string);
             }
@@ -484,6 +493,7 @@ impl Stream {
         let usd = usd.or(nothing_happened.then_some(0.0));
         let mut report = Report::new(self.end(stopped, errors), usd);
         report.window = self.window;
+        report.models = self.models.clone();
         report
     }
 

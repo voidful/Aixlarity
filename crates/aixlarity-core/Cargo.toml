@@ -1,6 +1,6 @@
 [package]
 name = "aixlarity-core"
-version = "0.12.1"
+version = "0.13.0"
 edition = "2021"
 license = "Apache-2.0"
 
@@ -17,6 +17,8 @@ anyhow = "1.0"
 async-trait = "0.1"
 reqwest = { version = "0.11", default-features = false, features = ["json", "rustls-tls", "stream"] }
 tokio = { version = "1", features = ["full"] }
+# The same small date formatter as reqwest. UTC timestamps even without an OS date tool.
+httpdate = "1"
 futures-util = "0.3"
 base64 = "0.22.1"
 uuid = { version = "1.23.1", features = ["v4"] }

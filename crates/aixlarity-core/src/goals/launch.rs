@@ -108,7 +108,9 @@ impl Crew {
         self.others.iter().find(|other| other.id() == name)
     }
 
-    #[cfg(test)]
+    /// Compose an in-process crew for a harness, e.g. a scripted author and
+    /// a reviewer in integration tests. Goals still resolve each ticket by
+    /// its configured executor ID. The CLI only launches the built-in roster.
     pub fn with(mut self, other: impl Executor + 'static) -> Self {
         self.others.push(Arc::new(other));
         self

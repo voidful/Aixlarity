@@ -19,6 +19,7 @@ import { callAbout } from './notify.js';
 import { openSwitcher, switcher, watchOverview } from './overview.js';
 import { hearHall, nothingChosen, openFolder, projects } from './projects.js';
 import { recap } from './recap.js';
+import { oversight, leaveOversight } from './oversight.js';
 import { result } from './result.js';
 import { GUTTER, pointed, score, TOP } from './score.js';
 import { looksOn, nothingToSee } from './share.js';
@@ -56,7 +57,7 @@ const app = {
 	/** For the page where a project is chosen. */
 	hall: nothingChosen(),
 	/** What the user is about to ask for, on the first page. */
-	wish: { text: '', executor: 'claude', team: [], model: '', planning_model: '', reviewer: '', reviewer_model: '', usd: '', folders: [] },
+	wish: { text: '', executor: 'claude', team: [], model: '', planning_model: '', reviewer: '', reviewer_model: '', supervise: false, usd: '', folders: [] },
 	...nothingOpen(),
 
 	schedule, go, open, close, select, closeTicket, focusDesk, tell, act, load, look, read, report, show, see,
@@ -84,7 +85,7 @@ const app = {
 
 function nothingOpen() {
 	return {
-		id: undefined, goal: undefined, info: undefined, overview: undefined,
+		id: undefined, goal: undefined, info: undefined, overview: undefined, inspection: undefined,
 		/** The key for an agent that somebody is typing. */
 		keying: undefined,
 		/** By the position of the ticket: what it is, and where it goes in the picture. */
@@ -453,12 +454,12 @@ function read() {
 		// whose ticket happens to occupy the exact same position.
 		const current = () => !signal.aborted && index === app.selected && app.rows[index]?.id === params.ticket;
 		try {
-			const [data, { diff }] = await Promise.all([
+			const [data, { diff, binding }] = await Promise.all([
 				call('goals/dossier', params),
 				isNew ? { diff: '' } : call('goals/ticket_diff', params),
 			]);
 			if (current() && mine >= (app.dossier?.read ?? 0)) {
-				app.dossier = { index, data, diff, read: mine };
+				app.dossier = { index, data, diff, binding, read: mine };
 			}
 		} catch (error) {
 			if (current() && mine === reading) fail(error);
@@ -564,6 +565,7 @@ function screen() {
 	if (isGuest() && !app.goal) {
 		return [nothingToSee(app), app.toast && toast()];
 	}
+	if (app.inspection && !app.goal && !isGuest()) return [oversight(app), app.toast && toast()];
 	if (!app.goal) {
 		return [app.project ? start(app) : projects(app), app.toast && toast()];
 	}
@@ -659,6 +661,10 @@ function reveal() {
 
 document.onkeydown = event => {
 	// Leave Escape and Tab to the modal. In particular, no approval shortcuts.
+	if (app.inspection) {
+		if (event.key === 'Escape' && !event.target.closest('textarea, input, select')) leaveOversight(app);
+		return;
+	}
 	if (app.recap || app.overview?.open || app.waits) return;
 	const field = event.target.closest('input:not([type=checkbox]), textarea, select');
 	const withKey = event.metaKey || event.ctrlKey;

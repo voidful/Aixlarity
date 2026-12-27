@@ -149,6 +149,8 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
     <p>After checks pass, the reviewer compares your request and later instructions with the actual changes in a separate copy. Open the ticket to see the reason for its decision. A request for changes sends the ticket back to the author for another try, checks and review, within the retry and spending limits. An uncertain verdict, timeout or invalid response leaves the ticket for you to decide. Changing the author’s model starts that ticket over.</p>
     <p>In a terminal, run <code>aixlarity goal plan "Search recipes by ingredient" --executor claude --reviewer codex --budget 5</code>. Use <code>--reviewer-model</code> to choose the review model. In a JSON goal file, add <code>"reviewer": {"executor": "codex"}</code> at the top level. The reviewer object also accepts <code>model</code>.</p>
 
+    <p>For an additional check, choose <strong>Mutual supervision across providers</strong>. A separate agent starts in an empty directory with your request, the check results and the diff. If local checks flag missing data or weakened tests, even an approval will wait for your decision. <a href="/en/supervision/">See the steps and offline demo</a>.</p>
+
     <h2>Send work</h2>
     <ol>
         <li><strong>Choose a project</strong> from GitHub or from this computer.</li>

@@ -161,6 +161,8 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
     <p>每張工單通過檢查後，審查代理會在獨立複本中對照你的要求、後續指示和實際差異。點開工單就能看審查理由。要求修改時，原代理會在嘗試次數和預算內修正，再經過檢查和互審。審查無法判斷、逾時或回覆格式有誤時，工單會停下來等你處理。更換執行模型會讓這張工單從頭開始。</p>
     <p>終端機可用 <code>aixlarity goal plan "讓食譜也能用食材搜尋" --executor claude --reviewer codex --budget 5</code>。用 <code>--reviewer-model</code> 指定審查模型。若使用 JSON 目標檔，在最外層加入 <code>"reviewer": {"executor": "codex"}</code>，也可以在物件裡指定 <code>model</code>。</p>
 
+    <p>要讓不同服務商互審，可再勾選 <strong>跨服務商互相監督</strong>。這時審查代理會在空白目錄核對需求、檢查結果與差異。本機若發現大量刪除資料、弱化測試等高風險變更，即使審查代理同意，也會先請你確認。<a href="/supervision/">查看操作步驟與免金鑰示範</a>。</p>
+
     <h2>建立任務與分配工單</h2>
     <ol>
         <li><strong>選專案。</strong>在 <strong>從 GitHub 下載</strong> 輸入 <code>owner/name</code>，或按 <strong>選擇資料夾…</strong>。</li>

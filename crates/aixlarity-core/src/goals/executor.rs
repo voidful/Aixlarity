@@ -159,6 +159,7 @@ pub enum Input {
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Report {
+    pub models: super::models::Readings,
     pub window: Option<super::allocation::Window>,
     pub end: End,
     /// Cost of the whole session so far. `None` if the agent was cut off
@@ -206,6 +207,7 @@ impl Report {
             end,
             session_usd,
             window: None,
+            models: Default::default(),
         }
     }
 }

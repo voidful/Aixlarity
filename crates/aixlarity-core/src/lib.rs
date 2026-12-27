@@ -16,6 +16,7 @@ pub mod mcp;
 pub mod mission_control;
 pub mod notify;
 pub mod output;
+pub mod oversight;
 pub mod plugins;
 mod programs;
 pub mod projects;

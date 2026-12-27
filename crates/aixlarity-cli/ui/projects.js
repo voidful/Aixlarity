@@ -7,6 +7,7 @@ import { strip } from './header.js';
 import { masthead } from './help.js';
 import { fromProgram, language, t } from './i18n.js';
 import { overview } from './overview.js';
+import { launchOversight } from './oversight.js';
 import { count } from './words.js';
 
 /** Of a longer list, people find the rest by typing. */
@@ -33,7 +34,7 @@ export function projects(app) {
 	}
 	const { projects: known } = hall.known;
 	return h('main.start.welcome', {},
-		masthead(), strip(app),
+		masthead(launchOversight(app)), strip(app),
 		h('div.launch', {},
 			h('section.local', {},
 				h('p.kicker', {}, icon('folder'), t`From this computer`),

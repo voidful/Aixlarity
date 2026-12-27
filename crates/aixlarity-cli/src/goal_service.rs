@@ -446,8 +446,10 @@ impl GoalService {
                 json!({"specs": goals.specs(&store, &tickets)?})
             }
             "goals/ticket_diff" => {
-                let diff = goals.ticket_diff(&store, text("ticket")?, LONGEST_DIFF);
-                json!({"diff": diff.await?})
+                let (diff, binding) = goals
+                    .ticket_patch(&store, text("ticket")?, LONGEST_DIFF)
+                    .await?;
+                json!({"diff": diff, "binding": binding})
             }
             "goals/preview_quotas" => {
                 if store.id() != goal {
@@ -494,6 +496,11 @@ impl GoalService {
                 if matches!(command, Command::AdjustQuotas { .. }) && store.id() != goal {
                     return Err(io::Error::other(
                         "Use the full goal ID to compare or apply limits.",
+                    ));
+                }
+                if matches!(command, Command::ConfirmReview { .. }) && store.id() != goal {
+                    return Err(io::Error::other(
+                        "Use the full goal ID to confirm this review.",
                     ));
                 }
                 let pictures = match &params["pictures"] {

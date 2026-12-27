@@ -264,6 +264,7 @@ function approve(app, need) {
 
 function look(app, need) {
 	const some = included(app, need);
+	const inspection = need.items.some(item => item.review);
 	const again = event => {
 		event.preventDefault();
 		const tickets = included(app, need).map(item => item.ticket);
@@ -284,9 +285,13 @@ function look(app, need) {
 		if (tickets.length) app.tell({ do: 'recheck', tickets });
 	};
 	return [
-		h('h3', {}, several ? t`${need.items.length} tickets are stuck` : t`A ticket is stuck`),
+		h('h3', {}, inspection ? t`Check the flagged changes` : several ? t`${need.items.length} tickets are stuck` : t`A ticket is stuck`),
 		h('p.cause', {}, fromProgram(need.title)),
 		tickets(app, need, item => [
+			item.review && h('button', { type: 'button', onclick: () => {
+				app.select(rowOf(app, item));
+				app.afterDraw = () => document.querySelector('.drawer .proof')?.focus();
+			} }, t`Inspect risks and decide`),
 			item.said && h('div.says', {}, prose(item.said)),
 			item.detail && h('pre.short', {}, item.detail.replace(/Rate limit reached\. Automatic retries stopped\. Check your usage before retrying\.$/, fromProgram)),
 		], true),

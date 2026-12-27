@@ -116,6 +116,9 @@ const ASSETS: &[(&str, &str, &str, &str)] = assets![
     "/quota-preview.js", JS, "quota-preview.js";
     "/team.js", JS, "team.js";
     "/ticket.js", JS, "ticket.js";
+    "/integrity.js", JS, "integrity.js";
+    "/oversight.js", JS, "oversight.js";
+    "/observations.js", JS, "observations.js";
     "/words.js", JS, "words.js";
     "/zh.js", JS, "zh.js";
     "/zh-program.js", JS, "zh-program.js";
@@ -138,6 +141,7 @@ fn asset(path: &str) -> Option<(&'static str, Cow<'static, str>)> {
 pub struct Site {
     goals: GoalService,
     projects: ProjectService,
+    scrutiny: crate::oversight::panel::Panel,
     address: SocketAddr,
     codespace: Option<Codespace>,
     key: String,
@@ -214,6 +218,7 @@ impl Site {
         let goals = GoalService::new();
         let site = Arc::new(Self {
             projects: ProjectService::new(goals.clone()),
+            scrutiny: Default::default(),
             goals,
             address: listener.local_addr()?,
             codespace,
@@ -539,6 +544,9 @@ impl Site {
         let params = &call["params"];
         let answer = if method.starts_with("share/") {
             self.share(method, call).await
+        } else if method.starts_with("oversight/") {
+            let project = call["project"].as_str().map(PathBuf::from);
+            self.scrutiny.answer(project, method, params).await
         } else if method.starts_with("projects/") {
             self.projects.answer(method, params).await
         } else {
@@ -1083,6 +1091,9 @@ mod tests {
             ("goals/view", "g-1", false),
             ("goals/view", "g-2", true),
             ("goals/command", "g-1", true),
+            ("oversight/open", "g-1", true),
+            ("oversight/audit", "g-1", true),
+            ("oversight/review", "g-1", true),
             ("share/link", "g-1", true),
         ] {
             let call = json!({"method": method, "project": "/a b", "params": {"goal": goal}});

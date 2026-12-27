@@ -1,27 +1,31 @@
 {
   "/": {
-    "text": "b7a2bd706deb",
-    "day": "2026-12-26"
+    "text": "7503f93424c7",
+    "day": "2026-12-27"
   },
   "/try/": {
     "text": "bb6f7cbf9dc7",
     "day": "2026-12-26"
   },
   "/many-agents/": {
-    "text": "06cd62d0b5ad",
-    "day": "2026-12-26"
+    "text": "82ecb57fb74e",
+    "day": "2026-12-27"
+  },
+  "/supervision/": {
+    "text": "f79f73cdb75d",
+    "day": "2026-12-27"
   },
   "/web-version/": {
     "text": "87be2f287162",
     "day": "2026-12-26"
   },
   "/compare/": {
-    "text": "b6a41d5746aa",
-    "day": "2026-12-26"
+    "text": "f19d2bd0fd98",
+    "day": "2026-12-27"
   },
   "/faq/": {
-    "text": "98bbe3cb8755",
-    "day": "2026-12-26"
+    "text": "369e289804a4",
+    "day": "2026-12-27"
   },
   "/roadmap/": {
     "text": "355569dc2997",
@@ -88,24 +92,28 @@
     "day": "2026-12-26"
   },
   "/en/": {
-    "text": "f8ec99ca1e19",
-    "day": "2026-12-26"
+    "text": "032dce0a6483",
+    "day": "2026-12-27"
   },
   "/en/try/": {
     "text": "fd2e28d3a0f5",
     "day": "2026-12-26"
   },
   "/en/many-agents/": {
-    "text": "15a86a4eb8d9",
-    "day": "2026-12-26"
+    "text": "3f1797988c04",
+    "day": "2026-12-27"
+  },
+  "/en/supervision/": {
+    "text": "8c0d70165df4",
+    "day": "2026-12-27"
   },
   "/en/compare/": {
-    "text": "61e81d582fc6",
-    "day": "2026-12-26"
+    "text": "4108d1881fb2",
+    "day": "2026-12-27"
   },
   "/en/faq/": {
-    "text": "b8679aeaff5a",
-    "day": "2026-12-26"
+    "text": "3668fca82162",
+    "day": "2026-12-27"
   },
   "/en/participate/": {
     "text": "0768737549f7",

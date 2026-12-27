@@ -54,6 +54,10 @@ pub struct GoalSpec {
     /// Opt in before launch. The second agent also sees the project and costs money.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reviewer: Option<Reviewer>,
+    /// Opt in to a different provider plus an independent, local integrity
+    /// check. Old plans retain their original review and spending policy.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub supervise: bool,
     #[serde(default)]
     pub limits: Limits,
     /// Folders to put in each working directory. Empty means the whole project.
@@ -351,13 +355,31 @@ impl GoalSpec {
                 }
             }
         }
+        if self.supervise && self.reviewer.is_none() {
+            return Err("mutual supervision requires a reviewer".into());
+        }
         if let Some(peer) = &self.reviewer {
             for name in [&self.executor, &peer.executor] {
                 if !EXECUTORS.contains(&name.as_str()) || name == "fake" {
                     return Err(format!("peer review needs a real agent, got '{name}'"));
                 }
             }
-            independent(&self.executor, self.model.as_deref(), peer)?;
+            independent(&self.executor, self.model.as_deref(), peer, self.supervise)?;
+            // A team member can take over an unstarted ticket after a quota
+            // change. Check those pairings before accepting a new plan.
+            if self.supervise {
+                for author in &self.team {
+                    let reverse = self.review_executor(author) == Some(&self.executor);
+                    let lead = Reviewer {
+                        executor: self.executor.clone(),
+                        model: self.model.clone(),
+                    };
+                    let model = (author == &peer.executor)
+                        .then_some(peer.model.as_deref())
+                        .flatten();
+                    independent(author, model, if reverse { &lead } else { peer }, true)?;
+                }
+            }
         }
         self.validate_limits()?;
         if !self.limits.quotas.is_empty() {
@@ -447,20 +469,28 @@ impl GoalSpec {
     /// reviews those tickets instead, including in a hypothetical schedule.
     pub(crate) fn review_executor(&self, author: &str) -> Option<&str> {
         let peer = self.reviewer.as_ref()?;
-        Some(if author == peer.executor {
-            &self.executor
-        } else {
-            &peer.executor
-        })
+        Some(
+            if author == peer.executor
+                || (self.supervise && service(author) == service(&peer.executor))
+            {
+                &self.executor
+            } else {
+                &peer.executor
+            },
+        )
     }
 
     /// For two models of one executor the explicit names distinguish the roles.
     pub fn reviewer_for(&self, ticket: &TicketSpec) -> Option<Reviewer> {
         let peer = self.reviewer.as_ref()?;
         let author = self.executor_of(ticket);
-        let reverse = author == peer.executor
-            && (self.executor != peer.executor
-                || same_model(self.model_of(ticket).as_deref(), peer.model.as_deref()));
+        let reverse = if self.supervise {
+            self.review_executor(author)? == self.executor
+        } else {
+            author == peer.executor
+                && (self.executor != peer.executor
+                    || same_model(self.model_of(ticket).as_deref(), peer.model.as_deref()))
+        };
         Some(Reviewer {
             executor: self.review_executor(author)?.to_owned(),
             model: if reverse {
@@ -545,6 +575,7 @@ impl GoalSpec {
                 self.executor_of(ticket),
                 self.model_of(ticket).as_deref(),
                 &peer,
+                self.supervise,
             )
             .map_err(|why| format!("ticket '{id}': {why}"))?;
         }
@@ -601,7 +632,21 @@ fn same_model(a: Option<&str>, b: Option<&str>) -> bool {
     matches!((a, b), (Some(a), Some(b)) if a.trim().eq_ignore_ascii_case(b.trim()))
 }
 
-fn independent(executor: &str, model: Option<&str>, peer: &Reviewer) -> Result<(), String> {
+pub(super) fn service(executor: &str) -> &str {
+    match executor {
+        "claude" => "anthropic",
+        "codex" => "openai",
+        "gemini" | "antigravity" => "google",
+        _ => executor,
+    }
+}
+
+fn independent(
+    executor: &str,
+    model: Option<&str>,
+    peer: &Reviewer,
+    strict: bool,
+) -> Result<(), String> {
     let other = peer.model.as_deref();
     if executor == "fake"
         || [model, other]
@@ -610,6 +655,28 @@ fn independent(executor: &str, model: Option<&str>, peer: &Reviewer) -> Result<(
             .any(|name| name.trim().is_empty())
     {
         return Err("peer review requires real agents and nonempty model names".into());
+    }
+    if strict {
+        // A gateway can serve the same family as the other agent. Where
+        // the executor has no default maker, require an identifiable choice.
+        let providers = |name: &str, model: Option<&str>| -> Result<_, String> {
+            let family = model.and_then(crate::oversight::model_family);
+            if name == "copilot" && family.is_none() {
+                return Err(
+                    "mutual supervision with Copilot needs an explicit model from a known provider"
+                        .into(),
+                );
+            }
+            Ok([
+                service(name).to_owned(),
+                family.unwrap_or(service(name)).to_owned(),
+            ])
+        };
+        let author = providers(executor, model)?;
+        let reviewer = providers(&peer.executor, other)?;
+        if reviewer.iter().any(|item| author.contains(item)) {
+            return Err("choose different providers for mutual supervision".into());
+        }
     }
     if same_model(model, other)
         || (executor == peer.executor && (model.is_none() || other.is_none()))
@@ -790,6 +857,35 @@ mod tests {
             spec.reviewer_for(&spec.tickets[0]).unwrap().executor,
             "claude"
         );
+    }
+
+    #[test]
+    fn supervision_checks_providers_after_handoffs_and_model_overrides() {
+        let mut raw = json!({"title":"t","executor":"claude","supervise":true,
+            "limits":{"budget_usd":3}, "tickets":[ticket("a",&[])]});
+        let parse = |value: &serde_json::Value| GoalSpec::parse(&value.to_string());
+        assert!(parse(&raw).is_err());
+        raw["reviewer"] = json!({"executor":"gemini","model":"gemini-pro"});
+        raw["team"] = json!(["antigravity", "gemini"]);
+        for writer in ["antigravity", "gemini"] {
+            raw["tickets"][0]["executor"] = json!(writer);
+            let spec = parse(&raw).unwrap();
+            let peer = spec.reviewer_for(&spec.tickets[0]).unwrap();
+            assert_eq!(peer.executor, "claude");
+            assert_eq!(peer.model, None);
+        }
+        raw["tickets"][0]["model"] = json!("anthropic/claude-sonnet");
+        assert!(parse(&raw).is_err());
+        raw["tickets"][0] = ticket("a", &[]);
+        raw["team"] = json!([]);
+        raw["executor"] = json!("antigravity");
+        assert!(parse(&raw).is_err());
+        raw["executor"] = json!("copilot");
+        assert!(parse(&raw).is_err());
+        raw["model"] = json!("google/gemini-2");
+        assert!(parse(&raw).is_err());
+        raw["model"] = json!("openai/gpt-4");
+        assert!(parse(&raw).is_ok());
     }
 
     #[test]

@@ -64,3 +64,14 @@ test('what agents write is only ever text', () => {
 	assert.equal(root.text, title);
 	assert.equal(seen.made, 1);
 });
+
+test('a change of destination resets a consent tick even within one frame', () => {
+	const root = page();
+	const draw = provider => render(root, h('label', {}, h('input', { type: 'checkbox', checked: false }), provider));
+	draw('local');
+	const box = root.find('input');
+	box.checked = true;
+	draw('another');
+	assert.equal(root.find('input'), box);
+	assert.equal(box.checked, false);
+});

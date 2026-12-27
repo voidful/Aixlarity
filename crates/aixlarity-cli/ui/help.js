@@ -52,6 +52,6 @@ export function languages() {
 		h('button.link', { key: id, type: 'button', lang: id, 'aria-pressed': String(id === language), disabled: id === language, onclick: () => speakIn(id) }, name)));
 }
 
-export function masthead() {
-	return h('header.masthead', {}, wordmark(), h('div.preferences', {}, appearance(), languages()));
+export function masthead(action) {
+	return h('header.masthead', {}, wordmark(), h('div.preferences', {}, action, appearance(), languages()));
 }

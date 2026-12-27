@@ -8,6 +8,7 @@ Facts, as of the date in the sitemap:
 - macOS has been tried completely. Linux was tried on GitHub's machines, with and without a desktop. On Windows it runs in WSL2, tried on Windows Server 2025.
 - [Voluntary study](https://aixlarity.com/en/participate/) recruiting 500 developers worldwide. Official-site submission requires explicit confirmation and supports withdrawal. Self-reports and automated scenarios are counted separately from verified participants.
 - [Browser exercise](https://aixlarity.com/en/try/) with six downloadable practice projects. Replays recorded outcomes from the built-in scripted executor. The page runs no commands and calls no AI.
+- Version 0.13.0 adds optional [mutual supervision](https://aixlarity.com/en/supervision/). Choose a reviewer from another provider and enable `--supervise`. High-risk changes wait for your approval of that revision. `aixlarity audit` checks local changes. `aixlarity canary` defaults to an offline simulation. Model metadata is diagnostic evidence and cannot prove internal routing.
 - Version 0.12.1 lets you [select the line with a JSON error](https://aixlarity.com/en/many-agents/#import) when pasting a plan. Repair invalid ticket IDs, dependencies and file scopes in place. Machine-readable CLI errors stay unchanged.
 - Version 0.12.0 adds [Wait overview](https://aixlarity.com/en/many-agents/#wait-overview). See which tickets are waiting on the same source, with one count per waiting ticket. Run `aixlarity goal waits` or `aixlarity goal waits --source TICKET_ID --json` to inspect the current paths without issuing a command to an agent.
 - Version 0.11.0 adds [a preview of budget changes](https://aixlarity.com/en/many-agents/#allocation) on desktop and in `aixlarity goal quotas --preview`. Compare who starts, waits or changes programs without starting a model. The [checkout exercise](https://aixlarity.com/en/try/#allocation) shows four recorded scheduler results. The same batch size can hide a delayed prerequisite.
@@ -28,7 +29,7 @@ Facts, as of the date in the sitemap:
 
 Source: https://aixlarity.com/
 
-v0.12.1貼上工單，直接跳到出錯的那一行
+v0.13.0互相監督，整合前先查遺漏
 
 ## 多個 AI 分工， 彼此把關。
 
@@ -76,9 +77,9 @@ rm -rf .cache/search-index
 
 確認計畫後，多個代理就能分頭工作。調整各家預算和名額時，可以先看哪些工單會改派或等候。[試算下一批派工](https://aixlarity.com/try/#allocation)
 
-### 模型互審
+### 互相監督
 
-通過測試後，可請另一個模型比對需求與程式碼。有問題就退回修改，無法判斷時再請你確認。
+由另一家服務商的代理核對需求。若本機檢查發現資料遭刪除或測試失效，即使代理同意，仍會[等你確認](https://aixlarity.com/supervision/)。
 
 ### 由你決定
 
@@ -460,6 +461,8 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
 
 終端機可用 `aixlarity goal plan "讓食譜也能用食材搜尋" --executor claude --reviewer codex --budget 5`。用 `--reviewer-model` 指定審查模型。若使用 JSON 目標檔，在最外層加入 `"reviewer": {"executor": "codex"}`，也可以在物件裡指定 `model`。
 
+要讓不同服務商互審，可再勾選 **跨服務商互相監督**。這時審查代理會在空白目錄核對需求、檢查結果與差異。本機若發現大量刪除資料、弱化測試等高風險變更，即使審查代理同意，也會先請你確認。[查看操作步驟與免金鑰示範](https://aixlarity.com/supervision/)。
+
 ### 建立任務與分配工單
 - **選專案。**在 **從 GitHub 下載** 輸入 `owner/name`，或按 **選擇資料夾…**。
 - **確認你信任它。**代理會載入專案的設定，驗收會執行專案的程式碼。知道來源才按 **我信任這個專案**。
@@ -699,6 +702,112 @@ tailscale serve --bg 4767
 
 ---
 
+Source: https://aixlarity.com/supervision/
+
+使用說明
+
+## 互相監督
+
+代理說「測試都通過了」，但訂單少了三筆。從哪一行開始少的？測試還會抓到錯誤嗎？在整合前，讓另一家服務商的代理核對需求，再看本機實際比對出的變更。
+
+### 先試一次，不用登入
+- 開啟 [Aixlarity 桌面版](https://aixlarity.com/many-agents/)或執行 `aixlarity ui`。在選擇專案或規劃目標的畫面按 **互相監督**，再按 **模擬一次異常**。這一步不會讀取專案檔案或呼叫模型。
+- 在 **總覽** 選最近的完整性檢查。找出 `data/orders.csv` 少掉的三筆訂單，以及 `tests/orders.test.js` 裡改成一定會通過的斷言。
+- 切到 **模型檢測**，比較要求使用的模型與工具回報的名稱。選 **拒答次數增加** 並按 **執行模擬檢測**，查看兩道一般問題的回應。
+- 按 **開啟報告**，在 **報告** 選 Markdown 或 JSON。核對預覽後按 **下載報告**。離線示範與專案紀錄分開統計。
+
+(離線示範的完整性檢查，標出訂單檔第 3 行和測試檔第 1 行，複查代理建議先恢復訂單與測試。)
+
+先看兩個標示重大風險的檔案。訂單檔從原本的第 3 行起少了三筆，測試檔第 1 行改成一律通過。點選畫面可放大。
+
+### 讓不同服務商互審工單
+
+建立目標時，先在 **模型互審** 選審查代理，再勾選 **跨服務商互相監督**。也可用下列指令規劃。規劃和互審會使用所選工具的額度，實際費用依你的方案而定。
+
+```
+aixlarity goal plan "補齊訂單匯出的驗收測試，保留所有原始訂單" --executor claude --reviewer codex --supervise --budget 5
+```
+
+也可以在目標 JSON 最外層設定 `"supervise": true` 和 `"reviewer": {"executor": "codex"}`。原本的單純互審仍可使用。跨服務商互相監督預設關閉，開啟後有以下限制。
+- **不能自己審自己。**Claude Code 開發的工單交給 Codex 審查。若改派給 Codex 開發，就換 Claude Code 審查。Gemini CLI 和 Antigravity 都算 Google。使用 Copilot 時須指定可辨識服務商的模型。額度不足時會等待，無法用相同服務商直接代審。
+- **先看變更，再聽審查意見。**本機直接比對 Git 保存的檔案，記下受保護檔案的變更嘗試。在工單檢查通過後，審查代理會從空白目錄啟動，收到你的要求、補充指示、檢查結果、代理的回報和變更差異。審查者可能看到專案內容，請先確認兩家服務商都適合處理這些資料。
+- **查看工具回報的模型。**點開工單即可查看開發和審查代理各自的設定與回報。若回報的名稱與指定版本不符，或工具明確通知改用其他模型，系統會在該輪結束時暫停工單，不採用結果。工具沒提供名稱時會標示「未回報」，仍依原本的檢查與審查程序處理。
+
+兩個代理都同意，仍有高風險時
+
+按 **查看風險並決定是否整合**，核對檔名、修改前後的行號、變更內容與審查理由。想保留資料就補充指示，讓代理重新處理。若確定刪除符合需求，勾選 **我已核對這個版本中標記的變更。**再按 **僅同意整合這個版本**。
+
+終端機可執行 `aixlarity goal ticket 工單ID --goal 完整目標ID` 查看變更及該次專用的 `confirm-review` 指令。確認只適用於這次審查的版本。重新檢查或補充指示後，先前的確認指令會失效。整合後仍須通過驗收，最後由你決定是否套用到專案。
+
+### 在本機找出可能遺漏的變更
+
+在已信任的專案開啟 **專案檢查**。可選 **工作目錄與暫存區**、**兩個 Git 版本**、**貼上的變更** 或 **貼上代理規則**，再按 **在本機掃描**。沒有 Git 紀錄的資料夾只檢查規則檔。單獨掃描不執行專案指令，也不會修改原始檔案。
+
+```
+aixlarity audit .
+aixlarity audit . --diff HEAD~1..HEAD --fail-on high --format json --no-history
+git diff --no-ext-diff --no-textconv | aixlarity audit --patch - --format markdown
+aixlarity audit --demo --auditor demo --report sample.md
+```
+
+常見警示包括刪除大量資料、移除驗證、停用測試、可疑的隱藏註解與改變閱讀方向的字元。也會列出重複指令和各份規則的估計詞元數。移動資料列、重寫測試或正常的多語文字都需要依情境判讀。
+
+每個檔案上限 1 MiB，整次比對上限 8 MiB、512 個檔案。二進位檔、連結、超出上限或無法完整判讀的變更會標示缺口。工單審查的差異超過 32,000 位元組時會節錄。遇到缺口請核對原始檔案，或將工單拆小再審。
+
+### 核對模型名稱與答題表現
+
+在 **模型檢測** 選擇 **服務商設定** 和 **檢測題組**。預設為離線示範。若選擇實際服務，請先查看題目、模型名稱、網址和預計送出的題數，勾選同意後按 **執行模型檢測**。每題各呼叫一次，可能產生費用。發生請求錯誤就會停止，沒有自動重送。
+
+```
+aixlarity canary --list
+aixlarity canary --profile demo --scenario healthy
+aixlarity canary --scenario silent-downgrade-incident --fail-on critical
+aixlarity canary --scenario guardrail-paranoia-spike --suite refusal --report refusals.json
+```
+- **名稱與答案分開看。**內建七題分為模型名稱、一般問題拒答、程式與推理、嚴格 JSON 格式、速度與輸出長度五組。即使答對，模型名稱不符仍會提出警示。預設接受合理的日期後綴，加上 `--strict` 可比對完整名稱。
+- **核對是否誤拒。**一般問題的回覆出現拒答用語，且沒有給出預期答案時，列為疑似誤拒。連線錯誤和用量受限另行標示。
+- **比較歷次結果。**比對同一專案中服務商設定、模型、題目和判斷條件相同的可用紀錄。答對率降低至少 20 個百分點、回應時間中位數超過基準三倍，或輸出詞元數中位數不到一半時會提醒你。未提供的用量不會算成零。單次結果無法證實模型遭到更換或計費有誤。
+
+### 哪些內容會送出去？
+
+離線示範與本機掃描不需要 API 金鑰。主動要求模型檢測時，只會送出檢測題目和模型請求設定。工單互審使用你在目標中指定的代理。若要把本機掃描結果交給另一家服務商複查，須另外選擇開發與複查服務商、核對預覽並勾選同意，再按 **送出並要求獨立複查**。
+
+獨立複查會傳送固定的審查指示及最多 24 項高風險疑慮和相關片段。桌面版的預覽十分鐘內有效，只能送出一次。程式會遮蔽常見金鑰格式，路徑和片段仍可能含有機密，請先逐項核對。複查結果無法清除本機警示，也無權替你批准工單。
+
+命令列先用 `aixlarity audit . --preview` 檢視片段。如確定可傳送，再執行 `aixlarity audit . --primary openai --auditor anthropic --send-fragments`。兩個指令會各自掃描一次。檔案若可能變動，請改用同一份固定的 `--patch` 檔，或用桌面版核對後送出。
+
+內建 `openai`、`anthropic`、`openrouter` 和本機 `ollama`。前三者分別讀取 `OPENAI_API_KEY`、`ANTHROPIC_API_KEY`、`OPENROUTER_API_KEY` 環境變數。只在明確選用實際服務時讀取對應金鑰。可在個人設定檔 `~/.aixlarity/oversight.json` 加入服務商、題目和拒答用語。下例的網址只供示範，請將它換成自己信任的服務網址。
+
+```
+{
+  "profiles": [{
+    "id": "team",
+    "vendor": "example",
+    "kind": "openai-compatible",
+    "base_url": "https://api.example.invalid/v1",
+    "model": "example-1",
+    "key_env": "TEAM_API_KEY"
+  }],
+  "probes": [{
+    "id": "tw-count",
+    "suite": "reasoning",
+    "prompt": "陣列 [2, 5, 9] 有幾個元素？只回答一個數字。",
+    "expected": "3"
+  }],
+  "refusal_phrases": ["我無法完成此要求"]
+}
+```
+
+自訂題目請用虛構資料。重複使用內建題目的識別碼可取代該題，離線示範仍使用原題。更新設定檔後按 **重新整理紀錄**。若設定檔無法讀取，仍可使用本機掃描。
+
+### 保存證據與自動檢查
+
+本機紀錄按專案存放在 `~/.aixlarity/oversight/`。只顯示最近七天內最多 64 筆，寫入新紀錄時清理較舊的檔案。命令列可用 `--no-history` 略過本機紀錄。報告含 UTC、可取得的本機時間、檔案位置、題目、回應摘錄，以及服務商有提供的請求編號等資訊。分享前請再檢查一次。
+
+`--fail-on high` 為預設值。結束代碼 `0` 代表已完成且沒有達到指定等級的警示，`1` 代表達到門檻，`2` 代表參數有誤或檢查未完成且未達門檻。範例中刻意觸發異常的指令會回傳 `1`。請勿將這些示範結果用作實際服務或帳單的證明。
+
+---
+
 Source: https://aixlarity.com/web-version/
 
 使用說明
@@ -824,7 +933,7 @@ Source: https://aixlarity.com/compare/
 | 你看的是 | 一個個對話或工作區 | 一個帶頭的對話，也能直接找隊友說話 | 所有工單的時間軸、相依關係、等候原因和上次已讀後的進度回顧 |
 | 誰拆工作 | 通常是你。有些也能由代理再開代理 | 帶頭的代理 | 規劃代理提出，你看過才開始 |
 | 代理怎麼合作 | 通常各做各的 | 互相傳訊息，共用一份工作清單 | 先約定介面，代理能彼此分享發現，系統會轉交已整合的成果 |
-| 怎樣算完成 | 代理說好了，你再看差異 | 由代理判斷，可以加上你自己的 hook | 系統在乾淨的複本裡跑檢查。可加上模型互審，兩者都通過才整合 |
+| 怎樣算完成 | 代理說好了，你再看差異 | 由代理判斷，可以加上你自己的 hook | 在乾淨的複本執行檢查。選用[跨服務商互相監督](https://aixlarity.com/supervision/)時，還要通過互審，且高風險變更須由你確認 |
 | 怎麼合在一起 | 你合併各個分支 | 寫在同一個專案裡，所以要避免改到同一個檔案 | 一次一張，和全部成果一起再檢查一次 |
 
 ### 什麼時候先不要選 Aixlarity？
@@ -920,6 +1029,10 @@ Claude Code、Codex、Gemini CLI、Antigravity 和 Copilot CLI。同一個專案
 #### 測試通過了，修改卻不符合需求，怎麼辦？
 
 建立目標時可開啟[模型互審](https://aixlarity.com/many-agents/)。另一個模型能在整合前要求修改，拿不準時會停下來問你。審查會讀取專案，費用計入工單預算。模型仍可能漏看問題，最後請你核對差異。
+
+#### 兩個模型都同意，資料卻少了，怎麼辦？
+
+開啟[跨服務商互相監督](https://aixlarity.com/supervision/)後，Aixlarity 會另行比對實際變更。若發現可疑刪除，會列出檔案、行號和筆數，等你核對。你也可以只在本機掃描專案，不必連線到模型服務。
 
 #### 可以沿用自己的 Claude 訂閱嗎？
 
@@ -2435,7 +2548,7 @@ Source: https://aixlarity.com/refs/
 
 Source: https://aixlarity.com/en/
 
-v0.12.1Jump to the line with a JSON error
+v0.13.0Catch omissions before integration
 
 ## One project. One AI team.
 
@@ -2483,9 +2596,9 @@ Try answering Codex. The other tickets keep moving. No command runs here.
 
 Review the plan and run tickets in parallel. See which tickets would move or wait before changing budgets or slots. [Try a preview](https://aixlarity.com/en/try/#allocation)
 
-### Review across models
+### Mutual supervision
 
-After tests pass, another model can compare the changes with your request, ask for a fix or flag a question for you.
+A second provider reviews the work. If local checks flag missing data or weakened tests, [you decide](https://aixlarity.com/en/supervision/) even when both agents agree.
 
 ### Keep the final say
 
@@ -2853,6 +2966,8 @@ After checks pass, the reviewer compares your request and later instructions wit
 
 In a terminal, run `aixlarity goal plan "Search recipes by ingredient" --executor claude --reviewer codex --budget 5`. Use `--reviewer-model` to choose the review model. In a JSON goal file, add `"reviewer": {"executor": "codex"}` at the top level. The reviewer object also accepts `model`.
 
+For an additional check, choose **Mutual supervision across providers**. A separate agent starts in an empty directory with your request, the check results and the diff. If local checks flag missing data or weakened tests, even an approval will wait for your decision. [See the steps and offline demo](https://aixlarity.com/en/supervision/).
+
 ### Send work
 - **Choose a project** from GitHub or from this computer.
 - **Say that you trust it.** Agents load its settings, and the checks run its code.
@@ -3037,6 +3152,112 @@ Run `aixlarity ui --background` there. It prints the link, and the `ssh` command
 
 ---
 
+Source: https://aixlarity.com/en/supervision/
+
+Guide
+
+## Mutual supervision
+
+The agent says the tests passed, yet three orders have disappeared. Which lines changed? Would the tests still catch a mistake? Ask an agent from a second provider to review the work and inspect the evidence before merging.
+
+### Try it without an account
+- Open the [desktop app](https://aixlarity.com/en/many-agents/) or run `aixlarity ui`. On the project picker or the planning screen choose **Mutual supervision**, then **Simulate an incident**. This step reads no project files and calls no models.
+- In **Overview**, open the recent integrity check. Find three missing rows in `data/orders.csv` and an assertion in `tests/orders.test.js` that now always passes.
+- Open **Model checks** to compare the requested and reported model names. Select **Refusal spike** and choose **Run simulation**. Inspect the responses to two ordinary questions.
+- Choose **Open report**. In **Reports**, select Markdown or JSON, check the preview and choose **Download report**. The app keeps demo results separate from project measurements.
+
+(Offline integrity check with three orders missing at line 3 and a weakened assertion at line 1. The simulated reviewer asks for both to be restored.)
+
+Start with two critical findings. The missing orders begin at line 3 in the original data. The assertion on line 1 of the revised test always passes. Select the image to enlarge it.
+
+### Use a second provider to review tickets
+
+When planning a goal, choose a reviewer under **Peer review** and enable **Mutual supervision across providers**. You can also plan from the terminal. Planning and review use the selected tools’ allowances and may incur charges.
+
+```
+aixlarity goal plan "Add acceptance tests for order exports and preserve all original orders" --executor claude --reviewer codex --supervise --budget 5
+```
+
+In a goal file, set `"supervise": true` and `"reviewer": {"executor": "codex"}` at the top level. Regular peer review remains available. The additional safeguards are opt-in.
+- **Separate providers.** Codex reviews work by Claude Code. If Codex takes over implementation, Claude Code reviews it. Gemini CLI and Antigravity both count as Google. With Copilot, specify a model whose provider can be identified. When the reviewer runs out of allowance, the ticket waits.
+- **Inspect the actual files.** Aixlarity compares files stored in Git and records attempted changes to protected files. Once the ticket checks pass, the reviewer starts in an empty directory and receives your requirements, notes, check results, the agent’s account and a diff. Make sure both providers can handle the project data in those inputs.
+- **Compare model names.** Open the ticket to see the configured and reported models for both agents. If a tool reports a different model or explicitly reports a reroute, the ticket pauses at the end of the turn and the result cannot pass. If the tool omits a model name, the app shows that gap and continues with checks and review.
+
+When both agents agree and a serious risk remains
+
+Choose **Inspect risks and decide**. Check the paths, line numbers, diff and reviewer's explanation. To keep the orders, send a note to the ticket and let the agent revise it. If the removal was intentional, select **I checked the flagged changes in this revision.** Then choose **Allow this revision only**.
+
+In the terminal, run `aixlarity goal ticket TICKET --goal FULL_GOAL_ID` to see the diff and a `confirm-review` command tied to this review and revision. A recheck or a new instruction invalidates the previous command. The integrated result must still pass acceptance checks. You decide when to apply it to the project.
+
+### Find changes a reviewer might miss
+
+In a trusted project, open **Project audit**. Select **Working tree and index**, **Two Git revisions**, **Pasted patch** or **Pasted instructions** and choose **Scan locally**. In a folder without Git history, only rule files are checked. Standalone scans run no project commands and leave the original files untouched.
+
+```
+aixlarity audit .
+aixlarity audit . --diff HEAD~1..HEAD --fail-on high --format json --no-history
+git diff --no-ext-diff --no-textconv | aixlarity audit --patch - --format markdown
+aixlarity audit --demo --auditor demo --report sample.md
+```
+
+Look for bulk record deletions, removed validation, disabled tests, suspicious hidden comments and text direction controls. You can also inspect repeated instructions and estimated tokens per rule file. Row moves, rewritten tests and multilingual text all need context.
+
+Scans cover up to 1 MiB per file, 8 MiB in total and 512 files. The report flags gaps including binary files, links, size limits and changes the scanner cannot interpret. Ticket reviews use an excerpt for diffs over 32,000 bytes. Check the originals or split the ticket if material is missing.
+
+### Check model names and performance
+
+In **Model checks**, select a **Provider profile** and a **Question group**. The offline demo is selected by default. For a live run, check the questions, model, address and request count. Confirm and choose **Run model check**. Each question uses one request and may incur charges. The run stops at a request error without retrying.
+
+```
+aixlarity canary --list
+aixlarity canary --profile demo --scenario healthy
+aixlarity canary --scenario silent-downgrade-incident --fail-on critical
+aixlarity canary --scenario guardrail-paranoia-spike --suite refusal --report refusals.json
+```
+- **Separate identity from performance.** Seven built-in questions cover reported identity, refusals on ordinary tasks, coding and reasoning, strict JSON, and latency and output length. A correct answer can still carry a model mismatch alert. The default allows a date suffix. Use `--strict` to require the exact name.
+- **Examine possible false refusals.** A reply to an ordinary question is flagged if it contains refusal language and lacks the expected answer. Connection errors and rate limits appear separately.
+- **Compare like with like.** The app compares eligible runs for the same project, profile, model, questions and scoring rules. It flags drops of at least 20 percentage points in accuracy, median response times over three times the baseline and median output token counts under half the baseline. Missing usage stays unknown. A single run cannot establish hidden routing or a billing error.
+
+### What leaves the computer?
+
+Offline examples and local scans require no API key. Live model checks send test questions and request settings. Ticket reviews use the agents specified in the goal. For an independent opinion on a local scan, select the primary and reviewing providers, inspect the preview, confirm and choose **Send for independent review**.
+
+The request contains fixed review instructions and up to 24 high-risk findings with related excerpts. Each desktop preview is valid for one submission within ten minutes. Common key formats are masked. Paths and excerpts may still be sensitive, so inspect them first. An independent opinion cannot clear local alerts or approve a ticket on your behalf.
+
+In the terminal, inspect the excerpts with `aixlarity audit . --preview`. If they may be shared, run `aixlarity audit . --primary openai --auditor anthropic --send-fragments`. Each command scans again. If files might change, use the same fixed `--patch` file or send the reviewed preview from the desktop app.
+
+Built-in profiles include `openai`, `anthropic`, `openrouter` and local `ollama`. The first three read `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` and `OPENROUTER_API_KEY` respectively, only on explicit live requests. To add profiles, questions or refusal phrases, edit `~/.aixlarity/oversight.json`. Replace the example address below with your trusted endpoint.
+
+```
+{
+  "profiles": [{
+    "id": "team",
+    "vendor": "example",
+    "kind": "openai-compatible",
+    "base_url": "https://api.example.invalid/v1",
+    "model": "example-1",
+    "key_env": "TEAM_API_KEY"
+  }],
+  "probes": [{
+    "id": "en-count",
+    "suite": "reasoning",
+    "prompt": "How many elements are in [2, 5, 9]? Reply with one number.",
+    "expected": "3"
+  }],
+  "refusal_phrases": ["I cannot complete this request"]
+}
+```
+
+Use fictional data for custom questions. Reuse a built-in question ID to replace that question for live runs. The demo keeps the originals. Select **Refresh records** after editing the file. Local scans remain available if the configuration cannot be read.
+
+### Save evidence and automate checks
+
+The app stores project records under `~/.aixlarity/oversight/`, displays up to 64 entries from the last seven days and removes older records on new writes. Use `--no-history` in the terminal to skip history. Reports include UTC, local time when available, locations, questions, response excerpts and any request IDs supplied by the provider. Check them before sharing.
+
+The default is `--fail-on high`. Exit code `0` means a completed check with no alert at the chosen level or higher. Code `1` means the threshold was reached. Code `2` indicates invalid arguments or an incomplete check below the threshold. The incident examples intentionally exit with `1`. Demo results tell you nothing about a live provider or a bill.
+
+---
+
 Source: https://aixlarity.com/en/compare/
 
 Guide
@@ -3078,7 +3299,7 @@ This comparison uses vendor documentation. Aixlarity cannot dispatch tickets to 
 | You look at | Conversations or workspaces | The lead’s conversation, and teammates if you like | A shared timeline, dependencies, reasons for waiting and a recap since your last read |
 | Who divides the work | Usually you. In some, agents can start agents | The lead agent | A planner proposes, you read it before it starts |
 | How agents work together | Usually each for itself | They send messages and share a task list | Tickets agree on interfaces, share findings and receive integrated work |
-| What “done” means | The agent says so, then you read the changes | Agents decide, with your hooks if you add some | Checks must pass in a clean copy. With peer review enabled, another model must also approve |
+| What “done” means | The agent says so, then you read the changes | Agents decide, with your hooks if you add some | Checks must pass in a clean copy. [Mutual supervision](https://aixlarity.com/en/supervision/) adds a second provider and requires your confirmation for flagged changes |
 | How it comes together | You merge the branches | In one directory, so teammates have to stay out of each other’s files | One ticket at a time, checked again with everything so far |
 
 ### When should you not take Aixlarity?
@@ -3170,6 +3391,10 @@ You can [compare workflows](https://aixlarity.com/en/compare/#muse-grok) and rep
 #### What if the tests pass but an agent missed the point?
 
 Turn on [Peer review](https://aixlarity.com/en/many-agents/) when creating a goal. Another model can request changes before integration or ask for your judgment. It sees the project and uses the ticket budget. Models can still miss problems, so check the final diff.
+
+#### What if both models agree but records are missing?
+
+Enable [mutual supervision across providers](https://aixlarity.com/en/supervision/). An independent local check compares the changes and pauses suspicious deletions for you to inspect. You can also scan a project without contacting a model.
 
 #### Can I use my own Claude subscription?
 

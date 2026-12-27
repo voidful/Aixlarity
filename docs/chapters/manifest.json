@@ -44,36 +44,43 @@
                   "description": "安裝桌面版、串接 AI 工具、設定模型互審，並將驗收通過的修改套用到專案。免登入即可體驗 30 張工單的內建示範。"
                 },
                 {
-                  "id": "web-version",
+                  "id": "supervision",
                   "icon": "02",
+                  "label": "互相監督",
+                  "title": "互相監督｜在整合前找出漏掉的資料、測試和規則",
+                  "description": "在 Aixlarity 指定另一家服務商的代理審查工單。用離線示範檢查資料遺漏、測試失效與模型名稱不符，匯出 Markdown 或 JSON 報告。"
+                },
+                {
+                  "id": "web-version",
+                  "icon": "03",
                   "label": "網頁版：用 GitHub 執行",
                   "title": "網頁版｜在 GitHub Codespaces 使用多個 AI 代理",
                   "description": "在 GitHub Codespaces 開啟專案儲存庫，透過瀏覽器安裝 Aixlarity，並使用自己的 API 金鑰執行任務。"
                 },
                 {
                   "id": "compare",
-                  "icon": "03",
+                  "icon": "04",
                   "label": "開發工具比較",
                   "title": "多代理開發工具比較｜Aixlarity、Conductor、Paradev 等",
                   "description": "Conductor、Paradev、Paseo、Emdash、Claude Squad、Claude Code agent teams 和 Aixlarity 差在哪裡：工作由誰拆、成果由誰驗收、你看的是對話還是工單。"
                 },
                 {
                   "id": "faq",
-                  "icon": "04",
+                  "icon": "05",
                   "label": "常見問題",
                   "title": "常見問題：費用、隱私、支援的系統和代理",
                   "description": "Aixlarity 要付費嗎？會比一個代理快嗎？程式碼和金鑰會傳到哪裡？支援 Windows 嗎？可以用自己的 Claude 訂閱嗎？直接回答。"
                 },
                 {
                   "id": "roadmap",
-                  "icon": "05",
+                  "icon": "06",
                   "label": "開發計畫",
                   "title": "開發計畫：已經做到哪裡，接下來做什麼",
                   "description": "Aixlarity 的五個開發階段、各階段的驗收結果，以及尚未驗證或暫不安排的功能。"
                 },
                 {
                   "id": "participate",
-                  "icon": "06",
+                  "icon": "07",
                   "label": "參與實際試用",
                   "title": "多代理協作試用招募｜分享你的實際開發經驗",
                   "description": "邀請全球 500 位開發者，分享多個 AI 代理在同一個專案協作的實際經驗。可私下回覆、比較開發工具，也有中英文邀請可轉傳。"
@@ -252,22 +259,29 @@
                   "description": "Install Aixlarity, connect your coding tools, assign tickets and set up peer review. Explore a 30-ticket demo without an account."
                 },
                 {
-                  "id": "compare",
+                  "id": "supervision",
                   "icon": "02",
+                  "label": "Mutual supervision",
+                  "title": "Mutual supervision | Check a change before integration",
+                  "description": "Review tickets across providers in Aixlarity. Try the offline demo, check for missing data, weakened tests and unexpected model names, and export Markdown or JSON evidence."
+                },
+                {
+                  "id": "compare",
+                  "icon": "03",
                   "label": "Compare with other tools",
                   "title": "Tools for running AI coding agents in parallel, compared",
                   "description": "Conductor, Paradev, Paseo, Emdash, Claude Squad, Claude Code agent teams, and Aixlarity: who divides the work, who checks it, and when to use which."
                 },
                 {
                   "id": "faq",
-                  "icon": "03",
+                  "icon": "04",
                   "label": "Questions and answers",
                   "title": "Aixlarity FAQ: cost, privacy, systems, and agents",
                   "description": "What does Aixlarity cost? Is it faster than one agent? Where do code and keys go? Does it run on Windows? Short and honest answers."
                 },
                 {
                   "id": "participate",
-                  "icon": "04",
+                  "icon": "05",
                   "label": "Join the study",
                   "title": "Help improve multi-agent development on your own project",
                   "description": "Join a worldwide study of 500 developers. Share a real task privately, compare tools you used, or copy the invitation for your team."

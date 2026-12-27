@@ -40,6 +40,7 @@ fn asking() -> Goal {
         },
         Event::TurnEnded {
             step,
+            models: Default::default(),
             outcome: TurnOutcome::Asked {
                 ask: Ask {
                     call: "private-call".into(),

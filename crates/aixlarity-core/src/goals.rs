@@ -45,6 +45,7 @@ pub mod journal;
 pub mod launch;
 mod mail;
 pub mod measure;
+pub mod models;
 pub mod picture;
 pub mod pictures;
 mod planner;
@@ -145,6 +146,8 @@ pub struct Wish {
     #[serde(default)]
     pub reviewer: Option<spec::Reviewer>,
     #[serde(default)]
+    pub supervise: bool,
+    #[serde(default)]
     pub workers: Option<usize>,
     /// Required for agents that cost money. There is no default on purpose.
     #[serde(default)]
@@ -216,6 +219,7 @@ impl Goals {
             "model": wish.model,
             "planning_model": wish.planning_model,
             "reviewer": wish.reviewer,
+            "supervise": wish.supervise,
             // The pretend planner's checks only look whether a file is there.
             "allow_unsandboxed_checks": wish.executor == "fake",
             "checkout": self.folders(&wish.folders)?,
@@ -401,11 +405,33 @@ impl Goals {
         ticket: &str,
         limit: usize,
     ) -> io::Result<String> {
+        self.ticket_patch(store, ticket, limit)
+            .await
+            .map(|(diff, _)| diff)
+    }
+
+    /// A dossier and its patch can arrive in either order. A viewer must
+    /// know whether the patch is for the same decision as its button.
+    pub async fn ticket_patch(
+        &self,
+        store: &Store,
+        ticket: &str,
+        limit: usize,
+    ) -> io::Result<(String, Option<(u64, String)>)> {
         let board = self.board(store)?;
         let index = board.position(ticket).ok_or_else(|| unknown(ticket))?;
         let hub = Hub::open(store.hub());
         let state = &board.tickets[index];
-        match &state.phase {
+        if let Some(pending) = &state.pending_review {
+            // Compare exactly what the user can confirm, even if an author
+            // (or a local editor) changed the scratch directory afterwards.
+            let base = pending.onto.as_ref().unwrap_or(&state.base);
+            return Ok((
+                hub.diff(base, &pending.commit, limit).await?,
+                Some((pending.review, pending.commit.clone())),
+            ));
+        }
+        let diff = match &state.phase {
             Phase::Integrated { commit } => hub.diff(&format!("{commit}^"), commit, limit).await,
             Phase::Verified { commit, onto } | Phase::Review { commit, onto, .. } => {
                 let base = onto.as_ref().unwrap_or(&state.base);
@@ -414,7 +440,7 @@ impl Goals {
             _ => {
                 let dir = store.tree(ticket, state.attempt);
                 if state.attempt == 0 || !repo::is_set_up(&dir) {
-                    return Ok(String::new());
+                    return Ok((String::new(), None));
                 }
                 match hub.peek(&dir, &state.base, board.scope(index)).await {
                     Ok(changes) => hub.diff(&state.base, &changes.tree, limit).await,
@@ -423,7 +449,8 @@ impl Goals {
                     Err(error) => Err(error),
                 }
             }
-        }
+        }?;
+        Ok((diff, None))
     }
 
     /// Everything integrated so far, as a patch.
@@ -784,6 +811,7 @@ mod tests {
             planning_model: None,
             team: Vec::new(),
             reviewer: None,
+            supervise: false,
             workers: Some(7),
             budget_usd,
             folders: Vec::new(),
@@ -861,6 +889,7 @@ mod tests {
             planning_model: None,
             team: Vec::new(),
             reviewer: None,
+            supervise: false,
             workers: None,
             budget_usd: None,
             folders: Vec::new(),
@@ -904,6 +933,7 @@ mod tests {
             planning_model: None,
             team: Vec::new(),
             reviewer: None,
+            supervise: false,
             workers: None,
             budget_usd: None,
             pictures: Vec::new(),

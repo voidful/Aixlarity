@@ -412,3 +412,21 @@ async fn only_a_clear_no_counts_against_a_key() {
     assert!(request.starts_with("GET /v1/models?limit=1 "), "{request}");
     assert!(request.contains("x-api-key: sk-wrong"), "{request}");
 }
+
+#[test]
+fn model_metadata_ignores_nested_tools_and_assistant_prose() {
+    let run = report(
+        &[
+            r#"{"type":"system","subtype":"init","model":"claude-sonnet-4-5"}"#,
+            r#"{"type":"assistant","parent_tool_use_id":"child","message":{"model":"child"}}"#,
+            r#"{"type":"assistant","parent_tool_use_id":null,"message":{"model":"claude-haiku-4-5","content":[{"type":"text","text":"my model is sonnet"}]}}"#,
+            DONE,
+        ],
+        false,
+        "",
+    );
+    assert_eq!(
+        run.models.reported,
+        ["claude-sonnet-4-5", "claude-haiku-4-5"]
+    );
+}

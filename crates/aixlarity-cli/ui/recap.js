@@ -35,7 +35,7 @@ export function groupChanges(app, tickets) {
 	return {
 		all,
 		problems: rank.filter(r => r.problem).map(r => r.item),
-		reviews: all.filter(r => r.review_started || r.review_interrupted || r.approved || r.rejected || r.incomplete),
+		reviews: all.filter(r => r.review_started || r.flagged || r.confirmed || r.review_interrupted || r.approved || r.rejected || r.incomplete),
 		integrated: all.filter(r => r.integrated),
 	};
 }
@@ -115,10 +115,12 @@ export function history(item) {
 		failed > 0 && t`Failed attempts ×${failed}`,
 		interrupted > 0 && t`Interrupted ×${interrupted}`,
 		item.checked && t`Checks passed ×${item.checked}`,
-		item.review_started > item.approved + item.incomplete + item.rejected + item.review_interrupted && t`Peer review started`,
+		item.review_started > item.approved + (item.flagged || 0) + item.incomplete + item.rejected + item.review_interrupted && t`Peer review started`,
 		item.review_interrupted && t`Review interrupted ×${item.review_interrupted}`,
 		item.rejected && t`Changes requested ×${item.rejected}`,
 		item.incomplete && t`Incomplete reviews ×${item.incomplete}`,
+		item.flagged && t`Held for inspection ×${item.flagged}`,
+		item.confirmed && t`Confirmed by you ×${item.confirmed}`,
 		item.approved && t`Review passed ×${item.approved}`,
 		item.integrated && t`Integrated`,
 	].filter(Boolean).join(' · ');

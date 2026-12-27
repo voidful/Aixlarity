@@ -49,6 +49,8 @@ fn translated(command: Command, parent: &str) -> Command {
 fn about(parent: &str, name: &str) -> Option<&'static str> {
     Some(match (parent, name) {
         ("", "aixlarity") => "Aixlarity 讓多個 AI 代理在同一個專案分工。輸入 aixlarity ui 開啟協作畫面。",
+        ("aixlarity", "audit") => "唯讀檢查代理規則、資料遺漏與測試弱化等風險",
+        ("aixlarity", "canary") => "檢測模型回報、一般問題拒答、解題表現和回應時間",
         ("aixlarity", "overview") => "查看工作區和目前設定",
         ("aixlarity", "providers") => "管理語言模型服務商",
         ("aixlarity", "commands") => "管理工作區的自訂指令和技能",
@@ -87,6 +89,7 @@ fn about(parent: &str, name: &str) -> Option<&'static str> {
         ("goal", "approve") => "核准指定工單正在等候的指令",
         ("goal", "deny") => "拒絕指定工單正在等候的指令",
         ("goal", "retry") => "讓已用完重試次數的工單再試一次",
+        ("goal", "confirm-review") => "核對完整性檢查結果後，確認整合這次審查的版本",
         ("goal", "recheck") => "重新檢查同一批檔案。若已啟用交叉審查，也會重新審查，可能產生費用",
         ("goal", "tell") => "傳送補充說明給代理，執行中也能傳送",
         ("goal", "unsay") => "撤回給代理的補充說明",
@@ -120,6 +123,24 @@ fn argument(command: &str, id: &str) -> Option<&'static str> {
     Some(match (command, id) {
         (_, "json") => "以 JSON 格式輸出",
         (_, "jsonl") => "以 JSON Lines 格式逐行輸出",
+        ("audit", "path") => "專案根目錄，預設為目前目錄",
+        ("audit", "diff") => "檢查工作目錄與暫存區，或提供兩個版本的範圍，例如 HEAD~1..HEAD",
+        ("audit", "patch") => "只檢查指定的變更檔，輸入 - 可從標準輸入讀取",
+        ("audit", "demo") => "使用離線範例，查看資料遺漏與測試弱化",
+        ("audit", "primary") => "原本負責開發的服務商設定名稱",
+        ("audit", "auditor") => "複查服務商設定名稱，或 demo 離線示範",
+        ("audit", "preview") => "只預覽遮蔽機敏資訊後的複查內容，不送出",
+        ("audit", "send_fragments") => "將遮蔽機敏資訊後的高風險片段送給複查模型，可能計費",
+        ("canary", "profile") => "預設使用 demo 離線示範。選用實際服務會送出檢測題，可能計費",
+        ("canary", "model") => "改用指定模型進行實際檢測",
+        ("canary", "strict") => "嚴格比對模型名稱，包含日期後綴",
+        ("canary", "suite") => "選擇檢測題組",
+        ("canary", "scenario") => "選擇離線示範情境",
+        ("canary", "list") => "列出可用的設定和題數，不送出請求",
+        ("canary" | "audit", "fail_on") => "達到指定風險等級時回傳 1，檢查未完成時也會回傳非零值",
+        ("canary" | "audit", "format") => "終端機輸出格式",
+        ("canary" | "audit", "report") => "另存為新的 .md 或 .json 檔案，不覆蓋既有內容",
+        ("canary" | "audit", "no_history") => "不讀取也不儲存檢查紀錄",
         ("exec", "provider") => "指定服務商 ID",
         ("exec", "sandbox") => "沙箱模式，可選 off、read-only、workspace-write 或 container",
         ("exec", "skill") => "指定必須使用的技能",
@@ -160,6 +181,9 @@ fn argument(command: &str, id: &str) -> Option<&'static str> {
         ("plan", "reviewer") => {
             "在整合前審查每項已通過檢查的變更。審查代理自己的工單由主要代理審查，共用同一筆預算"
         }
+        ("plan", "supervise") => "由不同服務商互相監督，高風險變更等你確認後才整合",
+        ("confirm-review", "commit") => "審查對應的完整 Git 提交識別碼",
+        ("confirm-review", "review") => "工單上顯示的審查紀錄編號",
         ("plan", "reviewer_model") => "審查模型。若使用同一套執行工具，請選擇兩個不同模型",
         ("plan", "folders") => "只開放專案中的指定資料夾，可重複指定",
         ("plan", "pictures") => "提供圖片給規劃代理轉交，可重複指定",

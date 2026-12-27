@@ -316,6 +316,8 @@ pub enum What {
     Verified,
     ReviewStarted,
     ReviewApproved,
+    ReviewFlagged,
+    ReviewConfirmed,
     ReviewRejected,
     ReviewIncomplete,
     Integrated,
@@ -379,9 +381,17 @@ pub fn story(records: &[Record], ticket: &str) -> Vec<Entry> {
             Event::ReviewStarted { step, reviewer, .. } if step.ticket == ticket => {
                 (What::ReviewStarted, reviewer.to_string(), Vec::new())
             }
+            Event::ReviewConfirmed {
+                ticket: name,
+                commit,
+                ..
+            } if name == ticket => (What::ReviewConfirmed, commit.clone(), Vec::new()),
             Event::ReviewEnded { step, outcome, .. } if step.ticket == ticket => match outcome {
                 ReviewOutcome::Approved { reason } => {
                     (What::ReviewApproved, reason.clone(), Vec::new())
+                }
+                ReviewOutcome::Flagged { reason } => {
+                    (What::ReviewFlagged, reason.clone(), Vec::new())
                 }
                 ReviewOutcome::Failed { failure } => {
                     let what = if failure.cause == Cause::ReviewRejected {
@@ -640,6 +650,7 @@ mod tests {
             &mut goal,
             Event::TurnEnded {
                 step,
+                models: Default::default(),
                 outcome: claimed(),
                 session_usd: 0.1,
                 estimated: false,

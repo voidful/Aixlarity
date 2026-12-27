@@ -6,6 +6,26 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.13.0] — 2026-12-27
+
+### 跨服務商互相監督
+
+- 在桌面版開啟「互相監督」，按「模擬一次異常」，找出三筆消失的訂單和一項永遠會通過的測試。離線示範不需要帳號或金鑰。
+- 規劃目標時選擇審查代理，再勾選「跨服務商互相監督」，或使用 `--reviewer codex --supervise`。指定的模型和工具回報不符時，工單會暫停。沒有回報名稱的工具會標示為「未回報」。
+- 即使審查代理同意，本機檢查發現的高風險變更仍會等你決定。可以要求修改，或核對實際差異後僅同意這個版本。補充指示或重新檢查後，舊的確認指令就會失效。
+- `aixlarity audit .` 在本機檢查代理規則、資料刪除、停用測試與移除驗證。要交給不同服務商複查時，先核對片段再決定是否送出。
+- `aixlarity canary` 預設使用離線示範。可另選服務商執行檢測，查看回報模型、一般問題拒答、答題表現、回應時間與輸出長度。可匯出 Markdown 或 JSON 報告。實際呼叫模型可能產生費用。單次檢測無法證實服務商更換模型。
+- [互相監督使用說明](https://aixlarity.com/supervision/) · [驗證方式](https://github.com/voidful/Aixlarity/blob/app-v0.13.0/experiments/desktop/README.md) · [分享實際使用經驗](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=desktop&build=app-v0.13.0)
+
+### Mutual supervision across providers
+
+- Open **Mutual supervision** and choose **Simulate an incident** to investigate three missing orders and a test that always passes. The demo runs offline without an account.
+- Choose a reviewer and enable **Mutual supervision across providers** when planning a goal, or use `--reviewer codex --supervise`. A reported model mismatch pauses the ticket. The app indicates when a tool supplies no model name.
+- Even if the reviewer approves, a high-risk change waits for your decision. Request revisions or inspect the diff and allow just that version. A recheck or new instructions invalidate the previous confirmation.
+- `aixlarity audit .` checks local instructions, record loss, disabled tests and removed validation. Review the excerpts before requesting an independent opinion.
+- `aixlarity canary` defaults to an offline example. Select a provider to compare reported models, possible false refusals, answers, latency and output length. Export Markdown or JSON. Live requests can cost money. An anomaly alone cannot establish hidden model routing.
+- [Guide](https://aixlarity.com/en/supervision/) · [Test methods](https://github.com/voidful/Aixlarity/blob/app-v0.13.0/experiments/desktop/README.md) · [Share a real task](https://aixlarity.com/feedback/index.html?lang=en#surface=desktop&build=app-v0.13.0)
+
 ## [0.12.1] — 2026-12-27
 
 ### 貼上工單後，直接跳到出錯的那一行

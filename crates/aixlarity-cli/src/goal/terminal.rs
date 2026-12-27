@@ -735,6 +735,68 @@ pub(super) fn describe_ticket(ticket: &TicketView) -> String {
         })
         .collect();
     list(tr("檢查結果", "Checks:"), &checks);
+    for (role, observed) in [
+        (tr("開發代理", "Author"), &ticket.author_model),
+        (tr("審查代理", "Reviewer"), &ticket.review_model),
+    ] {
+        if let Some(m) = observed {
+            let selected = m
+                .requested
+                .as_deref()
+                .unwrap_or(tr("工具預設值", "tool default"));
+            let seen = if m.observed.reported.is_empty() {
+                tr("未回報", "not reported").to_owned()
+            } else {
+                m.observed.reported.join(" → ")
+            };
+            let state = if m.mismatch {
+                tr(
+                    "（名稱不符或無法核對，工單已暫停）",
+                    " (unexpected or invalid model, ticket stopped)",
+                )
+            } else {
+                ""
+            };
+            let selected = aixlarity_core::oversight::visible_path(selected);
+            text += &local_format!(
+                "  {role} · {} 要求使用 {selected}，工具回報 {seen}{state}\n",
+                "  {role} · {} requested {selected}, tool reported {seen}{state}\n",
+                m.executor
+            );
+        }
+    }
+    if let Some(audit) = &ticket.evidence.audit {
+        text += &local_format!(
+            "  完整性檢查涵蓋 {} 個檔案，發現 {} 項疑慮。\n",
+            "  Integrity check covered {} files with {} findings.\n",
+            audit.files,
+            audit.findings.len()
+        );
+        for finding in &audit.findings {
+            let (title, hint) = finding.signal.explain(chinese());
+            let when = if finding.before {
+                tr("修改前", "before")
+            } else {
+                tr("修改後", "after")
+            };
+            let mut location = finding.path.clone();
+            if finding.line > 0 {
+                location += &format!(":{} ({when})", finding.line);
+            }
+            text += &format!(
+                "  [{}] {title} ×{}  {location}\n    {hint}\n",
+                finding.severity.name(chinese()),
+                finding.count
+            );
+        }
+    }
+    if let Some(pending) = &ticket.pending_review {
+        text += &local_format!(
+            "  審查代理同意這項變更，仍需你確認。\n    {}\n",
+            "  The reviewer agrees. Your confirmation is still required.\n    {}\n",
+            aixlarity_core::oversight::visible_path(&pending.reason)
+        );
+    }
     if let Some(peer) = &ticket.reviewer {
         text += &local_format!("  審查代理：{peer}\n", "  Peer reviewer: {peer}\n");
         if let Some(reason) = &ticket.approval {

@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<!-- Made by docs/build.mjs from docs/chapters/supervision.html. Change that file, not this one. -->
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>互相監督｜在整合前找出漏掉的資料、測試和規則 | Aixlarity</title>
+    <meta name="description" content="在 Aixlarity 指定另一家服務商的代理審查工單。用離線示範檢查資料遺漏、測試失效與模型名稱不符，匯出 Markdown 或 JSON 報告。">
+    <meta name="robots" content="index,follow,max-image-preview:large">
+    <meta name="theme-color" content="#131924">
+    <link rel="canonical" href="https://aixlarity.com/supervision/">
+    <link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/supervision/">
+    <link rel="alternate" hreflang="en" href="https://aixlarity.com/en/supervision/">
+    <link rel="alternate" hreflang="x-default" href="https://aixlarity.com/en/supervision/">
+    <meta property="og:type" content="article">
+    <meta property="og:locale" content="zh_TW">
+    <meta property="og:site_name" content="Aixlarity">
+    <meta property="og:title" content="互相監督｜在整合前找出漏掉的資料、測試和規則">
+    <meta property="og:description" content="在 Aixlarity 指定另一家服務商的代理審查工單。用離線示範檢查資料遺漏、測試失效與模型名稱不符，匯出 Markdown 或 JSON 報告。">
+    <meta property="og:url" content="https://aixlarity.com/supervision/">
+    <meta property="og:image" content="https://aixlarity.com/assets/aixlarity-card.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Aixlarity 多個 AI 分工，彼此把關。Claude、Codex 和 Antigravity 的協作時間軸。">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="icon" href="/favicon.ico" sizes="any">
+    <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="manifest" href="/site.webmanifest">
+    <link rel="stylesheet" href="/style.css?v=d9a1f4dc5853">
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "@id": "https://aixlarity.com/supervision/",
+      "url": "https://aixlarity.com/supervision/",
+      "headline": "互相監督｜在整合前找出漏掉的資料、測試和規則",
+      "author": {
+        "@type": "Person",
+        "name": "voidful",
+        "url": "https://github.com/voidful"
+      },
+      "image": "https://aixlarity.com/assets/aixlarity-card.png",
+      "description": "在 Aixlarity 指定另一家服務商的代理審查工單。用離線示範檢查資料遺漏、測試失效與模型名稱不符，匯出 Markdown 或 JSON 報告。",
+      "inLanguage": "zh-Hant",
+      "dateModified": "2026-12-27",
+      "isPartOf": {
+        "@type": "WebSite",
+        "@id": "https://aixlarity.com/#site",
+        "name": "Aixlarity",
+        "url": "https://aixlarity.com/",
+        "inLanguage": [
+          "zh-Hant",
+          "en"
+        ]
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "產品",
+          "item": "https://aixlarity.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "互相監督",
+          "item": "https://aixlarity.com/supervision/"
+        }
+      ]
+    }
+  ]
+}
+    </script>
+</head>
+<body data-tab="guide">
+    <a class="skip-link" href="#mainContent">跳到主要內容</a>
+    <svg class="drawings" width="0" height="0" aria-hidden="true" focusable="false">
+        <symbol id="wordmark" viewBox="0 -338 1664 426">
+            <g fill="currentColor">
+                <path d="M0 0 153-335H206L360 0H310L180-278 48 0Z"/>
+                <path d="M69-54 86-89H122V-54ZM291-54 274-89H238V-54Z"/>
+                <path d="M400-240H446V0H400ZM534-240H476L618 0H676ZM676-240H618L476 0H534ZM706-335H752V0H706ZM981-240H1027V0H981ZM1068-240H1114V0H1068ZM1242-240H1288V0H1242ZM1312-240H1440V-198H1312Z"/>
+                <path d="M1504-240H1452L1560 14 1585-46ZM1664-240H1612L1476 86H1528Z"/>
+                <circle cx="423" cy="-305" r="29"/><circle cx="1265" cy="-305" r="29"/>
+            </g>
+            <g fill="none" stroke="currentColor" stroke-width="45">
+                <circle cx="904" cy="-120" r="100"/>
+                <path d="M1091-112A106 106 0 0 1 1197-218H1212M1359-316V-76A53 53 0 0 0 1412-22.500H1440"/>
+            </g>
+            <circle class="wordmark-ring" cx="180" cy="-67" r="65" fill="none" stroke-width="21"/>
+        </symbol>
+    </svg>
+    <header class="site-bar">
+        <button class="menu-btn" id="mobileMenuBtn" aria-label="章節選單" aria-controls="sidebar" aria-expanded="false">
+            <span></span><span></span><span></span>
+        </button>
+        <a class="wordmark" href="/" aria-label="Aixlarity 首頁"><svg aria-hidden="true"><use href="#wordmark"/></svg></a>
+        <nav class="tabs" aria-label="網站分頁">
+            <a href="/">產品</a>
+            <a href="/many-agents/" aria-current="page">使用說明</a>
+            <a href="/learn/">教學</a>
+        </nav>
+        <a class="bar-link language" href="/en/supervision/" hreflang="en" lang="en"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20"/></svg>English</a>
+        <a class="bar-link repo-link" href="https://github.com/voidful/Aixlarity" rel="noreferrer">GitHub<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    </header>
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-search">
+            <input type="text" id="searchInput" placeholder="找章節（按 /）" aria-label="找章節" autocomplete="off">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        </div>
+        <nav class="sidebar-nav" id="sidebarNav" aria-label="章節導覽">
+            <div class="nav-group" data-tab="guide">
+                <div class="nav-group-title">使用說明</div>
+                <a href="/many-agents/" class="nav-item"><span class="nav-icon">01</span><span>多模型協作入門</span></a>
+                <a href="/supervision/" class="nav-item active" aria-current="page"><span class="nav-icon">02</span><span>互相監督</span></a>
+                <a href="/web-version/" class="nav-item"><span class="nav-icon">03</span><span>網頁版：用 GitHub 執行</span></a>
+                <a href="/compare/" class="nav-item"><span class="nav-icon">04</span><span>開發工具比較</span></a>
+                <a href="/faq/" class="nav-item"><span class="nav-icon">05</span><span>常見問題</span></a>
+                <a href="/roadmap/" class="nav-item"><span class="nav-icon">06</span><span>開發計畫</span></a>
+                <a href="/participate/" class="nav-item"><span class="nav-icon">07</span><span>參與實際試用</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">教學</div>
+                <a href="/learn/" class="nav-item"><span class="nav-icon"></span><span>課程總覽</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">做一個多代理 harness</div>
+                <a href="/harness/" class="nav-item"><span class="nav-icon">H1</span><span>多代理架構概覽</span></a>
+                <a href="/tickets/" class="nav-item"><span class="nav-icon">H2</span><span>切工單</span></a>
+                <a href="/scheduling/" class="nav-item"><span class="nav-icon">H3</span><span>派工</span></a>
+                <a href="/judging/" class="nav-item"><span class="nav-icon">H4</span><span>驗收與整合</span></a>
+                <a href="/teamwork/" class="nav-item"><span class="nav-icon">H5</span><span>代理怎麼合作</span></a>
+                <a href="/recovery/" class="nav-item"><span class="nav-icon">H6</span><span>中斷與接續</span></a>
+                <a href="/steering/" class="nav-item"><span class="nav-icon">H7</span><span>人怎麼管</span></a>
+                <a href="/scale/" class="nav-item"><span class="nav-icon">H8</span><span>會比較快嗎</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">工具使用</div>
+                <a href="/tools/" class="nav-item"><span class="nav-icon">T1</span><span>工具與閘門</span></a>
+                <a href="/sandbox/" class="nav-item"><span class="nav-icon">T2</span><span>沙箱</span></a>
+                <a href="/executors/" class="nav-item"><span class="nav-icon">T3</span><span>接上一家代理</span></a>
+                <a href="/subagents/" class="nav-item"><span class="nav-icon">T4</span><span>由代理呼叫子代理</span></a>
+            </div>
+            <div class="nav-group" data-tab="learn">
+                <div class="nav-group-title">參考</div>
+                <a href="/refs/" class="nav-item"><span class="nav-icon">R</span><span>參考來源與原始碼</span></a>
+            </div>
+        </nav>
+    </aside>
+    <aside class="chapter-rail" aria-label="本章內容">
+        <div class="rail-label">本章內容</div>
+        <nav class="chapter-toc" id="chapterToc">
+            <a class="toc-item toc-h2" href="#demo">先試一次，不用登入</a>
+            <a class="toc-item toc-h2" href="#tickets">讓不同服務商互審工單</a>
+            <a class="toc-item toc-h2" href="#audit">在本機找出可能遺漏的變更</a>
+            <a class="toc-item toc-h2" href="#model">核對模型名稱與答題表現</a>
+            <a class="toc-item toc-h2" href="#privacy">哪些內容會送出去？</a>
+            <a class="toc-item toc-h2" href="#reports">保存證據與自動檢查</a>
+        </nav>
+        <p class="rail-meta">約 6 分鐘讀完<br>更新於 <time datetime="2026-12-27">2026-12-27</time></p>
+    </aside>
+    <main class="main-content" id="mainContent" tabindex="-1">
+        <article class="chapter">
+<div class="chapter-header">
+    <span class="chapter-number">使用說明</span>
+    <h1>互相監督</h1>
+    <p class="chapter-desc">代理說「測試都通過了」，但訂單少了三筆。從哪一行開始少的？測試還會抓到錯誤嗎？在整合前，讓另一家服務商的代理核對需求，再看本機實際比對出的變更。</p>
+</div>
+
+<div class="content-body">
+    <h2 id="demo">先試一次，不用登入</h2>
+    <ol>
+        <li>開啟 <a href="/many-agents/">Aixlarity 桌面版</a>或執行 <code>aixlarity ui</code>。在選擇專案或規劃目標的畫面按 <strong>互相監督</strong>，再按 <strong>模擬一次異常</strong>。這一步不會讀取專案檔案或呼叫模型。</li>
+        <li>在 <strong>總覽</strong> 選最近的完整性檢查。找出 <code>data/orders.csv</code> 少掉的三筆訂單，以及 <code>tests/orders.test.js</code> 裡改成一定會通過的斷言。</li>
+        <li>切到 <strong>模型檢測</strong>，比較要求使用的模型與工具回報的名稱。選 <strong>拒答次數增加</strong> 並按 <strong>執行模擬檢測</strong>，查看兩道一般問題的回應。</li>
+        <li>按 <strong>開啟報告</strong>，在 <strong>報告</strong> 選 Markdown 或 JSON。核對預覽後按 <strong>下載報告</strong>。離線示範與專案紀錄分開統計。</li>
+    </ol>
+
+    <figure class="screen-picture">
+        <a href="/assets/aixlarity-ui-zh-supervision.png">
+            <img src="/assets/aixlarity-ui-zh-supervision.png" alt="離線示範的完整性檢查，標出訂單檔第 3 行和測試檔第 1 行，複查代理建議先恢復訂單與測試。" width="1036" height="1020" loading="lazy" decoding="async">
+        </a>
+        <figcaption>先看兩個標示重大風險的檔案。訂單檔從原本的第 3 行起少了三筆，測試檔第 1 行改成一律通過。點選畫面可放大。</figcaption>
+    </figure>
+
+    <h2 id="tickets">讓不同服務商互審工單</h2>
+    <p>建立目標時，先在 <strong>模型互審</strong> 選審查代理，再勾選 <strong>跨服務商互相監督</strong>。也可用下列指令規劃。規劃和互審會使用所選工具的額度，實際費用依你的方案而定。</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">終端機</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity goal plan "補齊訂單匯出的驗收測試，保留所有原始訂單" --executor claude --reviewer codex --supervise --budget 5</code></pre></div>
+    </div>
+    <p>也可以在目標 JSON 最外層設定 <code>"supervise": true</code> 和 <code>"reviewer": {"executor": "codex"}</code>。原本的單純互審仍可使用。跨服務商互相監督預設關閉，開啟後有以下限制。</p>
+    <ul>
+        <li><strong>不能自己審自己。</strong>Claude Code 開發的工單交給 Codex 審查。若改派給 Codex 開發，就換 Claude Code 審查。Gemini CLI 和 Antigravity 都算 Google。使用 Copilot 時須指定可辨識服務商的模型。額度不足時會等待，無法用相同服務商直接代審。</li>
+        <li><strong>先看變更，再聽審查意見。</strong>本機直接比對 Git 保存的檔案，記下受保護檔案的變更嘗試。在工單檢查通過後，審查代理會從空白目錄啟動，收到你的要求、補充指示、檢查結果、代理的回報和變更差異。審查者可能看到專案內容，請先確認兩家服務商都適合處理這些資料。</li>
+        <li><strong>查看工具回報的模型。</strong>點開工單即可查看開發和審查代理各自的設定與回報。若回報的名稱與指定版本不符，或工具明確通知改用其他模型，系統會在該輪結束時暫停工單，不採用結果。工具沒提供名稱時會標示「未回報」，仍依原本的檢查與審查程序處理。</li>
+    </ul>
+    <div class="callout callout-info">
+        <div class="callout-title">兩個代理都同意，仍有高風險時</div>
+        <p>按 <strong>查看風險並決定是否整合</strong>，核對檔名、修改前後的行號、變更內容與審查理由。想保留資料就補充指示，讓代理重新處理。若確定刪除符合需求，勾選 <strong>我已核對這個版本中標記的變更。</strong>再按 <strong>僅同意整合這個版本</strong>。</p>
+        <p>終端機可執行 <code>aixlarity goal ticket 工單ID --goal 完整目標ID</code> 查看變更及該次專用的 <code>confirm-review</code> 指令。確認只適用於這次審查的版本。重新檢查或補充指示後，先前的確認指令會失效。整合後仍須通過驗收，最後由你決定是否套用到專案。</p>
+    </div>
+
+    <h2 id="audit">在本機找出可能遺漏的變更</h2>
+    <p>在已信任的專案開啟 <strong>專案檢查</strong>。可選 <strong>工作目錄與暫存區</strong>、<strong>兩個 Git 版本</strong>、<strong>貼上的變更</strong> 或 <strong>貼上代理規則</strong>，再按 <strong>在本機掃描</strong>。沒有 Git 紀錄的資料夾只檢查規則檔。單獨掃描不執行專案指令，也不會修改原始檔案。</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">本機檢查與持續整合</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity audit .
+aixlarity audit . --diff HEAD~1..HEAD --fail-on high --format json --no-history
+git diff --no-ext-diff --no-textconv | aixlarity audit --patch - --format markdown
+aixlarity audit --demo --auditor demo --report sample.md</code></pre></div>
+    </div>
+    <p>常見警示包括刪除大量資料、移除驗證、停用測試、可疑的隱藏註解與改變閱讀方向的字元。也會列出重複指令和各份規則的估計詞元數。移動資料列、重寫測試或正常的多語文字都需要依情境判讀。</p>
+    <p>每個檔案上限 1 MiB，整次比對上限 8 MiB、512 個檔案。二進位檔、連結、超出上限或無法完整判讀的變更會標示缺口。工單審查的差異超過 32,000 位元組時會節錄。遇到缺口請核對原始檔案，或將工單拆小再審。</p>
+
+    <h2 id="model">核對模型名稱與答題表現</h2>
+    <p>在 <strong>模型檢測</strong> 選擇 <strong>服務商設定</strong> 和 <strong>檢測題組</strong>。預設為離線示範。若選擇實際服務，請先查看題目、模型名稱、網址和預計送出的題數，勾選同意後按 <strong>執行模型檢測</strong>。每題各呼叫一次，可能產生費用。發生請求錯誤就會停止，沒有自動重送。</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">以下指令都不會呼叫模型服務</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity canary --list
+aixlarity canary --profile demo --scenario healthy
+aixlarity canary --scenario silent-downgrade-incident --fail-on critical
+aixlarity canary --scenario guardrail-paranoia-spike --suite refusal --report refusals.json</code></pre></div>
+    </div>
+    <ul>
+        <li><strong>名稱與答案分開看。</strong>內建七題分為模型名稱、一般問題拒答、程式與推理、嚴格 JSON 格式、速度與輸出長度五組。即使答對，模型名稱不符仍會提出警示。預設接受合理的日期後綴，加上 <code>--strict</code> 可比對完整名稱。</li>
+        <li><strong>核對是否誤拒。</strong>一般問題的回覆出現拒答用語，且沒有給出預期答案時，列為疑似誤拒。連線錯誤和用量受限另行標示。</li>
+        <li><strong>比較歷次結果。</strong>比對同一專案中服務商設定、模型、題目和判斷條件相同的可用紀錄。答對率降低至少 20 個百分點、回應時間中位數超過基準三倍，或輸出詞元數中位數不到一半時會提醒你。未提供的用量不會算成零。單次結果無法證實模型遭到更換或計費有誤。</li>
+    </ul>
+
+    <h2 id="privacy">哪些內容會送出去？</h2>
+    <p>離線示範與本機掃描不需要 API 金鑰。主動要求模型檢測時，只會送出檢測題目和模型請求設定。工單互審使用你在目標中指定的代理。若要把本機掃描結果交給另一家服務商複查，須另外選擇開發與複查服務商、核對預覽並勾選同意，再按 <strong>送出並要求獨立複查</strong>。</p>
+    <p>獨立複查會傳送固定的審查指示及最多 24 項高風險疑慮和相關片段。桌面版的預覽十分鐘內有效，只能送出一次。程式會遮蔽常見金鑰格式，路徑和片段仍可能含有機密，請先逐項核對。複查結果無法清除本機警示，也無權替你批准工單。</p>
+    <p>命令列先用 <code>aixlarity audit . --preview</code> 檢視片段。如確定可傳送，再執行 <code>aixlarity audit . --primary openai --auditor anthropic --send-fragments</code>。兩個指令會各自掃描一次。檔案若可能變動，請改用同一份固定的 <code>--patch</code> 檔，或用桌面版核對後送出。</p>
+    <p>內建 <code>openai</code>、<code>anthropic</code>、<code>openrouter</code> 和本機 <code>ollama</code>。前三者分別讀取 <code>OPENAI_API_KEY</code>、<code>ANTHROPIC_API_KEY</code>、<code>OPENROUTER_API_KEY</code> 環境變數。只在明確選用實際服務時讀取對應金鑰。可在個人設定檔 <code>~/.aixlarity/oversight.json</code> 加入服務商、題目和拒答用語。下例的網址只供示範，請將它換成自己信任的服務網址。</p>
+    <div class="code-window">
+        <div class="window-header"><span class="window-title">oversight.json · 只填寫環境變數名稱，請勿填入金鑰</span></div>
+        <div class="window-body"><pre><code class="language-json">{
+  "profiles": [{
+    "id": "team",
+    "vendor": "example",
+    "kind": "openai-compatible",
+    "base_url": "https://api.example.invalid/v1",
+    "model": "example-1",
+    "key_env": "TEAM_API_KEY"
+  }],
+  "probes": [{
+    "id": "tw-count",
+    "suite": "reasoning",
+    "prompt": "陣列 [2, 5, 9] 有幾個元素？只回答一個數字。",
+    "expected": "3"
+  }],
+  "refusal_phrases": ["我無法完成此要求"]
+}</code></pre></div>
+    </div>
+    <p>自訂題目請用虛構資料。重複使用內建題目的識別碼可取代該題，離線示範仍使用原題。更新設定檔後按 <strong>重新整理紀錄</strong>。若設定檔無法讀取，仍可使用本機掃描。</p>
+
+    <h2 id="reports">保存證據與自動檢查</h2>
+    <p>本機紀錄按專案存放在 <code>~/.aixlarity/oversight/</code>。只顯示最近七天內最多 64 筆，寫入新紀錄時清理較舊的檔案。命令列可用 <code>--no-history</code> 略過本機紀錄。報告含 UTC、可取得的本機時間、檔案位置、題目、回應摘錄，以及服務商有提供的請求編號等資訊。分享前請再檢查一次。</p>
+    <p><code>--fail-on high</code> 為預設值。結束代碼 <code>0</code> 代表已完成且沒有達到指定等級的警示，<code>1</code> 代表達到門檻，<code>2</code> 代表參數有誤或檢查未完成且未達門檻。範例中刻意觸發異常的指令會回傳 <code>1</code>。請勿將這些示範結果用作實際服務或帳單的證明。</p>
+</div>
+        <nav class="chapter-nav">
+            <a class="btn btn-outline" rel="prev" href="/many-agents/">← 多模型協作入門</a>
+            <a class="btn btn-primary" rel="next" href="/web-version/">下一頁：網頁版：用 GitHub 執行 →</a>
+        </nav>
+        </article>
+    </main>
+    <button class="back-to-top" id="backToTop" aria-label="回到頂端">↑</button>
+    <script defer src="/script.js?v=1fb0aea1ff4a"></script>
+</body>
+</html>

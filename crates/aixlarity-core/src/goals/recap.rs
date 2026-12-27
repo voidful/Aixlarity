@@ -41,6 +41,8 @@ pub struct TicketRecap {
     pub review_started: u32,
     /// Review verdicts only. A permission answer is never a peer approval.
     pub approved: u32,
+    pub flagged: u32,
+    pub confirmed: u32,
     pub rejected: u32,
     pub incomplete: u32,
     /// Failed turns, checks, reviews (including rejections) and merges.
@@ -79,6 +81,7 @@ fn count(tickets: &mut BTreeMap<String, TicketRecap>, event: Event) -> io::Resul
             let item = row(tickets, step.ticket)?;
             match outcome {
                 ReviewOutcome::Approved { .. } => item.approved += 1,
+                ReviewOutcome::Flagged { .. } => item.flagged += 1,
                 ReviewOutcome::Interrupted => {
                     item.interrupted += 1;
                     item.review_interrupted += 1;
@@ -93,6 +96,7 @@ fn count(tickets: &mut BTreeMap<String, TicketRecap>, event: Event) -> io::Resul
                 }
             }
         }
+        Event::ReviewConfirmed { ticket, .. } => row(tickets, ticket)?.confirmed += 1,
         Event::Merged { step, outcome, .. } => match outcome {
             MergeOutcome::Integrated { .. } => row(tickets, step.ticket)?.integrated = true,
             MergeOutcome::Failed { .. } => row(tickets, step.ticket)?.failures += 1,

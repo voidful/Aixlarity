@@ -191,7 +191,7 @@ impl StandIn {
             Err(_) => params["approvalPolicy"].clone(),
         };
         json!({"thread": {"id": "theirs-1"}, "sessionId": "theirs-1", "approvalPolicy": policy,
-            "model": "gpt-6-luna"})
+            "model": "gpt-6-luna","models":{"currentModelId":"gemini-example"}})
     }
 
     fn update(&self, update: Value) {
@@ -278,6 +278,22 @@ impl StandIn {
                     Some(false) => "refused".to_string(),
                     None => return Over::Cancelled,
                 },
+                "reroute" => {
+                    if self.codex {
+                        self.tell(
+                            "model/rerouted",
+                            json!({"threadId":"elsewhere","toModel":"unrelated"}),
+                        );
+                        self.tell(
+                            "model/rerouted",
+                            json!({"threadId":"theirs-1","toModel":rest}),
+                        );
+                    } else {
+                        self.update(json!({"sessionUpdate":"config_option_update","configOptions":[
+                            {"category":"model", "currentValue":rest},{"category":"mode","currentValue":"unrelated"}]}));
+                    }
+                    "changed".into()
+                }
                 "say" => rest.to_string(),
                 "reach" => reach(rest),
                 "limit" => return Over::Failed("the limit is reached"),
@@ -765,4 +781,24 @@ async fn local_antigravity_rejects_ambiguous_actions_and_writes_through_links() 
         .await
         .unwrap();
     assert!(!outside.join("out").exists());
+}
+
+#[tokio::test]
+async fn executor_model_metadata_tracks_only_the_current_session() {
+    for (lab, agent) in Lab::agents() {
+        let report = run(
+            agent.as_ref(),
+            lab.start(&["say I am a model", "reroute example-model"]),
+        )
+        .await;
+        summary(&report);
+        let codex = agent.id() == "codex";
+        let first = if codex {
+            "gpt-6-luna"
+        } else {
+            "gemini-example"
+        };
+        assert_eq!(report.models.reported, [first, "example-model"]);
+        assert_eq!(report.models.rerouted, codex);
+    }
 }

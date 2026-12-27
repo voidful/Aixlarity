@@ -26,6 +26,11 @@ pub const ALWAYS_PROTECTED: &[&str] = &[
     "**/.agents/**",
     "**/.aixlarity/**",
     "**/.cursor/**",
+    "**/.cursorrules",
+    "**/.windsurfrules",
+    "**/.windsurf/**",
+    "**/SKILL.md",
+    "**/MEMORY.md",
     "**/.mcp.json",
     // Continuous integration.
     ".github/**",

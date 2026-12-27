@@ -232,3 +232,51 @@ test('goal mode follows the selected programs and keeps a review-only limit sepa
 	assert.equal(calls[2].args.quotas, undefined);
 	assert.equal(calls[2].args.workers, undefined);
 });
+
+test('mutual supervision requires a distinct service and resets with the reviewer', async () => {
+	const { app, calls, form, pick, submit, disabled } = setup();
+	app.executors.push({ id: 'gemini', models: [] }, { id: 'antigravity', models: [] });
+	pick('Who does it', 'gemini');
+	pick('Peer review', 'antigravity');
+	const box = () => find(form(), node => node.props?.name === 'supervise');
+	assert.equal(box().props.checked, false);
+	box().props.onchange({ target: { checked: true } });
+	assert.equal(disabled(), true);
+	await submit();
+	assert.equal(calls.length, 0);
+	pick('Peer review', 'codex');
+	assert.equal(disabled(), false);
+	await submit();
+	assert.equal(calls[0].args.supervise, true);
+	pick('Peer review', '');
+	assert.equal(box(), undefined);
+	await submit();
+	assert.equal(calls[1].args.supervise, false);
+});
+
+test('only an owner viewing the current patch can confirm a flagged change', async () => {
+	const { integrity } = await import('../integrity.js');
+	const calls = [];
+	const app = { goal: { needs: [{ items: [{ ticket: 'a', review: 27 }] }] }, tell(command) { calls.push(command); } };
+	const ticket = { id: 'a', evidence: { audit: { findings: [
+		{ signal: 'removed_test', severity: 'high', path: '<b>test.js</b>', before: true, line: 7, count: 2 },
+	] } }, pending_review: { commit: 'same', review: 27, reason: 'ok' } };
+	const form = (binding = [27, 'same']) => find(integrity(app, ticket, binding), node => node.tag === 'form');
+	for (const old of [null, [26, 'same'], [27, 'wrong']]) assert.equal(form(old), undefined);
+	app.guest = true;
+	assert.equal(form(), undefined);
+	app.guest = false;
+	ticket.held = true;
+	assert.equal(form(), undefined);
+	ticket.held = false;
+	const confirm = form().props.onsubmit;
+	const event = checked => ({ preventDefault() {}, currentTarget: { elements: { inspected: { checked } } } });
+	confirm(event(false));
+	assert.deepEqual(calls, []);
+	confirm(event(true));
+	assert.deepEqual(calls, [{ do: 'confirm_review', ticket: 'a', commit: 'same', review: 27 }]);
+	app.goal.needs = [];
+	confirm(event(true));
+	assert.equal(calls.length, 1);
+	assert.equal(form(), undefined);
+});

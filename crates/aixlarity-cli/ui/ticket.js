@@ -9,6 +9,7 @@ import { h } from './dom.js';
 import { headline, lines, parse } from './diff.js';
 import { form } from './form.js';
 import { t } from './i18n.js';
+import { integrity } from './integrity.js';
 import { hasBegun, isOpen } from './layout.js';
 import { readable } from './pictures.js';
 import { prose } from './prose.js';
@@ -39,7 +40,7 @@ export function ticket(app) {
 			h('button', { type: 'button', onclick: app.unselect, title: t`Close (Esc)` }, t`Close`)),
 		!known ? h('p.dim', {}, t`Reading…`)
 			: hasBegun(row) ? h('div.columns', { key: app.selected },
-				told(app, known.data, terms(app, known.data.spec)), did(known.data), changed(known), proof(known.data))
+				told(app, known.data, terms(app, known.data.spec)), did(known.data), changed(known), proof(app, known))
 				// Nothing happened yet, so there is all the room for what is going to.
 				: h('div.columns.few', { key: app.selected },
 					told(app, known.data), known.data.suggested && would(known.data),
@@ -49,7 +50,7 @@ export function ticket(app) {
 const sentence = text => text[0].toUpperCase() + text.slice(1);
 
 function column(name, title, ...content) {
-	return h('section', { key: name, class: name }, h('h3', {}, title), ...content);
+	return h('section', { key: name, class: name, tabindex: name === 'proof' ? -1 : undefined }, h('h3', {}, title), ...content);
 }
 
 // ---- what it was told ----
@@ -116,6 +117,7 @@ const STORY = {
 	allowed: t`You allowed it`, refused: t`You refused`, interrupted: t`Was interrupted`,
 	verified: t`Passed its own checks`, integrated: t`Integrated`, failed: t`Failed`, retried: t`You gave it another try`,
 	rechecked: t`You had it checked again`,
+	review_flagged: t`Risk found, waiting for you`, review_confirmed: t`You confirmed this revision`,
 	review_started: t`Peer review started`, review_approved: t`Reviewer approved`,
 	review_rejected: t`Reviewer requested changes`, review_incomplete: t`Review needs your attention`,
 	reopened: t`Went back to its agent, because you had something to say`, told: t`You said`, untold: t`You took back`,
@@ -180,7 +182,7 @@ function changed({ data, diff }) {
 
 const isTogether = entry => entry.what === 'integrated';
 
-function proof({ story, spec, ticket }) {
+function proof(app, { data: { story, spec, ticket }, binding }) {
 	let tries = 0;
 	const rounds = story.filter(entry => entry.checks?.length).map(entry => {
 		const title = { verified: t`Alone`, integrated: t`Together with all others` }[entry.what];
@@ -188,6 +190,7 @@ function proof({ story, spec, ticket }) {
 	}).reverse();
 	const passed = rounds.some(entry => entry.what === 'verified');
 	return column('proof', t`Proof`, h('div.body', {},
+		integrity(app, ticket, binding),
 		toLookAt(spec),
 		ticket.approval && [h('h4', {}, t`Reviewer approved`), h('p', {}, ticket.approval)],
 		rounds.length === 0

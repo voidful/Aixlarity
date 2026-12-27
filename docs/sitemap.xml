@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://aixlarity.com/</loc>
-    <lastmod>2026-12-26</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://aixlarity.com/en/"/>
   </url>
@@ -14,9 +14,15 @@
   </url>
   <url>
     <loc>https://aixlarity.com/many-agents/</loc>
-    <lastmod>2026-12-26</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/many-agents/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://aixlarity.com/en/many-agents/"/>
+  </url>
+  <url>
+    <loc>https://aixlarity.com/supervision/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/supervision/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aixlarity.com/en/supervision/"/>
   </url>
   <url>
     <loc>https://aixlarity.com/web-version/</loc>
@@ -24,13 +30,13 @@
   </url>
   <url>
     <loc>https://aixlarity.com/compare/</loc>
-    <lastmod>2026-12-26</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/compare/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://aixlarity.com/en/compare/"/>
   </url>
   <url>
     <loc>https://aixlarity.com/faq/</loc>
-    <lastmod>2026-12-26</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/faq/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://aixlarity.com/en/faq/"/>
   </url>
@@ -104,7 +110,7 @@
   </url>
   <url>
     <loc>https://aixlarity.com/en/</loc>
-    <lastmod>2026-12-26</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://aixlarity.com/en/"/>
   </url>
@@ -116,19 +122,25 @@
   </url>
   <url>
     <loc>https://aixlarity.com/en/many-agents/</loc>
-    <lastmod>2026-12-26</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/many-agents/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://aixlarity.com/en/many-agents/"/>
   </url>
   <url>
+    <loc>https://aixlarity.com/en/supervision/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/supervision/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://aixlarity.com/en/supervision/"/>
+  </url>
+  <url>
     <loc>https://aixlarity.com/en/compare/</loc>
-    <lastmod>2026-12-26</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/compare/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://aixlarity.com/en/compare/"/>
   </url>
   <url>
     <loc>https://aixlarity.com/en/faq/</loc>
-    <lastmod>2026-12-26</lastmod>
+    <lastmod>2026-12-27</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://aixlarity.com/faq/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://aixlarity.com/en/faq/"/>
   </url>
