@@ -12,7 +12,7 @@ import { assignments } from './team.js';
 import { editor } from './editor.js';
 import { edit } from './form.js';
 import { limit } from './header.js';
-import { calling } from './help.js';
+import { calling, feedback } from './help.js';
 import { fromProgram, t } from './i18n.js';
 import { isOpen } from './layout.js';
 import { willCall } from './notify.js';
@@ -109,6 +109,7 @@ export function needs(app) {
 		assignments(app),
 		goal.accepted && accepted(app),
 		lately(app),
+		feedback(app, true),
 		!goal.running && h('div.away', {}, deletion(app, 'goal')));
 }
 

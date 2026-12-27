@@ -319,6 +319,18 @@ const homepageChecks = [
         && page.includes('href="/feedback/index.html?lang=' + lang + '#withdraw"')
         && ['Muse Code', 'Grok Build', '500', '90'].every(text => page.includes(text));
     })],
+  ['the two worksheets work from disk and cannot submit observations',
+    [['', 'zh-TW'], ['en/', 'en']].every(([prefix, lang]) => {
+      const file = 'feedback/worksheet-' + lang + '.html';
+      const sheet = built.get(file);
+      return built.get(prefix + 'participate/index.html').includes('href="/' + file + '" download')
+        && sheet.includes('<html lang="' + lang + '">') && sheet.includes("default-src 'none'")
+        && sheet.includes("form-action 'none'") && sheet.includes('@media print')
+        && !/(<script|<form|\s(?:href|src|action|onclick)=|url\()/i.test(
+          sheet.replace(/<script type="application\/ld\+json">[^<]+<\/script>/, ''))
+        && ['A', 'B'].every(id => ['progress', 'action', 'result', 'score'].every(field =>
+          sheet.includes('name="' + id + '-' + field + '"')));
+    })],
   ['each printable invitation links to the matching study and practice pages',
     [['', 'zh-TW'], ['en/', 'en']].every(([prefix, lang]) => {
       const asset = '/assets/aixlarity-invite-' + lang + '.pdf';

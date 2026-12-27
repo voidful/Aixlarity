@@ -1,6 +1,7 @@
 mod codespace;
 mod desktop;
 mod door;
+mod feedback;
 mod goal;
 mod goal_service;
 mod help;
@@ -56,6 +57,9 @@ enum Commands {
 
     /// Show general overview of workspace and settings
     Overview,
+
+    /// Print the optional task feedback link without opening a browser or sending data
+    Feedback,
 
     /// Manage language model providers
     #[command(subcommand)]
@@ -248,6 +252,10 @@ fn main() -> anyhow::Result<()> {
 }
 
 async fn run(cli: Cli) -> anyhow::Result<()> {
+    if matches!(cli.command, Some(Commands::Feedback)) {
+        feedback::print_link(cli.json || cli.jsonl);
+        return Ok(());
+    }
     // If no subcommand, enter REPL mode
     if cli.command.is_none() {
         return run_repl(cli.json, cli.jsonl).await;
@@ -738,7 +746,8 @@ fn map_command(cmd: Commands) -> AppCommand {
                 approval_handler: None,
             })
         }
-        Commands::Audit(_)
+        Commands::Feedback
+        | Commands::Audit(_)
         | Commands::Canary(_)
         | Commands::Handoff(_)
         | Commands::Ui { .. }

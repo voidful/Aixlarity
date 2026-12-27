@@ -104,6 +104,8 @@ A page opens in your browser that only this computer can reach. To look around f
 
 ### How Far It Is
 
+The [500 desktop scenarios](experiments/desktop/collaboration-500.en.md) are scripted checks. The [study recruiting 500 developers](https://aixlarity.com/en/participate/) welcomes real tasks, including stalled attempts and confusing progress updates. Open **?** in a goal and choose **Share feedback about a task**, or run `aixlarity feedback` to get the link. You can also [compare two tools offline](https://aixlarity.com/en/participate/#compare).
+
 | Part | Status |
 |------|--------|
 | Planning, scheduling, checks, integration, recovery after a crash | Implemented |

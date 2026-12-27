@@ -2,6 +2,8 @@
 
 [English below](#english)
 
+從目標畫面的 **?** 開啟**分享實際使用經驗**，或執行 `aixlarity feedback`。命令列只會列出連結，`--json` 另列介面和版本。表單可更改這兩個欄位。相同欄位出現兩次就不預填。自行編譯的程式會建議選擇「自行從原始碼建置的版本」。比較兩款工具前，可下載[離線紀錄表](https://aixlarity.com/participate/#compare)，保留在自己手邊。請勿把這份私人筆記附在回覆中。
+
 直接用瀏覽器開啟 [index.html](index.html)。保留同一資料夾內的 feedback.js 和 feedback.css 就能離線填寫。選擇你最近一次實際任務，包括卡住或放棄的經驗。只有在相近條件下親自試過同一項任務，才比較其他工具。若試過多款，選其中最滿意的一款。
 
 請先確認你使用的 **Aixlarity 介面與版本**，再選自己開發的產品類型。例如用 Android 預覽版追蹤網站修正進度，介面選「Android 手機預覽版」，產品選「網站或網頁應用程式」。手機瀏覽器開啟電腦頁面時選「瀏覽器」。嘗試連結自己的目標但配對失敗，仍可回報。只用過「離線試用」請選示範。版本不明可以選「其他版本或不確定」。
@@ -43,13 +45,19 @@ STUDY="$HOME/aixlarity-study"
 node experiments/feedback/analyze.mjs --responses "$STUDY/inbox" --issues "$STUDY/issues.json" --draft > "$STUDY/pending.json"
 # Review pending.json privately and save the decisions as review.json.
 node experiments/feedback/analyze.mjs --responses "$STUDY/inbox" --issues "$STUDY/issues.json" --review "$STUDY/review.json"
+node experiments/feedback/analyze.mjs --responses "$STUDY/inbox" --issues "$STUDY/issues.json" --review "$STUDY/review.json" --summary zh-TW
 ```
+
+用 `--summary zh-TW` 或 `--summary en` 查看本機摘要。進度和介入時機分開計算。選「看不出來」或「有時看得出來」的人列入分子，分母排除「沒遇到這種情況」。同一人兩題都遇到困難，排序時只計一次。摘要只列出至少 5 人的產品和任務組合，完整 JSON 仍含小樣本，兩者都只供主辦人私下檢視。
+
+Use `--summary en` or `--summary zh-TW` for a local summary. Progress and intervention each count No and Sometimes and exclude Did not come up from their own denominator. A participant who struggled with both counts once when ranking scenarios. The summary lists product and task groups of at least five people. Full JSON also includes smaller groups. Keep both outputs private.
 
 | 欄位 / Field | 如何解讀 | Interpretation |
 | --- | --- | --- |
 | `intake` | 收件數、格式或同意不符、示範、模擬、相同複本、回覆代碼相同但內容不同 | Incoming records, invalid or missing consent, demos, simulations, identical copies, conflicting codes |
 | `selfReported.n` | 自述實際使用且回覆代碼無衝突的份數，包含已核對者。重新開啟表單會產生新的回覆代碼 | Distinct, unambiguous response codes claiming real use, including reviewed ones. Reloading generates a new code |
 | `reviewed.n` | 主辦人核對、每人一筆的分母 | Denominator of distinct people checked by the organizer |
+| `coordination.scenarios` | 依產品與任務分組，只計已核對的人。依看不清楚進度或介入時機的人數排序 | Verified participants by product and task, ranked by the number who struggled with progress or intervention |
 | `paired` | 同一任務有比較工具的人數，含平手、皆不選與未決定 | Same-task comparisons, including ties, neither and unsure |
 | `topRating` / `firstChoice` | 滿意度 5 分人數／比較後明確首選 Aixlarity 人數 | 5/5 satisfaction count / explicit Aixlarity preference among paired responses |
 | `topAndPreferred` | 同時滿足 5 分、分數高於另一款工具、明確首選 | 5/5, higher than the alternative and explicitly preferred |
@@ -62,6 +70,8 @@ node experiments/feedback/analyze.mjs --responses "$STUDY/inbox" --issues "$STUD
 `goal.met` 涵蓋整輪回覆，可能含多個版本。要描述單一版本達標，還需 `goal.singleBuildMet` 為真。這要求整輪已核對者都選擇同一個可辨識版本（`goal.singleBuild`）。版本由本人填寫，請在事先約定的核對流程中確認。新版表單採用 v2，舊版 v1 回覆與核對清單可以直接沿用，請勿補寫版本。手機版本只代表手機 App，未記錄配對電腦的版本。
 
 ## English
+
+Open **?** in a goal and choose **Share feedback about a task**, or run `aixlarity feedback` for a link. The `--json` option includes the suggested interface and build. These fields are editable. Repeated hints stay blank. Local builds suggest the source option. The [offline worksheet](https://aixlarity.com/en/participate/#compare) is for your own notes. Keep it separate from any response.
 
 Muse Code and Grok Build have separate options. Existing Cursor and Other responses keep their original category. Use `reviewed.byAlternative.muse.byTask.monitor` for progress monitoring or `reviewed.byAlternative.grok.byDomain.web` for web products. Use `reviewed.byBuild["app-v0.10.0"].byAlternative` to restrict comparisons to one release. Empty groups are absent. Keep small groups private.
 
@@ -92,7 +102,7 @@ Report both all-participant and paired denominators, plus unconfirmed receipts. 
 
 Organizers can append one of these fragments to a form link to suggest an editable interface and build. Only listed selections are accepted. Keep response codes, withdrawal codes, accounts and other identifiers out of the URL. Fragments stay off the server and cannot fill in ratings, real-use claims or consent.
 
-- 桌面版 · Desktop [0.17.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.17.0) · [0.16.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.16.0) · [0.15.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.15.0) · [0.14.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.14.0) · [0.13.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.13.0) · [0.12.1](index.html?lang=zh-TW#surface=desktop&build=app-v0.12.1) · [0.12.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.12.0) · [0.11.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.11.0) · [0.10.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.10.0) · [0.9.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.9.0) · [0.8.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.8.0) · [0.7.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.7.0)
+- 桌面版 · Desktop [0.18.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.18.0) · [0.17.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.17.0) · [0.16.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.16.0) · [0.15.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.15.0) · [0.14.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.14.0) · [0.13.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.13.0) · [0.12.1](index.html?lang=zh-TW#surface=desktop&build=app-v0.12.1) · [0.12.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.12.0) · [0.11.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.11.0) · [0.10.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.10.0) · [0.9.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.9.0) · [0.8.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.8.0) · [0.7.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.7.0)
 - iOS 預覽版 · iOS preview [1.0.0+5](index.html?lang=en#surface=ios&build=mobile-1.0.0-5) · [1.0.0+4](index.html?lang=en#surface=ios&build=mobile-1.0.0-4) · [1.0.0+3](index.html?lang=en#surface=ios&build=mobile-1.0.0-3) · [1.0.0+2](index.html?lang=en#surface=ios&build=mobile-1.0.0-2) · [1.0.0+1](index.html?lang=en#surface=ios&build=mobile-1.0.0-1)
 - Android 預覽版 · Android preview [1.0.0+5](index.html?lang=en#surface=android&build=mobile-1.0.0-5) · [1.0.0+3](index.html?lang=en#surface=android&build=mobile-1.0.0-3) · [1.0.0+2](index.html?lang=en#surface=android&build=mobile-1.0.0-2) · [1.0.0+1](index.html?lang=en#surface=android&build=mobile-1.0.0-1)
 
@@ -102,6 +112,8 @@ Organizers can append one of these fragments to a form link to suggest an editab
 node --test experiments/feedback/analyze.test.mjs
 # Optional browser check using Python Playwright with installed Chrome.
 python3 experiments/feedback/test_flow.py
+node docs/build.mjs
+python3 -B experiments/feedback/test_worksheet.py --browser chromium
 ```
 
 The tests create temporary fixtures only. 測試資料僅供測試，不會加入回饋統計。

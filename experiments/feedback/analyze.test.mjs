@@ -442,3 +442,56 @@ test('CLI can match local evidence after reformatting but detects edits and miss
     assert.equal(cli('--responses', dir, '--review', review).review.stale, 1);
     assert.equal(cli('--review', review).reviewed.n, 0);
 });
+
+test('coordination problems use applicable denominators and count one person once across two gaps', () => {
+    const rows = [
+        current(1, { progress: 'no', action: 'no', outcome: 'blocked', alternative: 'none' }),
+        current(2, { progress: 'na', action: 'partial', satisfaction: '3', outcome: 'stopped' }),
+        current(3, { progress: 'partial', action: 'na', otherSatisfaction: '5' }),
+        current(4, { progress: 'yes', action: 'yes', choice: 'unsure' }),
+        current(5, { progress: 'na', action: 'na', task: 'test' }),
+        current(6, { progress: 'no', action: 'no', domain: 'web' }),
+        current(7, { domain: 'games', source: 'simulation' }),
+        current(8, { domain: 'games', source: 'demo' }),
+    ];
+    const report = analyze(rows, checked(rows).slice(0, 5));
+    const { coordination, reviewed } = report;
+    assert.equal(coordination.n, 5);
+    assert.equal(coordination.n, reviewed.n);
+    assert.equal(coordination.eitherUnclear, 3);
+    assert.equal(coordination.stoppedOrBlocked, 2);
+    assert.deepEqual(coordination.progress, { applicable: 3, unclear: 2 });
+    assert.deepEqual(coordination.action, { applicable: 3, unclear: 2 });
+    assert.deepEqual(coordination.comparison, {
+        unpaired: 1, belowFive: 1, equalFive: 1, otherChoice: 1, topAndPreferred: 1,
+    });
+    assert.equal(coordination.comparison.topAndPreferred, reviewed.topAndPreferred);
+    assert.deepEqual(coordination.scenarios.map(r => [r.domain, r.task, r.n, r.eitherUnclear]),
+        [['mobile', 'fix', 4, 3], ['mobile', 'test', 1, 0]]);
+    assert.deepEqual(analyze(rows.reverse(), checked(rows).filter(r => r.receipt !== 'private-6')).coordination, coordination);
+});
+
+test('summary keeps incomplete tasks, omits small cross-tabs, and makes no claim for empty data', async () => {
+    const { studySummary } = await import('./summary.mjs');
+    const rows = Array.from({ length: 5 }, (_, i) =>
+        current(i + 1, { task: 'monitor', action: 'na', outcome: 'blocked', progress: 'no', alternative: 'none' }));
+    rows.push(current(6, { domain: 'hardware', task: 'steer', action: 'na', progress: 'na' }));
+    const reviewed = analyze(rows, checked(rows));
+    const tw = studySummary(reviewed, 'zh-TW');
+    const en = studySummary(reviewed, 'en');
+    assert.match(tw, /已核對 6 人/);
+    assert.match(tw, /手機或平板應用程式 · 追蹤代理或查看進度 · 5\/5/);
+    assert.match(tw, /沒有適用的回覆/);
+    assert.match(en, /Mobile app · Track agents or check progress · 5\/5/);
+    assert.match(en, /blocked or stopped 5\/6/);
+    assert.match(en, /No same-task comparison · 5/);
+    assert.doesNotMatch(en, /hardware|embedded|private-|NaN|Infinity|0\/0/i);
+    assert.doesNotMatch(tw, /硬體|嵌入式|private-|NaN|Infinity|0\/0/);
+    for (const {answer} of rows) assert.ok(!tw.includes(answer.id) && !en.includes(answer.id));
+    const cli = (...args) => execFileSync(process.execPath, [fileURLToPath(new URL('analyze.mjs', import.meta.url)),
+        '--summary', ...args], { encoding: 'utf8', stdio: 'pipe' });
+    assert.match(cli('zh-TW'), /無法判斷滿意度/);
+    assert.match(cli('en'), /Satisfaction is unknown/);
+    assert.throws(() => cli('zh-TW', '--draft'), /separately/);
+    assert.throws(() => cli('fr'), /summary/);
+});

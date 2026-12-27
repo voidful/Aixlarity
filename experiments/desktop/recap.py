@@ -292,6 +292,10 @@ def guest_view(browser, owner, locale):
         expect(guest.page.locator(".side")).to_be_visible()
         expect(guest.page.locator(OPEN)).to_have_count(0)
         expect(guest.page.locator(".desk")).to_have_count(0)
+        guest.page.click(".dial.help .opens")
+        expect(guest.page.locator(".dial.help .popover")).to_be_visible()
+        expect(guest.page.locator(".task-feedback")).to_have_count(0)
+        guest.page.click(".dial.help .opens")
         zh = locale == "zh-TW"
         expect(guest.page.locator(".side h2")).to_have_text("唯讀檢視" if zh else "You look on")
         guest.page.click('.views button[data-view="team"]')

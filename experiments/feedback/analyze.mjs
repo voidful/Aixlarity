@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import schema from './feedback.js';
+import { studySummary } from './summary.mjs';
 
 // Markdown in an issue remains editable after the form is submitted. A
 // checked box under a different statement cannot attest to this consent.
@@ -45,11 +46,18 @@ function tally(rows, key) {
 
 // Keep ties and "unsure" in the paired denominator. A stated preference can
 // coexist with a tied satisfaction score, so report the stronger claim separately.
+function comparison(row) {
+    if (row.alternative === 'none') return 'unpaired';
+    if (row.satisfaction !== '5') return 'belowFive';
+    if (row.otherSatisfaction === '5') return 'equalFive';
+    if (row.choice !== 'aixlarity') return 'otherChoice';
+    return 'topAndPreferred';
+}
+
 function counts(rows) {
     const paired = rows.filter(row => row.alternative !== 'none');
     const firstChoice = paired.filter(row => row.choice === 'aixlarity');
-    const topAndPreferred = firstChoice.filter(row =>
-        row.satisfaction === '5' && Number(row.otherSatisfaction) < 5).length;
+    const topAndPreferred = firstChoice.filter(row => comparison(row) === 'topAndPreferred').length;
     const topRating = rows.filter(row => row.satisfaction === '5').length;
     return {
         n: rows.length, paired: paired.length, unpaired: rows.length - paired.length,
@@ -63,6 +71,35 @@ function counts(rows) {
         progress: tally(rows, 'progress'), action: tally(rows, 'action'),
         connection: tally(rows.filter(row => row.connection), 'connection'),
     };
+}
+
+// Preserve the distinction between a person who sometimes struggled to
+// follow the team and a person for whom the question never came up.
+function visibility(rows) {
+    const item = key => {
+        const applicable = rows.filter(row => row[key] !== 'na');
+        return { applicable: applicable.length, unclear: applicable.filter(row => row[key] !== 'yes').length };
+    };
+    const unclear = rows.filter(row => ['progress', 'action'].some(key => ['partial', 'no'].includes(row[key])));
+    return {
+        n: rows.length, progress: item('progress'), action: item('action'), eitherUnclear: unclear.length,
+        stoppedOrBlocked: rows.filter(row => ['blocked', 'stopped'].includes(row.outcome)).length,
+        comparison: tally(rows.map(row => ({ reason: comparison(row) })), 'reason'),
+    };
+}
+
+function coordination(rows) {
+    // The same product can be easy to build and hard to supervise. Never
+    // collapse those two tasks into one diagnosis for the product.
+    const scenarios = [];
+    for (const [domain, products] of group(rows, 'domain')) {
+        for (const [task, matching] of group(products, 'task')) {
+            scenarios.push({ domain, task, ...visibility(matching) });
+        }
+    }
+    scenarios.sort((a, b) => b.eitherUnclear - a.eitherUnclear || b.stoppedOrBlocked - a.stoppedOrBlocked ||
+        b.n - a.n || a.domain.localeCompare(b.domain, 'en') || a.task.localeCompare(b.task, 'en'));
+    return { ...visibility(rows), scenarios };
 }
 
 function breakdown(rows) {
@@ -182,15 +219,18 @@ export function analyze(entries, sheet = []) {
             allReviewedTopAndPreferred: reviewed.n ? reviewed.n === reviewed.topAndPreferred : null,
             met, singleBuild, singleBuildMet: met && singleBuild !== null,
         },
-        reviewed, selfReported,
+        coordination: coordination(primary), reviewed, selfReported,
     };
 }
 
 async function run() {
     const { values } = parseArgs({ options: {
         responses: { type: 'string' }, issues: { type: 'string' }, review: { type: 'string' }, draft: { type: 'boolean' },
-        online: { type: 'boolean' },
+        online: { type: 'boolean' }, summary: { type: 'string' },
     } });
+    if (values.summary !== undefined && (!['zh-TW', 'en'].includes(values.summary) || values.draft)) {
+        throw Error('Use --summary zh-TW or --summary en separately from --draft.');
+    }
     const entries = [];
     if (values.responses) {
         for (const file of readdirSync(values.responses).sort()) {
@@ -203,7 +243,8 @@ async function run() {
     if (values.issues) entries.push(...fromIssues(parse(readFileSync(values.issues, 'utf8'))));
     if (values.online) entries.push(...(await import('../../cloud/feedback/report.mjs')).website());
     const sheet = values.review ? parse(readFileSync(values.review, 'utf8')) : [];
-    console.log(JSON.stringify(values.draft ? draft(entries) : analyze(entries, sheet), null, 2));
+    if (values.summary) console.log(studySummary(analyze(entries, sheet), values.summary));
+    else console.log(JSON.stringify(values.draft ? draft(entries) : analyze(entries, sheet), null, 2));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await run();

@@ -2,6 +2,7 @@
 // calls them.
 
 import { appearance, wordmark } from './appearance.js';
+import { feedbackUrl } from './api.js';
 import { h } from './dom.js';
 import { language, LANGUAGES, speakIn, t } from './i18n.js';
 import { callMe, canCall, willCall } from './notify.js';
@@ -29,10 +30,20 @@ export function help(app) {
 		h('p.dim', {}, t`With the mouse: drag over tickets or Shift-click them to select several.`),
 		calling(app),
 		h('div.preferences', {}, appearance(), languages()),
-		h('p', {}, h('a', { href: language === 'zh-Hant'
-			? 'https://aixlarity.com/feedback/index.html?lang=zh-TW' : 'https://aixlarity.com/feedback/index.html?lang=en',
-		target: '_blank', rel: 'noreferrer' }, t`Share feedback about a task ↗`)),
+		feedback(app),
 	];
+}
+
+/** A private choice on the official site. An unfinished task matters as
+ * much as one the owner accepted. Never send a request just to show a link. */
+export function feedback(app, afterTask = false) {
+	if (app.guest) return;
+	if (afterTask && (!app.goal || app.goal.running || app.goal.executor === 'fake' ||
+		['draft', 'planning'].includes(app.goal.state))) return;
+	return h('p.task-feedback', { key: 'feedback' },
+		h('a', { href: feedbackUrl(language), target: '_blank', rel: 'noopener noreferrer',
+			referrerpolicy: 'no-referrer' }, t`Share feedback about a task ↗`),
+		h('span.dim', {}, t`Unfinished tasks are welcome. The form can prefill only the interface and build.`));
 }
 
 /** Also shown where nothing else is to do for the user, because that is when they leave. */

@@ -453,7 +453,8 @@ impl Site {
             ("POST", "/api/enter") => {
                 let code = String::from_utf8_lossy(&request.body);
                 if self.take(code.trim()) {
-                    let answer = json!({"key": self.key}).to_string();
+                    let answer =
+                        json!({"key": self.key, "build": crate::feedback::build()}).to_string();
                     return http::respond(stream, 200, JSON, answer.as_bytes()).await;
                 }
                 let guests = self.guests.lock().unwrap().clone();

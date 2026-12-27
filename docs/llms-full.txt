@@ -8,6 +8,7 @@ Facts, as of the date in the sitemap:
 - Release checks cover installation on macOS (Apple silicon and Intel) and Linux (arm64 and x64). On Windows it runs in WSL 2, tested on Windows Server 2025.
 - [Voluntary study](https://aixlarity.com/en/participate/) recruiting 500 developers worldwide. Official-site submission requires explicit confirmation and supports withdrawal. Self-reports and automated scenarios are counted separately from verified participants.
 - [Browser exercise](https://aixlarity.com/en/try/) with six downloadable practice projects. Replays recorded outcomes from the built-in scripted executor. The page runs no commands and calls no AI.
+- In 0.18.0, owners can run `aixlarity feedback` to print a [voluntary feedback link](https://aixlarity.com/en/many-agents/#feedback) that suggests only the interface and build. An [offline worksheet](https://aixlarity.com/en/participate/#compare) helps compare two tools on the same task. It sends no answers.
 - Version 0.17.0 lets the owner [draft a follow-up](https://aixlarity.com/en/many-agents/#follow-up) for an integrated change marked as needing work. The new ticket starts on hold with the original as a dependency. The owner supplies instructions, permissions and checks. Compare the two independent commit diffs with `aixlarity goal deliveries --note NUMBER --patch TICKET`. Only an explicit assessment can verify the correction.
 - Version 0.16.0 lets an owner sort [requests across projects](https://aixlarity.com/en/many-agents/#overview) by downstream impact or waiting time. Select a reason to isolate approvals, failed checks, blocked handoffs or pending reviews. In the current project, `aixlarity goal list --needs-you --oldest-first --json` returns compact summaries and unreadable goal IDs. Viewing the list never answers a request.
 - Version 0.15.0 lets the owner [compare an instruction with each integrated change](https://aixlarity.com/en/many-agents/#check-instruction). Run `aixlarity goal deliveries --note NUMBER --patch TICKET` to see the change. Personal assessments stay on the host. A flag is a reminder and never authorizes a tool, starts a worker or applies a result.
@@ -35,7 +36,7 @@ Facts, as of the date in the sitemap:
 
 Source: https://aixlarity.com/
 
-v0.17.0對照原工單和修正成果
+v0.18.0用相同任務比較協作工具
 
 ## 多個 AI 分工， 彼此把關。
 
@@ -667,6 +668,12 @@ aixlarity goal check-instruction check resolved --goal GOAL_ID --note 15 --commi
 #### 設定通知
 
 在 **?** 裡勾選 **有待處理事項或全部完成時通知我**，頁面不在眼前時，瀏覽器會跳出通知。app 會在 Dock 圖示上標出來，只用終端機時則會響一聲。代理工作時，電腦不會因為閒置而睡著；蓋上筆電的螢幕還是會。
+
+#### 分享實際使用經驗
+
+從目標畫面的 **?** 點選**分享實際使用經驗**，也可以在終端機執行 `aixlarity feedback` 取得連結。只有擁有者看得到這個選項。連結只預填介面和版本，請自行核對。執行指令不會開啟瀏覽器或送出回答。加上 `--json` 可查看網址、介面和版本。
+
+即使中途遇到困難，也歡迎[自願回饋](https://aixlarity.com/participate/)。若想比較兩款工具，可以先用[離線試用紀錄表](https://aixlarity.com/participate/#compare)記下同一項任務的驗收條件。只做過示範或自動測試，請把練習結果留在本機。
 
 #### 配對 iOS 或 Android 手機版
 
@@ -1330,11 +1337,15 @@ Source: https://aixlarity.com/participate/
 
 ### 比較工具，請用同一項任務
 
+[下載繁中試用紀錄表（離線 HTML）](https://aixlarity.com/feedback/worksheet-zh-TW.html)。先記下同一項驗收條件、時間和費用上限。再分別記錄兩次試用，看看哪次比較容易掌握代理進度、判斷何時要介入。可用瀏覽器列印或另存為 PDF。紀錄表由你保管，不必傳給我們。
+
 如果你也用過 Muse Code、Grok Build、Cursor 或其他開發工具，請用相同起點、相近的時間和額度，套用同一組驗收條件。若試過多款，選你最滿意的另一款。可以選平手、都不選或還不確定。沒有可比較的經驗也能填寫，不必另外訂閱服務。
 
 表單也接受連結手機失敗的經驗。只做過示範或自動測試，請選對應的選項留在本機。官網不會把這些練習算進真人回覆。
 
 ### 你決定要不要分享
+
+在目標畫面點選 **?** 裡的**分享實際使用經驗**，或在終端機執行 `aixlarity feedback` 取得連結。開啟後請確認表單預填的介面和版本。連結不含專案名稱、工單、指示、評分或同意紀錄。
 
 免登入，不需提供程式碼、專案名稱、個資、畫面或對話。[填寫固定選項並預覽](https://aixlarity.com/feedback/index.html?lang=zh-TW)後，可以只下載檔案。若願意分享，請選官網私下送出、自行寄信或公開張貼到 GitHub 其中一種方式。
 
@@ -2672,7 +2683,7 @@ Source: https://aixlarity.com/refs/
 
 Source: https://aixlarity.com/en/
 
-v0.17.0Compare the fix with the original change
+v0.18.0Compare tools on the same task
 
 ## One project. One AI team.
 
@@ -3289,6 +3300,12 @@ If a reviewer hits a temporary usage limit, the same changes wait for the design
 | **Stop, or go on after a crash** | **Pause** and **Resume**. Merged tickets are not done again |
 | **Look away** | Press `?` and choose **Call me when I am needed or everything is done** |
 
+#### Share feedback about a task
+
+Open **?** in a goal and choose **Share feedback about a task**. Only owners see this option. Review the suggested interface and build, the only fields the link can prefill. In the terminal, `aixlarity feedback` prints the link without launching a browser or sending a response. Add `--json` to see the URL, interface and build.
+
+Unfinished tasks are welcome in the [voluntary study](https://aixlarity.com/en/participate/). To compare tools, use the [offline worksheet](https://aixlarity.com/en/participate/#compare) to define the same acceptance check for both runs. Keep demos and automated tests local.
+
 #### Pair the iOS or Android app
 
 Have the [mobile app and build guide](https://github.com/voidful/Aixlarity/tree/main/mobile) handy and install desktop CLI 0.7.0 or later. Create an account in the app, save the recovery code, then select **Devices → Link desktop**. Replace FULL_GOAL_ID below with the full ID printed by the first command.
@@ -3710,11 +3727,15 @@ Use a project you have permission to change. Add a discount rule to a store, res
 
 ### Comparing tools? Use the same task
 
+[Download the English worksheet (offline HTML)](https://aixlarity.com/feedback/worksheet-en.html). Set one acceptance check and the time and spending limits before you begin. Record how easy it was to follow each agent and decide when to step in on each run. Print or save a PDF in your browser. Keep the sheet for yourself.
+
 If you also tried Muse Code, Grok Build, Cursor or another tool, use the same starting point and acceptance checks with similar time and spending limits. If you tried several, pick the alternative you liked most. You can choose a tie, neither or unsure. You can also respond without a comparison. No extra subscription is needed.
 
 Failed attempts to connect your phone count as experiences too. If you only ran a demo or simulation, select that option and keep it local. These exercises are excluded from participant counts.
 
 ### Sharing is up to you
+
+In a goal, open **?** and choose **Share feedback about a task**. In the terminal, run `aixlarity feedback` to get the link. Check the suggested interface and build when you open it. The link carries no project name, tickets, instructions, ratings or consent.
 
 No sign-in, code, project names, personal details, screenshots or chats required. [Choose from fixed answers and preview your response](https://aixlarity.com/feedback/index.html?lang=en). You can simply download it. To share, choose one channel — private submission here, email you send yourself or a public GitHub issue.
 

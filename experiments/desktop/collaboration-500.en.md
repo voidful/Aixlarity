@@ -20,6 +20,18 @@ python3 -B experiments/desktop/active_500.py --binary target/release/aixlarity -
 
 Firefox 162.0.1 and WebKit 27.2 each passed 40 additional goals in two projects. All three browsers passed the [priority](priority.py) and [navigation](overview.py) checks in both languages at 320, 390 and 1,280 pixels, including selecting just one of eight tickets and detecting a decision made elsewhere. These checks are listed separately.
 
+### Cross-browser measurements of the published package
+
+We downloaded [0.16.0 from GitHub](https://github.com/voidful/Aixlarity/releases/tag/app-v0.16.0) the same day and matched the executable inside the Linux x64 package with the standalone CLI. Each browser started with 25 new projects, opening 250 goals per language. The table shows 95th percentiles in milliseconds from complete runs of the same scenarios. Each run measured 500 searches, 500 opens and 498 switches. [Measurements and executable checksum](active-500-release.json)
+
+| Browser | Correct goal and decision | Search | Open | Switcher |
+| --- | ---: | ---: | ---: | ---: |
+| Chromium 161.0.8219.4 | 500 / 500 | 59 | 119 | 166 |
+| Firefox 162.0.1 | 500 / 500 | 84 | 177 | 255 |
+| WebKit 27.2 | 500 / 500 | 113 | 134 | 179 |
+
+A separate desktop suite covered 300 drafts, 150 integrated goals, 25 recoveries and 25 goals left blocked with an explanation. After an interruption we retained 16 completed batches and ran the remaining nine. All 500 matched the [original records](collaboration-500-recap.json) field by field. From import to title, the median was 183 ms, the 95th percentile 333 ms and the longest 482 ms.
+
 ## Checking instructions and repeating the desktop suite in 0.15.0
 
 On December 27, 2026, we ran the same 25 sample products with 20 operations each on Linux x64 and Chromium 161.0.8219.4. We tested a local Debian package and the [published package](https://github.com/voidful/Aixlarity/releases/tag/app-v0.15.0) after verifying its checksum, running at most two products at a time. Both runs matched all 500 [recorded results](collaboration-500-recap.json) field by field. Each covered 300 drafts, 150 integrated goals, 25 recoveries and 25 goals left blocked with the reason visible.

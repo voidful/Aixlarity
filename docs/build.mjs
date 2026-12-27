@@ -17,6 +17,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { worksheet } from '../experiments/feedback/worksheet.mjs';
 import { scenarios } from '../experiments/try/scenarios.mjs';
 import { practice } from './practice.mjs';
 
@@ -383,7 +384,8 @@ function feedbackFiles() {
 	for (const [address, contents] of assets) {
 		html = html.replace(`"./${path.basename(address)}"`, `"/${address}?v=${hash(contents)}"`);
 	}
-	return [['feedback/index.html', html], ...assets];
+	const sheets = ['zh-TW', 'en'].map(lang => [`feedback/worksheet-${lang}.html`, worksheet(lang)]);
+	return [['feedback/index.html', html], ...assets, ...sheets];
 }
 
 /** Every file that this program writes, by its place in docs/. */

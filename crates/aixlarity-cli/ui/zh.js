@@ -396,6 +396,7 @@ export const words = {
 	'Show newer activity': '載入新動態',
 	'Mark as read': '標示為已讀',
 	'Share feedback about a task ↗': '分享實際使用經驗 ↗',
+	'Unfinished tasks are welcome. The form can prefill only the interface and build.': '中途卡住或沒做完也歡迎回饋。表單只會預填介面和版本。',
 	'Team': '協作',
 	'Team activity': '協作概況',
 	'Sort tickets': '工單排序',

@@ -825,6 +825,10 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .appearance option { color: var(--ink); background: var(--side); }
 .help .popover a { color: var(--work); }
 .help .preferences { margin-top: 18px; }
+.task-feedback { display: grid; gap: 5px; margin-top: 18px; line-height: 1.55; overflow-wrap: anywhere; }
+.task-feedback .dim { font-size: 13px; }
+.side .task-feedback { border-top: 1px solid var(--line); padding-top: 14px; }
+.task-feedback a { width: fit-content; text-underline-offset: 3px; }
 .help .popover { max-height: calc(100vh - 120px); overflow: auto; }
 
 .launch { display: grid; grid-template-columns: 1fr 1.05fr; align-items: center; gap: 7%; margin: clamp(32px, 6vh, 72px) 0; }

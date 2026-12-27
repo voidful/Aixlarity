@@ -102,7 +102,7 @@ const legacyQuestions = {
 };
 
 const schemaName = 'aixlarity.feedback.v2';
-const releases = ['0.17.0', '0.16.0', '0.15.0', '0.14.0', '0.13.0', '0.12.1', '0.12.0', '0.11.0', '0.10.0', '0.9.0', '0.8.0', '0.7.0', '0.6.0', '0.5.0', '0.4.0', '0.3.0', '0.2.1', '0.2.0']
+const releases = ['0.18.0', '0.17.0', '0.16.0', '0.15.0', '0.14.0', '0.13.0', '0.12.1', '0.12.0', '0.11.0', '0.10.0', '0.9.0', '0.8.0', '0.7.0', '0.6.0', '0.5.0', '0.4.0', '0.3.0', '0.2.1', '0.2.0']
     .map(version => ['app-v' + version, 'Release ' + version, '發行版 ' + version]);
 // The stores can receive different builds. Keep the newest first for the
 // guide links, and retain older builds so reviewed responses stay valid.
@@ -282,10 +282,15 @@ function start() {
     // server, and a link can never answer the study questions or grant consent.
     const hint = new URLSearchParams(location.hash.slice(1));
     const { surface, build, connection, alternative } = form.elements;
-    if (questions.surface[3].some(([value]) => value === hint.get('surface'))) {
-        surface.value = hint.get('surface');
+    // A copied link may have accumulated conflicting hints. Leave an
+    // ambiguous selection to the participant, just as with an unknown build.
+    const one = name => hint.getAll(name).length === 1 ? hint.get(name) : null;
+    const suggested = one('surface');
+    const version = one('build');
+    if (questions.surface[3].some(([value]) => value === suggested)) {
+        surface.value = suggested;
         updateBuilds();
-        if (builds(surface.value).some(([value]) => value === hint.get('build'))) build.value = hint.get('build');
+        if (builds(surface.value).some(([value]) => value === version)) build.value = version;
     }
     toggleQuestions();
     get('language').onclick = () => {

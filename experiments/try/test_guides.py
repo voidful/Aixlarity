@@ -49,6 +49,11 @@ def invitation(page, base, language, prefix, other):
     button = page.locator(".invite-message .copy-btn")
     message = page.locator(".invite-message code").text_content()
     assert message.strip().endswith("https://aixlarity.com" + prefix + "participate/")
+    sheet = "worksheet-" + language + ".html"
+    with page.expect_download() as saved:
+        page.locator(f'a[download][href="/feedback/{sheet}"]').click()
+    assert saved.value.suggested_filename == sheet
+    assert saved.value.path().read_bytes() == (DOCS / "feedback" / sheet).read_bytes()
     for width in (320, 390, 1024, 1280):
         page.set_viewport_size({"width": width, "height": 812})
         with page.expect_download() as pending:
@@ -105,7 +110,7 @@ def main():
         invitation(page, base, "en", "/en/", "/")
         assert not failures, failures
         print(f"{args.browser} {browser.version} · {len(pages)} pages × {len(WIDTHS)} widths · "
-              "8 downloads, keyboard, clipboard and language links passed")
+              "8 invitation downloads, 2 offline sheets, keyboard, clipboard and language links passed")
 
 
 if __name__ == "__main__":

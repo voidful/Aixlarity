@@ -53,6 +53,7 @@ fn about(parent: &str, name: &str) -> Option<&'static str> {
         ("aixlarity", "audit") => "唯讀檢查代理規則、資料遺漏與測試弱化等風險",
         ("aixlarity", "canary") => "檢測模型回報、一般問題拒答、解題表現和回應時間",
         ("aixlarity", "overview") => "查看工作區和目前設定",
+        ("aixlarity", "feedback") => "顯示自願回饋連結，不會開啟瀏覽器或送出資料",
         ("aixlarity", "providers") => "管理語言模型服務商",
         ("aixlarity", "commands") => "管理工作區的自訂指令和技能",
         ("aixlarity", "trust") => "管理工作區的信任設定",

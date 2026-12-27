@@ -90,7 +90,7 @@ async fn for_shell(site: &Site) {
     loop {
         tokio::select! {
             line = lines.next_line() => match line {
-                Ok(Some(line)) if line == "link" => tell(json!({"link": site.link(None)})),
+                Ok(Some(line)) if line == "link" => tell(json!({"link": format!("{}&desktop=yes", site.link(None))})),
                 Ok(Some(_)) => {}
                 _ => return,
             },
@@ -129,7 +129,7 @@ async fn in_browser(site: &Site) {
 fn show(link: &str) {
     let own_window = |browser: &&str| {
         Command::new(browser)
-            .arg(format!("--app={link}"))
+            .arg(format!("--app={link}&desktop=yes"))
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())

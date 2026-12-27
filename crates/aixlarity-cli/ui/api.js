@@ -17,11 +17,23 @@ export const isAway = () => !['127.0.0.1', 'localhost'].includes(location.hostna
 export const isAtGitHub = () => location.hostname.endsWith('.github.dev');
 
 const GUEST = 'aixlarity-guest';
+const BUILD = 'aixlarity-build';
+const DESKTOP = 'aixlarity-desktop';
 /** A tab of its own, or a phone that is meant to keep its key. */
 const kept = name => sessionStorage.getItem(name) ?? localStorage.getItem(name);
 
 /** Whether this page may only look. The program decides that, not this. */
 export const isGuest = () => kept(GUEST) === 'yes';
+
+// Build a fresh address from a closed set of values. A copy of the current
+// URL would carry project names, goal IDs and potentially an entrance code.
+export function feedbackUrl(language, tab = globalThis.sessionStorage, shared = globalThis.localStorage) {
+	const lang = language === 'zh-Hant' ? 'zh-TW' : 'en';
+	const surface = tab?.getItem(DESKTOP) === 'yes' ? 'desktop' : 'browser';
+	const build = tab?.getItem(BUILD) ?? shared?.getItem(BUILD) ?? '';
+	const hint = /^(source|app-v[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})$/.test(build) ? `&build=${build}` : '';
+	return `https://aixlarity.com/feedback/index.html?lang=${lang}#surface=${surface}${hint}`;
+}
 
 /** What the address says is open: a project, and maybe a goal in it. */
 export function whereabouts() {
@@ -50,9 +62,12 @@ export async function enter() {
 	history.replaceState(null, '', `/${address(link.get('project'), link.get('goal'))}`);
 	const response = await ask('/api/enter', { method: 'POST', body: code });
 	if (response.ok) {
-		const { key, guest } = await response.json();
+		const { key, guest, build } = await response.json();
 		const place = link.get('keep') === 'yes' && isAway() ? localStorage : sessionStorage;
-		[sessionStorage, localStorage].forEach(place => [KEY, GUEST].forEach(name => place.removeItem(name)));
+		[sessionStorage, localStorage].forEach(place => [KEY, GUEST, BUILD].forEach(name => place.removeItem(name)));
+		sessionStorage.removeItem(DESKTOP);
+		if (!guest && build) place.setItem(BUILD, build);
+		if (!guest && link.get('desktop') === 'yes' && !isAway()) sessionStorage.setItem(DESKTOP, 'yes');
 		place.setItem(KEY, key);
 		place.setItem(GUEST, guest ? 'yes' : 'no');
 	} else if (!kept(KEY)) {

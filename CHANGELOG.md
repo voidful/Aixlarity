@@ -6,6 +6,20 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.18.0] — 2026-12-27
+
+### 用同一項任務比較協作工具
+
+- 下載[離線紀錄表](https://aixlarity.com/participate/#compare)，在兩次試用前先訂好時間、費用與驗收條件。分別記下哪一步需要介入、能否看出各代理在做什麼，以及結果是否符合預期。這份紀錄由你保管。
+- 想分享這次經驗，在目標畫面點選 **?** 裡的**分享實際使用經驗**，或執行 `aixlarity feedback` 取得連結。表單只預填介面和版本。遇到困難或中途放棄也歡迎回饋。
+- [主辦人](https://github.com/voidful/Aixlarity/tree/main/experiments/feedback)可用 `--summary zh-TW` 查看已核對的回覆。摘要會列出有多少人看不清楚進度、不確定何時需要介入，或未能開始、中途停止。真人參與人數與自動測試分開計算。
+
+### Compare two tools on the same task
+
+- Set common time, cost and acceptance criteria in the [offline worksheet](https://aixlarity.com/en/participate/#compare). Record how easy it was to see what each agent was doing and when you had to step in. Keep the sheet private.
+- To share your experience, open **?** in a goal and choose **Share feedback about a task**, or run `aixlarity feedback` for the link. Only the interface and build can be prefilled. Unfinished tasks are welcome.
+- [Study organizers](https://github.com/voidful/Aixlarity/tree/main/experiments/feedback) can use `--summary en` to see how many verified participants struggled to follow progress, recognize when to intervene or finish a task. Automated scenarios are counted separately.
+
 ## [0.17.0] — 2026-12-27
 
 ### 把需要修正的成果交給代理，再核對一次

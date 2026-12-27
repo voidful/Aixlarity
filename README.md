@@ -106,6 +106,8 @@ aixlarity ui
 
 ### 功能與驗證進度
 
+[500 個桌面操作情境](experiments/desktop/collaboration-500.md)記錄腳本測試結果。另有[全球 500 人試用](https://aixlarity.com/participate/)正在招募。歡迎用自己的專案試試，從目標的 **?** 選**分享實際使用經驗**，或執行 `aixlarity feedback` 取得連結。進度看不懂、代理卡住或沒有做完，也歡迎回饋。想比較其他工具，可下載[離線紀錄表](https://aixlarity.com/participate/#compare)。
+
 | 項目 | 狀態 |
 |------|------|
 | 規劃、派工、驗收、整合、中斷後接續 | 已實作 |

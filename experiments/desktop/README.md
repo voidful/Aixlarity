@@ -2,6 +2,17 @@
 
 2026-12-26 在 Apple Silicon 上分三部分驗證。真實模型只接觸臨時的算術專案。桌面操作模擬使用獨立測試專案，不會讓 200 次操作消耗模型額度。
 
+## 0.18.0 的自願回饋連結
+
+[連結測試](feedback_links.py)在暫存專案啟動桌面版和瀏覽器版，也從命令列取得連結。用 Playwright 攔截官網請求並回傳本機檔案，核對介面、版本和語言。確認沒有送出專案資訊、登入資料或回覆，目標的事件序號和工作目錄也都沒有改變。[跨視窗測試](recap.py)另外確認唯讀訪客開啟說明時，看不到這個入口。
+
+```sh
+python3 -B experiments/desktop/feedback_links.py --binary BINARY --browser chromium
+python3 -B experiments/desktop/recap.py --binary BINARY
+```
+
+從 GitHub 正式發布頁下載的版本請加上 `--release`，核對預填的版本標籤。自行編譯時，預期值為 `source`。瀏覽器也可選 `firefox` 或 `webkit`。
+
 ## 0.17.0 的修正工單
 
 [修正工單測試](follow_up.py)用暫存 Git 專案模擬匯出退款。兩個視窗各自建立草稿，其中一份因核對結果變更而失效。重新建立後，先儲存的工單會暫緩，另一份重複草稿會被擋下。測試確認原本只給特定工單的指示沒有被轉交、工單尚未執行也沒有花費，再解除暫緩並比對兩份變更。核對結果不會因為檢查通過就自動更新。
