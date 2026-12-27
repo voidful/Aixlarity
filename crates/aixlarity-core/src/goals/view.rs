@@ -5,7 +5,7 @@
 //! same cause into one line. The CLI and the collaboration page both draw from here.
 
 mod deliveries;
-pub use deliveries::{deliveries, Deliveries, Delivery};
+pub use deliveries::{deliveries, Deliveries, Delivery, InstructionCheck, Verdict};
 mod waits;
 pub(crate) use waits::summary as wait_summary;
 pub use waits::{report as wait_report, WaitReport, WaitStep, WaitSummary, WaitTrace};
@@ -314,6 +314,9 @@ pub struct TicketView {
     pub context_blocked: bool,
     /// What the user said about it, oldest first.
     pub notes: Vec<Note>,
+    /// Only broadcasts that applied to this ticket, including its initial
+    /// prompt. A later broadcast to everyone cannot change a past handoff.
+    pub guidance_ids: Vec<u64>,
     pub session: String,
     /// Where its files are while it is unfinished.
     pub directory: Option<String>,
@@ -956,6 +959,7 @@ pub fn ticket(board: &Board, store: &Store, name: &str) -> Option<TicketView> {
             detail: failure.detail.clone(),
         }),
         notes: ticket.words().cloned().collect(),
+        guidance_ids: deliveries::guidance_ids(board, ticket),
         session: ticket.session.clone(),
         directory: unfinished.then(|| {
             let tree = store.tree(&spec.id, ticket.attempt);

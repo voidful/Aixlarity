@@ -260,6 +260,8 @@ mod tests {
         for method in [
             // The owner's reading position stays private, even on this goal.
             "goals/deliveries",
+            "goals/check_instruction",
+            "goals/instruction_issues",
             "goals/recap",
             "goals/recap_seen",
             "goals/command",

@@ -58,7 +58,7 @@ function column(name, title, ...content) {
 function told(app, { spec, ticket }, more) {
 	const { goal, rows, selected } = app;
 	const isDone = !isOpen(rows[selected]);
-	const forAll = new Set(goal.guidance.map(note => note.id));
+	const forAll = new Set(ticket.guidance_ids ?? goal.guidance.map(note => note.id));
 	const unread = new Set(ticket.notes.filter(note => !note.heard).map(note => note.id));
 	const said = (title, notes, more) => notes.length > 0 && [
 		h('h4', {}, title),
@@ -75,7 +75,7 @@ function told(app, { spec, ticket }, more) {
 		said(t`From other agents`, ticket.notes.filter(note => note.about === 'news')),
 		said(t`And later`, ticket.notes.filter(note => note.about !== 'news' && !forAll.has(note.id)),
 			note => !isDone && note.about === 'work' && [' ', unsay(app, note)]),
-		said(t`Like everyone`, goal.guidance),
+		said(t`Like everyone`, goal.guidance.filter(note => forAll.has(note.id))),
 		more));
 }
 

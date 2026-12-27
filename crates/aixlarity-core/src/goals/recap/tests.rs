@@ -3,6 +3,8 @@ use crate::goals::board::{tests::board, Board, Phase};
 use crate::goals::journal::{Ask, Journal};
 use crate::goals::view;
 use serde_json::json;
+use std::fs;
+use std::io::Write;
 
 struct Goal(Store);
 

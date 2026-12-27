@@ -203,6 +203,12 @@ class Visit:
         paths = self.lab.locator(".wait-lab [data-wait-path]")
         expect(paths).to_have_count(3)
         expect(paths.first).to_be_visible()
+        # A long ticket title can leave its card before the page itself scrolls.
+        clipped = paths.locator(".step").evaluate_all("""steps => steps.filter(
+            step => step.scrollWidth > step.clientWidth + 1 ||
+                step.getBoundingClientRect().right > step.closest('li').getBoundingClientRect().right + 1
+        ).map(step => step.textContent)""")
+        assert not clipped, (self.page.url, self.width, clipped)
         if record:
             record.mkdir(parents=True, exist_ok=True)
             lang = "zh-TW" if self.zh else "en"

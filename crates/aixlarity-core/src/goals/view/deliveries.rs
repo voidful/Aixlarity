@@ -1,9 +1,12 @@
 //! Track one user instruction across many tickets. Like DeskFleet's shared
 //! backlog, this separates a queued message from a delivered one. We use
 //! only our own journal evidence. Delivery is never a claim of compliance.
+mod checks;
 use super::super::board::{Board, Note, Phase, Ticket};
+use checks::Assessment;
+pub use checks::{InstructionCheck, Verdict};
 use serde::Serialize;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 
 #[derive(Serialize, Debug)]
 pub struct Deliveries<'a> {
@@ -12,6 +15,9 @@ pub struct Deliveries<'a> {
     pub selected: Option<u64>,
     pub text: Option<&'a str>,
     pub recipients: Vec<Recipient<'a>>,
+    /// A damaged local file must neither hide delivery history nor make
+    /// previous assessments look like uninspected work.
+    pub checks_unavailable: bool,
 }
 
 #[derive(Serialize, Debug)]
@@ -29,6 +35,32 @@ pub struct Recipient<'a> {
     pub needs_user: bool,
     pub held: bool,
     pub closed: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub work: Option<Work<'a>>,
+}
+
+/// These numbers describe the ticket's checks. They cannot say whether the
+/// instruction was followed. Only a person inspecting the patch can say so.
+#[derive(Serialize, Debug)]
+pub struct Work<'a> {
+    pub commit: &'a str,
+    pub files: usize,
+    pub checks: usize,
+    pub passed: usize,
+    pub reused: usize,
+    pub assessment: Option<Assessment>,
+}
+
+impl Deliveries<'_> {
+    /// Resolve the change through an active instruction, never through a Git
+    /// reference supplied by the caller.
+    pub fn work(&self, ticket: &str) -> Option<&Work<'_>> {
+        self.recipients
+            .iter()
+            .find(|r| r.ticket == ticket)?
+            .work
+            .as_ref()
+    }
 }
 
 #[derive(Serialize, Debug, Eq, PartialEq)]
@@ -38,6 +70,26 @@ pub enum Delivery {
     Sent,
     Received,
     AtStart,
+}
+
+fn standing(ticket: &Ticket, id: u64) -> Option<Delivery> {
+    match ticket.first_start {
+        Some(start) if start > id => Some(Delivery::AtStart),
+        None if ticket.is_unfinished() => Some(Delivery::Queued),
+        _ => None,
+    }
+}
+
+pub(super) fn guidance_ids(board: &Board, ticket: &Ticket) -> Vec<u64> {
+    // A single pass over the ticket's notes avoids a quadratic dossier
+    // when the user has sent many instructions to everyone.
+    let own: HashSet<_> = ticket.words().map(|n| n.id).collect();
+    board
+        .guidance
+        .iter()
+        .map(|n| n.id)
+        .filter(|&id| own.contains(&id) || standing(ticket, id).is_some())
+        .collect()
 }
 
 fn status(ticket: &Ticket, id: u64, broadcast: bool) -> Option<Delivery> {
@@ -56,11 +108,27 @@ fn status(ticket: &Ticket, id: u64, broadcast: bool) -> Option<Delivery> {
     // A new author gets the standing guidance with its first prompt. No
     // per-note Heard event exists for those. Tickets finished before the
     // broadcast never get it, even when their title matches a newer ticket.
-    match ticket.first_start {
-        Some(start) if start > id => Some(Delivery::AtStart),
-        None if ticket.is_unfinished() => Some(Delivery::Queued),
-        _ => None,
-    }
+    standing(ticket, id)
+}
+
+fn checked_change<'a>(ticket: &'a Ticket, delivery: &Delivery) -> Option<&'a str> {
+    let Phase::Integrated { commit } = &ticket.phase else {
+        return None;
+    };
+    matches!(delivery, Delivery::Received | Delivery::AtStart).then_some(commit)
+}
+
+fn integrated<'a>(ticket: &'a Ticket, delivery: &Delivery) -> Option<Work<'a>> {
+    let commit = checked_change(ticket, delivery)?;
+    let evidence = &ticket.evidence;
+    Some(Work {
+        commit,
+        files: evidence.files.len(),
+        checks: evidence.checks.len(),
+        passed: evidence.checks.iter().filter(|c| c.passed).count(),
+        reused: evidence.checks.iter().filter(|c| c.known).count(),
+        assessment: None,
+    })
 }
 
 /// Compute on demand, outside the live goal feed. Return the recipients of
@@ -92,6 +160,7 @@ pub fn deliveries(board: &Board, requested: Option<u64>) -> Deliveries<'_> {
             if let Some(delivery) = status(ticket, message.id, message.everyone) {
                 recipients.push(Recipient {
                     ticket: &board.ticket_spec(index).id,
+                    work: integrated(ticket, &delivery),
                     delivery,
                     blocked: ticket.context_blocked(),
                     needs_user: matches!(ticket.phase, Phase::Asking(_) | Phase::Parked(_)),
@@ -103,6 +172,7 @@ pub fn deliveries(board: &Board, requested: Option<u64>) -> Deliveries<'_> {
     }
     Deliveries {
         sequence: board.sequence,
+        checks_unavailable: false,
         messages: messages.into_values().rev().collect(),
         selected,
         text: selected.and_then(|id| board.said(id)),

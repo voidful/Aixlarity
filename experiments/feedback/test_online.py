@@ -27,6 +27,7 @@ def local_worker():
 
 def run(page, port, lang, width):
     calls, errors = [], []
+    rejected = []
     page.on("pageerror", lambda e: errors.append(str(e)))
 
     def intercept(route, request):
@@ -43,6 +44,13 @@ def run(page, port, lang, width):
         assert not request.headers.get("cookie") and not request.headers.get("referer")
         headers = {"Origin": request.header_value("origin"), "Content-Type": request.header_value("content-type")}
         assert headers["Origin"] == "https://aixlarity.com"
+        if not rejected:
+            # A release may reach the website before an older relay recognizes
+            # its build. A refusal must preserve the exact answer locally.
+            rejected.append(json.loads(request.post_data)["answer"])
+            return route.fulfill(status=400, body="{}", headers={
+                "access-control-allow-origin": headers["Origin"], "content-type": "application/json",
+            })
         conn = HTTPConnection("127.0.0.1", port, timeout=4)
         conn.request("POST", url.path, request.post_data, headers)
         result = conn.getresponse()
@@ -60,7 +68,7 @@ def run(page, port, lang, width):
     page.route("**/*", intercept)
     page.set_default_timeout(5000)
     url = "https://aixlarity.com/feedback/index.html?lang=" + lang
-    page.goto(url + "#surface=desktop&build=app-v0.14.0&confirmSend=on&withdraw=on")
+    page.goto(url + "#surface=desktop&build=app-v0.15.0&confirmSend=on&withdraw=on")
     assert not page.locator("#confirmSend").is_checked()
     assert not page.locator("#confirmWithdrawal").is_checked()
     answers = dict(source="simulation", domain="web", task="monitor", progress="partial", action="yes",
@@ -76,9 +84,19 @@ def run(page, port, lang, width):
     page.click("button[type=submit]")
     assert page.locator("#online").is_visible() and page.locator("#send").is_disabled()
     first = page.input_value("#withdrawCode")
+    assert not rejected and page.is_hidden("#saveInstead")
     page.check("#confirmSend")
+    page.click("#send")
+    expect(page.locator("#saveOriginal")).to_be_visible()
+    with page.expect_download() as event:
+        page.click("#saveOriginal")
+    copy = json.loads(event.value.path().read_text())
+    assert rejected == [copy] and copy == json.loads(page.input_value("#payload"))
+    assert copy["build"] == "app-v0.15.0" and first not in json.dumps(copy)
+    assert not calls and page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.click("#edit")
     page.click("button[type=submit]")
+    assert page.is_hidden("#saveInstead") and page.get_attribute("#saveOriginal", "href") is None
     assert not page.is_checked("#confirmSend")
     key = page.input_value("#withdrawCode")
     assert re.fullmatch("ax1-[0-9a-f]{32}", key) and key != first
@@ -93,6 +111,7 @@ def run(page, port, lang, width):
     page.check("#confirmSend")
     page.click("#send")
     expect(page.locator("#sendStatus")).to_contain_text("無法確認" if lang == "zh-TW" else "unconfirmed")
+    assert page.is_hidden("#saveInstead")
     assert page.is_hidden("#edit") and page.is_hidden("#share")
     page.click("#send")
     expect(page.locator("#sendStatus")).to_contain_text("已收到" if lang == "zh-TW" else "Received")
@@ -133,7 +152,8 @@ def run(page, port, lang, width):
 
 if __name__ == "__main__":
     with local_worker() as port, sync_playwright() as pw:
-        browser = pw.chromium.launch(channel="chrome", headless=True)
+        channel = None if Path(pw.chromium.executable_path).is_file() else "chrome"
+        browser = pw.chromium.launch(channel=channel, headless=True)
         for lang in ("zh-TW", "en"):
             for width, theme in ((320, "light"), (1280, "dark")):
                 run(browser.new_page(viewport={"width": width, "height": 860}, color_scheme=theme,

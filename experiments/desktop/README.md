@@ -2,6 +2,19 @@
 
 2026-12-26 在 Apple Silicon 上分三部分驗證。真實模型只接觸臨時的算術專案。桌面操作模擬使用獨立測試專案，不會讓 200 次操作消耗模型額度。
 
+## 0.15.0 的指示與整合成果
+
+[指示追蹤測試](deliveries.py)用兩個操作視窗連到同一個 Linux 執行檔，另從命令列查閱和修改核對結果。測試在模擬工單完成前送出一則指示，重試失敗的工單後，比對命令列和桌面版顯示的整合版本與逐行差異。通過檢查的成果仍須人工核對。兩個視窗同時核對時，舊視窗無法覆蓋新判斷。清除核對結果後版本繼續遞增。測試再從整體成果回到標記的工單，收回指示，確認提醒消失。全程沒有套用成果或標示進度為已讀。
+
+Chromium 通過 320、390 和 1,280 像素的繁中與英文畫面。Firefox 和 WebKit 分別通過 390 像素繁中與 1,280 像素英文畫面。這些是腳本操作，不計入真人回覆。若要重現，可將 `BINARY` 換成打包版執行檔的路徑。
+
+```sh
+python3 -B experiments/desktop/deliveries.py --binary BINARY --all-sizes
+python3 -B experiments/desktop/deliveries.py --binary BINARY --browser firefox
+python3 -B experiments/desktop/deliveries.py --binary BINARY --browser webkit
+```
+
+
 ## 0.14.0 的指示追蹤與交接防護
 
 2026-12-27 在 Apple Silicon 上，以打包後的桌面版執行下列測試。指示由測試腳本送到暫存專案。語意檢查只用本機模型和虛構的情境，沒有使用雲端帳號或 API 金鑰。
@@ -81,6 +94,16 @@ done
 [新版 500 個情境](collaboration-500.md) · [English report](collaboration-500.en.md) · [含進度回顧的逐筆結果](collaboration-500-recap.json) · [原始協作紀錄](collaboration-500.json)
 
 這一輪以 25 個範例專案分別檢查 20 種操作，包含跨代理的相依關係、授權、額度調整及復原。若你想分享自己專案的經驗，請使用[自願回饋表單](https://aixlarity.com/feedback/index.html?lang=zh-TW)。自動測試不會列入真人回覆。
+
+## 從其他專案找到待辦
+
+[跨專案測試](overview.py)在兩個暫存 Git 專案各建立一個待核准和一個已完成的目標。測試涵蓋新增目標時自動更新、斷線與復原、草稿保留、鍵盤切換和在選單中依序按下核准與拒絕的快速鍵。最後比對目標紀錄和工作目錄，確認查看進度不會替你做決定。
+
+```sh
+for browser in chromium firefox webkit; do
+  python3 -B experiments/desktop/overview.py --binary target/debug/aixlarity --browser "$browser"
+done
+```
 
 ## 貼上工單與修正錯誤
 

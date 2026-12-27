@@ -18,7 +18,9 @@
 //!   `goals/demo` and `goals/view` tell what the user should know before starting
 //! - `goals/command {command}` for everything in [`Command`]
 //! - `goals/preview_quotas {quotas}` compares two dispatches without starting a goal
-//! - `goals/deliveries {note?}`: owner-only delivery status of a user message.
+//! - `goals/deliveries {note?, patch?, commit?}`: owner-only delivery status or exact change.
+//! - `goals/check_instruction {check}`: record a personal check without running agents.
+//! - `goals/instruction_issues`: owner-only counts of outstanding checks by instruction.
 //! - `goals/recap {through}` and `goals/recap_seen {through}`: ticket changes through
 //!   the sequence on screen, and the last sequence acknowledged by the owner
 //! - `goals/agents`: how long it would take with more or fewer agents
@@ -413,7 +415,47 @@ impl GoalService {
                     })
                     .transpose()?;
                 let board = goals.board(&store)?;
-                json!(aixlarity_core::goals::view::deliveries(&board, selected))
+                let report = store.deliveries(&board, selected);
+                if params.get("patch").is_some() {
+                    let ticket = text("patch")?;
+                    let commit = text("commit")?;
+                    let Some(work) = report
+                        .work(ticket)
+                        .filter(|work| selected.is_some() && work.commit == commit)
+                    else {
+                        return Ok(json!({"stale": true}));
+                    };
+                    let limit = 160_000;
+                    let diff = Hub::open(store.hub())
+                        .diff(&format!("{}^", work.commit), work.commit, limit)
+                        .await?;
+                    json!({"sequence": report.sequence, "selected": report.selected,
+                        "ticket": ticket, "work": work, "diff": diff, "truncated": diff.len() > limit,
+                        "checks_unavailable": report.checks_unavailable})
+                } else {
+                    json!(report)
+                }
+            }
+            "goals/instruction_issues" => {
+                if store.id() != goal {
+                    return Err(io::Error::other("Specify the full goal ID."));
+                }
+                tokio::task::spawn_blocking(move || -> io::Result<Value> {
+                    let board = aixlarity_core::goals::board::Board::replay(&store.read()?)
+                        .map_err(io::Error::other)?;
+                    Ok(json!({"issues": store.instruction_issues(&board)?, "sequence": board.sequence}))
+                }).await??
+            }
+            "goals/check_instruction" => {
+                if store.id() != goal {
+                    return Err(io::Error::other("Specify the full goal ID."));
+                }
+                let check = serde_json::from_value(params["check"].clone())?;
+                // Never pass a personal check to the scheduler or start an
+                // engine. Other owner windows may be holding the update lock.
+                let assessment =
+                    tokio::task::spawn_blocking(move || store.check_instruction(&check)).await??;
+                json!(assessment)
             }
             "goals/recap" | "goals/recap_seen" => {
                 // A stale tab must never acknowledge a different goal by prefix,

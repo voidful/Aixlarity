@@ -41,6 +41,12 @@ function privateFeedback(get) {
         get('onlineInfo').hidden = received || removed;
         get('useCode').hidden = !received && !uncertain;
         get('useCode').disabled = busy;
+        // Only offer another channel after a definite failure. A lost
+        // acknowledgment might already represent a stored response.
+        const fallback = sent === 'refused' || sent === 'full';
+        get('saveInstead').hidden = !fallback;
+        if (fallback) get('saveOriginal').href = get('download').href;
+        else get('saveOriginal').removeAttribute('href');
         if (record) {
             for (const panel of [get('privateShare'), get('share')]) panel.hidden = locked || busy;
         }
@@ -51,7 +57,7 @@ function privateFeedback(get) {
             removed: say('已撤回這筆回覆。', 'This response has been withdrawn.'),
             unknown: say('連線中斷，無法確認是否收到。請保留撤回碼，可再次送出相同回覆，不會重複計算。', 'Delivery unconfirmed. Keep your code. You can retry the same response without creating a duplicate.'),
             full: say('目前收到較多回覆，請稍後重試，或下載檔案。', 'The inbox is busy. Try later or download your response.'),
-            refused: say('未送出。請下載檔案保留，再確認填寫的版本和選項。', 'Response not accepted. Download a copy and check the build and answers.'),
+            refused: say('服務未接受這份回覆，可能還不支援你使用的版本。', 'Response not accepted. The service may not support this version yet.'),
         })[sent] || '';
         get('withdrawStatus').textContent = ({
             pending: say('正在撤回…', 'Withdrawing…'),

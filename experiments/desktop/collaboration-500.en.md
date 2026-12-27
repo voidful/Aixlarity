@@ -1,5 +1,19 @@
 # Team view across 25 sample products
 
+## Linux packages in 0.14.0
+
+On December 27, 2026, Chromium 161.0.8219.4 ran the suite twice on Linux x64, first from a locally built Debian package and then from the [published package](https://github.com/voidful/Aixlarity/releases/tag/app-v0.14.0) after checksum verification. Both runs passed all 500 operations on the first attempt and matched every field of the [recorded cases](collaboration-500-recap.json). These are the same 500 automated cases. No human participants were added.
+
+| Executable | Passed | Median | 95th percentile | Longest |
+| --- | ---: | ---: | ---: | ---: |
+| Local package | 500 / 500 | 193 ms | 259 ms | 358 ms |
+| GitHub release | 500 / 500 | 180 ms | 279 ms | 938 ms |
+
+Timing starts just before the import click and ends when the correct title appears. Other tests shared the machine, so these figures cannot establish a speed difference. Each run used two concurrent batches at most, with 20 operations for each of 25 products. The 300 draft cases and 200 scripted runs included 150 integrations, 25 recoveries and 25 deliberately blocked outcomes. The interface used English and Traditional Chinese. Browser preferences included Japanese to exercise the language fallback.
+
+The [Chinese report](collaboration-500.md) gives both SHA-256 values. The published Debian executable matched the standalone Linux x64 CLI byte for byte. A separate [200-case desktop panel](panel.py) met its five criteria on every case. Its slowest interaction took 1,050 ms.
+
+
 ## Importing plans with the same title in 0.12.1
 
 On December 27, 2026, the macOS release candidate passed 500 operations on an Apple silicon Mac. Chrome ran two batches at a time, with 20 cases per product. Each of the 25 batches passed on its first attempt. The combined results matched the [earlier records](collaboration-500-recap.json) byte for byte. Replaying these cases added no human participants.

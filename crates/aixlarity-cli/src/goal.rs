@@ -22,7 +22,9 @@ use aixlarity_core::goals::pictures::Picture;
 use aixlarity_core::goals::price::Price;
 use aixlarity_core::goals::spec::{Edit, Quota, Quotas, Reviewer};
 use aixlarity_core::goals::store::Store;
-use aixlarity_core::goals::view::{findings, GoalView, Need, NeedKind, RequestStage};
+use aixlarity_core::goals::view::{
+    findings, GoalView, InstructionCheck, Need, NeedKind, RequestStage, Verdict,
+};
 use aixlarity_core::goals::{claude, not_trusted, probe, Goals, Start, Wish};
 use aixlarity_core::local_format;
 use aixlarity_core::locale::{chinese, text as tr};
@@ -228,8 +230,31 @@ pub enum TicketCommands {
         /// Instruction number shown by deliveries, status or ticket
         #[arg(long)]
         note: Option<u64>,
+        /// Include the exact integrated change for this recipient
+        #[arg(long, value_name = "TICKET", requires = "note")]
+        patch: Option<String>,
         #[arg(long)]
         goal: Option<String>,
+    },
+    /// Record your assessment of one integrated change without starting agents
+    CheckInstruction {
+        /// Ticket ID shown by deliveries
+        ticket: String,
+        /// Your assessment, or clear to remove it
+        #[arg(value_parser = ["matches", "needs-changes", "clear"])]
+        verdict: String,
+        /// Full goal ID
+        #[arg(long)]
+        goal: String,
+        /// Instruction number
+        #[arg(long)]
+        note: u64,
+        /// Full integrated commit shown by deliveries
+        #[arg(long)]
+        commit: String,
+        /// Revision of the assessment shown by deliveries, zero for the first check
+        #[arg(long, default_value_t = 0)]
+        previous: u64,
     },
     /// Take back what you told agents
     Unsay {
@@ -767,12 +792,76 @@ async fn manage_tickets(goals: &Goals, command: TicketCommands, format: Format) 
                 .await?;
             told(goals, &store, running)
         }
-        TicketCommands::Deliveries { note, goal } => {
-            let board = goals.board(&goals.find(goal.as_deref())?)?;
-            let report = aixlarity_core::goals::view::deliveries(&board, note);
+        TicketCommands::Deliveries { note, patch, goal } => {
+            let store = goals.find(goal.as_deref())?;
+            let board = goals.board(&store)?;
+            let report = store.deliveries(&board, note);
+            let diff = if let Some(ticket) = &patch {
+                let change = report.work(ticket).ok_or_else(|| io::Error::other(tr(
+                    "這張工單沒有可供核對的整合成果。請確認指示編號和交付狀態。",
+                    "No integrated change to inspect for this ticket. Check the instruction number and delivery status.",
+                )))?;
+                Some(
+                    aixlarity_core::goals::repo::Hub::open(store.hub())
+                        .diff(&format!("{}^", change.commit), change.commit, usize::MAX)
+                        .await?,
+                )
+            } else {
+                None
+            };
             match format {
-                Format::Text => print!("{}", terminal::describe_deliveries(&report)),
+                Format::Text => {
+                    print!("{}", terminal::describe_deliveries(&report));
+                    if let Some(diff) = diff {
+                        print!("{diff}");
+                    }
+                }
+                _ if diff.is_some() => {
+                    let mut value = serde_json::to_value(&report)?;
+                    value["ticket"] = serde_json::json!(patch);
+                    value["diff"] = serde_json::json!(diff);
+                    println!("{}", to_json(&value));
+                }
                 _ => println!("{}", to_json(&report)),
+            }
+            Ok(DONE)
+        }
+        TicketCommands::CheckInstruction {
+            ticket,
+            verdict,
+            goal,
+            note,
+            commit,
+            previous,
+        } => {
+            let store = goals.find(Some(&goal))?;
+            if store.id() != goal {
+                return Err(io::Error::other(tr(
+                    "請提供完整的目標 ID。",
+                    "Specify the full goal ID.",
+                )));
+            }
+            let verdict = match verdict.as_str() {
+                "matches" => Verdict::Matches,
+                "needs-changes" => Verdict::NeedsChanges,
+                "clear" => Verdict::Clear,
+                _ => unreachable!("clap limits the choices"),
+            };
+            let saved = store.check_instruction(&InstructionCheck {
+                ticket,
+                note,
+                commit,
+                previous,
+                verdict,
+            })?;
+            match format {
+                Format::Text => println!(
+                    "{} · {} {}",
+                    terminal::verdict(verdict),
+                    tr("核對紀錄版本", "Check revision"),
+                    saved.revision
+                ),
+                _ => println!("{}", to_json(&saved)),
             }
             Ok(DONE)
         }

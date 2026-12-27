@@ -18,7 +18,7 @@ import { take } from './news.js';
 import { callAbout } from './notify.js';
 import { openSwitcher, switcher, watchOverview } from './overview.js';
 import { hearHall, nothingChosen, openFolder, projects } from './projects.js';
-import { deliveries, refreshDeliveries } from './deliveries.js';
+import { deliveries, refreshDeliveries, refreshIssues, revisitDeliveries } from './deliveries.js';
 import { recap } from './recap.js';
 import { oversight, leaveOversight } from './oversight.js';
 import { result } from './result.js';
@@ -104,7 +104,7 @@ function nothingOpen() {
 		sort: undefined, folds: new Set(['integrated']), arranged: undefined, inUse: 0,
 		/** The decisions in order, and by ticket. */
 		needs: [], asks: new Map(),
-		deliveries: undefined, recap: undefined, seenThrough: undefined, waits: undefined, waitSummary: undefined,
+		deliveries: undefined, instructionIssues: undefined, recap: undefined, seenThrough: undefined, waits: undefined, waitSummary: undefined,
 		/** Whom the user means, and the frame while the mouse is drawing one. */
 		chosen: new Set(), frame: undefined,
 		/** The ticket in the drawer, the one with the keyboard, the one under the mouse. */
@@ -119,7 +119,7 @@ function nothingOpen() {
 		expect: undefined,
 		dossier: undefined, popover: undefined, times: undefined, found: undefined,
 		/** The result, and by file which tickets it is from. */
-		patch: undefined, authors: {}, revision: undefined, source: undefined, fileQuery: '',
+		patch: undefined, authors: {}, revision: undefined, source: undefined, fileQuery: '', readingResult: undefined,
 		/** From the program, from this page, and what went wrong. */
 		message: undefined, toast: undefined, problem: undefined, importProblem: undefined, importRequest: undefined,
 		/** Something the user did has not reached the program. */
@@ -269,6 +269,7 @@ function inFront(signal) {
 		timer = document.hidden && setTimeout(() => front.abort(), AWAY_MS);
 	};
 	document.addEventListener('visibilitychange', turn, { signal: front.signal });
+	window.addEventListener('focus', () => revisitDeliveries(app), { signal: front.signal });
 	signal.addEventListener('abort', () => front.abort(), { once: true });
 	turn();
 	return front;
@@ -303,6 +304,7 @@ function hear(news) {
 	} else {
 		take(app, news);
 		refreshDeliveries(app);
+		refreshIssues(app);
 		entitle();
 	}
 	schedule();
@@ -346,6 +348,7 @@ async function act(method, params = {}, project = app.project, onProblem) {
 			&& result.goal.sequence >= (app.goal?.sequence ?? 0)) {
 			app.goal = result.goal;
 			refreshDeliveries(app);
+			refreshIssues(app);
 			entitle();
 		}
 		return result;
@@ -482,9 +485,11 @@ async function look() {
 	app.source = undefined;
 	app.fileQuery = '';
 	app.unselect();
-	const id = app.id;
+	const { id, project } = app;
+	const token = app.readingResult = {};
+	refreshIssues(app, true);
 	const answer = await act('goals/diff');
-	if (app.id !== id) {
+	if (app.id !== id || app.project !== project || app.readingResult !== token || app.view !== 'result') {
 		return;
 	}
 	app.revision = answer?.revision;

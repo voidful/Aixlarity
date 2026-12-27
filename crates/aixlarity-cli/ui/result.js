@@ -1,6 +1,7 @@
 // The whole result, file by file, before it goes into the project.
 
 import { isGuest } from './api.js';
+import { instructionIssues } from './deliveries.js';
 import { h } from './dom.js';
 import { headline, lines, parse } from './diff.js';
 import { editor } from './editor.js';
@@ -34,6 +35,7 @@ export function result(app) {
 			added > 0 && h('span.plus', {}, `+${digits(added)}`),
 			removed > 0 && h('span.minus', {}, `−${digits(removed)}`),
 			!done && h('span.dim', {}, t`What is integrated so far`),
+			instructionIssues(app),
 			editor(app, file?.name),
 			h('button', { type: 'button', onclick: back }, t`Back`)),
 		h('nav', { 'aria-label': t`Changed files` },

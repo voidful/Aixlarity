@@ -254,6 +254,7 @@ class Visit:
             "goals/accept",
             "goals/undo",
             "goals/diff",
+            "goals/instruction_issues",
             "goals/changed_text",
             "goals/folders",
             "goals/findings",

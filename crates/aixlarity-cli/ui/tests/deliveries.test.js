@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { buckets, deliveries, openDeliveries, refreshDeliveries } from '../deliveries.js';
+import { assessments, buckets, deliveries, instructionIssues, openDeliveries, refreshDeliveries, refreshIssues, revisitDeliveries } from '../deliveries.js';
 
 const page = () => ({
 	goal: { sequence: 9, executor: 'fake' }, project: '/orders', id: 'g1',
@@ -88,4 +88,129 @@ test('a stale report is an error and cannot offer withdrawal', async () => {
 	assert.ok(app.deliveries.error);
 	assert.equal(app.deliveries.data, undefined);
 	assert.equal(button(app, 'Take back'), undefined);
+});
+
+const review = (assessment = null) => ({
+	...data(), recipients: [{ ticket: 'a', delivery: 'received', closed: true,
+		work: { commit: 'abc', checks: 2, passed: 2, reused: 1, assessment } }],
+});
+const patch = (assessment = null) => ({
+	ticket: 'a', selected: 8, sequence: 9, diff: '+<img src=x>', work: review(assessment).recipients[0].work,
+});
+const inspect = app => button(app, 'Compare changes').props.onclick();
+const choose = (app, choice) => nodes(deliveries(app)).find(el => el.props?.['data-verdict'] === choice);
+
+test('personal checks only group integrated changes and never infer compliance from passing tests', () => {
+	const results = [undefined, 'clear', 'needs_changes', 'matches'].map(verdict => review(verdict && { verdict }).recipients[0]);
+	const groups = assessments([...results, ...data().recipients, { ticket: 'pending', delivery: 'received' }]);
+	assert.deepEqual(Object.values(groups).map(group => group.length), [2, 1, 1]);
+});
+
+test('the result warns about active concerns without exposing counts to guests or polling in-progress work', async () => {
+	const app = page();
+	let requests = 0;
+	const request = async () => {
+		requests++;
+		return { sequence: 9, issues: { 8: 1, 12: 3 } };
+	};
+	app.goal.has_messages = true;
+	await refreshIssues(app, false, request);
+	assert.equal(requests, 0);
+	app.goal.state = 'finished';
+	await refreshIssues(app, false, request);
+	await refreshIssues(app, false, request);
+	assert.equal(requests, 1);
+	assert.match(instructionIssues(app).children[0].text, /4$/);
+	app.guest = true;
+	assert.equal(instructionIssues(app), undefined);
+	await refreshIssues(app, true, request);
+	assert.equal(requests, 1);
+	assert.equal(app.instructionIssues, undefined);
+});
+
+test('a check is bound to the exact instruction, change and previous assessment, separate from agent commands', async () => {
+	const app = page(), writes = [];
+	let assessment = { verdict: 'needs_changes', revision: 3 };
+	await openDeliveries(app, async (method, params, project) => {
+		assert.equal(project, '/orders');
+		if (method === 'goals/deliveries') return params.patch ? patch(assessment) : review(assessment);
+		writes.push([method, params]);
+		return assessment = { verdict: 'matches', revision: 4 };
+	});
+	app.deliveries.filter = 'needs_changes';
+	await inspect(app);
+	assert.ok(nodes(deliveries(app)).some(n => n.text === '+<img src=x>'));
+	assert.equal(button(app, 'Take back'), undefined);
+	assert.equal(choose(app, 'needs_changes').props.disabled, true);
+	const save = choose(app, 'matches').props.onclick;
+	await Promise.all([save(), save()]);
+	assert.deepEqual(writes, [['goals/check_instruction', {
+		goal: 'g1', check: { ticket: 'a', note: 8, commit: 'abc', previous: 3, verdict: 'matches' },
+	}]]);
+	assert.equal(app.deliveries.comparison, undefined);
+	assert.equal(app.deliveries.data.recipients[0].work.assessment.revision, 4);
+	assert.equal(app.deliveries.filter, 'needs_changes');
+	assert.equal(button(app, 'Compare changes'), undefined);
+	assert.match(app.deliveries.result.message, /Saved for a/);
+	assessment = { verdict: 'needs_changes', revision: 5 };
+	await revisitDeliveries(app);
+	assert.equal(app.deliveries.result, undefined);
+	assert.ok(button(app, 'Compare changes'));
+});
+
+test('an older comparison, a different patch and a lost save response cannot offer another write', async () => {
+	for (const change of [{ selected: 6 }, { ticket: 'b' }, { sequence: 8 }, { work: { commit: 'def' } }, { stale: true }]) {
+		const app = page();
+		await openDeliveries(app, async (_, params) => params.patch ? { ...patch(), ...change } : review());
+		await inspect(app);
+		assert.ok(app.deliveries.comparison.error);
+		assert.equal(choose(app, 'matches'), undefined);
+	}
+	const app = page();
+	await openDeliveries(app, async (method, params) => {
+		if (method === 'goals/check_instruction') throw new Error();
+		return params.patch ? patch() : review();
+	});
+	await inspect(app);
+	await choose(app, 'needs_changes').props.onclick();
+	assert.equal(choose(app, 'needs_changes'), undefined);
+	assert.ok(button(app, 'Refresh status'));
+	assert.ok(app.deliveries.comparison.error);
+});
+
+test('a withdrawal or another decision while reading does not silently retarget a check', async () => {
+	const app = page();
+	let current = review(), writes = 0;
+	await openDeliveries(app, async (method, params) => {
+		if (method !== 'goals/deliveries') writes++;
+		return params.patch ? patch() : current;
+	});
+	await inspect(app);
+	const old = choose(app, 'matches').props.onclick;
+	current = review({ verdict: 'needs_changes', revision: 1 });
+	await revisitDeliveries(app);
+	assert.equal(choose(app, 'matches'), undefined);
+	await old();
+	current = data(null, 10);
+	await revisitDeliveries(app);
+	assert.equal(app.deliveries.comparison, undefined);
+	assert.equal(app.deliveries.data.text, null);
+	await old();
+	assert.equal(writes, 0);
+});
+
+test('a comparison cannot outlive its project or become writable to a guest', async () => {
+	for (const change of [{ guest: true }, { project: '/new' }, { id: 'g2' }]) {
+		const app = page();
+		let writes = 0;
+		await openDeliveries(app, async (method, params) => {
+			if (method !== 'goals/deliveries') writes++;
+			return params.patch ? patch() : review();
+		});
+		await inspect(app);
+		const save = choose(app, 'matches').props.onclick;
+		Object.assign(app, change);
+		await save();
+		assert.equal(writes, 0);
+	}
 });

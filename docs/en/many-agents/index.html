@@ -153,6 +153,7 @@
             <a class="toc-item toc-h3" href="#wait-overview">Which tickets are waiting on the same work?</a>
             <a class="toc-item toc-h3" href="#trace">Which ticket is holding this up?</a>
             <a class="toc-item toc-h3" href="#deliveries">Who received my latest instruction?</a>
+            <a class="toc-item toc-h3" href="#check-instruction">Did the agent follow the instruction?</a>
             <a class="toc-item toc-h3" href="#section-12">What changed while I was away?</a>
             <a class="toc-item toc-h3" href="#section-13">Which ticket needs attention first?</a>
             <a class="toc-item toc-h3" href="#mobile">Pair the iOS or Android app</a>
@@ -161,7 +162,7 @@
             <a class="toc-item toc-h2" href="#section-16">Only the terminal</a>
             <a class="toc-item toc-h2" href="#section-17">Agents on another machine</a>
         </nav>
-        <p class="rail-meta">21 min to read<br>Updated <time datetime="2026-12-27">2026-12-27</time></p>
+        <p class="rail-meta">22 min to read<br>Updated <time datetime="2026-12-27">2026-12-27</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -410,7 +411,27 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
         <li><strong>Delivered</strong> means the journal shows activity after receipt. Open the ticket and check the changes and tests to see whether the agent followed the instruction.</li>
     </ul>
     <p>Search by ticket, agent or model. Choose <strong>Take back</strong>, check the instruction and select <strong>Confirm withdrawal</strong> to withdraw it for all its recipients. Actions already taken remain in place. A follow-up message never restarts a ticket paused by the <a href="/en/supervision/#handoff">handoff guard</a>.</p>
-    <p>Only owners can use this view. Run <code>aixlarity goal deliveries --goal GOAL_ID</code> for the latest instruction or add <code>--note 15 --json</code> for message 15 in the screenshot. A withdrawn number never selects a different instruction.</p>
+    <p>Only owners can open Track instructions or see personal assessments. Guests can still read ticket contents and changes for the shared goal. Run <code>aixlarity goal deliveries --goal GOAL_ID</code> for the latest instruction or add <code>--note 15 --json</code> for message 15 in the screenshot. A withdrawn number never selects a different instruction.</p>
+    <h3 id="check-instruction">Did the agent follow the instruction?</h3>
+    <p>Select the instruction and choose <strong>Compare changes</strong> on an integrated ticket. Compare your words, the ticket’s check results and the patch from that exact commit. If another agent has since edited the same file, open the overall result to see its current contents.</p>
+    <figure class="screen-picture wait-picture">
+        <a href="/assets/aixlarity-ui-en-check-instruction.png">
+            <picture>
+                <source media="(max-width: 620px)" srcset="/assets/aixlarity-ui-en-check-instruction-compact.png" width="390" height="820">
+                <img src="/assets/aixlarity-ui-en-check-instruction.png" alt="Compare changes shows the instruction, ticket checks and patch. The owner has not yet recorded an assessment." width="1280" height="820" loading="lazy" decoding="async">
+            </picture>
+        </a>
+        <figcaption>This ticket passed its checks. Your assessment stays open until you record it.</figcaption>
+    </figure>
+    <p>Choose <strong>Matches instruction</strong> or <strong>Needs changes</strong>. Each instruction has a separate assessment for every integrated recipient. Use <strong>Clear result</strong> to remove your assessment. On the overall result, select <strong>Marked for changes</strong> to return to flagged work.</p>
+    <p>The host computer saves assessments for all owner devices connected to this goal. If another window made an edit, select <strong>Refresh status</strong> before deciding again. A flag is a reminder. You can still apply the result. Recording an assessment never starts an agent or grants permission. Request a follow-up separately if you need a change.</p>
+    <p>For the terminal, substitute the full goal ID, instruction number and ticket ID. Inspect the first command’s output before using the full integrated commit and check revision in the second command. The first revision is <code>0</code>.</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">Inspect the change, then record your assessment</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity goal deliveries --goal GOAL_ID --note 15 --patch check
+aixlarity goal check-instruction check needs-changes --goal GOAL_ID --note 15 --commit COMMIT --previous REVISION</code></pre></div>
+    </div>
+    <p>Use <code>needs-changes</code>, <code>matches</code> or <code>clear</code>. Read the current revision before each update.</p>
     <h3 id="section-12">What changed while I was away?</h3>
     <p>Once work has started, open <strong>Catch up</strong> next to <strong>Needs you</strong>. The first recap starts at the beginning of the goal. Later recaps start where you last marked the goal as read. Select <strong>Had setbacks</strong> to see failures and interruptions, even if a later attempt succeeded. The counts are tickets, so a ticket can appear under both setbacks and integrations.</p>
     <p>Open a ticket for its history. The line starting with <strong>Now</strong> shows the current agent or reviewer, status and downstream impact. <strong>View requests</strong> takes you to the first decision. If work continues while you read, choose <strong>Show newer activity</strong> to refresh.</p>

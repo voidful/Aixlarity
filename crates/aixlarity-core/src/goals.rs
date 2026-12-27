@@ -778,6 +778,121 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn instruction_checks_follow_one_change_without_commanding_agents() {
+        use view::{InstructionCheck, Verdict};
+        let (sample, goals) = goals().await;
+        let _history = LocalHistory(local_data_dir(&sample.project.root));
+        let store = goals.create(&goal("write hello.txt hi")).await.unwrap();
+        let say = |text: &str| Command::Say {
+            text: text.into(),
+            tickets: vec![],
+        };
+        goals.tell(&store, &say("private direction")).await.unwrap();
+        let before = goals.board(&store).unwrap();
+        let note = before.guidance[0].id;
+        let mut check = InstructionCheck {
+            ticket: "a".into(),
+            note,
+            commit: before.head.clone(),
+            previous: 0,
+            verdict: Verdict::Matches,
+        };
+        assert!(store.check_instruction(&check).is_err());
+        goals
+            .tell(
+                &store,
+                &Command::Mode {
+                    mode: Mode::Running,
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(work(&goals, &store).await, Outcome::Done);
+        goals
+            .tell(&store, &say("only for later work"))
+            .await
+            .unwrap();
+        let board = goals.board(&store).unwrap();
+        let later = board.guidance[1].id;
+        assert_eq!(goals.ticket(&store, "a").unwrap().guidance_ids, vec![note]);
+        let original = store.deliveries(&board, Some(note));
+        let change = original.work("a").unwrap();
+        assert_eq!(change.commit, board.head);
+        assert_eq!((change.files, change.passed), (1, 1));
+        assert!(change.assessment.is_none());
+        assert!(store.deliveries(&board, Some(later)).recipients.is_empty());
+        let journal = fs::read(store.journal()).unwrap();
+        // Exact commit and note. A matching ticket ID alone never suffices.
+        assert!(store.check_instruction(&check).is_err());
+        check.commit.clone_from(&board.head);
+        check.note = later;
+        assert!(store.check_instruction(&check).is_err());
+        check.note = note;
+        let saved = store.check_instruction(&check).unwrap();
+        assert_eq!(saved.revision, 1);
+        let reopened = goals.find(Some(&store.id())).unwrap();
+        let fresh = goals.board(&reopened).unwrap();
+        assert_eq!(
+            reopened
+                .deliveries(&fresh, Some(note))
+                .work("a")
+                .unwrap()
+                .assessment,
+            Some(saved)
+        );
+        check.verdict = Verdict::NeedsChanges;
+        assert!(reopened.check_instruction(&check).is_err());
+        check.previous = 1;
+        assert_eq!(reopened.check_instruction(&check).unwrap().revision, 2);
+        assert_eq!(
+            reopened.instruction_issues(&fresh).unwrap().get(&note),
+            Some(&1)
+        );
+        // A copied assessment of an earlier instruction cannot produce a
+        // reminder for the same ticket under a later broadcast.
+        let mut copied: serde_json::Value = serde_json::from_slice(
+            &fs::read(store.dir.join(format!("instruction-{note}.json"))).unwrap(),
+        )
+        .unwrap();
+        copied["note"] = later.into();
+        let wrong = store.dir.join(format!("instruction-{later}.json"));
+        fs::write(&wrong, copied.to_string()).unwrap();
+        assert!(store.deliveries(&fresh, Some(later)).checks_unavailable);
+        assert!(store.instruction_issues(&fresh).is_err());
+        fs::remove_file(wrong).unwrap();
+        check.previous = 2;
+        check.verdict = Verdict::Clear;
+        assert_eq!(store.check_instruction(&check).unwrap().revision, 3);
+        assert!(store.instruction_issues(&fresh).unwrap().is_empty());
+        check.previous = 0;
+        check.verdict = Verdict::Matches;
+        assert!(store.check_instruction(&check).is_err());
+        assert_eq!(fs::read(store.journal()).unwrap(), journal);
+        assert_eq!(store.last_seen(), Some(0));
+        assert!(!sample.project.root.join("hello.txt").exists());
+        let path = store.dir.join(format!("instruction-{note}.json"));
+        let original = fs::read_to_string(&path).unwrap();
+        assert!(!original.contains("private direction"));
+        fs::write(&path, "{").unwrap();
+        let broken = store.deliveries(&board, Some(note));
+        assert!(broken.checks_unavailable && broken.work("a").is_some());
+        assert!(store.check_instruction(&check).is_err());
+        assert_eq!(fs::read_to_string(&path).unwrap(), "{");
+        fs::write(path, original).unwrap();
+        check.previous = 3;
+        check.verdict = Verdict::NeedsChanges;
+        store.check_instruction(&check).unwrap();
+        goals.tell(&store, &Command::Unsay { note }).await.unwrap();
+        let after = goals.board(&store).unwrap();
+        assert!(store.instruction_issues(&after).unwrap().is_empty());
+        assert!(store.deliveries(&after, Some(note)).selected.is_none());
+        check.previous = 4;
+        check.verdict = Verdict::Matches;
+        assert!(store.check_instruction(&check).is_err());
+        goals.remove(&store).await.unwrap();
+    }
+
+    #[tokio::test]
     async fn a_project_can_begin_with_nothing() {
         let (sample, mut goals) = goals().await;
         let folder = sample.root.join("empty");

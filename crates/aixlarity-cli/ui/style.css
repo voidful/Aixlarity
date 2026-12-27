@@ -1624,12 +1624,29 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 	padding: 12px 14px; border-inline-start: 3px solid var(--work); background: var(--work-ahead); border-radius: 5px;
 }
 .delivery .delivery-attention { color: var(--ask-text); }
+.instruction-issues { color: var(--ask-text); background: var(--attention); border-color: transparent; font-weight: 600; }
 .delivery .delivery-filters button, .delivery li button > * { overflow-wrap: anywhere; }
 .delivery .delivery-filters button { min-height: 48px; }
+.delivery .instruction-totals { border-top: 1px solid var(--line); padding-top: 12px; }
+.delivery h3 { font-size: 16px; overflow-wrap: anywhere; }
+.delivery .instruction-totals .recap-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 8px; }
+.delivery .instruction-totals button { overflow-wrap: anywhere; min-height: 44px; }
+.delivery .inspect-row { margin: 0 7px 12px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.delivery .inspect-row button { display: inline-block; width: auto; border: 1px solid var(--edge); padding: 7px 12px; color: var(--work); font-weight: 600; }
+.instruction-comparison { overflow-wrap: anywhere; }
+.instruction-comparison code { font-size: 12px; }
+.instruction-comparison .bad code { display: block; }
+.instruction-diff {
+	font: 13px/1.6 var(--mono, monospace); white-space: pre-wrap; overflow-wrap: anywhere;
+	padding: 12px; background: var(--sunk); border-radius: 7px; tab-size: 4;
+}
+.instruction-diff .add { background: var(--plus); }
+.instruction-diff .del { background: var(--minus); }
 @media (max-width: 620px) {
 	.delivery .delivery-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	.delivery .delivery-filters button { padding: 6px; }
 	.delivery .delivery-filters button:last-child { grid-column: 1/-1; }
 	.delivery select, .delivery input { font-size: 16px; min-height: 44px; }
+	.delivery .inspect-row button, .delivery footer button { min-height: 44px; }
 	.needs-tools button { min-height: 40px; }
 }

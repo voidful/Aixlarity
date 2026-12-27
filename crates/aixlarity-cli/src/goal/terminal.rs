@@ -856,6 +856,15 @@ pub(super) fn describe_ticket(ticket: &TicketView) -> String {
     text
 }
 
+pub(super) fn verdict(result: aixlarity_core::goals::view::Verdict) -> &'static str {
+    use aixlarity_core::goals::view::Verdict;
+    match result {
+        Verdict::Matches => tr("符合指示", "Matches instruction"),
+        Verdict::NeedsChanges => tr("需要修正", "Needs changes"),
+        Verdict::Clear => tr("待核對", "Not checked yet"),
+    }
+}
+
 pub(super) fn describe_deliveries(report: &aixlarity_core::goals::view::Deliveries<'_>) -> String {
     use aixlarity_core::goals::view::Delivery;
     use std::fmt::Write;
@@ -885,6 +894,12 @@ pub(super) fn describe_deliveries(report: &aixlarity_core::goals::view::Deliveri
         "請核對實際成果，交付紀錄無法證明代理已照做。\n",
         "Check the work separately. Delivery alone does not prove compliance.\n",
     ));
+    if report.checks_unavailable {
+        text.push_str(tr(
+            "無法讀取這則指示的核對紀錄。\n",
+            "Cannot read the saved instruction checks.\n",
+        ));
+    }
     for r in &report.recipients {
         let status = match r.delivery {
             Delivery::Received => tr("已交付", "Delivered"),
@@ -903,6 +918,31 @@ pub(super) fn describe_deliveries(report: &aixlarity_core::goals::view::Deliveri
             ""
         };
         let _ = writeln!(text, "  {} · {status}{need}", safe(r.ticket));
+        if let Some(work) = &r.work {
+            let _ = writeln!(
+                text,
+                "    {} {} · {} {}/{} · {} {}",
+                tr("整合版本", "Integrated commit"),
+                safe(work.commit),
+                tr("工單檢查通過", "Ticket checks passed"),
+                work.passed,
+                work.checks,
+                tr("沿用先前結果", "Reused"),
+                work.reused
+            );
+            if !report.checks_unavailable {
+                let current = work
+                    .assessment
+                    .map_or(aixlarity_core::goals::view::Verdict::Clear, |a| a.verdict);
+                let _ = writeln!(
+                    text,
+                    "    {} · {} {}",
+                    verdict(current),
+                    tr("核對紀錄版本", "Check revision"),
+                    work.assessment.map_or(0, |a| a.revision)
+                );
+            }
+        }
     }
     text
 }

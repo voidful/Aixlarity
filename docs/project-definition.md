@@ -1,6 +1,6 @@
 # Aixlarity 專案定義
 
-這份文件記錄設計目標、實作進度和驗收方式。功能進度更新至 0.14.0（2026 年 12 月 27 日）。第 0、1 階段已完成。第 2 階段已實作，目前只用一款模型比較過兩種任務。第 3 階段已能讓多家工具分工和互審，仍需比較相同費用下的成效。原有條款、介面與研究資料查證於 2026 年 12 月 24 日。
+這份文件記錄設計目標、實作進度和驗收方式。功能進度更新至 0.15.0（2026 年 12 月 27 日）。第 0、1 階段已完成。第 2 階段已實作，目前只用一款模型比較過兩種任務。第 3 階段已能讓多家工具分工和互審，仍需比較相同費用下的成效。原有條款、介面與研究資料查證於 2026 年 12 月 24 日。
 
 協作與驗收的依據在[大規模協作的調查報告](research/large-scale-agents.md)，畫面的依據在[介面的調查報告](research/multi-agent-interfaces.md)。誰會在哪裡卡住，記在[使用情境的報告](research/user-scenarios.md)。程式的實際結構見 [architecture.md](architecture.md)。
 
@@ -34,6 +34,8 @@
 ### 補充指示後，怎麼知道誰收到？
 
 [指示追蹤](chapters/many-agents.html#deliveries)參考 [DeskFleet 的共用訊息佇列](https://github.com/yet-another-ai/deskfleet/blob/66f1273096b0497f27931e57eb2710ac537f9fb6/docs/content/guide/agents.md#share-a-session-with-your-team)。Aixlarity 用目標的事件編號辨認每則指示。查詢時只列這一則適用的工單，無須在每次更新進度時傳送所有指示。從工單啟動順序與交付紀錄區分「待交付」、「已附在提示中」與「已交付」。是否照做要再看檔案、驗收與複查結果。收回指示不會復原先前的操作。
+
+[核對成果](chapters/many-agents.html#check-instruction)把每筆人工判斷綁定到目標、指示編號、工單與整合時的 Git 提交。使用者對照檔案變更後，可記為「符合指示」或「需要修正」。交付、通過檢查或完成互審都不會自動填寫核對結果。連到同一目標的操作裝置共用這份紀錄，寫入前要核對上次看到的版本，清除判斷也會遞增版本。核對紀錄存放在專案外，不會進入代理的收件匣、影響授權或啟動代理。測試見 [deliveries.py](../experiments/desktop/deliveries.py)。
 
 ### 互相監督怎麼驗收
 

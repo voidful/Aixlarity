@@ -17,7 +17,7 @@ import { fromProgram, t } from './i18n.js';
 import { willCall } from './notify.js';
 import { readable } from './pictures.js';
 import { prose } from './prose.js';
-import { deliveriesButton } from './deliveries.js';
+import { deliveriesButton, instructionIssues } from './deliveries.js';
 import { recapButton } from './recap.js';
 import { CAUSES, count, digits, duration, money } from './words.js';
 
@@ -399,6 +399,7 @@ function accept(app, need) {
 	return [
 		h('h3', {}, t`All tickets are integrated`),
 		h('p', {}, t`Your project has not changed yet. Look at the result, then put it in. Nothing will be committed.`),
+		app.view !== 'result' && instructionIssues(app),
 		// Passed checks make people look less closely, also at what no check covers.
 		toLookAt.length > 0 && [
 			h('p.cause', {}, t`No check can judge this, only you:`),

@@ -4,8 +4,8 @@
 //! its repair can both happen while nobody is looking.
 
 use std::collections::BTreeMap;
-use std::fs::{self, File};
-use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom, Write};
+use std::fs::File;
+use std::io::{self, BufRead, BufReader, Read, Seek, SeekFrom};
 
 use serde::{Deserialize, Serialize};
 
@@ -137,22 +137,7 @@ impl Cursor {
     }
 
     fn save(self, store: &Store) -> io::Result<()> {
-        let temp = store.dir.join(format!("seen-{}.tmp", uuid::Uuid::new_v4()));
-        let mut file = File::create_new(&temp)?;
-        let replace = || -> io::Result<()> {
-            writeln!(file, "{}", serde_json::to_string(&self)?)?;
-            file.sync_all()?;
-            drop(file);
-            fs::rename(&temp, store.dir.join("seen.json"))?;
-            #[cfg(unix)]
-            File::open(&store.dir)?.sync_all()?;
-            Ok(())
-        };
-        let result = replace();
-        if result.is_err() {
-            let _ = fs::remove_file(temp);
-        }
-        result
+        store.save_local("seen.json", &self)
     }
 
     /// A reader can request an old view even after another window moved the

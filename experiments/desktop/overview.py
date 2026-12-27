@@ -2,7 +2,7 @@
 
     python3 -B experiments/desktop/overview.py --binary target/debug/aixlarity
 
-Requires Playwright and Chromium. Only the built-in fake runs, in two explicitly
+Requires Playwright with Chromium, Firefox or WebKit. Only the built-in fake runs, in two explicitly
 trusted disposable Git repos. We drop overview reads to simulate a brief outage.
 The helper, project history, event streams and recovered data are real.
 """
@@ -289,10 +289,13 @@ def run(binary, root, browser):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", type=Path, default=Path("target/debug/aixlarity"))
-    binary = parser.parse_args().binary.resolve(strict=True)
+    parser.add_argument("--browser", choices=("chromium", "firefox", "webkit"), default="chromium")
+    args = parser.parse_args()
+    binary = args.binary.resolve(strict=True)
     chrome = Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
     executable = chrome if chrome.is_file() else shutil.which("chromium") or shutil.which("google-chrome")
-    with sync_playwright() as pw, pw.chromium.launch(executable_path=executable) as browser:
+    options = {"executable_path": executable} if args.browser == "chromium" else {}
+    with sync_playwright() as pw, getattr(pw, args.browser).launch(**options) as browser:
         with tempfile.TemporaryDirectory(prefix="aix-overview-") as temp:
             run(binary, Path(temp).resolve(), browser)
 

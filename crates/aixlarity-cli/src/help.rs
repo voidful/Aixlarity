@@ -93,6 +93,7 @@ fn about(parent: &str, name: &str) -> Option<&'static str> {
         ("goal", "recheck") => "重新檢查同一批檔案。若已啟用交叉審查，也會重新審查，可能產生費用",
         ("goal", "tell") => "傳送補充說明給代理，執行中也能傳送",
         ("goal", "deliveries") => "查看補充指示的交付狀態，預設顯示最新一則",
+        ("goal", "check-instruction") => "記下已整合的變更是否符合指示，不會啟動代理或套用成果",
         ("goal", "unsay") => "撤回給代理的補充說明",
         ("goal", "findings") => "查看代理彼此分享的發現",
         ("goal", "hold") => "暫緩指定工單",
@@ -188,6 +189,14 @@ fn argument(command: &str, id: &str) -> Option<&'static str> {
         ("plan", "supervise") => "由不同服務商互相監督，高風險變更等你確認後才整合",
         ("confirm-review", "commit") => "審查對應的完整 Git 提交識別碼",
         ("confirm-review", "review") => "工單上顯示的審查紀錄編號",
+        ("confirm-review" | "check-instruction", "goal") => "完整的目標 ID",
+        ("check-instruction", "ticket") => "deliveries 列出的工單 ID",
+        ("check-instruction", "verdict") => {
+            "符合指示選 matches，需要修正選 needs-changes，清除核對結果選 clear"
+        }
+        ("check-instruction", "commit") => "deliveries 列出的完整整合提交識別碼",
+        ("check-instruction", "previous") => "deliveries 列出的核對紀錄版本，第一次核對請填 0",
+        ("deliveries", "patch") => "顯示這張工單整合時的變更，須一併指定 --note",
         ("plan", "reviewer_model") => "審查模型。若使用同一套執行工具，請選擇兩個不同模型",
         ("plan", "folders") => "只開放專案中的指定資料夾，可重複指定",
         ("plan", "pictures") => "提供圖片給規劃代理轉交，可重複指定",
@@ -204,7 +213,9 @@ fn argument(command: &str, id: &str) -> Option<&'static str> {
         ("tell", "text") => "要補充的說明",
         ("tell", "tickets") => "預設通知所有代理，包含稍後才啟動的代理",
         ("tell", "pictures") => "一併提供圖片，可重複指定",
-        ("deliveries", "note") => "deliveries、status 或 ticket 顯示的指示編號",
+        ("deliveries" | "check-instruction", "note") => {
+            "deliveries、status 或 ticket 顯示的指示編號"
+        }
         ("unsay", "number") => "status 或 ticket 顯示的說明編號",
         ("findings", "forget") => "撤下這筆發現，提醒代理別再採用",
         ("release", "tickets") => "預設恢復所有暫緩中的工單",
@@ -243,6 +254,7 @@ fn headings(help: &str) -> String {
         .replace("[COMMAND]", "[指令]")
         .replace("[OPTIONS]", "[選項]")
         .replace("[default: ", "[預設值：")
+        .replace("[possible values: ", "[可選值：")
         .replace(
             "Print this message or the help of the given subcommand(s)",
             "顯示說明或指定子指令的用法",

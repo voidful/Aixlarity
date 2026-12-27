@@ -8,6 +8,7 @@ Facts, as of the date in the sitemap:
 - macOS has been tried completely. Linux was tried on GitHub's machines, with and without a desktop. On Windows it runs in WSL2, tried on Windows Server 2025.
 - [Voluntary study](https://aixlarity.com/en/participate/) recruiting 500 developers worldwide. Official-site submission requires explicit confirmation and supports withdrawal. Self-reports and automated scenarios are counted separately from verified participants.
 - [Browser exercise](https://aixlarity.com/en/try/) with six downloadable practice projects. Replays recorded outcomes from the built-in scripted executor. The page runs no commands and calls no AI.
+- Version 0.15.0 lets the owner [compare an instruction with each integrated change](https://aixlarity.com/en/many-agents/#check-instruction). Run `aixlarity goal deliveries --note NUMBER --patch TICKET` to see the change. Personal assessments stay on the host. A flag is a reminder and never authorizes a tool, starts a worker or applies a result.
 - [Track instructions](https://aixlarity.com/en/many-agents/#deliveries) lets an owner check one message across tickets with `aixlarity goal deliveries --json`. A prompt can include an instruction before a receipt exists. Verify the actual work even after delivery. Withdrawing a message leaves previous actions in place.
 - Version 0.14.0 checks [agent and tool handoffs](https://aixlarity.com/en/supervision/#handoff) before forwarding text. Built-in rules work offline. A local classifier is optional. Try the desktop Handoff guard or pipe a reply to `aixlarity handoff --json`. A refusal stops the run. Only exit code 0 means pass.
 - The local audit also checks for discarded safeguards in agent rules, reads hidden instructions in the context of a patch and batches Git reads for larger changes.
@@ -32,7 +33,7 @@ Facts, as of the date in the sitemap:
 
 Source: https://aixlarity.com/
 
-v0.14.0交接防護，攔下回覆裡的可疑指令
+v0.15.0對照指示與成果，追蹤需要修正的工單
 
 ## 多個 AI 分工， 彼此把關。
 
@@ -576,7 +577,28 @@ aixlarity goal try 'npm test'
 
 可以搜尋工單、代理或模型。選 **收回**，核對指示後按 **確認收回**，就能對原本的所有收件者收回同一則指示。先前執行的操作仍會保留。若工單因[交接防護](https://aixlarity.com/supervision/#handoff)而暫停，補充指示也不會自動重啟。
 
-這些指示只有擁有者能查閱。命令列可用 `aixlarity goal deliveries --goal GOAL_ID` 查最新一則，或加上 `--note 15 --json` 查畫面中編號 15 的指示。已收回的編號不會改指向另一則。
+只有擁有者能開啟「指示追蹤」和查看核對紀錄。唯讀訪客仍可看見分享目標的工單內容與變更。命令列可用 `aixlarity goal deliveries --goal GOAL_ID` 查最新一則，或加上 `--note 15 --json` 查畫面中編號 15 的指示。已收回的編號不會改指向另一則。
+
+#### 怎麼核對代理有沒有照做？
+
+選一則指示，在已整合的工單下按 **核對成果**。畫面會列出原指示、整合版本、檢查結果和這次整合的差異。其他代理後來修改同一個檔案，這裡仍顯示當時的版本。要看現在的內容，請回到整體成果。
+
+(核對成果畫面。上方是補充指示，下方是工單檢查結果與檔案變更，核對結果仍為待核對。)
+
+這張工單通過檢查，仍是「待核對」。確認內容符合指示後，再記下你的判斷。
+
+選 **符合指示** 或 **需要修正**。同一則指示可逐張核對。同一張工單收到兩則指示，也可分開記錄。若要改回「待核對」，按 **清除核對結果**。查看整體成果時，按「你標記為需要修正的項目」可直接回到相關工單。
+
+核對紀錄由執行目標的電腦保存，連到同一目標的操作裝置共用。若其他視窗已經修改，按 **更新狀態** 再看一次。標記只會提醒你，不會啟動代理、核准指令或阻止你套用成果。若要修改已整合的內容，請另外交辦。
+
+命令列可用以下方式核對。將 `GOAL_ID` 換成完整目標 ID，並換成要查的指示編號和工單 ID。看過第一行顯示的變更後，再把 `COMMIT` 和 `REVISION` 換成這張工單的完整整合版本和核對紀錄版本。第一次核對時版本為 `0`。
+
+```
+aixlarity goal deliveries --goal GOAL_ID --note 15 --patch check
+aixlarity goal check-instruction check needs-changes --goal GOAL_ID --note 15 --commit COMMIT --previous REVISION
+```
+
+結果可填 `needs-changes`、`matches` 或 `clear`。每次修改前請重新查詢版本。
 
 #### 離開後，怎麼知道代理做了什麼？
 
@@ -2608,7 +2630,7 @@ Source: https://aixlarity.com/refs/
 
 Source: https://aixlarity.com/en/
 
-v0.14.0Check replies before handoff
+v0.15.0Check changes against your instructions
 
 ## One project. One AI team.
 
@@ -3137,7 +3159,28 @@ One of five tickets in this simulation had already finished. Four are awaiting d
 
 Search by ticket, agent or model. Choose **Take back**, check the instruction and select **Confirm withdrawal** to withdraw it for all its recipients. Actions already taken remain in place. A follow-up message never restarts a ticket paused by the [handoff guard](https://aixlarity.com/en/supervision/#handoff).
 
-Only owners can use this view. Run `aixlarity goal deliveries --goal GOAL_ID` for the latest instruction or add `--note 15 --json` for message 15 in the screenshot. A withdrawn number never selects a different instruction.
+Only owners can open Track instructions or see personal assessments. Guests can still read ticket contents and changes for the shared goal. Run `aixlarity goal deliveries --goal GOAL_ID` for the latest instruction or add `--note 15 --json` for message 15 in the screenshot. A withdrawn number never selects a different instruction.
+
+#### Did the agent follow the instruction?
+
+Select the instruction and choose **Compare changes** on an integrated ticket. Compare your words, the ticket’s check results and the patch from that exact commit. If another agent has since edited the same file, open the overall result to see its current contents.
+
+(Compare changes shows the instruction, ticket checks and patch. The owner has not yet recorded an assessment.)
+
+This ticket passed its checks. Your assessment stays open until you record it.
+
+Choose **Matches instruction** or **Needs changes**. Each instruction has a separate assessment for every integrated recipient. Use **Clear result** to remove your assessment. On the overall result, select **Marked for changes** to return to flagged work.
+
+The host computer saves assessments for all owner devices connected to this goal. If another window made an edit, select **Refresh status** before deciding again. A flag is a reminder. You can still apply the result. Recording an assessment never starts an agent or grants permission. Request a follow-up separately if you need a change.
+
+For the terminal, substitute the full goal ID, instruction number and ticket ID. Inspect the first command’s output before using the full integrated commit and check revision in the second command. The first revision is `0`.
+
+```
+aixlarity goal deliveries --goal GOAL_ID --note 15 --patch check
+aixlarity goal check-instruction check needs-changes --goal GOAL_ID --note 15 --commit COMMIT --previous REVISION
+```
+
+Use `needs-changes`, `matches` or `clear`. Read the current revision before each update.
 
 #### What changed while I was away?
 

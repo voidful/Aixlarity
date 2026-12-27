@@ -148,12 +148,15 @@ test('build choices are closed and compatible with the surface and real mobile u
     }
 });
 
-test('0.14.0 follows the existing desktop release family and retains reviewed 0.7.0 records', () => {
-    const build = 'app-v0.14.0';
+test('the current CLI release leads the desktop family and retains reviewed 0.7.0 records', () => {
+    const manifest = readFileSync(new URL('../../crates/aixlarity-cli/Cargo.toml', import.meta.url), 'utf8');
+    const build = 'app-v' + manifest.match(/^version = "(\d+\.\d+\.\d+)"$/m)[1];
     const surfaces = ['desktop', 'browser', 'cli'];
     for (const surface of surfaces) {
         const versions = schema.builds(surface).map(([id]) => id);
         assert.equal(versions[0], build);
+        assert.equal(new Set(versions).size, versions.length);
+        assert.ok(versions.includes('app-v0.14.0'));
         assert.ok(versions.includes('app-v0.13.0'));
         assert.ok(versions.includes('app-v0.12.1'));
         assert.ok(versions.includes('app-v0.12.0'));

@@ -6,6 +6,22 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.15.0] — 2026-12-27
+
+### 哪些工單真的照做了？
+
+- 在「指示追蹤」選[核對成果](https://aixlarity.com/many-agents/#check-instruction)，對照指示、工單檢查結果與整合當下的變更。你可以記下「符合指示」或「需要修正」。套用前，點選提醒就能回到那則指示。
+- 核對結果保存在執行目標的電腦上。其他視窗若已更新，先重新查看才能修改。核對不會啟動代理、核准指令或套用成果。唯讀訪客無法查看核對紀錄。
+- 修正工單詳情誤列後來指示的問題。工單若在補充指示送出前就已完成，詳情和追蹤頁都會排除這則指示。
+- 官網練習頁的等待路徑在窄螢幕也能顯示完整工單名稱。私下送出回饋時，若服務明確拒收，可直接下載原本的回覆。若連線中斷，先保留撤回碼，再重送同一份回覆。
+
+### Check each change against your instruction
+
+- Open [Compare changes](https://aixlarity.com/en/many-agents/#check-instruction) in Track instructions. Compare the exact integrated change with your words and the ticket’s checks. Mark it as matching or needing changes. A reminder on the result takes you back to flagged work.
+- Owner devices share checks on the computer running the goal. A stale window cannot overwrite a newer decision. Recording a check never starts agents, approves commands or applies work. Guest links cannot retrieve assessments.
+- Ticket details now exclude broadcasts sent after that ticket finished. Use `aixlarity goal deliveries --note NUMBER --patch TICKET` and `aixlarity goal check-instruction --help` from the terminal.
+- On the practice page, long ticket names wrap on narrow screens. The feedback form offers the original JSON after a definite refusal. If delivery is uncertain, keep your withdrawal code and retry the same response.
+
 ## [0.14.0] — 2026-12-27
 
 ### 多代理協作平台

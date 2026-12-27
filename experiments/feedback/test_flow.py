@@ -31,17 +31,17 @@ def exercise(page, lang):
     assert page.locator("select[name=satisfaction]").input_value() == ""
     assert not page.locator("input[name=consent]").is_checked()
     assert not page.locator("form").evaluate("form => form.checkValidity()")
-    page.goto(url + "#surface=desktop&build=app-v0.14.0")
+    page.goto(url + "#surface=desktop&build=app-v0.15.0")
     page.reload()
-    assert page.locator("select[name=build]").input_value() == "app-v0.14.0"
-    assert page.locator("option[value='app-v0.14.0']").text_content() == (
-        "發行版 0.14.0" if lang == "zh-TW" else "Release 0.14.0"
+    assert page.locator("select[name=build]").input_value() == "app-v0.15.0"
+    assert page.locator("option[value='app-v0.15.0']").text_content() == (
+        "發行版 0.15.0" if lang == "zh-TW" else "Release 0.15.0"
     )
     assert page.locator("option[value='app-v0.7.0']").count() == 1
     for code, label in [("muse", "Muse Code"), ("grok", "Grok Build"), ("cursor", "Cursor")]:
         assert page.locator(f"select[name=alternative] option[value={code}]").text_content() == label
     answers = dict(source="simulation", domain="mobile", task="fix", surface="desktop",
-                   build="app-v0.14.0",
+                   build="app-v0.15.0",
                    progress="no", action="yes", blocker="conflict", outcome="stopped",
                    satisfaction="2", alternative="muse" if lang == "zh-TW" else "grok",
                    otherSatisfaction="4", choice="alternative")
@@ -184,7 +184,8 @@ def exercise(page, lang):
 
 if __name__ == "__main__":
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(channel="chrome", headless=True)
+        channel = None if Path(pw.chromium.executable_path).is_file() else "chrome"
+        browser = pw.chromium.launch(channel=channel, headless=True)
         for lang in ("en", "zh-TW"):
             for width, scheme in ((320, "light"), (1280, "dark")):
                 exercise(browser.new_page(viewport={"width": width, "height": 860}, color_scheme=scheme), lang)

@@ -5,7 +5,7 @@
 //! journal. Others read the journal and leave commands in the inbox.
 
 use std::fs::{self, File};
-use std::io;
+use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -66,6 +66,30 @@ impl Drop for Lock {
 }
 
 impl Store {
+    /// Local reading positions and personal checks are independent of the
+    /// engine. Replace a complete document under a separate update lock so
+    /// an unlocked reader never sees a partially written decision.
+    pub(super) fn save_local(&self, name: &str, data: &impl serde::Serialize) -> io::Result<()> {
+        let temp = self
+            .dir
+            .join(format!("{name}-{}.tmp", uuid::Uuid::new_v4()));
+        let mut file = File::create_new(&temp)?;
+        let replace = || -> io::Result<()> {
+            writeln!(file, "{}", serde_json::to_string(data)?)?;
+            file.sync_all()?;
+            drop(file);
+            fs::rename(&temp, self.dir.join(name))?;
+            #[cfg(unix)]
+            File::open(&self.dir)?.sync_all()?;
+            Ok(())
+        };
+        let result = replace();
+        if result.is_err() {
+            let _ = fs::remove_file(temp);
+        }
+        result
+    }
+
     /// `state` is the project's folder for local data.
     pub fn new(state: &Path, goal: &str) -> Self {
         Self {
