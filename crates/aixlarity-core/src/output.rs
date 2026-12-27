@@ -285,7 +285,7 @@ pub(crate) struct ExecJson {
     pub attachments: Vec<AttachmentJson>,
     pub pending_shell_commands: Vec<String>,
     /// Truncated preview of the assembled prompt — the full prompt is NOT sent
-    /// to the IDE to avoid multi-hundred-KB payloads per execution.
+    /// to JSON consumers to keep each execution record small.
     pub prompt: String,
     pub checkpoint_path: Option<String>,
     pub source_session: Option<SessionSourceJson>,
@@ -350,7 +350,7 @@ pub(crate) struct ExecResultJson {
     pub message_count: usize,
     pub tool_invocation_count: usize,
     /// Lightweight summaries only — full arguments/results are stripped to
-    /// prevent multi-MB payloads from accumulating in IDE renderer memory.
+    /// prevent multi-MB payloads from accumulating in long-running clients.
     pub tool_invocations: Vec<ToolInvocationJson>,
     pub token_usage: TokenUsage,
     // NOTE: events are NOT duplicated here — they already exist at ExecJson.events.
@@ -495,7 +495,7 @@ pub(crate) fn render_exec_output(
             .collect(),
         pending_shell_commands: assembly.pending_shell_commands.clone(),
         // Send only a truncated preview of the prompt to prevent 400-500KB
-        // payloads from accumulating in the IDE's V8 heap.
+        // payloads from accumulating across many execution records.
         prompt: truncate_text(&assembly.final_prompt, 500),
         checkpoint_path: checkpoint_path.as_ref().map(|path| display_path(path)),
         source_session: source_session.as_ref().map(|(mode, id)| SessionSourceJson {

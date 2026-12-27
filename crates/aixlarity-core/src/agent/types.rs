@@ -104,15 +104,6 @@ impl TokenUsage {
     }
 }
 
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
-pub struct IdeContext {
-    pub active_file: Option<String>,
-    pub cursor_line: Option<usize>,
-    pub open_files: Option<Vec<String>>,
-    pub selected_text: Option<String>,
-    pub browser_state: Option<String>,
-}
-
 #[derive(Clone)]
 pub struct StreamCallback(pub std::sync::Arc<dyn Fn(String) + Send + Sync>);
 
@@ -186,8 +177,6 @@ pub struct AgentRunOptions {
     pub coordinator_depth: usize,
     /// Suppress runtime progress logs for nested/sub-agent runs.
     pub quiet: bool,
-    /// IDE context from the frontend extension or web application.
-    pub ide_context: Option<IdeContext>,
     /// Optional async handler for dynamically approving tool executions.
     pub approval_handler: Option<std::sync::Arc<dyn ApprovalHandler>>,
     /// Optional handler for streaming output tokens (useful for JSON-RPC / UI frontends)
@@ -235,7 +224,6 @@ impl AgentRunOptions {
             plugin_definitions: Vec::new(),
             coordinator_depth: 0,
             quiet: false,
-            ide_context: None,
             approval_handler: None,
             stream_handler: None,
             event_handler: None,
@@ -435,7 +423,7 @@ pub enum AgentEvent {
     },
     // --- Merge Gate events (multi-agent isolation) ---
     // Design: These events provide an auditable trace of the merge gate's
-    // decisions, enabling the IDE to show per-agent patch status and
+    // decisions, recording patch status for each agent and
     // enabling post-hoc debugging of multi-agent coordination issues.
     MergeGateStarted {
         depth: usize,

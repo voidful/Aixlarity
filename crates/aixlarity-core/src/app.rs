@@ -90,16 +90,6 @@ impl App {
             AppCommand::HistoryTrack { path, source } => self.history_track(path, source),
             AppCommand::HistoryFileRevisions { path } => self.history_file_revisions(path),
             AppCommand::HistoryGetBlob { hash } => self.history_get_blob(hash),
-            AppCommand::ExternalCliDetect => self.external_cli_detect(),
-            AppCommand::ExternalCliRead { cli, scope } => self.external_cli_read(cli, scope),
-            AppCommand::ExternalCliWrite {
-                cli,
-                scope,
-                content,
-            } => self.external_cli_write(cli, scope, content),
-            AppCommand::ExternalCliWriteInstruction { cli, content } => {
-                self.external_cli_write_instruction(cli, content)
-            }
             AppCommand::Exec(options) => self.exec(options).await,
         }
     }
@@ -945,132 +935,6 @@ impl App {
         }
     }
 
-    // --- External CLI Config Handlers ---
-    // Design: These handlers let the IDE read/write config files for external
-    // AI coding CLIs (Claude Code, Gemini CLI, Codex CLI) through a unified
-    // interface. This avoids users having to manually locate and edit files.
-
-    fn external_cli_detect(&self) -> AppResult<AppOutput> {
-        let workspace = Workspace::discover(&self.paths.current_dir)?;
-        let results = crate::external_cli_config::detect_installed_clis(&workspace.root);
-
-        let lines = vec![
-            tr("偵測外部命令列工具", "External CLI Detection").to_string(),
-            local_format!(
-                "找到 {} 個命令列工具",
-                "Found {} CLI(s)",
-                results.iter().filter(|r| r.installed).count()
-            ),
-        ];
-
-        Ok(AppOutput::new(
-            lines,
-            &serde_json::json!({ "clis": results }),
-        ))
-    }
-
-    fn external_cli_read(&self, cli: String, scope: String) -> AppResult<AppOutput> {
-        let workspace = Workspace::discover(&self.paths.current_dir)?;
-        match crate::external_cli_config::read_cli_config(&cli, &scope, &workspace.root) {
-            Ok((content, format)) => Ok(AppOutput::new(
-                vec![local_format!(
-                    "已讀取 {} 的設定（{}）",
-                    "Read {} config ({})",
-                    cli,
-                    scope
-                )],
-                &serde_json::json!({
-                    "status": "success",
-                    "cli": cli,
-                    "scope": scope,
-                    "format": format,
-                    "content": content,
-                }),
-            )),
-            Err(e) => Ok(AppOutput::new(
-                vec![local_format!(
-                    "無法讀取 {} 的設定：{}",
-                    "Failed to read {} config: {}",
-                    cli,
-                    e
-                )],
-                &serde_json::json!({
-                    "status": "error",
-                    "error": e,
-                }),
-            )),
-        }
-    }
-
-    fn external_cli_write(
-        &self,
-        cli: String,
-        scope: String,
-        content: String,
-    ) -> AppResult<AppOutput> {
-        let workspace = Workspace::discover(&self.paths.current_dir)?;
-        match crate::external_cli_config::write_cli_config(&cli, &scope, &content, &workspace.root)
-        {
-            Ok(path) => Ok(AppOutput::new(
-                vec![local_format!(
-                    "已將 {} 的設定寫入 {}",
-                    "Wrote {} config to {}",
-                    cli,
-                    path
-                )],
-                &serde_json::json!({
-                    "status": "success",
-                    "cli": cli,
-                    "scope": scope,
-                    "path": path,
-                }),
-            )),
-            Err(e) => Ok(AppOutput::new(
-                vec![local_format!(
-                    "無法寫入 {} 的設定：{}",
-                    "Failed to write {} config: {}",
-                    cli,
-                    e
-                )],
-                &serde_json::json!({
-                    "status": "error",
-                    "error": e,
-                }),
-            )),
-        }
-    }
-
-    fn external_cli_write_instruction(&self, cli: String, content: String) -> AppResult<AppOutput> {
-        let workspace = Workspace::discover(&self.paths.current_dir)?;
-        match crate::external_cli_config::write_instruction_file(&cli, &content, &workspace.root) {
-            Ok(path) => Ok(AppOutput::new(
-                vec![local_format!(
-                    "已將 {} 的指示檔寫入 {}",
-                    "Wrote {} instruction file to {}",
-                    cli,
-                    path
-                )],
-                &serde_json::json!({
-                    "status": "success",
-                    "cli": cli,
-                    "path": path,
-                }),
-            )),
-            Err(e) => Ok(AppOutput::new(
-                vec![local_format!(
-                    "無法寫入 {} 的指示檔：{}",
-                    "Failed to write {} instruction file: {}",
-                    cli,
-                    e
-                )],
-                &serde_json::json!({
-                    "status": "error",
-                    "error": e,
-                }),
-            )),
-        }
-    }
-
     async fn exec(&self, options: ExecOptions) -> AppResult<AppOutput> {
         let (workspace, trust) = self.workspace_context()?;
         let providers = ProviderRegistry::load(&self.paths, &workspace, &trust)?;
@@ -1121,7 +985,6 @@ impl App {
             selected_skill: options.skill.as_deref(),
             user_input: &options.input,
             memory_content: memory_content.as_deref(),
-            ide_context: options.ide_context.as_ref(),
         })?;
 
         // Legacy text injection removed for Antigravity Request Mapper.
@@ -1202,7 +1065,6 @@ impl App {
         agent_options.tool_rules = crate::agent::load_tool_rules(&workspace.root);
         agent_options.stream_handler = options.stream_handler;
         agent_options.event_handler = options.event_handler;
-        agent_options.ide_context = options.ide_context.clone();
         agent_options.initial_attachments = options.attachments.clone();
         agent_options.approval_handler = options.approval_handler;
         if let Some((mode, record)) = &session_source {
@@ -1417,7 +1279,6 @@ pub struct ExecOptions {
     pub stream: bool,
     pub auto_git: bool,
     pub plan_only: bool,
-    pub ide_context: Option<crate::agent::IdeContext>,
     pub attachments: Option<Vec<crate::agent::AgentAttachment>>,
     pub stream_handler: Option<crate::agent::StreamCallback>,
     pub event_handler: Option<crate::agent::EventCallback>,
@@ -1496,20 +1357,6 @@ pub enum AppCommand {
     },
     HistoryGetBlob {
         hash: String,
-    },
-    ExternalCliDetect,
-    ExternalCliRead {
-        cli: String,
-        scope: String,
-    },
-    ExternalCliWrite {
-        cli: String,
-        scope: String,
-        content: String,
-    },
-    ExternalCliWriteInstruction {
-        cli: String,
-        content: String,
     },
     Exec(ExecOptions),
 }

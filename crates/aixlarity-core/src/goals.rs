@@ -2,7 +2,7 @@
 //!
 //! A goal is a list of tickets. Agents work on them in directories of their
 //! own; the system, not the agent, decides what is done. [`Goals`] is the way
-//! in for the CLI and the IDE. Behind it:
+//! in for the CLI and the collaboration page. Behind it:
 //!
 //! - `spec` is what the user writes, `journal` what happened, and `board` the
 //!   state that follows from both.

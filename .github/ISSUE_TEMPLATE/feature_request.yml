@@ -1,54 +1,52 @@
-name: Feature request
-description: Propose a product-quality improvement for Aixlarity.
+name: "功能建議 / Feature request"
+description: "提出讓多代理協作更可靠或更好理解的建議 / Suggest a change to agent collaboration."
 title: "[Feature]: "
 labels: ["enhancement", "needs-design"]
 body:
   - type: markdown
     attributes:
       value: |
-        Aixlarity features should either teach a harness engineering concept or make agent work more reliable.
+        請用不含個資或私有內容的例子說明。Please use an example without private data or project details.
   - type: textarea
     id: problem
     attributes:
-      label: Problem
-      description: What user workflow, teaching gap, or reliability issue does this solve?
+      label: 想解決的問題 / Problem
+      description: 代理分工時，你在哪一步遇到困難？Which step in the workflow is difficult?
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
-      label: Proposed solution
-      description: Describe the product behavior, not only the implementation.
+      label: 希望如何改善 / Proposal
+      description: 誰可以操作？哪些事需要使用者確認？What should happen, and when should the user decide?
     validations:
       required: true
   - type: dropdown
     id: surface
     attributes:
-      label: Product surface
+      label: 影響範圍 / Affected areas
       multiple: true
       options:
-        - Mission Control
-        - Artifact Review
-        - Visual Diff Review
-        - Browser Agent
-        - Terminal Replay
-        - Provider Control
-        - Editor-native Actions
-        - Rust runtime
-        - CLI / daemon
-        - Docs / teaching site
-        - Release / packaging
+        - 目標規劃與派工 / Goals and dispatch
+        - 額度與預算 / Quotas and budget
+        - 模型互審與交接防護 / Peer review and handoff checks
+        - 指示追蹤與進度 / Instructions and progress
+        - 驗收、整合與復原 / Checks, integration and recovery
+        - 桌面版與瀏覽器 / Desktop and browser
+        - 手機配對與訂閱 / Mobile pairing and subscriptions
+        - 命令列與工具權限 / CLI and tool permissions
+        - 官網與教學 / Website and course
+        - 安裝與打包 / Installation and packaging
     validations:
       required: true
   - type: textarea
     id: validation
     attributes:
-      label: Validation plan
-      description: What test, artifact evidence, or UI smoke path should prove this works?
-      placeholder: Add a contract test, update test-aixlarity-quality, or extend UI smoke with...
+      label: 如何驗收 / Validation
+      description: 什麼結果能證明問題已解決？Which observable result would show that the change works?
     validations:
       required: true
   - type: textarea
     id: alternatives
     attributes:
-      label: Alternatives considered
+      label: 試過的其他做法 / Alternatives tried

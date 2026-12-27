@@ -66,9 +66,7 @@ node experiments/locale/taiwan.mjs
 AIXLARITY_LANG=zh-TW cargo test -p aixlarity --test taiwan
 ```
 
-在 Linux 上可執行 `python3 -B experiments/locale/linux_editor.py` 檢查較早的編輯器版。測試只在暫存資料夾模擬安裝、移除和 WSL 啟動提示。它會檢查原有的 `aixlarity` 指令有沒有被覆寫或刪除。若已安裝 `desktop-file-validate`，也會檢查選單檔。編輯 `.desktop` 檔時，請保留其他語言的翻譯，繁中選單使用 `[zh_TW]`。
-
-若已建置 Electron 開發版、`aixlarity-ide/out` 和 Rust 發行版，可執行 `node aixlarity-ide/test/aixlarity/taiwan-window.mjs`。測試會用獨立的暫存資料夾開啟繁中與英文視窗，檢查多個對話、鍵盤操作、金鑰狀態和工作區權限。它不會向模型傳送訊息。
+桌面版與瀏覽器共用 `crates/aixlarity-cli/ui/`，更新按鈕和提示後請執行 `(cd crates/aixlarity-cli/ui && npm test)`。macOS 選單翻譯在 `packaging/macos/zh-Hant.lproj/`。Linux 選單的繁中項目使用 `[zh_TW]`，可用 `desktop-file-validate packaging/linux/aixlarity.desktop` 檢查格式。
 
 自動檢查只找常見用詞。送出前請在實際畫面讀一遍，確認數字、權限、限制和按鈕名稱都與程式行為一致。
 
@@ -111,23 +109,24 @@ metadata:
 4. 章節最後註明對應的原始碼。例子要用實際執行過的輸出。
 5. 網站的內容改在 `docs/chapters/`，改完執行 `node docs/build.mjs` 產生網頁，兩邊一起 commit。再執行 `node docs/validate.mjs`，它會檢查網頁是不是最新的，以及章節、練習、原始碼和圖片的連結。
 
-## 編輯器版（VS Code fork）
+## 驗證多代理協作
 
-[開發計畫](https://aixlarity.com/roadmap/)裡目前沒有 `aixlarity-ide/` 的新功能，以修正問題為主。修改後執行：
+先用範例專案或模擬代理檢查分工、用量上限、交接與復原。下列測試不用登入模型服務。
 
 ```bash
-cd aixlarity-ide
-npm run test-aixlarity-quality     # 文件、原始碼和功能的檢查，CI 也會執行
-npm run test-aixlarity-contracts   # 各個模型的行為
-npm run test-aixlarity-ui          # 啟動 Electron 實際操作
-npm run test-aixlarity-submission  # 發布前的檢查
+cargo build -p aixlarity
+cargo test -p aixlarity --test supervised_goal
+python3 -B experiments/desktop/handoff_checks.py --binary target/debug/aixlarity --suite controls
+python3 -B experiments/desktop/supervision_checks.py --binary target/debug/aixlarity
 ```
 
-macOS 版要讓使用者下載後直接開啟，維護者需要在 GitHub Actions 設定 `MACOS_CERTIFICATE_P12`、`MACOS_CERTIFICATE_PASSWORD`、`APPLE_ID`、`APPLE_APP_SPECIFIC_PASSWORD` 和 `APPLE_TEAM_ID`，發布流程才會簽章並送交 Apple 公證。
+改到指示追蹤、互審或使用者核准時，請確認旁觀者權限與專案擁有者分開，過期的核准無法套用到新的變更。[桌面版測試說明](experiments/desktop/README.md)列出跨瀏覽器的操作步驟和已知限制。
+
+若改到手機遠端操作或訂閱，請依[手機版](mobile/README.md)和[中繼服務](cloud/README.md)說明準備測試環境，再分別執行 `(cd mobile && flutter test)` 和 `(cd cloud && npm run check && npm test)`。提交紀錄請分開列出模擬測試、真機驗證和商店交易結果。
 
 ## PR 規範
 
-- 一個 PR 做一件事。不要混合文件修改和程式碼修改。
+- 一個 PR 聚焦一項變更，並附上相關測試和說明文件。
 - 如果修改了 Rust 程式碼，確保 `cargo test` 和 `cargo clippy` 都通過。
 - 教學內容須符合實作進度。尚未實作的功能請標明「規劃中」。
 

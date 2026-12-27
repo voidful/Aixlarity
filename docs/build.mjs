@@ -92,7 +92,7 @@ function facts(page, body, day) {
 		return [site, {
 			'@type': 'SoftwareApplication',
 			'@id': `${SITE}/#app`,
-			name: 'Aixlarity IDE',
+			name: 'Aixlarity',
 			description: page.description,
 			url,
 			inLanguage: page.language,

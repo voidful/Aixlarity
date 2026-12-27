@@ -19,7 +19,7 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Helpers" "$app/Contents/Resources"
 sed "s/VERSION/$version/" "$here/Info.plist" >"$app/Contents/Info.plist"
 plutil -lint -s "$app/Contents/Info.plist"
 cp "$1" "$app/Contents/Helpers/aixlarity"
-cp "$here/../../aixlarity-ide/resources/darwin/code.icns" "$app/Contents/Resources/Aixlarity.icns"
+cp "$here/Aixlarity.icns" "$app/Contents/Resources/Aixlarity.icns"
 plutil -lint -s "$here/zh-Hant.lproj/Localizable.strings"
 cp -R "$here/zh-Hant.lproj" "$app/Contents/Resources/"
 swiftc -O -swift-version 5 -target "$arch-apple-macos13.0" \

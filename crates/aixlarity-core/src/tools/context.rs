@@ -102,7 +102,7 @@ pub struct ToolContext {
     pub coordinator_tool_rules: Vec<crate::agent::ToolPermissionRule>,
     /// Approval handler inherited by coordinator sub-agents, so a delegated
     /// High-rail / Ask-rule tool call surfaces to the same human approver as the
-    /// parent run instead of failing closed on a blocking daemon stdin read.
+    /// parent run, even without an interactive terminal.
     pub coordinator_approval_handler: Option<std::sync::Arc<dyn crate::agent::ApprovalHandler>>,
     /// Current nested coordinator depth for this runtime.
     pub coordinator_depth: usize,

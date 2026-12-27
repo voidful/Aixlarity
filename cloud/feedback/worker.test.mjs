@@ -49,7 +49,7 @@ test('no public read routes, only the official origin and strict JSON with fresh
         null, [], ' ', '{}', 'a'.repeat(2100), '{ "permission":"wrong",' + JSON.stringify(packet).slice(1),
         { ...packet, permission: false }, { ...packet, key }, { ...packet, proof: 'bad' }, { ...packet, ip: 'unused' },
         ...[{ consent: false }, { source: 'demo' }, { source: 'simulation' }, { title: 'private' },
-            { schema: 'aixlarity.feedback.v1' }, { surface: 'ios' }, { progress: 0 }, { connection: 'linked' },
+            { schema: 'aixlarity.feedback.v1' }, { surface: 'ide', build: 'source' }, { surface: 'ios' }, { progress: 0 }, { connection: 'linked' },
         ].map(change => ({ ...packet, answer: { ...answer, ...change } })),
     ]) assert.equal((await call(invalid)).status, 400);
     assert.equal(await count(), 0);

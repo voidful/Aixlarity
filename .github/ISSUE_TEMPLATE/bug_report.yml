@@ -1,74 +1,74 @@
-name: Bug report
-description: Report a reproducible Aixlarity IDE or agent runtime problem.
+name: "回報問題 / Bug report"
+description: "提供重現多代理協作問題的步驟 / Report a reproducible problem with Aixlarity."
 title: "[Bug]: "
 labels: ["bug", "needs-triage"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for helping harden Aixlarity. Please include evidence when possible: terminal transcript, browser recording, screenshot, artifact export, or exact command output.
+        這則議題會公開。請用範例專案重現問題，移除個資、私有程式碼、金鑰、配對碼、復原碼和連線網址。資安問題請依 [SECURITY.md](https://github.com/voidful/Aixlarity/blob/main/SECURITY.md) 私下回報。
+
+        This issue is public. Use a sample project. Remove personal details, private code, keys, pairing and recovery codes, and access links. Report security issues privately.
   - type: textarea
     id: summary
     attributes:
-      label: Summary
-      description: What went wrong?
-      placeholder: The IDE hangs when opening Artifact Review after...
+      label: 問題摘要 / Summary
+      placeholder: 例如，暫停目標後，其中一張工單仍顯示執行中。
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
-      label: Steps to reproduce
-      description: Keep this mechanical enough for another contributor to replay.
+      label: 重現步驟 / Steps to reproduce
+      description: 請列出使用的按鈕或指令，以及哪些代理正在工作。Include the controls or commands and which agents were running.
       placeholder: |
-        1. Open Aixlarity IDE
-        2. Run ...
-        3. Click ...
+        1. 開啟桌面版的範例專案。
+        2. 同時執行兩張工單。
+        3. 按下「暫停」。
     validations:
       required: true
   - type: textarea
     id: expected
     attributes:
-      label: Expected behavior
+      label: 預期結果 / Expected behavior
     validations:
       required: true
   - type: textarea
     id: actual
     attributes:
-      label: Actual behavior
+      label: 實際結果 / Actual behavior
     validations:
       required: true
   - type: textarea
     id: evidence
     attributes:
-      label: Evidence
-      description: Paste relevant logs or attach screenshots/artifacts. Do not include API keys or secrets.
-      render: shell
+      label: 補充資料 / Evidence
+      description: 可附上已移除敏感資訊的錯誤訊息或截圖。Only share redacted errors or screenshots.
   - type: input
     id: version
     attributes:
-      label: Aixlarity version / commit
-      placeholder: commit SHA, release version, or branch
+      label: Aixlarity 版本或提交識別碼 / Version or commit
+      placeholder: aixlarity --version
   - type: dropdown
     id: area
     attributes:
-      label: Area
+      label: 影響範圍 / Affected areas
       multiple: true
       options:
-        - IDE / Mission Control
-        - IDE / Artifact Review
-        - IDE / Browser Agent
-        - IDE / Terminal Replay
-        - IDE / Provider Control
-        - Rust core / agent loop
-        - Rust core / tools
-        - CLI / daemon
-        - Docs
-        - Build / packaging
+        - 目標規劃與派工 / Goals and dispatch
+        - 額度與預算 / Quotas and budget
+        - 模型互審與交接防護 / Peer review and handoff checks
+        - 指示追蹤與進度 / Instructions and progress
+        - 驗收、整合與復原 / Checks, integration and recovery
+        - 桌面版與瀏覽器 / Desktop and browser
+        - 手機配對與訂閱 / Mobile pairing and subscriptions
+        - 命令列與工具權限 / CLI and tool permissions
+        - 官網與教學 / Website and course
+        - 安裝與打包 / Installation and packaging
     validations:
       required: true
   - type: textarea
     id: environment
     attributes:
-      label: Environment
-      placeholder: OS, architecture, Node version, Rust version, provider family, workspace trust state
+      label: 使用環境 / Environment
+      placeholder: 作業系統、處理器架構、瀏覽器、代理名稱與版本 / OS, architecture, browser, agents and versions

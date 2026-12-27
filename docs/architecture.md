@@ -1,257 +1,89 @@
-# Aixlarity Architecture
+# Aixlarity 多代理協作平台架構
 
-## Design Goal
+Aixlarity 讓多個 AI 代理在同一個專案分工。使用者提出目標、設定額度、修正分工，最後決定是否套用成果。Rust 核心負責派工、工具權限、隔離、驗收與整合。代理回報完成後，工單還要經過檢查。
 
-Aixlarity lets many AI agents work on one project at the same time, and it is a teaching project for the harness that this takes: how work is divided, judged, and put together, and how the agents' tool use is controlled. The harness is explicit, inspectable, and testable.
+先執行 `aixlarity ui`，開啟範例專案，就能用模擬代理觀察整個流程。想對照程式碼，可以從[目標模式](../crates/aixlarity-core/src/goals.rs)和[協作畫面](../crates/aixlarity-cli/ui/)開始。
 
-The current architecture has three surfaces on one runtime:
+## 操作入口
 
-1. **`aixlarity ui`** — the main screen for many agents on one project: hand out work, steer it, and judge the result. The Rust binary serves it to a browser on the same computer. It does not use the VS Code fork. The same page also comes as an app with its own window, and as a web version in the user's own GitHub codespace, see [Ways to Open the Screen](#ways-to-open-the-screen).
-2. **The editor** — the earlier VS Code fork for reviewing the work of one agent: Mission Control, Artifact Review, Browser Evidence, Terminal Replay, and Provider Control Center.
-3. **Rust daemon / CLI** — the runtime that owns agent execution, goals, prompt assembly, provider adapters, tool permissions, sessions, local history, mission state, and evidence persistence.
+| 入口 | 如何連線 | 可操作的範圍 |
+| --- | --- | --- |
+| `aixlarity app` | 桌面視窗連到本機服務。macOS 套件使用 Swift 和系統 WebKit，透過管線向 `app --shell` 取得連結 | 專案、額度、工單、審查與驗收 |
+| `aixlarity ui` | 瀏覽器開啟同一套畫面。服務只監聽 `127.0.0.1` | 由連結與工作階段決定權限。旁觀者只能查看指定目標 |
+| `aixlarity goal` | 命令列直接使用 Rust 核心 | 規劃、執行、調整、檢視與套用目標，可輸出 JSON |
+| [網頁版](../packaging/codespaces/) | 在使用者自己的 GitHub Codespace 執行，經由 GitHub 轉送 | 代理、工具與專案留在該 Codespace |
+| [iOS 與 Android](../mobile/README.md) | 電腦執行 `aixlarity mobile <目標識別碼>`，主動連到[中繼服務](../cloud/README.md) | 配對後查看進度及派工預覽。遠端操作受訂閱權益和電腦端設定限制 |
 
-`aixlarity ui` with its demo is the best place to begin. The Rust runtime is the source of truth.
+[本機服務](../crates/aixlarity-cli/src/ui.rs)將 HTML、CSS 和 JavaScript 一起編入執行檔。[連線管理](../crates/aixlarity-cli/src/door.rs)讓另一個視窗向已啟動的服務取得新連結。每個一次性連結都有期限，服務會檢查來源與主機名稱。要從其他裝置使用完整畫面，需自行提供加密通道並登記網址。[分享權限](../crates/aixlarity-cli/src/share.rs)由伺服器逐項檢查。旁觀連結不能核准指令、查閱指示追蹤或執行互相監督。
 
-## Core Product Bets
-
-1. **Code decides, models work.** Scheduling, judging, budgets, and merging are ordinary code. Models plan, write, and repair.
-2. **Evidence-first agent work.** Agent claims should become artifacts, transcripts, screenshots, browser recordings, test reports, and review events.
-3. **Human-in-the-loop by design.** Tool approval, hunk review, artifact approval, and provider scope decisions are product surfaces, not afterthoughts.
-4. **Provider neutrality.** Gemini, OpenAI, Anthropic, OpenRouter, external CLIs, and local models should share one provider model where possible.
-5. **Trust and sandbox policy are engine concerns.** Prompt-only restrictions are educational but insufficient; permissions and tool availability must be enforced by the harness.
-6. **Offline inspectability.** Core logic and state formats should remain readable and testable without API keys or network access.
-
-## Control Plane Overview
-
-```text
-┌──────────────────────────────────────────────────────────────┐
-│ Aixlarity IDE (TypeScript / VS Code fork / Electron)          │
-│                                                              │
-│ Chat / Provider / Persona / Approval                         │
-│ Mission Control / Artifact Review / Visual Diff              │
-│ Browser Control / Terminal Replay / Studio Policy            │
-│ Editor actions: hover, Problems, selection, terminal output   │
-└──────────────────────┬───────────────────────────────────────┘
-                       │ JSON-RPC over Electron IPC
-┌──────────────────────▼───────────────────────────────────────┐
-│ aixlarity daemon / CLI (Rust)                                 │
-│                                                              │
-│ App facade / prompt assembly / provider adapters              │
-│ Agent loop / tools / permission gates / sandbox policy        │
-│ Sessions / Mission Control / Local History / Evidence export  │
-└──────────────────────────────────────────────────────────────┘
-```
-
-Goals take a second path. There the agents are whole programs that the user installed, such as Claude Code, and not models called from our own loop:
-
-```text
-┌──────────────────────────────────────────────────────────────┐
-│ Page of `aixlarity ui` (HTML, CSS, ES modules in the binary) │
-│ Timeline and list / needs you / desk / evidence / result     │
-└──────────────────────┬───────────────────────────────────────┘
-                       │ HTTP on 127.0.0.1: commands, and a stream of changes
-┌──────────────────────▼───────────────────────────────────────┐
-│ Goals engine (Rust), also behind `aixlarity goal`            │
-│ Planner / scheduler / gate / checks / integration            │
-│ Forecast / layout of the picture / what changed since        │
-└──────────────────────┬───────────────────────────────────────┘
-                       │ one process and one small clone per agent
-┌──────────────────────▼───────────────────────────────────────┐
-│ `claude`, installed and signed in by the user                │
-│ or pretend agents that follow a script (tests, lessons)      │
-└──────────────────────────────────────────────────────────────┘
-```
-
-## Crates and Product Surfaces
-
-### `aixlarity-core`
-
-Owns the domain logic:
-
-- workspace discovery and trust evaluation
-- provider registry, scoped provider mutation, active-provider resolution
-- prompt assembly with instructions, commands, skills, attachments, memory, and session context
-- provider adapters and streaming normalization
-- tool registry, tool permissions, sandbox policy, hooks, plugins, MCP tools
-- dual-memory system: `MEMORY.md` + `USER.md`
-- skill loading and progressive disclosure
-- persona loading and engine-level tool filtering
-- session persistence, checkpointing, resume, fork, replay
-- Mission Control durable state: tasks, artifacts, audit log, workspace index, studio state
-- evidence artifacts: code diff, terminal transcript, browser recording, screenshots, test reports
-- goals: many agents on one project, see [Goal Pipeline](#goal-pipeline); `goals.rs` lists the modules
-- projects that the user opened before (`projects.rs`), and GitHub through the user's own `gh` and `git` (`github.rs`)
-
-### `aixlarity-cli`
-
-Owns command-line interaction and JSON-RPC daemon routing:
-
-- `exec`, REPL, JSON / JSONL output
-- `providers`, `trust`, `sessions`, `checkpoints`, `history`
-- IDE daemon methods such as `agent_chat`, `mission_control/load`, `artifacts/list`, `artifacts/review`, `studio/save`
-- approval request / response routing for IDE-driven tool permissions
-- `goal`: plan, run, steer, and accept goals from the terminal
-- `ui`: the page in `crates/aixlarity-cli/ui/` and the local server for it; no build step and no dependencies
-- `app`: the same page in a window of its own
-
-### `packaging`
-
-Owns what turns the binary into something to install or to open:
-
-- `macos/`: a small Swift program that shows the page with the system's WebKit, and the script that builds the app and its disk image
-- `linux/`: a desktop entry, and the script that builds a deb
-- `codespaces/`: the dev container file and the install script of the web version
-
-### `aixlarity-ide`
-
-Owns the graphical harness workbench:
-
-- Chat view with streaming Markdown, think folding, attachments, provider/persona controls
-- Mission Control for task state, pending approvals, review queue, audit events, workspace index
-- Artifact System with review comments, approval/rejection, evidence export
-- Visual Diff Review with side-by-side/unified modes, hunk review, compare rounds, review gate
-- Integrated Browser Agent evidence playback: DOM, console, network, screenshot, video
-- Terminal Replay with command ownership, cwd, env summary, stdout/stderr, exit code, duration
-- Provider Control Center with user/workspace scope, presets, import/export bundle, model validation
-- Editor-native agent actions for diagnostics, Problems panel, selection, and terminal output
-- Local History with `aixlarity-history://`, native diff editor, and one-click revert
-
-## Configuration Model
-
-`Aixlarity` uses a blended filesystem layout:
-
-- global home: `~/.aixlarity/`
-- workspace config: `<repo>/.aixlarity/`
-- provider profiles: `providers.conf`
-- active provider pins: `active-provider.txt`
-- saved sessions: `~/.aixlarity/sessions/<session-id>/`
-- Mission Control state: `<repo>/.aixlarity/state/mission_control.json`
-- artifact mirrors and evidence bundles: `<repo>/.aixlarity/artifacts/`
-- audit log: `<repo>/.aixlarity/state/audit.jsonl`
-- dual memory: `<repo>/.aixlarity/MEMORY.md` + `<repo>/.aixlarity/USER.md`
-- goals: `~/.aixlarity/workspaces/<name>-<hash>/goals/<goal-id>/`, outside the project so that agents cannot reach them
-- user skills: `~/.aixlarity/skills/{name}/SKILL.md`
-- repo instructions: `<repo>/AGENTS.md`
-- optional persistent context: `<repo>/GEMINI.md`, `<repo>/CLAUDE.md`, `<repo>/AIXLARITY.md`
-- agent personas: `<repo>/.aixlarity/personas/{name}.md`
-
-## Execution Pipeline
-
-1. IDE or CLI receives a task.
-2. Workspace root is resolved; IDE additionally sends active editor context.
-3. Trust state is evaluated before workspace instructions, commands, skills, and providers are loaded.
-4. Provider profile is resolved from explicit request, conversation state, workspace pin, user pin, or default.
-5. Prompt assembly combines task text, instructions, command expansion, skill context, attachments, memory, and session lineage.
-6. Tool list is filtered by persona, sandbox, trust, and permission policy.
-7. Agent loop calls the selected provider and executes tool calls through the registry.
-8. Every tool call is classified by blast radius (`assess_tool_call()`: Low/Medium/High); approval is requested per the consequence-tiered gate — High impact (destructive, privileged, remote-state, network-install) pauses in every permission mode, the `approval_request` RPC carries the gate's `impact_level`/`impact_reasons`, denials may carry a human `reason` back to the model, and "always" grants are per-tool, impact-capped, and session-scoped.
-9. Tool results return to the model and are also recorded as events.
-10. Code diffs, browser evidence, terminal transcripts, screenshots, and reports are mirrored into artifacts.
-11. Session turns, Mission Control state, audit events, and local history are persisted.
-12. IDE refreshes Mission Control and Artifact Review so the user can approve, reject, continue, or export evidence.
+macOS 與 Linux 可在本機執行代理，Windows 透過 [WSL 2 安裝](../packaging/windows/install.ps1)。需要查看程式碼時，可用[自己安裝的編輯器](../crates/aixlarity-core/src/editors.rs)開啟成果副本。
 
 ## Goal Pipeline
 
-A goal is a list of tickets with dependencies. One loop in `goals/engine.rs` changes its state; everything slow runs beside it.
-
-1. A read-only planner turns the user's words into tickets: which files each may change, which tickets it waits for, and how the system checks it. In a project with more than 80 files, two to four cheap agents look around first, each with one question. A planner may divide a large goal into areas that share no files, each with a planner of its own. Code looks at the answer: a plan whose checks need a program that is not there goes back, and so does, once, a small change that was divided although its parts need one another. The user edits the plan before anything starts.
-2. The project is copied as it is, including changes that are not committed. The user sees which files that includes.
-3. The scheduler starts every ticket whose dependencies are integrated and whose files nobody else is changing. A ticket that only relies on what another one promises (`relies_on`, `promise`) starts at once and is judged when the promised part is integrated. A free place is filled at once. How many places there are follows from the results: four at first, more while results hold up, half when they do not (`goals/throttle.rs`).
-4. Each agent works in its own small clone of the newest integrated state. Before every tool call a gate asks: is this file part of the ticket, is this host allowed, does this command have high impact?
-5. "Done" is only a claim. The system applies the change to a clean copy, restores protected files, checks the scope, and runs the checks in a sandbox.
-6. An agent may leave up to three findings for the others, each with a file that shows it. They are passed on until somebody else changes that file. If an agent cannot keep its promise it says what holds instead, and those who relied on it are told or reopened.
-7. Changes that passed are integrated one at a time, each tested together with everything before it. If it fails, the ticket goes back with the reason.
-8. The user accepts the whole result into the project, uncommitted, and can take it back.
-
-Rules that hold everywhere:
-
-- **The journal is the truth.** Every event is appended to `journal.jsonl`, and the state follows from it. After `kill -9` the next run continues from what is written there.
-- **The system decides what is done, not the agent.** The screen keeps "says it is done", "checked", and "integrated" apart.
-- **High impact asks every time.** Equal questions share one card, but an answer covers only the commands that the user saw.
-- **The user can change everything while it runs.** Commands go through an inbox. An agent is stopped before its ticket changes.
-- **Rust computes, the browser draws.** Layout, grouping, search, and forecast are Rust. The page gets only what changed and draws only what is visible.
-
-Status:
-
-| Part | Status |
-|---|---|
-| Planning, scheduling, checks, integration, recovery, `aixlarity ui` | Implemented |
-| Claude Code as executor, up to 20 agents at once | Implemented; tried with 5 on macOS |
-| Promises, early start, change notices, findings, exploration, areas, automatic number of agents | Implemented, tested with pretend agents. A real model used areas and promises; how much each of them helps was not measured |
-| Pretend agents, up to 100 at once | Implemented |
-| Sandbox for checks on Linux (`bwrap`) | Implemented, tried on GitHub's machines with Ubuntu 22.04 and 24.04, and in WSL2 |
-| Windows | Planned. There is no sandbox to run agents and checks in, so `ui`, `app`, and `goal` say so and stop. `packaging/windows/install.ps1` installs into WSL2 instead, tried on Windows Server 2025 |
-| Codex as executor, up to 20 agents at once | Implemented; tried with 16, an OpenAI API key, and `gpt-6-luna` |
-| Parallel teams and peer review | Implemented. [macOS trials](../experiments/desktop/README.md) with signed-in Claude Code, Codex and Antigravity. Local agy sign-in runs in a private empty workspace. The referee checks tool requests and starts ticket commands separately under the usual sandbox. |
-| Gemini CLI and Copilot CLI | Implemented, tested with stand-ins |
-| Services for checks, such as a database | Implemented, tried with PostgreSQL on macOS |
-| The page on other devices, links to look on | Implemented, tried through SSH, through a tunnel over the internet, and in Safari of the iOS Simulator |
-| Messages to a phone or a team | Implemented, tested with stand-ins |
-
-The reasons are in the [project definition](project-definition.md), the [report on scale](research/large-scale-agents.md), and the [report on the screen](research/multi-agent-interfaces.md) (all in Traditional Chinese).
-
-## Ways to Open the Screen
-
-There is one program and one page. Only the window and the way of a request differ:
-
-| Way | Window | How a request arrives |
-|---|---|---|
-| `aixlarity ui` | the user's browser | from this computer; the server listens on `127.0.0.1` only |
-| macOS app | a Swift window with the system's WebKit | it starts `aixlarity app --shell` and asks for links through a pipe |
-| `aixlarity app` elsewhere | a Chromium window without tabs, or a browser tab | from this computer |
-| Web version | the user's browser | through GitHub's forwarder, which lets in only the user who owns the codespace |
-
-Whoever may talk to this server can start agents and approve their commands. So being on this computer is not enough, because agents are, too:
-
-- **A link opens one window, once.** It carries a code that works for ten minutes. The page trades it for a key that is written nowhere.
-- **Other names and other pages are refused.** The server checks `Host` and `Origin`. In a codespace it knows the one address that belongs to it, never a pattern: to a browser all codespaces are one site.
-- **The API key stays in memory.** Anthropic is asked once whether it works, then `claude` gets it, and nobody else. The commands that agents run, and the checks, do not see it.
-- **GitHub stays with GitHub's own program.** `gh` signs in and lends its login to `git` for one command. Aixlarity sees no password and no token.
-- **We host nothing.** The web version runs on a computer that GitHub lends to the user. The project definition compares this with the other ways to build a web version.
-
-| Part | Status |
-|---|---|
-| `aixlarity ui` and the macOS app | Implemented, tried on macOS with Chrome, Firefox, and WebKit |
-| `aixlarity app` and the deb for Linux | Implemented, opened from the menu of a virtual desktop on GitHub's machines |
-| Web version | Implemented; tried in a real codespace with pretend agents. It needs 0.2.1 or newer |
-| API key | Implemented; a wrong key is refused, a real one has not been tried |
-| Choosing a project from GitHub | Implemented; tried with a stand-in for `gh` |
-| Sending the result back as a branch | Implemented; tried with the real GitHub, and with a GitLab and a Forgejo of our own |
-| With a screen reader | Tried with VoiceOver on macOS: hear that an agent waits, find the question, answer it |
-
-## Validation Model
-
-The project keeps documentation promises tied to executable checks:
-
-```bash
-cargo test -p aixlarity-core
-cargo test -p aixlarity
-cargo test -p aixlarity --test goals -- --ignored   # 1,000 tickets, killed halfway; takes minutes
-
-(cd crates/aixlarity-cli/ui && npm test)            # the page of `aixlarity ui`; needs only Node
-
-cd aixlarity-ide
-npm run test-aixlarity-quality
-npm run test-aixlarity-contracts
-npm run test-aixlarity-p1
-npm run test-aixlarity-p2
-npm run test-aixlarity-submission
-npm run test-aixlarity-ui
-npm run compile-check-ts-native
-npm run compile
+```text
+目標與驗收條件 → 規劃工單 → 使用者確認計畫
+                                ↓
+                  依相依關係、修改範圍和額度派工
+                     ↙          ↓          ↘
+                 工單 A       工單 B       工單 C
+                各自使用獨立的工作目錄和工具權限
+                     ↘          ↓          ↙
+                    交接防護 → 在乾淨的副本驗收
+                                ↓
+                   依設定進行模型互審與完整性檢查
+                                ↓
+                   逐張整合並重測 → 使用者決定是否套用
 ```
 
-`test-aixlarity-quality` is the CI-safe product gate for IDE source readiness, P1/P2 capability coverage, and docs homepage quality. `test-aixlarity-submission` is the release gate: it runs the product gate and then checks generated Electron artifact identity, including macOS bundle ID, URL protocol, icon resources, compiled entrypoints, and release agent binary availability.
+### 1. 從目標拆出可以驗收的工單
 
-## Teaching Path
+[規劃代理](../crates/aixlarity-core/src/goals/planner.rs)在唯讀環境擬定計畫。工單列出可修改的檔案、相依關係、執行工具和驗收條件。也可以自行匯入計畫。開始工作前，使用者能確認複製範圍，包含尚未提交的變更。
 
-Use this order when teaching the architecture:
+### 2. 依各家工具的額度派工
 
-1. Run `aixlarity ui`, open the demo, and follow [exercise 01](../exercises/01-many-agents/README.md). It needs no account and costs nothing.
-2. Run the goal of [exercise 02](../exercises/02-own-goal/README.md) and read its `journal.jsonl` line by line.
-3. Read `goals.rs`, then `goals/spec.rs`, `goals/board.rs`, and `goals/scheduler.rs`: the format, the state, and who goes first.
-4. Read `goals/engine.rs` to see the one loop that ties them together.
-5. Read `goals/gate.rs`, `goals/sandbox.rs`, and `goals/claude.rs` to see how tool use is controlled.
-6. Compare with `agent.rs` and `tools/coordinator.rs`, where a model hands out the work instead of code.
+[排程器](../crates/aixlarity-core/src/goals/scheduler.rs)檢查相依關係、檔案範圍和可用名額。[額度分配](../crates/aixlarity-core/src/goals/allocation.rs)分開處理每個目標的預算、各家工具的代理數上限，以及工具主動回報的剩餘用量。剩餘百分比有期限，不能直接換算成費用。使用者可以先看[下一批派工預覽](../crates/aixlarity-core/src/goals/allocation/preview.rs)，再決定是否套用調整。已經開始或指定執行者的工作有各自的限制。
 
-The chapters on the [website](https://aixlarity.com/harness/) follow the same order. Readers should leave understanding that many agents on one project are mostly a matter of ordinary code around the models.
+### 3. 隔離執行並保留介入的機會
+
+[執行介面](../crates/aixlarity-core/src/goals/executor.rs)讓每個代理在自己的工作目錄內執行。[Claude Code](../crates/aixlarity-core/src/goals/claude.rs)、[Codex 與 ACP 工具](../crates/aixlarity-core/src/goals/vendors.rs)各自處理通訊協定。對每個執行者分開驗證登入方式、可用工具與權限。通訊協定可以連線，不代表該工具已能安全接單。Muse Code 和 Grok Build 的驗證範圍見 [ACP 測試](../experiments/acp/README.md)。
+
+[工具權限](../crates/aixlarity-core/src/goals/gate.rs)與[沙箱](../crates/aixlarity-core/src/goals/sandbox.rs)各自執行限制。高影響操作每次都需核准。相同問題可以合併顯示，核准只涵蓋畫面列出的指令。需要服務的驗收可依 `.aixlarity/services.json` [分別啟動服務](../crates/aixlarity-core/src/goals/services.rs)，避免共用其他工單留下的資料。
+
+### 4. 防止子代理或工具把不可信的內容帶進下一輪
+
+[交接防護](../crates/aixlarity-core/src/oversight/context.rs)預設使用本機規則，先檢查大小、資料結構、拒答、可疑指令和隱藏控制字元，再決定哪些內容可供後續使用。遭攔下時只傳遞受限制的狀態與原因。遇到拒答會停止交接，不會自動換模型重試。
+
+- [目標模式](../crates/aixlarity-core/src/goals/engine/handoff.rs)檢查規劃、執行、複查和驗收結果。在驗收前還會核對 Git 變更裡新增的文字。即使沒有指定複查代理，也會執行這項檢查。請先查看停下的原因和實際檔案，確認後再重新開始。
+- [內建代理](../crates/aixlarity-core/src/agent.rs)在工具輸出進入後續掛鉤、對話與模型之前檢查內容。[子代理](../crates/aixlarity-core/src/tools/coordinator.rs)分別在 Git 工作目錄作業，只能交回狀態和摘要。合併前還會核對多份摘要及修改內容。[重播](../crates/aixlarity-core/src/agent/replay.rs)會略過已攔下的回合。
+- [語意檢查](../crates/aixlarity-core/src/oversight/context/semantic.rs)要由使用者在個人設定檔啟用。只有通過內建規則的內容才會交給指定的本機服務。逾時、格式錯誤或模型不符會停止交接。模型仍可能漏判或誤攔。
+
+交接防護無法復原工具已執行的操作，也無法檢查外部工具私下保存的紀錄或 Git 視為二進位的內容。限制和測試方式見[交接防護使用說明](https://aixlarity.com/supervision/#handoff)。
+
+### 5. 用實際變更驗收，再逐張整合
+
+代理回報完成時，[執行引擎](../crates/aixlarity-core/src/goals/engine.rs)會在乾淨的副本檢查修改範圍並執行驗收。若有啟用[模型互審](../crates/aixlarity-core/src/goals/engine/review.rs)，再由另一個模型核對需求和變更。[完整性檢查](../crates/aixlarity-core/src/oversight.rs)會獨立檢查資料遺漏、測試弱化或保護規則被移除等情形。模型同意也無法消除本機發現的風險。
+
+通過的變更逐張整合，每次都會和已整合的內容一起重測。最後由使用者決定是否[套用成果](../crates/aixlarity-core/src/goals/accept.rs)到原專案。[發布到遠端](../crates/aixlarity-core/src/goals/publish.rs)是另一個操作。
+
+## 追蹤與復原
+
+[事件紀錄](../crates/aixlarity-core/src/goals/journal.rs)按順序寫入 `journal.jsonl`，[工單狀態](../crates/aixlarity-core/src/goals/board.rs)可從紀錄重建。中斷後能接續工作。畫面透過[增量更新](../crates/aixlarity-core/src/goals/follow.rs)取得變動，並以[進度摘要](../crates/aixlarity-core/src/goals/recap.rs)呈現使用者上次確認後發生的事。
+
+[指示追蹤](../crates/aixlarity-core/src/goals/view/deliveries.rs)依每張工單的紀錄顯示交付情形。收到訊息仍需驗收成果，收回指示也不會撤銷已執行的操作。桌面與瀏覽器使用[同一個畫面](../crates/aixlarity-cli/ui/deliveries.js)，命令列可用 `aixlarity goal deliveries --json`。
+
+## 手機和自願回饋的資料範圍
+
+[電腦端連線程式](../crates/aixlarity-cli/src/mobile.rs)只送出允許的狀態欄位。手機可以查看統計、等待原因與派工預覽。暫停、收尾和繼續執行各有條件，繼續執行還需要電腦事先允許。程式碼、檔案路徑、提示詞和工具核准留在電腦端。訂閱由商店處理付款，中繼服務負責驗單與權益。測試訂單與正式交易要分開驗證。
+
+[自願回饋](../experiments/feedback/)由使用者預覽並確認送出。[回饋服務](../cloud/feedback/)和手機帳號分開儲存，支援撤回與到期刪除。模擬案例、未核對的回覆、經確認的真人使用經驗分開統計。
+
+## 離線驗證與延伸閱讀
+
+```sh
+cargo test --workspace
+cargo test -p aixlarity --test goals -- --ignored
+(cd crates/aixlarity-cli/ui && npm test)
+node docs/validate.mjs
+```
+
+[兩個練習](../exercises/README.md)可用來觀察派工與驗收。[桌面版測試說明](../experiments/desktop/README.md)區分模擬代理、本機模型與實際登入測試。[專案定義](project-definition.md)列出各項功能的實作進度、驗證範圍與已知限制。

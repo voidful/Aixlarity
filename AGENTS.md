@@ -4,19 +4,21 @@ Instructions for AI coding agents working on this codebase.
 
 ## Project Purpose
 
-Aixlarity lets **many AI agents work on one project at the same time**, and it is a **teaching project** for the harness that this takes. It is written in Rust and combines design patterns from Claude Code, Gemini CLI, OpenAI Codex, and Hermes Agent. The primary audience is engineers learning how to build a harness for many agents and how to control their tool use.
+Aixlarity is a **multi-agent collaboration platform**. People set a goal, review the plan, allocate budgets, direct agents and decide which results to accept. The desktop app and browser share a screen served by the Rust runtime. The CLI, paired mobile app and optional feedback form have their own permission boundaries.
+
+This is also a teaching project for the harness behind the platform. Make scheduling, tool permissions, isolation, handoff checks, evidence and recovery easy to inspect. The design draws on Claude Code, Gemini CLI, OpenAI Codex and Hermes Agent.
 
 ## Project Structure
 
 ```
 Aixlarity/
 ├── crates/
-│   ├── aixlarity-core/          # Domain logic library (~12,000 lines)
+│   ├── aixlarity-core/          # Domain logic library
 │   │   ├── src/
 │   │   │   ├── agent.rs           # Agent execution loop (main orchestrator)
 │   │   │   ├── agent/             # Adapters, memory, permissions, runtime support
 │   │   │   ├── tools.rs           # Tool trait definition
-│   │   │   ├── tools/             # 11 built-in tools + coordinator (930-line DAG scheduler)
+│   │   │   ├── tools/             # Built-in tools and coordinator for delegated tasks
 │   │   │   ├── providers.rs       # Multi-provider management
 │   │   │   ├── providers/         # Config loader, profiles, types
 │   │   │   ├── prompt.rs          # Prompt assembly engine
@@ -41,8 +43,12 @@ Aixlarity/
 │   │   │   ├── lines.rs           # What such programs say while they work
 │   │   │   ├── editors.rs         # Opens a result in the user's own editor
 │   │   │   ├── notify.rs          # Messages to a phone or a team, without saying what for
+│   │   │   ├── oversight/        # Model checks, integrity audits, and handoff guard in context.rs
 │   │   │   ├── goals.rs           # Many agents on one project; its header lists the modules
 │   │   │   ├── goals/             # Planner, scheduler, gate, checks and their services, integration, timeline layout, measuring
+│   │   │   │   ├── allocation.rs # Per-program budgets, usage windows and dispatch
+│   │   │   │   ├── view/deliveries.rs # User instructions across tickets
+│   │   │   │   ├── engine/        # Handoff and peer review before integration
 │   │   │   │   └── vendors/       # Codex, and all agents that speak ACP: Gemini CLI, Antigravity, Copilot CLI
 │   │   │   ├── output.rs          # Output rendering
 │   │   │   └── app.rs             # Command routing facade
@@ -51,6 +57,8 @@ Aixlarity/
 │       ├── src/main.rs     # clap 4 + rustyline REPL + colored output
 │       ├── src/goal.rs     # `aixlarity goal`: plan, run, steer, accept
 │       ├── src/ui.rs       # `aixlarity ui`: local server for the page in ui/
+│       ├── src/oversight.rs # audit, canary, handoff, and the supervision panel
+│       ├── src/mobile.rs   # Link one goal to a phone with limited controls
 │       ├── src/desktop.rs  # `aixlarity app`: the same page in a window of its own
 │       ├── src/door.rs     # One program behind all pages; a second start asks the first for a link
 │       ├── src/share.rs    # The page on another device, and links that only show a goal
@@ -58,10 +66,8 @@ Aixlarity/
 │       ├── ui/             # That page: plain HTML, CSS, ES modules; no build step
 │       └── Cargo.toml
 ├── packaging/              # install.sh for all systems, macOS app, Linux package, Windows, and the web version (GitHub Codespaces)
-├── aixlarity-ide/                # VS Code fork — graphical IDE with agent sidebar
-│   └── src/vs/workbench/contrib/aixlarity/browser/
-│       ├── aixlarity.contribution.ts  # ViewContainer + ContextTracker registration
-│       └── aixlarityView.ts           # Agent chat UI, provider/persona dropdowns, approval cards, Local History
+├── mobile/                 # Flutter companion for iOS and Android, pairing and subscriptions
+├── cloud/                  # Mobile relay and a separate opt-in feedback Worker
 ├── docs/                   # Website: the product, the guide, and the course
 │   ├── chapters/           # What the pages say; manifest.json lists them, en/ has the English ones
 │   ├── build.mjs           # Makes every page, sitemap.xml, and llms.txt from chapters/
@@ -80,26 +86,17 @@ Aixlarity/
 └── README.md
 ```
 
-## File Dependency Chain
+## Execution paths
 
-```
-tools/registry.rs  (no deps — defines Tool trait)
-       ↑
-tools/*.rs  (each implements Tool trait)
-       ↑
-agent.rs  (orchestrates tool calls in the agent loop)
-       ↑
-prompt.rs  (assembles system prompt + context)
-       ↑
-app.rs  (command routing facade)
-       ↑
-aixlarity-cli/main.rs  (CLI entry point)
-```
+- `app` and `ui` use `ui.rs` and their goal and project services. The `goal` CLI reaches the same Rust domain layer. Read `goals.rs` before changing scheduling or acceptance.
+- `exec` and the REPL use `app.rs`, `prompt.rs` and `agent.rs`. Built-in delegation lives in `tools/coordinator.rs`.
+- Check untrusted returns in `oversight/context.rs` before reuse. A refusal stops the handoff. Keep the local semantic check opt-in. Distinguish queued instructions, delivery and actual compliance.
+- Opening a result in an installed editor through `editors.rs` is optional. Packaging, tests and normal collaboration must work without an editor.
 
 ## Coding Conventions
 
 1. **Keep aixlarity-core free of unnecessary dependencies.** Every new dependency must justify its inclusion. Prefer standard library solutions.
-2. **Prefer plain-text, testable domain logic over framework-heavy abstractions.** The codebase should be readable without IDE support.
+2. **Prefer plain-text, testable domain logic over framework-heavy abstractions.** Keep the main execution paths readable in plain text.
 3. **Make trust and sandbox decisions explicit in the output.** When an operation is denied or requires approval, the user must see why.
 4. **Treat command loading, skill loading, and prompt assembly as separate layers.** These three concerns must not be entangled.
 5. **Preserve offline testability.** Core logic must be testable without network access or API keys.
@@ -108,7 +105,7 @@ aixlarity-cli/main.rs  (CLI entry point)
 
 ## Taiwan Traditional Chinese
 
-Write Chinese copy in natural Taiwanese Traditional Chinese (zh-TW) for the site, IDE, terminal, mobile app, installers, release notes and examples. Use the same terms for the same states in every view. Follow the wording guide in `CONTRIBUTING.md`. Keep commands, file names, user text, raw tool output, stored records and machine-readable keys intact. Retain the English locale. Review full sentences and their context even when the vocabulary check passes.
+Write Chinese copy in natural Taiwanese Traditional Chinese (zh-TW) for the site, desktop and browser UI, terminal, mobile app, installers, release notes and examples. Use the same terms for the same states in every view. Follow the wording guide in `CONTRIBUTING.md`. Keep commands, file names, user text, raw tool output, stored records and machine-readable keys intact. Retain the English locale. Review full sentences and their context even when the vocabulary check passes.
 
 ## Key Design Decisions
 
@@ -118,7 +115,7 @@ Write Chinese copy in natural Taiwanese Traditional Chinese (zh-TW) for the site
 - **Why separate MEMORY.md and USER.md?** MEMORY.md is environment knowledge (project facts). USER.md is personal preferences. Different update frequencies, different security concerns.
 - **Why engine-level tool restrictions for personas?** Prompt-only restrictions ("you are a reviewer, don't write files") can be ignored by the model. Engine-level filtering removes tools from the list before the model sees them — physical isolation, not semantic suggestion. Inspired by [agent-skills](https://github.com/addyosmani/agent-skills).
 - **Why `.aixlarity/personas/` as Markdown files?** Same format as skills (YAML frontmatter + Markdown body). Adding a new persona requires zero Rust code changes — just drop a file.
-- **Why a consequence-tiered permission gate?** A tool-name-only gate makes `full-auto` approve `rm -rf` while `suggest` interrupts for reads. `assess_tool_call()` (agent/permissions.rs) classifies each call by blast radius (Low/Medium/High); every mode keeps the High rail (destructive, privileged, remote-state, network-install always ask), and "always" grants are per-tool, impact-capped, and session-scoped — a single consent must not become a global escalation. The daemon forwards the gate's verdict (`impact_level`/`impact_reasons`) in `approval_request`, and denials carry an optional human `reason` back to the model. Mirrors Codex's sandbox-vs-approvals split and Claude Code's deny → ask → allow precedence.
+- **Why a consequence-tiered permission gate?** A tool-name-only gate makes `full-auto` approve `rm -rf` while `suggest` interrupts for reads. `assess_tool_call()` (agent/permissions.rs) classifies each call by blast radius (Low/Medium/High); every mode keeps the High rail (destructive, privileged, remote-state, network-install always ask), and "always" grants are per-tool, impact-capped, and session-scoped — a single consent must not become a global escalation. The terminal shows the impact and reasons before asking. Delegated agents inherit the parent’s approval handler and permission rules. Mirrors Codex's sandbox-vs-approvals split and Claude Code's deny → ask → allow precedence.
 - **Why are external agents executors and not model providers in goals?** Claude Code brings its own loop, tools and sandbox. Wrapping it as a model hides all of them from our gate. As an executor it gets a ticket, a directory and a mandate, and is asked before every tool call (Claude Code's `PreToolUse` hook). Its word counts as a claim; the system checks the result in a clean copy. Codex (app-server) and the agents that speak ACP follow the same interface, and one goal can mix them: each ticket names its executor, and each kind has its own limits.
 - **Why is the web version the user's own codespace?** Agents need a computer with the project, its tools, and hours of time. A page has none of that, and a server of ours would hold other people's keys and code. So the page runs where the user's agents run, and we host nothing.
 - **Why does nothing but this computer reach the page?** Whoever can use it can run commands. For other devices the user brings an encrypted way in (Tailscale, a tunnel) and names its address; a guest's link shows one goal, and what it may ask is a list in `share.rs`, not a button that the page hides.
@@ -144,6 +141,11 @@ cargo test -p aixlarity --test goals -- --ignored   # 1,000 tickets, killed half
 packaging/macos/build.sh <aixlarity> <folder>       # App and disk image; packaging/linux/build.sh builds a deb
 packaging/try-install.sh <aixlarity> <folder>       # Installs them into a home folder that is thrown away
 node experiments/locale/taiwan.mjs  # Taiwan vocabulary in first-party source files
+cargo build -p aixlarity
+python3 -B experiments/desktop/supervision_checks.py --binary target/debug/aixlarity
+python3 -B experiments/desktop/handoff_checks.py --binary target/debug/aixlarity --suite controls
+(cd mobile && flutter analyze && flutter test)
+(cd cloud && npm run check && npm test)
 node docs/build.mjs           # Makes the website after a change in docs/chapters
 node docs/validate.mjs        # Website; also compares it with its sources and with packaging/codespaces
 node experiments/scenarios/count.mjs --open         # What still stands in the way of 200 scenarios

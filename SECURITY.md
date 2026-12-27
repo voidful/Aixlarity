@@ -1,37 +1,28 @@
-# Security Policy
+# 安全性問題回報與處理
 
-## Supported Versions
+Aixlarity 目前處於 1.0 版以前的開發階段，安全性修正會優先合併至 `main`。
 
-Aixlarity is pre-1.0 while the IDE and Rust runtime harden toward a production-ready open-source release. Security fixes target the `main` branch first.
+## 如何私下回報
 
-## Reporting a Vulnerability
+若專案已啟用 GitHub 私下回報功能，請從儲存庫的 Security 頁面提交。若無法使用，請先開一則只詢問安全聯絡方式的議題。請勿在公開議題中貼出可重現漏洞的細節、金鑰、配對碼、復原碼、登入連結、購買憑證或含有專案資料的操作紀錄。
 
-Do not publish API keys, exploit details, browser recordings with private data, or terminal transcripts with secrets in a public issue.
+私下回報時，請附上受影響的版本、作業系統、處理器架構、使用入口、重現步驟及實際影響。請使用測試專案和虛構資料，移除個人資訊與憑證。
 
-Preferred reporting path:
+## 需要特別檢查的部分
 
-1. Use GitHub private vulnerability reporting if it is enabled for the repository.
-2. If private reporting is unavailable, open a minimal public issue asking for a secure contact path. Do not include exploit details.
+- 工作區信任、角色權限、MCP、外掛、掛鉤與工具核准。
+- 多代理的工作目錄隔離、工單權限、沙箱、預算、驗收和整合。
+- 子代理與工具回傳內容、指示交付、交接防護及工作階段重播。
+- 桌面和瀏覽器的連線網址、旁觀者權限、模型服務憑證與本機語意檢查。
+- 手機配對、帳號復原、遠端操作、訂閱驗單和權益還原。
+- 自願回饋的同意、撤回、資料保留期限以及匯出權限。
 
-Please include:
+修正時請附上可重現的測試，涵蓋允許和拒絕兩種情境。測試方式見[貢獻指南](CONTRIBUTING.md)。
 
-- affected commit or release,
-- operating system and architecture,
-- product surface involved: IDE, CLI, daemon, goals (many agents), the local page of `aixlarity ui` or the app, the web version, provider config, browser evidence, terminal replay, artifacts, or docs,
-- impact and reproduction steps,
-- whether secrets, filesystem writes, shell execution, browser recording, or provider credentials are involved.
+## Reporting a vulnerability
 
-## Security Boundaries
+Security fixes target `main` first. Use private vulnerability reporting in GitHub's Security tab when available. If it is unavailable, open a minimal public issue asking for a secure contact method. Keep reproduction details private.
 
-Aixlarity treats these as security-sensitive surfaces:
+Include the affected release or commit, OS, architecture, entry point, steps and impact in the private report. Use synthetic data. Remove credentials, access links, recovery and pairing codes, purchase tokens, recordings and private project details.
 
-- provider API keys and provider bundles,
-- terminal command approval and replay,
-- browser DOM, console, network, screenshot, and video evidence,
-- artifact exports and review comments,
-- workspace trust, sandbox policy, and persona tool restrictions,
-- goals: the sandbox around agents' commands and checks, the mandate of each ticket, and the questions that reach you,
-- the local page of `aixlarity ui`: its one-time link, its key, and an API key that you type there,
-- MCP/plugin/tool definitions loaded from a workspace.
-
-Security fixes should include an executable validation path, such as a Rust test, `npm run test-aixlarity-quality`, `npm run test-aixlarity-submission`, or an IDE smoke scenario.
+Include regression tests for authorized and unauthorized paths. Pay particular attention to agent permissions and isolation, untrusted handoffs, review and acceptance, local and guest access, mobile controls, subscription verification and voluntary feedback.

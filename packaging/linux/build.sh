@@ -36,7 +36,7 @@ License: Apache-2.0
  On Debian systems the text is in /usr/share/common-licenses/Apache-2.0.
 EOF
 
-# The older IDE is the package `aixlarity` and has a program of the same name.
+# Upgrades must resolve any old package that also owns /usr/bin/aixlarity.
 mkdir "$root/DEBIAN"
 cat >"$root/DEBIAN/control" <<EOF
 Package: aixlarity-app

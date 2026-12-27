@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
-	<mime-type type="application/x-@@NAME@@-workspace">
-		<comment>@@NAME_LONG@@ Workspace</comment>
-		<comment xml:lang="zh-Hant-TW">@@NAME_LONG@@ 工作區</comment>
-		<glob pattern="*.code-workspace"/>
-	</mime-type>
-</mime-info>

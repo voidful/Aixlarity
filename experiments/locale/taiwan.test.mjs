@@ -6,22 +6,19 @@ import { fileURLToPath } from 'node:url';
 import { matchesReport } from '../scenarios/count.mjs';
 import { issues, original, reviewLine } from './taiwan.mjs';
 
-test('Chinese UI, docs, packaging and first-party editor strings are checked', () => {
+test('Chinese UI, docs, packaging and agent handoffs are checked', () => {
 	for (const path of [
 		'crates/aixlarity-cli/ui/zh.js', 'crates/aixlarity-cli/ui/zh-json.js', 'crates/aixlarity-cli/src/help.rs',
 		'crates/aixlarity-core/src/locale.rs', 'docs/chapters/faq.html',
 		'docs/chapters/en/home.html', 'docs/build.mjs', 'mobile/store/metadata.json',
 		'mobile/lib/dashboard.dart', 'cloud/src/pages.ts', 'packaging/windows/install.ps1',
-		'aixlarity-ide/src/vs/workbench/contrib/aixlarity/common/aixlarityLocale.ts',
-		'aixlarity-ide/build/win32/i18n/messages.zh-tw.isl',
-		'aixlarity-ide/resources/linux/code.desktop', 'aixlarity-ide/resources/linux/code-url-handler.desktop',
-		'aixlarity-ide/resources/linux/code-workspace.xml', 'aixlarity-ide/resources/linux/code.appdata.xml',
-		'aixlarity-ide/resources/linux/bin/code.sh', 'aixlarity-ide/resources/linux/debian/postinst.template',
-		'aixlarity-ide/resources/linux/rpm/code.spec.template', 'aixlarity-ide/resources/linux/snap/snapcraft.yaml',
+		'crates/aixlarity-core/src/oversight/context.rs', 'crates/aixlarity-cli/ui/deliveries.js',
+		'crates/aixlarity-cli/ui/oversight.js', 'crates/aixlarity-cli/ui/zh-program.js',
+		'packaging/linux/aixlarity.desktop', 'packaging/macos/zh-Hant.lproj/Localizable.strings',
 		'.github/ISSUE_TEMPLATE/feedback.yml', 'README.md', 'experiments/feedback/index.html',
 	]) assert.ok(original(path), path);
 	for (const path of [
-		'aixlarity-ide/src/vs/editor/test/fixtures/test.ts',
+		'packaging/macos/Aixlarity.icns',
 		'docs/install.sh', 'docs/en/many-agents/index.html', 'docs/index.html',
 		'docs/llms-full.txt', 'docs/feedback/index.html', 'experiments/try/runs.json',
 		'experiments/desktop/collaboration-500.json', 'experiments/locale/taiwan.test.mjs',
@@ -29,25 +26,15 @@ test('Chinese UI, docs, packaging and first-party editor strings are checked', (
 });
 
 test('Linux menus check Taiwan and fallback text while preserving other locales', () => {
-	for (const path of ['packaging/linux/aixlarity.desktop', 'aixlarity-ide/resources/linux/code.desktop']) {
-		assert.ok(reviewLine(path, 'Name[zh_TW]=空白視窗'));
-		assert.ok(reviewLine(path, 'Comment[zh_TW.UTF-8]=開啟專案'));
-		assert.ok(reviewLine(path, 'Name=開啟專案'));
-		assert.ok(!reviewLine(path, 'Name[zh_CN]=新建空窗口'));
-		assert.ok(!reviewLine(path, 'Name[ja]=新しい空のウィンドウ'));
-	}
-	const fromLinux = file => readFileSync(new URL('../../aixlarity-ide/resources/linux/' + file, import.meta.url), 'utf8');
-	const menu = fromLinux('code.desktop');
-	const handler = fromLinux('code-url-handler.desktop');
-	assert.ok(menu.includes('Name[zh_TW]=開啟新的空白視窗'));
-	assert.ok(menu.includes('Exec=@@EXEC@@ --new-window %F'));
-	assert.ok(handler.includes('Name[zh_TW]=@@NAME_LONG@@ 網址處理程式'));
-	assert.ok(handler.includes('Exec=@@EXEC@@ --open-url %U'));
-	assert.ok(fromLinux('code-workspace.xml').includes('@@NAME_LONG@@ 工作區'));
-	const store = fromLinux('code.appdata.xml');
-	assert.ok(store.includes('https://aixlarity.com/'));
-	assert.ok(store.includes('另行安裝 Aixlarity 桌面版'));
-	assert.ok(!store.includes('code.visualstudio.com'));
+	const path = 'packaging/linux/aixlarity.desktop';
+	assert.ok(reviewLine(path, 'Name[zh_TW]=空白視窗'));
+	assert.ok(reviewLine(path, 'Comment[zh_TW.UTF-8]=開啟專案'));
+	assert.ok(reviewLine(path, 'Name=開啟專案'));
+	assert.ok(!reviewLine(path, 'Name[zh_CN]=新建空窗口'));
+	assert.ok(!reviewLine(path, 'Name[ja]=新しい空のウィンドウ'));
+	const menu = readFileSync(new URL('../../' + path, import.meta.url), 'utf8');
+	assert.match(menu, /^Comment\[zh_TW\]=.*多個 AI 代理.*分工/m);
+	assert.match(menu, /^Exec=aixlarity app$/m);
 });
 
 test('Taiwan suggestions name the term and give a useful alternative', () => {

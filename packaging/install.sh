@@ -164,7 +164,7 @@ mac_app() {
 	fetch "$image" || return 0
 	app=$HOME/Applications/Aixlarity.app
 	if [ -e "$app" ]; then
-		# The older IDE has the same name.
+		# A matching filename alone cannot identify an existing installation.
 		known=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$app/Contents/Info.plist" 2>/dev/null || true)
 		if [ "$known" != ai.aixlarity.app ]; then
 			say "$app is another program, so the app was not installed." "已有其他程式使用 ${app}，已保留原程式，略過桌面版安裝。"

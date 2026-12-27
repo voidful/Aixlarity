@@ -49,9 +49,8 @@ impl ImpactLevel {
     }
 }
 
-/// Why a tool call landed at its impact level. Surfaced to the CLI prompt and
-/// forwarded over JSON-RPC so the IDE renders the runtime's own verdict
-/// instead of re-deriving one client-side (one classifier, one truth).
+/// Tell the person granting approval which facts drove the runtime's decision.
+/// Child agents can share the same approver, so classify the call in one place.
 #[derive(Clone, Debug, Serialize)]
 pub struct ConsequenceAssessment {
     pub level: ImpactLevel,
@@ -70,12 +69,8 @@ const READ_ONLY_TOOLS: &[&str] = &[
 
 /// Classify a tool call by blast radius.
 ///
-/// Heuristics intentionally mirror the IDE's display-side classifier
-/// (`createApprovalConsequenceSummary` in aixlarityArtifactModel.ts) so both
-/// sides of the harness agree on what "high impact" means. The gate errs
-/// toward precision: shell *commands* are scanned for dangerous patterns, but
-/// file *content* is not, because content is data — a tutorial that mentions
-/// `rm -rf` must not trip the gate.
+/// Only scan shell *commands* for command patterns. A tutorial that mentions
+/// `rm -rf` in file content must not trip the gate.
 pub fn assess_tool_call(call: &ToolCall) -> ConsequenceAssessment {
     let name = call.name.as_str();
 
@@ -327,10 +322,8 @@ pub fn parse_tool_rules(text: &str) -> Result<Vec<ToolPermissionRule>, serde_jso
 }
 
 /// Load declarative tool-permission rules from `<workspace>/.aixlarity/permissions.json`.
-/// A missing file yields no rules (the common case). A file that is PRESENT but invalid
-/// is a safety footgun — a JSON typo would silently drop a `deny` rule, leaving the user
-/// to believe a tool is blocked when it is not — so we warn loudly (visible in the daemon
-/// log) and apply no rules, rather than failing silently.
+/// A missing file is normal. Warn on an invalid file because a typo could
+/// silently drop a deny rule. Invalid files supply no rules.
 pub fn load_tool_rules(workspace_root: &std::path::Path) -> Vec<ToolPermissionRule> {
     let path = workspace_root.join(".aixlarity").join("permissions.json");
     let text = match std::fs::read_to_string(&path) {
@@ -368,8 +361,7 @@ fn no_interactive_approver_denial(
     }
 }
 
-/// Translate only our own classifications. The daemon sends the original
-/// names so older clients and audit records can still interpret them.
+/// Translate only for display. Keep reason strings stable in structured records.
 fn reason_tw(reason: &str) -> &str {
     match reason {
         "read-only inspection" => "僅讀取內容",
@@ -389,15 +381,9 @@ fn reason_tw(reason: &str) -> &str {
     }
 }
 
-/// Terminal fallback prompt (no IDE approval handler attached). Shows the
-/// runtime's own consequence verdict before asking — the human side of the
-/// harness needs Context and Consequence *before* the decision, not after.
-///
-/// When stdin is not a TTY — daemon mode, or a delegated sub-agent run that
-/// inherited no approval handler — it fails CLOSED rather than performing a
-/// blocking `read_line` that would contend with the async JSON-RPC stdin reader
-/// (stealing an RPC line or hanging the executor). The High rail must never turn
-/// into a silent auto-run OR a deadlock.
+/// Show the consequences before asking. Without an approval handler or a
+/// terminal, deny the request. Reading a pipe could consume unrelated input
+/// or leave every agent waiting for a reply that cannot arrive.
 pub(super) fn check_always_upgrade(
     call: &ToolCall,
     assessment: &ConsequenceAssessment,
@@ -1031,7 +1017,7 @@ mod tests {
     #[test]
     fn no_interactive_approver_fails_closed() {
         // When a High-rail call needs approval but no interactive approver is
-        // attached (daemon stdin, or a delegated sub-agent with no inherited
+        // attached (piped stdin, or a delegated sub-agent with no inherited
         // handler), the gate must DENY with a model-readable reason — never
         // auto-run, and never block on a stdin read no human can answer.
         let danger = shell("rm -rf /");

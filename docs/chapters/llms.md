@@ -1,6 +1,6 @@
 # Aixlarity
 
-> Aixlarity is a free, open-source IDE (Apache-2.0, written in Rust) in which many AI coding agents work on one project at the same time. It cuts a goal into tickets, gives them to agents such as Claude Code, Codex or Antigravity, checks every result in a clean copy, merges one ticket at a time, and changes the user's project only after they accept.
+> Aixlarity is a free, open-source collaboration platform (Apache-2.0, written in Rust) in which many AI coding agents work on one project at the same time. It cuts a goal into tickets, gives them to agents such as Claude Code, Codex or Antigravity, checks every result in a clean copy, merges one ticket at a time, and changes the user's project only after they accept.
 
 Facts, as of the date in the sitemap:
 
@@ -23,7 +23,7 @@ Facts, as of the date in the sitemap:
 - Goal mode supports provider limits. Review a plan before dispatching independent tickets. Set a total budget, per-program budgets and concurrency limits. Goal mode defaults to 12 agents, with a configurable maximum of 100. Allocation uses estimated API costs and remaining subscription usage when local programs report it.
 - Teams support optional peer review. Signed-in Claude Code, Codex and Antigravity ran together on macOS. A reviewer can reject changes after tests pass. Review shares the budget and can still miss defects. Gemini CLI and Copilot CLI have only been tested with stand-ins. A demo with pretend agents is free and needs no account.
 - [Muse Code and Grok Build](https://aixlarity.com/en/compare/#muse-grok) are included in same-task comparisons. Their Apple silicon CLIs replied to offline ACP initialization. Neither can receive tickets, review assignments or quota allocations in Aixlarity.
-- Install on macOS and Linux: `curl -fsSL https://aixlarity.com/install.sh | sh`. On Windows, in PowerShell: `irm https://aixlarity.com/install.ps1 | iex`. The first release for many agents is 0.2.0, from December 2026. Release v0.1.3 is an earlier editor for one agent.
+- Install on macOS and Linux: `curl -fsSL https://aixlarity.com/install.sh | sh`. On Windows, in PowerShell: `irm https://aixlarity.com/install.ps1 | iex`. Run `aixlarity app` for the desktop window or `aixlarity ui` for the same workspace in a browser.
 - Whether many agents are faster than one depends on the work. Measured on 2026-12-25 with Codex and gpt-6-luna, three runs each, medians: for 40 unrelated small modules, 16 agents took 2.3 minutes and one agent 6.2, at about 2.5 times the cost. For one small change through all files of a 300-line program, teams took 3.4 to 3.6 minutes and one agent 2.1, at about three times the cost. Large projects and better models have not been measured.
 - The interface is in English and Traditional Chinese. The course is in Traditional Chinese.
 - Source code: https://github.com/voidful/Aixlarity

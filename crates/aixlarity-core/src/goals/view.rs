@@ -2,7 +2,7 @@
 //!
 //! One person can follow a handful of conversations and no more, so this shows
 //! none. It counts states, names the bottleneck, and puts requests with the
-//! same cause into one line. The CLI and the IDE both draw from here.
+//! same cause into one line. The CLI and the collaboration page both draw from here.
 
 mod deliveries;
 pub use deliveries::{deliveries, Deliveries, Delivery};

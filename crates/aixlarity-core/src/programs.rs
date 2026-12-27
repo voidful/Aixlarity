@@ -59,7 +59,7 @@ pub(crate) fn quoted(word: &str) -> String {
 ///
 /// Desktop apps and GUI-spawned processes often lack shell-initialized PATH
 /// (e.g. nvm, homebrew). This function probes well-known install locations
-/// so the daemon can find binaries regardless of how it was launched.
+/// so the app can find binaries regardless of how it was launched.
 pub(crate) fn resolve_binary(name: &str) -> String {
     use std::fs;
     use std::path::Path;
@@ -122,7 +122,7 @@ pub(crate) fn resolve_binary(name: &str) -> String {
 /// Build an enriched PATH that includes nvm node directories.
 ///
 /// Node-based CLIs (gemini, codex) use `#!/usr/bin/env node` shebangs.
-/// When the Aixlarity daemon is spawned from a GUI (Electron IDE), the inherited
+/// When the desktop app starts outside a terminal, the inherited
 /// PATH typically does NOT include nvm directories, causing `env: node: No
 /// such file or directory`. This function prepends discovered nvm bin dirs
 /// so child processes can resolve `node`.

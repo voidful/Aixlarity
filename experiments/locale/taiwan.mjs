@@ -1,20 +1,17 @@
-// Check authored text, not snapshots of a past run, generated pages, or the
-// upstream editor's test fixtures. Keep this runnable offline on Node alone.
+// Check authored text, excluding recorded runs and generated pages.
+// Keep this runnable offline on Node alone.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
-const ide = 'aixlarity-ide/';
 
 export function original(path) {
 	if (path.startsWith('experiments/locale/')) return false; // the dictionary and its counterexamples
-	if (path.startsWith(ide + 'resources/linux/')) return /\.(?:desktop|xml|sh|template|ya?ml)$/i.test(path);
-	if (path.startsWith(ide) && !/(?:\/aixlarity\/|\/aixlarity[^/]*\.(?:ts|js|md)$|\/(?:Default|messages)\.zh-tw\.isl$)/i.test(path.slice(ide.length))) return false;
 	if (/^docs\/(?:feedback\/|(?:en\/)?try\/goals\/|(?:.*\/)?index\.html$|llms(?:-full)?\.txt$|sitemap\.xml$|install\.(?:sh|ps1)$)/.test(path)) return false;
 	if (/^experiments\/(?:desktop\/collaboration-(?:500(?:-recap)?|before)|try\/runs)\.json$/.test(path)) return false;
-	return /\.(?:md|m?js|ts|css|html|rs|py|sh|ps1|desktop|isl|strings|jsonc?|toml|txt|ya?ml|dart|swift|kt|plist|storyboard|xml|svg|webmanifest|sql|conf)$/i.test(path);
+	return /\.(?:md|m?js|ts|css|html|rs|py|sh|ps1|desktop|strings|jsonc?|toml|txt|ya?ml|dart|swift|kt|plist|storyboard|xml|svg|webmanifest|sql|conf)$/i.test(path);
 }
 
 // Michelin's Taiwan suggestions need context. Only block wording specific to
@@ -111,8 +108,7 @@ export function scan() {
 			if (error.code === 'ENOENT') continue;
 			throw error;
 		}
-		const encoding = path.endsWith('/messages.zh-tw.isl') ? 'big5' : 'utf-8';
-		const content = new TextDecoder(encoding, { fatal: true }).decode(data);
+		const content = new TextDecoder('utf-8', { fatal: true }).decode(data);
 		if (!/\p{Script=Han}/u.test(content)) continue;
 		chinese++;
 		for (const [i, line] of content.split(/\r?\n/).entries()) {

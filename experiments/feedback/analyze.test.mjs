@@ -117,6 +117,19 @@ test('Muse Code and Grok Build retain their own comparisons without relabelling 
         assert.equal(schema.validate(fixture(6, { alternative }).answer), null);
 });
 
+test('the form lists current surfaces while historical replies retain their original digest', () => {
+    assert.deepEqual(schema.questions.surface[3].map(([id]) => id),
+        ['desktop', 'browser', 'cli', 'ios', 'android', 'other']);
+    const older = fixture(1, { surface: 'ide' });
+    const recent = current(2, { surface: 'ide', build: 'source' });
+    assert.equal(schema.validate(recent.answer), null);
+    assert.deepEqual(schema.validate(older.answer), older.answer);
+    assert.deepEqual(schema.validate(recent.answer, { archived: true }), recent.answer);
+    const entries = [older, recent];
+    assert.equal(analyze(entries, checked(entries)).reviewed.bySurface.ide.n, 2);
+    assert.equal(schema.validate({ ...recent.answer, surface: 'unlisted' }, { archived: true }), null);
+});
+
 test('build choices are closed and compatible with the surface and real mobile use', () => {
     const missing = current(1);
     delete missing.answer.build;

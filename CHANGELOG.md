@@ -8,6 +8,11 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [0.14.0] — 2026-12-27
 
+### 多代理協作平台
+
+- 桌面版、瀏覽器和命令列共用同一套協作功能。保留目標模式、額度分配、模型互審、指示追蹤、手機配對和用自己的編輯器開啟成果。
+- 移除舊版編輯器及其專用的 `aixlarity serve`。請用 `aixlarity app` 開啟桌面版，或用 `aixlarity ui` 在瀏覽器操作。
+
 ### 哪些代理收到指示？
 
 - 在「等你處理」旁開啟[指示追蹤](https://aixlarity.com/many-agents/#deliveries)。選一則指示，就能查各張工單的交付狀態，找出還在等你處理的工作。
@@ -18,7 +23,7 @@ All notable changes to Aixlarity are documented here. The format follows
 
 - 開啟「互相監督」裡的「交接防護」，試試夾帶指令、模型拒絕和重複紀錄。命令列可用 `aixlarity handoff --json`。兩者預設都只用內建規則。
 - 內建子代理在獨立的 Git 工作目錄作業。套用變更前，逐份核對摘要，再檢查合併的內容。發現疑慮時保留原因並停止交接，拒答不會自動換模型重試。
-- 目標模式在驗收前就會檢查工單新增的文字。即使沒指定複查代理，也會停下有疑慮的工單。IDE 會顯示「待確認」，重新開啟時不會把被攔下的對話傳回模型。
+- 目標模式在驗收前就會檢查工單新增的文字。即使沒指定複查代理，也會停下有疑慮的工單。重新開啟工作階段時，被攔下的內容不會再送給模型。
 - 可以選用本機模型判斷回覆是否切題。模型可能誤判，逾時或回覆格式不符會暫停交接。[交接防護使用說明](https://aixlarity.com/supervision/#handoff)
 
 ### 保護規則少了一行，也能提醒你
@@ -27,6 +32,11 @@ All notable changes to Aixlarity are documented here. The format follows
 - 貼上變更時，會參考前後文，找出藏在多行註解裡的指令。減少範本還原說明和預設關閉的測試選項造成的誤報。
 - 分批讀取 Git 檔案，減少大型專案的等待時間。仍會標出無法完整檢查的檔案。
 - [互相監督使用說明](https://aixlarity.com/supervision/) · [分享實際使用經驗](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=desktop&build=app-v0.14.0)
+
+### Multi-agent collaboration
+
+- The desktop app, browser and CLI share goal scheduling, quotas, peer review and instruction tracking. Phone pairing and opening results in your own editor are still available.
+- Retired the bundled editor and its dedicated `aixlarity serve` transport. Open the desktop with `aixlarity app` or the browser workspace with `aixlarity ui`.
 
 ### Track instructions across tickets
 
@@ -38,7 +48,7 @@ All notable changes to Aixlarity are documented here. The format follows
 
 - Try hidden instructions, refusals and long logs in **Mutual supervision → Handoff guard** or pipe a reply to `aixlarity handoff --json`. Both demos default to offline rules.
 - Built-in delegates need separate Git worktrees. Summaries are checked individually and together before applying patches. A refusal stops the handoff without switching models.
-- Goal mode checks added text before running ticket checks and parks affected tickets even without a peer reviewer. The IDE shows **Needs confirmation** and withholds blocked turns on replay.
+- Goal mode checks added text before running ticket checks and parks affected tickets even without a peer reviewer. Blocked turns are withheld on replay.
 - Optionally check relevance with a local model. It can make mistakes. Timeouts and malformed replies stop the handoff. [Handoff guide](https://aixlarity.com/en/supervision/#handoff)
 
 ### Spot a missing safeguard in a longer rule file

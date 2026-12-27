@@ -2,7 +2,7 @@
   <img src="docs/assets/aixlarity-icon.png" width="96" alt="Aixlarity icon">
 </p>
 
-<h1 align="center">Aixlarity IDE</h1>
+<h1 align="center">Aixlarity</h1>
 
 <p align="center">
   <strong>One project. One AI team.</strong>
@@ -32,7 +32,7 @@
   <img src="docs/assets/aixlarity-ui-timeline.webp" alt="30 tickets on one timeline: folders on the left, a line for now, and what needs you on the right">
 </p>
 
-Aixlarity is an open-source IDE for **Claude Code, Codex and Antigravity**. Assign tickets to multiple agents, each with its own working copy. Enable **peer review** to let another model request corrections after tests pass. You decide when to apply the changes.
+Aixlarity is an open-source platform for teams of AI agents. Assign tickets to **Claude Code, Codex and Antigravity** on the same project. Each agent gets its own working copy. Enable **peer review** to let another model request corrections after tests pass. You decide when to apply the changes.
 
 It is teaching material as well: the website explains [how to build a harness for many agents](https://aixlarity.com/en/harness/) and how to control their tool use. The [full course](https://aixlarity.com/learn/), with real output and source code, is in Traditional Chinese.
 
@@ -242,11 +242,11 @@ packaging/              # Installers, macOS app, Linux package, Windows, GitHub 
 
 [Architecture](docs/architecture.md) shows how the parts fit together. [CONTRIBUTING.md](CONTRIBUTING.md) is the place to start before changing something; contributions in Traditional Chinese and English are both welcome.
 
-## What Else Is in Here
+## Where to Start in the Code
 
-- **A built-in single agent**: set `GEMINI_API_KEY`, `OPENAI_API_KEY`, or `ANTHROPIC_API_KEY`, run `aixlarity`, and talk to one agent in the terminal.
-- **The earlier editor** (`aixlarity-ide/`) is based on VS Code and lets you review one agent’s changes piece by piece. For multiple agents, use the desktop app above. [v0.1.3](https://github.com/voidful/Aixlarity/releases/tag/v0.1.3) is a historical release.
-  Both Linux editions use `/usr/bin/aixlarity`. The Debian hooks in this source tree leave an existing command in place. If you build the editor and encounter a conflict, check which package owns the command before choosing which edition to keep. See the [packaging checks](CONTRIBUTING.md#台灣繁體中文用詞).
+- [Goal mode](crates/aixlarity-core/src/goals.rs) handles planning, dispatch and integration. The desktop app and browser share the [collaboration screen](crates/aixlarity-cli/ui/).
+- [Supervision](crates/aixlarity-core/src/oversight/) checks what passes between agents. Follow the [built-in agent](crates/aixlarity-core/src/agent.rs) and [delegation code](crates/aixlarity-core/src/tools/coordinator.rs) to see how tool permissions reach child agents.
+- The [mobile companion](mobile/README.md) shows progress on a paired goal and allows limited remote actions.
 
 ## Where the Design Comes From
 

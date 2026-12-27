@@ -46,12 +46,16 @@ jobs:
       - name: Run tests
         run: cargo test --no-fail-fast
 
+      - name: Check supervision and handoffs offline
+        run: |
+          python3 -B experiments/desktop/supervision_checks.py --binary target/release/aixlarity
+          python3 -B experiments/desktop/handoff_checks.py --binary target/release/aixlarity --suite controls
+
       - name: Package for Debian and Ubuntu, install it, and open the page
         run: |
           packaging/linux/build.sh target/release/aixlarity dist
           sudo apt-get install -y -qq desktop-file-utils ./dist/Aixlarity-app-linux-x64.deb
           desktop-file-validate /usr/share/applications/aixlarity.desktop
-          python3 -B experiments/locale/linux_editor.py
           aixlarity ui --no-open --port 4767 &
           curl -fsS --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:4767/ | grep Aixlarity
           kill $!
@@ -158,7 +162,7 @@ jobs:
           node --test experiments/locale/taiwan.test.mjs
           node experiments/locale/taiwan.mjs
 
-      - name: Validate docs and IDE landing page
+      - name: Validate the collaboration guide and product pages
         run: node docs/validate.mjs
 
       - name: Check the mobile relay with SQLite and simulated stores
@@ -206,17 +210,3 @@ jobs:
               sys.exit(1)
           print(f'All skills valid.')
           "
-
-  ide-product-quality:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Install Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-
-      - name: Run CI-safe Aixlarity IDE product quality gate
-        working-directory: aixlarity-ide
-        run: npm run test-aixlarity-quality

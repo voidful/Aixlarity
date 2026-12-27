@@ -698,13 +698,9 @@ fn find_playwright_node_path(workspace_root: &Path) -> Option<PathBuf> {
     }
 
     for ancestor in workspace_root.ancestors() {
-        for candidate in [
-            ancestor.join("node_modules"),
-            ancestor.join("aixlarity-ide").join("node_modules"),
-        ] {
-            if candidate.join("playwright").exists() || candidate.join("playwright-core").exists() {
-                return Some(candidate);
-            }
+        let candidate = ancestor.join("node_modules");
+        if candidate.join("playwright").exists() || candidate.join("playwright-core").exists() {
+            return Some(candidate);
         }
     }
 

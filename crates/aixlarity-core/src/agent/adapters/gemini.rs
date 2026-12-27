@@ -235,7 +235,7 @@ async fn call_gemini_streaming(
 /// Mint a process-unique, monotonic tool-call id for a Gemini function call.
 ///
 /// Gemini's API correlates function *responses* by NAME, not id, so this id is
-/// internal only — but the agent loop and the daemon's SHARED approval map key on
+/// internal only. Agent loops and shared approval handlers can key on
 /// it, so it must be unique across concurrently-running (sub-)agents and across a
 /// resumed session's replayed history. The previous `call_{parts_index}` reset to
 /// `call_0` every response, so two concurrent Gemini agents (parent + sub, or two
@@ -303,7 +303,7 @@ mod tests {
     fn gemini_call_ids_are_unique_and_monotonic() {
         // Two function calls — whether from the same response, two responses, or
         // two concurrent agents — must never share an id, or they collide in the
-        // daemon's shared pending-approval map.
+        // same approval handler.
         let ids: Vec<String> = (0..100).map(|_| next_gemini_call_id()).collect();
         let unique: std::collections::HashSet<&String> = ids.iter().collect();
         assert_eq!(unique.len(), ids.len(), "minted ids must all be distinct");

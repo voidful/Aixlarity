@@ -50,7 +50,6 @@ const legacyQuestions = {
         ['desktop', 'Desktop app', '桌面版'],
         ['browser', 'Browser', '瀏覽器'],
         ['cli', 'Command line', '命令列'],
-        ['ide', 'IDE sidebar', 'IDE 側邊欄'],
         ['other', 'Other', '其他'],
     ]],
     progress: ['experience', 'Could you tell who was doing what?', '你看得出每個代理在做什麼嗎？', clarity],
@@ -197,7 +196,7 @@ function parse(text) {
 
 // Reject unknown fields (including pasted notes or contact details). Returning
 // the keys in schema order makes a review digest independent of JSON formatting.
-function validate(record) {
+function validate(record, { archived = false } = {}) {
     if (!record || ![schemaName, 'aixlarity.feedback.v1'].includes(record.schema) || record.consent !== true ||
         typeof record.id !== 'string' || !/^[0-9a-f]{32}$/.test(record.id)) return null;
     const fields = record.schema === schemaName ? questions : legacyQuestions;
@@ -205,7 +204,11 @@ function validate(record) {
     for (const [name, field] of Object.entries(fields)) {
         if (!applies(name, record)) continue;
         const choices = name === 'build' ? builds(record.surface) : field[3];
-        if (!choices.some(([value]) => value === record[name])) return null;
+        // Old exports keep the original machine value and therefore their digest.
+        // The form and the relay only accept currently offered choices.
+        const retired = name === 'surface' && record.surface === 'ide' &&
+            (archived || record.schema === 'aixlarity.feedback.v1');
+        if (!retired && !choices.some(([value]) => value === record[name])) return null;
         normalized[name] = record[name];
     }
     return Object.keys(normalized).length === Object.keys(record).length ? normalized : null;

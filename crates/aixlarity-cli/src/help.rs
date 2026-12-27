@@ -1,5 +1,5 @@
 //! Localize what people read, leaving clap responsible for the grammar. A translated
-//! flag name would silently break scripts and the IDE's stdio transport.
+//! flag name would silently break automation scripts.
 use crate::Cli;
 use aixlarity_core::locale::chinese;
 use clap::error::{ContextKind as C, ErrorKind as E};
@@ -63,7 +63,6 @@ fn about(parent: &str, name: &str) -> Option<&'static str> {
         ("aixlarity", "mobile") => "與手機分享一個目標的統計資料，開放有限的遠端操作。按 Ctrl-C 結束分享",
         ("aixlarity", "ui") => "在瀏覽器開啟協作畫面",
         ("aixlarity", "app") => "在獨立視窗開啟桌面版",
-        ("aixlarity", "serve") => "透過標準輸入和輸出啟動 IDE 使用的 JSON-RPC 背景服務",
         ("providers", "list") => "列出已登錄及可用的服務商",
         ("providers", "current") => "查看目前使用的服務商",
         ("providers", "show") => "查看指定服務商的詳細資料",

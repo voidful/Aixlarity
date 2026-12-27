@@ -42,7 +42,7 @@
       "image": "https://aixlarity.com/assets/aixlarity-card.png",
       "description": "Aixlarity 的五個開發階段、各階段的驗收結果，以及尚未驗證或暫不安排的功能。",
       "inLanguage": "zh-Hant",
-      "dateModified": "2026-12-26",
+      "dateModified": "2026-12-27",
       "isPartOf": {
         "@type": "WebSite",
         "@id": "https://aixlarity.com/#site",
@@ -153,7 +153,7 @@
     <aside class="chapter-rail" aria-label="本章內容">
         <div class="rail-label">本章內容</div>
         <nav class="chapter-toc" id="chapterToc">
-            <a class="toc-item toc-h2" href="#section-1">從單一代理到多代理協作</a>
+            <a class="toc-item toc-h2" href="#section-1">多代理如何分工與互審</a>
             <a class="toc-item toc-h2" href="#section-2">五個階段</a>
             <a class="toc-item toc-h3" href="#section-3">修正權限與對話接續問題</a>
             <a class="toc-item toc-h3" href="#section-4">大量派工與持續整合</a>
@@ -169,7 +169,7 @@
             <a class="toc-item toc-h3" href="#section-14">略過高風險指令的確認步驟</a>
             <a class="toc-item toc-h3" href="#section-15">自動建立目標</a>
         </nav>
-        <p class="rail-meta">約 4 分鐘讀完<br>更新於 <time datetime="2026-12-26">2026-12-26</time></p>
+        <p class="rail-meta">約 4 分鐘讀完<br>更新於 <time datetime="2026-12-27">2026-12-27</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -180,8 +180,8 @@
 </div>
 
 <div class="content-body">
-    <h2 id="section-1">從單一代理到多代理協作</h2>
-    <p>2026 年 12 月以前，Aixlarity 以編輯器和單一代理為主。現在你可以<strong>讓多個代理在同一個專案分工</strong>。你提出目標，規劃代理拆成工單，確認計畫後由系統派工。每張工單都要先在乾淨的複本中通過檢查才能整合，等你確認後才會套用到原專案。</p>
+    <h2 id="section-1">多代理如何分工與互審</h2>
+    <p>Aixlarity 是多代理協作平台，你可以<strong>讓多個代理在同一個專案分工</strong>。你提出目標，規劃代理拆成工單，確認計畫後由系統派工。每張工單都要先在乾淨的複本中通過檢查才能整合，等你確認後才會套用到原專案。</p>
     <p>完整的理由、各家條款的限制和每個階段的驗收條件，都寫在<a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/docs/project-definition.md" rel="noreferrer">專案定義</a>。</p>
 
     <h2 id="section-2">五個階段</h2>
@@ -273,10 +273,6 @@
                 <tr>
                     <td>Anthropic 的商業條款禁止用它的服務打造「競爭產品」，但沒有定義範圍</td>
                     <td>儘快書面詢問。0.2.0 和 0.2.1 已經先發布，還沒有問過 Anthropic</td>
-                </tr>
-                <tr>
-                    <td>以 VS Code 為基礎的編輯器版要怎麼處理</td>
-                    <td>先凍結，不加新功能。到第 3 階段再決定改做擴充套件或停止</td>
                 </tr>
                 <tr>
                     <td>內建的 Rust 代理要不要保留</td>

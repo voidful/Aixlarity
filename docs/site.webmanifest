@@ -1,7 +1,8 @@
 {
-  "name": "Aixlarity IDE",
+  "name": "Aixlarity",
   "short_name": "Aixlarity",
-  "description": "Open-source workbench for many AI agents on one project: send work, steer it, and decide what goes into your project.",
+  "lang": "zh-TW",
+  "description": "開放原始碼的多代理協作平台。讓 AI 分工、互相審查，最後由你決定是否套用。",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",

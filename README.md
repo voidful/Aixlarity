@@ -2,7 +2,7 @@
   <img src="docs/assets/aixlarity-icon.png" width="96" alt="Aixlarity 圖示">
 </p>
 
-<h1 align="center">Aixlarity IDE</h1>
+<h1 align="center">Aixlarity</h1>
 
 <p align="center">
   <strong>多個 AI 分工，彼此把關。</strong>
@@ -34,7 +34,7 @@
   <img src="docs/assets/aixlarity-ui-zh-timeline.webp" alt="時間軸顯示 30 張工單。左側依資料夾分區，中間的直線標示目前時間，右欄列出需要你決定的事。">
 </p>
 
-Aixlarity 是支援多模型協作的開放原始碼 IDE。你可以讓 **Claude Code、Codex 和 Antigravity** 同時開發一個專案。每個代理在獨立的工作目錄中處理工單。開啟**模型互審**後，另一個模型會在測試通過後核對需求，發現問題就退回修改。最後由你決定是否套用到專案。
+Aixlarity 是開放原始碼的多代理協作平台。你可以讓 **Claude Code、Codex 和 Antigravity** 同時開發一個專案。每個代理在獨立的工作目錄中處理工單。開啟**模型互審**後，另一個模型會在測試通過後核對需求，發現問題就退回修改。最後由你決定是否套用到專案。
 
 它也是一份教材：[網站](https://aixlarity.com/harness/)用真實的輸出和原始碼，說明怎麼做一個多代理協作的 harness，以及怎麼管理代理的工具使用。
 
@@ -244,11 +244,11 @@ packaging/              # 安裝程式、macOS 應用程式、Linux 安裝套件
 
 模組之間的關係見[架構說明](docs/architecture.md)。要改程式的話，請先看[貢獻指南](CONTRIBUTING.md)。
 
-## 儲存庫中的其他專案
+## 從哪裡開始看程式碼
 
-- **內建的單一代理**：設定 `GEMINI_API_KEY`、`OPENAI_API_KEY` 或 `ANTHROPIC_API_KEY` 後執行 `aixlarity`，就能在終端機和一個代理對話。
-- **較早的編輯器版**（`aixlarity-ide/`）以 VS Code 為基礎，適合逐段審查一個代理的修改。若要同時管理多個代理，請使用上方的桌面版。[v0.1.3](https://github.com/voidful/Aixlarity/releases/tag/v0.1.3) 是先前發布的版本。
-  在 Linux 自行打包編輯器時，兩個版本都會用到 `/usr/bin/aixlarity`。這份原始碼的 Debian 安裝腳本會保留既有指令。若安裝時遇到衝突，請先查明哪個套件使用該路徑，再決定要保留哪一版。[檢查安裝腳本](CONTRIBUTING.md#台灣繁體中文用詞)
+- [目標模式](crates/aixlarity-core/src/goals.rs)負責規劃、派工與整合。桌面版和瀏覽器共用[協作畫面](crates/aixlarity-cli/ui/)。
+- [互相監督](crates/aixlarity-core/src/oversight/)會檢查代理交接的內容。想了解如何限制子代理可用的工具，可接著看[內建代理](crates/aixlarity-core/src/agent.rs)和[子代理分工](crates/aixlarity-core/src/tools/coordinator.rs)。
+- [手機版](mobile/README.md)可查看已配對目標的進度，並在電腦允許的範圍內操作。
 
 ## 設計從哪裡來
 

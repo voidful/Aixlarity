@@ -99,7 +99,7 @@ function inspect(entries) {
             throw Error('Use one unique issue-N or private-N receipt for each source. Website receipts are reserved.');
         }
         receipts.add(receipt);
-        const record = schema.validate(answer);
+        const record = schema.validate(answer, { archived: true });
         if (!record) intake.invalid++;
         else if (record.source !== 'real') intake[record.source]++;
         else {

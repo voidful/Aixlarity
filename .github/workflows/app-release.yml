@@ -1,11 +1,7 @@
 name: App release
 
-# The app and the program for many agents, without the older IDE, which takes hours to
-# build and has a workflow of its own (release.yml). A tag like `app-v0.2.0` publishes
-# what this builds. Started by hand, or by a change of how it is built, it only builds.
-#
-# https://aixlarity.com/install.sh takes its files from the latest release, so their
-# names must stay, here and in release.yml.
+# Tags such as `app-v0.14.0` publish the desktop app and command line tools.
+# Keep artifact names in sync with packaging/install.sh and the download links.
 on:
   push:
     tags:
@@ -14,6 +10,8 @@ on:
     paths:
       - .github/workflows/app-release.yml
       - packaging/install.sh
+      - packaging/try-install.sh
+      - packaging/windows/**
       - packaging/linux/**
       - packaging/macos/**
   workflow_dispatch:

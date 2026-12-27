@@ -165,7 +165,9 @@ const robotsTxt = read('docs/robots.txt');
 const sitemapXml = read('docs/sitemap.xml');
 const readmeZh = read('README.md');
 const readmeEn = read('README.en.md');
-const releaseWorkflow = read('.github/workflows/release.yml');
+const releaseWorkflow = read('.github/workflows/app-release.yml');
+const macBuild = read('packaging/macos/build.sh');
+const uiServer = read('crates/aixlarity-cli/src/ui.rs');
 const webVersionHtml = read('docs/chapters/web-version.html');
 const devContainer = read('packaging/codespaces/devcontainer.json').trim();
 
@@ -326,8 +328,8 @@ const homepageChecks = [
   ['index exposes root favicon, apple touch icon, and web manifest', indexHtml.includes('href="/favicon.ico"') && indexHtml.includes('href="/apple-touch-icon.png"') && indexHtml.includes('href="/site.webmanifest"')],
   ['each language has a card for social previews', [[indexHtml, 'aixlarity-card.png'], [englishHtml, 'aixlarity-card-en.png']].every(([html, name]) => html.includes(`${SITE}/assets/${name}`) && fs.existsSync(path.join(docsDir, 'assets', name)))],
   ['index exposes canonical, robots, Open Graph, and Twitter metadata', indexHtml.includes('rel="canonical" href="https://aixlarity.com/"') && indexHtml.includes('name="robots" content="index,follow,max-image-preview:large"') && indexHtml.includes('property="og:title"') && indexHtml.includes('name="twitter:card"')],
-  // v0.1.3 is another product. A download that does not have what the page shows misleads.
-  ['the structured data names the product, its price and license, and no download yet', app?.name === 'Aixlarity IDE' && app.offers.price === '0' && Boolean(app.license) && !app.downloadUrl && !app.aggregateRating],
+  // The app has multiple installers. Keep the platform choice on the product page.
+  ['the manifest and structured data agree on the name and show platform-specific downloads on the page', app?.name === 'Aixlarity' && JSON.parse(read('docs/site.webmanifest')).name === app.name && app.offers.price === '0' && Boolean(app.license) && !app.downloadUrl && !app.aggregateRating],
   ['the questions are in the structured data as they are on the page', faqs.length === manifest.languages.length && faqs.every((html) => html.includes('"FAQPage"') && count(html, /"@type": "Question"/g) === count(html, /<h3 id="[^"]+">[^<]*[?？]</g))],
   ['every page names its twin in the other language', pages.every(({ id, address }) => pages.filter((page) => page.id === id).length === 1 || count(built.get(`${address.slice(1)}index.html`), /rel="alternate" hreflang/g) === 3)],
   ['assistants find a summary and the whole text', built.get('llms.txt').startsWith('# Aixlarity\n\n> ') && pages.every(({ address }) => built.get('llms.txt').includes(`](${SITE}${address})`) && built.get('llms-full.txt').includes(`Source: ${SITE}${address}\n`))],
@@ -339,7 +341,7 @@ const homepageChecks = [
     ['arm64', 'x64'].every(arch => text.includes(`https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-app-mac-${arch}.dmg`)))],
   ['the screenshot controls point to the nine app views in both languages', [indexHtml, englishHtml].every(html =>
     ['trace', 'overview', 'dispatch', 'coordination', 'recap', 'goal', 'timeline', 'list', 'team'].every(view => html.includes(`aria-controls="shot-${view}"`) && html.includes(`id="shot-${view}"`)))],
-  ['the installer finds the files that a release has', ['aixlarity-cli-', 'Aixlarity-app-mac-', 'SHASUMS256.txt'].every((name) => read('docs/install.sh').includes(name) && read('.github/workflows/app-release.yml').concat(read('packaging/macos/build.sh')).includes(name))],
+  ['the installer finds the files that a release has', ['aixlarity-cli-', 'Aixlarity-app-mac-', 'SHASUMS256.txt'].every((name) => read('docs/install.sh').includes(name) && releaseWorkflow.concat(macBuild).includes(name))],
   ['the course overview links to every chapter about the harness and about tools', chinese.filter(({ icon }) => /^[HT]\d/.test(icon)).every(({ address }) => learnHtml.includes(`href="${address}"`))],
   ['home links to the guide and to the web version', homeHtml.includes('href="/many-agents/"') && homeHtml.includes('href="/web-version/"')],
   ['web version page shows the dev container file that we ship', shownText.includes(devContainer)],
@@ -349,29 +351,17 @@ const homepageChecks = [
   ['the moving timeline can stop', scoreJs.includes('prefers-reduced-motion') && scoreJs.includes('IntersectionObserver') && homeHtml.includes('data-pause')],
   // Text that has to finish an animation first stays unreadable on a busy computer.
   ['nothing hides the text until an animation or a script is done', !/@keyframes|opacity: 0;\s*transform|filter: blur/.test(styleCss) && !/fade-in|is-visible/.test(scriptJs)],
-  ['release workflow builds native macOS, Windows, and Linux artifacts', releaseWorkflow.includes('macos-15-intel') && releaseWorkflow.includes('windows-11-arm') && releaseWorkflow.includes('ubuntu-24.04-arm')],
-  ['release workflow keeps the names of its artifacts', releaseWorkflow.includes('Aixlarity-darwin-${VSCODE_ARCH}.dmg') && releaseWorkflow.includes('Aixlarity-win32-$env:VSCODE_ARCH-user-setup.exe') && releaseWorkflow.includes('Aixlarity-linux-${VSCODE_ARCH}.deb')],
-  ['release workflow emits combined SHA-256 checksums', releaseWorkflow.includes('SHASUMS256.txt') && releaseWorkflow.includes('sha256sum Aixlarity-* aixlarity-cli-*')],
-  ['release workflow archives VS Code build output from repo root', releaseWorkflow.includes('"VSCode-darwin-${VSCODE_ARCH}/Aixlarity.app"') && releaseWorkflow.includes('"VSCode-win32-$env:VSCODE_ARCH/*"') && releaseWorkflow.includes('-C . "VSCode-linux-${VSCODE_ARCH}"')],
-  ['release workflow signs macOS app bundles before packaging', releaseWorkflow.includes('Sign macOS app bundle') && releaseWorkflow.includes('codesign --force --deep --sign - "$APP_PATH"') && releaseWorkflow.includes('codesign --verify --deep --strict --verbose=4 "$APP_PATH"')],
-  ['release workflow can notarize Developer ID macOS archives', releaseWorkflow.includes('Notarize macOS archives') && releaseWorkflow.includes('xcrun notarytool submit "$DMG_PATH"') && releaseWorkflow.includes('xcrun stapler validate "$DMG_PATH"')],
-  ['release workflow mounts packaged DMGs and verifies the contained app', releaseWorkflow.includes('Validate macOS archives') && releaseWorkflow.includes('hdiutil verify "$DMG_PATH"') && releaseWorkflow.includes('codesign --verify --deep --strict --verbose=4 "$MOUNT_POINT/Aixlarity.app"')],
-  ['release workflow provides build commit to Windows installer', releaseWorkflow.includes('BUILD_SOURCEVERSION: ${{ github.sha }}')],
-  ['release workflow has tracked IDE build scripts', fs.existsSync(path.join(rootDir, 'aixlarity-ide', 'build', 'gulpfile.vscode.ts')) && fs.existsSync(path.join(rootDir, 'aixlarity-ide', 'build', 'npm', 'preinstall.ts'))],
-  ['release workflow has tracked Copilot extension postinstall helpers', fs.existsSync(path.join(rootDir, 'aixlarity-ide', 'extensions', 'copilot', 'script', 'build', 'compressTikToken.ts')) && fs.existsSync(path.join(rootDir, 'aixlarity-ide', 'extensions', 'copilot', 'script', 'build', 'copyStaticAssets.ts'))],
-  ['release workflow has tracked Copilot bundle env sources', fs.existsSync(path.join(rootDir, 'aixlarity-ide', 'extensions', 'copilot', 'src', 'platform', 'env', 'common', 'envService.ts')) && fs.existsSync(path.join(rootDir, 'aixlarity-ide', 'extensions', 'copilot', 'src', 'platform', 'env', 'vscode', 'envServiceImpl.ts'))],
-  ['release workflow has tracked Copilot simulation extension sources', fs.existsSync(path.join(rootDir, 'aixlarity-ide', 'extensions', 'copilot', '.vscode', 'extensions', 'test-extension', 'main.ts')) && fs.existsSync(path.join(rootDir, 'aixlarity-ide', 'extensions', 'copilot', '.vscode', 'extensions', 'visualization-runner', 'entry.js'))],
-  ['release workflow has tracked Copilot esbuild entrypoints', fs.existsSync(path.join(rootDir, 'aixlarity-ide', 'extensions', 'copilot', 'src', 'extension', 'extension', 'vscode-node', 'extension.ts')) && fs.existsSync(path.join(rootDir, 'aixlarity-ide', 'extensions', 'copilot', 'src', 'extension', 'extension', 'vscode-worker', 'extension.ts')) && fs.existsSync(path.join(rootDir, 'aixlarity-ide', 'extensions', 'copilot', 'src', 'platform', 'parser', 'node', 'parserWorker.ts'))],
-  ['release workflow has tracked Copilot test and server plugin entrypoints', fs.existsSync(path.join(rootDir, 'aixlarity-ide', 'extensions', 'copilot', 'test', 'simulationMain.ts')) && fs.existsSync(path.join(rootDir, 'aixlarity-ide', 'extensions', 'copilot', 'test', 'simulation', 'workbench', 'simulationWorkbench.tsx')) && fs.existsSync(path.join(rootDir, 'aixlarity-ide', 'extensions', 'copilot', 'src', 'extension', 'typescriptContext', 'serverPlugin', 'src', 'node', 'main.ts'))],
-  ['release workflow has tracked Copilot webview entrypoint', fs.existsSync(path.join(rootDir, 'aixlarity-ide', 'extensions', 'copilot', 'src', 'extension', 'completions-core', 'vscode-node', 'extension', 'src', 'copilotPanel', 'webView', 'suggestionsPanelWebview.ts'))],
-  ['release workflow has tracked selfhost extension package dirs', fs.existsSync(path.join(rootDir, 'aixlarity-ide', '.vscode', 'extensions', 'vscode-selfhost-import-aid', 'package.json')) && fs.existsSync(path.join(rootDir, 'aixlarity-ide', '.vscode', 'extensions', 'vscode-selfhost-test-provider', 'package.json')) && fs.existsSync(path.join(rootDir, 'aixlarity-ide', '.vscode', 'extensions', 'vscode-extras', 'package.json'))],
-  ['release workflow has tracked terminal suggest env sources', fs.existsSync(path.join(rootDir, 'aixlarity-ide', 'extensions', 'terminal-suggest', 'src', 'env', 'pathExecutableCache.ts'))],
-  ['release workflow has tracked VS Code parts sources', fs.existsSync(path.join(rootDir, 'aixlarity-ide', 'src', 'vs', 'base', 'parts', 'ipc', 'common', 'ipc.ts')) && fs.existsSync(path.join(rootDir, 'aixlarity-ide', 'src', 'vs', 'workbench', 'browser', 'parts', 'views', 'viewPane.ts')) && fs.existsSync(path.join(rootDir, 'aixlarity-ide', 'src', 'vs', 'workbench', 'browser', 'parts', 'editor', 'editorPane.ts'))],
-  ['release workflow tolerates missing tunnel binary in Linux dependency scan', fs.existsSync(path.join(rootDir, 'aixlarity-ide', 'build', 'linux', 'dependencies-generator.ts')) && fs.readFileSync(path.join(rootDir, 'aixlarity-ide', 'build', 'linux', 'dependencies-generator.ts'), 'utf8').includes('fs.existsSync(tunnelPath)')],
-  ['release workflow warns on Linux dependency drift instead of blocking packages', fs.existsSync(path.join(rootDir, 'aixlarity-ide', 'build', 'linux', 'dependencies-generator.ts')) && fs.readFileSync(path.join(rootDir, 'aixlarity-ide', 'build', 'linux', 'dependencies-generator.ts'), 'utf8').includes('FAIL_BUILD_FOR_NEW_DEPENDENCIES: boolean = false')],
-  ['release workflow filters Copilot native prebuilds by target platform', fs.existsSync(path.join(rootDir, 'aixlarity-ide', 'extensions', 'copilot', 'script', 'postinstall.ts')) && fs.readFileSync(path.join(rootDir, 'aixlarity-ide', 'extensions', 'copilot', 'script', 'postinstall.ts'), 'utf8').includes('const platformDir = `${process.platform}-${process.arch}`')],
-  ['release workflow passes GitHub token to dependency postinstall scripts', releaseWorkflow.includes('GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}')],
-  ['release workflow prepares Windows updater before setup', releaseWorkflow.includes('vscode-win32-$($env:VSCODE_ARCH)-inno-updater')],
+  ['the release tests both architectures on macOS and Linux and the Windows installer in WSL',
+    ['macos-15-intel', 'macos-15', 'ubuntu-24.04-arm', 'ubuntu-24.04', 'installed-windows:', 'wsl.exe', 'install.ps1'].every(text => releaseWorkflow.includes(text))],
+  ['desktop and CLI installers publish the same checksums',
+    ['packaging/linux/build.sh', 'packaging/macos/build.sh', 'packaging/try-install.sh', 'sha256sum -- * > SHASUMS256.txt'].every(text => releaseWorkflow.includes(text))],
+  ['the Mac bundle has its own icon, an embedded helper, a verified signature and a disk image',
+    fs.existsSync(path.join(rootDir, 'packaging/macos/Aixlarity.icns')) &&
+    ['$here/Aixlarity.icns', 'Contents/Helpers/aixlarity', 'codesign --verify --strict', 'hdiutil create'].every(text => macBuild.includes(text))],
+  ['both guides describe the handoff guard and instruction tracking, and the app embeds those views',
+    [['supervision', 'handoff', 'oversight'], ['many-agents', 'deliveries', 'deliveries']].every(([page, section, script]) =>
+      ['', 'en/'].every(lang => read('docs/' + lang + page + '/index.html').includes('id="' + section + '"')) &&
+      uiServer.includes('"/' + script + '.js"') && fs.existsSync(path.join(rootDir, 'crates/aixlarity-cli/ui/' + script + '.js')))],
   ['both READMEs use the product icon and show the screen for many agents', [[readmeZh, 'zh-'], [readmeEn, '']].every(([text, tongue]) => text.includes('docs/assets/aixlarity-icon.png') && text.includes(`docs/assets/aixlarity-ui-${tongue}timeline.webp`))],
   ['README links the public product domain', readmeZh.includes('https://aixlarity.com') && readmeEn.includes('https://aixlarity.com')],
   ['the product page has no sidebar', !indexHtml.includes('class="sidebar"')],
@@ -395,7 +385,7 @@ console.log(JSON.stringify({
     'legacy project naming and broken text fragments are absent',
     'every link from a page or README to a page, an exercise, a source file, or a picture leads somewhere',
     'guide and web version are linked, and the web version page shows the files that we ship',
-    'release workflow builds native macOS, Windows, and Linux artifacts with checksums and macOS package validation',
+    'macOS and Linux packages, Windows via WSL, checksums, and built-in collaboration views',
     'both READMEs show the icon, the screen, and the domain',
     'metadata, structured data, robots.txt, sitemap.xml, and llms.txt fit the pages',
   ],

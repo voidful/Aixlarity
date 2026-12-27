@@ -285,7 +285,7 @@ async fn run_invocation(
     let grace_duration = std::time::Duration::from_millis(150);
     let mut grace_sleep = Box::pin(tokio::time::sleep(std::time::Duration::from_secs(86400))); // Sleep forever initially
 
-    // Wrap the read loop in a timeout to prevent the daemon from hanging
+    // Wrap the read loop in a timeout to prevent the agent from hanging
     // indefinitely when a CLI is stuck (e.g. Claude connecting to a dead
     // auth proxy, or Gemini waiting for interactive input).
     let read_result =

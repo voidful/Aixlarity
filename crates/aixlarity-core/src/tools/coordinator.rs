@@ -949,8 +949,7 @@ async fn run_delegated_task(
     sub_options.plugin_definitions = runtime.plugin_definitions.clone();
     sub_options.tool_rules = runtime.tool_rules.clone();
     // Inherit the human approver so a delegated High-rail / Ask-rule call
-    // surfaces to the same IDE channel as the parent run, instead of falling to
-    // a blocking daemon stdin read that no human can answer.
+    // reaches the same person as the parent run, even without a terminal.
     sub_options.approval_handler = runtime.approval_handler.clone();
     // Enforce the task's write scope at RUNTIME (write_file / apply_patch via
     // check_write_acl), so an out-of-scope write fails in-loop and the sub-agent
@@ -1194,7 +1193,7 @@ mod tests {
     fn sub_agents_inherit_the_approval_handler() {
         // A delegated sub-agent's High-rail / Ask-rule tool calls must surface to
         // the SAME human approver as the parent run; otherwise they fall to the
-        // daemon-stdin fail-closed path and become unreviewable. Verify the
+        // noninteractive denial path and become unreviewable. Verify the
         // handler is carried from ToolContext into the delegation runtime (it is
         // then set on sub_options in run_delegated_task).
         use crate::agent::{ApprovalDecision, ApprovalHandler, ToolCall};
