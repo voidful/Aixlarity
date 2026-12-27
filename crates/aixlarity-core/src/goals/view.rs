@@ -5,7 +5,10 @@
 //! same cause into one line. The CLI and the collaboration page both draw from here.
 
 mod deliveries;
-pub use deliveries::{deliveries, Deliveries, Delivery, InstructionCheck, Verdict};
+pub use deliveries::{
+    deliveries, CorrectionProof, Deliveries, Delivery, FollowUp, FollowUpState, InstructionCheck,
+    Verdict,
+};
 mod waits;
 pub(crate) use waits::summary as wait_summary;
 pub use waits::{report as wait_report, WaitReport, WaitStep, WaitSummary, WaitTrace};
@@ -283,6 +286,8 @@ pub struct TicketView {
     pub held: bool,
     pub since: u64,
     pub depends_on: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub follow_up_of: Option<String>,
     pub relies_on: Vec<String>,
     /// Of these, the ones that have to be integrated before it is judged.
     pub promised: usize,
@@ -935,6 +940,7 @@ pub fn ticket(board: &Board, store: &Store, name: &str) -> Option<TicketView> {
         held: ticket.held,
         since: ticket.since,
         depends_on: spec.depends_on.clone(),
+        follow_up_of: ticket.follow_up_of.map(|i| board.ticket_spec(i).id.clone()),
         relies_on: spec.relies_on.clone(),
         promised: ticket.promised,
         promise: spec.promise.clone(),

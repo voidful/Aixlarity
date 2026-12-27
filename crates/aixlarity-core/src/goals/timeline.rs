@@ -32,6 +32,10 @@ pub struct Row {
     pub stage: Stage,
     /// Positions of the tickets it needs to begin.
     pub depends_on: Vec<usize>,
+    /// An explicit dependency the owner pinned by creating a correction.
+    /// Only its position belongs here. Personal assessments stay local.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub follow_up_of: Option<usize>,
     /// Positions of those whose promise is enough to begin.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub relies_on: Vec<usize>,
@@ -112,6 +116,7 @@ pub fn rows(board: &Board, store: &Store, areas: &[String]) -> Vec<Row> {
             area: area.clone(),
             stage: ticket.phase.stage(),
             depends_on: positions(&spec.depends_on),
+            follow_up_of: ticket.follow_up_of,
             relies_on: positions(&spec.relies_on),
             promises: spec.promise.is_some(),
             ready: ticket.waiting_for == 0,

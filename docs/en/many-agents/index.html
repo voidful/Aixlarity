@@ -154,6 +154,7 @@
             <a class="toc-item toc-h3" href="#trace">Which ticket is holding this up?</a>
             <a class="toc-item toc-h3" href="#deliveries">Who received my latest instruction?</a>
             <a class="toc-item toc-h3" href="#check-instruction">Did the agent follow the instruction?</a>
+            <a class="toc-item toc-h3" href="#follow-up">How do I correct an integrated ticket?</a>
             <a class="toc-item toc-h3" href="#section-12">What changed while I was away?</a>
             <a class="toc-item toc-h3" href="#section-13">Which ticket needs attention first?</a>
             <a class="toc-item toc-h3" href="#mobile">Pair the iOS or Android app</a>
@@ -162,7 +163,7 @@
             <a class="toc-item toc-h2" href="#section-16">Only the terminal</a>
             <a class="toc-item toc-h2" href="#section-17">Agents on another machine</a>
         </nav>
-        <p class="rail-meta">23 min to read<br>Updated <time datetime="2026-12-27">2026-12-27</time></p>
+        <p class="rail-meta">24 min to read<br>Updated <time datetime="2026-12-27">2026-12-27</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -431,14 +432,42 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
         <figcaption>This ticket passed its checks. Your assessment stays open until you record it.</figcaption>
     </figure>
     <p>Choose <strong>Matches instruction</strong> or <strong>Needs changes</strong>. Each instruction has a separate assessment for every integrated recipient. Use <strong>Clear result</strong> to remove your assessment. On the overall result, select <strong>Marked for changes</strong> to return to flagged work.</p>
-    <p>The host computer saves assessments for all owner devices connected to this goal. If another window made an edit, select <strong>Refresh status</strong> before deciding again. A flag is a reminder. You can still apply the result. Recording an assessment never starts an agent or grants permission. Request a follow-up separately if you need a change.</p>
+    <p>The host computer saves assessments for all owner devices connected to this goal. If another window made an edit, select <strong>Refresh status</strong> before deciding again. A flag is a reminder. You can still apply the result. Recording an assessment never starts an agent or grants permission.</p>
     <p>For the terminal, substitute the full goal ID, instruction number and ticket ID. Inspect the first command’s output before using the full integrated commit and check revision in the second command. The first revision is <code>0</code>.</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">Inspect the change, then record your assessment</span></div>
         <div class="window-body"><pre><code class="language-bash">aixlarity goal deliveries --goal GOAL_ID --note 15 --patch check
 aixlarity goal check-instruction check needs-changes --goal GOAL_ID --note 15 --commit COMMIT --previous REVISION</code></pre></div>
     </div>
-    <p>Use <code>needs-changes</code>, <code>matches</code> or <code>clear</code>. Read the current revision before each update.</p>
+    <p>Use <code>needs-changes</code> or <code>matches</code> for the first check. Use <code>clear</code> to remove a decision. Read the current revision before each update.</p>
+    <h3 id="follow-up">How do I correct an integrated ticket?</h3>
+    <p>Suppose you asked the agent to keep the minus sign on each refund, but the export shows <code>125</code>. The check passed because it only tested whether the file had contents. Before applying the result, you can request a correction from that ticket.</p>
+    <ol>
+        <li>In <strong>Track instructions</strong>, mark the work as <strong>Needs changes</strong>. Select <strong>Draft a follow-up</strong>. The original ticket is a required dependency. Describe the correction, name the files the agent may change and define a check. This time you could check for the exact amount <code>-125</code>.</li>
+        <li>An instruction addressed only to specific tickets appears for reference. A new agent receives active instructions addressed to everyone. Permissions, check commands and approvals from the original ticket stay with that ticket.</li>
+        <li>Choose <strong>Save on hold</strong>. Review the ticket, then choose <strong>Let it go on</strong>. If several tickets are on hold, select the one you want and check its ID on the release button. Budgets, dependencies and permission rules still apply.</li>
+        <li>After integration, follow the reminder on the result back to the original ticket. Choose <strong>Compare changes</strong>, then <strong>Confirm correction</strong> if satisfied. Choose <strong>Needs another correction</strong> to keep the reminder and draft a new ticket.</li>
+    </ol>
+    <figure class="screen-picture wait-picture">
+        <a href="/assets/aixlarity-ui-en-correction.png">
+            <img src="/assets/aixlarity-ui-en-correction.png" alt="The original export shows 125 on the left. The follow-up changes it to -125 on the right. Both checks passed and the owner still needs to confirm." width="1080" height="674" loading="lazy" decoding="async">
+        </a>
+        <figcaption>Two changes in an offline exercise. Each comparison starts at the parent of that commit. Other agents’ intervening work stays out of the follow-up diff.</figcaption>
+    </figure>
+    <p>In the terminal, use <code>deliveries --json</code> to find the original ticket’s <code>work.follow_up.id</code>. Use that ID in <code>fix.json</code> and include the original ticket in <code>depends_on</code>. The file contains one ticket, including its title, instructions, write scope and checks. This example continues with ticket <code>check</code>. Review the ticket before running the last command.</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">Create, inspect and release a follow-up</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity goal deliveries --goal GOAL_ID --note 15 --json
+aixlarity goal follow-up check fix.json --goal GOAL_ID --note 15 --commit COMMIT --previous REVISION
+aixlarity goal ticket FIX_ID --goal GOAL_ID
+aixlarity goal release FIX_ID --goal GOAL_ID</code></pre></div>
+    </div>
+    <p>If the runner has stopped, use <code>aixlarity goal resume GOAL_ID</code>. Inspect both changes after integration. <code>COMMIT</code> identifies the original change. <code>FIX_ID</code> and <code>FIX_COMMIT</code> identify the follow-up and its commit. Only run the second command after checking both changes. Use <code>needs-changes</code> in place of <code>resolved</code> to ask for another correction.</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">Check both changes</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity goal deliveries --goal GOAL_ID --note 15 --patch check
+aixlarity goal check-instruction check resolved --goal GOAL_ID --note 15 --commit COMMIT --previous REVISION --follow-up FIX_ID --follow-up-commit FIX_COMMIT</code></pre></div>
+    </div>
     <h3 id="section-12">What changed while I was away?</h3>
     <p>Once work has started, open <strong>Catch up</strong> next to <strong>Needs you</strong>. The first recap starts at the beginning of the goal. Later recaps start where you last marked the goal as read. Select <strong>Had setbacks</strong> to see failures and interruptions, even if a later attempt succeeded. The counts are tickets, so a ticket can appear under both setbacks and integrations.</p>
     <p>Open a ticket for its history. The line starting with <strong>Now</strong> shows the current agent or reviewer, status and downstream impact. <strong>View requests</strong> takes you to the first decision. If work continues while you read, choose <strong>Show newer activity</strong> to refresh.</p>

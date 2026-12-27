@@ -522,6 +522,7 @@ fn read(board: &Board, text: &str) -> Result<Cut, Trouble> {
         title: (!board.tickets.iter().any(Ticket::is_wanted) && !title.is_empty())
             .then(|| headline(title)),
         add: answer.add.into_iter().map(new_ticket).collect(),
+        follow_up_of: None,
         change: answer
             .change
             .into_iter()

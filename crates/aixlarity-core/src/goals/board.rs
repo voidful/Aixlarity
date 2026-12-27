@@ -192,6 +192,9 @@ pub struct Ticket {
     pub promised: usize,
     /// The user wants it left alone for now.
     pub held: bool,
+    /// Set only by a guarded addition. Matching a title or ID is insufficient
+    /// evidence that a later change was requested for this ticket.
+    pub(super) follow_up_of: Option<usize>,
     /// When the user last asked to have it done first. 0: it can wait its turn.
     pub first: u64,
     /// It came after the agents had begun.
@@ -247,6 +250,7 @@ impl Ticket {
             waiting_for: 0,
             promised: 0,
             held: false,
+            follow_up_of: None,
             first: 0,
             late: false,
             wish: None,
@@ -1688,6 +1692,25 @@ impl Board {
     /// `id`: number of the record that says so. An error can leave half of the
     /// change behind, so ask [`Self::with`] first.
     fn edit(&mut self, edit: &Edit, id: u64, at: u64) -> Result<(), String> {
+        let follow_up_of = if let Some(original) = &edit.follow_up_of {
+            let parent = self
+                .position(original)
+                .filter(|&i| self.tickets[i].is_integrated());
+            if parent.is_none()
+                || edit.add.len() != 1
+                || !edit.add[0].depends_on.contains(original)
+                || !edit.change.is_empty()
+                || !edit.remove.is_empty()
+                || edit.title.is_some()
+            {
+                return Err(
+                    "Keep the follow-up ID and the original ticket as a dependency.".into(),
+                );
+            }
+            parent
+        } else {
+            None
+        };
         let ids = |list: &'_ [TicketSpec]| -> Vec<String> {
             list.iter().map(|ticket| ticket.id.clone()).collect()
         };
@@ -1708,10 +1731,17 @@ impl Board {
         }
         for ticket in &edit.add {
             let scope = self.spec.scope(ticket)?;
+            let mut original = follow_up_of;
             match self.position(&ticket.id) {
                 // It was removed and comes back. Its attempts go on counting, so
                 // that no folder is used twice.
                 Some(index) if !self.tickets[index].is_wanted() => {
+                    // Undoing a removal restores the exact earlier ticket,
+                    // including its link. A different assignment with the
+                    // same ID cannot inherit the link or bypass the hold.
+                    if self.ticket_spec(index) == ticket {
+                        original = original.or(self.tickets[index].follow_up_of);
+                    }
                     self.scopes[index] = scope;
                     self.spec.tickets[index] = ticket.clone();
                     self.tickets[index].start_over(at);
@@ -1726,6 +1756,11 @@ impl Board {
                         ..Ticket::new(at)
                     });
                 }
+            }
+            let added = &mut self.tickets[self.index[&ticket.id]];
+            added.follow_up_of = original;
+            if original.is_some() {
+                added.held = true;
             }
         }
         for ticket in &edit.change {
@@ -1766,6 +1801,12 @@ impl Board {
     /// Give a ticket new contents. An agent that has begun is told and goes on;
     /// its work is thrown away only if it cannot fit any more.
     fn change(&mut self, index: usize, new: &TicketSpec, id: u64, at: u64) -> Result<(), String> {
+        if self.tickets[index]
+            .follow_up_of
+            .is_some_and(|original| !new.depends_on.contains(&self.ticket_spec(original).id))
+        {
+            return Err("Keep the follow-up ID and the original ticket as a dependency.".into());
+        }
         let change = self.change_to(index, new);
         let old = std::mem::replace(&mut self.spec.tickets[index], new.clone());
         self.scopes[index] = self.spec.scope(new)?;

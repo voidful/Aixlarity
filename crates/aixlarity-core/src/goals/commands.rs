@@ -9,7 +9,9 @@ use serde::{Deserialize, Serialize};
 
 use super::board::{Board, Phase, Planning, Request, Ticket};
 use super::journal::{Event, Mode};
-use super::spec::{Edit, MAX_WORKERS};
+use super::spec::{Edit, TicketSpec, MAX_WORKERS};
+use super::store::Store;
+use super::view::FollowUp;
 
 /// Agents at work get this next to a tool result, where Claude Code cuts off
 /// more than 10,000 characters. Longer texts belong into a file of the project.
@@ -64,6 +66,11 @@ pub enum Command {
     /// Add, change or remove tickets.
     Edit {
         edit: Box<Edit>,
+    },
+    /// Add exactly one ticket on hold, tied to an owner-reviewed change.
+    FollowUp {
+        from: FollowUp,
+        ticket: Box<TicketSpec>,
     },
     /// Leave tickets alone, or let them go on.
     Hold {
@@ -122,6 +129,37 @@ pub enum Command {
 }
 
 impl Command {
+    /// A follow-up is the only command that also depends on a private
+    /// assessment outside the journal. Resolve it to an ordinary edit so
+    /// that the assessment itself is never copied into the event stream.
+    pub(super) fn prepare(
+        self,
+        store: &Store,
+        board: &Board,
+    ) -> Result<(Self, Option<std::fs::File>), String> {
+        if let Self::FollowUp { from, ticket } = self {
+            let guard = store
+                .guard_follow_up(board, &from, &ticket)
+                .map_err(|e| e.to_string())?;
+            let edit = Edit {
+                add: vec![*ticket],
+                follow_up_of: Some(from.ticket),
+                ..Edit::default()
+            };
+            let command = Self::Edit {
+                edit: Box::new(edit),
+            }
+            .fit(board)?;
+            Ok((command, Some(guard)))
+        } else if matches!(&self, Self::Edit { edit } if edit.follow_up_of.is_some()) {
+            // A client-supplied edit must not manufacture a link to a
+            // private check, even if it guessed an existing follow-up ID.
+            Err("Use the follow-up command to link a correction.".into())
+        } else {
+            Ok((self.fit(board)?, None))
+        }
+    }
+
     /// The command as far as it still makes sense. Of many tickets some may be
     /// finished by now, and that is no reason to leave the others alone. The
     /// error says why nothing is left of it.
@@ -207,6 +245,9 @@ impl Command {
                     return Err("nothing is different".to_string());
                 }
                 board.with(edit)?;
+            }
+            Self::FollowUp { .. } => {
+                return Err("Refresh delivery status before adding a follow-up.".into())
             }
             Self::Request { text, about } => {
                 *text = checked(text)?;
@@ -371,6 +412,9 @@ impl Command {
             Self::Unsay { note } => Event::Unsaid { command, note },
             Self::Forget { finding } => Event::Forgotten { command, finding },
             Self::Edit { edit } => Event::Edited { command, edit },
+            Self::FollowUp { .. } => {
+                unreachable!("prepare validates the assessment before editing")
+            }
             Self::Hold { tickets, on } => Event::Held {
                 command,
                 tickets,

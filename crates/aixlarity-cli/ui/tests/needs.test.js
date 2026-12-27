@@ -50,6 +50,33 @@ function panel(kind, count, target) {
 	return { app, items, root, sent, draw, boxes, check, button, submit };
 }
 
+test('releasing a selected correction leaves other holds alone, including arrivals since rendering', () => {
+	const { app, draw, button, sent } = panel('held', 3);
+	app.rows.forEach(row => { row.held = true; });
+	app.rows[2].stage = 'dropped';
+	app.selected = 0;
+	draw();
+	const release = button('Release only task-1').onclick;
+	const all = button('Release all 2 tickets').onclick;
+	app.rows.push({ id: 'another', held: true });
+	release();
+	all();
+	assert.deepEqual(sent, [
+		{ do: 'hold', tickets: ['task-1'], on: false },
+		{ do: 'hold', tickets: ['task-1', 'task-2'], on: false },
+	]);
+	app.rows[0].held = false;
+	release();
+	all();
+	app.rows[0].held = true;
+	app.guest = true;
+	release();
+	app.guest = false;
+	app.project = 'other';
+	all();
+	assert.equal(sent.length, 2);
+});
+
 test('entering a group by age brings the oldest ticket above the fold and isolates the retry', () => {
 	const { root, items, boxes, sent, submit, draw, button } = panel('look', 20, 'oldest');
 	assert.match(root.text, /longest wait when you opened/);

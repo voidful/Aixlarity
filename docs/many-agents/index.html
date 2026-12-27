@@ -178,6 +178,7 @@
             <a class="toc-item toc-h3" href="#trace">工單在等誰？</a>
             <a class="toc-item toc-h3" href="#deliveries">我剛補充的指示，哪些代理收到了？</a>
             <a class="toc-item toc-h3" href="#check-instruction">怎麼核對代理有沒有照做？</a>
+            <a class="toc-item toc-h3" href="#follow-up">工單已整合，怎麼請代理修正？</a>
             <a class="toc-item toc-h3" href="#section-12">離開後，怎麼知道代理做了什麼？</a>
             <a class="toc-item toc-h3" href="#section-13">先看哪張工單？</a>
             <a class="toc-item toc-h3" href="#section-14">設定通知</a>
@@ -198,7 +199,7 @@
             <a class="toc-item toc-h3" href="#section-28">怎麼移除？</a>
             <a class="toc-item toc-h2" href="#section-29">還沒做到的事</a>
         </nav>
-        <p class="rail-meta">約 25 分鐘讀完<br>更新於 <time datetime="2026-12-27">2026-12-27</time></p>
+        <p class="rail-meta">約 26 分鐘讀完<br>更新於 <time datetime="2026-12-27">2026-12-27</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -480,14 +481,42 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
         <figcaption>這張工單通過檢查，仍是「待核對」。確認內容符合指示後，再記下你的判斷。</figcaption>
     </figure>
     <p>選 <strong>符合指示</strong> 或 <strong>需要修正</strong>。同一則指示可逐張核對。同一張工單收到兩則指示，也可分開記錄。若要改回「待核對」，按 <strong>清除核對結果</strong>。查看整體成果時，按「你標記為需要修正的項目」可直接回到相關工單。</p>
-    <p>核對紀錄由執行目標的電腦保存，連到同一目標的操作裝置共用。若其他視窗已經修改，按 <strong>更新狀態</strong> 再看一次。標記只會提醒你，不會啟動代理、核准指令或阻止你套用成果。若要修改已整合的內容，請另外交辦。</p>
+    <p>核對紀錄由執行目標的電腦保存，連到同一目標的操作裝置共用。若其他視窗已經修改，按 <strong>更新狀態</strong> 再看一次。標記只會提醒你，不會啟動代理、核准指令或阻止你套用成果。</p>
     <p>命令列可用以下方式核對。將 <code>GOAL_ID</code> 換成完整目標 ID，並換成要查的指示編號和工單 ID。看過第一行顯示的變更後，再把 <code>COMMIT</code> 和 <code>REVISION</code> 換成這張工單的完整整合版本和核對紀錄版本。第一次核對時版本為 <code>0</code>。</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">查看變更，再記下核對結果</span></div>
         <div class="window-body"><pre><code class="language-bash">aixlarity goal deliveries --goal GOAL_ID --note 15 --patch check
 aixlarity goal check-instruction check needs-changes --goal GOAL_ID --note 15 --commit COMMIT --previous REVISION</code></pre></div>
     </div>
-    <p>結果可填 <code>needs-changes</code>、<code>matches</code> 或 <code>clear</code>。每次修改前請重新查詢版本。</p>
+    <p>第一次核對時可選 <code>needs-changes</code> 或 <code>matches</code>。用 <code>clear</code> 清除判斷。每次修改前請重新查詢版本。</p>
+    <h3 id="follow-up">工單已整合，怎麼請代理修正？</h3>
+    <p>假設你交代「保留每筆退款的負號」，匯出的金額卻是 <code>125</code>。檢查只確認檔案有內容，所以仍然通過。只要尚未套用成果，就能從這張工單交辦修正。</p>
+    <ol>
+        <li>在 <strong>指示追蹤</strong> 標記 <strong>需要修正</strong>，選 <strong>建立修正工單草稿</strong>。原工單會列為前置工單。請填寫修正內容、允許修改的檔案和檢查方式。這次可以要求檢查金額是否為 <code>-125</code>。</li>
+        <li>原本只給特定工單的指示僅供參考。給所有代理且尚未收回的指示也會交給新代理。原工單的權限、檢查指令與核准紀錄都不會複製過去。</li>
+        <li>按 <strong>儲存並暫緩</strong>。確認內容後再選 <strong>繼續執行</strong>。若有多張工單暫緩，請先選取要放行的工單，確認按鈕上的代號再繼續。派工仍受額度、相依關係和原有的權限規則限制。</li>
+        <li>修正工單整合後，從成果頁的提醒回到原工單，按 <strong>核對成果</strong>。確認修正有效，選 <strong>確認已修正</strong>。若還有問題，選 <strong>仍需修正</strong> 可保留提醒並再開一張草稿。</li>
+    </ol>
+    <figure class="screen-picture wait-picture">
+        <a href="/assets/aixlarity-ui-zh-correction.png">
+            <img src="/assets/aixlarity-ui-zh-correction.png" alt="同一則退款指示下，左邊原工單寫入 125，右邊修正工單改為 -125。兩張工單都通過檢查，仍等你確認。" width="1080" height="674" loading="lazy" decoding="async">
+        </a>
+        <figcaption>離線範例的兩次變更。每張工單都和它整合前的版本比較，其他代理在兩次整合之間交付的內容不會算在修正工單上。</figcaption>
+    </figure>
+    <p>命令列先用 <code>deliveries --json</code> 查原工單的 <code>work.follow_up.id</code>。把這個代號填進 <code>fix.json</code> 的 <code>id</code>，並在 <code>depends_on</code> 列出原工單。檔案只放一張工單，包含標題、指示、可寫入的範圍與檢查方式。以下沿用工單 <code>check</code> 的範例。請逐步操作，確認內容後才解除暫緩。</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">建立並檢查修正工單，再解除暫緩</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity goal deliveries --goal GOAL_ID --note 15 --json
+aixlarity goal follow-up check fix.json --goal GOAL_ID --note 15 --commit COMMIT --previous REVISION
+aixlarity goal ticket FIX_ID --goal GOAL_ID
+aixlarity goal release FIX_ID --goal GOAL_ID</code></pre></div>
+    </div>
+    <p>若目標已停止執行，用 <code>aixlarity goal resume GOAL_ID</code> 接續。整合後查看兩份變更。<code>COMMIT</code> 是原工單的整合版本，<code>FIX_ID</code> 與 <code>FIX_COMMIT</code> 是修正工單的代號與整合版本。確認後才執行第二行。若仍需修正，請把 <code>resolved</code> 換成 <code>needs-changes</code>。</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">逐一核對兩次變更</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity goal deliveries --goal GOAL_ID --note 15 --patch check
+aixlarity goal check-instruction check resolved --goal GOAL_ID --note 15 --commit COMMIT --previous REVISION --follow-up FIX_ID --follow-up-commit FIX_COMMIT</code></pre></div>
+    </div>
     <h3 id="section-12">離開後，怎麼知道代理做了什麼？</h3>
     <p>目標開始執行後，在「等你處理」旁開啟 <strong>進度回顧</strong>。第一次會從目標建立時看起，之後從上次標示已讀的位置接續。選 <strong>曾失敗或中斷</strong>，就能找出重試後才成功的工單。上方數字以工單為單位，同一張可能同時列在「曾失敗或中斷」和「已整合」。</p>
     <p>點工單查看完整紀錄。「目前」這一行會顯示負責的代理或審查者、現在的狀態和受影響的後續工單數。按 <strong>前往處理</strong>，就能跳到第一件等你決定的事。閱讀期間如果有新進度，按 <strong>載入新動態</strong> 就能更新。</p>

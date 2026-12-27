@@ -426,11 +426,13 @@ impl GoalService {
                         return Ok(json!({"stale": true}));
                     };
                     let limit = 160_000;
-                    let diff = Hub::open(store.hub())
-                        .diff(&format!("{}^", work.commit), work.commit, limit)
-                        .await?;
+                    let (diff, follow_up_diff) =
+                        work.patches(&Hub::open(store.hub()), limit).await?;
+                    let clipped = diff.len() > limit
+                        || follow_up_diff.as_ref().is_some_and(|d| d.len() > limit);
                     json!({"sequence": report.sequence, "selected": report.selected,
-                        "ticket": ticket, "work": work, "diff": diff, "truncated": diff.len() > limit,
+                        "ticket": ticket, "work": work, "diff": diff, "truncated": clipped,
+                        "follow_up_diff": follow_up_diff,
                         "checks_unavailable": report.checks_unavailable})
                 } else {
                     json!(report)
@@ -553,6 +555,10 @@ impl GoalService {
             }
             "goals/command" => {
                 let command: Command = serde_json::from_value(params["command"].clone())?;
+                let follow_up = matches!(command, Command::FollowUp { .. });
+                if follow_up && store.id() != goal {
+                    return Err(io::Error::other("Specify the full goal ID."));
+                }
                 if matches!(command, Command::AdjustQuotas { .. }) && store.id() != goal {
                     return Err(io::Error::other(
                         "Use the full goal ID to compare or apply limits.",
@@ -568,11 +574,17 @@ impl GoalService {
                     pictures => serde_json::from_value(pictures.clone())?,
                 };
                 let running = goals.tell_and_show(&store, &command, &pictures).await?;
-                if !running && goals.board(&store)?.wants_a_process() {
+                // Adding a held ticket must not wake a completed goal or
+                // restart unrelated work that was interrupted.
+                if !follow_up && !running && goals.board(&store)?.wants_a_process() {
                     let watched = params["accept_failed_probe"] == true;
                     self.start(&goals, &store, watched);
                 }
-                json!({"goal": self.view(&goals, &store)?})
+                let mut result = json!({"goal": self.view(&goals, &store)?});
+                if follow_up {
+                    result["queued"] = json!(running);
+                }
+                result
             }
             "goals/accept" => {
                 let files = goals.accept(&store, params["partial"] == true).await?;

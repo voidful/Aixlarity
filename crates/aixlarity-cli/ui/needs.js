@@ -14,6 +14,7 @@ import { edit } from './form.js';
 import { limit } from './header.js';
 import { calling } from './help.js';
 import { fromProgram, t } from './i18n.js';
+import { isOpen } from './layout.js';
 import { willCall } from './notify.js';
 import { readable } from './pictures.js';
 import { prose } from './prose.js';
@@ -384,12 +385,27 @@ function no_plan(app, need) {
 }
 
 function held(app, need) {
-	const all = app.rows.filter(row => row.held).map(row => row.id);
+	const { id, project } = app;
+	const open = row => row?.held && isOpen(row);
+	const all = app.rows.filter(open).map(row => row.id);
+	const selected = app.rows[app.selected];
+	// Inspecting one repair must not release unrelated work on the same
+	// goal. Keep the bulk action explicit and bound to the displayed set.
+	const one = all.length > 1 && open(selected);
+	const release = tickets => {
+		if (app.guest || app.id !== id || app.project !== project || !tickets.length) return;
+		const current = new Set(app.rows.filter(open).map(row => row.id));
+		if (tickets.every(ticket => current.has(ticket))) app.tell({ do: 'hold', tickets, on: false });
+	};
 	return [
 		h('h3', {}, t`Tickets are on hold`),
 		h('p', {}, t`${fromProgram(need.title)}.`),
-		h('button.primary', { type: 'button', onclick: () => app.tell({ do: 'hold', tickets: all, on: false }) },
-			all.length === 1 ? t`Let it go on` : t`Let them go on`),
+		all.length > 1 && !one && h('p.dim', {}, t`Select a ticket to release it separately.`),
+		h('div.buttons', {},
+			one && h('button.primary', { type: 'button', key: selected.id,
+				onclick: () => release([selected.id]) }, t`Release only ${selected.id}`),
+			h('button', { type: 'button', class: !one && 'primary', disabled: !all.length,
+				onclick: () => release(all) }, all.length === 1 ? t`Let it go on` : t`Release all ${digits(all.length)} tickets`)),
 	];
 }
 

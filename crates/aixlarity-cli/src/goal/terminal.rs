@@ -917,6 +917,7 @@ pub(super) fn verdict(result: aixlarity_core::goals::view::Verdict) -> &'static 
     match result {
         Verdict::Matches => tr("符合指示", "Matches instruction"),
         Verdict::NeedsChanges => tr("需要修正", "Needs changes"),
+        Verdict::Resolved => tr("已確認修正", "Correction verified"),
         Verdict::Clear => tr("待核對", "Not checked yet"),
     }
 }
@@ -997,6 +998,34 @@ pub(super) fn describe_deliveries(report: &aixlarity_core::goals::view::Deliveri
                     tr("核對紀錄版本", "Check revision"),
                     work.assessment.map_or(0, |a| a.revision)
                 );
+                if let Some(fix) = &work.follow_up {
+                    use aixlarity_core::goals::view::FollowUpState;
+                    let state = match fix.state {
+                        FollowUpState::Available => tr("可建立草稿", "Ready to draft"),
+                        FollowUpState::Held => tr("暫緩", "On hold"),
+                        FollowUpState::Active => tr("尚未整合", "Awaiting integration"),
+                        FollowUpState::Integrated => tr("已整合", "Integrated"),
+                    };
+                    let _ = writeln!(
+                        text,
+                        "    {} {} · {state}",
+                        tr("修正工單 ID", "Follow-up ID"),
+                        safe(&fix.id)
+                    );
+                    if let Some(commit) = fix.commit {
+                        let _ = writeln!(
+                            text,
+                            "    {} {} · {} {}/{} · {} {}",
+                            tr("修正版本", "Follow-up commit"),
+                            safe(commit),
+                            tr("工單檢查通過", "Ticket checks passed"),
+                            fix.passed,
+                            fix.checks,
+                            tr("沿用先前結果", "Reused"),
+                            fix.reused
+                        );
+                    }
+                }
             }
         }
     }

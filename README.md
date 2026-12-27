@@ -84,7 +84,7 @@ aixlarity ui
 
 - **設定目標**　寫下任務和預算上限，規劃代理會讀取專案並提出工單。
 - **模型互審**（選用）可指定另一個模型，在整合前對照需求和實際修改。偏離需求就附理由退回。審查也會讀取專案，並計入工單預算。
-- **[指示追蹤](https://aixlarity.com/many-agents/#deliveries)**　告訴多位代理「請保留原始資料」後，逐張查看工單是否收到指示。整合後可[核對成果](https://aixlarity.com/many-agents/#check-instruction)，記下哪裡需要修正。設計參考 [DeskFleet 的共用訊息佇列](https://github.com/yet-another-ai/deskfleet/blob/66f1273096b0497f27931e57eb2710ac537f9fb6/docs/content/guide/agents.md#share-a-session-with-your-team)。
+- **[指示追蹤](https://aixlarity.com/many-agents/#deliveries)**　告訴多位代理「請保留原始資料」後，逐張查看工單是否收到指示。整合後可[核對成果](https://aixlarity.com/many-agents/#check-instruction)，開立[修正工單](https://aixlarity.com/many-agents/#follow-up)，再對照兩次變更。設計參考 [DeskFleet 的共用訊息佇列](https://github.com/yet-another-ai/deskfleet/blob/66f1273096b0497f27931e57eb2710ac537f9fb6/docs/content/guide/agents.md#share-a-session-with-your-team)。
 - **[交接防護](https://aixlarity.com/supervision/#handoff)**　子代理或工具回覆夾帶指令時，讓工作先停下來。從「互相監督」選「交接防護」試用六種範例。內建規則可離線使用，也能選用本機模型檢查內容是否切題。
 - **[互相監督](https://aixlarity.com/supervision/)**　按「模擬一次異常」，找出消失的訂單和一定會通過的測試。離線示範不需要金鑰，也不會將專案送到外部服務。
 - **查看進度**　所有工單都在同一條時間軸上，也可以切換成清單。

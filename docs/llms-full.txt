@@ -8,6 +8,7 @@ Facts, as of the date in the sitemap:
 - Release checks cover installation on macOS (Apple silicon and Intel) and Linux (arm64 and x64). On Windows it runs in WSL 2, tested on Windows Server 2025.
 - [Voluntary study](https://aixlarity.com/en/participate/) recruiting 500 developers worldwide. Official-site submission requires explicit confirmation and supports withdrawal. Self-reports and automated scenarios are counted separately from verified participants.
 - [Browser exercise](https://aixlarity.com/en/try/) with six downloadable practice projects. Replays recorded outcomes from the built-in scripted executor. The page runs no commands and calls no AI.
+- Version 0.17.0 lets the owner [draft a follow-up](https://aixlarity.com/en/many-agents/#follow-up) for an integrated change marked as needing work. The new ticket starts on hold with the original as a dependency. The owner supplies instructions, permissions and checks. Compare the two independent commit diffs with `aixlarity goal deliveries --note NUMBER --patch TICKET`. Only an explicit assessment can verify the correction.
 - Version 0.16.0 lets an owner sort [requests across projects](https://aixlarity.com/en/many-agents/#overview) by downstream impact or waiting time. Select a reason to isolate approvals, failed checks, blocked handoffs or pending reviews. In the current project, `aixlarity goal list --needs-you --oldest-first --json` returns compact summaries and unreadable goal IDs. Viewing the list never answers a request.
 - Version 0.15.0 lets the owner [compare an instruction with each integrated change](https://aixlarity.com/en/many-agents/#check-instruction). Run `aixlarity goal deliveries --note NUMBER --patch TICKET` to see the change. Personal assessments stay on the host. A flag is a reminder and never authorizes a tool, starts a worker or applies a result.
 - [Track instructions](https://aixlarity.com/en/many-agents/#deliveries) lets an owner check one message across tickets with `aixlarity goal deliveries --json`. A prompt can include an instruction before a receipt exists. Verify the actual work even after delivery. Withdrawing a message leaves previous actions in place.
@@ -34,7 +35,7 @@ Facts, as of the date in the sitemap:
 
 Source: https://aixlarity.com/
 
-v0.16.0跨專案找出等待最久的請求
+v0.17.0對照原工單和修正成果
 
 ## 多個 AI 分工， 彼此把關。
 
@@ -88,7 +89,7 @@ rm -rf .cache/search-index
 
 ### 由你決定
 
-高風險指令逐次徵求同意。你看過修改內容、確認套用後，才會更新原本的專案。
+高風險指令逐次徵求同意。成果有出入時，開一張[修正工單](https://aixlarity.com/many-agents/#follow-up)，比對前後兩次變更，再決定是否套用。
 
 桌面版介面
 
@@ -598,7 +599,7 @@ aixlarity goal try 'npm test'
 
 選 **符合指示** 或 **需要修正**。同一則指示可逐張核對。同一張工單收到兩則指示，也可分開記錄。若要改回「待核對」，按 **清除核對結果**。查看整體成果時，按「你標記為需要修正的項目」可直接回到相關工單。
 
-核對紀錄由執行目標的電腦保存，連到同一目標的操作裝置共用。若其他視窗已經修改，按 **更新狀態** 再看一次。標記只會提醒你，不會啟動代理、核准指令或阻止你套用成果。若要修改已整合的內容，請另外交辦。
+核對紀錄由執行目標的電腦保存，連到同一目標的操作裝置共用。若其他視窗已經修改，按 **更新狀態** 再看一次。標記只會提醒你，不會啟動代理、核准指令或阻止你套用成果。
 
 命令列可用以下方式核對。將 `GOAL_ID` 換成完整目標 ID，並換成要查的指示編號和工單 ID。看過第一行顯示的變更後，再把 `COMMIT` 和 `REVISION` 換成這張工單的完整整合版本和核對紀錄版本。第一次核對時版本為 `0`。
 
@@ -607,7 +608,35 @@ aixlarity goal deliveries --goal GOAL_ID --note 15 --patch check
 aixlarity goal check-instruction check needs-changes --goal GOAL_ID --note 15 --commit COMMIT --previous REVISION
 ```
 
-結果可填 `needs-changes`、`matches` 或 `clear`。每次修改前請重新查詢版本。
+第一次核對時可選 `needs-changes` 或 `matches`。用 `clear` 清除判斷。每次修改前請重新查詢版本。
+
+#### 工單已整合，怎麼請代理修正？
+
+假設你交代「保留每筆退款的負號」，匯出的金額卻是 `125`。檢查只確認檔案有內容，所以仍然通過。只要尚未套用成果，就能從這張工單交辦修正。
+- 在 **指示追蹤** 標記 **需要修正**，選 **建立修正工單草稿**。原工單會列為前置工單。請填寫修正內容、允許修改的檔案和檢查方式。這次可以要求檢查金額是否為 `-125`。
+- 原本只給特定工單的指示僅供參考。給所有代理且尚未收回的指示也會交給新代理。原工單的權限、檢查指令與核准紀錄都不會複製過去。
+- 按 **儲存並暫緩**。確認內容後再選 **繼續執行**。若有多張工單暫緩，請先選取要放行的工單，確認按鈕上的代號再繼續。派工仍受額度、相依關係和原有的權限規則限制。
+- 修正工單整合後，從成果頁的提醒回到原工單，按 **核對成果**。確認修正有效，選 **確認已修正**。若還有問題，選 **仍需修正** 可保留提醒並再開一張草稿。
+
+(同一則退款指示下，左邊原工單寫入 125，右邊修正工單改為 -125。兩張工單都通過檢查，仍等你確認。)
+
+離線範例的兩次變更。每張工單都和它整合前的版本比較，其他代理在兩次整合之間交付的內容不會算在修正工單上。
+
+命令列先用 `deliveries --json` 查原工單的 `work.follow_up.id`。把這個代號填進 `fix.json` 的 `id`，並在 `depends_on` 列出原工單。檔案只放一張工單，包含標題、指示、可寫入的範圍與檢查方式。以下沿用工單 `check` 的範例。請逐步操作，確認內容後才解除暫緩。
+
+```
+aixlarity goal deliveries --goal GOAL_ID --note 15 --json
+aixlarity goal follow-up check fix.json --goal GOAL_ID --note 15 --commit COMMIT --previous REVISION
+aixlarity goal ticket FIX_ID --goal GOAL_ID
+aixlarity goal release FIX_ID --goal GOAL_ID
+```
+
+若目標已停止執行，用 `aixlarity goal resume GOAL_ID` 接續。整合後查看兩份變更。`COMMIT` 是原工單的整合版本，`FIX_ID` 與 `FIX_COMMIT` 是修正工單的代號與整合版本。確認後才執行第二行。若仍需修正，請把 `resolved` 換成 `needs-changes`。
+
+```
+aixlarity goal deliveries --goal GOAL_ID --note 15 --patch check
+aixlarity goal check-instruction check resolved --goal GOAL_ID --note 15 --commit COMMIT --previous REVISION --follow-up FIX_ID --follow-up-commit FIX_COMMIT
+```
 
 #### 離開後，怎麼知道代理做了什麼？
 
@@ -2643,7 +2672,7 @@ Source: https://aixlarity.com/refs/
 
 Source: https://aixlarity.com/en/
 
-v0.16.0Find the longest wait across projects
+v0.17.0Compare the fix with the original change
 
 ## One project. One AI team.
 
@@ -2697,7 +2726,7 @@ The [handoff guard](https://aixlarity.com/en/supervision/#handoff) checks replie
 
 ### Keep the final say
 
-High-impact commands require approval each time. Review the diff and decide when to apply it to your project.
+High-impact commands require approval each time. If a ticket missed a requirement, [request a fix](https://aixlarity.com/en/many-agents/#follow-up) and compare both changes before applying the result.
 
 Inside the app
 
@@ -3192,7 +3221,7 @@ This ticket passed its checks. Your assessment stays open until you record it.
 
 Choose **Matches instruction** or **Needs changes**. Each instruction has a separate assessment for every integrated recipient. Use **Clear result** to remove your assessment. On the overall result, select **Marked for changes** to return to flagged work.
 
-The host computer saves assessments for all owner devices connected to this goal. If another window made an edit, select **Refresh status** before deciding again. A flag is a reminder. You can still apply the result. Recording an assessment never starts an agent or grants permission. Request a follow-up separately if you need a change.
+The host computer saves assessments for all owner devices connected to this goal. If another window made an edit, select **Refresh status** before deciding again. A flag is a reminder. You can still apply the result. Recording an assessment never starts an agent or grants permission.
 
 For the terminal, substitute the full goal ID, instruction number and ticket ID. Inspect the first command’s output before using the full integrated commit and check revision in the second command. The first revision is `0`.
 
@@ -3201,7 +3230,35 @@ aixlarity goal deliveries --goal GOAL_ID --note 15 --patch check
 aixlarity goal check-instruction check needs-changes --goal GOAL_ID --note 15 --commit COMMIT --previous REVISION
 ```
 
-Use `needs-changes`, `matches` or `clear`. Read the current revision before each update.
+Use `needs-changes` or `matches` for the first check. Use `clear` to remove a decision. Read the current revision before each update.
+
+#### How do I correct an integrated ticket?
+
+Suppose you asked the agent to keep the minus sign on each refund, but the export shows `125`. The check passed because it only tested whether the file had contents. Before applying the result, you can request a correction from that ticket.
+- In **Track instructions**, mark the work as **Needs changes**. Select **Draft a follow-up**. The original ticket is a required dependency. Describe the correction, name the files the agent may change and define a check. This time you could check for the exact amount `-125`.
+- An instruction addressed only to specific tickets appears for reference. A new agent receives active instructions addressed to everyone. Permissions, check commands and approvals from the original ticket stay with that ticket.
+- Choose **Save on hold**. Review the ticket, then choose **Let it go on**. If several tickets are on hold, select the one you want and check its ID on the release button. Budgets, dependencies and permission rules still apply.
+- After integration, follow the reminder on the result back to the original ticket. Choose **Compare changes**, then **Confirm correction** if satisfied. Choose **Needs another correction** to keep the reminder and draft a new ticket.
+
+(The original export shows 125 on the left. The follow-up changes it to -125 on the right. Both checks passed and the owner still needs to confirm.)
+
+Two changes in an offline exercise. Each comparison starts at the parent of that commit. Other agents’ intervening work stays out of the follow-up diff.
+
+In the terminal, use `deliveries --json` to find the original ticket’s `work.follow_up.id`. Use that ID in `fix.json` and include the original ticket in `depends_on`. The file contains one ticket, including its title, instructions, write scope and checks. This example continues with ticket `check`. Review the ticket before running the last command.
+
+```
+aixlarity goal deliveries --goal GOAL_ID --note 15 --json
+aixlarity goal follow-up check fix.json --goal GOAL_ID --note 15 --commit COMMIT --previous REVISION
+aixlarity goal ticket FIX_ID --goal GOAL_ID
+aixlarity goal release FIX_ID --goal GOAL_ID
+```
+
+If the runner has stopped, use `aixlarity goal resume GOAL_ID`. Inspect both changes after integration. `COMMIT` identifies the original change. `FIX_ID` and `FIX_COMMIT` identify the follow-up and its commit. Only run the second command after checking both changes. Use `needs-changes` in place of `resolved` to ask for another correction.
+
+```
+aixlarity goal deliveries --goal GOAL_ID --note 15 --patch check
+aixlarity goal check-instruction check resolved --goal GOAL_ID --note 15 --commit COMMIT --previous REVISION --follow-up FIX_ID --follow-up-commit FIX_COMMIT
+```
 
 #### What changed while I was away?
 

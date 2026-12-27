@@ -498,14 +498,35 @@ impl Goals {
         }
         let command = &command;
         let board = self.board(store)?;
-        command.clone().fit(&board).map_err(failed)?;
-        store.send(command)?;
+        let receipt = {
+            let (_, _guard) = command.clone().prepare(store, &board).map_err(failed)?;
+            store.enqueue(command)?
+        };
         if store.is_running() {
             return Ok(true);
         }
         let executor = launch::executor(&board.spec.executor, Means::default()).map_err(failed)?;
         match Engine::open(store.clone(), executor, Sandbox::Off).await {
-            Ok(mut engine) => engine.read_inbox().await.map(|()| false),
+            Ok(mut engine) => {
+                engine.read_inbox().await?;
+                if matches!(command, Command::FollowUp { .. }) {
+                    // A withdrawal or a second owner's edit might have
+                    // arrived first. Only our own record proves success.
+                    let result = store.read()?.into_iter().rev().find_map(|r| match r.event {
+                        journal::Event::Edited { command, .. } if command == receipt => {
+                            Some(Ok(()))
+                        }
+                        journal::Event::Refused { command, why } if command == receipt => {
+                            Some(Err(failed(why)))
+                        }
+                        _ => None,
+                    });
+                    result.ok_or_else(|| {
+                        io::Error::other("Check the ticket list before trying again.")
+                    })??;
+                }
+                Ok(false)
+            }
             // Someone started it at this very moment and reads the inbox.
             Err(_) if store.is_running() => Ok(true),
             Err(error) => Err(error),
@@ -777,6 +798,8 @@ mod tests {
         assert!(goals.find(None).is_err());
     }
 
+    mod follow_up;
+
     #[tokio::test]
     async fn instruction_checks_follow_one_change_without_commanding_agents() {
         use view::{InstructionCheck, Verdict};
@@ -796,6 +819,7 @@ mod tests {
             commit: before.head.clone(),
             previous: 0,
             verdict: Verdict::Matches,
+            follow_up: None,
         };
         assert!(store.check_instruction(&check).is_err());
         goals

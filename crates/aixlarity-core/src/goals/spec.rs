@@ -264,6 +264,10 @@ pub struct Edit {
     pub title: Option<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub add: Vec<TicketSpec>,
+    /// Only a checked owner request can set this. Journal the hold with the
+    /// new ticket, so an interruption cannot result in an unheld assignment.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub follow_up_of: Option<String>,
     /// How the tickets with these ids look from now on.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub change: Vec<TicketSpec>,

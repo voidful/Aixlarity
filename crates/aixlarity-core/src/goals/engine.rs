@@ -524,7 +524,7 @@ impl Engine {
     /// for it, and it stays in the inbox until all of them have. Those that stop
     /// first must not be sent back to work meanwhile, or they never all rest.
     async fn obey(&mut self, id: &str, command: Command) -> io::Result<bool> {
-        let command = match command.fit(&self.board) {
+        let (command, guard) = match command.prepare(&self.store, &self.board) {
             Ok(command) => command,
             Err(why) => {
                 let command = id.to_string();
@@ -558,6 +558,7 @@ impl Engine {
         };
         let wanted: Vec<bool> = self.board.tickets.iter().map(|t| t.is_wanted()).collect();
         self.record(command.event(id.to_string()))?;
+        drop(guard);
         for (index, _) in wanted.iter().enumerate().filter(|(_, wanted)| **wanted) {
             let ticket = &self.board.tickets[index];
             // While something still reads the directory it stays, until the end.

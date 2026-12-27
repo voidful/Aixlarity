@@ -9,21 +9,26 @@ import { key, obstacle } from './offer.js';
 import { agents } from './words.js';
 
 /** `index`: which ticket; none for a new one. */
-export async function edit(app, index) {
+export async function edit(app, index, followUp) {
+	if (app.guest || app.form) return;
 	let base;
 	if (index !== undefined) {
+		const { id, project } = app;
 		const answer = await app.act('goals/specs', { tickets: [app.rows[index].id] });
-		if (!answer) {
+		if (!answer || app.form || app.guest || id !== app.id || project !== app.project) {
 			return;
 		}
 		base = answer.specs[0];
 	}
 	// Whoever selects tickets and writes a new one most likely means: after these.
-	const after = [...app.chosen].filter(i => isWanted(app.rows[i])).map(i => app.rows[i].id);
+	// For a correction, only the change the owner just inspected belongs here.
+	const after = followUp ? [followUp.from.ticket] :
+		[...app.chosen].filter(i => isWanted(app.rows[i])).map(i => app.rows[i].id);
 	const { write = [], network = [], budget_usd, timeout_seconds } = base?.mandate ?? {};
 	app.form = {
-		index, base,
-		title: base?.title ?? '',
+		index, base, followUp,
+		original: followUp?.from.ticket ?? app.rows[app.rows[index]?.follow_up_of]?.id,
+		title: followUp ? t`Follow up on ${followUp.from.ticket}` : base?.title ?? '',
 		instructions: base?.instructions ?? '',
 		depends_on: base?.depends_on ?? (base ? [] : after),
 		relies_on: base?.relies_on ?? [],
@@ -70,7 +75,7 @@ function specOf(app) {
 	const { base, title, instructions, depends_on, relies_on, promise, write, network, checks, look_at, executor, model, usd, minutes } = app.form;
 	return {
 		...base,
-		id: base?.id ?? nameFor(title, app.rows),
+		id: base?.id ?? app.form.followUp?.id ?? nameFor(title, app.rows),
 		title: title.trim(),
 		instructions: instructions.trim(),
 		depends_on,
@@ -104,13 +109,15 @@ function problemField(spec, raw) {
 
 async function save(app, startOver) {
 	const { form } = app;
-	if (form.saving) return;
+	if (app.guest || form.saving) return;
 	const spec = specOf(app);
 	// Keep the submitted edit stable until the server accepts or rejects it.
 	form.saving = true;
 	form.problem = form.invalid = undefined;
 	app.schedule();
-	const answer = await app.tell({ do: 'edit', edit: form.base ? { change: [spec] } : { add: [spec] } });
+	const answer = await app.tell(form.followUp
+		? { do: 'follow_up', from: form.followUp.from, ticket: spec }
+		: { do: 'edit', edit: form.base ? { change: [spec] } : { add: [spec] } });
 	if (form !== app.form) return;
 	if (!answer) {
 		form.saving = false;
@@ -127,11 +134,18 @@ async function save(app, startOver) {
 		app.schedule();
 		return;
 	}
-	if (startOver) {
+	if (startOver && form.base) {
 		await app.tell({ do: 'retry', tickets: [spec.id], fresh: true });
 	}
 	app.form = undefined;
-	app.expect = spec.id;
+	if (form.followUp) {
+		app.report(answer.queued ? t`Follow-up requested. Check the ticket list for its status.`
+			: t`Follow-up saved on hold. Review it before releasing it.`);
+	}
+	// An idle goal can deliver its last update before the HTTP response.
+	const existing = form.followUp ? app.indexOf(spec.id) : -1;
+	if (existing >= 0 && isWanted(app.rows[existing])) app.select(existing);
+	else app.expect = spec.id;
 	app.read();
 	app.schedule();
 }
@@ -163,6 +177,14 @@ export function form(app) {
 	},
 		h('div.fields', { inert: form.saving },
 			h('div.part-1', {},
+				form.followUp && h('section.follow-up-source', {},
+					h('strong', {}, t`Instruction ${form.followUp.from.note} · ${form.followUp.from.ticket}`),
+					h('p', { dir: 'auto' }, form.followUp.text),
+					h('p.dim', {}, form.followUp.everyone
+						? t`This instruction applies to new tickets while it is active.`
+						: t`This instruction is here for reference. It will not be sent to the new ticket.`),
+					h('p.dim', {}, t`Describe the correction and set the permissions and checks for this ticket.`),
+					h('p.dim', {}, t`Saving adds a ticket on hold and keeps your assessment unchanged.`)),
 				h('label', {}, h('span', {}, t`Title`),
 					h('input', { name: 'title', required: true, value: form.title, oninput: set('title'), ...errorAt('title') })),
 				text('instructions', t`What its agent is told`, { required: true, spellcheck: 'true' })),
@@ -180,7 +202,8 @@ export function form(app) {
 				models(app),
 				limits(app, set))),
 		h('footer', {},
-			h('button.primary', { type: 'submit', name: 'save', disabled: form.saving }, row ? t`Save` : t`Add ticket`),
+			h('button.primary', { type: 'submit', name: 'save', disabled: form.saving },
+				form.followUp ? t`Save on hold` : row ? t`Save` : t`Add ticket`),
 			begun && h('button', { type: 'submit', name: 'over', disabled: form.saving, title: t`A new agent begins with the newest code` }, t`Save and start over`),
 			h('button', { type: 'button', disabled: form.saving, onclick: () => {
 				app.form = undefined;
@@ -197,7 +220,7 @@ export function form(app) {
 export function waitFor(app, index) {
 	const { form, rows } = app;
 	const { id, suggested } = rows[index];
-	if (index === form.index || suggested === 'add') {
+	if (index === form.index || suggested === 'add' || form.original === id) {
 		return;
 	}
 	const isThere = form.depends_on.includes(id) || form.relies_on.includes(id);
@@ -230,6 +253,7 @@ function after(app) {
 	};
 	const chip = (id, list) => {
 		const row = known.get(id);
+		if (form.original === id) return h('li', { key: id }, t`Original ticket · ${id}`);
 		const early = list === 'relies_on';
 		return h('li', { key: id }, row?.title ?? id,
 			// Without a promise there is nothing to begin with.

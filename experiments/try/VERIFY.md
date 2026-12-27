@@ -4,7 +4,7 @@
 
 ## 重現結果
 
-在專案根目錄執行下列指令。需要 Node.js、Python 3.9 以上版本、Git、grep、Aixlarity 支援的檢查沙箱，以及已打包的 0.16.0 執行檔。Python 只用標準函式庫。預設使用 `dist/app-v0.16.0/Aixlarity.app/Contents/Helpers/aixlarity`。其他安裝位置可加上 `--binary /path/to/aixlarity`，請指定可信任的執行檔。
+在專案根目錄執行下列指令。需要 Node.js、Python 3.9 以上版本、Git、grep、Aixlarity 支援的檢查沙箱，以及已打包的 0.17.0 執行檔。Python 只用標準函式庫。預設使用 `dist/app-v0.17.0/Aixlarity.app/Contents/Helpers/aixlarity`。其他安裝位置可加上 `--binary /path/to/aixlarity`，請指定可信任的執行檔。
 
 ```sh
 node experiments/try/scenarios.mjs | python3 experiments/try/verify.py --check
@@ -31,7 +31,7 @@ node docs/validate.mjs
 
 ## Reproducing the website exercises
 
-Run the first command above from the repository root to verify the checked-in data. Use a trusted packaged 0.16.0 CLI, Node.js, Python 3.9 or newer, Git, grep and a supported check sandbox. Pass `--binary /path/to/aixlarity` to select a different installation. The second command block regenerates the data and rebuilds the site.
+Run the first command above from the repository root to verify the checked-in data. Use a trusted packaged 0.17.0 CLI, Node.js, Python 3.9 or newer, Git, grep and a supported check sandbox. Pass `--binary /path/to/aixlarity` to select a different installation. The second command block regenerates the data and rebuilds the site.
 
 Each of 12 bilingual fixtures has four independent runs. Answer the permission question before or after retrying the failed check, choosing either allow or deny. At all three checkpoints the verifier compares the event history, the CLI view, the integrated files and the unchanged original Git project. Only the fixture digest, public identifiers, decisions and ticket states accompany the CLI version in the output.
 

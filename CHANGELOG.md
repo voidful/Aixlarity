@@ -6,6 +6,20 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.17.0] — 2026-12-27
+
+### 把需要修正的成果交給代理，再核對一次
+
+- 在「指示追蹤」標記「需要修正」後，可以直接[建立修正工單草稿](https://aixlarity.com/many-agents/#follow-up)。原工單會列為前置工單。請另填工作內容、可修改的檔案和檢查方式。儲存後先暫緩，你決定何時開始。
+- 多張工單同時暫緩時，選取其中一張就能單獨解除暫緩。若另一個視窗已改過核對結果或建立同一張修正工單，系統會保留你填的內容，讓你重新確認。
+- 兩張工單整合後可對照各自的變更與檢查結果。代理完成工作後，提醒會保留到你更新核對結果。選「仍需修正」可再開一張工單。命令列請見 `aixlarity goal follow-up --help`。
+
+### Follow a correction through to verification
+
+- After marking an integrated change as needing work, [draft a follow-up](https://aixlarity.com/en/many-agents/#follow-up). The original ticket is a required dependency. Specify fresh instructions, permissions and checks. The new ticket starts on hold.
+- Release one selected ticket while leaving others on hold. If another window changed the assessment or already created the same correction, the form preserves your draft.
+- Compare both commits and their checks. The reminder stays until you update the assessment. Confirm the correction or request another one. See `aixlarity goal follow-up --help` for the terminal workflow.
+
 ## [0.16.0] — 2026-12-27
 
 ### 哪個專案最需要你？

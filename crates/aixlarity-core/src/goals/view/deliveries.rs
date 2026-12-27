@@ -4,7 +4,7 @@
 mod checks;
 use super::super::board::{Board, Note, Phase, Ticket};
 use checks::Assessment;
-pub use checks::{InstructionCheck, Verdict};
+pub use checks::{CorrectionProof, FollowUp, InstructionCheck, Progress as FollowUpState, Verdict};
 use serde::Serialize;
 use std::collections::{BTreeMap, HashSet};
 
@@ -49,6 +49,28 @@ pub struct Work<'a> {
     pub passed: usize,
     pub reused: usize,
     pub assessment: Option<Assessment>,
+    /// Saving or even integrating a correction never counts as verification.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub follow_up: Option<checks::Correction<'a>>,
+}
+
+impl Work<'_> {
+    /// Compare each integration to its own parent. A range from the first
+    /// commit to the second would attribute other agents' changes to the fix.
+    pub async fn patches(
+        &self,
+        hub: &super::super::repo::Hub,
+        limit: usize,
+    ) -> std::io::Result<(String, Option<String>)> {
+        let original = hub
+            .diff(&format!("{}^", self.commit), self.commit, limit)
+            .await?;
+        let correction = match self.follow_up.as_ref().and_then(|f| f.commit) {
+            Some(commit) => Some(hub.diff(&format!("{commit}^"), commit, limit).await?),
+            None => None,
+        };
+        Ok((original, correction))
+    }
 }
 
 impl Deliveries<'_> {
@@ -120,15 +142,25 @@ fn checked_change<'a>(ticket: &'a Ticket, delivery: &Delivery) -> Option<&'a str
 
 fn integrated<'a>(ticket: &'a Ticket, delivery: &Delivery) -> Option<Work<'a>> {
     let commit = checked_change(ticket, delivery)?;
-    let evidence = &ticket.evidence;
+    let (checks, passed, reused) = test_counts(ticket);
     Some(Work {
         commit,
-        files: evidence.files.len(),
-        checks: evidence.checks.len(),
-        passed: evidence.checks.iter().filter(|c| c.passed).count(),
-        reused: evidence.checks.iter().filter(|c| c.known).count(),
+        files: ticket.evidence.files.len(),
+        checks,
+        passed,
+        reused,
         assessment: None,
+        follow_up: None,
     })
+}
+
+fn test_counts(ticket: &Ticket) -> (usize, usize, usize) {
+    let checks = &ticket.evidence.checks;
+    (
+        checks.len(),
+        checks.iter().filter(|c| c.passed).count(),
+        checks.iter().filter(|c| c.known).count(),
+    )
 }
 
 /// Compute on demand, outside the live goal feed. Return the recipients of

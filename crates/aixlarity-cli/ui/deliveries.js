@@ -2,6 +2,7 @@
 // delivery label. A later message and an accepted result are separate facts.
 import { call, Locked } from './api.js';
 import { h } from './dom.js';
+import { edit } from './form.js';
 import { fromProgram, t } from './i18n.js';
 import { isWanted } from './layout.js';
 import { readable } from './pictures.js';
@@ -113,7 +114,7 @@ async function load(app, state, note = state.note) {
 		if (open) {
 			const item = data.recipients.find(r => r.ticket === open.ticket);
 			if (item?.work?.commit !== open.commit) state.comparison = undefined;
-			else if (open.data && revision(item.work) !== revision(open.data.work)) open.stale = true;
+			else if (open.data && changed(item.work, open.data.work)) open.stale = true;
 		}
 	} catch (error) {
 		if (!current()) return;
@@ -159,20 +160,23 @@ export function buckets(recipients) {
 }
 
 export function assessments(recipients) {
-	const groups = { unchecked: [], matches: [], needs_changes: [] };
+	const groups = { unchecked: [], matches: [], needs_changes: [], resolved: [] };
 	for (const item of recipients) {
 		if (!item.work) continue;
 		const verdict = item.work.assessment?.verdict;
 		if (verdict === 'matches') groups.matches.push(item);
 		else if (verdict === 'needs_changes') groups.needs_changes.push(item);
+		else if (verdict === 'resolved') groups.resolved.push(item);
 		else groups.unchecked.push(item);
 	}
 	return groups;
 }
 
 const revision = work => work.assessment?.revision ?? 0;
+const changed = (latest, displayed) => revision(latest) !== revision(displayed) ||
+	latest.follow_up?.id !== displayed.follow_up?.id || latest.follow_up?.commit !== displayed.follow_up?.commit;
 const verdictLabel = verdict => verdict === 'matches' ? t`Matches instruction` :
-	verdict === 'needs_changes' ? t`Needs changes` : t`Not checked yet`;
+	verdict === 'needs_changes' ? t`Needs changes` : verdict === 'resolved' ? t`Correction verified` : t`Not checked yet`;
 
 function label(item) {
 	if (item.delivery === 'received') return t`Delivered`;
@@ -180,6 +184,41 @@ function label(item) {
 	if (item.delivery === 'sent') return t`Included in this turn`;
 	if (item.closed) return t`Closed before delivery`;
 	return t`Awaiting delivery`;
+}
+
+function correction(app, state, item) {
+	const { ticket, work } = item;
+	const { id, state: stage } = work?.follow_up ?? {};
+	if (app.guest || !id || state.data.checks_unavailable) return;
+	const index = app.indexOf(id);
+	const row = app.rows[index];
+	const exists = Boolean(row && isWanted(row));
+	const draft = stage === 'available';
+	if (draft && (app.goal.accepted || work.assessment?.verdict !== 'needs_changes')) return;
+	if (draft === exists) return h('button', { type: 'button', disabled: state.loading || state.saving,
+		onclick: () => load(app, state) }, t`Refresh status`);
+	const disabled = state.loading || state.saving || state.confirm || state.error || app.form || app.quotaEdit;
+	const open = () => {
+		if (!active(app, state) || state.saving || state.loading || state.error || state.confirm
+			|| app.form || app.quotaEdit || state.data.selected !== state.note) return;
+		const current = state.data.recipients.find(r => r.ticket === ticket)?.work;
+		if (!current || current.commit !== work.commit || changed(current, work) || current.follow_up.state !== stage) return;
+		const position = app.indexOf(id);
+		if (!draft && app.rows[position] && isWanted(app.rows[position])) {
+			close(app);
+			app.select(position);
+			return;
+		}
+		if (!draft || app.goal.accepted || (app.rows[position] && isWanted(app.rows[position]))) return;
+		close(app);
+		// Only the person can turn the finding into a new assignment. Keep
+		// the instruction as a reference, never copy a command from the diff.
+		const everyone = state.data.messages.find(m => m.id === state.note)?.everyone;
+		edit(app, undefined, { id, text: readable(state.data.text), everyone,
+			from: { ticket, note: state.note, commit: work.commit, previous: revision(work) } });
+	};
+	return h('button', { type: 'button', 'data-follow-up': ticket, disabled: Boolean(disabled), onclick: open },
+		exists ? t`View follow-up · ${STAGES[standing(row)]}` : t`Draft a follow-up`);
 }
 
 function recipient(app, state, item) {
@@ -206,7 +245,7 @@ function recipient(app, state, item) {
 			!state.data.checks_unavailable && verdictLabel(verdict)),
 		h('button', { type: 'button', 'data-inspect-ticket': item.ticket, disabled: state.saving || state.confirm || Boolean(state.error),
 			'aria-label': t`Compare ${row?.title || item.ticket} with this instruction`, onclick: () => examine(app, state, item),
-		}, t`Compare changes`)));
+		}, t`Compare changes`), correction(app, state, item)));
 }
 
 function back(app, state) {
@@ -234,10 +273,13 @@ async function examine(app, state, item) {
 		if (!current()) return;
 		if (answer.stale || answer.selected !== note || answer.ticket !== ticket ||
 			answer.work?.commit !== commit || typeof answer.diff !== 'string' ||
+			(answer.work.follow_up?.commit && typeof answer.follow_up_diff !== 'string') ||
 			!(answer.sequence >= open.from)) throw new Error();
 		open.data = answer;
 		const latest = state.data.recipients.find(r => r.ticket === ticket)?.work;
-		if (latest && revision(latest) > revision(answer.work)) open.stale = true;
+		if (latest && (revision(latest) > revision(answer.work) ||
+			(state.data.sequence >= answer.sequence && revision(latest) === revision(answer.work) &&
+				changed(latest, answer.work)))) open.stale = true;
 	} catch {
 		if (!current()) return;
 		open.error = t`Could not verify this change. Refresh delivery status before comparing it again.`;
@@ -252,6 +294,13 @@ async function record(app, state, open, verdict) {
 	const { ticket, commit } = open;
 	const previous = revision(open.data.work);
 	const check = { note: state.note, ticket, commit, previous, verdict };
+	const another = verdict === 'needs_changes' && open.data.work.assessment?.verdict === 'needs_changes';
+	if (verdict === 'resolved' || another) {
+		const fix = open.data.work.follow_up;
+		if (open.data.work.assessment?.verdict !== 'needs_changes' || fix?.state !== 'integrated' ||
+			!fix.commit || !fix.id || typeof open.data.follow_up_diff !== 'string' || open.data.truncated) return;
+		check.follow_up = { id: fix.id, commit: fix.commit };
+	}
 	// Supersede any in-flight list refresh. It may have read the old
 	// decision, or it may remove the open comparison during this save.
 	state.token = {};
@@ -263,7 +312,8 @@ async function record(app, state, open, verdict) {
 		if (!current()) return;
 		if (saved.revision !== previous + 1 || saved.verdict !== verdict) throw new Error();
 		state.saving = false;
-		state.result = { ticket, revision: saved.revision, message: t`Saved for ${ticket} · ${verdictLabel(verdict)}` };
+		state.result = { ticket, revision: saved.revision, message: another ?
+			t`${ticket} still needs changes. You can draft another follow-up.` : t`Saved for ${ticket} · ${verdictLabel(verdict)}` };
 		refreshIssues(app, true);
 		back(app, state);
 		await load(app, state);
@@ -280,52 +330,63 @@ async function record(app, state, open, verdict) {
 
 function comparison(app, state) {
 	const open = state.comparison;
-	const { ticket, data, commit } = open;
+	const { ticket, data } = open;
 	const row = app.rows[app.indexOf(ticket)];
 	const work = data?.work;
 	const verdict = work?.assessment?.verdict;
+	const fix = work?.follow_up;
+	const paired = fix?.state === 'integrated' && Boolean(fix.commit);
+	const another = paired && verdict === 'needs_changes' && !app.goal.accepted;
 	const unavailable = state.data.checks_unavailable || data?.checks_unavailable;
 	const reload = () => { back(app, state); return load(app, state); };
 	const failed = state.error || open.error || (open.stale && t`The saved result changed. Refresh before checking it again.`);
 	const action = (name, label) => h('button', {
-		type: 'button', 'data-verdict': name, disabled: state.saving || verdict === name,
+		type: 'button', 'data-verdict': name, disabled: state.saving ||
+			(verdict === name && !another) || (data.truncated && (name === 'resolved' || (another && name === 'needs_changes'))),
 		onclick: () => record(app, state, open, name),
 	}, label);
+	const change = (title, id, evidence, patch) => h('section', { key: id },
+		title && h('h4', {}, title),
+		h('p.dim', {}, id, ' · ', t`Integrated commit`, ' ', h('code', {}, evidence.commit)),
+		h('p.dim', {}, evidence.checks ? t`Ticket checks passed · ${evidence.passed}/${evidence.checks}` : t`No ticket checks were recorded.`,
+			evidence.reused > 0 && [' · ', t`Reused results · ${evidence.reused}`]),
+		patch || h('p.dim', {}, t`No text changes in this commit.`));
 	return [
 		h('div.recap-body.instruction-comparison', { key: 'compare' },
 			h('button', { type: 'button', id: 'inspection-back', disabled: state.saving, onclick: () => back(app, state) }, t`Back to tickets`),
 			h('h3', {}, row?.title || ticket),
-			h('p.dim', {}, ticket, ' · ', t`Integrated commit`, ' ', h('code', {}, commit)),
 			h('p.delivery-note', { dir: 'auto' }, readable(state.data.text)),
 			!data && !failed && h('p.dim', { role: 'status' }, t`Reading…`),
 			work && [
-				h('p.dim', {}, work.checks ? t`Ticket checks passed · ${work.passed}/${work.checks}` : t`No ticket checks were recorded.`,
-					work.reused > 0 && [' · ', t`Reused results · ${work.reused}`]),
 				data.truncated && h('p.bad', {}, t`Some lines are hidden. Read the full change with this command.`,
 					h('code', {}, 'aixlarity goal deliveries --goal ', state.goal, ' --note ', state.note, ' --patch ', ticket)),
-				data.diff ? (open.patch ??= highlighted(data.diff)) :
-					h('p.dim', {}, t`No text changes in this commit.`),
+				h('div.changes', {},
+					change(paired && [t`Original change`, ' · ', verdictLabel(fix.original.verdict)], ticket, work,
+						data.diff && (open.patch ??= highlighted(data.diff))),
+					paired && change(t`Follow-up changes`, fix.id, fix, data.follow_up_diff &&
+						(open.followUpPatch ??= highlighted(data.follow_up_diff, t`Follow-up changes`)))),
 				h('p.dim', {}, t`Your check stays on this computer. It does not start agents, grant permission or apply work.`),
 				unavailable ? h('p.bad', { role: 'alert' }, t`Cannot read the saved instruction checks.`) :
 					h('p', {}, t`Your assessment`, ' · ', h('b', {}, verdictLabel(verdict))),
+				!failed && !unavailable && correction(app, state, { ticket, work }),
 			]),
 		h('footer', { key: 'assessment' },
 			failed && h('p.bad', { role: 'alert' }, failed),
 			h('div', {}, failed || unavailable ? h('button', { type: 'button', disabled: state.saving, onclick: reload }, t`Refresh status`) :
 				work && [
-					(verdict === 'matches' || verdict === 'needs_changes') && action('clear', t`Clear result`),
-					action('needs_changes', t`Needs changes`),
-					action('matches', t`Matches instruction`),
+					(verdict === 'matches' || verdict === 'needs_changes' || verdict === 'resolved') && action('clear', t`Clear result`),
+					action('needs_changes', another ? t`Needs another correction` : t`Needs changes`),
+					paired ? action('resolved', t`Confirm correction`) : action('matches', t`Matches instruction`),
 				])),
 	];
 }
 
-function highlighted(diff) {
+function highlighted(diff, label = t`Integrated change`) {
 	// Preserve the exact text for copying. Highlight only lines in hunks,
 	// including added lines beginning with ++. Bound the number of DOM nodes.
 	let hunk = false;
 	const lines = diff.match(/[^\n]*\n|[^\n]+$/g) ?? [];
-	return h('pre.instruction-diff', { tabindex: 0, dir: 'ltr', 'aria-label': t`Integrated change` },
+	return h('pre.instruction-diff', { tabindex: 0, dir: 'ltr', 'aria-label': label },
 		lines.length > 2000 ? diff : lines.map(line => {
 			if (line.startsWith('diff --git ')) hunk = false;
 			if (line.startsWith('@@ ')) hunk = true;
@@ -339,6 +400,7 @@ function receipt(app, state) {
 	const groups = { ...buckets(recipients), ...assessments(recipients) };
 	const filters = { all: t`All tickets`, waiting: t`Awaiting delivery`, included: t`In the prompt`, received: t`Delivered`, needs: t`Needs you` };
 	const checked = { unchecked: t`Not checked yet`, matches: t`Matches instruction`, needs_changes: t`Needs changes` };
+	if (groups.resolved.length || state.filter === 'resolved') checked.resolved = t`Correction verified`;
 	const canCheck = !state.data.checks_unavailable && recipients.some(r => r.work);
 	if (!canCheck && Object.hasOwn(checked, state.filter)) state.filter = 'all';
 	const search = state.search.trim().toLowerCase();

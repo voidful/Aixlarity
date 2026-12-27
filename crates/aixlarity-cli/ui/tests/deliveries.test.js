@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { assessments, buckets, deliveries, instructionIssues, openDeliveries, refreshDeliveries, refreshIssues, revisitDeliveries } from '../deliveries.js';
+import { edit, form, waitFor } from '../form.js';
 
 const page = () => ({
 	goal: { sequence: 9, executor: 'fake' }, project: '/orders', id: 'g1',
@@ -100,10 +101,164 @@ const patch = (assessment = null) => ({
 const inspect = app => button(app, 'Compare changes').props.onclick();
 const choose = (app, choice) => nodes(deliveries(app)).find(el => el.props?.['data-verdict'] === choice);
 
+function flagged(state = 'available', commit = null) {
+	const result = review({ verdict: 'needs_changes', revision: 3 });
+	const { work } = result.recipients[0];
+	work.follow_up = { id: 'follow-8-1-3', state, commit, original: work.assessment };
+	return result;
+}
+
+test('a follow-up starts with only the reviewed dependency and requires fresh instructions and checks', async () => {
+	const app = page();
+	app.rows.push({ id: 'other', stage: 'working' });
+	app.chosen = new Set([1]);
+	const sent = [];
+	app.tell = async command => { sent.push(command); return undefined; };
+	await openDeliveries(app, async () => flagged());
+	button(app, 'Draft a follow-up').props.onclick();
+	assert.equal(app.deliveries, undefined);
+	const draft = app.form;
+	assert.equal(draft.followUp.text, 'Check the totals');
+	assert.equal(draft.followUp.everyone, true);
+	assert.equal(draft.instructions, '');
+	assert.equal(draft.write, '');
+	assert.equal(draft.network, '');
+	assert.deepEqual(draft.checks, [{ name: '', run: '' }]);
+	waitFor(app, 0);
+	assert.deepEqual(draft.depends_on, ['a']);
+	assert.equal(sent.length, 0);
+	draft.instructions = 'Fix rounding';
+	draft.write = 'totals.txt';
+	draft.checks = [{ name: 'totals', run: 'grep yes totals.txt' }];
+	app.offer = () => undefined;
+	app.problem = 'This instruction check changed in another window. Refresh delivery status.';
+	const submit = form(app).props.onsubmit;
+	submit({ preventDefault() {} });
+	submit({ preventDefault() {} });
+	await Promise.resolve();
+	assert.equal(sent.length, 1);
+	assert.equal(sent[0].do, 'follow_up');
+	assert.deepEqual(sent[0].from, { ticket: 'a', commit: 'abc', previous: 3, note: 8 });
+	assert.equal(sent[0].ticket.id, 'follow-8-1-3');
+	assert.deepEqual(sent[0].ticket.depends_on, ['a']);
+	assert.equal(JSON.stringify(sent[0]).includes('Check the totals'), false);
+	assert.equal(app.form.instructions, 'Fix rounding');
+	assert.match(app.form.problem, /changed in another window/);
+});
+
+test('editing an existing correction preserves its original dependency without creating another follow-up', async () => {
+	const app = page();
+	app.rows.push({ id: 'fix', stage: 'ready', follow_up_of: 0 });
+	app.act = async () => ({ specs: [{ id: 'fix', depends_on: ['a'], title: 'Fix' }] });
+	app.chosen = new Set();
+	await edit(app, 1);
+	assert.equal(app.form.original, 'a');
+	assert.equal(app.form.followUp, undefined);
+	waitFor(app, 0);
+	assert.deepEqual(app.form.depends_on, ['a']);
+});
+
+test('drafts and guest transitions cannot be overwritten by stale follow-up actions', async () => {
+	const app = page();
+	await openDeliveries(app, async () => flagged());
+	const open = button(app, 'Draft a follow-up').props.onclick;
+	app.form = { title: 'Keep mine' };
+	open();
+	assert.equal(app.form.title, 'Keep mine');
+	app.form = undefined;
+	app.guest = true;
+	open();
+	assert.equal(app.form, undefined);
+	app.guest = false;
+	app.goal.accepted = true;
+	open();
+	assert.equal(app.form, undefined);
+	assert.equal(button(app, 'Draft a follow-up'), undefined);
+});
+
+test('a conflicting ticket ID does not link to another assignment or authorize a draft', async () => {
+	const app = page();
+	app.rows.push({ id: 'follow-8-1-3', stage: 'parked' });
+	app.indexOf = id => app.rows.findIndex(row => row.id === id);
+	await openDeliveries(app, async () => flagged());
+	assert.equal(nodes(deliveries(app)).find(el => el.props?.['data-follow-up']), undefined);
+	assert.ok(button(app, 'Refresh status'));
+});
+
+test('only an owner comparing both changes can confirm a correction against that exact pair', async () => {
+	const app = page(), writes = [];
+	const report = flagged('integrated', 'fixed');
+	const { work } = report.recipients[0];
+	await openDeliveries(app, async (method, params) => {
+		if (method === 'goals/deliveries') return params.patch ?
+			{ ...patch(), work, follow_up_diff: '+<script>text only</script>' } : report;
+		writes.push([method, params]);
+		return work.assessment = { verdict: 'resolved', revision: 4 };
+	});
+	await inspect(app);
+	assert.ok(nodes(deliveries(app)).some(n => n.text === '+<script>text only</script>'));
+	assert.equal(choose(app, 'matches'), undefined);
+	const save = choose(app, 'resolved').props.onclick;
+	await Promise.all([save(), save()]);
+	assert.deepEqual(writes, [['goals/check_instruction', {
+		goal: 'g1', check: { ticket: 'a', note: 8, commit: 'abc', previous: 3, verdict: 'resolved',
+			follow_up: { id: 'follow-8-1-3', commit: 'fixed' } },
+	}]]);
+	assert.equal(app.deliveries.comparison, undefined);
+	assert.match(app.deliveries.result.message, /Correction verified/);
+	assert.ok(nodes(deliveries(app)).some(n => n.props?.['data-delivery-filter'] === 'resolved'));
+});
+
+test('a rejected fix keeps the concern open, with a fresh draft and no automatic dispatch', async () => {
+	const app = page(), writes = [];
+	let report = flagged('integrated', 'wrong');
+	await openDeliveries(app, async (method, params) => {
+		if (method === 'goals/deliveries') return params.patch ?
+			{ ...patch(), work: report.recipients[0].work, follow_up_diff: '+still wrong' } : report;
+		writes.push([method, params]);
+		report = flagged();
+		const work = report.recipients[0].work;
+		work.follow_up.id = 'follow-8-1-4';
+		work.assessment.revision = 4;
+		return work.assessment;
+	});
+	await inspect(app);
+	await button(app, 'Needs another correction').props.onclick();
+	assert.deepEqual(writes, [['goals/check_instruction', {
+		goal: 'g1', check: { ticket: 'a', note: 8, commit: 'abc', previous: 3, verdict: 'needs_changes',
+			follow_up: { id: 'follow-8-1-3', commit: 'wrong' } },
+	}]]);
+	assert.match(app.deliveries.result.message, /still needs changes/);
+	assert.ok(button(app, 'Draft a follow-up'));
+});
+
+test('missing, clipped and superseded correction evidence cannot be confirmed', async () => {
+	for (const situation of ['missing', 'clipped', 'superseded']) {
+		const app = page(), writes = [];
+		let report = flagged('integrated', 'fixed');
+		await openDeliveries(app, async (method, params) => {
+			if (method !== 'goals/deliveries') writes.push(method);
+			return params.patch ? { ...patch(), work: report.recipients[0].work,
+				follow_up_diff: situation === 'missing' ? null : '+corrected', truncated: situation === 'clipped' } : report;
+		});
+		await inspect(app);
+		const action = choose(app, 'resolved');
+		if (situation === 'missing') assert.equal(action, undefined);
+		if (situation === 'clipped') assert.equal(action.props.disabled, true);
+		if (situation === 'superseded') {
+			report = flagged('integrated', 'different');
+			await revisitDeliveries(app);
+			assert.equal(choose(app, 'resolved'), undefined);
+		}
+		await action?.props.onclick();
+		assert.deepEqual(writes, []);
+	}
+});
+
 test('personal checks only group integrated changes and never infer compliance from passing tests', () => {
-	const results = [undefined, 'clear', 'needs_changes', 'matches'].map(verdict => review(verdict && { verdict }).recipients[0]);
+	const results = [undefined, 'clear', 'needs_changes', 'matches', 'resolved'].map(verdict => review(verdict && { verdict }).recipients[0]);
 	const groups = assessments([...results, ...data().recipients, { ticket: 'pending', delivery: 'received' }]);
-	assert.deepEqual(Object.values(groups).map(group => group.length), [2, 1, 1]);
+	assert.deepEqual(Object.values(groups).map(group => group.length), [2, 1, 1, 1]);
 });
 
 test('the result warns about active concerns without exposing counts to guests or polling in-progress work', async () => {

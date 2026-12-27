@@ -23,7 +23,8 @@ use aixlarity_core::goals::price::Price;
 use aixlarity_core::goals::spec::{Edit, Quota, Quotas, Reviewer};
 use aixlarity_core::goals::store::Store;
 use aixlarity_core::goals::view::{
-    findings, GoalView, InstructionCheck, Need, NeedKind, RequestStage, Verdict,
+    findings, CorrectionProof, FollowUp, GoalView, InstructionCheck, Need, NeedKind, RequestStage,
+    Verdict,
 };
 use aixlarity_core::goals::{claude, not_trusted, probe, Goals, Start, Wish};
 use aixlarity_core::local_format;
@@ -248,7 +249,7 @@ pub enum TicketCommands {
         /// Ticket ID shown by deliveries
         ticket: String,
         /// Your assessment, or clear to remove it
-        #[arg(value_parser = ["matches", "needs-changes", "clear"])]
+        #[arg(value_parser = ["matches", "needs-changes", "resolved", "clear"])]
         verdict: String,
         /// Full goal ID
         #[arg(long)]
@@ -261,6 +262,35 @@ pub enum TicketCommands {
         commit: String,
         /// Revision of the assessment shown by deliveries, zero for the first check
         #[arg(long, default_value_t = 0)]
+        previous: u64,
+        /// ID of the follow-up you checked, for resolved or a further needs-changes
+        #[arg(
+            long,
+            requires = "follow_up_commit",
+            required_if_eq("verdict", "resolved")
+        )]
+        follow_up: Option<String>,
+        /// Full integrated commit of the follow-up you checked
+        #[arg(long, requires = "follow_up", required_if_eq("verdict", "resolved"))]
+        follow_up_commit: Option<String>,
+    },
+    /// Add a follow-up ticket on hold for a change you marked Needs changes
+    FollowUp {
+        /// Original ticket ID shown by deliveries
+        ticket: String,
+        /// One ticket as JSON, using follow_up.id and depending on the original
+        file: PathBuf,
+        /// Full goal ID
+        #[arg(long)]
+        goal: String,
+        /// Instruction number
+        #[arg(long)]
+        note: u64,
+        /// Full integrated commit shown by deliveries
+        #[arg(long)]
+        commit: String,
+        /// Revision of the Needs changes assessment shown by deliveries
+        #[arg(long)]
         previous: u64,
     },
     /// Take back what you told agents
@@ -810,18 +840,16 @@ async fn manage_tickets(goals: &Goals, command: TicketCommands, format: Format) 
             let store = goals.find(goal.as_deref())?;
             let board = goals.board(&store)?;
             let report = store.deliveries(&board, note);
-            let diff = if let Some(ticket) = &patch {
+            let (diff, follow_up_diff) = if let Some(ticket) = &patch {
                 let change = report.work(ticket).ok_or_else(|| io::Error::other(tr(
                     "這張工單沒有可供核對的整合成果。請確認指示編號和交付狀態。",
                     "No integrated change to inspect for this ticket. Check the instruction number and delivery status.",
                 )))?;
-                Some(
-                    aixlarity_core::goals::repo::Hub::open(store.hub())
-                        .diff(&format!("{}^", change.commit), change.commit, usize::MAX)
-                        .await?,
-                )
+                let hub = aixlarity_core::goals::repo::Hub::open(store.hub());
+                let (first, next) = change.patches(&hub, usize::MAX).await?;
+                (Some(first), next)
             } else {
-                None
+                (None, None)
             };
             match format {
                 Format::Text => {
@@ -829,11 +857,18 @@ async fn manage_tickets(goals: &Goals, command: TicketCommands, format: Format) 
                     if let Some(diff) = diff {
                         print!("{diff}");
                     }
+                    if let Some(correction) = follow_up_diff {
+                        println!("\n{}", tr("修正工單的變更", "Follow-up changes"));
+                        print!("{correction}");
+                    }
                 }
                 _ if diff.is_some() => {
                     let mut value = serde_json::to_value(&report)?;
                     value["ticket"] = serde_json::json!(patch);
                     value["diff"] = serde_json::json!(diff);
+                    if let Some(correction) = follow_up_diff {
+                        value["follow_up_diff"] = serde_json::json!(correction);
+                    }
                     println!("{}", to_json(&value));
                 }
                 _ => println!("{}", to_json(&report)),
@@ -847,6 +882,8 @@ async fn manage_tickets(goals: &Goals, command: TicketCommands, format: Format) 
             note,
             commit,
             previous,
+            follow_up,
+            follow_up_commit,
         } => {
             let store = goals.find(Some(&goal))?;
             if store.id() != goal {
@@ -858,6 +895,7 @@ async fn manage_tickets(goals: &Goals, command: TicketCommands, format: Format) 
             let verdict = match verdict.as_str() {
                 "matches" => Verdict::Matches,
                 "needs-changes" => Verdict::NeedsChanges,
+                "resolved" => Verdict::Resolved,
                 "clear" => Verdict::Clear,
                 _ => unreachable!("clap limits the choices"),
             };
@@ -867,6 +905,9 @@ async fn manage_tickets(goals: &Goals, command: TicketCommands, format: Format) 
                 commit,
                 previous,
                 verdict,
+                follow_up: follow_up
+                    .zip(follow_up_commit)
+                    .map(|(id, commit)| CorrectionProof { id, commit }),
             })?;
             match format {
                 Format::Text => println!(
@@ -876,6 +917,60 @@ async fn manage_tickets(goals: &Goals, command: TicketCommands, format: Format) 
                     saved.revision
                 ),
                 _ => println!("{}", to_json(&saved)),
+            }
+            Ok(DONE)
+        }
+        TicketCommands::FollowUp {
+            ticket,
+            file,
+            goal,
+            note,
+            commit,
+            previous,
+        } => {
+            let store = goals.find(Some(&goal))?;
+            if store.id() != goal {
+                return Err(io::Error::other(tr(
+                    "請提供完整的目標 ID。",
+                    "Specify the full goal ID.",
+                )));
+            }
+            let from = FollowUp {
+                ticket,
+                note,
+                commit,
+                previous,
+            };
+            let spec: aixlarity_core::goals::spec::TicketSpec =
+                serde_json::from_str(&read_input(&file, format)?)?;
+            let id = spec.id.clone();
+            let command = Command::FollowUp {
+                from,
+                ticket: Box::new(spec),
+            };
+            let queued = goals.tell(&store, &command).await?;
+            if format != Format::Text {
+                println!(
+                    "{}",
+                    to_json(&serde_json::json!({"ticket": id, "queued": queued}))
+                );
+            } else if queued {
+                println!(
+                    "{}",
+                    local_format!(
+                        "已送出新增修正工單 {id} 的請求。請查看工單清單確認結果。",
+                        "Requested follow-up {id}. Check the ticket list for its status."
+                    )
+                );
+            } else {
+                println!(
+                    "{}",
+                    local_format!(
+                        "已新增修正工單 {id}，目前暫緩。",
+                        "Follow-up {id} is on hold."
+                    )
+                );
+                println!("aixlarity goal release {id} --goal {goal}");
             }
             Ok(DONE)
         }

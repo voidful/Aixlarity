@@ -94,6 +94,7 @@ fn about(parent: &str, name: &str) -> Option<&'static str> {
         ("goal", "tell") => "傳送補充說明給代理，執行中也能傳送",
         ("goal", "deliveries") => "查看補充指示的交付狀態，預設顯示最新一則",
         ("goal", "check-instruction") => "記下已整合的變更是否符合指示，不會啟動代理或套用成果",
+        ("goal", "follow-up") => "為標記「需要修正」的變更新增一張暫緩中的工單",
         ("goal", "unsay") => "撤回給代理的補充說明",
         ("goal", "findings") => "查看代理彼此分享的發現",
         ("goal", "hold") => "暫緩指定工單",
@@ -191,12 +192,19 @@ fn argument(command: &str, id: &str) -> Option<&'static str> {
         ("plan", "supervise") => "由不同服務商互相監督，高風險變更等你確認後才整合",
         ("confirm-review", "commit") => "審查對應的完整 Git 提交識別碼",
         ("confirm-review", "review") => "工單上顯示的審查紀錄編號",
-        ("confirm-review" | "check-instruction", "goal") => "完整的目標 ID",
+        ("confirm-review" | "check-instruction" | "follow-up", "goal") => "完整的目標 ID",
+        ("follow-up", "ticket") => "deliveries 列出的原工單 ID",
+        ("follow-up", "file") => {
+            "單張工單的 JSON 檔。id 填入 follow_up.id，depends_on 須包含原工單"
+        }
+        ("follow-up", "previous") => "標記「需要修正」時的核對紀錄版本",
         ("check-instruction", "ticket") => "deliveries 列出的工單 ID",
         ("check-instruction", "verdict") => {
-            "符合指示選 matches，需要修正選 needs-changes，清除核對結果選 clear"
+            "符合指示選 matches，需要修正選 needs-changes，已確認修正選 resolved，清除核對結果選 clear"
         }
-        ("check-instruction", "commit") => "deliveries 列出的完整整合提交識別碼",
+        ("check-instruction", "follow_up") => "確認已修正或要求再次修正時，填入已核對的修正工單 ID",
+        ("check-instruction", "follow_up_commit") => "已核對的修正工單整合時的完整 Git 提交識別碼",
+        ("check-instruction" | "follow-up", "commit") => "deliveries 列出的完整整合提交識別碼",
         ("check-instruction", "previous") => "deliveries 列出的核對紀錄版本，第一次核對請填 0",
         ("deliveries", "patch") => "顯示這張工單整合時的變更，須一併指定 --note",
         ("plan", "reviewer_model") => "審查模型。若使用同一套執行工具，請選擇兩個不同模型",
@@ -215,7 +223,7 @@ fn argument(command: &str, id: &str) -> Option<&'static str> {
         ("tell", "text") => "要補充的說明",
         ("tell", "tickets") => "預設通知所有代理，包含稍後才啟動的代理",
         ("tell", "pictures") => "一併提供圖片，可重複指定",
-        ("deliveries" | "check-instruction", "note") => {
+        ("deliveries" | "check-instruction" | "follow-up", "note") => {
             "deliveries、status 或 ticket 顯示的指示編號"
         }
         ("unsay", "number") => "status 或 ticket 顯示的說明編號",
