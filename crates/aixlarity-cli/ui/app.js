@@ -119,7 +119,7 @@ function nothingOpen() {
 		/** The result, and by file which tickets it is from. */
 		patch: undefined, authors: {}, revision: undefined, source: undefined, fileQuery: '',
 		/** From the program, from this page, and what went wrong. */
-		message: undefined, toast: undefined, problem: undefined,
+		message: undefined, toast: undefined, problem: undefined, importProblem: undefined, importRequest: undefined,
 		/** Something the user did has not reached the program. */
 		unheard: false,
 		/** Requests that are answered, tickets left out of an answer, and decisions that show all. */
@@ -328,7 +328,7 @@ function fail(error) {
 
 // ---- what the user does ----
 
-async function act(method, params = {}, project = app.project) {
+async function act(method, params = {}, project = app.project, onProblem) {
 	const route = watching;
 	app.problem = undefined;
 	app.unheard = false;
@@ -350,7 +350,10 @@ async function act(method, params = {}, project = app.project) {
 		// A lost response does not mean a lost stream. An idle goal may send only heartbeats.
 		app.unheard = error instanceof Lost;
 		told = {};
-		if (!app.unheard) fail(error);
+		// A rejected form can point to the problem in its own field.
+		// Connection loss and expired access still belong to the whole page.
+		if (onProblem && !app.unheard && !(error instanceof Locked)) onProblem(error.message);
+		else if (!app.unheard) fail(error);
 	} finally {
 		app.busyWith = undefined;
 		schedule();

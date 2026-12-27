@@ -4,15 +4,13 @@
 	<metadata_license>@@LICENSE@@</metadata_license>
 	<project_license>@@LICENSE@@</project_license>
 	<name>@@NAME_LONG@@</name>
-	<url type="homepage">https://code.visualstudio.com</url>
-	<summary>Visual Studio Code. Code editing. Redefined.</summary>
+	<url type="homepage">https://aixlarity.com/</url>
+	<summary>Edit code and review an AI agent’s changes</summary>
+	<summary xml:lang="zh-TW">編輯程式碼，逐段審查 AI 代理的修改</summary>
 	<description>
-		<p>Visual Studio Code is a new choice of tool that combines the simplicity of a code editor with what developers need for the core edit-build-debug cycle. See https://code.visualstudio.com/docs/setup/linux for installation instructions and FAQ.</p>
+		<p>In the Aixlarity editor, ask one AI agent to work on a project. Review each proposed change and decide which edits to keep.</p>
+		<p xml:lang="zh-TW">在 Aixlarity 編輯器中，你可以請一個 AI 代理協助開發專案。逐段檢查代理提出的修改，再決定要保留哪些內容。</p>
+		<p>To coordinate several agents and follow tickets on a timeline, use the separate Aixlarity desktop app.</p>
+		<p xml:lang="zh-TW">若要讓多個代理分工，並在時間軸上追蹤工單進度，請另行安裝 Aixlarity 桌面版。</p>
 	</description>
-	<screenshots>
-		<screenshot type="default">
-			<image>https://code.visualstudio.com/home/home-screenshot-linux-lg.png</image>
-			<caption>Editing TypeScript and searching for extensions</caption>
-		</screenshot>
-	</screenshots>
 </component>

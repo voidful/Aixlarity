@@ -605,6 +605,47 @@ async fn pausing_keeps_everything_and_stopping_integrates_nothing_more() {
 }
 
 #[tokio::test]
+async fn a_rejected_draft_does_not_leave_a_pin_or_remove_a_siblings_pin() {
+    let world = world(json!({}), &[("a", &[], "a", "write a/x 1", "test -f a/x")]).await;
+    let (state, project) = (world.sample.root.join("state"), &world.sample.project);
+    let pins = || user_git(&project.root, &["for-each-ref", "refs/aixlarity"]);
+    let before = pins();
+    assert!(before.contains(&world.store.id()));
+
+    // Public parsers already reject this. Exercise the board's last check
+    // directly: even a caller building its own plan must not leak a git ref.
+    let Event::Created { mut spec, .. } = world.store.read().unwrap()[0].event.clone() else {
+        unreachable!()
+    };
+    spec.tickets[0].depends_on.push("a".into());
+    assert!(create(&state, project, *spec).await.is_err());
+    assert_eq!(pins(), before);
+    assert_eq!(fs::read_dir(state.join("goals")).unwrap().count(), 1);
+    assert!(world.store.read().is_ok());
+}
+
+#[tokio::test]
+async fn a_new_start_pin_cannot_replace_or_roll_back_another_commit() {
+    let world = world(json!({}), &[("a", &[], "a", "write a/x 1", "test -f a/x")]).await;
+    let project = &world.sample.project;
+    let hub = Hub::open(world.store.hub());
+    let id = world.store.id();
+    let first = user_git(&project.root, &["rev-parse", "HEAD"]);
+    user_git(&project.root, &["commit", "-qam", "second"]);
+    let second = user_git(&project.root, &["rev-parse", "HEAD"]);
+    let reference = format!("refs/aixlarity/{id}/start");
+    let read = || user_git(&project.root, &["rev-parse", &reference]);
+    assert_ne!(first, second);
+    assert!(hub.pin(project, &id, Pin::Start, &second).await.is_err());
+    assert_eq!(read(), first);
+    assert!(hub.rollback_start(project, &id, &second).await.is_err());
+    assert_eq!(read(), first);
+    // Only the draft which actually recorded this commit may undo it.
+    hub.rollback_start(project, &id, &first).await.unwrap();
+    assert!(user_git(&project.root, &["for-each-ref", &reference]).is_empty());
+}
+
+#[tokio::test]
 async fn clears_away_what_is_left_of_goals_that_were_cut_off() {
     let world = world(json!({}), &[("a", &[], "a", "write a/x 1", "test -f a/x")]).await;
     let (state, project) = (world.sample.root.join("state"), &world.sample.project);

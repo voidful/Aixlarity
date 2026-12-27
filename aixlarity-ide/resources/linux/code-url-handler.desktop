@@ -1,7 +1,10 @@
 [Desktop Entry]
 Name=@@NAME_LONG@@ - URL Handler
-Comment=Code Editing. Redefined.
-GenericName=Text Editor
+Name[zh_TW]=@@NAME_LONG@@ 網址處理程式
+Comment=Open links in the Aixlarity editor
+Comment[zh_TW]=用 Aixlarity 編輯器開啟連結
+GenericName=URL Handler
+GenericName[zh_TW]=網址處理程式
 Exec=@@EXEC@@ --open-url %U
 Icon=@@ICON@@
 Type=Application

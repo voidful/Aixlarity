@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { start } from '../start.js';
+import { lineRange, start } from '../start.js';
 import { doing } from '../words.js';
 import { key } from '../offer.js';
 
@@ -22,6 +22,59 @@ function setup() {
 	const disabled = () => find(form(), node => node.props?.type === 'submit').props.disabled;
 	return { app, calls, form, pick, submit, disabled };
 }
+
+test('selecting a JSON line respects UTF-16, empty lines and the end of the draft', () => {
+	const text = '📍第一行\n\n訂單🪴\n';
+	assert.deepEqual(lineRange(text, 1), [0, 5]);
+	assert.deepEqual(lineRange(text, 2), [6, 6]);
+	assert.deepEqual(lineRange(text, 3), [7, 11]);
+	assert.deepEqual(lineRange(text, 4), [12, 12]);
+	assert.deepEqual(lineRange('', 1), [0, 0]);
+	for (const n of [0, -1, 1.2, 5, NaN, Infinity, 1e20]) assert.equal(lineRange(text, n), undefined);
+});
+
+test('a delayed import error belongs only to the draft that produced it', async () => {
+	for (const changed of ['none', 'text', 'route']) {
+		const { app, calls } = setup();
+		const draft = { value: '{"title":"🪴",}', isConnected: true };
+		const paste = () => find(start(app), node => node.props?.class === 'paste');
+		const form = () => find(paste(), node => node.tag === 'form');
+		const textarea = () => find(form(), node => node.tag === 'textarea');
+		const submit = () => form().props.onsubmit({
+			preventDefault() {}, currentTarget: { elements: { namedItem: name => name === 'json' && draft } },
+		});
+		const waiting = Promise.withResolvers();
+		app.act = async (method, args, project, reject) => {
+			calls.push({ method, args });
+			app.busyWith = method;
+			reject(await waiting.promise);
+			app.busyWith = undefined;
+		};
+		const pending = submit();
+		app.busyWith = 'goals/list';
+		await submit();
+		assert.equal(find(form(), node => node.props?.role === 'status').children[0].text,
+			'Checking tickets and preparing the plan. Its agents have not started.');
+		assert.deepEqual(calls, [{ method: 'goals/create', args: { json: draft.value } }]);
+		assert.equal(textarea().props.readonly, true);
+		assert.equal(find(form(), node => node.props?.type === 'submit').props.disabled, true);
+		if (changed === 'text') draft.value = '{}';
+		if (changed === 'route') draft.isConnected = false;
+		const problem = 'trailing comma at line 1 column 18';
+		waiting.resolve(problem);
+		await pending;
+		assert.equal(find(form(), node => node.props?.role === 'status'), undefined);
+		assert.equal(app.importRequest, undefined);
+		assert.equal(app.importProblem, changed === 'none' ? problem : undefined);
+		assert.equal(textarea().props['aria-invalid'], changed === 'none' ? 'true' : undefined);
+		if (changed === 'none') {
+			assert.equal(textarea().props['aria-describedby'], 'import-problem');
+			textarea().props.oninput();
+			assert.equal(textarea().props['aria-describedby'], undefined);
+			assert.equal(app.importProblem, undefined);
+		}
+	}
+});
 
 test('review is opt-in and the choice reaches the plan with the right model', async () => {
 	const { calls, form, pick, submit } = setup();

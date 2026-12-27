@@ -4,16 +4,30 @@
 
 ## 協作檢視操作測試
 
-[新版 500 個情境](collaboration-500.md) · [English report](collaboration-500.en.md) · [逐筆結果](collaboration-500.json)
+[新版 500 個情境](collaboration-500.md) · [English report](collaboration-500.en.md) · [含進度回顧的逐筆結果](collaboration-500-recap.json) · [原始協作紀錄](collaboration-500.json)
 
 這一輪以 25 個範例專案分別檢查 20 種操作，包含跨代理的相依關係、授權、額度調整及復原。若你想分享自己專案的經驗，請使用[自願回饋表單](https://aixlarity.com/feedback/index.html?lang=zh-TW)。自動測試不會列入真人回覆。
+
+## 貼上工單與修正錯誤
+
+在暫存的 Git 專案用同一份內容比對命令列和桌面版。每種語言測試 35 種錯誤，涵蓋缺少欄位、重複識別碼、循環相依和修改範圍。另檢查錯誤行的選取範圍、編輯後能否儲存，以及窄螢幕下按鈕是否完整。只信任測試用的資料夾，過程不會啟動代理或花費模型額度。
+
+```sh
+python3 experiments/desktop/import_errors.py --binary target/debug/aixlarity
+```
+
+預設使用 Chromium。已安裝 Playwright 對應瀏覽器時，可加上 `--browser firefox` 或 `--browser webkit`。這項測試只檢查桌面版介面，沒有在實體手機上操作。
+
+加上 `--same-title` 可讓 8 個視窗在同一個專案中同時建立同名目標。每份計畫各放一個不同的館藏編號。測試會重啟本機服務，從各自的目標重新開啟工單，逐一核對編號。
+
+若要查出匯入在哪個步驟花了較多時間，可以執行 `collaboration_500.py` 時加上 `--timings`。測試程式會在終端機列出偵測到送出請求、收到回應和顯示標題的時間，單位為毫秒。數字包含測試程式等待畫面更新的時間。這些數字不會寫入比對用的 JSON 檔，也不會傳到網路上。
 
 ## 等待總覽與唯讀檢視
 
 以 macOS 打包版為例，下列指令會開啟獨立的暫存 Git 專案。工單由模擬代理執行，不需要模型帳號或 API 金鑰。
 
 ```sh
-program=dist/app-v0.12.0/Aixlarity.app/Contents/Helpers/aixlarity
+program=dist/app-v0.12.1/Aixlarity.app/Contents/Helpers/aixlarity
 python3 -B experiments/desktop/waits.py --binary "$program"
 python3 -B experiments/desktop/dispatch.py --binary "$program"
 python3 -B experiments/desktop/recap.py --binary "$program"
@@ -42,7 +56,7 @@ cargo test --offline -p aixlarity-core --lib broad_goal -- --ignored --nocapture
 
 ## 目標模式與各家額度
 
-`python3 -B experiments/desktop/allocation.py --binary dist/app-v0.12.0/Aixlarity.app/Contents/Helpers/aixlarity` 會以兩個獨立視窗開啟同一份草稿。在其中一個視窗把指定工具的預算改成 0，另一個則調整同一家工具的代理數。測試確認試算不改變紀錄、工單詳情可直接開啟、舊設定不能覆寫新設定，重新比對後能同時保留兩邊的修改。測試採繁中與英文，寬度為 320 和 1,280 像素。所有專案均為暫存目錄，真人及模型服務均未參與。
+`python3 -B experiments/desktop/allocation.py --binary dist/app-v0.12.1/Aixlarity.app/Contents/Helpers/aixlarity` 會以兩個獨立視窗開啟同一份草稿。在其中一個視窗把指定工具的預算改成 0，另一個則調整同一家工具的代理數。測試確認試算不改變紀錄、工單詳情可直接開啟、舊設定不能覆寫新設定，重新比對後能同時保留兩邊的修改。測試採繁中與英文，寬度為 320 和 1,280 像素。所有專案均為暫存目錄，真人及模型服務均未參與。
 
 [目標模式模擬](goal_mode.py) 以打包後的 macOS 輔助程式服務桌面介面。20 種角色各操作 10 個情境，[200 筆結果](goal-mode-200.json) 都完成了選擇工具、設定預算、檢視草稿和調整額度。繁中與英文各 100 筆，深色與淺色各 100 筆。每次都使用獨立瀏覽器設定檔。情境包含鍵盤操作、登入失敗、指定審查者、切換主代理、100 個代理的上限、拒絕超過上限、暫停派工和恢復額度。表單允許的代理數不代表實際同時啟動的數量。
 
@@ -51,7 +65,7 @@ cargo test --offline -p aixlarity-core --lib broad_goal -- --ignored --nocapture
 另以 <code>cargo test --workspace --offline goal_mode</code> 檢查 200 組預算和並行上限、用量資料到期、改派、互審與重開目標。實際用打包版執行 12 張內建模擬工單，工具上限為 10。第一批有 10 張執行、2 張等候，最後 12 張都整合完成。
 
 ```sh
-python3 experiments/desktop/goal_mode.py --binary dist/app-v0.12.0/Aixlarity.app/Contents/Helpers/aixlarity --output /tmp/aixlarity-goal-mode.json
+python3 experiments/desktop/goal_mode.py --binary dist/app-v0.12.1/Aixlarity.app/Contents/Helpers/aixlarity --output /tmp/aixlarity-goal-mode.json
 ```
 
 ## 桌面版介面改版前後比較
@@ -109,7 +123,7 @@ python3 experiments/desktop/goal_mode.py --binary dist/app-v0.12.0/Aixlarity.app
 
 ```sh
 python3 experiments/desktop/panel.py \
-  --binary dist/app-v0.12.0/Aixlarity.app/Contents/Helpers/aixlarity \
+  --binary dist/app-v0.12.1/Aixlarity.app/Contents/Helpers/aixlarity \
   --output /tmp/aixlarity-desktop.json
 ```
 

@@ -186,7 +186,7 @@ const faqs = pages.filter(({ id }) => id === 'faq').map(({ address }) => read(`d
 
 // The UI stores English message keys and the Taiwan wording side by side.
 // Checking both rendered guides also catches a button that changed in just
-// one language. Dynamic counts are deliberately omitted in the instructions.
+// one language. The import guide uses a concrete example on line 3.
 function verifyControls(file, controls, language, source = read(file)) {
   for (const key of controls) {
     const label = language === 'en' ? key : desktopLabels[key];
@@ -202,7 +202,7 @@ function verifyControls(file, controls, language, source = read(file)) {
 const guideControls = [
   'Other goals', 'Across recent projects', 'Goal activity', 'Ready to review', 'Dispatch preview',
   'Overlapping files', 'Catch up', 'Show newer activity', 'Mark as read', 'Team', 'Latest activity',
-  'Wait overview', 'Show waiting tickets', 'Show path',
+  'Wait overview', 'Show waiting tickets', 'Show path', 'Paste tickets as JSON', 'Show the plan',
   'Impact', 'Trace wait', 'Open ticket', 'Show path · {} tickets', 'Try the demo', 'Open the demo',
   'Light', 'Dark', 'System theme', 'Goal mode', 'Adjust allocation', 'Apply limits', 'Add tests',
   'Next batch preview', 'Keep my edits and compare', 'Load current limits', 'Refresh preview',
@@ -215,7 +215,12 @@ const tryControls = [
   'What should be done?', 'Plan it',
 ];
 for (const [language, prefix] of [['zh-TW', ''], ['en', 'en/']]) {
-  verifyControls(`docs/chapters/${prefix}many-agents.html`, guideControls, language);
+  const guide = `docs/chapters/${prefix}many-agents.html`;
+  verifyControls(guide, guideControls, language);
+  const select = language === 'en' ? 'Select line {}' : desktopLabels['Select line {}'];
+  const example = select?.replace(language === 'en' ? '{}' : '{0}', '3');
+  const section = read(guide).split('<h3 id="import">')[1]?.split('<h3')[0];
+  if (!example || !section?.includes(example)) fail(`${guide} should demonstrate "${example}" in the import section`);
   const exercise = `${prefix}try/index.html`;
   verifyControls('docs/' + exercise, tryControls, language, built.get(exercise));
 }

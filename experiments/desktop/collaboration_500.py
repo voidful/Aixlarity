@@ -9,6 +9,7 @@ import json
 import shutil
 import tempfile
 from pathlib import Path
+from time import perf_counter
 
 from panel import (
     AGENTS,
@@ -91,6 +92,19 @@ class Replay(Visit):
         self.lost = False
         self.baseline = baseline
         self.spec = self.fixture()
+        self.import_times = {"request": None, "response": None, "displayed": None}
+        self.import_start = None
+        page.on("response", self.receive_plan)
+
+    def mark(self, stage):
+        if self.import_start is not None:
+            self.import_times[stage] = round((perf_counter() - self.import_start) * 1000)
+
+    def receive_plan(self, response):
+        # Timings belong in the test log only. No payloads, local paths, goal
+        # IDs or authorisation headers are needed to diagnose a delayed plan.
+        if response.url.endswith("/api/call") and response.request.post_data_json.get("method") == "goals/create":
+            self.mark("response")
 
     def path(self, key):
         return f"{key}/{self.label}.txt"
@@ -157,6 +171,7 @@ class Replay(Visit):
             offers = [{"id": a, "models": ["small", "large"], "version": "test"} for a in AGENTS]
             return route.fulfill(json={"result": {"executors": [*offers, {"id": "fake", "models": []}]}})
         if method == "goals/create" and json.loads(params["json"]) == self.spec:
+            self.mark("request")
             return route.continue_()
         if method == "goals/command":
             cmd = params["command"]
@@ -206,8 +221,10 @@ class Replay(Visit):
             expect(p.locator(".start .goals + p.dim")).to_be_visible(timeout=10000)
         p.locator("details:has(textarea[name=json]) > summary").click()
         p.fill("textarea[name=json]", json.dumps(self.spec, ensure_ascii=False))
-        p.click("form:has(textarea[name=json]) button")
+        self.import_start = perf_counter()
+        p.click("form:has(textarea[name=json]) button[type=submit]")
         expect(p.locator(".head h1")).to_have_text(self.title)
+        self.mark("displayed")
         expect(p.locator(".buttons.last .primary")).to_be_enabled()
         if self.scripted:
             p.click(".buttons.last .primary")
@@ -538,7 +555,7 @@ class Replay(Visit):
         )
 
 
-def cohort(browser, binary, number, cases, baseline, recap=False):
+def cohort(browser, binary, number, cases, baseline, recap=False, timings=False):
     label, role, title, *_ = PRODUCTS[number]
     with tempfile.TemporaryDirectory(prefix="aix500-") as directory:
         root = Path(directory).resolve()
@@ -596,6 +613,8 @@ def cohort(browser, binary, number, cases, baseline, recap=False):
                     print(f"{number}.{j} failed: {str(e)[:1500]} {r.errors}", flush=True)
 
                 finally:
+                    if timings or not result.get("passed"):
+                        print("import-ms", json.dumps({"product": number, "case": j, **r.import_times}), flush=True)
                     ctx.close()
                 yield result
         finally:
@@ -612,6 +631,7 @@ def main():
     parser.add_argument("--cases", nargs="+", type=int, choices=range(len(CASES)), default=range(len(CASES)))
     parser.add_argument("--baseline", action="store_true", help="skip team view on the 0.4.0 helper")
     parser.add_argument("--recap", action="store_true", help="also verify Catch up on 0.6.0 and later")
+    parser.add_argument("--timings", action="store_true", help="print elapsed import milestones without changing the result file")
     args = parser.parse_args()
     if not 0 <= args.start < args.end <= len(PRODUCTS) or len(set(args.cases)) != len(args.cases):
         parser.error("Choose a nonempty range of products and distinct task numbers.")
@@ -622,7 +642,7 @@ def main():
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=mac if mac.is_file() else chrome)
         for n in range(args.start, args.end):
-            results.extend(cohort(browser, binary, n, args.cases, args.baseline, args.recap))
+            results.extend(cohort(browser, binary, n, args.cases, args.baseline, args.recap, args.timings))
             print(f"{sum(r['passed'] for r in results)}/{len(results)} verified", flush=True)
             args.output.write_text(
                 "[\n" + ",\n".join(json.dumps(row, ensure_ascii=False) for row in results) + "\n]\n"

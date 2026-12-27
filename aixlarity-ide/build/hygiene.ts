@@ -255,8 +255,9 @@ function createGitIndexVinyls(paths: string[]): Promise<VinylFile[]> {
 					return e(err);
 				}
 
-				cp.exec(
-					process.platform === 'win32' ? `git show :${relativePath}` : `git show ':${relativePath}'`,
+				// The editor can live below the Git root. Use the same directory for
+				// the index lookup as for stat, including names with quotes or spaces.
+				cp.execFile('git', ['show', `:./${relativePath}`],
 					{ maxBuffer: stat.size, encoding: 'buffer' },
 					(err, out) => {
 						if (err) {
@@ -292,8 +293,7 @@ if (import.meta.main) {
 			process.exit(1);
 		});
 	} else {
-		cp.exec(
-			'git diff --cached --name-only',
+		cp.execFile('git', ['diff', '--cached', '--name-only', '--relative', '-z', '--', '.'],
 			{ maxBuffer: 2000 * 1024 },
 			(err, out) => {
 				if (err) {
@@ -302,7 +302,7 @@ if (import.meta.main) {
 					process.exit(1);
 				}
 
-				const some = out.split(/\r?\n/).filter((l) => !!l);
+				const some = out.split('\0').filter((l) => !!l);
 
 				if (some.length > 0) {
 					// Check copilot engines.vscode version if relevant files are staged

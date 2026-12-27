@@ -452,8 +452,25 @@ impl Hub {
         pin: Pin,
         commit: &str,
     ) -> io::Result<()> {
+        let command = Git::new(&project.root).args(["update-ref", &pin.reference(goal), commit]);
+        // Separate local state folders can refer to the same Git repository.
+        // An empty expected old value means that the start ref must be new.
+        // Accept, in contrast, may move after an undo and another acceptance.
+        let command = match pin {
+            Pin::Start => command.arg(""),
+            Pin::Accept => command,
+        };
+        command.text().await.map(drop)
+    }
+
+    pub(super) async fn rollback_start(
+        &self,
+        project: &Project,
+        goal: &str,
+        expected: &str,
+    ) -> io::Result<()> {
         Git::new(&project.root)
-            .args(["update-ref", &pin.reference(goal), commit])
+            .args(["update-ref", "-d", &Pin::Start.reference(goal), expected])
             .text()
             .await
             .map(drop)

@@ -87,6 +87,77 @@ fn switching_an_untrusted_workspace_explains_the_refusal_without_falling_back() 
 }
 
 #[test]
+fn invalid_goal_files_help_the_reader_but_keep_the_wire_error_intact() {
+    let home = Home::new();
+    let project = home.0.join("project");
+    fs::write(
+        project.join("錯誤.json"),
+        "{\n  \"title\": \"商品📍\",\n  \"tickets\": false\n}",
+    )
+    .unwrap();
+    fs::write(project.join("位元組.json"), [0xff, 0xfe]).unwrap();
+    // Exercise the file reader, past the earlier Git and trust checks.
+    for args in [
+        &["init", "-q"][..],
+        &[
+            "-c",
+            "user.name=Test",
+            "-c",
+            "user.email=local@example.invalid",
+            "commit",
+            "-qm",
+            "empty",
+            "--allow-empty",
+        ],
+    ] {
+        let result = Command::new("git")
+            .args(args)
+            .current_dir(&project)
+            .env("GIT_CONFIG_NOSYSTEM", "1")
+            .env("GIT_CONFIG_GLOBAL", home.0.join("no-global-config"))
+            .env("HOME", &home.0)
+            .output()
+            .unwrap();
+        assert!(result.status.success(), "{result:?}");
+    }
+    // Only the empty temporary test folder is trusted. None of these inputs
+    // parses as a goal, so no executor or paid model can run.
+    home.stdout("en", &["trust", "set", "trusted"]);
+    for (name, expected) in [
+        ("找不到的檔案.json", "找不到「找不到的檔案.json」"),
+        ("位元組.json", "不是有效的 UTF-8 文字檔"),
+        ("錯誤.json", "這裡需要陣列，目前填的是布林值 false。"),
+    ] {
+        let args = ["goal", "run", name];
+        let tw = home.run("zh-TW", &args);
+        let en = home.run("en", &args);
+        assert!(!tw.status.success() && !en.status.success());
+        let message = String::from_utf8(tw.stderr).unwrap();
+        assert!(
+            message.starts_with("錯誤：") && message.contains(expected),
+            "{message}"
+        );
+        if name == "錯誤.json" {
+            assert!(message.contains("JSON 第 3 行"), "{message}");
+        }
+        for style in ["--json", "--jsonl"] {
+            let args = [style, "goal", "run", name];
+            let machine = home.run("zh-TW", &args);
+            assert!(
+                !machine.status.success() && machine.stderr.is_empty(),
+                "{machine:?}"
+            );
+            assert_eq!(machine.stdout, home.run("en", &args).stdout);
+            let payload: serde_json::Value = serde_json::from_slice(&machine.stdout).unwrap();
+            assert_eq!(
+                format!("error: {}", payload["error"].as_str().unwrap()),
+                String::from_utf8_lossy(&en.stderr).trim_end()
+            );
+        }
+    }
+}
+
+#[test]
 fn changing_locale_preserves_machine_output_prompts_and_raw_names() {
     let home = Home::new();
     let args = ["providers", "show", "trusted"];

@@ -6,6 +6,24 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.12.1] — 2026-12-27
+
+### 貼上工單後，直接跳到出錯的那一行
+
+- 在桌面版貼上 JSON 格式的工單時，若格式有誤，可保留原文並選取出錯的那一行。即使內容有中文或表情符號，也會選到完整的一行。
+- 修正前置工單、驗收條件或檔案路徑時，桌面版和命令列會顯示相同的繁體中文提示。識別碼和路徑保留原樣，`--json` 和 `--jsonl` 也保留原始錯誤。
+- 匯入工單時會顯示進度，避免重複送出。在不同視窗建立同名目標時，每個目標都有獨立的資料夾和執行紀錄。
+- 較早的 Linux 編輯器版補上繁中選單及啟動提示。從本次原始碼建置的 Debian 安裝及移除腳本會保留其他程式的同名指令，也不會更動 Microsoft 的套件來源。這次更新沒有重新發布舊編輯器的安裝檔。
+- [修正工單](https://aixlarity.com/many-agents/#import) · [免安裝體驗](https://aixlarity.com/try/#shop) · [分享實際使用經驗](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=desktop&build=app-v0.12.1)
+
+### Fix a pasted plan in place
+
+- Choose the line reported by the JSON parser without losing the draft. The desktop editor selects the whole line even when it contains Chinese text or emoji.
+- Desktop and CLI diagnostics in Traditional Chinese explain missing prerequisites, checks and invalid paths. Ticket IDs, paths and errors in `--json` or `--jsonl` stay intact.
+- The form shows when it is checking a plan and prevents duplicate submissions. Goals created in different windows keep separate folders and histories, even when their titles match.
+- The earlier Linux editor now has Taiwan Traditional Chinese menus and launch prompts. Its Debian hooks preserve existing commands and leave Microsoft package sources untouched. These source changes apply to new builds of that editor. The historical editor download is unchanged.
+- [Import guide](https://aixlarity.com/en/many-agents/#import) · [Try the exercise](https://aixlarity.com/en/try/#shop) · [Share a real task](https://aixlarity.com/feedback/index.html?lang=en#surface=desktop&build=app-v0.12.1)
+
 ## [0.12.0] — 2026-12-27
 
 ### 哪幾張工單在等同一件事？

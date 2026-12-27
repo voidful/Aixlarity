@@ -80,9 +80,19 @@ export const t = speaker(dictionary?.words);
 export const unit = one => dictionary?.units[one];
 
 /** A sentence that the program wrote. It has them in English only. */
-export const fromProgram = reader(dictionary?.program);
+export const fromProgram = reader(dictionary?.program, dictionary?.jsonIssues);
 
-export function reader(program = {}) {
+// A column from serde_json counts bytes. The editor can select a line
+// without treating that number as an offset into a UTF-16 string.
+export function jsonLocation(text) {
+	const match = typeof text === 'string' && / at line (\d+) column (\d+)$/.exec(text);
+	if (!match) return;
+	return { line: Number(match[1]), location: match[0].slice(1), body: text.slice(0, match.index) };
+}
+
+export function reader(program = {}, jsonIssues) {
+	// Keep terse parser terms like “a string” out of ordinary diagnostics.
+	const parser = jsonIssues && reader(jsonIssues);
 	const patterns = Object.entries(program).map(([sentence, said]) => ({
 		pattern: new RegExp(`^${sentence.split('{}').map(piece => piece.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('([^]*?)')}$`),
 		said,
@@ -91,6 +101,13 @@ export function reader(program = {}) {
 	return text => {
 		if (!text || patterns.length === 0) {
 			return text;
+		}
+		if (parser) {
+			const at = jsonLocation(text);
+			if (at) {
+				const why = parser(at.body);
+				if (why !== at.body) return parser(at.location) + '：' + why;
+			}
 		}
 		if (!known.has(text)) {
 			// Most have a number in them that changes, so this must not grow for ever.

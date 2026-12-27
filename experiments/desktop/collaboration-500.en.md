@@ -1,5 +1,30 @@
 # Team view across 25 sample products
 
+## Importing plans with the same title in 0.12.1
+
+On December 27, 2026, the macOS release candidate passed 500 operations on an Apple silicon Mac. Chrome ran two batches at a time, with 20 cases per product. Each of the 25 batches passed on its first attempt. The combined results matched the [earlier records](collaboration-500-recap.json) byte for byte. Replaying these cases added no human participants.
+
+- An earlier local build passed 499 cases on the first attempt. In the final case, the test waited five seconds for the “Browse oral histories” title after import. It timed out before it could exercise apply and undo. All 20 cases for that product passed on rerun. The cause of the timeout remains unknown.
+- The separate [import checks](import_errors.py) ran in Chromium, WebKit and Firefox. Each engine covered Traditional Chinese at 320 pixels and English at 1280 pixels. Each combination compared 35 file and paste diagnostics and checked 21 line selections.
+- In each engine, eight windows submitted identically titled plans to one project at the same time. After a server restart, each goal still opened its own collection ticket. A separate storage test forced an ID collision and checked that the old records survived. These checks are outside the 500.
+
+## Collaboration and Wait overview in 0.12.0
+
+On December 27, 2026, we exercised the locally packaged app and the [GitHub release](https://github.com/voidful/Aixlarity/releases/tag/app-v0.12.0) on an Apple silicon Mac. For each build Chrome opened 25 disposable projects and ran 20 tasks per project. All 500 passed on the first pass of each complete run. Both outputs matched the [recorded recap cases](collaboration-500-recap.json) byte for byte. Repeating the same cases adds no human participants.
+
+- We checked 300 drafts and ran the other 200 cases with the fake executor. Catch up showed 150 integrated, 25 recovered and 25 blocked cases. Intentionally blocked cases must explain the wait to pass.
+- Separate [Wait overview checks](waits.py) covered shared sources, following a prerequisite from search, declining an approval and read-only guest access. In the [large-project test](large_team.py), both the 1,000-ticket and 5,000-ticket chains could be followed to the last ticket. These checks are outside the 500.
+- An earlier browser driver stalled on shutdown after writing results for three batches. We ran both complete builds again with Playwright 1.66.1, checking each process exit and every record. We discarded all results from stalled processes.
+
+Run the complete suite with the command below. For this release we used 25 batches with one product each, up to three batches at a time, and merged them in product and case order. To try just one batch, add `--start 0 --end 1` and skip the final comparison.
+
+```sh
+helper=dist/app-v0.12.0/Aixlarity.app/Contents/Helpers/aixlarity
+result="$(mktemp)"
+python3 experiments/desktop/collaboration_500.py --binary "$helper" --recap --output "$result" &&
+  cmp experiments/desktop/collaboration-500-recap.json "$result"
+```
+
 ## Finding a goal and pausing a busy team in 0.9.0
 
 On December 27, 2026, we checked concurrent operations on an Apple silicon Mac. These tests used simulated work and do not measure human preference.

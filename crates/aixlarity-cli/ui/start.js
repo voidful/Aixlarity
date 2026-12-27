@@ -7,7 +7,7 @@ import { isPlanning, plannerDoes, stopPlanning } from './desk.js';
 import { h } from './dom.js';
 import { limit, moreAgents, strip } from './header.js';
 import { masthead } from './help.js';
-import { fromProgram, language, place, t } from './i18n.js';
+import { fromProgram, jsonLocation, language, place, t } from './i18n.js';
 import { decision, deletion } from './needs.js';
 import { key, obstacle } from './offer.js';
 import { overview } from './overview.js';
@@ -67,14 +67,87 @@ export function start(app) {
 		h('p', {}, t`The demo shows 30 tickets and 10 pretend agents that follow a script. No AI, no login, no cost. `,
 			h('button.link', { type: 'button', onclick: () => create(app, 'goals/demo', { language }) }, t`Open the demo`)),
 		goalFiles(app, files),
-		h('details', {},
-			h('summary', {}, t`Paste tickets as JSON`),
-			h('form', { onsubmit: event => {
-				event.preventDefault();
-				create(app, 'goals/create', { json: new FormData(event.target).get('json') });
-			} },
-				h('textarea', { name: 'json', rows: 10, required: true, spellcheck: 'false', 'aria-label': t`Goal as JSON` }),
-				h('button', { type: 'submit' }, t`Show the plan`))));
+		pasteTickets(app));
+}
+
+// A textarea normalises line endings to LF. Select the reported line, not
+// a byte offset that could cut a Chinese character or surrogate pair in two.
+export function lineRange(value, line) {
+	if (!Number.isSafeInteger(line) || line < 1) return;
+	let start = 0;
+	for (let i = 1; i < line; i++) {
+		start = value.indexOf('\n', start) + 1;
+		if (!start) return;
+	}
+	const stop = value.indexOf('\n', start);
+	return [start, stop < 0 ? value.length : stop];
+}
+
+function selectLine(field, line) {
+	const range = lineRange(field.value, line);
+	if (!range) return;
+	field.focus({ preventScroll: true });
+	field.setSelectionRange(...range);
+	field.scrollTop = (line - 0.5) * parseFloat(getComputedStyle(field).lineHeight) - field.clientHeight / 2;
+	field.scrollLeft = 0;
+	field.scrollIntoView({ block: 'nearest' });
+}
+
+// A large project can take several seconds to snapshot. Keep a request
+// marker for this form even if another command changes app.busyWith.
+async function importPlan(app, input, onProblem) {
+	if (app.importRequest) return;
+	const request = app.importRequest = { path: input.path };
+	app.schedule();
+	try {
+		const answer = await app.act('goals/create', input, app.project, onProblem);
+		if (answer && app.importRequest === request) app.open(answer.goal.id);
+	} finally {
+		if (app.importRequest === request) {
+			app.importRequest = undefined;
+			app.schedule();
+		}
+	}
+}
+
+const preparing = () => t`Checking tickets and preparing the plan. Its agents have not started.`;
+
+function pasteTickets(app) {
+	const problem = app.importProblem;
+	const line = jsonLocation(problem)?.line;
+	const busy = Boolean(app.importRequest);
+	async function submit(event) {
+		event.preventDefault();
+		if (app.importRequest) return;
+		const field = event.currentTarget.elements.namedItem('json');
+		const json = field.value;
+		app.importProblem = undefined;
+		await importPlan(app, { json }, error => {
+			// A delayed response cannot identify a line in a newer draft.
+			if (field.isConnected && field.value === json) app.importProblem = error;
+		});
+	}
+	return h('details.paste', { key: 'paste-tickets' },
+		h('summary', {}, t`Paste tickets as JSON`),
+		h('form', { onsubmit: submit },
+			h('textarea', {
+				name: 'json', rows: 10, required: true, wrap: 'off', spellcheck: 'false',
+				readonly: busy, 'aria-label': t`Goal as JSON`,
+				'aria-invalid': problem ? 'true' : undefined,
+				'aria-describedby': problem ? 'import-problem' : undefined,
+				oninput: () => {
+					if (!app.importProblem) return;
+					app.importProblem = undefined;
+					app.schedule();
+				},
+			}),
+			problem && h('div.import-problem', { key: 'issue' },
+				h('p.bad', { role: 'alert', id: 'import-problem' }, fromProgram(problem)),
+				line > 0 && h('button', { type: 'button', onclick: event =>
+					selectLine(event.currentTarget.form.elements.namedItem('json'), line),
+				}, t`Select line ${digits(line)}`)),
+			h('button', { type: 'submit', key: 'submit', disabled: busy }, t`Show the plan`),
+			busy && !app.importRequest.path && h('p.dim', { role: 'status', key: 'preparing' }, preparing())));
 }
 
 // ---- in the user's own words ----
@@ -407,9 +480,10 @@ function day(at) {
 
 function goalFiles(app, files) {
 	return files?.length > 0 && h('ul.goals', { key: 'files' }, files.map(file => h('li', { key: file.path },
-		h('button', { type: 'button', disabled: Boolean(file.error), onclick: () => create(app, 'goals/create', { path: file.path }) },
+		h('button', { type: 'button', disabled: Boolean(file.error || app.importRequest), onclick: () => importPlan(app, { path: file.path }) },
 			h('b', {}, file.title ?? file.path),
-			h('span.dim', {}, fromProgram(file.error) ?? `${count(file.tickets, 'ticket')} · ${file.path}`)))));
+			h('span.dim', {}, fromProgram(file.error) ?? `${count(file.tickets, 'ticket')} · ${file.path}`)),
+		app.importRequest?.path === file.path && h('span.dim', { role: 'status' }, preparing()))));
 }
 
 // ---- the plan ----

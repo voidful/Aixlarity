@@ -4,7 +4,7 @@
 
 iOS 與 Android 共用的 Flutter 用戶端。手機會顯示已連結目標的工單數量、執行狀態、待處理要求、代理上限與預算。手機連線指令不會傳送程式碼、檔案路徑或提示詞。需要授權、檢查修改或驗收成果時，請回到電腦。
 
-**1.0.0 第 5 版**　截至 2026 年 12 月 26 日，iOS 與 Pro 月繳、年繳訂閱正等候 Apple 審查，Android 已發佈至 [Alpha 封閉測試](store/closed-test.md)，尚未指定測試者。兩家商店尚未正式開賣。可查看的方案由安裝版本、商店設定與當地供應情形決定。
+**1.0.0 第 5 版**　截至 2026 年 12 月 26 日，iOS 與 Pro 月繳、年繳訂閱正等候 Apple 審查，Android 已發布至 [Alpha 封閉測試](store/closed-test.md)，尚未指定測試者。兩家商店尚未正式開賣。可查看的方案由安裝版本、商店設定與當地供應情形決定。
 
 [連線說明](https://mobile.aixlarity.com/) · [支援與隱私詢問](mailto:support@eric-lam.com) · [正式簽署](#signing) · [送審資料](store/README.md)
 

@@ -28,7 +28,7 @@ Neither store has launched paid sales. Both use `ai.aixlarity.mobile.pro.monthly
 
 [測試者操作指南 · Instructions for testers](closed-test.md)
 
-2026 年 12 月 26 日 23:35（台灣時間）已將第 5 版發佈至 Alpha。當晚回查時，沒有待發佈的變更。尚未指定測試名單，管道顯示未啟用，已加入 0 人。請取得測試者同意後再設定名單，將信箱和個別回覆保留在儲存庫外。依 [Google Play 規定](https://support.google.com/googleplay/android-developer/answer/14151465?hl=zh-Hant)，至少 12 位測試者須連續加入滿 14 天，才能申請正式發行。請在 Play Console 核對實際加入人數，記錄意見與修正。
+2026 年 12 月 26 日 23:35（台灣時間）已將第 5 版發布至 Alpha。當晚回查時，沒有待發布的變更。尚未指定測試名單，管道顯示未啟用，已加入 0 人。請取得測試者同意後再設定名單，將信箱和個別回覆保留在儲存庫外。依 [Google Play 規定](https://support.google.com/googleplay/android-developer/answer/14151465?hl=zh-Hant)，至少 12 位測試者須連續加入滿 14 天，才能申請正式發行。請在 Play Console 核對實際加入人數，記錄意見與修正。
 
 Build 5 was released to Alpha at 23:35 Taiwan time on December 26, 2026. That evening Play Console showed no pending changes, an inactive track, no testers selected and zero opt-ins. Obtain consent before adding testers. Keep addresses and individual responses outside the repository. Under [Google Play’s testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en), at least 12 testers must stay opted in for 14 consecutive days before applying for production access. Check opt-ins in Play Console and document feedback and fixes.
 

@@ -19,7 +19,7 @@
 
 執行 `AIXLARITY_LANG=zh-TW node experiments/scenarios/count.mjs --open` 可重新計算分數，並列出還缺哪些驗證。12 月 27 日重算後，仍有 8 個情境需要確認，詳見第 6 節。
 
-另有一組[桌面協作測試](../../experiments/desktop/README.md)，用 25 個產品範例各做 20 項操作。本機打包版與從 GitHub 下載的 0.11.0 都通過同一組 500 項測試，涵蓋工單相依、審查、核准與中斷復原。這組自動測試和上表的 200 個需求情境分開計算。
+另有一組[桌面協作測試](../../experiments/desktop/README.md)，用 25 個產品範例各做 20 項操作。0.11.0 和 [0.12.0](../../experiments/desktop/collaboration-500.md) 的本機打包版與 GitHub 發布版都通過同一組 500 項測試，涵蓋工單相依、審查、核准與中斷復原。這組自動測試和上表的 200 個需求情境分開計算。
 
 ## 2. 別人的使用者在要求什麼
 

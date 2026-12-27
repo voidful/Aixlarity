@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/aixlarity-icon.png" width="96" alt="Aixlarity icon">
+  <img src="docs/assets/aixlarity-icon.png" width="96" alt="Aixlarity 圖示">
 </p>
 
 <h1 align="center">Aixlarity IDE</h1>
@@ -25,13 +25,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/voidful/Aixlarity/releases/latest"><img src="https://img.shields.io/github/v/release/voidful/Aixlarity?label=Download&color=006e6b&style=for-the-badge" alt="Download"></a>
-  <a href="https://aixlarity.com/"><img src="https://img.shields.io/badge/Website-aixlarity.com-0f766e?style=for-the-badge" alt="Website"></a>
-  <a href="https://github.com/voidful/Aixlarity/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-2f855a?style=for-the-badge" alt="License"></a>
+  <a href="https://github.com/voidful/Aixlarity/releases/latest"><img src="https://img.shields.io/github/v/release/voidful/Aixlarity?label=%E4%B8%8B%E8%BC%89&color=006e6b&style=for-the-badge" alt="下載最新版本"></a>
+  <a href="https://aixlarity.com/"><img src="https://img.shields.io/badge/%E5%AE%98%E7%B6%B2-aixlarity.com-0f766e?style=for-the-badge" alt="前往 Aixlarity 官網"></a>
+  <a href="https://github.com/voidful/Aixlarity/blob/main/LICENSE"><img src="https://img.shields.io/badge/%E6%8E%88%E6%AC%8A%E6%A2%9D%E6%AC%BE-Apache--2.0-2f855a?style=for-the-badge" alt="Apache 2.0 授權條款"></a>
 </p>
 
 <p align="center">
-  <img src="docs/assets/aixlarity-ui-zh-timeline.webp" alt="時間軸上的 30 張工單：左邊依資料夾分區，中間的直線是現在，右欄是需要你決定的事">
+  <img src="docs/assets/aixlarity-ui-zh-timeline.webp" alt="時間軸顯示 30 張工單。左側依資料夾分區，中間的直線標示目前時間，右欄列出需要你決定的事。">
 </p>
 
 Aixlarity 是支援多模型協作的開放原始碼 IDE。你可以讓 **Claude Code、Codex 和 Antigravity** 同時開發一個專案。每個代理在獨立的工作目錄中處理工單。開啟**模型互審**後，另一個模型會在測試通過後核對需求，發現問題就退回修改。最後由你決定是否套用到專案。
@@ -41,6 +41,8 @@ Aixlarity 是支援多模型協作的開放原始碼 IDE。你可以讓 **Claude
 在**協作**檢視中，展開一張工單就能追蹤它影響的後續工作，也可以依最新動態找出正在審查或需要你決定的工單。開啟**派工預覽**，可依等待原因篩選，或直接追到修改範圍重疊的工單。離開一陣子後，開啟**進度回顧**，就能看見上次已讀後哪些工單改由其他代理接手、哪些曾失敗、哪些已經整合。 [分享實際使用經驗](https://aixlarity.com/feedback/index.html?lang=zh-TW) · [參與試用，轉傳中英文邀請](https://aixlarity.com/participate/)
 
 按 **G** 或點 **其他目標** 開啟[跨專案進度總覽](https://aixlarity.com/many-agents/#overview)。可以直接搜尋專案、目標或 ID，也可以先找出哪個目標卡住最多後續工單，再切換到該專案處理。查看總覽不會核准任何指令。
+
+已有工單檔案時，展開**貼上 JSON 格式的工單**，貼上內容後按**顯示計畫**。若格式有誤，可直接[選取出錯的那一行](https://aixlarity.com/many-agents/#import)修正。確認各張工單能改哪些檔案、會執行哪些驗收指令後，再開始執行。
 
 多張工單都在等時，先開啟[等待總覽](https://aixlarity.com/many-agents/#wait-overview)，看看哪些在等同一張工單、哪些還有其他等待原因。可用工單名稱或 ID 搜尋。終端機執行 `aixlarity goal waits`，加上 `--source 工單ID` 查看受影響的工作。也可以直接試試[網路商店練習](https://aixlarity.com/try/#shop)。
 
@@ -236,7 +238,8 @@ packaging/              # 安裝程式、macOS 應用程式、Linux 安裝套件
 ## 儲存庫中的其他專案
 
 - **內建的單一代理**：設定 `GEMINI_API_KEY`、`OPENAI_API_KEY` 或 `ANTHROPIC_API_KEY` 後執行 `aixlarity`，就能在終端機和一個代理對話。
-- **較早的編輯器版**（`aixlarity-ide/`）：以 VS Code 為基礎，適合逐段審核一個代理的修改，沒有上面的多代理畫面。v0.1.3 可以在 [GitHub Releases](https://github.com/voidful/Aixlarity/releases/tag/v0.1.3) 下載。
+- **較早的編輯器版**（`aixlarity-ide/`）以 VS Code 為基礎，適合逐段審查一個代理的修改。若要同時管理多個代理，請使用上方的桌面版。[v0.1.3](https://github.com/voidful/Aixlarity/releases/tag/v0.1.3) 是先前發布的版本。
+  在 Linux 自行打包編輯器時，兩個版本都會用到 `/usr/bin/aixlarity`。這份原始碼的 Debian 安裝腳本會保留既有指令。若安裝時遇到衝突，請先查明哪個套件使用該路徑，再決定要保留哪一版。[檢查安裝腳本](CONTRIBUTING.md#台灣繁體中文用詞)
 
 ## 設計從哪裡來
 

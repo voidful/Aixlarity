@@ -765,6 +765,8 @@ export const words = {
 	'Paste tickets as JSON': '貼上 JSON 格式的工單',
 	'Goal as JSON': 'JSON 格式的目標',
 	'Show the plan': '顯示計畫',
+	'Select line {}': '選取第 {0} 行',
+	'Checking tickets and preparing the plan. Its agents have not started.': '正在檢查工單並準備計畫，這份計畫的代理還沒開始執行。',
 	'Say first whether you trust this project.': '請先說明你是否信任這個專案。',
 	'Add a search to the recipe pages. It should find ingredients too, and work without JavaScript.': '例如，幫食譜網站加上搜尋功能，能用菜名或食材查詢，停用 JavaScript 時也能使用。',
 	'Who does it': '主代理',
@@ -944,3 +946,4 @@ export const units = {
 };
 
 export { program } from './zh-program.js';
+export { jsonIssues } from './zh-json.js';

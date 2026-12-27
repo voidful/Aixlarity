@@ -1,7 +1,9 @@
 [Desktop Entry]
 Name=@@NAME_LONG@@
-Comment=Code Editing. Redefined.
-GenericName=Text Editor
+Comment=Edit code and review an AI agent’s changes
+Comment[zh_TW]=編輯程式碼，逐段審查 AI 代理的修改
+GenericName=Code Editor
+GenericName[zh_TW]=程式碼編輯器
 Exec=@@EXEC@@ %F
 Icon=@@ICON@@
 Type=Application
@@ -10,7 +12,8 @@ StartupWMClass=@@NAME_SHORT@@
 Categories=TextEditor;Development;IDE;
 MimeType=application/x-@@NAME@@-workspace;
 Actions=new-empty-window;
-Keywords=vscode;
+Keywords=vscode;Aixlarity;AI;code;review;
+Keywords[zh_TW]=vscode;Aixlarity;AI;程式碼;編輯器;審查;
 
 [Desktop Action new-empty-window]
 Name=New Empty Window
@@ -23,6 +26,6 @@ Name[ja]=新しい空のウィンドウ
 Name[ko]=새 빈 창
 Name[ru]=Новое пустое окно
 Name[zh_CN]=新建空窗口
-Name[zh_TW]=開新空視窗
+Name[zh_TW]=開啟新的空白視窗
 Exec=@@EXEC@@ --new-window %F
 Icon=@@ICON@@

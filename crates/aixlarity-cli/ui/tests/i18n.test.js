@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { languageFor, reader, speaker } from '../i18n.js';
-import { program, units, words } from '../zh.js';
+import { jsonLocation, languageFor, reader, speaker } from '../i18n.js';
+import { jsonIssues, program, units, words } from '../zh.js';
 import { sentencesOf } from './sentences.js';
 
 const ui = join(import.meta.dirname, '..');
@@ -24,7 +24,7 @@ test('every sentence of the page is there in Chinese, and nothing else', () => {
 });
 
 test('a translation uses only values that its sentence has', () => {
-	for (const [sentence, chinese] of [...Object.entries(words), ...Object.entries(program)]) {
+	for (const [sentence, chinese] of [...Object.entries(words), ...Object.entries(program), ...Object.entries(jsonIssues)]) {
 		const values = sentence.split('{}').length - 1;
 		const used = [...chinese.matchAll(/\{\+?(\d)\}/g)].map(([, i]) => Number(i));
 		assert.ok(used.every(i => i < values), sentence);
@@ -49,10 +49,24 @@ test('the program still says what we translate', () => {
 	for (const refusal of refusals) {
 		assert.ok(program[refusal], refusal);
 	}
+	// spec::links composes these from a relationship and its failure reason.
+	const dependency = readFileSync(join(core, 'aixlarity-core/src/goals/spec.rs'), 'utf8');
+	const template = dependency.match(/"(ticket '\{\}' \{\} '\{name\}', which \{problem\})"/)?.[1];
+	assert.ok(template);
+	const dependencies = new Set();
+	for (const link of ['depends on', 'relies on']) {
+		for (const why of ['does not exist', 'was removed', 'promises nothing']) {
+			if (why === 'promises nothing' && link !== 'relies on') continue;
+			for (const literal of [link, why]) assert.ok(dependency.includes(`"${literal}"`));
+			const message = template.replace(' {} ', ` ${link} `).replace('{name}', '{}').replace('{problem}', why);
+			assert.ok(program[message], message);
+			dependencies.add(message);
+		}
+	}
 	// These are put together from words, see `describe_edit`, `held_back`,
 	// `reason_to_leave_out` and `has_room`.
 	const isBuilt = sentence => /^(Add|Change|Remove) |agents? works?|agent is busy|agents are busy|^\{\} \((looks|larger|another)|^ticket '\{\}': it may|^no working directory: only/.test(sentence);
-	for (const sentence of Object.keys(program).filter(sentence => !isBuilt(sentence) && !refusals.has(sentence))) {
+	for (const sentence of Object.keys(program).filter(sentence => !isBuilt(sentence) && !refusals.has(sentence) && !dependencies.has(sentence))) {
 		for (const piece of sentence.split('{}').map(piece => piece.replace(/^, /, '')).filter(piece => piece.length > 3)) {
 			assert.ok(rust.includes(piece), `${sentence}\n  nobody says: ${piece}`);
 		}
@@ -83,6 +97,27 @@ test('reads sentences of the program, and leaves alone what it does not know', (
 	assert.equal(read("there is no ticket '$&{0}'"), '找不到工單「$&{0}」');
 	assert.equal(read(undefined), undefined);
 	assert.equal(reader()('ran out of time'), 'ran out of time');
+});
+
+test('JSON diagnostics translate at the boundary without treating IDs or byte columns as text offsets', () => {
+	const read = reader(program, jsonIssues);
+	const field = '檔案📍 at line 999 column 0 $&{0}';
+	const raw = 'duplicate field `' + field + '` at line 2 column 52';
+	assert.deepEqual(jsonLocation(raw), { line: 2, location: 'at line 2 column 52', body: 'duplicate field `' + field + '`' });
+	assert.equal(read(raw), 'JSON 第 2 行（第 52 個位元組）：欄位「' + field + '」重複出現。請核對內容後只保留一個。');
+	assert.equal(read('EOF while parsing a value at line 1 column 0'), 'JSON 第 1 行開頭：缺少完整的值。請確認 JSON 內容是否齊全。');
+	assert.equal(read('invalid type: string "a sequence", expected a sequence at line 1 column 7'),
+		'JSON 第 1 行（第 7 個位元組）：這裡需要陣列，目前填的是字串「a sequence」。');
+	assert.equal(read('unknown field `action`, expected `executor` or `model` at line 3 column 15'),
+		'JSON 第 3 行（第 15 個位元組）：找不到欄位「action」。請使用「executor」或「model」。');
+	assert.equal(read("ticket 'ran out of time': mandate.write must list what it may change"),
+		'工單「ran out of time」：請在 mandate.write 列出允許修改的檔案或資料夾。');
+	for (const text of ['a sequence', 'expected value', 'expected value at line ? column 2', 'service down at line 8 column 3']) {
+		assert.equal(read(text), text);
+	}
+	assert.equal(jsonLocation(undefined), undefined);
+	assert.equal(jsonLocation('expected value at line X column 5'), undefined);
+	assert.equal(reader()(raw), raw);
 });
 
 test('takes the language that was chosen, then the first of the browser that is there', () => {

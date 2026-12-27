@@ -766,7 +766,9 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .form .part-1 label:last-child { flex: 1; display: flex; flex-direction: column; }
 .form [name=instructions] { flex: 1; min-height: 150px; }
 .form footer { display: flex; align-items: center; gap: 8px; padding: 10px 20px; border-top: 1px solid var(--line); }
-.form footer p { margin-left: 8px; }
+.form footer button { flex: none; }
+.form footer p { min-width: 0; margin-left: 8px; overflow-wrap: anywhere; }
+.form footer [role=alert] { max-height: 7em; overflow: auto; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-bottom: 6px; }
 .chips li { padding-left: 8px; border: 1px solid var(--edge); border-radius: 7px; }
 .check { display: flex; gap: 4px; margin-bottom: 6px; }
@@ -1039,7 +1041,17 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .start p .link { text-decoration: underline; }
 .start .trust { margin: 0 0 20px; }
 .start details { margin-top: 14px; }
-.start [name=json] { display: block; width: 100%; margin: 8px 0; font: 12px var(--mono); }
+.start [name=json] { display: block; width: 100%; margin: 8px 0; font: 14px/1.5 var(--mono); tab-size: 2; resize: vertical; }
+.form [aria-invalid=true], .paste [aria-invalid=true] { border-color: var(--bad); scroll-margin-block: 10px; }
+.paste [role=status] { margin-top: 8px; font-size: 14px; }
+.goals li:has(> [role=status]) { align-items: stretch; flex-direction: column; gap: 0; }
+.goals li > [role=status] { padding: 0 12px 12px; }
+.import-problem { margin-bottom: 12px; padding-left: 12px; border-left: 3px solid var(--bad); overflow-wrap: anywhere; }
+.import-problem p { margin-bottom: 6px; font-size: 14px; }
+@media (pointer: coarse) {
+	.paste button, .form footer button { min-height: 44px; }
+	.start [name=json] { font-size: 16px; }
+}
 .where { display: flex; align-items: center; gap: 12px; color: var(--dim); overflow-wrap: anywhere; }
 .where button { flex: none; }
 .where .mono, .goals .mono { font-size: 12px; }
@@ -1152,6 +1164,13 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 	.speak { flex-wrap: wrap; }
 	.box { flex-basis: 100%; }
 	.form .fields { grid-template-columns: 1fr; }
+	/* A long path must not squeeze 儲存 into two rows or hide the form. */
+	.form footer { flex-wrap: wrap; }
+	.form footer button { max-width: 100%; }
+	.form footer p { order: -1; flex-basis: 100%; margin: 0; }
+	.form footer [role=alert] { max-height: 5em; }
+	.form input, .form textarea, .form select { font-size: 16px; }
+	.form [name=write], .form [name=network] { font-size: 16px; }
 	.lately { display: none; }
 	.head { display: flex; flex-wrap: wrap; }
 	.name { flex: 1 1 280px; min-width: 0; }

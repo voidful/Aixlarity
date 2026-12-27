@@ -40,6 +40,8 @@ Open **Team** to trace dependent work across agents. Sort by impact or recent ac
 
 Press **G** or choose **Other goals** to [check recent projects](https://aixlarity.com/en/many-agents/#overview). Search by project, goal or ID, or find the goal holding up the most downstream work. Opening the list leaves permissions unchanged.
 
+Already have a plan? Open **Paste tickets as JSON** and choose **Show the plan**. You can [select a reported line](https://aixlarity.com/en/many-agents/#import) and fix the draft in place. Review each ticket’s file access and check commands before starting.
+
 When several tickets are waiting, open [Wait overview](https://aixlarity.com/en/many-agents/#wait-overview). Find work that depends on the same ticket and see what else it needs. Search by title or ID. In a terminal, run `aixlarity goal waits` and add `--source TICKET_ID` for the affected tickets. Try it in the [online shop exercise](https://aixlarity.com/en/try/#shop).
 
 When a ticket stops moving, [Trace wait](https://aixlarity.com/en/many-agents/#trace) follows dependencies back to pending approvals, integration or overlapping files. The same paths appear in `aixlarity goal ticket`. Use `AIXLARITY_LANG=en aixlarity goal --help` to read terminal help in English.
@@ -234,7 +236,8 @@ packaging/              # Installers, macOS app, Linux package, Windows, GitHub 
 ## What Else Is in Here
 
 - **A built-in single agent**: set `GEMINI_API_KEY`, `OPENAI_API_KEY`, or `ANTHROPIC_API_KEY`, run `aixlarity`, and talk to one agent in the terminal.
-- **The earlier editor** (`aixlarity-ide/`): based on VS Code, for reviewing the changes of one agent piece by piece. It does not have the screen for many agents. v0.1.3 is on [GitHub Releases](https://github.com/voidful/Aixlarity/releases/tag/v0.1.3).
+- **The earlier editor** (`aixlarity-ide/`) is based on VS Code and lets you review one agent’s changes piece by piece. For multiple agents, use the desktop app above. [v0.1.3](https://github.com/voidful/Aixlarity/releases/tag/v0.1.3) is a historical release.
+  Both Linux editions use `/usr/bin/aixlarity`. The Debian hooks in this source tree leave an existing command in place. If you build the editor and encounter a conflict, check which package owns the command before choosing which edition to keep. See the [packaging checks](CONTRIBUTING.md#台灣繁體中文用詞).
 
 ## Where the Design Comes From
 

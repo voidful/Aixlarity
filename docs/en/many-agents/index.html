@@ -139,6 +139,7 @@
             <a class="toc-item toc-h3" href="#allocation">Goal mode and provider limits</a>
             <a class="toc-item toc-h3" href="#section-6">Enable peer review</a>
             <a class="toc-item toc-h2" href="#section-7">Send work</a>
+            <a class="toc-item toc-h3" href="#import">How do I fix a pasted plan?</a>
             <a class="toc-item toc-h3" href="#section-8">Large projects</a>
             <a class="toc-item toc-h3" href="#section-9">Rules of your team</a>
             <a class="toc-item toc-h3" href="#section-10">Checks that need a database or a server</a>
@@ -155,7 +156,7 @@
             <a class="toc-item toc-h2" href="#section-16">Only the terminal</a>
             <a class="toc-item toc-h2" href="#section-17">Agents on another machine</a>
         </nav>
-        <p class="rail-meta">19 min to read<br>Updated <time datetime="2026-12-26">2026-12-26</time></p>
+        <p class="rail-meta">20 min to read<br>Updated <time datetime="2026-12-26">2026-12-26</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -320,6 +321,16 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
         <li><strong>Read the plan.</strong> Click a ticket to see which files it may change and how it will be checked. Leave remarks, and press <strong>Plan again</strong>.</li>
         <li><strong>Start.</strong> The right side compares how long it takes with more or fewer agents.</li>
     </ol>
+
+    <h3 id="import">How do I fix a pasted plan?</h3>
+    <p>In a project you trust, expand <strong>Paste tickets as JSON</strong>, paste the plan and choose <strong>Show the plan</strong>. To practise, copy tickets from the <a href="/en/try/#shop">online shop exercise</a> into an empty practice project.</p>
+    <p>When you see “Checking tickets and preparing the plan”, wait for the check to finish. No agents have started on this plan yet. If you create goals with the same title in different windows, each goal keeps its own tickets and history.</p>
+    <ul>
+        <li><strong>JSON error.</strong> If the error points to line 3, choose <strong>Select line 3</strong>. The button follows the reported line. Your draft stays in the text box. Make the correction and choose <strong>Show the plan</strong> again.</li>
+        <li><strong>Missing prerequisite.</strong> Check the IDs in <code>depends_on</code>. For example, use <code>["source"]</code> when the prerequisite has the ID <code>source</code>. Check <code>relies_on</code> too if tickets are waiting for each other.</li>
+        <li><strong>Invalid path.</strong> Use a path relative to the project root in <code>mandate.write</code>, such as <code>src/cart.ts</code>. A path cannot go up a folder with <code>..</code>.</li>
+    </ul>
+    <p>Review the file permissions, check commands and budget before starting. JSON columns count bytes. One character can take several bytes. The CLI keeps the original error in <code>--json</code> and <code>--jsonl</code> output.</p>
 
     <h3 id="section-8">Large projects</h3>
     <p>Open <strong>Give agents only some folders</strong> and choose those that matter. The copies then hold only these and the files at the top, so they are made faster and take less space. Git submodules are part of the copies, and what agents change in them goes back into them.</p>

@@ -1,10 +1,9 @@
 name: @@NAME@@
 version: '@@VERSION@@'
-summary: Code editing. Redefined.
+summary: Edit code and review an AI agent's changes
 description: |
-  Visual Studio Code is a new choice of tool that combines the
-  simplicity of a code editor with what developers need for the core
-  edit-build-debug cycle.
+  Work with one AI agent in the Aixlarity editor and decide which changes to keep.
+  The multi-agent timeline is available in the separate Aixlarity desktop app.
 
 architectures:
   - build-on: amd64

@@ -23,13 +23,31 @@ pub struct Store {
 /// some milliseconds, so an orderly end also removes the owner's note.
 #[derive(Debug)]
 pub struct Lock {
-    owner: PathBuf,
+    store: Option<Store>,
     _file: File,
+}
+
+impl Lock {
+    /// A new goal can take the same path as soon as its predecessor is
+    /// unlinked. Retire our note while the directory is still ours. Drop must
+    /// never follow the old path into a different goal, even on an I/O error.
+    fn retire(&mut self) -> Option<Store> {
+        let store = self.store.take()?;
+        let _ = fs::remove_file(store.owner());
+        Some(store)
+    }
+
+    pub(super) fn discard_draft(&mut self) -> io::Result<()> {
+        if let Some(store) = self.retire() {
+            fs::remove_dir_all(store.dir)?;
+        }
+        Ok(())
+    }
 }
 
 impl Drop for Lock {
     fn drop(&mut self) {
-        let _ = fs::remove_file(&self.owner);
+        self.retire();
     }
 }
 
@@ -39,6 +57,37 @@ impl Store {
         Self {
             dir: state.join("goals").join(goal),
         }
+    }
+
+    /// A short name is convenient to type, but two windows can choose the
+    /// same one. Only creating the last directory ourselves gives us the right
+    /// to write the journal (or delete the draft on failure). An unlocked goal
+    /// may simply be paused, so taking its lock would not prove ownership.
+    pub(super) fn reserve(
+        state: &Path,
+        mut next_id: impl FnMut() -> String,
+    ) -> io::Result<(Self, Lock)> {
+        fs::create_dir_all(state.join("goals"))?;
+        for _ in 0..32 {
+            let store = Self::new(state, &next_id());
+            match fs::create_dir(&store.dir) {
+                Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
+                Err(error) => return Err(error),
+                Ok(()) => {}
+            }
+            // Another process can start cleaning up interrupted drafts between
+            // mkdir and lock. Give up this name rather than proceeding unlocked.
+            match store.lock() {
+                Ok(Some(lock)) => return Ok((store, lock)),
+                Ok(None) => continue,
+                Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+                Err(error) => return Err(error),
+            }
+        }
+        Err(io::Error::new(
+            io::ErrorKind::AlreadyExists,
+            "could not reserve a fresh goal folder; please try again",
+        ))
     }
 
     /// Goals of a project, newest first.
@@ -62,8 +111,15 @@ impl Store {
     /// was creating them holds them no more.
     pub fn cut_off(state: &Path) -> Vec<(Self, Lock)> {
         let not_begun = |store: &Self| {
-            let journal = fs::metadata(store.journal());
-            store.dir.is_dir() && journal.map_or(true, |journal| journal.len() == 0)
+            // If the journal is unreadable, we cannot conclude it is empty.
+            // Leave links and unexpected file types alone as well.
+            if !fs::symlink_metadata(&store.dir).is_ok_and(|dir| dir.is_dir()) {
+                return false;
+            }
+            match fs::symlink_metadata(store.journal()) {
+                Ok(file) => file.is_file() && file.len() == 0,
+                Err(error) => error.kind() == io::ErrorKind::NotFound,
+            }
         };
         fs::read_dir(state.join("goals"))
             .into_iter()
@@ -152,7 +208,7 @@ impl Store {
         };
         fs::write(self.owner(), std::process::id().to_string())?;
         Ok(Some(Lock {
-            owner: self.owner(),
+            store: Some(self.clone()),
             _file: file,
         }))
     }
@@ -366,6 +422,102 @@ mod tests {
         let store = Store::new(&state, "g");
         fs::create_dir_all(&store.dir).unwrap();
         store
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_retired_draft_cannot_remove_the_next_owners_note() {
+        let goal = store();
+        let state = goal.dir.parent().unwrap().parent().unwrap();
+        let mut old = goal.lock().unwrap().unwrap();
+        // The old descriptor can still be open after unlink on Unix. Reserve
+        // the very same name again before that descriptor is dropped.
+        old.discard_draft().unwrap();
+        let (fresh, guard) = Store::reserve(state, || "g".into()).unwrap();
+        assert!(fresh.is_running());
+        drop(old);
+        let running = fresh.is_running();
+        drop(guard);
+        fs::remove_dir_all(state).unwrap();
+        assert!(running);
+    }
+
+    #[test]
+    fn a_short_name_collision_never_reuses_a_paused_or_busy_goal() {
+        let paused = store();
+        let state = paused.dir.parent().unwrap().parent().unwrap();
+        fs::write(paused.journal(), "existing journal").unwrap();
+        let (active, owner) = Store::reserve(state, || "in-use".into()).unwrap();
+        let mut choices = ["g", "in-use", "fresh"].into_iter();
+        let (fresh, fresh_owner) =
+            Store::reserve(state, || choices.next().unwrap().to_string()).unwrap();
+        assert_eq!(fresh.id(), "fresh");
+        assert!(fresh.lock().unwrap().is_none());
+        assert!(active.lock().unwrap().is_none());
+        assert!(Store::cut_off(state).is_empty());
+        assert_eq!(
+            fs::read_to_string(paused.journal()).unwrap(),
+            "existing journal"
+        );
+        assert!(!paused.owner().exists());
+        let error = Store::reserve(state, || "g".into()).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::AlreadyExists);
+        assert_eq!(
+            fs::read_to_string(paused.journal()).unwrap(),
+            "existing journal"
+        );
+        drop((fresh_owner, owner));
+        fs::remove_dir_all(state).unwrap();
+    }
+
+    #[test]
+    fn concurrent_drafts_with_the_same_first_choice_get_distinct_folders() {
+        const WRITERS: usize = 8;
+        let state = std::env::temp_dir().join(format!("aixlarity-drafts-{}", uuid::Uuid::new_v4()));
+        let start = std::sync::Barrier::new(WRITERS);
+        let claims: Vec<_> = std::thread::scope(|scope| {
+            let runners: Vec<_> = (0..WRITERS)
+                .map(|number| {
+                    let (start, state) = (&start, &state);
+                    scope.spawn(move || {
+                        start.wait();
+                        let mut options =
+                            ["goal-aaaa".to_string(), format!("goal-{number:04}")].into_iter();
+                        Store::reserve(state, || options.next().unwrap()).unwrap()
+                    })
+                })
+                .collect();
+            runners.into_iter().map(|r| r.join().unwrap()).collect()
+        });
+        let names: std::collections::HashSet<_> = claims.iter().map(|(s, _)| s.id()).collect();
+        assert_eq!(names.len(), WRITERS);
+        assert!(names.contains("goal-aaaa"));
+        assert!(Store::cut_off(&state).is_empty());
+        drop(claims);
+        fs::remove_dir_all(state).unwrap();
+    }
+
+    #[test]
+    fn unexpected_journal_types_are_not_abandoned_drafts() {
+        let goal = store();
+        let state = goal.dir.parent().unwrap().parent().unwrap();
+        fs::create_dir(goal.journal()).unwrap();
+        assert!(Store::cut_off(state).is_empty());
+        assert!(!goal.owner().exists());
+        fs::remove_dir_all(state).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn cleanup_does_not_claim_a_link_to_another_folder() {
+        let state = std::env::temp_dir().join(format!("aixlarity-links-{}", uuid::Uuid::new_v4()));
+        let other = state.join("other");
+        fs::create_dir_all(&other).unwrap();
+        fs::create_dir_all(state.join("goals")).unwrap();
+        std::os::unix::fs::symlink(&other, state.join("goals/linked")).unwrap();
+        assert!(Store::cut_off(&state).is_empty());
+        assert!(other.read_dir().unwrap().next().is_none());
+        fs::remove_dir_all(state).unwrap();
     }
 
     #[test]

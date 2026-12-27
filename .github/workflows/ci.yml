@@ -51,6 +51,7 @@ jobs:
           packaging/linux/build.sh target/release/aixlarity dist
           sudo apt-get install -y -qq desktop-file-utils ./dist/Aixlarity-app-linux-x64.deb
           desktop-file-validate /usr/share/applications/aixlarity.desktop
+          python3 -B experiments/locale/linux_editor.py
           aixlarity ui --no-open --port 4767 &
           curl -fsS --retry 20 --retry-delay 1 --retry-connrefused http://127.0.0.1:4767/ | grep Aixlarity
           kill $!

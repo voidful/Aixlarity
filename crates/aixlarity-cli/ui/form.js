@@ -46,6 +46,7 @@ export async function edit(app, index) {
 /** Nothing else opens while something is typed here that is not saved. */
 export function isUnsaved(app) {
 	if (app.form) {
+		app.form.invalid = undefined;
 		app.form.problem = t`Save or cancel this first.`;
 		app.schedule();
 	}
@@ -90,14 +91,40 @@ function specOf(app) {
 	};
 }
 
+// Only name a field when the server points at this draft. A demo path can
+// itself contain a word like "network" or a ticket ID, so match whole values.
+function problemField(spec, raw) {
+	if (!raw) return;
+	const reason = raw.replace(/^ticket '[a-z0-9._-]+': /, '');
+	if (reason === 'needs a title and instructions') return spec.title ? 'instructions' : 'title';
+	if (reason.startsWith('mandate.write ')) return 'write';
+	if (spec.mandate.network.some(host => reason.startsWith(`'${host}' in mandate.network `))) return 'network';
+	if (spec.mandate.write.some(path => reason.startsWith(`'${path}' `) || reason.startsWith(`it may change '${path}',`))) return 'write';
+}
+
 async function save(app, startOver) {
 	const { form } = app;
+	if (form.saving) return;
 	const spec = specOf(app);
+	// Keep the submitted edit stable until the server accepts or rejects it.
+	form.saving = true;
+	form.problem = form.invalid = undefined;
+	app.schedule();
 	const answer = await app.tell({ do: 'edit', edit: form.base ? { change: [spec] } : { add: [spec] } });
+	if (form !== app.form) return;
 	if (!answer) {
+		form.saving = false;
 		// The reason belongs next to the button, not at the top of the page.
-		form.problem = app.problem;
+		form.invalid = problemField(spec, app.problem);
+		form.problem = fromProgram(app.problem);
 		app.problem = undefined;
+		if (form.invalid) app.afterDraw = () => {
+			if (app.form !== form || !form.invalid) return;
+			const field = document.querySelector('.form [aria-invalid=true]');
+			field?.focus({ preventScroll: true });
+			field?.scrollIntoView({ block: 'nearest' });
+		};
+		app.schedule();
 		return;
 	}
 	if (startOver) {
@@ -117,17 +144,27 @@ export function form(app) {
 		form[name] = event.target.value;
 		app.schedule();
 	};
+	const errorAt = name => form.invalid === name ?
+		{ 'aria-invalid': 'true', 'aria-describedby': 'ticket-problem' } : {};
 	const text = (name, label, more) => h('label', { key: name }, h('span', {}, label),
-		h('textarea', { name, value: form[name], oninput: set(name), spellcheck: 'false', ...more }));
+		h('textarea', { name, value: form[name], oninput: set(name), spellcheck: 'false', ...errorAt(name), ...more }));
 	const submit = event => {
 		event.preventDefault();
 		save(app, event.submitter?.name === 'over');
 	};
-	return h('form.drawer.form', { key: 'form', onsubmit: submit, 'aria-label': row ? t`Change a ticket` : t`New ticket` },
-		h('div.fields', {},
+	return h('form.drawer.form', {
+		key: 'form', onsubmit: submit, 'aria-label': row ? t`Change a ticket` : t`New ticket`,
+		'aria-busy': form.saving ? 'true' : undefined,
+		oninput: () => {
+			if (!form.problem) return;
+			form.problem = form.invalid = undefined;
+			app.schedule();
+		},
+	},
+		h('div.fields', { inert: form.saving },
 			h('div.part-1', {},
 				h('label', {}, h('span', {}, t`Title`),
-					h('input', { name: 'title', required: true, value: form.title, oninput: set('title') })),
+					h('input', { name: 'title', required: true, value: form.title, oninput: set('title'), ...errorAt('title') })),
 				text('instructions', t`What its agent is told`, { required: true, spellcheck: 'true' })),
 			h('div.part-2', {},
 				text('write', t`May change: files or folders, one per line`, { required: true, rows: 4, placeholder: 'src/search\ntests/search.test.js' }),
@@ -143,14 +180,14 @@ export function form(app) {
 				models(app),
 				limits(app, set))),
 		h('footer', {},
-			h('button.primary', { type: 'submit', name: 'save' }, row ? t`Save` : t`Add ticket`),
-			begun && h('button', { type: 'submit', name: 'over', title: t`A new agent begins with the newest code` }, t`Save and start over`),
-			h('button', { type: 'button', onclick: () => {
+			h('button.primary', { type: 'submit', name: 'save', disabled: form.saving }, row ? t`Save` : t`Add ticket`),
+			begun && h('button', { type: 'submit', name: 'over', disabled: form.saving, title: t`A new agent begins with the newest code` }, t`Save and start over`),
+			h('button', { type: 'button', disabled: form.saving, onclick: () => {
 				app.form = undefined;
 				app.schedule();
 			} }, t`Cancel`),
 			form.problem
-				? h('p.bad', { role: 'alert' }, form.problem)
+				? h('p.bad', { role: 'alert', id: 'ticket-problem', tabindex: 0 }, form.problem)
 				: begun && app.goal.reviewer && (form.base.model ?? '') !== form.model
 					? h('p.dim', {}, t`Changing the model starts the ticket over so it cannot review its own work.`)
 					: begun && h('p.dim', {}, t`Its agent reads the change and goes on with what it has. If it has to wait for another ticket now, it starts over.`)));

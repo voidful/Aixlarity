@@ -397,8 +397,8 @@ pub async fn run(app: &App, command: GoalCommands, format: Format) -> i32 {
         Err(error) => {
             if format == Format::Text {
                 eprintln!(
-                    "{}: {}",
-                    tr("錯誤", "error").red().bold(),
+                    "{}{}",
+                    tr("錯誤：", "error: ").red().bold(),
                     notice(&error.to_string())
                 );
             } else {
@@ -475,11 +475,29 @@ async fn obey(app: &App, command: GoalCommands, format: Format) -> io::Result<i3
     }
 }
 
+/// Keep the original OS error and path in machine output. Only a human
+/// reader needs a hint about what to fix before the JSON can be read.
+fn read_input(file: &Path, format: Format) -> io::Result<String> {
+    std::fs::read_to_string(file).map_err(|error| {
+        let path = file.display();
+        if format != Format::Text || !chinese() {
+            return io::Error::other(format!("{path}: {error}"));
+        }
+        let message = match error.kind() {
+            io::ErrorKind::NotFound => format!("找不到「{path}」，請確認檔名和路徑。"),
+            io::ErrorKind::PermissionDenied => format!("沒有讀取「{path}」的權限。"),
+            io::ErrorKind::IsADirectory => format!("「{path}」是資料夾。請指定 JSON 檔案。"),
+            io::ErrorKind::InvalidData => format!("「{path}」不是有效的 UTF-8 文字檔。"),
+            _ => format!("無法讀取「{path}」：{error}"),
+        };
+        io::Error::other(message)
+    })
+}
+
 async fn plan_or_resume(goals: &Goals, command: PlanCommands, format: Format) -> io::Result<i32> {
     match command {
         PlanCommands::Run { file, start } => {
-            let json = std::fs::read_to_string(&file)
-                .map_err(|error| io::Error::other(format!("{}: {error}", file.display())))?;
+            let json = read_input(&file, format)?;
             // Not after: a goal that cannot start would stay behind.
             goals.check_trust()?;
             let store = goals.create(&json).await?;
@@ -576,8 +594,7 @@ async fn plan_or_resume(goals: &Goals, command: PlanCommands, format: Format) ->
         }
         PlanCommands::Edit { file, goal } => {
             let store = goals.find(goal.as_deref())?;
-            let json = std::fs::read_to_string(&file)
-                .map_err(|error| io::Error::other(format!("{}: {error}", file.display())))?;
+            let json = read_input(&file, format)?;
             let edit = Box::new(serde_json::from_str::<Edit>(&json)?);
             tell(goals, &store, vec![Command::Edit { edit }]).await
         }
@@ -1516,9 +1533,14 @@ async fn measure(
     flags: StartFlags,
     format: Format,
 ) -> io::Result<i32> {
-    let bad = |error: String| io::Error::other(format!("{}: {error}", file.display()));
-    let json = std::fs::read_to_string(file).map_err(|error| bad(error.to_string()))?;
-    let experiment = Experiment::parse(&json).map_err(bad)?;
+    let json = read_input(file, format)?;
+    let experiment = Experiment::parse(&json).map_err(|error| {
+        if format == Format::Text && chinese() {
+            io::Error::other(format!("「{}」：{}", file.display(), notice(&error)))
+        } else {
+            io::Error::other(format!("{}: {error}", file.display()))
+        }
+    })?;
     let home = std::fs::canonicalize(file)?.with_file_name("");
     // Experiments that are in the same folder must not share their results.
     let name = file.file_stem().unwrap_or_default();

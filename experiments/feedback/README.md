@@ -8,7 +8,7 @@
 
 **預覽、複製、下載都不會送出回覆。** 你可以只在本機保留檔案。若要分享實際使用經驗，請選一種方式。示範和模擬結果請留在本機。
 
-- **[官網私下送出](https://aixlarity.com/feedback/index.html?lang=zh-TW)。** 預覽實際回覆後，下載並私下保存獨立的撤回碼。另行同意後按「確認並私下送出」。免登入，保留 90 天，期間可[自行撤回](https://aixlarity.com/feedback/index.html?lang=zh-TW#withdraw)。撤回碼和用來比對回覆的隨機代碼不同，請勿分享撤回碼。[轉傳繁中邀請](https://aixlarity.com/participate/#invite)
+- **[官網私下送出](https://aixlarity.com/feedback/index.html?lang=zh-TW)。** 預覽實際回覆後，下載並私下保存獨立的撤回碼。另行同意後按「確認並私下送出」。免登入，保留 90 天，期間可[自行撤回](https://aixlarity.com/feedback/index.html?lang=zh-TW#withdraw)。隨機回覆代碼用來比對回覆。撤回碼可用來刪除你的回覆，請勿分享。[轉傳繁中邀請](https://aixlarity.com/participate/#invite)
 - **私下寄送，免 GitHub 帳號。** 在預覽區選「下載 JSON」，再展開「用電子郵件私下分享」。自行開啟郵件程式，收件人填 `support@eric-lam.com`，只附上剛下載的 JSON，確認後再決定是否寄出。支援團隊會看到寄件地址、附件與自行填寫的內容，包含簽名檔。請移除不必要的個資，勿附上復原碼、配對碼、金鑰、專案資料或對話。若要撤回，請用同一個寄件信箱來信並註明原信日期。受邀者也可改用主辦人約定的私下管道。
 - **自願公開。** 複製 JSON，開啟 GitHub 回饋表單，登入後自行貼上並送出。帳號和完整回覆都會公開，也可能被他人留存。
 
@@ -17,7 +17,7 @@
 1. 先決定這輪納入的版本、期間和參加條件。保留失敗經驗，勿依答案挑人。公開募集有自選偏差，請勿推論成全球使用者的偏好。以電子郵件收件時，只匯入回覆 JSON。請勿將寄件地址、信件內容或簽名檔寫入分析檔或核對清單。收到郵件本身無法證明是不同真人。
 2. 只在儲存庫外保留必要的核對資料。將每份私下收到的 JSON 依序命名為 `private-1.json`、`private-2.json`。公開回覆可依議題編號命名為 `issue-123.json`，或另用 `--issues` 讀取已匯出的議題陣列。每則只需 `number`、`title`、`body`。請保留範本標題開頭和勾選同意的原文。同一份來源只匯入一次。
 3. 執行下方指令產生待核對清單。主辦人核對原始回覆、本人實際使用的依據與同意狀態，例如已取得同意的觀察紀錄。以 `p1`、`p2` 等代號辨識不同的人。同一人跨管道沿用同一代號。每人事先約定一筆主要回覆，僅該筆填入 `person` 並將 `checkedRealUse` 改成 `true`。無法核對就保留 `false`。公開議題、隨機碼或雜湊值本身都無法證明是不同真人。若收到撤回要求，移除來源和相對應的核對列，再重新統計。
-4. 用相同的來源檔和核對清單重新分析。回覆被修改、消失或與核對紀錄不符時，`review.stale` 會增加，該筆不列入。若同一人有多份相異的主要回覆，或同一代碼對應多人，請先查清楚再重跑。不要覆寫已核對的清單。對外只公布適當彙整的結果，小樣本請合併或省略，切勿上傳原始檔、清單或可追溯個人的明細。事先約定保存期限，到期刪除私下資料。
+4. 用相同的來源檔和核對清單重新分析。回覆被修改、消失或與核對紀錄不符時，`review.stale` 會增加，該筆不列入。若同一人有多份相異的主要回覆，或同一回覆代碼對應多人，請先查清楚再重跑。不要覆寫已核對的清單。對外只公布適當彙整的結果，小樣本請合併或省略，切勿上傳原始檔、清單或可追溯個人的明細。事先約定保存期限，到期刪除私下資料。
 
 核對比較結果時，確認本人確實在相近條件下使用過兩款工具處理同一項任務。沒有比較經驗的回覆仍保留在整體分母。若 JSON 內同一欄位重複出現，分析工具會排除該份回覆。若核對清單或整份議題匯出檔有重複欄位，分析會停止。請回查原始資料，勿自行挑選其中一個答案。
 
@@ -25,7 +25,7 @@
 
 ## 官網收件與核對 · Reviewing website responses
 
-預設離線分析。經授權的主辦人可在已安裝 `cloud` 相依套件且登入 Wrangler 的電腦，加上 `--online`。每次都從獨立的回饋資料庫讀取仍有效的回覆。分析工具不會把原始資料寫入硬碟。輸出 `--draft` 時只列出核對用的編號、摘要值和空白核對欄位。官網編號以 `web-` 開頭。請勿用本機檔案替代或另存撤回碼。若同意參加核對的受試者出示自己的回覆檔，可在本機比對回覆摘要和實際參與依據。代碼相同只代表同一份回覆。撤回後移除對應的私人核對紀錄，重新執行統計。
+預設離線分析。經授權的主辦人可在已安裝 `cloud` 相依套件且登入 Wrangler 的電腦，加上 `--online`。每次都從獨立的回饋資料庫讀取仍有效的回覆。分析工具不會把原始資料寫入硬碟。輸出 `--draft` 時只列出核對用的編號、摘要值和空白核對欄位。官網編號以 `web-` 開頭。請勿用本機檔案替代或另存撤回碼。若同意參加核對的受試者出示自己的回覆檔，可在本機比對回覆摘要和實際參與依據。回覆代碼相同只代表同一份回覆。撤回後移除對應的私人核對紀錄，重新執行統計。
 
 The analyzer stays offline by default. Authorized organizers with the cloud dependencies installed and a Wrangler login may add `--online` to any command. It reads current responses in memory through the private D1 view. A draft contains `web-N` receipts, digests and empty review fields. Match a consenting participant’s local JSON digest against their observed task separately. Never ask for withdrawal codes. Remove stale review rows after withdrawal and recompute. See [service handling and retention](../../cloud/feedback/README.md).
 
@@ -47,8 +47,8 @@ node experiments/feedback/analyze.mjs --responses "$STUDY/inbox" --issues "$STUD
 
 | 欄位 / Field | 如何解讀 | Interpretation |
 | --- | --- | --- |
-| `intake` | 收件數、格式或同意不符、示範、模擬、相同複本、相同代碼卻內容不同 | Incoming records, invalid or missing consent, demos, simulations, identical copies, conflicting codes |
-| `selfReported.n` | 自述實際使用且代碼無衝突的回覆，包含已核對者。重新開啟會產生新碼 | Distinct, unambiguous response codes claiming real use, including reviewed ones. Reloading generates a new code |
+| `intake` | 收件數、格式或同意不符、示範、模擬、相同複本、回覆代碼相同但內容不同 | Incoming records, invalid or missing consent, demos, simulations, identical copies, conflicting codes |
+| `selfReported.n` | 自述實際使用且回覆代碼無衝突的份數，包含已核對者。重新開啟表單會產生新的回覆代碼 | Distinct, unambiguous response codes claiming real use, including reviewed ones. Reloading generates a new code |
 | `reviewed.n` | 主辦人核對、每人一筆的分母 | Denominator of distinct people checked by the organizer |
 | `paired` | 同一任務有比較工具的人數，含平手、皆不選與未決定 | Same-task comparisons, including ties, neither and unsure |
 | `topRating` / `firstChoice` | 滿意度 5 分人數／比較後明確首選 Aixlarity 人數 | 5/5 satisfaction count / explicit Aixlarity preference among paired responses |
@@ -88,11 +88,11 @@ Report both all-participant and paired denominators, plus unconfirmed receipts. 
 
 ## 連結預填 · Optional link hints
 
-主辦人可在連結末尾加入下列片段，預填可修改的介面與版本。只限已知選項，請勿加入代碼、帳號或個人資料。片段不會送到伺服器，也無法代填評分、實際使用或同意欄位。
+主辦人可在連結末尾加入下列片段，預填可修改的介面與版本。僅能預填表單中的選項，請勿在網址中加入回覆代碼、撤回碼、帳號或其他個人資料。片段不會送到伺服器，也無法代填評分、實際使用或同意欄位。
 
-Organizers can append one of these fragments to a form link to suggest an editable interface and build. Only listed selections are accepted. Leave out codes, accounts and identifiers. Fragments stay off the server and cannot fill in ratings, real-use claims or consent.
+Organizers can append one of these fragments to a form link to suggest an editable interface and build. Only listed selections are accepted. Keep response codes, withdrawal codes, accounts and other identifiers out of the URL. Fragments stay off the server and cannot fill in ratings, real-use claims or consent.
 
-- 桌面版 · Desktop [0.12.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.12.0) · [0.11.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.11.0) · [0.10.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.10.0) · [0.9.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.9.0) · [0.8.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.8.0) · [0.7.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.7.0)
+- 桌面版 · Desktop [0.12.1](index.html?lang=zh-TW#surface=desktop&build=app-v0.12.1) · [0.12.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.12.0) · [0.11.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.11.0) · [0.10.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.10.0) · [0.9.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.9.0) · [0.8.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.8.0) · [0.7.0](index.html?lang=zh-TW#surface=desktop&build=app-v0.7.0)
 - iOS 預覽版 · iOS preview [1.0.0+5](index.html?lang=en#surface=ios&build=mobile-1.0.0-5) · [1.0.0+4](index.html?lang=en#surface=ios&build=mobile-1.0.0-4) · [1.0.0+3](index.html?lang=en#surface=ios&build=mobile-1.0.0-3) · [1.0.0+2](index.html?lang=en#surface=ios&build=mobile-1.0.0-2) · [1.0.0+1](index.html?lang=en#surface=ios&build=mobile-1.0.0-1)
 - Android 預覽版 · Android preview [1.0.0+5](index.html?lang=en#surface=android&build=mobile-1.0.0-5) · [1.0.0+3](index.html?lang=en#surface=android&build=mobile-1.0.0-3) · [1.0.0+2](index.html?lang=en#surface=android&build=mobile-1.0.0-2) · [1.0.0+1](index.html?lang=en#surface=android&build=mobile-1.0.0-1)
 

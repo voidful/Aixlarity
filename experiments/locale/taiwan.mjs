@@ -10,6 +10,7 @@ const ide = 'aixlarity-ide/';
 
 export function original(path) {
 	if (path.startsWith('experiments/locale/')) return false; // the dictionary and its counterexamples
+	if (path.startsWith(ide + 'resources/linux/')) return /\.(?:desktop|xml|sh|template|ya?ml)$/i.test(path);
 	if (path.startsWith(ide) && !/(?:\/aixlarity\/|\/aixlarity[^/]*\.(?:ts|js|md)$|\/(?:Default|messages)\.zh-tw\.isl$)/i.test(path.slice(ide.length))) return false;
 	if (/^docs\/(?:feedback\/|(?:en\/)?try\/goals\/|(?:.*\/)?index\.html$|llms(?:-full)?\.txt$|sitemap\.xml$|install\.(?:sh|ps1)$)/.test(path)) return false;
 	if (/^experiments\/(?:desktop\/collaboration-(?:500(?:-recap)?|before)|try\/runs)\.json$/.test(path)) return false;
@@ -88,6 +89,13 @@ export function issues(line) {
 	return problems;
 }
 
+// Desktop entries carry several locales in one file. Check Taiwan and
+// unqualified strings without rewriting a Japanese or zh_CN menu item.
+export function reviewLine(path, line) {
+	const locale = path.endsWith('.desktop') && line.match(/^\s*[\w-]+\[([^\]]+)\]\s*=/u)?.[1];
+	return !locale || /^(?:zh|zh_TW|zh_Hant)(?:[.@].*)?$/iu.test(locale);
+}
+
 export function scan() {
 	const files = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
 		cwd: root, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024,
@@ -108,7 +116,7 @@ export function scan() {
 		if (!/\p{Script=Han}/u.test(content)) continue;
 		chinese++;
 		for (const [i, line] of content.split(/\r?\n/).entries()) {
-			if (!/\p{Script=Han}/u.test(line)) continue;
+			if (!/\p{Script=Han}/u.test(line) || !reviewLine(path, line)) continue;
 			for (const { term, hint } of issues(line)) {
 				problems.push({ path, line: i + 1, term, hint });
 			}

@@ -182,8 +182,8 @@ jobs:
         run: |
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' crates/aixlarity-cli/Cargo.toml | head -n 1)
           {
-            printf 'Install it with one line. macOS and Linux:\n\n```sh\ncurl -fsSL https://aixlarity.com/install.sh | sh\n```\n\n'
-            printf 'Windows, in PowerShell:\n\n```powershell\nirm https://aixlarity.com/install.ps1 | iex\n```\n\n'
+            printf '### 安裝方式 · Installation\n\nmacOS 與 Linux 請開啟終端機 · Terminal on macOS and Linux\n\n```sh\ncurl -fsSL https://aixlarity.com/install.sh | sh\n```\n\n'
+            printf 'Windows 請開啟 PowerShell · PowerShell on Windows\n\n```powershell\nirm https://aixlarity.com/install.ps1 | iex\n```\n\n'
             awk -v start="## [$version]" 'index($0, "## [") == 1 { on = index($0, start) == 1; next } on' CHANGELOG.md
           } > notes.md
           cat notes.md

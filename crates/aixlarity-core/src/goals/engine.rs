@@ -191,10 +191,8 @@ pub async fn create(
         spec.services = Services::of_project(&project.root).map_err(failed)?;
     }
     clear_cut_off(state, project).await;
-    let store = Store::new(state, &new_id(&spec.title));
-    fs::create_dir_all(&store.dir)?;
-    // So that nobody takes this for something that was cut off.
-    let lock = store.lock_patiently().await?;
+    // Choosing the same title from two windows must never reopen a goal.
+    let (store, mut lock) = Store::reserve(state, || new_id(&spec.title))?;
     let result = async {
         let mut hub = Hub::create(store.hub(), project, &spec.checkout, bring).await?;
         let snapshot = hub.snapshot(project).await?;
@@ -206,9 +204,6 @@ pub async fn create(
         let message = format!("Project before: {}", spec.title);
         let parent = snapshot.parent.as_deref();
         let base = hub.commit(&snapshot.tree, parent, &message).await?;
-        if let Some(parent) = parent {
-            hub.pin(project, &store.id(), Pin::Start, parent).await?;
-        }
         let (mut journal, _) = Journal::open(&store.journal())?;
         let record = journal.draft(Event::Created {
             goal: store.id(),
@@ -220,34 +215,40 @@ pub async fn create(
             submodules: submodules.paths,
             rules,
         });
+        // Reject invalid tickets before touching a reference in the user's
+        // repository. If writing the first event fails, undo only our pin.
         Board::new(&record).map_err(failed)?;
-        journal.write(&record)
+        if let Some(parent) = parent {
+            hub.pin(project, &store.id(), Pin::Start, parent).await?;
+            if let Err(error) = journal.write(&record) {
+                let _ = hub.rollback_start(project, &store.id(), parent).await;
+                return Err(error);
+            }
+            Ok(())
+        } else {
+            journal.write(&record)
+        }
     };
     let result = result.await;
-    drop(lock);
-    match result {
-        Ok(()) => Ok(store),
-        Err(error) => {
-            let _ = fs::remove_dir_all(&store.dir);
-            Err(error)
-        }
+    // Keep ownership until the journal is ready or the failed draft is gone.
+    // A concurrent cleanup otherwise sees an abandoned folder and may remove it.
+    if result.is_err() {
+        let _ = lock.discard_draft();
     }
+    drop(lock);
+    result.map(|()| store)
 }
 
 /// A new goal gets copies of the project and its packages. If creating it was cut
 /// off, nobody else would ever remove them. A failure here is no reason to refuse
 /// the next goal.
 async fn clear_cut_off(state: &std::path::Path, project: &Project) {
-    for (store, lock) in Store::cut_off(state) {
+    for (store, mut lock) in Store::cut_off(state) {
         let hub = Hub::open(store.hub());
         if hub.unpin(project, &store.id()).await.is_err() {
             continue;
         }
-        let _ = tokio::task::spawn_blocking(move || {
-            let _ = fs::remove_dir_all(&store.dir);
-            drop(lock);
-        })
-        .await;
+        let _ = tokio::task::spawn_blocking(move || lock.discard_draft()).await;
     }
 }
 

@@ -119,6 +119,7 @@ const ASSETS: &[(&str, &str, &str, &str)] = assets![
     "/words.js", JS, "words.js";
     "/zh.js", JS, "zh.js";
     "/zh-program.js", JS, "zh-program.js";
+    "/zh-json.js", JS, "zh-json.js";
 ];
 
 /// While developing, files are read fresh, so that a reload shows a change.

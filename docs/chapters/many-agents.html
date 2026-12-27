@@ -172,6 +172,16 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
         <li><strong>選代理數。</strong>右欄會比較開幾個要多久。選好後按 <strong>開始</strong>。</li>
     </ol>
 
+    <h3 id="import">貼上工單後，要怎麼修正錯誤？</h3>
+    <p>在信任的專案中展開<strong>貼上 JSON 格式的工單</strong>，貼上後按<strong>顯示計畫</strong>。想先練習，可以到<a href="/try/#shop">網路商店範例</a>複製工單，再貼到空白的練習專案。</p>
+    <p>看到「正在檢查工單並準備計畫」時，請等檢查完成。這時還沒有代理開始執行。若在不同視窗建立同名目標，每個目標都會保留自己的工單和紀錄。</p>
+    <ul>
+        <li><strong>格式有誤</strong>時，按提示下方的「選取第 3 行」就能跳到第 3 行。行號會隨錯誤位置改變。輸入框會保留原文，改好後再按一次「顯示計畫」。</li>
+        <li><strong>找不到前置工單</strong>時，請核對 <code>depends_on</code> 裡的識別碼。例如前置工單的 <code>id</code> 是 <code>source</code>，就填 <code>["source"]</code>。若工單彼此等待，請一併檢查 <code>relies_on</code>。</li>
+        <li><strong>檔案路徑有誤</strong>時，請在 <code>mandate.write</code> 填寫相對於專案根目錄的路徑，例如 <code>src/cart.ts</code>。不要用 <code>..</code> 回到上層資料夾。</li>
+    </ul>
+    <p>確認各張工單可修改的檔案、驗收指令和預算後，再開始執行。終端機顯示的 JSON 位置以位元組計算，一個中文字可能占好幾個位元組。供程式讀取的 <code>--json</code> 和 <code>--jsonl</code> 會保留原始錯誤訊息。</p>
+
     <h3>縮小大型專案的工作範圍</h3>
     <p>按 <strong>指定代理可讀取的資料夾</strong>，勾選有關的資料夾。代理的複本就只有這些和最上層的檔案，建立得更快，也佔較少空間。git 子模組會一起放進複本，代理改了它，結果也會放回子模組。</p>
     <h3>團隊的規則</h3>
