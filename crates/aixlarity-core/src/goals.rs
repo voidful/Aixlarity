@@ -69,7 +69,6 @@ mod vendors;
 pub mod view;
 
 use std::collections::BTreeMap;
-use std::fs;
 use std::future::Future;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -635,15 +634,14 @@ impl Goals {
     /// Delete a goal with everything its agents made. What was accepted stays in
     /// the project, but can no longer be undone.
     pub async fn remove(&self, store: &Store) -> io::Result<()> {
-        let Some(_lock) = store.lock_patiently().await? else {
+        let Some(mut lock) = store.lock_patiently().await? else {
             return Err(failed("the goal is still running; stop it first"));
         };
         Hub::open(store.hub())
             .unpin(&self.project, &store.id())
             .await?;
         // Copies of installed packages are many files.
-        let dir = store.dir.clone();
-        tokio::task::spawn_blocking(move || fs::remove_dir_all(dir))
+        tokio::task::spawn_blocking(move || lock.discard())
             .await
             .map_err(io::Error::other)?
     }
@@ -655,6 +653,7 @@ mod tests {
     use journal::Mode;
     use repo::tests::{sample, user_git, Sample};
     use serde_json::json;
+    use std::fs;
     use view::NeedKind;
 
     /// Local History always lives in the real home folder.

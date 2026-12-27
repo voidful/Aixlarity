@@ -235,6 +235,8 @@ mod tests {
         );
         let next = Entrance::find_in(&door).await.unwrap();
         assert!(matches!(next, Entrance::First(_)), "it is free again");
+        // NFS keeps an unlinked lock file in the directory until it is closed.
+        drop(next);
         fs::remove_dir_all(folder).unwrap();
     }
 }

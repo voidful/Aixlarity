@@ -11,6 +11,7 @@ pub mod hooks;
 pub mod instructions;
 mod lines;
 pub mod locale;
+mod locking;
 pub mod mcp;
 pub mod notify;
 pub mod output;

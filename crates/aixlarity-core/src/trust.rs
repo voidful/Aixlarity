@@ -1,4 +1,4 @@
-use std::fs::{self, File};
+use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -98,13 +98,7 @@ impl TrustStore {
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)?;
         }
-        // Beside the file, because the file itself is replaced. Closing it frees it.
-        let lock = File::options()
-            .write(true)
-            .create(true)
-            .truncate(false)
-            .open(path.with_extension("lock"))?;
-        lock.lock()?;
+        let _lock = crate::locking::update_lock(&path.with_extension("lock"))?;
         let mut store = Self::load(path)?;
         store.upsert(rule);
         store.save(path)

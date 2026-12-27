@@ -239,7 +239,7 @@ pub async fn create(
     // Keep ownership until the journal is ready or the failed draft is gone.
     // A concurrent cleanup otherwise sees an abandoned folder and may remove it.
     if result.is_err() {
-        let _ = lock.discard_draft();
+        let _ = lock.discard();
     }
     drop(lock);
     result.map(|()| store)
@@ -254,7 +254,7 @@ async fn clear_cut_off(state: &std::path::Path, project: &Project) {
         if hub.unpin(project, &store.id()).await.is_err() {
             continue;
         }
-        let _ = tokio::task::spawn_blocking(move || lock.discard_draft()).await;
+        let _ = tokio::task::spawn_blocking(move || lock.discard()).await;
     }
 }
 

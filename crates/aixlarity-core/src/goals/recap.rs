@@ -240,13 +240,7 @@ impl Store {
     /// of the file. An older window cannot roll back another window's cursor.
     pub fn mark_seen(&self, through: u64) -> Result<u64, String> {
         let mark = || -> io::Result<u64> {
-            // Lock the stable sibling, not the file replaced by rename.
-            let lock = File::options()
-                .write(true)
-                .create(true)
-                .truncate(false)
-                .open(self.dir.join("seen.lock"))?;
-            lock.lock()?;
+            let _lock = crate::locking::update_lock(&self.dir.join("seen.lock"))?;
             let cursor = Cursor::load(self)?;
             let mut file = File::options()
                 .read(true)

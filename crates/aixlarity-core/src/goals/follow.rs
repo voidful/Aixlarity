@@ -386,6 +386,7 @@ mod tests {
             assert_eq!(waits.counts.waiting, n);
             assert_eq!(waits.sources.len(), n);
         }
+        drop((follower, again, journal));
         std::fs::remove_dir_all(folder).unwrap();
     }
 }

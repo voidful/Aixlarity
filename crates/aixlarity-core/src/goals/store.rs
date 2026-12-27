@@ -23,31 +23,45 @@ pub struct Store {
 /// some milliseconds, so an orderly end also removes the owner's note.
 #[derive(Debug)]
 pub struct Lock {
-    store: Option<Store>,
-    _file: File,
+    held: Option<(Store, File)>,
 }
 
 impl Lock {
-    /// A new goal can take the same path as soon as its predecessor is
-    /// unlinked. Retire our note while the directory is still ours. Drop must
-    /// never follow the old path into a different goal, even on an I/O error.
-    fn retire(&mut self) -> Option<Store> {
-        let store = self.store.take()?;
-        let _ = fs::remove_file(store.owner());
-        Some(store)
-    }
-
-    pub(super) fn discard_draft(&mut self) -> io::Result<()> {
-        if let Some(store) = self.retire() {
-            fs::remove_dir_all(store.dir)?;
+    /// Detach the directory while we still own the lock. Closing the lock
+    /// first would let another window start work in a folder about to vanish.
+    /// Unlinking an open lock on NFS leaves a hidden file and a non-empty
+    /// directory. After the rename, neither cleanup nor Drop uses the old ID.
+    pub(super) fn discard(&mut self) -> io::Result<()> {
+        let Some((store, _)) = &self.held else {
+            return Ok(());
+        };
+        let state = store
+            .dir
+            .parent()
+            .and_then(Path::parent)
+            .ok_or_else(|| io::Error::other("missing goal state directory"))?;
+        let retired = state.join(format!(".removing-{}", uuid::Uuid::new_v4()));
+        fs::rename(&store.dir, &retired)?;
+        drop(self.held.take());
+        // A live timeline may still have its journal open until it observes
+        // the removal. Only retry in the detached directory, never its successor.
+        for _ in 0..10 {
+            match fs::remove_dir_all(&retired) {
+                Err(error) if error.kind() == io::ErrorKind::DirectoryNotEmpty => {
+                    std::thread::sleep(std::time::Duration::from_millis(50));
+                }
+                result => return result,
+            }
         }
-        Ok(())
+        fs::remove_dir_all(retired)
     }
 }
 
 impl Drop for Lock {
     fn drop(&mut self) {
-        self.retire();
+        if let Some((store, _)) = &self.held {
+            let _ = fs::remove_file(store.owner());
+        }
     }
 }
 
@@ -191,7 +205,20 @@ impl Store {
             .truncate(false)
             .open(self.dir.join("lock"))?;
         match file.try_lock() {
-            Ok(()) => Ok(Some(file)),
+            Ok(()) => {
+                // A concurrent deletion may have moved the old directory
+                // between open and try_lock. Never claim its replacement.
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::MetadataExt;
+                    let held = file.metadata()?;
+                    let current = fs::metadata(self.dir.join("lock"))?;
+                    if (held.dev(), held.ino()) != (current.dev(), current.ino()) {
+                        return Err(io::ErrorKind::NotFound.into());
+                    }
+                }
+                Ok(Some(file))
+            }
             Err(fs::TryLockError::WouldBlock) => Ok(None),
             Err(fs::TryLockError::Error(error)) => Err(error),
         }
@@ -208,8 +235,7 @@ impl Store {
         };
         fs::write(self.owner(), std::process::id().to_string())?;
         Ok(Some(Lock {
-            store: Some(self.clone()),
-            _file: file,
+            held: Some((self.clone(), file)),
         }))
     }
 
@@ -430,16 +456,45 @@ mod tests {
         let goal = store();
         let state = goal.dir.parent().unwrap().parent().unwrap();
         let mut old = goal.lock().unwrap().unwrap();
-        // The old descriptor can still be open after unlink on Unix. Reserve
-        // the very same name again before that descriptor is dropped.
-        old.discard_draft().unwrap();
+        // Reserve the same name while the old guard is still in scope.
+        old.discard().unwrap();
         let (fresh, guard) = Store::reserve(state, || "g".into()).unwrap();
         assert!(fresh.is_running());
+        old.discard().unwrap();
         drop(old);
         let running = fresh.is_running();
         drop(guard);
+        assert_eq!(fs::read_dir(state).unwrap().count(), 1);
         fs::remove_dir_all(state).unwrap();
         assert!(running);
+    }
+
+    #[test]
+    fn an_open_timeline_can_close_after_the_goal_disappears() {
+        let old = store();
+        let state = old.dir.parent().unwrap().parent().unwrap();
+        fs::write(old.journal(), "old journal").unwrap();
+        let timeline = File::open(old.journal()).unwrap();
+        let mut lock = old.lock().unwrap().unwrap();
+        std::thread::scope(|scope| {
+            let removing = scope.spawn(move || lock.discard());
+            for _ in 0..200 {
+                if !old.dir.exists() {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(5));
+            }
+            assert!(!old.dir.exists());
+            let (fresh, guard) = Store::reserve(state, || "g".into()).unwrap();
+            fs::write(fresh.journal(), "new journal").unwrap();
+            drop(timeline);
+            removing.join().unwrap().unwrap();
+            assert!(fresh.is_running());
+            assert_eq!(fs::read_to_string(fresh.journal()).unwrap(), "new journal");
+            drop(guard);
+        });
+        assert_eq!(fs::read_dir(state).unwrap().count(), 1);
+        fs::remove_dir_all(state).unwrap();
     }
 
     #[test]

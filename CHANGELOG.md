@@ -12,6 +12,7 @@ All notable changes to Aixlarity are documented here. The format follows
 
 - 桌面版、瀏覽器和命令列共用同一套協作功能。保留目標模式、額度分配、模型互審、指示追蹤、手機配對和用自己的編輯器開啟成果。
 - 移除舊版編輯器及其專用的 `aixlarity serve`。請用 `aixlarity app` 開啟桌面版，或用 `aixlarity ui` 在瀏覽器操作。
+- 在共用網路磁碟上，刪除目標或清理中斷的草稿時，先移開舊目錄，避免碰到同名的新目標。多個視窗同時標記進度為已讀時，也能減少等待。
 
 ### 哪些代理收到指示？
 
@@ -37,6 +38,7 @@ All notable changes to Aixlarity are documented here. The format follows
 
 - The desktop app, browser and CLI share goal scheduling, quotas, peer review and instruction tracking. Phone pairing and opening results in your own editor are still available.
 - Retired the bundled editor and its dedicated `aixlarity serve` transport. Open the desktop with `aixlarity app` or the browser workspace with `aixlarity ui`.
+- On network filesystems, deleting goals and cleaning up interrupted drafts now detaches the old directory before freeing the name. Concurrent updates to the last read position spend less time waiting for locks.
 
 ### Track instructions across tickets
 
