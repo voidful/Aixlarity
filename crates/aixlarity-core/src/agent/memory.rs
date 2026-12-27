@@ -20,6 +20,9 @@ pub fn update_memory(workspace_root: &Path, key: &str, value: &str) {
         "# Aixlarity Memory\n\nPersistent knowledge from past sessions.\n\n".to_string()
     };
 
+    if crate::oversight::context::scan(&format!("{key}\n{value}")).is_err() {
+        return;
+    }
     let section_header = format!("## {}", key);
     if content.contains(&section_header) {
         if let Some(start) = content.find(&section_header) {
@@ -52,7 +55,9 @@ pub fn read_memory(workspace_root: &Path) -> Option<String> {
     });
     let memory_file = workspace.local_data_dir().join("MEMORY.md");
     if memory_file.exists() {
-        fs::read_to_string(&memory_file).ok()
+        fs::read_to_string(&memory_file)
+            .ok()
+            .filter(|text| crate::oversight::context::scan(text).is_ok())
     } else {
         None
     }

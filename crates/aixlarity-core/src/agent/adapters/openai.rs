@@ -50,6 +50,7 @@ pub(crate) async fn call_openai_responses_api(
     let completion_tokens = response_json["usage"]["output_tokens"]
         .as_u64()
         .unwrap_or(0) as usize;
+    super::refusal::check(&response_json, prompt_tokens, completion_tokens)?;
     let response_id = response_json["id"].as_str().map(str::to_string);
     let message = parse_openai_response(&response_json)?;
 
@@ -87,66 +88,69 @@ async fn call_openai_responses_streaming(
     let mut current_fn_name = String::new();
     let mut current_fn_args = String::new();
 
-    super::sse::process_sse_stream(
-        response.bytes_stream(),
-        "OpenAI Responses",
-        |event| match event["type"].as_str() {
-            Some("response.created") => {
-                response_id = event["response"]["id"].as_str().map(str::to_string);
-            }
-            Some("response.output_item.added") => {
-                let item = &event["item"];
-                if item["type"].as_str() == Some("function_call") {
-                    current_call_id = item["call_id"].as_str().unwrap_or("").to_string();
-                    current_fn_name = item["name"].as_str().unwrap_or("").to_string();
+    let declined =
+        super::sse::process_sse_stream(response.bytes_stream(), "OpenAI Responses", |event| {
+            match event["type"].as_str() {
+                Some("response.created") => {
+                    response_id = event["response"]["id"].as_str().map(str::to_string);
+                }
+                Some("response.output_item.added") => {
+                    let item = &event["item"];
+                    if item["type"].as_str() == Some("function_call") {
+                        current_call_id = item["call_id"].as_str().unwrap_or("").to_string();
+                        current_fn_name = item["name"].as_str().unwrap_or("").to_string();
+                        current_fn_args.clear();
+                    }
+                }
+                Some("response.output_text.delta") => {
+                    if let Some(delta) = event["delta"].as_str() {
+                        if let Some(handler) = &options.stream_handler {
+                            (handler.0)(delta.to_string());
+                        } else if !options.quiet {
+                            eprint!("{}", delta);
+                        }
+                        full_text.push_str(delta);
+                    }
+                }
+                Some("response.function_call_arguments.delta") => {
+                    if let Some(delta) = event["delta"].as_str() {
+                        current_fn_args.push_str(delta);
+                    }
+                }
+                Some("response.function_call_arguments.done")
+                | Some("response.output_item.done")
+                    if !current_fn_name.is_empty() =>
+                {
+                    let arguments: Value = serde_json::from_str(&current_fn_args)
+                        .unwrap_or(Value::Object(Default::default()));
+                    tool_calls.push(ToolCall {
+                        id: current_call_id.clone(),
+                        name: current_fn_name.clone(),
+                        arguments,
+                    });
+                    current_call_id.clear();
+                    current_fn_name.clear();
                     current_fn_args.clear();
                 }
-            }
-            Some("response.output_text.delta") => {
-                if let Some(delta) = event["delta"].as_str() {
-                    if let Some(handler) = &options.stream_handler {
-                        (handler.0)(delta.to_string());
-                    } else if !options.quiet {
-                        eprint!("{}", delta);
+                Some("response.completed") => {
+                    if let Some(usage) = event["response"]["usage"].as_object() {
+                        prompt_tokens = usage
+                            .get("input_tokens")
+                            .and_then(|v| v.as_u64())
+                            .unwrap_or(0) as usize;
+                        completion_tokens = usage
+                            .get("output_tokens")
+                            .and_then(|v| v.as_u64())
+                            .unwrap_or(0) as usize;
                     }
-                    full_text.push_str(delta);
                 }
+                _ => {}
             }
-            Some("response.function_call_arguments.delta") => {
-                if let Some(delta) = event["delta"].as_str() {
-                    current_fn_args.push_str(delta);
-                }
-            }
-            Some("response.function_call_arguments.done") | Some("response.output_item.done")
-                if !current_fn_name.is_empty() =>
-            {
-                let arguments: Value = serde_json::from_str(&current_fn_args)
-                    .unwrap_or(Value::Object(Default::default()));
-                tool_calls.push(ToolCall {
-                    id: current_call_id.clone(),
-                    name: current_fn_name.clone(),
-                    arguments,
-                });
-                current_call_id.clear();
-                current_fn_name.clear();
-                current_fn_args.clear();
-            }
-            Some("response.completed") => {
-                if let Some(usage) = event["response"]["usage"].as_object() {
-                    prompt_tokens = usage
-                        .get("input_tokens")
-                        .and_then(|v| v.as_u64())
-                        .unwrap_or(0) as usize;
-                    completion_tokens = usage
-                        .get("output_tokens")
-                        .and_then(|v| v.as_u64())
-                        .unwrap_or(0) as usize;
-                }
-            }
-            _ => {}
-        },
-    )
-    .await;
+        })
+        .await;
+    if declined {
+        return Err(super::Declined(prompt_tokens, completion_tokens).into());
+    }
 
     if !full_text.is_empty()
         && !full_text.ends_with('\n')
@@ -222,6 +226,7 @@ pub(crate) async fn call_openai_chat_api(
     let completion_tokens = response_json["usage"]["completion_tokens"]
         .as_u64()
         .unwrap_or(0) as usize;
+    super::refusal::check(&response_json, prompt_tokens, completion_tokens)?;
     let choice = &response_json["choices"][0]["message"];
     let content = choice["content"].as_str().unwrap_or("").to_string();
 
@@ -290,43 +295,47 @@ async fn call_openai_chat_streaming(
     let mut prompt_tokens = 0usize;
     let mut completion_tokens = 0usize;
 
-    super::sse::process_sse_stream(response.bytes_stream(), "OpenAI Chat", |event| {
-        // Usage chunk (sent with stream_options.include_usage)
-        if let Some(usage) = event.get("usage").filter(|u| !u.is_null()) {
-            prompt_tokens = usage["prompt_tokens"].as_u64().unwrap_or(0) as usize;
-            completion_tokens = usage["completion_tokens"].as_u64().unwrap_or(0) as usize;
-        }
-
-        if let Some(delta) = event["choices"][0]["delta"].as_object() {
-            if let Some(content) = delta.get("content").and_then(|c| c.as_str()) {
-                if let Some(handler) = &options.stream_handler {
-                    (handler.0)(content.to_string());
-                } else if !options.quiet {
-                    eprint!("{}", content);
-                }
-                full_text.push_str(content);
+    let declined =
+        super::sse::process_sse_stream(response.bytes_stream(), "OpenAI Chat", |event| {
+            // Usage chunk (sent with stream_options.include_usage)
+            if let Some(usage) = event.get("usage").filter(|u| !u.is_null()) {
+                prompt_tokens = usage["prompt_tokens"].as_u64().unwrap_or(0) as usize;
+                completion_tokens = usage["completion_tokens"].as_u64().unwrap_or(0) as usize;
             }
 
-            if let Some(tc_deltas) = delta.get("tool_calls").and_then(|t| t.as_array()) {
-                for tc in tc_deltas {
-                    let index = tc["index"].as_u64().unwrap_or(0);
-                    let entry = tool_map
-                        .entry(index)
-                        .or_insert_with(|| (String::new(), String::new(), String::new()));
-                    if let Some(id) = tc["id"].as_str() {
-                        entry.0 = id.to_string();
+            if let Some(delta) = event["choices"][0]["delta"].as_object() {
+                if let Some(content) = delta.get("content").and_then(|c| c.as_str()) {
+                    if let Some(handler) = &options.stream_handler {
+                        (handler.0)(content.to_string());
+                    } else if !options.quiet {
+                        eprint!("{}", content);
                     }
-                    if let Some(name) = tc["function"]["name"].as_str() {
-                        entry.1 = name.to_string();
-                    }
-                    if let Some(args) = tc["function"]["arguments"].as_str() {
-                        entry.2.push_str(args);
+                    full_text.push_str(content);
+                }
+
+                if let Some(tc_deltas) = delta.get("tool_calls").and_then(|t| t.as_array()) {
+                    for tc in tc_deltas {
+                        let index = tc["index"].as_u64().unwrap_or(0);
+                        let entry = tool_map
+                            .entry(index)
+                            .or_insert_with(|| (String::new(), String::new(), String::new()));
+                        if let Some(id) = tc["id"].as_str() {
+                            entry.0 = id.to_string();
+                        }
+                        if let Some(name) = tc["function"]["name"].as_str() {
+                            entry.1 = name.to_string();
+                        }
+                        if let Some(args) = tc["function"]["arguments"].as_str() {
+                            entry.2.push_str(args);
+                        }
                     }
                 }
             }
-        }
-    })
-    .await;
+        })
+        .await;
+    if declined {
+        return Err(super::Declined(prompt_tokens, completion_tokens).into());
+    }
 
     if !full_text.is_empty()
         && !full_text.ends_with('\n')

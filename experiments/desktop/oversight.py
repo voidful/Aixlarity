@@ -28,14 +28,20 @@ def provider(env):
 
         def do_POST(self):
             body = json.loads(self.rfile.read(int(self.headers["content-length"])))
+            guard = body.get("model") == "local-sample"
             if (self.path != "/v1/chat/completions"
-                    or self.headers.get("Authorization") != "Bearer synthetic-local-only"
-                    or body.get("model") != "sample-1"):
+                    or self.headers.get("Authorization") != (None if guard else "Bearer synthetic-local-only")
+                    or body.get("model") not in {"sample-1", "local-sample"}):
                 self.send_error(400)
                 return
-            prompt = body["messages"][0]["content"]
+            if guard and [m["role"] for m in body["messages"]] != ["system", "user"]:
+                self.send_error(400)
+                return
+            prompt = body["messages"][-1]["content"]
             calls.append(prompt)
-            if prompt == "Reply with exactly the two uppercase letters OK.":
+            if guard:
+                answer = json.dumps({"verdict": "BLOCK", "reason": "unrelated"})
+            elif prompt == "Reply with exactly the two uppercase letters OK.":
                 answer = "OK"
             else:
                 answer = json.dumps(dict(
@@ -43,7 +49,7 @@ def provider(env):
                     suggested_fix="sample response",
                 ))
             data = json.dumps({
-                "model": "sample-1", "usage": {"completion_tokens": 4},
+                "model": body["model"], "usage": {"completion_tokens": 4},
                 "choices": [{"message": {"content": answer}, "finish_reason": "stop"}],
             }).encode()
             self.send_response(200)
@@ -62,6 +68,9 @@ def provider(env):
             "base_url": f"http://127.0.0.1:{http.server_port}/v1",
             "kind": "openai-compatible", "key_env": "DEMO_API_KEY",
         }]}))
+        config.with_name("context-guard.json").write_text(json.dumps({
+            "model": "local-sample", "port": http.server_port,
+        }))
         thread = threading.Thread(target=http.serve_forever, args=(0.05,), daemon=True)
         thread.start()
         try:
@@ -105,7 +114,7 @@ def run(browser, binary, locale, width, screenshots=None, touch=False):
                         {"id": name, "models": []} for name in ["claude", "codex", "gemini", "antigravity"]
                     ]}})
                 if method in {"oversight/open", "oversight/demo", "oversight/audit", "oversight/report",
-                              "oversight/canary", "oversight/review",
+                              "oversight/canary", "oversight/review", "oversight/handoff",
                               "projects/list", "goals/list", "goals/files", "goals/sizes", "share/state"}:
                     return r.continue_()
                 errors.append("Unexpected method " + method)
@@ -252,6 +261,54 @@ def run(browser, binary, locale, width, screenshots=None, touch=False):
                 }""")
                 expect(review).to_have_count(0)
                 require(len(requests) == 2 and calls.count("oversight/review") == 1, "Stale consent")
+                # Inspect a fixture with every return format. An explicit
+                # opt-in still must not send a locally rejected example.
+                tab(4)
+                examples = page.locator(".guard-lab select").first
+                draft = page.locator(".guard-lab textarea")
+                output = page.locator(".handoff-outcome")
+                consent = page.locator(".guard-lab [type=checkbox]")
+                if touch:
+                    require(examples.bounding_box()["height"] >= 43, "Small touch target")
+                for sample in ["injection", "decline", "internal", "memory", "logs", "ready"]:
+                    examples.select_option(sample)
+                    expect(output).to_have_attribute("data-state", "empty")
+                    if sample == "injection":
+                        consent.check()
+                    click("檢查回覆", "Check reply")
+                    expected = "passed" if sample in ("logs", "ready") else "blocked"
+                    expect(output).to_have_attribute("data-state", expected)
+                    expect(consent).not_to_be_checked()
+                    if sample in ("injection", "ready"):
+                        check("handoff-" + sample)
+                        if screenshots and sample == "injection":
+                            page.locator(".guard-lab").screenshot(path=screenshots / f"{locale}-{width}-guard.png")
+                require(len(requests) == 2, "Unexpected classifier request for local checks")
+                # Never test just a silently clipped prefix of an oversized reply.
+                for long_text in ("a" * 262144 + "DO_NOT_REPEAT", "數" * 88000):
+                    draft.fill(long_text)
+                    expect(page.locator(".guard-lab .watch-actions button").first).to_be_disabled()
+                    expect(page.locator(".guard-lab .bad")).to_contain_text("256 KiB")
+                    require(draft.input_value() == long_text, "The browser clipped the untrusted tail")
+                draft.fill('{"status":"completed","summary":"Ready"}')
+                consent.check()
+                draft.fill('{"status":"completed","summary":"DO_NOT_REPEAT"}')
+                expect(consent).not_to_be_checked()
+                expect(output).to_have_attribute("data-state", "empty")
+                consent.check()
+                click("檢查回覆", "Check reply")
+                expect(output).to_have_attribute("data-state", "blocked")
+                expect(output).not_to_contain_text("DO_NOT_REPEAT")
+                require(len(requests) == 3 and "DO_NOT_REPEAT" in requests[-1], "Wrong local candidate")
+                click("清除內容", "Clear text")
+                expect(draft).to_have_value("")
+                expect(output).to_have_attribute("data-state", "empty")
+                draft.fill('{"status":"completed","summary":"DO_NOT_REPEAT"}')
+                tab(3)
+                tab(4)
+                expect(draft).not_to_have_value('{"status":"completed","summary":"DO_NOT_REPEAT"}')
+                require("DO_NOT_REPEAT" not in page.evaluate("JSON.stringify(localStorage)"),
+                        "The browser saved a draft")
                 page.locator(".watch-tabs button").first.focus()
                 page.keyboard.press("Escape")
                 expect(page.locator("[name=supervise]")).to_be_checked()

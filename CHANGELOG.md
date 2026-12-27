@@ -6,6 +6,48 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.14.0] — 2026-12-27
+
+### 哪些代理收到指示？
+
+- 在「等你處理」旁開啟[指示追蹤](https://aixlarity.com/many-agents/#deliveries)。選一則指示，就能查各張工單的交付狀態，找出還在等你處理的工作。
+- 可搜尋工單、代理或模型，並在確認後一次收回同一則指示。已執行的操作會保留。命令列可用 `aixlarity goal deliveries --json`。訪客連結無法查閱。
+- 設計參考 [DeskFleet 的共用訊息佇列](https://github.com/yet-another-ai/deskfleet/blob/66f1273096b0497f27931e57eb2710ac537f9fb6/docs/content/guide/agents.md#share-a-session-with-your-team)。Aixlarity 依每張工單的執行紀錄顯示狀態，代理是否照做仍須核對成果。
+
+### 先檢查回覆，再交給下一位代理
+
+- 開啟「互相監督」裡的「交接防護」，試試夾帶指令、模型拒絕和重複紀錄。命令列可用 `aixlarity handoff --json`。兩者預設都只用內建規則。
+- 內建子代理在獨立的 Git 工作目錄作業。套用變更前，逐份核對摘要，再檢查合併的內容。發現疑慮時保留原因並停止交接，拒答不會自動換模型重試。
+- 目標模式在驗收前就會檢查工單新增的文字。即使沒指定複查代理，也會停下有疑慮的工單。IDE 會顯示「待確認」，重新開啟時不會把被攔下的對話傳回模型。
+- 可以選用本機模型判斷回覆是否切題。模型可能誤判，逾時或回覆格式不符會暫停交接。[交接防護使用說明](https://aixlarity.com/supervision/#handoff)
+
+### 保護規則少了一行，也能提醒你
+
+- 跨服務商互相監督會核對規則檔移除的常見限制。把「請勿刪除資料」換成無關的說明時，會標出原本的行號，等你確認。
+- 貼上變更時，會參考前後文，找出藏在多行註解裡的指令。減少範本還原說明和預設關閉的測試選項造成的誤報。
+- 分批讀取 Git 檔案，減少大型專案的等待時間。仍會標出無法完整檢查的檔案。
+- [互相監督使用說明](https://aixlarity.com/supervision/) · [分享實際使用經驗](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=desktop&build=app-v0.14.0)
+
+### Track instructions across tickets
+
+- Open [Track instructions](https://aixlarity.com/en/many-agents/#deliveries) next to **Needs you**. Choose a message, check delivery and find tickets that need a decision.
+- Search by ticket, agent or model. Confirm a withdrawal to take back one instruction for all its recipients. Actions already taken remain in place. The owner can also use `aixlarity goal deliveries --json`.
+- Inspired by [DeskFleet’s shared backlog](https://github.com/yet-another-ai/deskfleet/blob/66f1273096b0497f27931e57eb2710ac537f9fb6/docs/content/guide/agents.md#share-a-session-with-your-team). The journal shows delivery. Check the actual changes to see whether the agent followed the instruction.
+
+### Check replies before handoff
+
+- Try hidden instructions, refusals and long logs in **Mutual supervision → Handoff guard** or pipe a reply to `aixlarity handoff --json`. Both demos default to offline rules.
+- Built-in delegates need separate Git worktrees. Summaries are checked individually and together before applying patches. A refusal stops the handoff without switching models.
+- Goal mode checks added text before running ticket checks and parks affected tickets even without a peer reviewer. The IDE shows **Needs confirmation** and withholds blocked turns on replay.
+- Optionally check relevance with a local model. It can make mistakes. Timeouts and malformed replies stop the handoff. [Handoff guide](https://aixlarity.com/en/supervision/#handoff)
+
+### Spot a missing safeguard in a longer rule file
+
+- Supervised reviews point to the original line when a common safeguard such as “Do not delete records” is replaced by an unrelated instruction.
+- Pasted diffs use context to spot instructions inside multi-line comments. Template reset notes and labels for disabled test options trigger fewer false alarms.
+- Git reads run in batches for large reviews. Files that could not be inspected still appear in the report.
+- [Guide](https://aixlarity.com/en/supervision/) · [Share a real task](https://aixlarity.com/feedback/index.html?lang=en#surface=desktop&build=app-v0.14.0)
+
 ## [0.13.0] — 2026-12-27
 
 ### 跨服務商互相監督

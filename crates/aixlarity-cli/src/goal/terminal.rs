@@ -772,6 +772,11 @@ pub(super) fn describe_ticket(ticket: &TicketView) -> String {
             audit.files,
             audit.findings.len()
         );
+        if let Some(notice) = audit.omission_notice(chinese()) {
+            for row in notice.lines() {
+                text += &format!("  {row}\n");
+            }
+        }
         for finding in &audit.findings {
             let (title, hint) = finding.signal.explain(chinese());
             let when = if finding.before {
@@ -847,6 +852,57 @@ pub(super) fn describe_ticket(ticket: &TicketView) -> String {
     }
     if let Some(directory) = &ticket.directory {
         text += &local_format!("  工作目錄：{directory}\n", "  Directory: {directory}\n");
+    }
+    text
+}
+
+pub(super) fn describe_deliveries(report: &aixlarity_core::goals::view::Deliveries<'_>) -> String {
+    use aixlarity_core::goals::view::Delivery;
+    use std::fmt::Write;
+    let mut text = tr("指示追蹤\n", "Track instructions\n").to_owned();
+    let safe = |s: &str| s.chars().filter(|c| !c.is_control()).collect::<String>();
+    for m in &report.messages {
+        let scope = if m.everyone {
+            tr("所有代理", "Everyone")
+        } else {
+            tr("選取的工單", "Selected tickets")
+        };
+        let mark = if report.selected == Some(m.id) {
+            ">"
+        } else {
+            " "
+        };
+        let _ = writeln!(text, "{mark} #{} · {scope} · {}", m.id, safe(&m.preview));
+    }
+    if report.selected.is_none() {
+        text.push_str(tr(
+            "目前沒有這則指示。\n",
+            "No active instruction selected.\n",
+        ));
+        return text;
+    }
+    text.push_str(tr(
+        "請核對實際成果，交付紀錄無法證明代理已照做。\n",
+        "Check the work separately. Delivery alone does not prove compliance.\n",
+    ));
+    for r in &report.recipients {
+        let status = match r.delivery {
+            Delivery::Received => tr("已交付", "Delivered"),
+            Delivery::AtStart => tr("啟動時已附上", "Included at start"),
+            Delivery::Sent => tr("本回合已附上", "Included in this turn"),
+            Delivery::Queued if r.closed => tr("交付前已結束", "Closed before delivery"),
+            Delivery::Queued => tr("待交付", "Awaiting delivery"),
+        };
+        let need = if r.blocked {
+            tr(" · 已攔下交接內容", " · Handoff blocked")
+        } else if r.needs_user {
+            tr(" · 等你處理", " · Needs you")
+        } else if r.held && !r.closed {
+            tr(" · 暫緩", " · On hold")
+        } else {
+            ""
+        };
+        let _ = writeln!(text, "  {} · {status}{need}", safe(r.ticket));
     }
     text
 }

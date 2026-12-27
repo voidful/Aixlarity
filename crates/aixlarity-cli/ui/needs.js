@@ -17,6 +17,7 @@ import { fromProgram, t } from './i18n.js';
 import { willCall } from './notify.js';
 import { readable } from './pictures.js';
 import { prose } from './prose.js';
+import { deliveriesButton } from './deliveries.js';
 import { recapButton } from './recap.js';
 import { CAUSES, count, digits, duration, money } from './words.js';
 
@@ -81,7 +82,7 @@ export function needs(app) {
 	return h('aside.side', { key: 'needs', 'aria-label': t`Needs you` },
 		h('div.needs-title', {},
 			h('h2', { tabindex: -1 }, t`Needs you`, app.needs.length > 0 && h('b.number', {}, app.needs.length)),
-			recapButton(app)),
+			h('div.needs-tools', {}, deliveriesButton(app), recapButton(app))),
 		app.needs.length === 0 && h('p.calm', {}, calm(goal)),
 		app.needs.length === 0 && goal.running && !willCall() && calling(app),
 		urgent.map(need => decision(app, need)),
@@ -265,6 +266,7 @@ function approve(app, need) {
 function look(app, need) {
 	const some = included(app, need);
 	const inspection = need.items.some(item => item.review);
+	const withheld = need.items.some(item => item.context_blocked);
 	const again = event => {
 		event.preventDefault();
 		const tickets = included(app, need).map(item => item.ticket);
@@ -272,7 +274,7 @@ function look(app, need) {
 		app.tell({
 			do: 'retry', tickets,
 			note: new FormData(event.target).get('note') || null,
-			fresh: event.submitter?.name === 'over',
+			fresh: withheld || event.submitter?.name === 'over',
 		});
 		event.target.reset();
 	};
@@ -293,13 +295,14 @@ function look(app, need) {
 				app.afterDraw = () => document.querySelector('.drawer .proof')?.focus();
 			} }, t`Inspect risks and decide`),
 			item.said && h('div.says', {}, prose(item.said)),
-			item.detail && h('pre.short', {}, item.detail.replace(/Rate limit reached\. Automatic retries stopped\. Check your usage before retrying\.$/, fromProgram)),
+			item.detail && h('pre.short', {}, withheld ? fromProgram(item.detail) : item.detail.replace(/Rate limit reached\. Automatic retries stopped\. Check your usage before retrying\.$/, fromProgram)),
 		], true),
+		withheld && h('p.dim', {}, t`The reply was withheld. Check the task before starting a new session.`),
 		checkable.length > 0 && app.goal.reviewer && h('p.dim', {}, t`Checking again includes a new peer review, charged to the ticket.`),
 		h('form', { onsubmit: again },
 			h('div.note', {}, h('input', { name: 'note', 'aria-label': t`A hint for the agent`, placeholder: t`A hint for the agent (optional)` })),
 			h('div.buttons', {},
-				h('button.primary', { type: 'submit', disabled: some.length === 0, title: t`It goes on where it stopped` },
+				!withheld && h('button.primary', { type: 'submit', disabled: some.length === 0, title: t`It goes on where it stopped` },
 					!several || some.length === 0 ? t`Try again`
 						: some.length === need.items.length ? t`Try all again` : t`Try ${some.length} again`),
 				h('button', { type: 'submit', disabled: some.length === 0, name: 'over', title: t`A new agent begins with the newest code` },

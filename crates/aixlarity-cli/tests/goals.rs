@@ -759,6 +759,17 @@ fn recap_requires_the_owner_and_an_exact_goal_and_sequence() {
     let goal = made["goal"]["id"].as_str().unwrap();
     let through = made["goal"]["sequence"].as_u64().unwrap();
     let params = json!({"goal": goal, "through": through});
+    let deliveries = page.call("goals/deliveries", json!({"goal": goal}));
+    assert_eq!(deliveries["sequence"], through);
+    assert!(deliveries["messages"].as_array().unwrap().is_empty());
+    for invalid in [
+        json!({"goal": &goal[..goal.len() - 1]}),
+        json!({"goal": goal, "note": 0}),
+        json!({"goal": goal, "note": -5}),
+        json!({"goal": goal, "note": "1"}),
+    ] {
+        assert!(page.try_call("goals/deliveries", &invalid)["error"].is_string());
+    }
     let methods = ["goals/recap", "goals/recap_seen"];
     for method in methods {
         for invalid in [
@@ -800,7 +811,7 @@ fn recap_requires_the_owner_and_an_exact_goal_and_sequence() {
         "You can look at this goal, but not change it"
     );
     assert!(answer.get("result").is_none());
-    for method in methods {
+    for method in methods.into_iter().chain(["goals/deliveries"]) {
         let answer = page.try_call(method, &params);
         assert_eq!(
             answer["error"],

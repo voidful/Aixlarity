@@ -138,3 +138,14 @@ test('a hidden or excluded approval stays unchecked even as the only remaining r
 	button('Allow').onclick();
 	assert.deepEqual(sent.slice(5), [{ do: 'answer', ticket: 'task-2', call: 'different-command', allowed: true, note: null }]);
 });
+
+test('a blocked handoff can only restart with a new session, including Enter', () => {
+	const { items, sent, button, submit, draw, root } = panel('look', 1);
+	draw([{ ...items[0], context_blocked: true, can_be_checked: false }]);
+	assert.match(root.text, /reply was withheld/);
+	assert.equal(button('Try again'), undefined);
+	assert.equal(button('Check again'), undefined);
+	assert.ok(button('Start over'));
+	submit();
+	assert.deepEqual(sent, [{ do: 'retry', fresh: true, note: 'keep the rest', tickets: ['task-1'] }]);
+});

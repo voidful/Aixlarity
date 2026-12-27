@@ -320,6 +320,12 @@ pub enum AgentEvent {
         max_turns: usize,
         message_count: usize,
     },
+    /// A fixed reason and provenance, never a quote of rejected content.
+    ContextGuarded {
+        turn: usize,
+        source: crate::oversight::context::Source,
+        reason: crate::oversight::context::Reason,
+    },
     ContextCompacted {
         turn: usize,
         estimated_tokens: usize,

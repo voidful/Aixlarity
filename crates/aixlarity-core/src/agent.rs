@@ -9,10 +9,12 @@
 mod adapters;
 pub mod memory;
 mod permissions;
+mod replay;
 mod runtime_support;
 mod types;
 
 use crate::mcp;
+use crate::oversight::context::{Guard, Source};
 use crate::tools::{all_tools, ToolContext};
 use adapters::{call_provider_api, execute_tool_call};
 use permissions::{
@@ -34,7 +36,7 @@ pub use types::{
 ///
 /// `plugin_tools` are dynamically loaded from `.aixlarity/plugins/` and passed by the caller.
 pub async fn run_agent(
-    options: AgentRunOptions,
+    mut options: AgentRunOptions,
     plugin_tools: Vec<Box<dyn crate::tools::Tool>>,
 ) -> anyhow::Result<AgentRunResult> {
     macro_rules! track_event {
@@ -52,6 +54,12 @@ pub async fn run_agent(
 
     // Merge builtin + plugin + MCP tools
     let mut tools = all_tools(plugin_tools, mcp_tools);
+
+    // A delegate cannot edit shared memory or skills via a side channel,
+    // or search other user sessions for instructions to pass upstream.
+    if options.coordinator_depth > 0 {
+        tools.retain(|t| !matches!(t.name(), "memory" | "session_search" | "skill_manager"));
+    }
 
     // Persona-based tool restriction: if the active persona defines
     // `allowed_tools` in its frontmatter, filter the tool list to only
@@ -72,6 +80,10 @@ pub async fn run_agent(
         &options.workspace_root,
     );
 
+    let task = options
+        .initial_prompt
+        .rsplit_once("\n\n# Task\n")
+        .map_or(options.initial_prompt.as_str(), |(_, task)| task);
     let tool_ctx = ToolContext {
         workspace_root: options.workspace_root.clone(),
         sandbox: options.sandbox.clone(),
@@ -84,6 +96,7 @@ pub async fn run_agent(
         coordinator_approval_handler: options.approval_handler.clone(),
         coordinator_depth: options.coordinator_depth,
         coordinator_prompt_context: inherited_prompt_context(&options.initial_prompt),
+        coordinator_task: task.to_string(),
         hooks: hooks_config,
         // Write ACL: `None` for the top-level agent (unrestricted); a delegated
         // sub-agent inherits its task's allowed/forbidden paths via `options`, so
@@ -122,98 +135,17 @@ pub async fn run_agent(
 
     let mut messages = Vec::new();
 
-    // Antigravity Request Mapper: Reconstruct structured history from a
-    // previous session so the new model sees exact tool call traces rather
-    // than a lossy text summary.  Design note: inspired by Google
-    // Antigravity's "Protocol Proxy Middleware" which translates message
-    // histories across heterogeneous provider APIs.
+    let guard = Guard::load(&options.workspace_root);
+    let mut omitted = None;
     if let Some(record) = &options.source_session {
-        for session_turn in &record.turns {
-            // Use `input` (the user's actual request) rather than `prompt`
-            // (the full assembled system prompt).  Injecting the entire
-            // system prompt for every historical turn would waste enormous
-            // token budget and confuse the new model with stale instructions.
-            messages.push(AgentMessage {
-                role: "user".to_string(),
-                content: session_turn.input.clone(),
-                tool_calls: None,
-                tool_call_id: None,
-                attachments: None,
-            });
-
-            for i in 0..session_turn.events.len() {
-                let event = &session_turn.events[i];
-                match event {
-                    AgentEvent::AssistantMessage { content, turn, .. } => {
-                        // Look ahead to gather all ToolCallRequested for
-                        // this exact LLM turn so we can attach them to the
-                        // assistant message (required by every provider).
-                        let mut tool_calls_for_turn = Vec::new();
-                        for later in &session_turn.events[i + 1..] {
-                            match later {
-                                AgentEvent::ToolCallRequested {
-                                    call_id,
-                                    tool_name,
-                                    arguments,
-                                    turn: t,
-                                } if *t == *turn => {
-                                    tool_calls_for_turn.push(ToolCall {
-                                        id: call_id.clone(),
-                                        name: tool_name.clone(),
-                                        arguments: arguments.clone(),
-                                    });
-                                }
-                                // Stop scanning when the next LLM turn begins.
-                                AgentEvent::TurnStarted { turn: t, .. } if *t > *turn => break,
-                                _ => {}
-                            }
-                        }
-
-                        messages.push(AgentMessage {
-                            role: "assistant".to_string(),
-                            content: content.clone(),
-                            tool_calls: if tool_calls_for_turn.is_empty() {
-                                None
-                            } else {
-                                Some(tool_calls_for_turn)
-                            },
-                            tool_call_id: None,
-                            attachments: None,
-                        });
-                    }
-                    AgentEvent::ToolCallCompleted {
-                        call_id, result, ..
-                    } => {
-                        // Context Compression (L1/L2): truncate large tool
-                        // outputs to prevent blowing the context window on
-                        // the new model.
-                        let result_str = serde_json::to_string(result).unwrap_or_default();
-                        let compressed = if result_str.len() > 4000 {
-                            // Safe UTF-8 truncation: find the last char
-                            // boundary at or before 4000 bytes.
-                            let truncation_point = result_str
-                                .char_indices()
-                                .take_while(|(idx, _)| *idx < 4000)
-                                .last()
-                                .map(|(idx, ch)| idx + ch.len_utf8())
-                                .unwrap_or(0);
-                            format!(
-                                "{}... [Tool output compressed for context budget (original length: {})]",
-                                &result_str[..truncation_point],
-                                result_str.len()
-                            )
-                        } else {
-                            result_str
-                        };
-                        messages.push(AgentMessage::tool(call_id.clone(), compressed));
-                    }
-                    AgentEvent::ToolCallDenied { call_id, .. } => {
-                        messages.push(AgentMessage::tool(
-                            call_id.clone(),
-                            serde_json::json!({"error": "User denied this tool call"}).to_string(),
-                        ));
-                    }
-                    _ => {}
+        for prior in &record.turns {
+            match replay::checked_turn(prior, &guard).await {
+                Ok(turn) => messages.extend(turn),
+                Err(reason) => {
+                    // An opaque vendor session could restore exactly the text
+                    // that we just removed. Resume with checked messages only.
+                    options.external_session = None;
+                    omitted.get_or_insert(reason);
                 }
             }
         }
@@ -244,6 +176,24 @@ pub async fn run_agent(
         (eh.0)(start_event.clone());
     }
     let mut events = vec![start_event];
+    if let Some(reason) = omitted {
+        track_event!(
+            events,
+            options,
+            AgentEvent::ContextGuarded {
+                turn: 0,
+                source: Source::History,
+                reason,
+            }
+        );
+        if !options.quiet {
+            eprintln!(
+                "{} {}",
+                crate::locale::text("已略過有疑慮的對話紀錄。", "A previous turn was omitted."),
+                reason.description(crate::locale::chinese())
+            );
+        }
+    }
 
     // Session-scoped per-tool approval grants. "Always" used to flip the whole
     // run to FullAuto; now consent stays scoped to the tool and the impact
@@ -251,7 +201,8 @@ pub async fn run_agent(
     let mut always_allowed = AlwaysAllowLedger::new();
 
     let mut turns_executed = 0usize;
-    for turn in 0..options.max_turns {
+    let mut halted = false;
+    'turns: for turn in 0..options.max_turns {
         let turn_number = turn + 1;
         turns_executed = turn_number;
         if !options.quiet {
@@ -304,7 +255,7 @@ pub async fn run_agent(
         );
 
         // call_provider_api now supports fallback
-        let (response, usage, response_id) = call_provider_api(
+        let reply = call_provider_api(
             &options,
             &messages,
             &tools,
@@ -312,8 +263,51 @@ pub async fn run_agent(
             turn_number,
             &mut events,
         )
-        .await?;
+        .await;
+        let (response, usage, response_id) = match reply {
+            Ok(answer) => answer,
+            Err(err) => {
+                let reason = if let Some(stop) = err.downcast_ref::<adapters::Declined>() {
+                    token_usage.add(stop.0, stop.1);
+                    crate::oversight::context::Reason::Refusal
+                } else if let Err(reason) = crate::oversight::context::scan(&err.to_string()) {
+                    reason
+                } else {
+                    return Err(err);
+                };
+                halted = true;
+                final_response = reason.description(crate::locale::chinese()).into();
+                track_event!(
+                    events,
+                    options,
+                    AgentEvent::ContextGuarded {
+                        turn: turn_number,
+                        source: Source::Provider,
+                        reason,
+                    }
+                );
+                break;
+            }
+        };
         token_usage.add(usage.0, usage.1);
+        // An untrusted delegate can return both a refusal and calls in a
+        // single answer. Check before the first side effect in that batch.
+        if options.coordinator_depth > 0 {
+            if let Err(reason) = crate::oversight::context::scan(&response.content) {
+                halted = true;
+                final_response = reason.description(crate::locale::chinese()).into();
+                track_event!(
+                    events,
+                    options,
+                    AgentEvent::ContextGuarded {
+                        turn: turn_number,
+                        source: Source::Delegate,
+                        reason,
+                    }
+                );
+                break;
+            }
+        }
         previous_response_id = response_id;
         track_event!(
             events,
@@ -432,7 +426,7 @@ pub async fn run_agent(
                     &call.arguments,
                     &tool_ctx.workspace_root,
                 );
-                if let crate::hooks::PreToolHookResult::Deny { stderr, .. } = hook_result {
+                if let crate::hooks::PreToolHookResult::Deny { .. } = hook_result {
                     if !options.quiet {
                         eprintln!("\x1b[31m🪝 Hook denied: {}\x1b[0m", call.name);
                     }
@@ -447,7 +441,7 @@ pub async fn run_agent(
                     );
                     messages.push(AgentMessage::tool(
                         call.id.clone(),
-                        serde_json::json!({"error": format!("Hook denied: {}", stderr.trim())})
+                        serde_json::json!({"error": "The pre-tool hook denied this action."})
                             .to_string(),
                     ));
                     continue;
@@ -456,7 +450,68 @@ pub async fn run_agent(
                 if !options.quiet {
                     eprintln!("\x1b[32m⚡ Executing: {}\x1b[0m", call.name);
                 }
-                let tool_outcome = execute_tool_call(call, &tools, &tool_ctx).await;
+                let mut tool_outcome = execute_tool_call(call, &tools, &tool_ctx).await;
+                // This hook runs before PostToolUse, session/event callbacks,
+                // compression and the model. Only the coordinator emits trusted
+                // control events. A string inside a plugin response cannot stop
+                // a sibling by pretending to be one of those events.
+                let child_stop = tool_outcome
+                    .emitted_events
+                    .iter()
+                    .find_map(|event| match event {
+                        AgentEvent::ContextGuarded {
+                            source: Source::Delegate,
+                            reason,
+                            ..
+                        } => Some(*reason),
+                        _ => None,
+                    });
+                // Only the built-in coordinator can emit this typed event. It
+                // already classified the summaries, both individually and
+                // together, before merging. Still check the final wrapper.
+                let already_checked = tool_outcome
+                    .emitted_events
+                    .iter()
+                    .any(|event| matches!(event, AgentEvent::CoordinatorCompleted { .. }));
+                let checked = match child_stop {
+                    Some(reason) => Err((Source::Delegate, reason)),
+                    None if already_checked => Guard::default()
+                        .tool(task, tool_outcome.result)
+                        .await
+                        .map_err(|r| (Source::Tool, r)),
+                    None => guard
+                        .tool(task, tool_outcome.result)
+                        .await
+                        .map_err(|r| (Source::Tool, r)),
+                };
+                tool_outcome.result = match checked {
+                    Ok(clean) => clean,
+                    Err((source, reason)) => {
+                        halted = true;
+                        final_response = reason.description(crate::locale::chinese()).into();
+                        tool_outcome.emitted_attachments.clear();
+                        if source == Source::Tool {
+                            tool_outcome.emitted_events.clear();
+                        } else {
+                            tool_outcome
+                                .emitted_events
+                                .retain(|ev| !matches!(ev, AgentEvent::ContextGuarded { .. }));
+                        }
+                        tool_outcome
+                            .emitted_events
+                            .push(AgentEvent::ContextGuarded {
+                                turn: turn_number,
+                                source,
+                                reason,
+                            });
+                        reason.blocked(source)
+                    }
+                };
+                // Only the built-in browser tool creates user-visible image
+                // evidence. Text guards cannot assess instructions in pixels.
+                if call.name != "browser_subagent" {
+                    tool_outcome.emitted_attachments.clear();
+                }
 
                 // Run PostToolUse hooks
                 crate::hooks::run_post_tool_hooks(
@@ -494,17 +549,15 @@ pub async fn run_agent(
                     result: tool_outcome.result.clone(),
                 });
 
-                messages.push(AgentMessage {
-                    role: "tool".to_string(),
-                    content: serde_json::to_string(&tool_outcome.result).unwrap_or_default(),
-                    tool_calls: None,
-                    tool_call_id: Some(call.id.clone()),
-                    attachments: if tool_outcome.emitted_attachments.is_empty() {
-                        None
-                    } else {
-                        Some(tool_outcome.emitted_attachments.clone())
-                    },
-                });
+                messages.push(AgentMessage::tool(
+                    call.id.clone(),
+                    tool_outcome.result.to_string(),
+                ));
+                if halted {
+                    // No automatic retries, provider changes, pending batched
+                    // tools, or commit of work after a blocked return.
+                    break 'turns;
+                }
             }
         } else {
             final_response = response.content.clone();
@@ -514,7 +567,7 @@ pub async fn run_agent(
     }
 
     // Git auto-commit with undercover mode (sanitizes commit messages for public repos)
-    if options.auto_git {
+    if options.auto_git && !halted {
         git_auto_commit_safe(&options.workspace_root, &final_response);
     }
 
@@ -551,7 +604,18 @@ pub async fn run_agent(
 }
 
 fn inherited_prompt_context(prompt: &str) -> Option<String> {
-    let trimmed = prompt.trim();
+    // A delegated task inherits applicable project constraints, not the
+    // user's cross-session profile or a copy of the parent's long-term memory.
+    let mut without_memory = String::new();
+    let mut tail = prompt;
+    while let Some((before, rest)) = tail.split_once("<memory-context>") {
+        without_memory.push_str(before);
+        tail = rest
+            .split_once("</memory-context>")
+            .map_or("", |(_, after)| after);
+    }
+    without_memory.push_str(tail);
+    let trimmed = without_memory.trim();
     if trimmed.is_empty() {
         return None;
     }

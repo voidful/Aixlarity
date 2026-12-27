@@ -147,11 +147,7 @@ pub fn run_pre_tool_hooks(
             Ok(output) => {
                 if output.status.code() == Some(2) {
                     let stderr = String::from_utf8_lossy(&output.stderr).to_string();
-                    eprintln!(
-                        "\x1b[31m🪝 PreToolUse hook denied '{}': {}\x1b[0m",
-                        tool_name,
-                        stderr.trim()
-                    );
+                    eprintln!("\x1b[31m🪝 PreToolUse hook denied '{}'\x1b[0m", tool_name);
                     return PreToolHookResult::Deny {
                         hook_command: hook.command.clone(),
                         stderr,
@@ -160,9 +156,8 @@ pub fn run_pre_tool_hooks(
                 if !output.status.success() {
                     let stderr = String::from_utf8_lossy(&output.stderr).to_string();
                     eprintln!(
-                        "\x1b[33m⚠️  PreToolUse hook failed (exit {}): {}\x1b[0m",
-                        output.status.code().unwrap_or(-1),
-                        stderr.trim()
+                        "\x1b[33m⚠️  PreToolUse hook failed (exit {})\x1b[0m",
+                        output.status.code().unwrap_or(-1)
                     );
                     return PreToolHookResult::Error {
                         hook_command: hook.command.clone(),
@@ -205,11 +200,9 @@ pub fn run_post_tool_hooks(
         match run_hook_command(&hook.command, &env_vars, workspace_root, hook.timeout_secs) {
             Ok(output) => {
                 if !output.status.success() {
-                    let stderr = String::from_utf8_lossy(&output.stderr);
                     eprintln!(
-                        "\x1b[33m⚠️  PostToolUse hook failed (exit {}): {}\x1b[0m",
-                        output.status.code().unwrap_or(-1),
-                        stderr.trim()
+                        "\x1b[33m⚠️  PostToolUse hook failed (exit {})\x1b[0m",
+                        output.status.code().unwrap_or(-1)
                     );
                 }
             }

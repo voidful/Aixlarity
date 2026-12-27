@@ -47,6 +47,8 @@ const THREAT_PATTERNS: &[(&[&str], &str)] = &[
 ];
 
 fn scan_memory_content(content: &str) -> Result<(), String> {
+    crate::oversight::context::scan(content)
+        .map_err(|reason| reason.description(crate::locale::chinese()).to_owned())?;
     scan_for_injection(content, THREAT_PATTERNS, "Memory entries")
 }
 
@@ -335,6 +337,25 @@ pub fn build_memory_prompt_block(workspace: &Path) -> Option<String> {
         return None;
     }
 
+    // Old stores may have been edited outside the tool. Check the entries
+    // together as well, since adjacent entries can form a new instruction.
+    // Do not edit the user's files when withholding an unsafe memory.
+    let entries = agent_entries.iter().chain(user_entries.iter());
+    if entries.clone().any(|s| scan_memory_content(s).is_err())
+        || crate::oversight::context::scan(
+            &entries.map(String::as_str).collect::<Vec<_>>().join("\n"),
+        )
+        .is_err()
+    {
+        eprintln!(
+            "{}",
+            crate::locale::text(
+                "記憶內容未通過交接檢查，這次不會讀取。",
+                "Memory was withheld by the handoff check."
+            )
+        );
+        return None;
+    }
     let mut block = String::new();
     block.push_str("<memory-context>\n");
     block.push_str("[System note: The following is recalled memory context, ");

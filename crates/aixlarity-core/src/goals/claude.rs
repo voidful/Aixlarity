@@ -499,10 +499,16 @@ impl Stream {
 
     fn end(&self, stopped: bool, errors: &str) -> End {
         let result = self.result.as_ref().unwrap_or(&Value::Null);
+        if result["stop_reason"] == "refusal" || result["subtype"] == "refusal" {
+            return End::withheld(crate::oversight::context::Reason::Refusal);
+        }
         if result["stop_reason"] == "tool_deferred" {
             return End::Asked(ask(&result["deferred_tool_use"]));
         }
         let text = result["result"].as_str().unwrap_or("").trim();
+        if let Err(reason) = crate::oversight::context::scan(text) {
+            return End::withheld(reason);
+        }
         if result["subtype"] == "success" && result["is_error"] != true {
             return End::Claimed {
                 summary: match &result["structured_output"] {
@@ -530,6 +536,9 @@ impl Stream {
             true => errors.trim(),
             false => &said,
         };
+        if let Err(reason) = crate::oversight::context::scan(detail) {
+            return End::withheld(reason);
+        }
         let detail = shorten(detail, SUMMARY);
         let tells = |sign: &str| said.contains(sign) || errors.contains(sign);
         if tells("No conversation found") {

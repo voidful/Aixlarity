@@ -41,14 +41,14 @@
                   "icon": "01",
                   "label": "多模型協作入門",
                   "title": "使用說明｜設定 Claude、Codex 和 Antigravity 並行協作",
-                  "description": "安裝桌面版、串接 AI 工具、設定模型互審，並將驗收通過的修改套用到專案。免登入即可體驗 30 張工單的內建示範。"
+                  "description": "安裝桌面版、串接 AI 工具、追蹤補充指示、設定模型互審，並將驗收通過的修改套用到專案。免登入即可體驗 30 張工單的內建示範。"
                 },
                 {
                   "id": "supervision",
                   "icon": "02",
                   "label": "互相監督",
                   "title": "互相監督｜在整合前找出漏掉的資料、測試和規則",
-                  "description": "在 Aixlarity 指定另一家服務商的代理審查工單。用離線示範檢查資料遺漏、測試失效與模型名稱不符，匯出 Markdown 或 JSON 報告。"
+                  "description": "在 Aixlarity 指定另一家服務商的代理審查工單。用離線範例試試交接防護，找出夾帶的指令、資料遺漏和失效的測試，匯出 Markdown 或 JSON 報告。"
                 },
                 {
                   "id": "web-version",
@@ -256,14 +256,14 @@
                   "icon": "01",
                   "label": "Set up a team",
                   "title": "Guide | Set up Claude Code, Codex and Antigravity",
-                  "description": "Install Aixlarity, connect your coding tools, assign tickets and set up peer review. Explore a 30-ticket demo without an account."
+                  "description": "Install Aixlarity, connect your coding tools, assign tickets, track instructions and set up peer review. Explore a 30-ticket demo without an account."
                 },
                 {
                   "id": "supervision",
                   "icon": "02",
                   "label": "Mutual supervision",
                   "title": "Mutual supervision | Check a change before integration",
-                  "description": "Review tickets across providers in Aixlarity. Try the offline demo, check for missing data, weakened tests and unexpected model names, and export Markdown or JSON evidence."
+                  "description": "Review tickets across providers in Aixlarity. Try the handoff guard offline, check for missing data, weakened tests and unexpected model names, and export Markdown or JSON evidence."
                 },
                 {
                   "id": "compare",

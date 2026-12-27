@@ -443,6 +443,9 @@ async fn converse(
                     }
                     _ => return talk.failed(&done["error"]),
                 }
+                if let Err(reason) = crate::oversight::context::scan(&talk.said) {
+                    return End::withheld(reason);
+                }
                 talk.now = None;
                 talk.referee
                     .unsaid
@@ -701,7 +704,11 @@ impl Talk<'_> {
     }
 
     fn failed(&self, error: &Value) -> End {
-        let detail = shorten(error["message"].as_str().unwrap_or("").trim(), SUMMARY);
+        let message = error["message"].as_str().unwrap_or("").trim();
+        if let Err(reason) = crate::oversight::context::scan(message) {
+            return End::withheld(reason);
+        }
+        let detail = shorten(message, SUMMARY);
         // Some are words, others an object with one entry.
         let info = &error["codexErrorInfo"];
         let kind = info

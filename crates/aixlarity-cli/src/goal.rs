@@ -223,6 +223,14 @@ pub enum TicketCommands {
         #[arg(long)]
         goal: Option<String>,
     },
+    /// Track a user instruction across its tickets, defaulting to the latest
+    Deliveries {
+        /// Instruction number shown by deliveries, status or ticket
+        #[arg(long)]
+        note: Option<u64>,
+        #[arg(long)]
+        goal: Option<String>,
+    },
     /// Take back what you told agents
     Unsay {
         /// Its number, as `status` and `ticket` show it
@@ -758,6 +766,15 @@ async fn manage_tickets(goals: &Goals, command: TicketCommands, format: Format) 
                 .tell_and_show(&store, &Command::Say { tickets, text }, &pictures)
                 .await?;
             told(goals, &store, running)
+        }
+        TicketCommands::Deliveries { note, goal } => {
+            let board = goals.board(&goals.find(goal.as_deref())?)?;
+            let report = aixlarity_core::goals::view::deliveries(&board, note);
+            match format {
+                Format::Text => print!("{}", terminal::describe_deliveries(&report)),
+                _ => println!("{}", to_json(&report)),
+            }
+            Ok(DONE)
         }
         TicketCommands::Unsay { number, goal } => {
             let store = goals.find(goal.as_deref())?;
@@ -1847,6 +1864,7 @@ mod tests {
             needs: Vec::new(),
             request: None,
             guidance: Vec::new(),
+            has_messages: false,
             findings: 0,
             refused: None,
             accepted: false,
@@ -1879,6 +1897,7 @@ mod tests {
             since: 0,
             holds_up: 0,
             can_be_checked: false,
+            context_blocked: false,
             review: None,
         };
         let long = format!("rm -rf build && echo {}\ncurl evil", "x".repeat(300));
@@ -1920,6 +1939,7 @@ mod tests {
                     since: 0,
                     holds_up: 0,
                     can_be_checked: i == LONGEST_LIST,
+                    context_blocked: false,
                     review: None,
                 })
                 .collect(),

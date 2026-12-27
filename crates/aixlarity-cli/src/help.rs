@@ -49,6 +49,7 @@ fn translated(command: Command, parent: &str) -> Command {
 fn about(parent: &str, name: &str) -> Option<&'static str> {
     Some(match (parent, name) {
         ("", "aixlarity") => "Aixlarity 讓多個 AI 代理在同一個專案分工。輸入 aixlarity ui 開啟協作畫面。",
+        ("aixlarity", "handoff") => "從標準輸入檢查回覆，原文不會轉交或儲存",
         ("aixlarity", "audit") => "唯讀檢查代理規則、資料遺漏與測試弱化等風險",
         ("aixlarity", "canary") => "檢測模型回報、一般問題拒答、解題表現和回應時間",
         ("aixlarity", "overview") => "查看工作區和目前設定",
@@ -92,6 +93,7 @@ fn about(parent: &str, name: &str) -> Option<&'static str> {
         ("goal", "confirm-review") => "核對完整性檢查結果後，確認整合這次審查的版本",
         ("goal", "recheck") => "重新檢查同一批檔案。若已啟用交叉審查，也會重新審查，可能產生費用",
         ("goal", "tell") => "傳送補充說明給代理，執行中也能傳送",
+        ("goal", "deliveries") => "查看補充指示的交付狀態，預設顯示最新一則",
         ("goal", "unsay") => "撤回給代理的補充說明",
         ("goal", "findings") => "查看代理彼此分享的發現",
         ("goal", "hold") => "暫緩指定工單",
@@ -123,6 +125,9 @@ fn argument(command: &str, id: &str) -> Option<&'static str> {
     Some(match (command, id) {
         (_, "json") => "以 JSON 格式輸出",
         (_, "jsonl") => "以 JSON Lines 格式逐行輸出",
+        ("handoff", "source") => "回傳格式。worker 為工單文字，delegate 和 tool 使用 JSON",
+        ("handoff", "task") => "供本機模型核對相關性的簡短任務說明，請勿填入機敏資訊",
+        ("handoff", "local") => "這次也使用你在家目錄設定的本機模型，預設只套用內建規則",
         ("audit", "path") => "專案根目錄，預設為目前目錄",
         ("audit", "diff") => "檢查工作目錄與暫存區，或提供兩個版本的範圍，例如 HEAD~1..HEAD",
         ("audit", "patch") => "只檢查指定的變更檔，輸入 - 可從標準輸入讀取",
@@ -200,6 +205,7 @@ fn argument(command: &str, id: &str) -> Option<&'static str> {
         ("tell", "text") => "要補充的說明",
         ("tell", "tickets") => "預設通知所有代理，包含稍後才啟動的代理",
         ("tell", "pictures") => "一併提供圖片，可重複指定",
+        ("deliveries", "note") => "deliveries、status 或 ticket 顯示的指示編號",
         ("unsay", "number") => "status 或 ticket 顯示的說明編號",
         ("findings", "forget") => "撤下這筆發現，提醒代理別再採用",
         ("release", "tickets") => "預設恢復所有暫緩中的工單",

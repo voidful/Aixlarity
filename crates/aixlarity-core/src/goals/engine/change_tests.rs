@@ -353,6 +353,39 @@ async fn an_agent_hears_the_user_while_it_works() {
     assert_eq!(engine.board().ticket("a").attempt, 1);
 }
 
+#[tokio::test]
+async fn a_broadcast_has_distinct_receipts_for_running_and_future_tickets_on_replay() {
+    use crate::goals::view::{deliveries, Delivery};
+
+    // FakeExecutor interprets "cost" as a script instruction. Neither
+    // ticket includes one initially. The exact sum independently verifies
+    // both the live mailbox and the standing guidance in the next prompt.
+    let rows = [
+        ("first", &[][..], "a", "write a/x 1\nhang", "test -f a/x"),
+        ("later", &["first"][..], "b", "write b/y 2", "test -f b/y"),
+    ];
+    let world = world(json!({}), &rows).await;
+    let (engine, outcome) = world
+        .work(async {
+            world.until_stage("first", Stage::Working).await;
+            world.tell(say(&[], "One more thing:\ncost 0.125"));
+        })
+        .await;
+    assert_eq!(outcome, Outcome::Done, "{}", world.story());
+    let replay = world.now();
+    for board in [engine.board(), &replay] {
+        let report = deliveries(board, None);
+        assert_eq!(report.messages.len(), 1);
+        assert!(report.messages[0].everyone);
+        assert_eq!(report.recipients.len(), 2);
+        assert_eq!(report.recipients[0].ticket, "first");
+        assert_eq!(report.recipients[0].delivery, Delivery::Received);
+        assert_eq!(report.recipients[1].ticket, "later");
+        assert_eq!(report.recipients[1].delivery, Delivery::AtStart);
+        assert_eq!(board.spent_usd(), 0.25);
+    }
+}
+
 /// Agents need more or less time to stop, depending on what they are doing.
 struct Unhurried;
 

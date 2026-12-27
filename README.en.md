@@ -82,6 +82,8 @@ A page opens in your browser that only this computer can reach. To look around f
 
 - **Send work**: write what should be done and a spending limit. A planning agent reads the project and cuts the work into tickets.
 - **Peer review** is optional. A second model compares the changes with the request before integration and can send them back with a reason. Both agents see the project and share the ticket budget.
+- **[Track instructions](https://aixlarity.com/en/many-agents/#deliveries)** shows which tickets received an instruction and which are still waiting. Search by ticket, agent or model and take back a message across its recipients. Inspired by [DeskFleet’s shared backlog](https://github.com/yet-another-ai/deskfleet/blob/66f1273096b0497f27931e57eb2710ac537f9fb6/docs/content/guide/agents.md#share-a-session-with-your-team).
+- **[Handoff guard](https://aixlarity.com/en/supervision/#handoff)** checks replies before another agent receives them. Try six examples under **Mutual supervision**. The rules work offline. You can add a local model for relevance checks.
 - **[Mutual supervision](https://aixlarity.com/en/supervision/)** lets you investigate missing orders and a test that always passes. Choose **Simulate an incident** to try it offline without sending any project data.
 - **See the progress**: every ticket is on one timeline, or in a list.
 - **Decide**: what needs you is in the right column, with what holds up work first.
@@ -106,6 +108,7 @@ A page opens in your browser that only this computer can reach. To look around f
 |------|--------|
 | Planning, scheduling, checks, integration, recovery after a crash | Implemented |
 | Peer review | Implemented. Live cross-review included a negative-input bug missed by a weak check. The overall detection rate is unknown. |
+| Handoff guard | Implemented. Tested with offline cases, scripted agents and a small local model. [Measurements and limits](experiments/desktop/README.md) include misses and false alarms. |
 | Cross-provider supervision, project audits and model checks | Implemented. Verified with scripted agents, temporary Git repositories and loopback provider responses. The new checks and independent opinions have yet to be tested against paid services. |
 | The Claude Code you signed in to, as the agent | Implemented, up to 20 at once; tried with 5 on macOS |
 | An Anthropic API key instead | Implemented, not yet tried with a real key |

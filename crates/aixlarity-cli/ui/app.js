@@ -18,6 +18,7 @@ import { take } from './news.js';
 import { callAbout } from './notify.js';
 import { openSwitcher, switcher, watchOverview } from './overview.js';
 import { hearHall, nothingChosen, openFolder, projects } from './projects.js';
+import { deliveries, refreshDeliveries } from './deliveries.js';
 import { recap } from './recap.js';
 import { oversight, leaveOversight } from './oversight.js';
 import { result } from './result.js';
@@ -103,7 +104,7 @@ function nothingOpen() {
 		sort: undefined, folds: new Set(['integrated']), arranged: undefined, inUse: 0,
 		/** The decisions in order, and by ticket. */
 		needs: [], asks: new Map(),
-		recap: undefined, seenThrough: undefined, waits: undefined, waitSummary: undefined,
+		deliveries: undefined, recap: undefined, seenThrough: undefined, waits: undefined, waitSummary: undefined,
 		/** Whom the user means, and the frame while the mouse is drawing one. */
 		chosen: new Set(), frame: undefined,
 		/** The ticket in the drawer, the one with the keyboard, the one under the mouse. */
@@ -301,6 +302,7 @@ function hear(news) {
 		app[news.message.error ? 'problem' : 'message'] = news.message.text;
 	} else {
 		take(app, news);
+		refreshDeliveries(app);
 		entitle();
 	}
 	schedule();
@@ -343,6 +345,7 @@ async function act(method, params = {}, project = app.project, onProblem) {
 		if (result.goal && project === app.project && result.goal.id === app.id
 			&& result.goal.sequence >= (app.goal?.sequence ?? 0)) {
 			app.goal = result.goal;
+			refreshDeliveries(app);
 			entitle();
 		}
 		return result;
@@ -576,6 +579,7 @@ function screen() {
 			h('div.stage', {}, view(app), (app.form || app.selected !== undefined) && ticket(app), app.toast && toast()),
 			app.view !== 'result' && !app.form && !isGuest() && desk(app)),
 		isGuest() ? looksOn(app) : app.goal.mode === 'draft' ? before(app) : needs(app),
+		app.deliveries && !isGuest() && deliveries(app),
 		app.recap && recap(app),
 		app.waits && waits(app),
 		app.overview?.open && switcher(app));
@@ -665,7 +669,7 @@ document.onkeydown = event => {
 		if (event.key === 'Escape' && !event.target.closest('textarea, input, select')) leaveOversight(app);
 		return;
 	}
-	if (app.recap || app.overview?.open || app.waits) return;
+	if (app.deliveries || app.recap || app.overview?.open || app.waits) return;
 	const field = event.target.closest('input:not([type=checkbox]), textarea, select');
 	const withKey = event.metaKey || event.ctrlKey;
 	if (event.key === 'Escape') {

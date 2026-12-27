@@ -139,6 +139,7 @@ pub(crate) async fn call_gemini_api(
         .as_u64()
         .unwrap_or(0) as usize;
 
+    super::refusal::check(&response_json, prompt_tokens, completion_tokens)?;
     let message = parse_gemini_response(&response_json)?;
     Ok((message, (prompt_tokens, completion_tokens), None))
 }
@@ -170,7 +171,7 @@ async fn call_gemini_streaming(
     let mut prompt_tokens = 0usize;
     let mut completion_tokens = 0usize;
 
-    super::sse::process_sse_stream(response.bytes_stream(), "Gemini", |value| {
+    let declined = super::sse::process_sse_stream(response.bytes_stream(), "Gemini", |value| {
         if let Some(parts) = value["candidates"][0]["content"]["parts"].as_array() {
             for part in parts.iter() {
                 if let Some(delta) = part["text"].as_str() {
@@ -202,6 +203,9 @@ async fn call_gemini_streaming(
         }
     })
     .await;
+    if declined {
+        return Err(super::Declined(prompt_tokens, completion_tokens).into());
+    }
 
     if !full_text.is_empty()
         && !full_text.ends_with('\n')

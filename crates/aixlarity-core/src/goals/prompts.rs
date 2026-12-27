@@ -59,7 +59,7 @@ pub fn start(board: &Board, index: usize, hint: Option<&str>) -> String {
             known.join("\n")
         ));
     }
-    if let Some(hint) = hint {
+    if let Some(hint) = hint.filter(|s| crate::oversight::context::scan(s).is_ok()) {
         text.push_str(&format!("\n# From an earlier try\n\n{hint}\n"));
     }
     let told = board.told(index);
@@ -367,7 +367,12 @@ pub fn go_on(board: &Board, index: usize, message: &str) -> String {
         (unread.into_iter()).partition(|note| note.about == About::News);
     let texts =
         |notes: &[&Note]| -> Vec<String> { notes.iter().map(|note| note.text.clone()).collect() };
-    let mut parts = vec![message.to_string()];
+    let checked = if crate::oversight::context::scan(message).is_ok() {
+        message
+    } else {
+        "An earlier message was withheld."
+    };
+    let mut parts = vec![checked.to_string()];
     if !news.is_empty() {
         parts.push(format!("# News\n\n{}", texts(&news).join("\n\n")));
     }

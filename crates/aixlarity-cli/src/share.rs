@@ -259,6 +259,7 @@ mod tests {
         assert_eq!(ask("goals/view", "/b", "search-1"), (false, true));
         for method in [
             // The owner's reading position stays private, even on this goal.
+            "goals/deliveries",
             "goals/recap",
             "goals/recap_seen",
             "goals/command",

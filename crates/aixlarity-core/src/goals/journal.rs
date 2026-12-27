@@ -408,6 +408,7 @@ pub enum Cause {
     ReviewRejected,
     ReviewIncomplete,
     ModelMismatch,
+    ContextBlocked,
     Integrity,
     /// Clashes with something integrated in the meantime.
     Conflict,
@@ -427,6 +428,7 @@ impl Cause {
             Self::NoChanges => "said it was done, but nothing changed",
             Self::OutOfScope => "changed files outside the scope",
             Self::ChecksFailed => "the checks failed",
+            Self::ContextBlocked => "the handoff was blocked and needs your attention",
             Self::ModelMismatch => "the agent reported an unexpected model",
             Self::Integrity => "the integrity check found a risk that needs your confirmation",
             Self::ReviewRejected => "the reviewer requested changes",
@@ -443,7 +445,11 @@ impl Cause {
     pub fn follows_a_claim(self) -> bool {
         !matches!(
             self,
-            Self::Crashed | Self::TimedOut | Self::OverBudget | Self::NoProgram
+            Self::Crashed
+                | Self::TimedOut
+                | Self::OverBudget
+                | Self::NoProgram
+                | Self::ContextBlocked
         )
     }
 }

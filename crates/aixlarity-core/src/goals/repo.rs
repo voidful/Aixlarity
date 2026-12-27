@@ -21,7 +21,7 @@ use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::LazyLock;
 
-use tokio::io::AsyncWriteExt;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::process::Command;
 use tokio::sync::Semaphore;
 
@@ -805,15 +805,13 @@ impl Hub {
         Ok(changes)
     }
 
-    /// Read evidence by object id, without worktree filters, attributes or
-    /// symlink traversal. A filename from an agent is never a revision.
-    pub(crate) async fn audit_blob(&self, id: &str) -> io::Result<Option<String>> {
-        let size = self.git().args(["cat-file", "-s", id]).text().await?;
-        if size.parse::<usize>().unwrap_or(usize::MAX) > crate::oversight::audit::FILE_LIMIT {
-            return Ok(None);
-        }
-        let bytes = self.git().args(["cat-file", "blob", id]).bytes().await?;
-        Ok(String::from_utf8(bytes).ok().filter(|s| !s.contains('\0')))
+    /// Read evidence using the private hub, even if a ticket has placed
+    /// local Git settings or filters in the directory it worked in.
+    pub(crate) fn audit_git(&self) -> Git {
+        self.git()
+            .env("GIT_NO_LAZY_FETCH", "1")
+            .env("GIT_ALLOW_PROTOCOL", "")
+            .args(["--no-replace-objects"])
     }
 
     /// Read a changed regular file from the integrated tree. The page selects
@@ -1288,13 +1286,12 @@ impl Git {
         self
     }
 
-    fn stdin(mut self, bytes: Vec<u8>) -> Self {
+    pub(crate) fn stdin(mut self, bytes: Vec<u8>) -> Self {
         self.stdin = Some(bytes);
         self
     }
 
-    pub(crate) async fn output(self) -> io::Result<std::process::Output> {
-        let _slot = GIT_SLOTS.acquire().await.map_err(io::Error::other)?;
+    fn command(&self) -> Command {
         let mut command = Command::new("git");
         command.current_dir(&self.dir).kill_on_drop(true);
         // Started from a git hook, these would silently point us elsewhere.
@@ -1334,6 +1331,44 @@ impl Git {
         }
         command.args(&self.args).envs(&self.envs);
         command.stdout(Stdio::piped()).stderr(Stdio::piped());
+        command
+    }
+
+    /// Large diffs must not be collected in full before we can enforce a
+    /// byte limit. Keep the same repository, environment and process budget
+    /// as every other hub operation. Never forward raw Git diagnostics here.
+    pub(crate) async fn stream<E>(
+        self,
+        mut consume: impl FnMut(&[u8]) -> Result<(), E>,
+    ) -> io::Result<Option<E>> {
+        let _slot = GIT_SLOTS.acquire().await.map_err(io::Error::other)?;
+        let mut child = self
+            .command()
+            .stdin(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()?;
+        let mut out = child.stdout.take().expect("stdout was requested");
+        let mut buf = [0; 16 * 1024];
+        loop {
+            let n = out.read(&mut buf).await?;
+            if n == 0 {
+                break;
+            }
+            if let Err(reason) = consume(&buf[..n]) {
+                drop(out);
+                let _ = child.kill().await;
+                return Ok(Some(reason));
+            }
+        }
+        if !child.wait().await?.success() {
+            return Err(failed("git: could not read the proposed changes"));
+        }
+        Ok(None)
+    }
+
+    pub(crate) async fn output(self) -> io::Result<std::process::Output> {
+        let _slot = GIT_SLOTS.acquire().await.map_err(io::Error::other)?;
+        let mut command = self.command();
         let Some(input) = self.stdin else {
             return command.stdin(Stdio::null()).output().await;
         };

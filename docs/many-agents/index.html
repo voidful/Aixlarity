@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>使用說明｜設定 Claude、Codex 和 Antigravity 並行協作 | Aixlarity</title>
-    <meta name="description" content="安裝桌面版、串接 AI 工具、設定模型互審，並將驗收通過的修改套用到專案。免登入即可體驗 30 張工單的內建示範。">
+    <meta name="description" content="安裝桌面版、串接 AI 工具、追蹤補充指示、設定模型互審，並將驗收通過的修改套用到專案。免登入即可體驗 30 張工單的內建示範。">
     <meta name="robots" content="index,follow,max-image-preview:large">
     <meta name="theme-color" content="#131924">
     <link rel="canonical" href="https://aixlarity.com/many-agents/">
@@ -16,7 +16,7 @@
     <meta property="og:locale" content="zh_TW">
     <meta property="og:site_name" content="Aixlarity">
     <meta property="og:title" content="使用說明｜設定 Claude、Codex 和 Antigravity 並行協作">
-    <meta property="og:description" content="安裝桌面版、串接 AI 工具、設定模型互審，並將驗收通過的修改套用到專案。免登入即可體驗 30 張工單的內建示範。">
+    <meta property="og:description" content="安裝桌面版、串接 AI 工具、追蹤補充指示、設定模型互審，並將驗收通過的修改套用到專案。免登入即可體驗 30 張工單的內建示範。">
     <meta property="og:url" content="https://aixlarity.com/many-agents/">
     <meta property="og:image" content="https://aixlarity.com/assets/aixlarity-card.png">
     <meta property="og:image:width" content="1200">
@@ -43,7 +43,7 @@
         "url": "https://github.com/voidful"
       },
       "image": "https://aixlarity.com/assets/aixlarity-card.png",
-      "description": "安裝桌面版、串接 AI 工具、設定模型互審，並將驗收通過的修改套用到專案。免登入即可體驗 30 張工單的內建示範。",
+      "description": "安裝桌面版、串接 AI 工具、追蹤補充指示、設定模型互審，並將驗收通過的修改套用到專案。免登入即可體驗 30 張工單的內建示範。",
       "inLanguage": "zh-Hant",
       "dateModified": "2026-12-27",
       "isPartOf": {
@@ -173,6 +173,7 @@
             <a class="toc-item toc-h3" href="#dispatch">為什麼工單還沒開始？</a>
             <a class="toc-item toc-h3" href="#wait-overview">哪些工作在等同一張工單？</a>
             <a class="toc-item toc-h3" href="#trace">工單在等誰？</a>
+            <a class="toc-item toc-h3" href="#deliveries">我剛補充的指示，哪些代理收到了？</a>
             <a class="toc-item toc-h3" href="#section-12">離開後，怎麼知道代理做了什麼？</a>
             <a class="toc-item toc-h3" href="#section-13">先看哪張工單？</a>
             <a class="toc-item toc-h3" href="#section-14">設定通知</a>
@@ -193,7 +194,7 @@
             <a class="toc-item toc-h3" href="#section-28">怎麼移除？</a>
             <a class="toc-item toc-h2" href="#section-29">還沒做到的事</a>
         </nav>
-        <p class="rail-meta">約 22 分鐘讀完<br>更新於 <time datetime="2026-12-27">2026-12-27</time></p>
+        <p class="rail-meta">約 23 分鐘讀完<br>更新於 <time datetime="2026-12-27">2026-12-27</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -438,6 +439,24 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
     <p>每個等待原因只列一條最短路徑。系統會區分開始前的必要條件、驗收前要等的成果，以及檔案範圍重疊。檔案重疊時只顯示排程器目前指出的一張工單。查看路徑不會核准指令。若要回到原處，按 <kbd>Esc</kbd>。</p>
     <p>在終端機執行 <code>aixlarity goal ticket 工單ID</code> 也能查看等待路徑。箭頭指向要等的工單。畫面最多列出 10 個原因，過長的路徑會縮短。加上 <code>--json</code> 可查看完整資料。</p>
     <p>若工單正在等候其他工單，<code>dispatch.trace.steps</code> 會從查詢的工單開始列出路徑。<code>roots</code> 是各個等待原因在清單中的編號（從 0 開始），沿著 <code>parent</code> 就能回到起點。若 <code>incomplete</code> 為 <code>true</code>，代表部分關聯無法確認，請查看最新進度。</p>
+    <h3 id="deliveries">我剛補充的指示，哪些代理收到了？</h3>
+    <p>切到 <strong>告訴代理</strong>，選取要補充說明的工單。若要讓之後才開始的代理也收到，取消選取工單，再按 <strong>告訴所有代理</strong>。送出後，在「等你處理」旁開啟 <strong>指示追蹤</strong>，選擇你要查的那一則。</p>
+    <figure class="screen-picture wait-picture">
+        <a href="/assets/aixlarity-ui-zh-deliveries.png">
+            <picture>
+                <source media="(max-width: 620px)" srcset="/assets/aixlarity-ui-zh-deliveries-compact.png" width="390" height="820">
+                <img src="/assets/aixlarity-ui-zh-deliveries.png" alt="補充指示要求保留原始資料。四張工單待交付，其中兩張需要使用者處理。" width="1280" height="820" loading="lazy" decoding="async">
+            </picture>
+        </a>
+        <figcaption>這次模擬有五張工單。送出前已完成一張，所以這則指示適用於四張。其中兩張也列在「等你處理」，不用把數字相加。</figcaption>
+    </figure>
+    <ul>
+        <li><strong>待交付</strong>　工單還在等候。送出指示後，代理何時能收到，取決於工具和當下的執行狀態。</li>
+        <li><strong>已附在提示中</strong>　啟動代理或開始這一輪時，已把指示附在提示中。</li>
+        <li><strong>已交付</strong>　紀錄顯示代理收到指示後有後續動作。按一下工單，核對修改與驗收結果，才能知道代理有沒有照做。</li>
+    </ul>
+    <p>可以搜尋工單、代理或模型。選 <strong>收回</strong>，核對指示後按 <strong>確認收回</strong>，就能對原本的所有收件者收回同一則指示。先前執行的操作仍會保留。若工單因<a href="/supervision/#handoff">交接防護</a>而暫停，補充指示也不會自動重啟。</p>
+    <p>這些指示只有擁有者能查閱。命令列可用 <code>aixlarity goal deliveries --goal GOAL_ID</code> 查最新一則，或加上 <code>--note 15 --json</code> 查畫面中編號 15 的指示。已收回的編號不會改指向另一則。</p>
     <h3 id="section-12">離開後，怎麼知道代理做了什麼？</h3>
     <p>目標開始執行後，在「等你處理」旁開啟 <strong>進度回顧</strong>。第一次會從目標建立時看起，之後從上次標示已讀的位置接續。選 <strong>曾失敗或中斷</strong>，就能找出重試後才成功的工單。上方數字以工單為單位，同一張可能同時列在「曾失敗或中斷」和「已整合」。</p>
     <p>點工單查看完整紀錄。「目前」這一行會顯示負責的代理或審查者、現在的狀態和受影響的後續工單數。按 <strong>前往處理</strong>，就能跳到第一件等你決定的事。閱讀期間如果有新進度，按 <strong>載入新動態</strong> 就能更新。</p>
@@ -530,7 +549,7 @@ aixlarity mobile FULL_GOAL_ID</code></pre></div>
             <tbody>
                 <tr>
                     <td><strong>對代理說話</strong></td>
-                    <td>切到 <strong>告訴代理</strong>。代理下次使用工具時就會收到指示。按 <strong>收回</strong> 可撤回指示，已讀取的代理會收到通知</td>
+                    <td>切到 <strong>告訴代理</strong>。送出後可在<a href="#deliveries">指示追蹤</a>查看哪些工單還在等候，或收回這則指示</td>
                 </tr>
                 <tr>
                     <td><strong>加工作</strong></td>

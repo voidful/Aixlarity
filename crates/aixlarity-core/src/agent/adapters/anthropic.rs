@@ -43,6 +43,7 @@ pub(crate) async fn call_anthropic_api(
         .as_u64()
         .unwrap_or(0) as usize;
 
+    super::refusal::check(&response_json, prompt_tokens, completion_tokens)?;
     let mut text_parts = Vec::new();
     let mut tool_calls = Vec::new();
     if let Some(content) = response_json["content"].as_array() {
@@ -120,7 +121,7 @@ async fn call_anthropic_streaming(
     let mut current_tool_name = String::new();
     let mut current_tool_json = String::new();
 
-    super::sse::process_sse_stream(response.bytes_stream(), "Anthropic", |event| {
+    let declined = super::sse::process_sse_stream(response.bytes_stream(), "Anthropic", |event| {
         match event["type"].as_str() {
             Some("message_start") => {
                 if let Some(usage) = event["message"]["usage"].as_object() {
@@ -183,6 +184,9 @@ async fn call_anthropic_streaming(
         }
     })
     .await;
+    if declined {
+        return Err(super::Declined(prompt_tokens, completion_tokens).into());
+    }
 
     if !full_text.is_empty()
         && !full_text.ends_with('\n')

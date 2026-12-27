@@ -4,6 +4,7 @@
 // no words.
 
 import { change, choose, give, remove } from './choice.js';
+import { openDeliveries } from './deliveries.js';
 import { h } from './dom.js';
 import { aboutThem, edit, others } from './form.js';
 import { t } from './i18n.js';
@@ -302,7 +303,7 @@ function say(app) {
 		const meant = open.length > 0 ? open : rows.map((_, index) => index).filter(index => isOpen(rows[index]));
 		const told = await app.tell({ do: 'say', tickets: ids(app, open), text }, { pictures: forServer(shown) });
 		if (told) {
-			app.report(whenHeard(meant.map(index => rows[index])));
+			app.report(whenHeard(meant.map(index => rows[index])), t`Track instructions`, () => openDeliveries(app));
 		}
 		return told;
 	};

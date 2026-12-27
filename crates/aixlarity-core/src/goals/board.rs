@@ -175,6 +175,9 @@ pub struct Ticket {
     pub since: u64,
     /// Every stage it has entered since the goal was created.
     pub past: Vec<Moment>,
+    /// Distinguish guidance included in this ticket's first prompt from
+    /// broadcasts sent after the ticket had already finished.
+    pub(super) first_start: Option<u64>,
     pub attempt: u32,
     pub turn: u32,
     /// Failed tries since the start, or since the user sent it back to work.
@@ -236,6 +239,7 @@ impl Ticket {
             phase: Phase::Queued(Next::Fresh { hint: None }),
             since: at,
             past: Vec::new(),
+            first_start: None,
             attempt: 0,
             turn: 0,
             failures: 0,
@@ -336,6 +340,15 @@ impl Ticket {
     /// decide.
     pub fn can_be_judged_again(&self) -> bool {
         matches!(self.phase, Phase::Parked(_)) && self.is_handed_in()
+    }
+
+    /// A historical denial is not a live stop once the user starts fresh.
+    pub fn context_blocked(&self) -> bool {
+        matches!(self.phase, Phase::Parked(_))
+            && self
+                .last_failure
+                .as_ref()
+                .is_some_and(|f| f.cause == Cause::ContextBlocked)
     }
 
     /// The agent said it was done, and nobody has touched its files since.
@@ -1026,6 +1039,7 @@ impl Board {
                         note.sent = !note.heard;
                     }
                 }
+                ticket.first_start.get_or_insert(record.seq);
                 ticket.attempt = step.attempt;
                 ticket.turn = step.turn;
                 ticket.base.clone_from(base);
@@ -1068,7 +1082,18 @@ impl Board {
                 }
                 match outcome {
                     TurnOutcome::Claimed { summary, remarks } => {
-                        ticket.summary.clone_from(summary);
+                        // Replayed journals can predate the hook. Preserve the
+                        // original outcome but never reshare an unsafe claim.
+                        let safe_claim = crate::oversight::context::scan(summary).is_ok()
+                            && crate::oversight::context::scan_value(&serde_json::json!(remarks))
+                                .is_ok();
+                        let empty = Remarks::default();
+                        let remarks = if safe_claim { remarks } else { &empty };
+                        ticket.summary = if safe_claim {
+                            summary.clone()
+                        } else {
+                            String::new()
+                        };
                         ticket.enter(Phase::Claimed, at);
                         if self.spec.reviewer.is_some() {
                             ticket.pending_remarks.clone_from(remarks);
@@ -1370,7 +1395,10 @@ impl Board {
                 for name in tickets {
                     let index = self.unfinished(name)?;
                     self.tickets[index].hear(record.seq, text);
-                    self.tickets[index].go_on(at);
+                    // A follow-up is not permission to restart a blocked handoff.
+                    if !self.tickets[index].context_blocked() {
+                        self.tickets[index].go_on(at);
+                    }
                 }
                 if tickets.is_empty() {
                     let begun = |ticket: &&mut Ticket| ticket.is_unfinished() && ticket.attempt > 0;

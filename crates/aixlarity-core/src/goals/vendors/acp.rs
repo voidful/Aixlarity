@@ -554,6 +554,14 @@ impl Talk<'_> {
                         Ok(result) => result["stopReason"].as_str().unwrap_or("").to_string(),
                         Err(fault) => return self.failed(&fault),
                     };
+                    // Stop before local action dispatch, reminders, loose
+                    // JSON repair or shortening the reply for the journal.
+                    if reason == "refusal" {
+                        return End::withheld(crate::oversight::context::Reason::Refusal);
+                    }
+                    if let Err(reason) = crate::oversight::context::scan(&said) {
+                        return End::withheld(reason);
+                    }
                     if self.local && reason == "end_turn" {
                         let response = tokio::select! {
                             result = agy::respond(&mut self.referee, &said) => result,
@@ -590,7 +598,6 @@ impl Talk<'_> {
                         }
                         "max_tokens" => "it reached the most that it may write in one go",
                         "max_turn_requests" => "it reached the most steps that it may take",
-                        "refusal" => "it does not want to do this",
                         _ => "it stopped in the middle",
                     };
                     return End::Failed {
@@ -745,6 +752,9 @@ impl Talk<'_> {
         let mut detail = fault.text.clone();
         if let Some(more) = fault.data["details"].as_str().or(fault.data.as_str()) {
             detail = format!("{detail}: {more}");
+        }
+        if let Err(reason) = crate::oversight::context::scan(&detail) {
+            return End::withheld(reason);
         }
         let detail = shorten(detail.trim(), SUMMARY);
         let low = detail.to_lowercase();

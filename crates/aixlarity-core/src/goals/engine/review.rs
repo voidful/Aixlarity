@@ -157,11 +157,15 @@ impl Engine {
         let job = self.job(index);
         let hub = self.hub.clone();
         let (stop, mut stopped) = watch::channel(false);
+        let guard = self.guard.clone();
         let task = self.spawn(async move {
             let prepare = async {
                 let diff = hub
                     .diff(&base, &commit, crate::oversight::project::REVIEW_LIMIT)
                     .await?;
+                if let Err(reason) = crate::oversight::context::scan(&diff) {
+                    return Ok::<_, io::Error>(Some(reason));
+                }
                 if let Input::Start(text) = &mut turn.input {
                     text.push_str(&diff);
                 }
@@ -170,14 +174,25 @@ impl Engine {
                     // Never let the reviewer's CLI auto-load the proposed
                     // instructions, hooks, dependencies or local settings.
                     crate::goals::brought::discard(&dir, &dir)?;
-                    std::fs::create_dir_all(&dir)
+                    std::fs::create_dir_all(&dir)?;
                 } else {
-                    hub.make_tree(&dir, &commit).await
+                    hub.make_tree(&dir, &commit).await?;
                 }
+                Ok(None)
             };
             let report = match prepare.await {
-                Ok(()) if *stopped.borrow() => Report::new(End::Interrupted, Some(0.0)),
-                Ok(()) => run_in_time(executor.as_ref(), turn, &mut stopped).await,
+                Ok(Some(reason)) => Report::new(End::withheld(reason), Some(0.0)),
+                Ok(None) if *stopped.borrow() => Report::new(End::Interrupted, Some(0.0)),
+                Ok(None) => {
+                    run_in_time(
+                        &guard,
+                        Source::Reviewer,
+                        executor.as_ref(),
+                        turn,
+                        &mut stopped,
+                    )
+                    .await
+                }
                 Err(error) => Report::new(
                     End::NotReady {
                         detail: format!("Cannot prepare review: {error}"),
@@ -238,7 +253,14 @@ impl Engine {
         let blocked = |detail: String| failure(Cause::ReviewIncomplete, shorten(&detail, 4000));
         // The author must hear new guidance even if the reviewer happens
         // to answer while the message is on its way.
-        let end = if ticket.missed_a_word() {
+        let end = if ticket.missed_a_word()
+            && !matches!(
+                report.end,
+                End::Failed {
+                    cause: Cause::ContextBlocked,
+                    ..
+                }
+            ) {
             End::Interrupted
         } else {
             report.end
@@ -249,6 +271,12 @@ impl Engine {
             Default::default()
         };
         let outcome = match end {
+            End::Failed {
+                cause: Cause::ContextBlocked,
+                detail,
+            } => ReviewOutcome::Failed {
+                failure: handoff::failure(detail),
+            },
             _ if crate::goals::models::ModelCheck::assess(
                 &self.board.spec,
                 index,

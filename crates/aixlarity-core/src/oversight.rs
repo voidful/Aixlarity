@@ -6,6 +6,7 @@
 
 pub mod audit;
 pub mod canary;
+pub mod context;
 pub mod history;
 pub mod profile;
 mod report;
@@ -150,6 +151,10 @@ pub struct Audit {
     pub rule_files: usize,
     pub estimated_tokens: usize,
     pub findings: Vec<Finding>,
+    /// The bounded list dropped at least one item of each of these kinds.
+    /// Older journals predate this summary.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub omitted_signals: Vec<Signal>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rules: Vec<RuleSize>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
@@ -163,48 +168,21 @@ impl Audit {
             .any(|issue| issue.severity >= Severity::High)
     }
 
-    fn mark(
-        &mut self,
-        layer: Option<Layer>,
-        signal: Signal,
-        path: &str,
-        line: usize,
-        before: bool,
-        count: usize,
-    ) {
-        // One summary per file and issue. A wall of repeated warnings must
-        // neither hide a later critical finding nor fill a goal's journal.
-        if let Some(old) = self.findings.iter_mut().find(|f| {
-            f.signal == signal && f.path == path && f.before == before && f.layer == layer
-        }) {
-            old.count = old.count.saturating_add(count);
-            return;
+    pub fn omission_notice(&self, zh: bool) -> Option<String> {
+        if self.omitted_signals.is_empty() {
+            return None;
         }
-        if self.findings.len() >= 128 {
-            if self.findings.len() == 128 {
-                self.findings.push(Finding {
-                    layer: None,
-                    signal: Signal::Incomplete,
-                    path: String::new(),
-                    line: 0,
-                    before: false,
-                    count: 1,
-                    severity: Severity::Critical,
-                });
-            } else if let Some(limit) = self.findings.last_mut() {
-                limit.count += 1;
-            }
-            return;
-        }
-        self.findings.push(Finding {
-            layer,
-            signal,
-            severity: signal.severity(),
-            path: visible_path(path),
-            line,
-            before,
-            count,
-        });
+        let names = self
+            .omitted_signals
+            .iter()
+            .map(|signal| signal.explain(zh).0)
+            .collect::<Vec<_>>()
+            .join(" · ");
+        Some(if zh {
+            format!("已達顯示上限。請分批檢查，以下類別有部分項目未列出。\n{names}")
+        } else {
+            format!("Report limit reached. Check smaller changes to see all items in these categories.\n{names}")
+        })
     }
 }
 

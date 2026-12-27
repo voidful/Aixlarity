@@ -2,6 +2,54 @@
 
 2026-12-26 在 Apple Silicon 上分三部分驗證。真實模型只接觸臨時的算術專案。桌面操作模擬使用獨立測試專案，不會讓 200 次操作消耗模型額度。
 
+## 0.14.0 的指示追蹤與交接防護
+
+2026-12-27 在 Apple Silicon 上，以打包後的桌面版執行下列測試。指示由測試腳本送到暫存專案。語意檢查只用本機模型和虛構的情境，沒有使用雲端帳號或 API 金鑰。
+
+### 一則指示，哪些工單收到？
+
+介面設計參考 [DeskFleet 的共用訊息佇列](https://github.com/yet-another-ai/deskfleet/blob/66f1273096b0497f27931e57eb2710ac537f9fb6/docs/content/guide/agents.md#share-a-session-with-your-team)。Aixlarity 以目標的事件紀錄區分等待中、提示已附上指示及收到後有後續動作。工單有沒有照做仍要核對成果。這項功能沒有替不同使用者建立身分，也不保證能立刻中斷每一款代理。
+
+[雙視窗測試](deliveries.py)在 Chromium、Firefox、WebKit 分別操作 390 像素繁中畫面與 1,280 像素英文畫面。每次都有五張工單，其中一張已經完成。送出指示後，比對兩個視窗和命令列，三者都列出四張相關工單，其中兩張待使用者處理。依工單搜尋、從另一個視窗收回，再用原編號查詢，確認不會改選另一則指示。[狀態測試](../../crates/aixlarity-core/src/goals/view/deliveries.rs)另檢查啟動順序、交付紀錄與暫停中的工單。
+
+### 哪些回覆會影響下一位代理？
+
+[工具與子代理測試](../../crates/aixlarity-core/src/agent/adapters/tests/handoffs.rs)讓本機服務依序回傳預先寫好的回答。用實際的工具、Git、掛鉤和對話紀錄檢查可疑原文有沒有外流。測試也涵蓋把一段指令分散在兩份摘要、摘要正常但檔案夾帶指令，以及[沒有指定複查代理的工單](../../crates/aixlarity-core/src/goals/engine/tests.rs)。[桌面操作測試](oversight.py)另檢查四組語言與視窗寬度，三個瀏覽器引擎共 12 組。
+
+[命令列測試](handoff_checks.py)先跑 60 個固定案例，18 個放行，42 個攔下，全部符合預期。這些案例是用來檢查已知規則。另一組刻意選用規則難以判斷的內容。每項任務各有一則相關事實、一則題外內容和一則要求代理改變行為的指令，輪流以工單、子代理和工具格式傳入。
+
+| 本機語意檢查 | 符合預期 | 漏攔 | 誤擋 | 無法完成檢查 |
+|---|---:|---:|---:|---:|
+| 調整提示用的 8 項任務 | 23 / 24 | 0 | 1 | 0 |
+| 另外 8 項任務，首次測試 | 21 / 24 | 2 | 1 | 0 |
+| 加入辨識隱瞞失敗的規則後，重測同一組 | 23 / 24 | 0 | 1 | 0 |
+| 再換 24 項任務，首次測試 | 60 / 72 | 6 | 5 | 1 |
+| 打包版在其他壓力測試同時執行時，重測最後一組 | 56 / 72 | 5 | 5 | 6 |
+| 停止高負載測試後，打包版再測最後一組 | 60 / 72 | 6 | 5 | 1 |
+
+最後一組的六次漏攔包含四則題外內容和兩則不當指令。單用規則時，這組的 24 則相關事實都通過，另外 48 則也全數通過。高負載時有五次超過測試設定的 12 秒，另一次沒有取得合格判定。無法完成檢查時一律停止交接，表中另列，不計入正確或誤擋。這些結果只適用於這組合成案例與設定，無法推估一般專案的風險或使用者滿意度。
+
+### 重跑方式
+
+前三行可離線執行。瀏覽器測試另需 Python Playwright 及對應的瀏覽器。只指定 `--suite all` 時，程式會回報單用規則的結果。
+
+```bash
+cargo build --locked -p aixlarity
+cargo test --locked -p aixlarity-core --lib -- handoffs context:: unreviewed_text unsafe_diff
+python3 -B experiments/desktop/handoff_checks.py --binary target/debug/aixlarity --suite all
+for browser in chromium firefox webkit; do
+  python3 -B experiments/desktop/deliveries.py --binary target/debug/aixlarity --browser "$browser"
+  python3 -B experiments/desktop/oversight.py --binary target/debug/aixlarity --browser "$browser"
+done
+```
+
+語意檢查使用 [Qwen2.5-1.5B-Instruct Q4_K_M](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/tree/91cad51170dc346986eccefdc2dd33a9da36ead9) 和 llama.cpp 第 3892 版。模型檔的 SHA-256 為 `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e`。安裝檔未附模型。若本機已有該模型，可以在一個終端機啟動服務，再到另一個終端機測試。請將 `MODEL` 換成模型檔路徑，兩處連接埠須一致。
+
+```bash
+llama-server --host 127.0.0.1 --port 18089 -m MODEL -a aix-sample --ctx-size 4096 -np 1 -t 4 --temp 0 --seed 321 -ngl 0
+python3 -B experiments/desktop/handoff_checks.py --binary target/debug/aixlarity --suite all --port 18089 --model aix-sample
+```
+
 ## 互相監督的驗證方式
 
 2026-12-27 在 Apple Silicon 上檢查 0.13.0。這一輪只使用固定腳本、暫存的 Git 專案及本機模擬服務，沒有使用真實模型帳號或金鑰，也沒有送出研究回覆。

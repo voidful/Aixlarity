@@ -100,6 +100,7 @@ export const CAUSES = {
 	checks_failed: t`checks failed`,
 	review_rejected: t`reviewer requested changes`,
 	review_incomplete: t`peer review needs your attention`,
+	context_blocked: t`handoff blocked`,
 	model_mismatch: t`agent reported an unexpected model`,
 	integrity: t`integrity check needs your confirmation`,
 	conflict: t`conflict with newer work`,

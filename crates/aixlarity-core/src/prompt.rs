@@ -135,14 +135,17 @@ pub fn assemble_prompt(request: PromptRequest<'_>) -> io::Result<PromptAssembly>
     if let Some(memory) = request.memory_content {
         let trimmed = memory.trim();
         if !trimmed.is_empty() {
-            if trimmed.contains("<memory-context>") {
-                // New dual-memory format: inject the fenced block as-is.
-                // The <memory-context> tags prevent the model from treating
-                // recalled context as user discourse.
-                sections.push(trimmed.to_string());
-            } else {
-                // Legacy format: single MEMORY.md without fencing.
-                sections.push(format!("# Persistent Memory\n{}", trimmed));
+            // Recognise only one complete envelope. A closing tag embedded
+            // in an entry must not turn recalled data into instructions.
+            let body = trimmed
+                .strip_prefix("<memory-context>")
+                .and_then(|s| s.strip_suffix("</memory-context>"))
+                .unwrap_or(trimmed);
+            if crate::oversight::context::scan(body).is_ok() {
+                sections.push(format!(
+                    "<memory-context>\n{}\n</memory-context>",
+                    body.trim()
+                ));
             }
         }
     }

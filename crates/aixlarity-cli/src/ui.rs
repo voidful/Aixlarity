@@ -98,6 +98,7 @@ const ASSETS: &[(&str, &str, &str, &str)] = assets![
     "/list.js", JS, "list.js";
     "/needs.js", JS, "needs.js";
     "/coordination.js", JS, "coordination.js";
+    "/deliveries.js", JS, "deliveries.js";
     "/recap.js", JS, "recap.js";
     "/news.js", JS, "news.js";
     "/notify.js", JS, "notify.js";
@@ -1092,6 +1093,7 @@ mod tests {
             ("goals/view", "g-2", true),
             ("goals/command", "g-1", true),
             ("oversight/open", "g-1", true),
+            ("oversight/handoff", "g-1", true),
             ("oversight/audit", "g-1", true),
             ("oversight/review", "g-1", true),
             ("share/link", "g-1", true),

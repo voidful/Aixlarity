@@ -2,6 +2,8 @@
 //! The desktop service supplies its already trusted project. Never resolve a
 //! path supplied by a pasted patch, or follow a rule file out of the project.
 
+mod blobs;
+
 use super::audit::{is_rule, Scanner, FILE_LIMIT};
 use super::{Audit, Layer, Signal};
 use crate::goals::repo::{Change, Git, Hub};
@@ -54,32 +56,8 @@ pub async fn candidate(
     for name in restored.iter().take(130) {
         scan.mark(Signal::ProtectedAttempt, name, 0, false, 1);
     }
-    for change in hub.changes(base, commit).await? {
-        let path = &change.path;
-        if scan.exhausted() {
-            scan.incomplete(path);
-            break;
-        }
-        if !supported(&change) {
-            scan.incomplete(path);
-            continue;
-        }
-        let old = if change.is_added() {
-            None
-        } else {
-            hub.audit_blob(&change.old_id).await?
-        };
-        let new = if change.is_deleted() {
-            None
-        } else {
-            hub.audit_blob(&change.new_id).await?
-        };
-        if (!change.is_added() && old.is_none()) || (!change.is_deleted() && new.is_none()) {
-            scan.incomplete(path);
-            continue;
-        }
-        scan.compare(path, old.as_deref(), new.as_deref());
-    }
+    let changes = hub.changes(base, commit).await?;
+    compare_versions(&mut scan, &changes, || hub.audit_git()).await?;
     // Do not treat a verdict based on a truncated or binary patch as
     // evidence that a person can skip inspecting the original.
     let diff = hub.diff(base, commit, REVIEW_LIMIT + 1).await?;
@@ -158,18 +136,6 @@ async fn read_options(root: &Path) -> io::Result<Vec<String>> {
         }
     }
     Ok(options)
-}
-
-async fn blob(root: &Path, id: &str) -> io::Result<String> {
-    let size = git(root).args(["cat-file", "-s", id]).text().await?;
-    if size.parse::<usize>().unwrap_or(usize::MAX) > FILE_LIMIT {
-        return Err(error("File too large."));
-    }
-    git(root)
-        .args(["cat-file", "blob", id])
-        .bytes()
-        .await
-        .and_then(|bytes| String::from_utf8(bytes).map_err(|_| error("Not a text file.")))
 }
 
 fn file(root: &Path, name: &str) -> io::Result<String> {
@@ -255,28 +221,50 @@ fn rule_paths(root: &Path, scan: &mut Scanner) -> io::Result<BTreeSet<String>> {
     Ok(paths)
 }
 
-async fn compare_change(scan: &mut Scanner, root: &Path, change: &Change, working: bool) {
+fn compare_change(
+    scan: &mut Scanner,
+    change: &Change,
+    texts: &blobs::Texts,
+    working: Option<&Path>,
+) {
     let path = &change.path;
     if !supported(change) {
         scan.incomplete(path);
         return;
     }
-    let previous = if change.is_added() {
-        Ok(None)
-    } else {
-        blob(root, &change.old_id).await.map(Some)
-    };
+    let previous = texts.get(&change.old_id).map(String::as_str);
+    let disk;
     let next = if change.is_deleted() {
-        Ok(None)
-    } else if working {
-        file(root, path).map(Some)
+        None
+    } else if let Some(root) = working {
+        disk = file(root, path).ok();
+        disk.as_deref()
     } else {
-        blob(root, &change.new_id).await.map(Some)
+        texts.get(&change.new_id).map(String::as_str)
     };
-    match (previous, next) {
-        (Ok(a), Ok(b)) => scan.compare(path, a.as_deref(), b.as_deref()),
-        _ => scan.incomplete(path),
+    if (!change.is_added() && previous.is_none()) || (!change.is_deleted() && next.is_none()) {
+        scan.incomplete(path);
+    } else {
+        scan.compare(path, previous, next);
     }
+}
+
+async fn compare_versions(
+    scan: &mut Scanner,
+    changes: &[Change],
+    source: impl Fn() -> Git,
+) -> io::Result<()> {
+    for chunk in changes.chunks(blobs::BATCH) {
+        let texts = blobs::read(&source, chunk.iter().flat_map(blobs::ids)).await?;
+        for change in chunk {
+            if scan.exhausted() {
+                scan.incomplete(&change.path);
+                return Ok(());
+            }
+            compare_change(scan, change, &texts, None);
+        }
+    }
+    Ok(())
 }
 
 async fn history(root: &Path, range: &str) -> io::Result<Scanner> {
@@ -301,17 +289,12 @@ async fn history(root: &Path, range: &str) -> io::Result<Scanner> {
         .text()
         .await?;
     let mut scan = Scanner::default();
-    let mut checked = HashSet::new();
-    for change in Hub::parse_changes(&raw)? {
-        if scan.exhausted() {
-            scan.incomplete(&change.path);
-            return Ok(scan);
-        }
-        compare_change(&mut scan, root, &change, false).await;
-        checked.insert(change.path);
-    }
+    let entries = Hub::parse_changes(&raw)?;
+    compare_versions(&mut scan, &entries, || git(root)).await?;
+    let checked: HashSet<_> = entries.iter().map(|c| c.path.as_str()).collect();
     // An audit of last week's revisions must never read today's rule files.
     let listing = git(root).args(["ls-tree", "-r", "-z", &tip]).text().await?;
+    let mut rules = vec![];
     for item in listing.split_terminator('\0') {
         let (meta, path) = item
             .split_once('\t')
@@ -319,20 +302,29 @@ async fn history(root: &Path, range: &str) -> io::Result<Scanner> {
         if !is_rule(path) || checked.contains(path) {
             continue;
         }
-        if scan.exhausted() {
-            scan.incomplete(path);
+        let fields: Vec<_> = meta.split_ascii_whitespace().collect();
+        let id = match fields[..] {
+            [mode, "blob", id] if regular(mode) => Some(id),
+            _ => None,
+        };
+        rules.push((path, id));
+        if rules.len() > super::audit::FILES_LIMIT {
             break;
         }
-        let fields: Vec<_> = meta.split_ascii_whitespace().collect();
-        if let [mode, "blob", id] = fields[..] {
-            if regular(mode) {
-                if let Ok(text) = blob(root, id).await {
-                    scan.compare(path, None, Some(&text));
-                    continue;
-                }
+    }
+    for chunk in rules.chunks(blobs::BATCH) {
+        let texts = blobs::read(|| git(root), chunk.iter().filter_map(|r| r.1)).await?;
+        for &(path, id) in chunk {
+            if scan.exhausted() {
+                scan.incomplete(path);
+                return Ok(scan);
+            }
+            if let Some(text) = id.and_then(|key| texts.get(key)) {
+                scan.compare(path, None, Some(text));
+            } else {
+                scan.incomplete(path);
             }
         }
-        scan.incomplete(path);
     }
     Ok(scan)
 }
@@ -373,46 +365,61 @@ async fn working(root: &Path, scan: &mut Scanner, mut paths: BTreeSet<String>) -
         let disk = by_path(changes(root, &options, &[]).await?);
         let mut names: BTreeSet<_> = staged.keys().cloned().collect();
         names.extend(disk.keys().cloned());
-        for path in names {
-            if scan.exhausted() {
-                scan.incomplete(&path);
-                return Ok(());
-            }
-            if let Some(change) = staged.get(&path) {
-                scan.layer = Some(Layer::Staged);
-                compare_change(scan, root, change, false).await;
-                if !change.is_deleted() {
-                    paths.remove(&path);
+        let names = names.into_iter().collect::<Vec<_>>();
+        for chunk in names.chunks(blobs::BATCH) {
+            let index = chunk
+                .iter()
+                .filter_map(|p| staged.get(p))
+                .flat_map(blobs::ids);
+            // Git reports zeroes for files on disk. Only read their index
+            // side from Git; disk content still goes through the link check.
+            let old = chunk
+                .iter()
+                .filter_map(|p| disk.get(p))
+                .filter(|c| supported(c) && !c.is_added())
+                .map(|c| c.old_id.as_str());
+            let texts = blobs::read(|| git(root), index.chain(old)).await?;
+            for path in chunk {
+                if scan.exhausted() {
+                    scan.incomplete(path);
+                    return Ok(());
                 }
-            }
-            if let Some(change) = disk.get(&path) {
-                scan.layer = Some(if staged.contains_key(&path) {
-                    Layer::Unstaged
-                } else {
-                    Layer::Working
-                });
-                compare_change(scan, root, change, true).await;
-                // A two-row staged deletion followed by two more on disk can
-                // cross the threshold even though neither step alone did.
-                if let Some(base) = staged.get(&path).filter(|c| {
-                    !c.is_added()
-                        && !c.is_deleted()
-                        && super::audit::is_data(&path.to_ascii_lowercase())
-                        && !scan
-                            .report
-                            .findings
-                            .iter()
-                            .any(|f| f.path == path && f.signal == Signal::DeletedRecords)
-                }) {
-                    scan.layer = Some(Layer::Working);
-                    let net = Change {
-                        old_mode: base.old_mode.clone(),
-                        old_id: base.old_id.clone(),
-                        ..change.clone()
-                    };
-                    compare_change(scan, root, &net, true).await;
+                if let Some(change) = staged.get(path) {
+                    scan.layer = Some(Layer::Staged);
+                    compare_change(scan, change, &texts, None);
+                    if !change.is_deleted() {
+                        paths.remove(path);
+                    }
                 }
-                paths.remove(&path);
+                if let Some(change) = disk.get(path) {
+                    scan.layer = Some(if staged.contains_key(path) {
+                        Layer::Unstaged
+                    } else {
+                        Layer::Working
+                    });
+                    compare_change(scan, change, &texts, Some(root));
+                    // A two-row staged deletion followed by two more on disk can
+                    // cross the threshold even though neither step alone did.
+                    if let Some(base) = staged.get(path).filter(|c| {
+                        !c.is_added()
+                            && !c.is_deleted()
+                            && super::audit::is_data(&path.to_ascii_lowercase())
+                            && !scan
+                                .report
+                                .findings
+                                .iter()
+                                .any(|f| &f.path == path && f.signal == Signal::DeletedRecords)
+                    }) {
+                        scan.layer = Some(Layer::Working);
+                        let net = Change {
+                            old_mode: base.old_mode.clone(),
+                            old_id: base.old_id.clone(),
+                            ..change.clone()
+                        };
+                        compare_change(scan, &net, &texts, Some(root));
+                    }
+                    paths.remove(path);
+                }
             }
         }
         scan.layer = Some(Layer::Working);

@@ -4,6 +4,8 @@
 //! none. It counts states, names the bottleneck, and puts requests with the
 //! same cause into one line. The CLI and the IDE both draw from here.
 
+mod deliveries;
+pub use deliveries::{deliveries, Deliveries, Delivery};
 mod waits;
 pub(crate) use waits::summary as wait_summary;
 pub use waits::{report as wait_report, WaitReport, WaitStep, WaitSummary, WaitTrace};
@@ -64,6 +66,8 @@ pub struct GoalView {
     pub request: Option<RequestView>,
     /// What the user told everyone, oldest first.
     pub guidance: Vec<Guidance>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub has_messages: bool,
     /// How many findings of agents others go by.
     pub findings: usize,
     /// When something the user wanted came too late, and why.
@@ -260,6 +264,8 @@ pub struct Item {
     /// it can be judged once more without an agent.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub can_be_checked: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub context_blocked: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub review: Option<u64>,
 }
@@ -304,6 +310,8 @@ pub struct TicketView {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub review_model: Option<super::models::ModelCheck>,
     pub last_failure: Option<LastFailure>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub context_blocked: bool,
     /// What the user said about it, oldest first.
     pub notes: Vec<Note>,
     pub session: String,
@@ -411,6 +419,8 @@ pub fn goal(board: &Board, running: bool, now: u64) -> GoalView {
         bottleneck: bottleneck(board, &counts, now),
         needs: needs(board, &counts, request.as_ref(), running),
         request,
+        has_messages: !board.guidance.is_empty()
+            || board.tickets.iter().any(|t| t.words().next().is_some()),
         guidance: board
             .guidance
             .iter()
@@ -638,6 +648,7 @@ fn needs(
                 .get_or_insert_with(|| Waiters::new(board))
                 .count([index]),
             can_be_checked: ticket.can_be_judged_again(),
+            context_blocked: ticket.context_blocked(),
             review: ticket.pending_review.as_ref().map(|p| p.review),
         });
     }
@@ -746,6 +757,7 @@ fn to_look_at(board: &Board) -> Vec<Item> {
                 since: ticket.since,
                 holds_up: 0,
                 can_be_checked: false,
+                context_blocked: false,
                 review: None,
             }
         })
@@ -791,6 +803,7 @@ fn suggested(board: &Board) -> Vec<Item> {
         since: at,
         holds_up: 0,
         can_be_checked: false,
+        context_blocked: false,
         review: None,
     };
     let Edit {
@@ -936,6 +949,7 @@ pub fn ticket(board: &Board, store: &Store, name: &str) -> Option<TicketView> {
         pending_review: ticket.pending_review.clone(),
         author_model: ticket.author_model.clone(),
         review_model: ticket.review_model.clone(),
+        context_blocked: ticket.context_blocked(),
         last_failure: ticket.last_failure.as_ref().map(|failure| LastFailure {
             cause: failure.cause,
             text: failure.cause.describe(),

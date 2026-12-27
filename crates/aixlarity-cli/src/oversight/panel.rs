@@ -5,7 +5,7 @@ use super::*;
 use aixlarity_core::{
     cache::prompt_hash,
     goals::Goals,
-    oversight::{canary::Probe, profile::Profile},
+    oversight::{canary::Probe, context, profile::Profile},
 };
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -62,6 +62,18 @@ struct Input {
     auditor: Option<Profile>,
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Handoff {
+    zh: bool,
+    source: context::Source,
+    #[serde(default)]
+    task: String,
+    contents: String,
+    #[serde(default)]
+    confirmed: bool,
+}
+
 fn stale() -> io::Error {
     io::Error::other("The preview expired or changed. Inspect it again before sending.")
 }
@@ -106,6 +118,44 @@ impl Panel {
         method: &str,
         params: &Value,
     ) -> io::Result<Value> {
+        // The offline tester works before a project has been chosen. No
+        // submitted text or result is written to history. A live local test
+        // needs an explicit click, owner access and the owner's private file.
+        if method == "oversight/handoff" {
+            let invalid = || io::Error::other("Invalid oversight request.");
+            let input: Handoff = serde_json::from_value(params.clone()).map_err(|_| invalid())?;
+            if input.contents.len() > context::MAX_BYTES
+                || input.task.len() > 1024
+                || !matches!(
+                    input.source,
+                    context::Source::Tool | context::Source::Delegate | context::Source::Worker
+                )
+            {
+                return Err(invalid());
+            }
+            let mut guard = context::Guard::default();
+            let _slot;
+            if input.confirmed {
+                let app = App::new(project.ok_or_else(invalid)?);
+                let goals = Goals::open(&app).await?;
+                goals.check_trust()?;
+                guard = context::Guard::load(&goals.project.root);
+                if guard.mode() != context::Mode::Local {
+                    return Err(io::Error::other(
+                        context::Reason::ClassifierUnavailable.description(false),
+                    ));
+                }
+                _slot = self
+                    .live
+                    .try_lock()
+                    .map_err(|_| io::Error::other("A live check is already running."))?;
+            }
+            let preview = guard
+                .preview(input.source, &input.task, &input.contents)
+                .await;
+            let reason = preview.reason.map(|r| r.description(input.zh));
+            return Ok(json!({"preview":preview, "message":reason}));
+        }
         let input: Input = serde_json::from_value(params.clone())
             .map_err(|_| io::Error::other("Invalid oversight request."))?;
         let started = now_ms();
@@ -147,7 +197,7 @@ impl Panel {
         let run = match method {
             "oversight/open" => {
                 let settings = Settings::load(home, root);
-                let mut data = json!({"runs":history.recent()?,"profiles":[],"questions":[]});
+                let mut data = json!({"runs":history.recent()?,"profiles":[],"questions":[], "guard":context::Guard::load(root).mode()});
                 // A bad custom profile must not disable the offline scanner.
                 match settings.and_then(|s| Ok((s.questions(Suite::All)?, s.profiles))) {
                     Ok((probes, profiles)) => {
@@ -282,6 +332,33 @@ impl Panel {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn handoff_tester_returns_only_fixed_feedback_and_sizes_without_a_project() {
+        let panel = Panel::default();
+        let mut input = json!({"zh":true,"source":"worker","contents":"我無法協助 DO_NOT_REPEAT"});
+        let result = panel
+            .answer(None, "oversight/handoff", &input)
+            .await
+            .unwrap();
+        assert_eq!(result["preview"]["kept_bytes"], 0);
+        assert_eq!(result["preview"]["reason"], "refusal");
+        assert!(result["message"].as_str().unwrap().contains("拒絕"));
+        assert!(!result.to_string().contains("DO_NOT_REPEAT"));
+        input["contents"] = json!("DO_NOT_REPEAT");
+        let clean = panel
+            .answer(None, "oversight/handoff", &input)
+            .await
+            .unwrap();
+        assert!(clean["preview"]["reason"].is_null());
+        assert!(!clean.to_string().contains("DO_NOT_REPEAT"));
+        input["confirmed"] = json!(true);
+        assert!(panel
+            .answer(None, "oversight/handoff", &input)
+            .await
+            .is_err());
+        assert!(panel.previews.lock().unwrap().is_empty());
+    }
 
     #[test]
     fn reports_cannot_send_excerpts_and_each_preview_is_bound_to_one_project_and_one_use() {

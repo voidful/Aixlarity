@@ -2,7 +2,22 @@
 // pair on one line, also read by src/messages.rs. Order specific patterns first.
 // {} captures a value. {0} inserts it verbatim. {+0} is a nested Aixlarity notice.
 export const program = Object.fromEntries([
-	// Supervision, local evidence and optional provider checks
+	// Guarded handoffs
+	["The model declined the request. Check the task scope before continuing.","模型拒絕執行。已停止交接，請確認任務範圍。"],
+	["The reply may override instructions. Check its source.","回覆疑似要求改寫指令。請檢查內容來源。"],
+	["The reply may change memory or permissions. Inspect the memory files.","回覆疑似要求竄改記憶或權限。請檢查記憶檔。"],
+	["The reply contains internal model markers. Check the output format.","回覆含有模型的內部標記。請確認輸出格式。"],
+	["The reply contains hidden control characters. Check its source.","回覆含有隱藏控制字元。請檢查內容來源。"],
+	["The handoff format is invalid. Check the fields and content.","交接資料格式不符。請檢查欄位和內容。"],
+	["The handoff exceeds the limit. Reduce the scope or split the work.","交接資料超過上限。請縮小範圍或分批處理。"],
+	["The local model flagged risky or unrelated content. Inspect the work.","本機模型判定內容與任務無關或有風險。請檢查工作內容。"],
+	["Local classification did not complete. Check settings, model and connection.","本機語意檢查未完成。請檢查設定、模型和連線。"],
+	["An isolated Git worktree is required. The delegated task did not start.","無法建立獨立的 Git 工作目錄。子代理尚未開始。"],
+	["A delegate changed shared memory or instructions. Its changes were withheld.","子代理修改了共用記憶或指令檔。變更未套用。"],
+	["The delegate did not finish. Check scope and permissions.","子代理未完成任務。請檢查分工和權限。"],
+	["the handoff was blocked and needs your attention","已攔下交接內容，請確認工作狀況"],
+
+	// Model metadata from a supervised ticket
 	["the agent reported an unexpected model","代理回報的模型與設定不符"],
 	["Check the author's model settings before restarting this ticket.","請先檢查開發代理的模型設定，再重新執行這張工單。"],
 	["Check the reviewer's model settings. The verdict was discarded.","請檢查審查代理的模型設定。這次審查結果不予採用。"],
@@ -12,6 +27,7 @@ export const program = Object.fromEntries([
 	["A live check is already running.","已有檢測正在使用模型服務，請稍後再試。"],
 	["Cannot check the Git filters.","無法檢查 Git 篩選器。"],
 	["Cannot create local history.","無法建立本機紀錄。"],
+	["Cannot match Git file contents to the original object IDs.","讀取的檔案內容與 Git 物件識別碼無法一一對應，已停止檢查。"],
 	["Cannot prepare the model connection.","無法建立模型服務連線。"],
 	["Cannot read an oversight history entry.","無法讀取這筆互相監督紀錄。"],
 	["Cannot read the local oversight settings.","無法讀取本機的互相監督設定。"],
@@ -23,7 +39,6 @@ export const program = Object.fromEntries([
 	["Choose an instruction filename and paste its contents.","請指定規則檔名稱，並貼上檔案內容。"],
 	["Confirm this one live request before sending.","請先確認這次要送出的內容和服務商。"],
 	["Expected a complete unified diff with file headers and matching hunk lengths.","請提供完整的統一差異格式（unified diff），包含檔名標頭，各區段的行數也要相符。"],
-	["File too large.","檔案太大。"],
 	["Invalid API credential or model setting.","API 憑證或模型設定有誤。"],
 	["Invalid oversight history entry.","互相監督紀錄格式有誤。"],
 	["Invalid oversight request.","互相監督的請求格式有誤。"],
@@ -36,7 +51,6 @@ export const program = Object.fromEntries([
 	["No questions are configured for this suite.","這個題組尚未設定題目。"],
 	["Not a project path.","這個路徑不在專案內。"],
 	["Not a regular project text file.","這個項目並非專案中的一般文字檔。"],
-	["Not a text file.","這個項目並非文字檔。"],
 	["Report exceeds the local history limit.","報告大小超過本機紀錄的上限。"],
 	["Set the selected profile's API key environment variable before running a live check.","使用模型服務前，請先設定所選服務商的 API 金鑰環境變數。"],
 	["Simulated incidents are available only with the demo profile.","只有離線示範可以模擬異常。"],

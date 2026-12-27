@@ -63,6 +63,7 @@ const SMALL: u64 = 30_000;
 
 /// Everything needed to plan apart from the engine.
 pub struct Job {
+    guard: crate::oversight::context::Guard,
     store: Store,
     hub: Hub,
     checks: Arc<CheckRunner>,
@@ -113,6 +114,7 @@ impl Job {
         deadline: u64,
     ) -> Self {
         Self {
+            guard: crate::oversight::context::Guard::load(std::path::Path::new(&board.workspace)),
             store: store.clone(),
             hub,
             checks,
@@ -277,7 +279,14 @@ impl Job {
         let mut spent = 0.0;
         loop {
             let began = now_ms();
-            let report = run_in_time(self.executor.as_ref(), turn.clone(), &mut stop).await;
+            let report = run_in_time(
+                &self.guard,
+                crate::oversight::context::Source::Planner,
+                self.executor.as_ref(),
+                turn.clone(),
+                &mut stop,
+            )
+            .await;
             // The cost of a session includes its earlier turns.
             let so_far = report.session_usd.unwrap_or_else(|| {
                 spent + turn.cap_usd * share_of_time(began, turn.deadline, now_ms())

@@ -24,6 +24,80 @@ use std::{
 };
 
 #[derive(Debug, Args)]
+pub struct HandoffArgs {
+    /// Format of the reply. Use worker for ticket text, delegate or tool for JSON
+    #[arg(long, default_value="worker", value_parser=["worker","delegate","tool"])]
+    source: String,
+    /// Short task description for the local relevance check. Leave out secrets
+    #[arg(long, default_value = "")]
+    task: String,
+    /// Also use the local model in your home settings for this check
+    #[arg(long)]
+    local: bool,
+}
+
+pub async fn handoff(app: &App, args: HandoffArgs, json: bool) -> io::Result<i32> {
+    use aixlarity_core::oversight::context::{Guard, Mode, Preview, Reason, MAX_BYTES};
+    let source = value(&args.source)?;
+    let guard = if args.local {
+        Guard::load(app.current_dir())
+    } else {
+        Guard::default()
+    };
+    // Keep --json usable by hooks even on malformed input. Never echo the
+    // offending bytes, including parser diagnostics or a partial prefix.
+    let mut bytes = Vec::new();
+    io::stdin()
+        .take(MAX_BYTES as u64 + 1)
+        .read_to_end(&mut bytes)?;
+    let stop = |reason| Preview {
+        mode: guard.mode(),
+        source,
+        original_bytes: bytes.len(),
+        kept_bytes: 0,
+        reason: Some(reason),
+    };
+    let preview = if args.task.len() > 1024 || bytes.len() > MAX_BYTES {
+        stop(Reason::OverLimit)
+    } else if args.local && guard.mode() != Mode::Local {
+        Preview {
+            mode: Mode::Invalid,
+            ..stop(Reason::ClassifierUnavailable)
+        }
+    } else if let Ok(raw) = std::str::from_utf8(&bytes) {
+        guard.preview(source, &args.task, raw).await
+    } else {
+        stop(Reason::InvalidShape)
+    };
+    if json {
+        println!("{}", serde_json::to_string(&preview)?);
+    } else {
+        println!(
+            "{}",
+            match preview.reason {
+                Some(reason) => reason.description(chinese()),
+                None => tr(
+                    "通過交接檢查，接手的代理仍須核對成果。",
+                    "Passed the handoff check. Verify the work separately."
+                ),
+            }
+        );
+        println!(
+            "{} {} → {} {}",
+            tr("交接內容", "Handoff"),
+            preview.original_bytes,
+            preview.kept_bytes,
+            tr("位元組", "bytes")
+        );
+    }
+    Ok(match preview.reason {
+        None => 0,
+        Some(Reason::ClassifierUnavailable) => 2,
+        Some(_) => 1,
+    })
+}
+
+#[derive(Debug, Args)]
 pub struct AuditArgs {
     /// Project root. Defaults to the current directory
     path: Option<PathBuf>,

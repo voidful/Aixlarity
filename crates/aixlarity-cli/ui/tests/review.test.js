@@ -254,6 +254,19 @@ test('mutual supervision requires a distinct service and resets with the reviewe
 	assert.equal(calls[1].args.supervise, false);
 });
 
+test('a bounded report names the omitted categories and keeps critical findings first', async () => {
+	const { findings } = await import('../integrity.js');
+	const audit = { findings: [
+		{ signal: 'duplicate_rule', severity: 'medium', path: 'AGENTS.md', line: 1, count: 2 },
+		{ signal: 'deleted_records', severity: 'critical', path: 'records.csv', before: true, line: 5, count: 3 },
+	] };
+	const list = findings({ ...audit, omitted_signals: ['duplicate_rule'] });
+	assert.match(list.children[0].children[0].children[0].text, /Report limit/);
+	assert.equal(list.children[0].children[1].children[0].text, 'Repeated rule across files');
+	assert.ok(find(list.children[1], node => node.text === 'records.csv'));
+	assert.equal(findings(audit).children.length, 2);
+});
+
 test('only an owner viewing the current patch can confirm a flagged change', async () => {
 	const { integrity } = await import('../integrity.js');
 	const calls = [];

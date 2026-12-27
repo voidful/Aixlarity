@@ -16,7 +16,10 @@
 //! still where it was then ([`Job`]), and an agent is stopped before its ticket
 //! changes under it.
 
+mod handoff;
 mod review;
+
+use crate::oversight::context::{Guard, Reason, Source};
 
 use std::collections::{HashMap, HashSet};
 use std::fs;
@@ -86,6 +89,7 @@ pub enum Outcome {
 }
 
 pub struct Engine {
+    guard: Guard,
     store: Store,
     journal: Journal,
     board: Board,
@@ -138,6 +142,7 @@ struct Worked {
 }
 
 enum Checked {
+    Withheld(Reason),
     Unreadable(String),
     OutOfScope(Vec<String>, Evidence),
     Nothing(Evidence),
@@ -162,6 +167,7 @@ struct Moved {
 }
 
 enum Merged {
+    Withheld(Reason),
     Integrated(String, Vec<CheckResult>),
     Conflict {
         files: Vec<String>,
@@ -370,6 +376,7 @@ impl Engine {
         };
         let (sender, messages) = mpsc::unbounded_channel();
         let mut engine = Self {
+            guard: Guard::load(std::path::Path::new(&board.workspace)),
             free_slots: (0..board.spec.limits.checkers).rev().collect(),
             store,
             journal,
@@ -985,6 +992,7 @@ impl Engine {
             .then(|| self.store.tree(&step.ticket, step.attempt - 1));
         let (stop, stopped) = watch::channel(false);
         let work = work(
+            self.guard.clone(),
             self.hub.clone(),
             self.checks.clone(),
             // Whoever goes on has had its work judged already.
@@ -1041,7 +1049,17 @@ impl Engine {
             ),
             message: commit_message(&self.board, index, step),
         };
-        let task = self.spawn(async move { Message::Checked(job, check.run().await) });
+        let guard = self.guard.clone();
+        let task_context = self.board.ticket_spec(index).instructions.clone();
+        let task = self.spawn(async move {
+            let mut result = check.run().await;
+            if let Ok(value) = &mut result {
+                if let Err(reason) = handoff::checked(&guard, &task_context, value).await {
+                    *value = Checked::Withheld(reason);
+                }
+            }
+            Message::Checked(job, result)
+        });
         self.checking.insert(index, (slot, task));
         Ok(())
     }
@@ -1072,7 +1090,17 @@ impl Engine {
             ),
             message: commit_message(&self.board, index, step),
         };
-        let task = self.spawn(async move { Message::Merged(job, merge.run().await) });
+        let guard = self.guard.clone();
+        let task_context = self.board.ticket_spec(index).instructions.clone();
+        let task = self.spawn(async move {
+            let mut result = merge.run().await;
+            if let Ok(value) = &mut result {
+                if let Err(reason) = handoff::merged(&guard, &task_context, value).await {
+                    *value = Merged::Withheld(reason);
+                }
+            }
+            Message::Merged(job, result)
+        });
         self.merging = Some((index, task));
     }
 
@@ -1276,6 +1304,12 @@ impl Engine {
                     why: detail.clone(),
                 }
             }
+            End::Failed {
+                cause: Cause::ContextBlocked,
+                detail,
+            } => TurnOutcome::Failed {
+                failure: handoff::failure(detail.clone()),
+            },
             End::Failed { cause, detail } => {
                 let spent =
                     self.board.tickets[index].earlier_usd + self.cost(index, &report, now).0;
@@ -1424,6 +1458,15 @@ impl Engine {
             pointless: None,
         };
         let evidence = match result {
+            Checked::Withheld(reason) => {
+                return self.record(Event::Checked {
+                    step,
+                    outcome: CheckOutcome::Failed {
+                        failure: handoff::failure(reason.description(false).into()),
+                    },
+                    evidence: Evidence::default(),
+                })
+            }
             Checked::Passed {
                 commit,
                 onto,
@@ -1533,6 +1576,15 @@ impl Engine {
             Err(error) => return self.pause_because(format!("could not integrate: {error}")),
         };
         let (lesson, checks) = match result {
+            Merged::Withheld(reason) => {
+                return self.record(Event::Merged {
+                    step,
+                    outcome: MergeOutcome::Failed {
+                        failure: handoff::failure(reason.description(false).into()),
+                    },
+                    checks: Vec::new(),
+                })
+            }
             Merged::Integrated(commit, checks) => {
                 let ticket = &self.board.tickets[index];
                 if ticket.missed_a_word() || ticket.held {
@@ -1651,6 +1703,7 @@ enum Files {
 /// agent does not even begin if one of `needs` is not here.
 #[allow(clippy::too_many_arguments)]
 async fn work(
+    guard: Guard,
     hub: Hub,
     runner: Arc<CheckRunner>,
     needs: Vec<(String, Need)>,
@@ -1690,21 +1743,24 @@ async fn work(
         let report = Report::new(end, Some(0.0));
         return Ok(with_leftovers(&hub, &dir, &base, &scope, report).await);
     }
-    let report = run_in_time(executor.as_ref(), turn, &mut stop).await;
+    let report = run_in_time(&guard, Source::Worker, executor.as_ref(), turn, &mut stop).await;
     Ok(with_leftovers(&hub, &dir, &base, &scope, report).await)
 }
 
 /// Let an agent work until it is done, its time is over, or `stop` says so.
 pub(super) async fn run_in_time(
+    guard: &Guard,
+    source: Source,
     executor: &dyn Executor,
     turn: Turn,
     stop: &mut watch::Receiver<bool>,
 ) -> Report {
     let time = Duration::from_millis(turn.deadline.saturating_sub(now_ms()));
     let (tell, told) = watch::channel(false);
+    let instructions = turn.instructions.clone();
     let mut running = executor.run_turn(turn, told);
     let end = tokio::select! {
-        report = &mut running => return report,
+        report = &mut running => return handoff::screen(guard, source, &instructions, report).await,
         _ = tokio::time::sleep(time) => End::Failed {
             cause: Cause::TimedOut,
             detail: String::new(),
@@ -1728,7 +1784,14 @@ async fn with_leftovers(
     scope: &Scope,
     report: Report,
 ) -> Worked {
-    let useful = matches!(report.end, End::Failed { .. } | End::SessionLost);
+    let useful = matches!(report.end, End::Failed { .. } | End::SessionLost)
+        && !matches!(
+            report.end,
+            End::Failed {
+                cause: Cause::ContextBlocked,
+                ..
+            }
+        );
     let mut leftovers = String::new();
     if useful {
         if let Ok(proposal) = hub.collect(dir, base, scope).await {
@@ -1737,6 +1800,15 @@ async fn with_leftovers(
                 .await
                 .unwrap_or_default();
         }
+    }
+    if let Err(reason) = crate::oversight::context::scan(&leftovers) {
+        return Worked {
+            report: Report {
+                end: End::withheld(reason),
+                ..report
+            },
+            leftovers: String::new(),
+        };
     }
     Worked { report, leftovers }
 }
@@ -1803,8 +1875,13 @@ impl CheckJob {
             };
             commit = self.hub.commit(&tree, Some(onto), &self.message).await?;
         }
+        let base = self.onto.as_ref().unwrap_or(&self.base);
+        if !evidence.files.is_empty() {
+            if let Some(reason) = handoff::additions(&self.hub, base, &commit).await? {
+                return Ok(Checked::Withheld(reason));
+            }
+        }
         if self.supervise {
-            let base = self.onto.as_ref().unwrap_or(&self.base);
             evidence.audit = Some(
                 crate::oversight::project::candidate(&self.hub, base, &commit, &evidence.restored)
                     .await?,
@@ -1900,6 +1977,13 @@ impl MergeJob {
                     .diff(&self.base, &self.commit, DIFF_FOR_AGENT)
                     .await?;
                 return Ok(Merged::Conflict { files, diff });
+            }
+        }
+        // A clean three-way merge can produce different bytes from the
+        // proposal. Supervised merges already compare exact blob identities.
+        if !self.supervise && self.base != self.head {
+            if let Some(reason) = handoff::additions(&self.hub, &self.head, &tree).await? {
+                return Ok(Merged::Withheld(reason));
             }
         }
         let commit = self

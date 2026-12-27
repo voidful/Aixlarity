@@ -60,11 +60,13 @@ const LONGEST: usize = 500;
 pub const ALL: usize = QUESTIONS.len();
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Seen {
     found: Vec<Sight>,
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 struct Sight {
     text: String,
     #[serde(default)]

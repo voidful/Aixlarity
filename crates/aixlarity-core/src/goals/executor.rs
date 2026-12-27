@@ -142,6 +142,11 @@ impl Turn {
 
     /// Tell people what the agent is doing.
     pub fn note(&self, act: Act, text: &str) {
+        // Vendor activity may arrive before the final report. A rejected
+        // statement must not reappear in a live ticket or guest feed.
+        if act == Act::Say && crate::oversight::context::scan(text).is_err() {
+            return;
+        }
         activity::note(&self.records, self.step.turn, act, text);
     }
 }
@@ -194,6 +199,15 @@ pub enum End {
     NotReady {
         detail: String,
     },
+}
+
+impl End {
+    pub(super) fn withheld(reason: crate::oversight::context::Reason) -> Self {
+        End::Failed {
+            cause: Cause::ContextBlocked,
+            detail: reason.description(false).into(),
+        }
+    }
 }
 
 /// Resolves once `stop` is true, or once nobody is left who could set it.

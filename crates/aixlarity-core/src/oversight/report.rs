@@ -119,6 +119,11 @@ impl Run {
                     }
                 }
                 header!(tr("檢查結果", "Findings"));
+                if let Some(notice) = audit.omission_notice(zh) {
+                    for row in notice.lines() {
+                        line!("{}", row);
+                    }
+                }
                 if audit.findings.is_empty() {
                     line!(
                         "{}",

@@ -108,6 +108,8 @@ pub struct ToolContext {
     pub coordinator_depth: usize,
     /// Parent prompt context propagated to delegated sub-agents.
     pub coordinator_prompt_context: Option<String>,
+    /// Task used only to check the combined return. Never copied to a delegate.
+    pub coordinator_task: String,
     /// Hook configuration for PreToolUse/PostToolUse lifecycle hooks
     pub hooks: HooksConfig,
     /// If set, write operations are restricted to these glob patterns.
@@ -145,7 +147,10 @@ impl ToolContext {
         // Fast path: no ACL configured (the top-level agent, or an unscoped
         // sub-agent). Avoids the canonicalization cost on the common path and
         // keeps behavior byte-identical to before for unrestricted runs.
-        if self.allowed_write_paths.is_none() && self.forbidden_write_paths.is_none() {
+        if self.coordinator_depth == 0
+            && self.allowed_write_paths.is_none()
+            && self.forbidden_write_paths.is_none()
+        {
             return Ok(());
         }
 
@@ -165,6 +170,9 @@ impl ToolContext {
             .unwrap_or(&resolved)
             .to_string_lossy();
 
+        if self.coordinator_depth > 0 && crate::oversight::context::protected(&relative) {
+            anyhow::bail!("Shared memory and instruction files cannot be edited by a delegate.");
+        }
         // Denylist check first (deny always wins)
         if let Some(ref forbidden) = self.forbidden_write_paths {
             if path_matches_any_glob(&relative, forbidden) {
@@ -257,6 +265,7 @@ impl ToolContext {
             coordinator_approval_handler: None,
             coordinator_depth: 0,
             coordinator_prompt_context: None,
+            coordinator_task: String::new(),
             hooks: crate::hooks::HooksConfig::default(),
             allowed_write_paths: None,
             forbidden_write_paths: None,

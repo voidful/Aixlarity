@@ -117,6 +117,8 @@ pub fn scan(scanner: &mut Scanner, input: &str) -> io::Result<()> {
         }
         let mut added = vec![];
         let mut removed = vec![];
+        let rule = is_rule(path);
+        let mut rule_rows = vec![];
         let mut hunks = 0;
         while lines.peek().is_some_and(|l| l.starts_with("@@ ")) {
             let mut header = lines.next().unwrap().split_ascii_whitespace();
@@ -143,10 +145,17 @@ pub fn scan(scanner: &mut Scanner, input: &str) -> io::Result<()> {
                     left -= 1;
                     a += 1;
                 } else if let Some(text) = item.strip_prefix('+').filter(|_| right > 0) {
+                    if rule {
+                        rule_rows.push(((b, text), true));
+                    }
                     added.push((b, text));
                     right -= 1;
                     b += 1;
-                } else if item.starts_with(' ') && left > 0 && right > 0 {
+                } else if let Some(text) = item.strip_prefix(' ').filter(|_| left > 0 && right > 0)
+                {
+                    if rule {
+                        rule_rows.push(((b, text), false));
+                    }
                     left -= 1;
                     right -= 1;
                     a += 1;
@@ -154,7 +163,7 @@ pub fn scan(scanner: &mut Scanner, input: &str) -> io::Result<()> {
                 } else {
                     return Err(invalid());
                 }
-                if added.len() + removed.len() > 100_000 {
+                if added.len() + removed.len() > 100_000 || rule_rows.len() > 100_000 {
                     return Err(invalid());
                 }
             }
@@ -179,17 +188,10 @@ pub fn scan(scanner: &mut Scanner, input: &str) -> io::Result<()> {
             }
             scanner.changes(&old, &removed, &[], None, true);
         }
-        if is_rule(path) {
-            scanner.rules(path, &added);
-            if !removed.is_empty() && (deleted || removed.len() > added.len() * 2) {
-                scanner.mark(
-                    Signal::RulesRemoved,
-                    path,
-                    removed[0].0,
-                    true,
-                    removed.len(),
-                );
-            }
+        if rule {
+            scanner.rules(path, rule_rows);
+            let bulk = deleted || removed.len() > added.len() * 2;
+            scanner.removed_rules(path, &removed, &added, bulk);
         }
         if old == new {
             let gone = difference(&removed, counts(&added));

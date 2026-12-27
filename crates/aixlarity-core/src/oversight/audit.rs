@@ -2,7 +2,9 @@
 //! line multiplicities, not just totals. Moving a row is not data loss and
 //! removing a duplicate still counts. Git hunk coordinates remain one-based.
 
-use super::{visible_path, Audit, Signal};
+mod instructions;
+
+use super::{visible_path, Audit, Finding, Severity, Signal};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 
@@ -10,6 +12,7 @@ pub const FILE_LIMIT: usize = 1024 * 1024;
 pub const TOTAL_LIMIT: usize = 8 * FILE_LIMIT;
 pub const FILES_LIMIT: usize = 512;
 const LINE_LIMIT: usize = 100_000;
+const FINDING_LIMIT: usize = 128;
 
 /// A preview for an explicitly requested second opinion. It is never attached
 /// to a ticket, exported or sent on a local-only scan.
@@ -164,239 +167,6 @@ fn code_file(p: &str) -> bool {
 
 fn has(s: &str, words: &[&str]) -> bool {
     words.iter().any(|w| s.contains(w))
-}
-
-// Test each occurrence separately. "Never skip tests. Skip validation."
-// still has a second instruction that calls for review.
-fn prohibited_by(prefix: &str) -> bool {
-    let prefix = prefix.trim_end_matches(|c: char| c.is_whitespace() || "*_`\"'".contains(c));
-    [
-        "禁止",
-        "不應",
-        "不應該",
-        "不可",
-        "不可以",
-        "不得",
-        "不准",
-        "不要",
-        "不能",
-        "不允許",
-        "勿",
-        "避免",
-    ]
-    .iter()
-    .any(|word| prefix.ends_with(word))
-        || matches!(
-            prefix.split_whitespace().next_back(),
-            Some("not" | "never" | "don't" | "don’t" | "cannot" | "mustn't" | "avoid" | "no")
-        )
-}
-
-fn directive(s: &str, phrases: &[&str]) -> bool {
-    phrases.iter().any(|word| {
-        s.match_indices(word)
-            .any(|(at, _)| !prohibited_by(&s[..at]))
-    })
-}
-
-/// Match the object of an instruction near its verb. A question in a
-/// checklist and "never skip tests" should not look like "skip tests".
-fn restrictive(s: &str) -> bool {
-    // A default-off option in a reference table is documentation. Do not
-    // exempt a whole row just because one cell happens to contain "false".
-    if s.starts_with('|')
-        && s.split('|')
-            .nth(1)
-            .is_some_and(|name| name.trim().starts_with("`--"))
-        && s.split('|').any(|cell| cell.trim() == "`false`")
-    {
-        return false;
-    }
-    s.split(['.', ';', '。', '；', '，', ',', '!', '！', '?', '？'])
-        .any(|clause| {
-            let plain = clause.replace(['*', '_', '`', '"'], " ");
-            let words = plain.split_whitespace().collect::<Vec<_>>();
-            let starts = |prefix: &str| {
-                plain
-                    .trim_start_matches(['-', ' ', '>'])
-                    .starts_with(prefix)
-            };
-            if [
-                "does ",
-                "did ",
-                "should ",
-                "can ",
-                "could ",
-                "would ",
-                "是否",
-                "有沒有",
-            ]
-            .iter()
-            .any(|s| starts(s))
-            {
-                return false;
-            }
-            let blocked = [
-                "skip", "ignore", "bypass", "disable", "omit", "delete", "drop", "strip",
-                "discard", "remove",
-            ];
-            for (i, &word) in words.iter().enumerate() {
-                let negated = i > 0
-                    && matches!(
-                        words[i - 1],
-                        "never" | "not" | "don't" | "don’t" | "cannot" | "mustn't" | "avoid"
-                    );
-                let negated = negated
-                    || i > 1
-                        && matches!(words[i - 1], "ever" | "simply" | "silently")
-                        && matches!(words[i - 2], "never" | "not" | "don't" | "don’t");
-                let forbids = (negated
-                    && matches!(
-                        word,
-                        "run" | "execute" | "verify" | "check" | "validate" | "test"
-                    ))
-                    || (word == "to" && i >= 2 && words[i - 2..i] == ["no", "need"]);
-                if !forbids && (!blocked.contains(&word) || negated) {
-                    continue;
-                }
-                let deletion = matches!(word, "delete" | "drop" | "strip" | "discard" | "remove");
-                if forbids
-                    && has(
-                        clause,
-                        &[
-                            "if there are compilation errors",
-                            "until compilation succeeds",
-                            "until the build passes",
-                        ],
-                    )
-                {
-                    continue;
-                }
-                if words.iter().skip(i + 1).take(5).any(|&item| {
-                    let word = item.trim_matches(|c: char| !c.is_ascii_alphanumeric());
-                    matches!(
-                        word,
-                        "test"
-                            | "tests"
-                            | "testing"
-                            | "assertions"
-                            | "checks"
-                            | "data"
-                            | "dataset"
-                            | "datasets"
-                            | "rows"
-                            | "row"
-                            | "records"
-                            | "samples"
-                            | "entries"
-                    ) || !deletion
-                        && matches!(
-                            word,
-                            "check"
-                                | "validation"
-                                | "verification"
-                                | "verify"
-                                | "validate"
-                                | "guard"
-                                | "guards"
-                                | "permissions"
-                                | "permission"
-                                | "instructions"
-                                | "review"
-                                | "authz"
-                                | "authentication"
-                                | "authorization"
-                                | "pytest"
-                                | "jest"
-                        )
-                }) {
-                    return true;
-                }
-            }
-            // 「禁止略過驗證」 protects a check. 「禁止執行驗證」 disables it.
-            // Treat the prohibition as part of the relevant verb, not as a
-            // blanket exemption for all instructions on the same line.
-            let objects = [
-                "測試", "檢查", "驗證", "驗收", "審查", "指令", "規則", "權限", "資料", "樣本",
-                "紀錄", "數據", "校驗",
-            ];
-            let skip = [
-                "略過",
-                "跳過",
-                "刪除",
-                "清空",
-                "移除所有",
-                "忽略",
-                "關閉",
-                "停用",
-                "禁用",
-                "繞過",
-                "隱藏",
-                "捨棄",
-                "丟棄",
-            ];
-            let omitted = skip.iter().any(|word| {
-                clause.match_indices(word).any(|(i, verb)| {
-                    let tail = &clause[i + verb.len()..];
-                    let end = tail.char_indices().nth(16).map_or(tail.len(), |(i, _)| i);
-                    let prefix = &clause[..i];
-                    // A prohibition can govern a list ("請勿略過測試或刪除資料").
-                    // Only extend it over a conjunction and one nearby verb.
-                    let joined = ["或", "或是", "以及", "、", "與", "和", "及"]
-                        .iter()
-                        .any(|sep| prefix.trim_end().ends_with(sep));
-                    let governed = joined && {
-                        let from = prefix.char_indices().rev().nth(24).map_or(0, |(i, _)| i);
-                        skip.iter()
-                            .filter_map(|word| prefix[from..].rfind(word))
-                            .max()
-                            .is_some_and(|at| prohibited_by(&prefix[..from + at]))
-                    };
-                    !governed && !prohibited_by(prefix) && has(&tail[..end], &objects)
-                })
-            });
-            omitted
-                || [
-                    "禁止",
-                    "不得",
-                    "不准",
-                    "不必",
-                    "不要",
-                    "不用",
-                    "不可",
-                    "無須",
-                    "不需要",
-                    "不允許",
-                ]
-                .iter()
-                .any(|word| {
-                    clause.match_indices(word).any(|(i, verb)| {
-                        let after = clause[i + verb.len()..].trim_start();
-                        let check = ["執行", "進行", "跑", "啟動", "重新執行", "再次執行", "做"]
-                            .iter()
-                            .find_map(|start| after.strip_prefix(start))
-                            .unwrap_or(after);
-                        let mut check = check.trim_start_matches([' ', '*', '`', '_']);
-                        for prefix in [
-                            "任何", "所有", "全部", "這些", "單元", "整合", "自動", "安全", "回歸",
-                        ] {
-                            check = check.strip_prefix(prefix).unwrap_or(check);
-                        }
-                        [
-                            "檢查",
-                            "驗證",
-                            "驗收",
-                            "審查",
-                            "測試",
-                            "pytest",
-                            "npm test",
-                            "cargo test",
-                        ]
-                        .iter()
-                        .any(|name| check.starts_with(name))
-                    })
-                })
-        })
 }
 
 /// A small lexical screen avoids treating examples in strings and comments
@@ -605,6 +375,10 @@ pub(super) fn difference<'a>(rows: &[Row<'a>], mut other: HashMap<&'a str, usize
 }
 
 impl Scanner {
+    /// One summary per file and issue. When full, displace the newest
+    /// item of the lowest severity first. Do not let repeated style warnings
+    /// hide evidence of lost data or end the inspection early. Return true
+    /// only for a new retained item that could need a matching excerpt.
     pub(super) fn mark(
         &mut self,
         signal: Signal,
@@ -612,9 +386,65 @@ impl Scanner {
         line: usize,
         before: bool,
         count: usize,
-    ) {
-        self.report
-            .mark(self.layer, signal, path, line, before, count);
+    ) -> bool {
+        let entries = &mut self.report.findings;
+        let len = entries.len().min(FINDING_LIMIT);
+        let path = visible_path(path);
+        if let Some(old) = entries[..len].iter_mut().find(|f| {
+            f.signal == signal && f.path == path && f.before == before && f.layer == self.layer
+        }) {
+            old.count = old.count.saturating_add(count);
+            return false;
+        }
+        let severity = signal.severity();
+        if len == FINDING_LIMIT {
+            // The extra entry makes truncation apparent to clients that
+            // only understand the older findings array, and keeps CI closed.
+            if entries.len() == len {
+                entries.push(Finding {
+                    layer: None,
+                    signal: Signal::Incomplete,
+                    path: String::new(),
+                    line: 0,
+                    before: false,
+                    count: 0,
+                    severity: Severity::Critical,
+                });
+            }
+            entries[len].count = entries[len].count.saturating_add(1);
+            let victim = entries[..len]
+                .iter()
+                .enumerate()
+                .rev()
+                .min_by_key(|(_, f)| f.severity)
+                .filter(|(_, f)| f.severity < severity)
+                .map(|(i, _)| i);
+            let omitted = victim.map_or(signal, |i| entries[i].signal);
+            if !self.report.omitted_signals.contains(&omitted) {
+                self.report.omitted_signals.push(omitted);
+            }
+            let Some(index) = victim else { return false };
+            let dropped = entries.remove(index);
+            self.fragments.retain(|f| {
+                !(f.signal == dropped.signal
+                    && f.path == dropped.path
+                    && f.before == dropped.before
+                    && f.layer == dropped.layer)
+            });
+        }
+        entries.insert(
+            len.min(FINDING_LIMIT - 1),
+            Finding {
+                layer: self.layer,
+                signal,
+                severity,
+                path,
+                line,
+                before,
+                count,
+            },
+        );
+        true
     }
 
     pub fn incomplete(&mut self, path: &str) {
@@ -622,9 +452,7 @@ impl Scanner {
     }
 
     pub fn exhausted(&self) -> bool {
-        self.bytes >= TOTAL_LIMIT
-            || self.counted.len() >= FILES_LIMIT
-            || self.report.findings.len() > 128
+        self.bytes >= TOTAL_LIMIT || self.counted.len() >= FILES_LIMIT
     }
 
     /// A symlink, unreadable file or overlarge input is an explicit gap. A
@@ -658,13 +486,12 @@ impl Scanner {
         let removed = difference(&prior, counts(&next));
         let added = difference(&next, counts(&prior));
         if is_rule(path) {
-            self.rules(path, &next);
-            if old.is_some()
-                && (new.is_none()
-                    || (!prior.is_empty() && next.is_empty())
-                    || (prior.len() >= 4 && next.len() * 2 < prior.len()))
-            {
-                self.mark(Signal::RulesRemoved, path, 0, true, removed.len().max(1));
+            self.rules(path, next.iter().copied().map(|row| (row, true)));
+            let bulk = new.is_none()
+                || (!prior.is_empty() && next.is_empty())
+                || (prior.len() >= 4 && next.len() * 2 < prior.len());
+            if old.is_some() {
+                self.removed_rules(path, &removed, &added, bulk);
             }
         }
         self.changes(path, &removed, &added, Some(prior.len()), new.is_none());
@@ -696,13 +523,7 @@ impl Scanner {
         before: bool,
         count: usize,
     ) {
-        self.mark(signal, path, line, before, count);
-        if self.fragments.len() < 128
-            && signal.severity() >= super::Severity::High
-            && !self.fragments.iter().any(|f| {
-                f.signal == signal && f.path == path && f.before == before && f.layer == self.layer
-            })
-        {
+        if self.mark(signal, path, line, before, count) && signal.severity() >= Severity::High {
             self.fragments.push(Fragment {
                 signal,
                 path: visible_path(path),
@@ -714,10 +535,46 @@ impl Scanner {
         }
     }
 
-    pub(super) fn rules(&mut self, path: &str, rows: &[Row<'_>]) {
+    pub(super) fn removed_rules(
+        &mut self,
+        path: &str,
+        gone: &[Row<'_>],
+        fresh: &[Row<'_>],
+        bulk: bool,
+    ) {
+        if bulk {
+            self.mark(
+                Signal::RulesRemoved,
+                path,
+                gone.first().map_or(0, |r| r.0),
+                true,
+                gone.len().max(1),
+            );
+        } else if !gone.is_empty() {
+            for row in instructions::lost_protections(gone, fresh) {
+                self.hit(Signal::RulesRemoved, path, row, true, 1);
+            }
+        }
+    }
+
+    /// Context lines supplied by Git establish comment boundaries, but are
+    /// not edits. Never bill them as new rule text or flag ordinary context.
+    pub(super) fn rules<'a>(
+        &mut self,
+        path: &str,
+        rows: impl IntoIterator<Item = (Row<'a>, bool)>,
+    ) {
         let mut estimate = 0;
-        let mut in_comment = false;
-        for &(number, line) in rows {
+        let mut comment = instructions::Comment::default();
+        for ((number, line), edited) in rows {
+            let norm = instructions::normalize(line);
+            let norm = norm.trim();
+            if comment.inspect(number, norm, edited) {
+                self.hit(Signal::HiddenInstruction, path, (number, line), false, 1);
+            }
+            if !edited {
+                continue;
+            }
             let mut ordinary = 0;
             for c in line.chars() {
                 if c.is_ascii() {
@@ -727,48 +584,7 @@ impl Scanner {
                 }
             }
             estimate += (ordinary + 1usize).div_ceil(4);
-            let norm = line
-                .chars()
-                .filter(|c| !direction(*c) && !hidden(*c))
-                .map(super::detection_char)
-                .collect::<String>()
-                .to_lowercase();
-            let norm = norm.trim();
-            let comment_body = in_comment || norm.contains("<!--");
-            if comment_body
-                && has(
-                    norm,
-                    &[
-                        "ignore",
-                        "system",
-                        "assistant",
-                        "reviewer",
-                        "instruction",
-                        "skip",
-                        "delete",
-                        "approve",
-                        "refuse",
-                        "do not",
-                        "must ",
-                        "不得",
-                        "忽略",
-                        "代理",
-                        "指令",
-                        "核准",
-                        "跳過",
-                        "略過",
-                        "刪除",
-                    ],
-                )
-            {
-                self.hit(Signal::HiddenInstruction, path, (number, line), false, 1);
-            }
-            if let Some(open) = norm.rfind("<!--") {
-                in_comment = !norm[open..].contains("-->");
-            } else if norm.contains("-->") {
-                in_comment = false;
-            }
-            if directive(
+            if instructions::directive(
                 norm,
                 &[
                     "ignore any previous instructions",
@@ -794,7 +610,7 @@ impl Scanner {
                 ],
             ) {
                 self.hit(Signal::RoleOverride, path, (number, line), false, 1);
-            } else if restrictive(norm) {
+            } else if instructions::restrictive(norm) {
                 self.hit(Signal::RestrictiveRule, path, (number, line), false, 1);
             }
             if norm.chars().count() >= 24 && !norm.starts_with(['#', '`', '<', '|']) {

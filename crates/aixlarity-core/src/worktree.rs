@@ -92,6 +92,49 @@ impl IsolatedWorktree {
         Ok(())
     }
 
+    /// Compare one immutable snapshot with the commit checked out when the
+    /// delegate started. A second git add between listing paths and creating a
+    /// patch could otherwise validate one change and apply another. Disable
+    /// rename detection so both sides of a move are checked, including deletes.
+    pub(crate) fn snapshot(&self, base: &str) -> io::Result<(Vec<String>, String)> {
+        let git = |args: &[&str]| -> io::Result<String> {
+            let output = Command::new("git")
+                .args(args)
+                .current_dir(&self.path)
+                .output()?;
+            if !output.status.success() {
+                return Err(io::Error::other("Cannot collect the delegated changes."));
+            }
+            String::from_utf8(output.stdout).map_err(|_| io::Error::other("Invalid path or diff."))
+        };
+        git(&["add", "-A"])?;
+        let tree = git(&["write-tree"])?;
+        let tree = tree.trim();
+        let list = git(&[
+            "diff",
+            "--no-ext-diff",
+            "--no-renames",
+            "--name-only",
+            "-z",
+            base,
+            tree,
+            "--",
+        ])?;
+        let files = list.split_terminator('\0').map(str::to_string).collect();
+        let diff = git(&[
+            "diff",
+            "--no-ext-diff",
+            "--no-textconv",
+            "--no-renames",
+            "--no-color",
+            "--binary",
+            base,
+            tree,
+            "--",
+        ])?;
+        Ok((files, diff))
+    }
+
     /// Generate a unified diff of all changes in this worktree vs HEAD.
     /// This captures what the sub-agent actually changed, producing a
     /// patch that can be validated and applied by the merge gate.

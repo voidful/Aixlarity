@@ -7,7 +7,6 @@ use std::env;
 use std::io;
 use std::path::{Path, PathBuf};
 
-use crate::agent::memory::read_memory;
 use crate::agent::{run_agent, AgentEvent, AgentRunOptions, PermissionLevel};
 use crate::commands::CommandCatalog;
 use crate::config::{display_path, AppPaths, RuntimePreferences, SandboxPolicy};
@@ -1109,8 +1108,7 @@ impl App {
 
         // Dual memory: try new tool-based memory (MEMORY.md + USER.md via §-delimited
         // entries) first, fall back to legacy section-based MEMORY.md.
-        let memory_content =
-            build_memory_prompt_block(&workspace.root).or_else(|| read_memory(&workspace.root));
+        let memory_content = build_memory_prompt_block(&workspace.root);
 
         let assembly = assemble_prompt(PromptRequest {
             workspace: &workspace,

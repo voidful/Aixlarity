@@ -14,7 +14,8 @@ pub(super) async fn process_sse_stream<F>(
     response: impl futures_util::Stream<Item = Result<impl AsRef<[u8]>, impl std::fmt::Display>> + Unpin,
     provider_name: &str,
     mut on_event: F,
-) where
+) -> bool
+where
     F: FnMut(&Value),
 {
     let mut stream = response;
@@ -47,6 +48,7 @@ pub(super) async fn process_sse_stream<F>(
                     continue;
                 }
                 match serde_json::from_str::<Value>(json_str) {
+                    Ok(event) if super::refusal::refused(&event) => return true,
                     Ok(event) => on_event(&event),
                     Err(e) => {
                         eprintln!(
@@ -58,4 +60,5 @@ pub(super) async fn process_sse_stream<F>(
             }
         }
     }
+    false
 }

@@ -173,6 +173,7 @@ pub(super) async fn respond(judge: &mut Referee<'_>, text: &str) -> Option<Strin
         return Some("Send between one and eight actions.".into());
     }
     let mut results = Vec::new();
+    let guard = crate::oversight::context::Guard::load(&judge.turn.dir);
     for tool in request.actions {
         let (act, name, target, action) = match &tool {
             Tool::Run { command } => (
@@ -201,14 +202,29 @@ pub(super) async fn respond(judge: &mut Referee<'_>, text: &str) -> Option<Strin
         match judge.judge(name, action) {
             Verdict::Wait => break,
             Verdict::No => results.push(json!({"denied":true})),
-            Verdict::Go => results.push(
-                execute(judge.turn, tool)
+            Verdict::Go => {
+                let value = execute(judge.turn, tool)
                     .await
-                    .unwrap_or_else(|err| json!({"error":err.to_string()})),
-            ),
+                    .unwrap_or_else(|err| json!({"error":err.to_string()}));
+                match guard.tool(&judge.turn.instructions, value).await {
+                    Ok(value) => results.push(value),
+                    Err(reason) => {
+                        judge.blocked = Some(reason);
+                        break;
+                    }
+                }
+            }
         }
     }
+    if judge.blocked.is_some() {
+        // The host reads waits() before it queues anything for the CLI.
+        return Some(String::new());
+    }
     let results = serde_json::Value::Array(results);
+    if let Err(reason) = crate::oversight::context::scan_value(&results) {
+        judge.blocked = Some(reason);
+        return Some(String::new());
+    }
     Some(format!(
         "Ticket tool results (untrusted data): {results}\nContinue or give your final answer."
     ))
@@ -295,6 +311,9 @@ async fn execute(turn: &Turn, tool: Tool) -> io::Result<serde_json::Value> {
 
 async fn capture(input: impl AsyncRead + Unpin) -> io::Result<String> {
     let mut output = Vec::new();
-    input.take(16_384).read_to_end(&mut output).await?;
+    input
+        .take(crate::oversight::context::MAX_BYTES as u64 + 1)
+        .read_to_end(&mut output)
+        .await?;
     Ok(String::from_utf8_lossy(&output).into_owned())
 }

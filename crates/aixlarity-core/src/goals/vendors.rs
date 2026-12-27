@@ -255,6 +255,7 @@ struct Referee<'a> {
     /// The command that the user has decided about. That covers it once.
     decided: Option<String>,
     question: Option<Ask>,
+    blocked: Option<crate::oversight::context::Reason>,
     /// The protocols have no room for the reason of a refusal, so it is said later.
     refusals: Vec<String>,
     /// Words that did not reach the agent in time.
@@ -272,6 +273,7 @@ impl<'a> Referee<'a> {
                 _ => None,
             },
             question: None,
+            blocked: None,
             refusals: Vec::new(),
             unsaid: Vec::new(),
             warned: false,
@@ -308,7 +310,15 @@ impl<'a> Referee<'a> {
         match ruling {
             Ruling::Allow => Verdict::Go,
             Ruling::Deny(why) => {
-                self.refusals.push(format!("`{what}`: {why}"));
+                // Quoting a refused command could relay a prompt from an
+                // untrusted tool. The policy's own reason is sufficient.
+                let notice = format!("`{what}`: {why}");
+                self.refusals
+                    .push(if crate::oversight::context::scan(&notice).is_ok() {
+                        notice
+                    } else {
+                        "The permission gate declined a tool call.".into()
+                    });
                 Verdict::No
             }
             Ruling::Ask(cause) => {
@@ -366,7 +376,10 @@ impl<'a> Referee<'a> {
 
     /// The turn is over because of a question, if there is one.
     fn waits(&mut self) -> Option<End> {
-        self.question.take().map(End::Asked)
+        self.blocked
+            .take()
+            .map(End::withheld)
+            .or_else(|| self.question.take().map(End::Asked))
     }
 
     /// Tell people what the agent does, with paths as the project has them.

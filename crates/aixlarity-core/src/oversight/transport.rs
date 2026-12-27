@@ -56,6 +56,7 @@ pub(super) struct Reply {
     pub status: Option<u16>,
     pub truncated: bool,
     pub refused: bool,
+    pub plain_completion: bool,
 }
 
 pub(super) struct Connection {
@@ -121,21 +122,47 @@ impl Connection {
     }
 
     pub async fn complete(&self, prompt: &str, max_tokens: u32) -> Reply {
+        self.complete_with_system(prompt, max_tokens, None).await
+    }
+
+    pub(super) async fn classify(&self, instruction: &str, data: &str) -> Reply {
+        self.complete_with_system(data, 64, Some(instruction)).await
+    }
+
+    async fn complete_with_system(
+        &self,
+        prompt: &str,
+        max_tokens: u32,
+        system: Option<&str>,
+    ) -> Reply {
         let start = Instant::now();
         let mut reply = Reply::default();
-        if let Err(fault) = self.send(prompt, max_tokens, &mut reply).await {
+        if let Err(fault) = self.send(prompt, max_tokens, system, &mut reply).await {
             reply.fault = Some(fault);
         }
         reply.latency_ms = (start.elapsed().as_millis() as u64).max(1);
         reply
     }
 
-    async fn send(&self, prompt: &str, max_tokens: u32, out: &mut Reply) -> Result<(), Fault> {
+    async fn send(
+        &self,
+        prompt: &str,
+        max_tokens: u32,
+        system: Option<&str>,
+        out: &mut Reply,
+    ) -> Result<(), Fault> {
         let anthropic = self.profile.kind == Kind::Anthropic;
         let mut body = json!({
             "model": self.profile.model,
             "messages": [{"role":"user","content": self.clean(prompt)}],
         });
+        if let Some(instruction) = system {
+            body["messages"] = json!([
+                {"role":"system","content":instruction},
+                {"role":"user","content":self.clean(prompt)},
+            ]);
+            body["temperature"] = json!(0);
+        }
         if anthropic || self.profile.id != "openai" {
             body["max_tokens"] = json!(max_tokens);
         } else {
@@ -223,6 +250,11 @@ impl Connection {
         } else {
             let choice = &value["choices"][0];
             let msg = &choice["message"];
+            out.plain_completion = value["choices"].as_array().is_some_and(|v| v.len() == 1)
+                && choice["finish_reason"] == "stop"
+                && msg["tool_calls"].is_null()
+                && msg["function_call"].is_null()
+                && msg["refusal"].is_null();
             out.truncated = choice["finish_reason"] == "length";
             out.tokens = value["usage"]["completion_tokens"].as_u64();
             let refusal = msg["refusal"].as_str().filter(|s| !s.trim().is_empty());

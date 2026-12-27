@@ -18,6 +18,7 @@
 //!   `goals/demo` and `goals/view` tell what the user should know before starting
 //! - `goals/command {command}` for everything in [`Command`]
 //! - `goals/preview_quotas {quotas}` compares two dispatches without starting a goal
+//! - `goals/deliveries {note?}`: owner-only delivery status of a user message.
 //! - `goals/recap {through}` and `goals/recap_seen {through}`: ticket changes through
 //!   the sequence on screen, and the last sequence acknowledged by the owner
 //! - `goals/agents`: how long it would take with more or fewer agents
@@ -397,6 +398,23 @@ impl GoalService {
         let goal = text("goal")?;
         let store = goals.find(Some(goal))?;
         Ok(match method {
+            "goals/deliveries" => {
+                if store.id() != goal {
+                    return Err(io::Error::other(
+                        "delivery status requires the full goal id",
+                    ));
+                }
+                let selected = params
+                    .get("note")
+                    .map(|id| {
+                        id.as_u64().filter(|n| *n > 0).ok_or_else(|| {
+                            io::Error::other("params.note must be a positive integer")
+                        })
+                    })
+                    .transpose()?;
+                let board = goals.board(&store)?;
+                json!(aixlarity_core::goals::view::deliveries(&board, selected))
+            }
             "goals/recap" | "goals/recap_seen" => {
                 // A stale tab must never acknowledge a different goal by prefix,
                 // or advance past events that were actually on its screen.

@@ -41,14 +41,19 @@ export function findings(audit) {
 	if (!audit.findings.length) return h('p.dim', {}, t`No matches in the checks that ran.`);
 	const rank = { critical: 0, high: 1, medium: 2 };
 	const ordered = [...audit.findings].sort((a, b) => rank[a.severity] - rank[b.severity]);
-	return h('ol.integrity-findings', {}, ordered.map(({ path, before, count, line, severity: level, signal, layer }, i) => {
-		const [title, hint] = issues[signal] ?? [t`Unknown risk`];
-		const location = line > 0 && (before ? t`Before the change, line ${line}` : t`After the change, line ${line}`);
-		return h('li', { key: i },
-			h('b', { class: level === 'medium' ? 'dim' : 'bad' }, severity(level)), count > 1 && ` ×${count}`,
-			h('strong', {}, title), path && h('code', { dir: 'auto' }, path),
-			layer && h('span.dim', {}, layerName(layer), location && ' · '), location && h('span.dim', {}, location), h('p', {}, hint));
-	}));
+	const omitted = audit.omitted_signals?.map(signal => issues[signal]?.[0] ?? t`Unknown risk`);
+	return h('ol.integrity-findings', {},
+		!!omitted?.length && h('li', { key: 'omitted' },
+			h('strong', {}, t`Report limit reached. Check smaller changes to see all items in these categories.`),
+			h('p', {}, omitted.join(' · '))),
+		ordered.map(({ path, before, count, line, severity: level, signal, layer }, i) => {
+			const [title, hint] = issues[signal] ?? [t`Unknown risk`];
+			const location = line > 0 && (before ? t`Before the change, line ${line}` : t`After the change, line ${line}`);
+			return h('li', { key: i },
+				h('b', { class: level === 'medium' ? 'dim' : 'bad' }, severity(level)), count > 1 && ` ×${count}`,
+				h('strong', {}, title), path && h('code', { dir: 'auto' }, path),
+				layer && h('span.dim', {}, layerName(layer), location && ' · '), location && h('span.dim', {}, location), h('p', {}, hint));
+		}));
 }
 
 function modelLine(role, check) {

@@ -49,6 +49,9 @@ enum Commands {
     /// Check agent instructions and proposed changes without modifying the project
     Audit(oversight::AuditArgs),
 
+    /// Check a returned message from standard input without forwarding or saving it
+    Handoff(oversight::HandoffArgs),
+
     /// Measure model metadata, benign refusals, task quality and latency
     Canary(oversight::CanaryArgs),
 
@@ -306,6 +309,9 @@ async fn run(cli: Cli) -> anyhow::Result<()> {
     }
     if let Commands::Mobile(options) = command {
         return mobile::run(&app, options).await;
+    }
+    if let Commands::Handoff(args) = command {
+        oversight::exit(oversight::handoff(&app, args, cli.json || cli.jsonl).await);
     }
     if let Commands::Audit(args) = command {
         oversight::exit(oversight::audit(&app, args, cli.json || cli.jsonl).await);
@@ -2192,6 +2198,7 @@ fn map_command(cmd: Commands) -> AppCommand {
         Commands::Serve
         | Commands::Audit(_)
         | Commands::Canary(_)
+        | Commands::Handoff(_)
         | Commands::Ui { .. }
         | Commands::App { .. }
         | Commands::Goal(_)

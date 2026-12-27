@@ -7,6 +7,8 @@ mod anthropic;
 mod external_cli;
 mod gemini;
 mod openai;
+mod refusal;
+pub(super) use refusal::Declined;
 mod sse;
 
 use std::sync::OnceLock;
@@ -90,6 +92,11 @@ pub(super) async fn call_provider_api(
                 {
                     Ok(r) => return Ok(bind_external_session(&fallback_options, turn, r, events)),
                     Err(fallback_err) => {
+                        if fallback_err.is::<Declined>()
+                            || crate::oversight::context::scan(&fallback_err.to_string()).is_err()
+                        {
+                            return Err(fallback_err);
+                        }
                         eprintln!(
                             "\x1b[33m⚠️  Fallback '{}' also failed: {}\x1b[0m",
                             fallback_provider.id, fallback_err
@@ -132,6 +139,9 @@ fn bind_external_session(
 }
 
 fn is_retryable_error(error: &str) -> bool {
+    if crate::oversight::context::scan(error).is_err() {
+        return false;
+    }
     let lower = error.to_lowercase();
     lower.contains("429")
         || lower.contains("rate limit")
@@ -208,6 +218,7 @@ pub(super) struct ToolExecutionOutcome {
 
 #[cfg(test)]
 mod tests {
+    mod handoffs;
     use async_trait::async_trait;
     use serde_json::{json, Value};
     use tokio::io::{AsyncReadExt, AsyncWriteExt};

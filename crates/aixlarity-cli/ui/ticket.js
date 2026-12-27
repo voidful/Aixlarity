@@ -8,7 +8,7 @@ import { dispatchReason } from './dispatch.js';
 import { h } from './dom.js';
 import { headline, lines, parse } from './diff.js';
 import { form } from './form.js';
-import { t } from './i18n.js';
+import { fromProgram, t } from './i18n.js';
 import { integrity } from './integrity.js';
 import { hasBegun, isOpen } from './layout.js';
 import { readable } from './pictures.js';
@@ -190,6 +190,9 @@ function proof(app, { data: { story, spec, ticket }, binding }) {
 	}).reverse();
 	const passed = rounds.some(entry => entry.what === 'verified');
 	return column('proof', t`Proof`, h('div.body', {},
+		ticket.context_blocked && ticket.last_failure && h('section.guard-stop', {},
+			h('h4', {}, t`Handoff blocked`), h('p', {}, fromProgram(ticket.last_failure.detail)),
+			h('p.dim', {}, t`The reply was withheld. Check the task before starting a new session.`)),
 		integrity(app, ticket, binding),
 		toLookAt(spec),
 		ticket.approval && [h('h4', {}, t`Reviewer approved`), h('p', {}, ticket.approval)],

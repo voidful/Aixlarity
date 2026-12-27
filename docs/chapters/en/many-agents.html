@@ -225,6 +225,24 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
     <p>Each source has one shortest path. Links distinguish prerequisites, deferred checks and overlapping files. For file conflicts, the scheduler shows one current example. Following a path never grants permission. Press <kbd>Esc</kbd> to go back.</p>
     <p>Run <code>aixlarity goal ticket TICKET_ID</code> in a terminal to follow the same waits. Each arrow points to the ticket being waited on. The terminal lists up to 10 causes and shortens long paths. Add <code>--json</code> for the full trace.</p>
     <p>For a ticket waiting on others, <code>dispatch.trace.steps</code> starts with the requested ticket. Each entry in <code>roots</code> is a zero-based index into those steps. Follow <code>parent</code> back to the start. If <code>incomplete</code> is <code>true</code>, some links could not be confirmed. Check the latest status.</p>
+    <h3 id="deliveries">Who received my latest instruction?</h3>
+    <p>Choose <strong>Tell agents</strong> and select the tickets you want to address. To include agents that start later, clear the selection and choose <strong>Tell everyone</strong>. After sending, open <strong>Track instructions</strong> next to <strong>Needs you</strong> and choose the message.</p>
+    <figure class="screen-picture wait-picture">
+        <a href="/assets/aixlarity-ui-en-deliveries.png">
+            <picture>
+                <source media="(max-width: 620px)" srcset="/assets/aixlarity-ui-en-deliveries-compact.png" width="390" height="820">
+                <img src="/assets/aixlarity-ui-en-deliveries.png" alt="An instruction to keep the source data is awaiting delivery on four tickets. Two of them need a decision." width="1280" height="820" loading="lazy" decoding="async">
+            </picture>
+        </a>
+        <figcaption>One of five tickets in this simulation had already finished. Four are awaiting delivery. Two of those also appear under Needs you, so the counts overlap.</figcaption>
+    </figure>
+    <ul>
+        <li><strong>Awaiting delivery</strong> means the ticket is still waiting. When the instruction can reach the agent depends on the tool and what it is doing.</li>
+        <li><strong>In the prompt</strong> means the instruction was included when the agent or turn started.</li>
+        <li><strong>Delivered</strong> means the journal shows activity after receipt. Open the ticket and check the changes and tests to see whether the agent followed the instruction.</li>
+    </ul>
+    <p>Search by ticket, agent or model. Choose <strong>Take back</strong>, check the instruction and select <strong>Confirm withdrawal</strong> to withdraw it for all its recipients. Actions already taken remain in place. A follow-up message never restarts a ticket paused by the <a href="/en/supervision/#handoff">handoff guard</a>.</p>
+    <p>Only owners can use this view. Run <code>aixlarity goal deliveries --goal GOAL_ID</code> for the latest instruction or add <code>--note 15 --json</code> for message 15 in the screenshot. A withdrawn number never selects a different instruction.</p>
     <h3>What changed while I was away?</h3>
     <p>Once work has started, open <strong>Catch up</strong> next to <strong>Needs you</strong>. The first recap starts at the beginning of the goal. Later recaps start where you last marked the goal as read. Select <strong>Had setbacks</strong> to see failures and interruptions, even if a later attempt succeeded. The counts are tickets, so a ticket can appear under both setbacks and integrations.</p>
     <p>Open a ticket for its history. The line starting with <strong>Now</strong> shows the current agent or reviewer, status and downstream impact. <strong>View requests</strong> takes you to the first decision. If work continues while you read, choose <strong>Show newer activity</strong> to refresh.</p>
@@ -241,7 +259,7 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
             </thead>
             <tbody>
                 <tr><td><strong>Help a stuck ticket</strong></td><td><strong>Try again</strong> with a hint, <strong>Start over</strong> with a new agent, or <strong>Edit…</strong> it. <strong>Check again</strong> uses the same files and pays for another review if enabled</td></tr>
-                <tr><td><strong>Tell agents something</strong></td><td><strong>Tell agents</strong>. They read it the next time they use a tool and do not have to stop</td></tr>
+                <tr><td><strong>Tell agents something</strong></td><td>Choose <strong>Tell agents</strong>, then <a href="#deliveries">Track instructions</a> to check delivery or take the instruction back</td></tr>
                 <tr><td><strong>Add work</strong></td><td><strong>Plan work</strong> and one sentence, or <strong>Write a ticket yourself</strong></td></tr>
                 <tr><td><strong>Use another agent or model</strong></td><td>Select tickets, then <strong>Agent</strong> or <strong>Model</strong>. A new agent begins with the newest code</td></tr>
                 <tr><td><strong>Change the order</strong></td><td>Select tickets, then <strong>Do first</strong>, <strong>Hold</strong>, or <strong>Remove</strong></td></tr>
