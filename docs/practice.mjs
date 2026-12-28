@@ -7,6 +7,10 @@ const ids = ['shop', 'transit', 'notes', 'audio', 'archive', 'access'];
 const graph = { source: [], permission: [], check: ['source'], join: ['permission'], finish: ['check', 'join'] };
 const paths = ['allow,retry', 'deny,retry', 'retry,allow', 'retry,deny'];
 
+// These are checkpoints, not final outcomes. In particular, retrying
+// the transit check must leave the permission ticket open.
+const recapAt = new Map([['shop', 'allow,retry'], ['transit', 'retry'], ['notes', 'deny']]);
+
 export function practice(scenarios, { version, runs }, allocation) {
     // Keep the explanation and the recorded seats in sync. The Rust example
     // checks the same fixture against the real scheduler in CI.
@@ -41,7 +45,9 @@ export function practice(scenarios, { version, runs }, allocation) {
         const recorded = runs.filter(run => run.lang === lang && run.id === id);
         assert.deepEqual(recorded.map(run => run.actions.join(',')).sort(), paths, file);
         const steps = {}, waits = {};
-        for (const { actions, states, sha256, waits: pathsAtStep } of recorded) {
+        let recap;
+        for (const { actions, states, sha256, waits: pathsAtStep, recap: sample } of recorded) {
+            if (sample) assert.ok(Number.isInteger(sample.step) && sample.step >= 0 && sample.step < states.length);
             assert.equal(sha256, digest, 'Re-run experiments/try/verify.py for ' + file);
             assert.equal(states.length, actions.length + 1);
             assert.equal(pathsAtStep.length, states.length);
@@ -60,14 +66,26 @@ export function practice(scenarios, { version, runs }, allocation) {
                 if (!replied) expected.permission = { join: 'permission', finish: 'join' };
                 if (!retried) expected.check = { finish: 'check' };
                 assert.deepEqual(pathsAtStep[step], expected, 'Recheck wait paths for ' + file);
+                if (sample?.step === step) {
+                    assert.equal(recap, undefined, 'Duplicate recap for ' + file);
+                    assert.equal(prefix.join(','), recapAt.get(id), 'Wrong recap checkpoint for ' + file);
+                    const stages = Object.values(state);
+                    assert.deepEqual(sample.counts, {
+                        updated: stages.filter(s => s !== 'waiting').length,
+                        problems: 1, recovered: Number(retried), reviews: 0,
+                        integrated: stages.filter(s => s === 'integrated').length,
+                    }, 'Recheck the CLI recap for ' + file);
+                    recap = { at: prefix.join(','), counts: sample.counts };
+                }
                 waits[prefix.join(',')] = pathsAtStep[step];
                 steps[prefix.join(',')] = state;
             }
         }
+        assert.equal(Boolean(recap), recapAt.has(id), 'Missing or unexpected recap for ' + file);
         const source = JSON.stringify(goal, null, 2) + '\n';
         downloads.set(file, source);
         if (!cases.has(lang)) cases.set(lang, []);
-        cases.get(lang).push({ id, ...text, goal, steps, waits, url: '/' + file });
+        cases.get(lang).push({ id, ...text, goal, steps, waits, recap, url: '/' + file });
     }
     function markup(lang) {
         const list = cases.get(lang);

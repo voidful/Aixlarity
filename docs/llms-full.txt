@@ -152,7 +152,7 @@ rm -rf .cache/search-index
 
 macOS 實測畫面。Claude、Codex 和 Antigravity 各完成一張工單，通過模型互審後整合。
 
-[從第一張工單開始](https://aixlarity.com/many-agents/)[查看指示追蹤](https://aixlarity.com/many-agents/#deliveries)[比較其他開發工具](https://aixlarity.com/compare/)
+[試看三個專案的新進度](https://aixlarity.com/try/#catch-up)[從第一張工單開始](https://aixlarity.com/many-agents/)[查看指示追蹤](https://aixlarity.com/many-agents/#deliveries)[比較其他開發工具](https://aixlarity.com/compare/)
 
 模型互審實測
 
@@ -283,6 +283,8 @@ Source: https://aixlarity.com/try/
 
 選一個專案，點「等你核准」或「驗收失敗」的工單。沿著箭頭看下去，找出哪些工作能接著做。
 
+試看三個專案的新進度 ↓
+
 試算調整額度後的派工 ↓
 
 等待總覽
@@ -317,6 +319,16 @@ Source: https://aixlarity.com/try/
 複製工單 JSON
 
 下載範例
+
+跨專案回顧
+
+### 哪個專案重試成功，卻還在等你核准？
+
+先找出「失敗或中斷後已整合」的工單，再看看同一個專案裡，還有哪些事等你處理。
+
+重新練習
+
+這是三個獨立的範例，和上方的練習分開計算。重新載入網頁後，已讀標記就會清除。 [在桌面版查看未讀進度 →](https://aixlarity.com/many-agents/#unread)
 
 試算下一批派工
 
@@ -548,6 +560,8 @@ aixlarity goal try 'npm test'
 在**近期專案進度**選**未讀進度**。已經開啟目標時，按 `G` 就能查看其他目標。上方的數字是有新動態的目標數。每列則顯示有幾張工單更新，同一張工單重試多次也只算一張。
 
 想找出代理曾經卡住、後來又完成的工作？把**工單動態**改成**失敗或中斷後已整合**。只有同一張工單在這段期間內先遇到問題、後來又整合成功，才會列入。點選目標就能查看這些工單的**進度回顧**。
+
+[試著找出還在等你核准的專案 →](https://aixlarity.com/try/#catch-up)
 
 (近期專案進度顯示兩個目標有未讀動態。一個等你核准，另一個可以檢視成果。)
 
@@ -2833,7 +2847,7 @@ Find stalled tickets and check the author, progress, elapsed time and failed att
 
 A real macOS run in Traditional Chinese. Claude, Codex and Antigravity completed one ticket each. All three passed peer review.
 
-[Start your first ticket](https://aixlarity.com/en/many-agents/)[Track instructions](https://aixlarity.com/en/many-agents/#deliveries)[Compare tools](https://aixlarity.com/en/compare/)
+[Catch up on three projects](https://aixlarity.com/en/try/#catch-up)[Start your first ticket](https://aixlarity.com/en/many-agents/)[Track instructions](https://aixlarity.com/en/many-agents/#deliveries)[Compare tools](https://aixlarity.com/en/compare/)
 
 Peer review in practice
 
@@ -2958,6 +2972,8 @@ Try in your browser
 
 Pick a project. Open “Your approval” or “Check failed” and follow the arrows to see what can move ahead.
 
+Catch up on three projects ↓
+
 Try changing the budgets ↓
 
 Wait overview
@@ -2992,6 +3008,16 @@ The scripted agents write text files and run checks in separate copies. The line
 Copy tickets as JSON
 
 Download example
+
+Catch up across projects
+
+### Which project passed on retry but still needs approval?
+
+Choose “Integrated after a setback”. Check the other tickets in each project for a pending decision.
+
+Start over
+
+These three examples run separately from the exercise above. Reloading the page clears their read markers. [Find unread progress on desktop →](https://aixlarity.com/en/many-agents/#unread)
 
 Next batch preview
 
@@ -3214,6 +3240,8 @@ In a terminal, `aixlarity goal list --needs-you` lists decisions for the current
 Choose **Unread progress** in **Across recent projects**. If you already have a goal open, press `G` to check the other goals. The top count is the number of active goals with new ticket activity. Each row counts distinct tickets, even when an agent retries one several times.
 
 To find work that ran into trouble and later succeeded, set **Ticket activity** to **Integrated after a setback**. The failure or interruption and the later integration must be on the same ticket during the unread period. Choose a goal to open **Catch up** with those tickets selected.
+
+[Find the project still waiting for approval →](https://aixlarity.com/en/try/#catch-up)
 
 (Two goals have unread progress. One needs permission and the other is ready to review.)
 

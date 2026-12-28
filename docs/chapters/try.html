@@ -3,7 +3,10 @@
         <p class="practice-kicker">免安裝體驗</p>
         <h1>哪張工單在等你？</h1>
         <p>選一個專案，點「等你核准」或「驗收失敗」的工單。沿著箭頭看下去，找出哪些工作能接著做。</p>
-        <a class="try-allocation" href="#allocation">試算調整額度後的派工 ↓</a>
+        <div class="practice-links">
+            <a class="try-recap" href="#catch-up">試看三個專案的新進度 ↓</a>
+            <a class="try-allocation" href="#allocation">試算調整額度後的派工 ↓</a>
+        </div>
     </div>
 
     <section id="lab" aria-label="協作練習" hidden>
@@ -67,6 +70,24 @@
         </div>
     </div>
 
+    <section id="catch-up" aria-labelledby="recap-title">
+        <p class="practice-kicker">跨專案回顧</p>
+        <h2 id="recap-title">哪個專案重試成功，卻還在等你核准？</h2>
+        <p>先找出「失敗或中斷後已整合」的工單，再看看同一個專案裡，還有哪些事等你處理。</p>
+        <div class="recap-lab" hidden>
+            <div class="recap-filters" role="group" aria-label="篩選目標"></div>
+            <div class="recap-board">
+                <div class="recap-goals" role="group" aria-label="選擇目標"></div>
+                <div class="recap-detail" role="region" aria-label="進度回顧" tabindex="-1"></div>
+            </div>
+            <div class="recap-foot">
+                <p role="status" aria-atomic="true"></p>
+                <button type="button" data-recap-reset>重新練習</button>
+            </div>
+        </div>
+        <noscript><p>公車提醒的「推算提醒時間」重試後已整合。「整理站牌資料」仍在等你核准。就算把進度標示為已讀，這項請求也會保留。</p></noscript>
+        <p>這是三個獨立的範例，和上方的練習分開計算。重新載入網頁後，已讀標記就會清除。 <a href="/many-agents/#unread">在桌面版查看未讀進度 →</a></p>
+    </section>
     <section id="allocation" aria-labelledby="allocation-title">
         <p class="practice-kicker">試算下一批派工</p>
         <h2 id="allocation-title">同樣派出三張工單，為什麼結帳驗收得等？</h2>

@@ -3,7 +3,10 @@
         <p class="practice-kicker">Try in your browser</p>
         <h1>Which ticket needs you?</h1>
         <p>Pick a project. Open “Your approval” or “Check failed” and follow the arrows to see what can move ahead.</p>
-        <a class="try-allocation" href="#allocation">Try changing the budgets ↓</a>
+        <div class="practice-links">
+            <a class="try-recap" href="#catch-up">Catch up on three projects ↓</a>
+            <a class="try-allocation" href="#allocation">Try changing the budgets ↓</a>
+        </div>
     </div>
 
     <section id="lab" aria-label="Team exercise" hidden>
@@ -67,6 +70,24 @@
         </div>
     </div>
 
+    <section id="catch-up" aria-labelledby="recap-title">
+        <p class="practice-kicker">Catch up across projects</p>
+        <h2 id="recap-title">Which project passed on retry but still needs approval?</h2>
+        <p>Choose “Integrated after a setback”. Check the other tickets in each project for a pending decision.</p>
+        <div class="recap-lab" hidden>
+            <div class="recap-filters" role="group" aria-label="Filter goals"></div>
+            <div class="recap-board">
+                <div class="recap-goals" role="group" aria-label="Choose a goal"></div>
+                <div class="recap-detail" role="region" aria-label="Catch up" tabindex="-1"></div>
+            </div>
+            <div class="recap-foot">
+                <p role="status" aria-atomic="true"></p>
+                <button type="button" data-recap-reset>Start over</button>
+            </div>
+        </div>
+        <noscript><p>In Bus alerts, “Calculate the alert time” passed on retry. “Prepare stop details” still needs your approval. Marking progress as read leaves that request open.</p></noscript>
+        <p>These three examples run separately from the exercise above. Reloading the page clears their read markers. <a href="/en/many-agents/#unread">Find unread progress on desktop →</a></p>
+    </section>
     <section id="allocation" aria-labelledby="allocation-title">
         <p class="practice-kicker">Next batch preview</p>
         <h2 id="allocation-title">Three tickets either way. What delays checkout?</h2>

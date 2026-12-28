@@ -311,6 +311,48 @@ def wait_paths(binary, run, view, stages):
     return paths
 
 
+def unread_report(binary, run, view, stages):
+    # Record only fixed counters. Keep goal IDs, timestamps, commands and
+    # the owner's machine out of the browser bundle. The goal is still local.
+    goal = view["id"]
+    before = json.loads(run(binary, "goal", "list", "--unread", "--json"))
+    require(before["unreadable"] == [] and len(before["goals"]) == 1, "Unread goal missing")
+    item = before["goals"][0]
+    require(item["id"] == goal, "Unrelated goal in unread list")
+    report = json.loads(run(binary, "goal", "recap", "--goal", goal, "--json"))
+    require(report["after"] == 0 and report["through"] == view["sequence"], "Recap window mismatch")
+    changes = {t["id"]: t for t in report["tickets"]}
+    expected = {ticket for ticket, state in stages.items() if state != "waiting"}
+    require(len(changes) == len(report["tickets"]) and set(changes) == expected, "Wrong recap tickets")
+    for ticket, change in changes.items():
+        require(change["integrated"] == (stages[ticket] == "integrated")
+                and change["asked"] == int(ticket == "permission")
+                and change["failures"] == int(ticket == "check") and change["interrupted"] == 0,
+                "Unexpected ticket history")
+    totals = item["unread"]
+    require(totals == {"updated": len(changes), "problems": 1, "reviews": 0,
+                       "recovered": int(changes["check"]["integrated"]),
+                       "integrated": sum(int(t["integrated"]) for t in changes.values())},
+            "Unread totals disagree with the ticket history")
+    # Replay acknowledgment in the throwaway project and compare the original
+    # sequence and *all* pending requests, including the permission call.
+    ack = json.loads(run(binary, "goal", "recap", "--goal", goal, "--through",
+                         str(view["sequence"]), "--mark-read", "--json"))
+    require(ack == {"after": view["sequence"]}, "Acknowledged the wrong record")
+    require(json.loads(run(binary, "goal", "list", "--unread", "--json")) ==
+            {"goals": [], "unreadable": []}, "Already-read recap remained unread")
+    current = json.loads(run(binary, "goal", "status", goal, "--json"))
+    require(all(current[k] == view[k] for k in ("sequence", "state", "counts", "accepted", "needs")),
+            "Marking as read changed a decision")
+    return totals
+
+
+# One completed project, one retry with a permission still pending and one
+# project where an earlier permission decision did not fix a failed check.
+RECAP_STEPS = {"shop": (("allow", "retry"), 2), "transit": (("retry", "allow"), 1),
+               "notes": (("deny", "retry"), 1)}
+
+
 def exercise(binary, case, actions):
     # The allowed goal types contain only strings, lists, objects and small integers.
     # Preserve insertion order to match JSON.stringify(goal) in docs/practice.mjs.
@@ -347,7 +389,7 @@ def exercise(binary, case, actions):
         run(binary, "trust", "set", "trusted", project)
         fixture = root / "goal.json"
         fixture.write_bytes(payload)
-        states, waits = [], []
+        states, waits, extras = [], [], {}
         for step in range(3):
             if step == 0:
                 command = ("run", fixture)
@@ -362,7 +404,10 @@ def exercise(binary, case, actions):
             view = json.loads(raw)
             states.append(snapshot(view, root, case, actions[:step], run, initial))
             waits.append(wait_paths(binary, run, view, states[-1]))
+            if RECAP_STEPS.get(case["id"]) == (actions, step):
+                extras["recap"] = {"step": step, "counts": unread_report(binary, run, view, states[-1])}
     return {
+        **extras,
         "id": case["id"],
         "lang": case["lang"],
         "sha256": hashlib.sha256(payload).hexdigest(),
@@ -382,6 +427,7 @@ def main():
     with ThreadPoolExecutor(max_workers=4) as workers:
         jobs = [workers.submit(exercise, binary, case, actions) for case in cases for actions in PATHS]
         runs = [job.result() for job in jobs]
+    require(sum("recap" in r for r in runs) == 2 * len(RECAP_STEPS), "Missing bilingual recaps")
     evidence = {"version": VERSION, "runs": runs}
     if args.check:
         require(json.loads(OUTPUT.read_bytes()) == evidence, "Result differs from runs.json")
@@ -392,7 +438,8 @@ def main():
             report.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8")
             report.replace(OUTPUT)
     print(
-        f"Aixlarity {VERSION}: {len(runs)} paths, {sum(len(r['states']) for r in runs)} snapshots verified"
+        f"Aixlarity {VERSION}: {len(runs)} paths, {sum(len(r['states']) for r in runs)} snapshots, "
+        f"{2 * len(RECAP_STEPS)} unread recaps verified"
     )
 
 

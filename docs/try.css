@@ -265,11 +265,58 @@
 
 /* Recorded allocation exercise. The changed cells are also marked with an
    arrow, so a change remains visible without color. */
-.practice .try-allocation { display: inline-block; margin-top: .65rem; font-weight: 600; color: var(--active); }
+.practice-links { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin-top: .65rem; }
+.practice-links a { display: inline-block; font-weight: 600; color: var(--active); }
 .practice-intro > p + p { margin-top: .65rem; }
-#allocation { margin-top: 2.6rem; border-top: 1px solid var(--line); padding-top: 2rem; scroll-margin-top: calc(var(--bar-h) + .5rem); }
-#allocation > p:not(.practice-kicker) { margin-top: .65rem; line-height: 1.7; max-width: 85ch; }
-#allocation > h2 { font-size: clamp(1.4rem, 2.4vw, 1.85rem); letter-spacing: -.02em; }
+:is(#allocation, #catch-up) { margin-top: 2.6rem; border-top: 1px solid var(--line); padding-top: 2rem; scroll-margin-top: calc(var(--bar-h) + .5rem); }
+:is(#allocation, #catch-up) > p:not(.practice-kicker) { margin-top: .65rem; line-height: 1.7; max-width: 85ch; }
+:is(#allocation, #catch-up) > h2 { font-size: clamp(1.4rem, 2.4vw, 1.85rem); letter-spacing: -.02em; }
+.recap-lab { margin: 1.25rem 0 .9rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--card); }
+.recap-lab button { min-height: 2.8rem; font: inherit; color: inherit; cursor: pointer; background: transparent; border: none; border-radius: .65rem; }
+.recap-filters, .recap-foot { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .85rem 1.1rem; }
+.recap-filters { border-bottom: 1px solid var(--line); }
+.recap-filters button { display: inline-flex; gap: .5rem; align-items: center; text-align: left; padding: .5rem .8rem; font-size: .94rem; font-weight: 600; }
+.recap-filters button:hover:not([aria-pressed="true"]), .recap-goals button:hover { background: var(--ground); }
+.recap-filters button[aria-pressed="true"] { background: var(--contrast); color: var(--card); }
+.recap-filters b { min-width: 1.6rem; line-height: 1.6rem; text-align: center; font-variant-numeric: tabular-nums; border: 1px solid; border-radius: 1rem; font-size: .86rem; }
+.recap-board { display: grid; grid-template-columns: minmax(15rem, 2fr) minmax(0, 3fr); }
+.recap-goals { padding: 1.1rem; border-right: 1px solid var(--line); }
+.recap-goals button:not([hidden]) { display: grid; grid-template-columns: 1fr auto; width: 100%; align-items: center; gap: .35rem 1rem; padding: .85rem; text-align: left; }
+.recap-goals button[aria-pressed="true"] { background: var(--near); box-shadow: inset 0 0 0 2px var(--active); }
+.recap-goals button + button { margin-top: .35rem; }
+.recap-goals span, .recap-goals small { text-align: right; font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.recap-ticks { display: flex; gap: .25rem; }
+.recap-ticks i { height: .38rem; flex: 1; border-radius: 1rem; background: var(--line); }
+.recap-ticks .done { background: var(--active); }
+.recap-detail { padding: clamp(1rem, 3vw, 1.65rem); }
+.recap-goals[hidden] + .recap-detail { grid-column: 1 / -1; }
+.recap-detail:focus-visible { outline-offset: -4px; }
+.recap-detail > p:first-child { color: var(--active); font-size: .9rem; font-weight: 650; margin-bottom: .5rem; }
+.recap-detail ul { list-style: none; padding: 0; margin: 1rem 0; }
+.recap-detail li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .45rem; padding-block: .7rem; border-top: 1px solid var(--line); }
+.recap-detail li b { color: var(--active); font-size: .9rem; }
+.recap-detail li .needs-you { color: var(--signal-text); background: var(--alert); border-radius: .5rem; padding: .2rem .55rem; }
+.recap-detail button { font-weight: 600; background: var(--active); color: var(--card); padding: .55rem 1rem; }
+.recap-detail button:hover { background: var(--contrast); }
+.recap-foot { justify-content: space-between; border-top: 1px solid var(--line); }
+.recap-foot p { font-size: .96rem; }
+.recap-foot button { padding: .5rem .8rem; font-weight: 600; color: var(--active); }
+.recap-foot button:hover { text-decoration: underline; }
+@media (max-width: 52rem) {
+    .recap-board { grid-template-columns: 1fr; }
+    .recap-goals { padding: .7rem; border: 0; border-bottom: 1px solid var(--line); }
+    .recap-goals button:not([hidden]) { padding: .55rem .7rem; gap: .12rem .6rem; }
+    .recap-filters, .recap-foot { padding: .7rem; gap: .35rem; }
+    .recap-filters button { justify-content: space-between; padding: .4rem .55rem; font-size: .88rem; }
+}
+@media (max-width: 36rem) {
+    .recap-detail li { flex-direction: column; align-items: flex-start; }
+    .recap-filters button { width: 100%; }
+}
+@media (forced-colors: active) {
+    .recap-lab button { border: 1px solid ButtonText; }
+    .recap-lab [aria-pressed="true"] { border: 3px solid Highlight; }
+}
 .budget-lab { margin: 1.2rem 0 .9rem; padding: clamp(.75rem, 2vw, 1.25rem); border-radius: 1.05rem; background: var(--card); border: 1px solid var(--line); }
 .budget-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem; }
 .budget-options button { display: flex; flex-direction: column; justify-content: center; gap: .4rem; align-items: flex-start; font: inherit; text-align: left; padding: .8rem; min-height: 3rem; background: var(--card); border: 1px solid var(--line); color: var(--contrast); border-radius: .7rem; cursor: pointer; }

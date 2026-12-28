@@ -378,10 +378,130 @@
     preview(1);
     $('.budget-lab').hidden = false;
 
+    // A read marker belongs to the viewer, never to a ticket. The open
+    // decisions always come from the recorded state, even after a read.
+    function catchUp() {
+        const examples = cases.filter(c => c.recap);
+        const read = new Set();
+        const panel = $('.recap-detail');
+        const status = $('.recap-foot [role=status]');
+        const state = c => c.steps[c.recap.at];
+        const pending = c => state(c).permission === 'asking' || state(c).check === 'parked';
+        const unread = c => !read.has(c.id);
+        const groups = [
+            ['unread', say('未讀進度', 'Unread progress'), unread],
+            ['recovered', say('失敗或中斷後已整合', 'Integrated after a setback'), c => unread(c) && c.recap.counts.recovered > 0],
+            ['pending', say('等你處理', 'Needs you'), pending],
+        ];
+        const filters = new Map(), goals = new Map();
+        let active = 'unread', selected;
+        for (const [id, label] of groups) {
+            const filter = button('recapFilter', id, label, () => {
+                active = id;
+                render();
+            });
+            filter.append(el('b'));
+            filters.set(id, filter);
+            $('.recap-filters').append(filter);
+        }
+        for (const c of examples) {
+            const row = button('recapGoal', c.id, '', () => {
+                selected = c;
+                render();
+                showDetail();
+            });
+            const total = c.goal.tickets.length;
+            const count = c.recap.counts.integrated;
+            const meter = el('span', '', 'recap-ticks');
+            meter.setAttribute('aria-hidden', 'true');
+            for (let i = 0; i < total; i++) meter.append(el('i', '', i < count ? 'done' : ''));
+            const fraction = count + '/' + total;
+            const progress = say('已整合 ' + fraction, fraction + ' integrated');
+            row.append(el('strong', c.label), el('span'), meter, el('small', progress));
+            goals.set(c, row);
+            $('.recap-goals').append(row);
+        }
+
+        function showDetail() {
+            // Firefox can focus a partially visible panel without revealing
+            // its actions. Keep the decision and its effect in view together.
+            panel.focus({ preventScroll: true });
+            if (panel.getBoundingClientRect().top < parseFloat(getComputedStyle(panel).scrollMarginTop)
+                || status.getBoundingClientRect().bottom > window.innerHeight) {
+                panel.scrollIntoView({ block: 'center', behavior: 'instant' });
+            }
+        }
+
+        function render(marked) {
+            let visible;
+            for (const [id, , include] of groups) {
+                const matching = examples.filter(include);
+                const filter = filters.get(id);
+                filter.lastChild.textContent = matching.length;
+                filter.setAttribute('aria-pressed', String(active === id));
+                if (active === id) visible = matching;
+            }
+            if (!visible.includes(selected)) selected = visible[0];
+            for (const [c, row] of goals) {
+                row.hidden = !visible.includes(c);
+                row.setAttribute('aria-pressed', String(c === selected));
+                row.children[1].textContent = unread(c) ? say('未讀', 'Unread') : say('已讀', 'Read');
+            }
+            $('.recap-goals').hidden = !selected;
+            panel.replaceChildren();
+            const ack = marked ? say(marked.label + '的進度已標示為已讀。', marked.label + ' marked as read. ') : '';
+            if (!selected) {
+                panel.append(el('h3', say('這裡沒有未讀進度', 'No unread progress here')),
+                    el('p', say('選「等你處理」，就能查看還沒解決的問題。', 'Choose “Needs you” to see open decisions.')));
+                status.textContent = ack + say('已讀標記不會變更工單狀態。', 'Read markers leave ticket states unchanged.');
+                return;
+            }
+            const c = selected;
+            const { updated, recovered } = c.recap.counts;
+            const asking = state(c).permission === 'asking';
+            const check = recovered ? say('重試後已整合', 'Integrated after retry') : labels.parked;
+            const permission = asking ? labels.asking : log[c.recap.at.split(',').find(a => a !== 'retry')];
+            const row = (id, detail, needsYou) => {
+                const line = el('li');
+                line.append(el('span', c.goal.tickets.find(t => t.id === id).title),
+                    el('b', detail, needsYou ? 'needs-you' : ''));
+                return line;
+            };
+            const list = el('ul');
+            list.append(row('check', check, !recovered), row('permission', permission, asking));
+            const count = say('這次更新了 ' + updated + ' 張工單', updated + ' tickets updated');
+            panel.append(el('p', c.label + ' · ' + count), el('h3', c.goal.title), list);
+            const result = asking ? say('重試成功的工單已整合，另一張仍在等你核准。', 'The retry succeeded. A different ticket still needs approval.')
+                : !recovered ? say('驗收失敗的工單還沒重試。', 'The failed check still needs a retry.')
+                    : say('所有工單都已整合，成果尚未套用。', 'All tickets are integrated. The result has yet to be applied.');
+            status.textContent = ack + result;
+            if (unread(c)) {
+                panel.append(button('recapRead', c.id, say('標示為已讀', 'Mark as read'), () => {
+                    read.add(c.id);
+                    if (pending(c)) active = 'pending';
+                    render(c);
+                    showDetail();
+                }));
+            } else {
+                panel.append(el('p', say('已讀 · 工單狀態不變', 'Read · ticket states unchanged')));
+            }
+        }
+        $('[data-recap-reset]').onclick = () => {
+            read.clear();
+            active = 'unread';
+            selected = examples[0];
+            render();
+            filters.get(active).focus();
+        };
+        render();
+        $('.recap-lab').hidden = false;
+    }
+    catchUp();
+
     function fromAddress() {
-        if (location.hash === '#allocation') {
+        if (location.hash === '#allocation' || location.hash === '#catch-up') {
             if (!current) choose(cases[0]);
-            language.hash = 'allocation';
+            language.hash = location.hash;
             return;
         }
         const project = cases.find(c => c.id === location.hash.slice(1));

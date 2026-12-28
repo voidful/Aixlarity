@@ -296,6 +296,9 @@ const homepageChecks = [
         && html.includes('data-draft') && data.cases.length === 6
         && data.batches.length === 4 && html.includes('id="allocation"')
         && front.includes('href="/' + prefix + 'try/#allocation"')
+        && front.includes('href="/' + prefix + 'try/#catch-up"') && html.includes('id="catch-up"')
+        && data.cases.filter(c => c.recap).length === 3
+        && data.cases.every(c => !c.recap || c.steps[c.recap.at])
         && data.cases.every(({ id, goal, url, steps }) => url === '/' + prefix + 'try/goals/' + id + '.json'
           && fallback.includes('href="' + url + '"') && Object.keys(steps).length === 8
           && built.get(url.slice(1)) === JSON.stringify(goal, null, 2) + '\n');

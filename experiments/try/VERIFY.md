@@ -25,7 +25,11 @@ node docs/validate.mjs
 - `goal run` 必須同時出現一張等待授權的工單，以及一張因第一版內容錯誤而未通過檢查的工單。`tries` 設為 1，手動執行 `goal retry check` 後才會用 `[again]` 寫入修正版。每次決策後都執行 `goal resume`。
 - 每個時間點會核對事件紀錄、CLI 顯示的待處理事項、整合分支的檔案與完整內容，以及原始專案的 HEAD、索引與工作目錄。拒絕和允許都必須對應到同一個待答請求，後續工單必須等相依工單整合後才能開始。
 - 每個時間點也會執行 `goal waits --json`。針對每個來源，再加上 `--source 工單ID` 比對直接等待、間接等待與同時等多個來源的工單。剛開始有兩張工單在等，其中一張同時等兩個來源。若先重試失敗的檢查，兩張工單仍在等，來源則只剩一個。
-- `runs.json` 僅含版本、情境代號、語言、目標 JSON 的 SHA-256、操作順序、各工單的狀態和等待路徑。`waits` 只記錄範例裡的工單 ID，從來源查到等待中的工單和下一張要等的工單。雜湊輸入為 `JSON.stringify(goal)` 的 UTF-8 位元組，不含結尾換行。官網建置時會核對每份下載檔的目標內容。
+- `runs.json` 僅含版本、情境代號、語言、目標 JSON 的 SHA-256、操作順序、各工單的狀態、等待路徑，以及下方回顧所用的步驟和統計數字。`waits` 只記錄範例裡的工單 ID，從來源查到等待中的工單和下一張要等的工單。雜湊輸入為 `JSON.stringify(goal)` 的 UTF-8 位元組，不含結尾換行。官網建置時會核對每份下載檔的目標內容。
+
+[跨專案回顧](https://aixlarity.com/try/#catch-up)挑選三個不同時點，中英文各驗證一次。網路商店先允許再重試，五張工單都已整合，尚未套用。公車提醒只重試驗收失敗的工單，另一張還在等核准。離線筆記已拒絕一次權限請求，驗收失敗的工單仍待重試。
+
+`verify.py` 在各自的暫存專案執行 `goal list --unread` 和 `goal recap`，逐張核對回顧裡的失敗、授權請求及整合紀錄，再用 `--through` 指定畫面所見的最後一筆紀錄，執行 `--mark-read`。已讀後，清單應移除該目標，事件序號、工單統計、待處理事項與套用狀態都必須維持原樣。網頁只載入這些範例的統計數字與既有快照，重新整理即可清除已讀標記。
 
 這是腳本代理的離線測試。Git 整合與 `grep -Fx` 驗收會實際執行。權限卡上的 `wc -l` 只供演練，兩種回答都會留下紀錄並繼續工作，兩者都不會真的執行該指令。測試無法評估付費模型、訂閱扣款或真人滿意度。
 
@@ -33,9 +37,11 @@ node docs/validate.mjs
 
 Run the first command above from the repository root to verify the checked-in data. Use a trusted packaged 0.20.0 CLI, Node.js, Python 3.9 or newer, Git, grep and a supported check sandbox. Pass `--binary /path/to/aixlarity` to select a different installation. The second command block regenerates the data and rebuilds the site.
 
-Each of 12 bilingual fixtures has four independent runs. Answer the permission question before or after retrying the failed check, choosing either allow or deny. At all three checkpoints the verifier compares the event history, the CLI view, the integrated files and the unchanged original Git project. Only the fixture digest, public identifiers, decisions and ticket states accompany the CLI version in the output.
+Each of 12 bilingual fixtures has four independent runs. Answer the permission question before or after retrying the failed check, choosing either allow or deny. At all three checkpoints the verifier compares the event history, the CLI view, the integrated files and the unchanged original Git project. The versioned report contains the fixture digest, public identifiers, decisions, ticket states, wait paths and the selected recap counters.
 
 At each checkpoint, the verifier also runs `goal waits --json` and queries each source with `--source TICKET_ID`. It checks direct and shared counts against the event history. The public `waits` map contains only the sample ticket IDs, keyed by source and then by waiting ticket. Each value is the next ID toward the source.
+
+[Catch up across projects](https://aixlarity.com/en/try/#catch-up) uses three checkpoints in each language. The shop integrated all five tickets without applying them. Bus alerts passed the retry with permission still pending. Offline notes denied the request and still needs a retry. The verifier checks `goal list --unread` and `goal recap` against individual tickets. Marking each recap as read through its last recorded event must clear that inbox entry while preserving the sequence number, goal state, ticket counts, pending decisions and acceptance state.
 
 The built-in fake agent records both permission decisions. It never runs the optional line count. Git and the full-line grep checks run locally. The exercise measures the workflow with scripted inputs and cannot establish real model quality, subscription costs or user satisfaction.
 
@@ -58,16 +64,18 @@ The [checkout example](https://aixlarity.com/en/try/#allocation) uses a scripted
 
 ```sh
 python3 -B experiments/try/test_browser.py
+python3 -B experiments/try/test_recaps.py
 python3 -B experiments/try/test_desktop.py
 python3 -B experiments/try/test_guides.py
 ```
 
 - `test_browser.py` 在本機提供靜態網頁。中英文各以窄螢幕觸控模擬與桌面鍵盤完成 12 條路徑，另檢查草稿、重新載入、複製失敗、檔案下載與網路請求。切換情境會分別保留進度和草稿。網址只記錄情境，重開頁面會從頭開始。加上 `--base https://aixlarity.com` 可驗證正式站。
+- `test_recaps.py` 測試中英文各三種寬度。用觸控模擬或鍵盤篩選目標、標示為已讀、找回待核准與驗收失敗的工單，並確認原本的草稿及操作紀錄不受影響。
 - `test_desktop.py` 從 12 個新資料夾開始，在桌面版服務的頁面建立 Git 儲存庫，明確信任當次測試資料夾，貼上各語言版本的範例 JSON，再由「協作」檢視確認每次決策後的整合進度。測試停在等待套用的畫面。操作介面使用 Chrome，沒有走 macOS 原生的資料夾選取視窗。
 - `test_guides.py` 依網站地圖逐頁測試 10 種寬度，檢查「回到頂端」是否遮住內文。在招募頁按下按鈕後，會確認鍵盤焦點回到文章。中英文招募頁各下載 4 次邀請單，逐一比對 PDF，並測試手動複製和切換語言。測試不會改寫剪貼簿或送出回饋。
-- 網站測試 `test_browser.py` 和 `test_guides.py` 也可加上 `--browser firefox` 或 `--browser webkit`。請先安裝對應的 Playwright 瀏覽器。Firefox 用窄視窗模擬觸控操作。macOS 的 WebKit 用 Option + Tab 選取連結。要回到上一個控制項，可搭配 Shift 鍵反向移動。
+- 網站測試 `test_browser.py`、`test_recaps.py` 和 `test_guides.py` 也可加上 `--browser firefox` 或 `--browser webkit`。請先安裝對應的 Playwright 瀏覽器。Firefox 用窄視窗模擬觸控操作。macOS 的 WebKit 用 Option + Tab 選取連結。要回到上一個控制項，可搭配 Shift 鍵反向移動。
 - 以上測試都不會把草稿交給模型。自訂草稿是要貼到「這次想完成什麼？」的一般文字，與可以直接執行的模擬工單 JSON 分開。這些練習和測試都不列入真人滿意度統計。
 
 Build the site first. The commands above need Python Playwright and Chromium or Google Chrome. The browser test checks touch emulation and desktop keyboard navigation, including downloads, private drafts and the clipboard fallback. Pass `--base https://aixlarity.com` to check the public site. The desktop test imports each of the 12 exercise files in a fresh folder through the helper’s web interface. It uses Git and the fake executor, checks progress after each decision and stops before applying changes. It does not exercise the native Mac folder picker. A customized draft is plain text for the planner and stays separate from the executable practice files. Neither test sends a draft to a model or counts towards user ratings.
 
-`test_guides.py` checks every page in the sitemap at ten widths, then verifies focus, PDF downloads, language links and both clipboard outcomes on the invitation pages. It never sends feedback or writes to the system clipboard. Both website tests accept `--browser firefox` and `--browser webkit` with the corresponding Playwright browser installed. Firefox uses a narrow touch viewport. On macOS, WebKit uses Option-Tab to include links. These checks do not cover physical phones.
+`test_guides.py` checks every page in the sitemap at ten widths, then verifies focus, PDF downloads, language links and both clipboard outcomes on the invitation pages. It never sends feedback or writes to the system clipboard. `test_recaps.py` replays the three goals in both languages at three widths. It checks keyboard and touch input, open decisions after marking items as read, and draft isolation. All three website tests accept `--browser firefox` and `--browser webkit` with the corresponding Playwright browser installed. Firefox uses a narrow touch viewport. On macOS, WebKit uses Option-Tab to include links. These checks do not cover physical phones.

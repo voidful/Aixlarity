@@ -2,6 +2,16 @@
   "version": "0.20.0",
   "runs": [
     {
+      "recap": {
+        "step": 2,
+        "counts": {
+          "integrated": 5,
+          "problems": 1,
+          "recovered": 1,
+          "reviews": 0,
+          "updated": 5
+        }
+      },
       "id": "shop",
       "lang": "zh-Hant",
       "sha256": "897dc413dd309c133a6f3e2e66c3898e3dcec2211192c40348ed2df5ece80224",
@@ -200,6 +210,16 @@
       ]
     },
     {
+      "recap": {
+        "step": 2,
+        "counts": {
+          "integrated": 5,
+          "problems": 1,
+          "recovered": 1,
+          "reviews": 0,
+          "updated": 5
+        }
+      },
       "id": "shop",
       "lang": "en",
       "sha256": "745b968f201dfa77ade718e8e280028537d41216c7f1b225623ffec5d3d30f5a",
@@ -496,6 +516,16 @@
       ]
     },
     {
+      "recap": {
+        "step": 1,
+        "counts": {
+          "integrated": 2,
+          "problems": 1,
+          "recovered": 1,
+          "reviews": 0,
+          "updated": 3
+        }
+      },
       "id": "transit",
       "lang": "zh-Hant",
       "sha256": "ef141c5ccd8cca1a03e4eb3ec55561c404955927c9becf98251cb28236f74e82",
@@ -694,6 +724,16 @@
       ]
     },
     {
+      "recap": {
+        "step": 1,
+        "counts": {
+          "integrated": 2,
+          "problems": 1,
+          "recovered": 1,
+          "reviews": 0,
+          "updated": 3
+        }
+      },
       "id": "transit",
       "lang": "en",
       "sha256": "f2e8b586717c639bf5a924e6ecb8b46613276822c5b25d05ab56bf80db9262c4",
@@ -843,6 +883,16 @@
       ]
     },
     {
+      "recap": {
+        "step": 1,
+        "counts": {
+          "integrated": 3,
+          "problems": 1,
+          "recovered": 0,
+          "reviews": 0,
+          "updated": 4
+        }
+      },
       "id": "notes",
       "lang": "zh-Hant",
       "sha256": "c5d7b05c71d051678a4e1f40d4b1007ef0be7acf6f222988401e23717c7459bd",
@@ -1041,6 +1091,16 @@
       ]
     },
     {
+      "recap": {
+        "step": 1,
+        "counts": {
+          "integrated": 3,
+          "problems": 1,
+          "recovered": 0,
+          "reviews": 0,
+          "updated": 4
+        }
+      },
       "id": "notes",
       "lang": "en",
       "sha256": "5097bba2581890bb3177ba7c02a2c410e52f6264a672067c7f80c4d1dc46fcbf",
