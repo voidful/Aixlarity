@@ -110,6 +110,7 @@ jobs:
           # Give the authoritative server a head start, but a runner may not
           # be able to query it directly.
           host=${address#https://}
+          echo "::add-mask::$host"
           keeper=$(dig +time=2 +tries=1 +short NS trycloudflare.com | head -n 1)
           for try in $(seq 60); do
             kill -0 "$tunnel_pid" || exit 1
@@ -117,11 +118,20 @@ jobs:
             if dig +time=2 +tries=1 +short "$host" "@$keeper" A | grep -Eq '^[0-9.]+$'; then break; fi
             sleep 2
           done
-          # A new name can take several more minutes to reach the runner.
-          # Keep the app closed until the resolver used by curl can find it.
+          # A new name can stay unresolved on this runner for ten minutes.
+          # Try the tunnel provider's DNS over HTTPS every 30 seconds. Keep
+          # both TLS checks and the original hostname. A 502 is normal before
+          # the app starts. Only this step's curl processes use the fallback.
+          fallback=$(mktemp -d "$RUNNER_TEMP/tunnel-dns.XXXXXXXX")
+          printf '%s\n' 'doh-url = "https://cloudflare-dns.com/dns-query"' > "$fallback/.curlrc"
           for try in $(seq 96); do
             kill -0 "$tunnel_pid" || exit 1
             if getent ahosts "$host" >/dev/null; then break; fi
+            if (( try % 6 == 0 )) && CURL_HOME="$fallback" curl -s --max-time 5 -o /dev/null "$address/"; then
+              echo 'Reached the HTTPS tunnel using Cloudflare DNS.'
+              export CURL_HOME="$fallback"
+              break
+            fi
             if [ "$try" = 96 ]; then
               echo '::error::The temporary tunnel hostname never resolved on this runner.'
               exit 1
