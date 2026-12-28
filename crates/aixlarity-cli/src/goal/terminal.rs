@@ -90,6 +90,7 @@ fn unread_counts(counts: Unread) -> String {
         updated,
         problems,
         recovered,
+        withheld,
         reviews,
         integrated,
     } = counts;
@@ -107,6 +108,12 @@ fn unread_counts(counts: Unread) -> String {
         items.push(local_format!(
             "其中 {recovered} 張後來已整合",
             "Later integrated {recovered}"
+        ));
+    }
+    if withheld > 0 {
+        items.push(local_format!(
+            "交接曾遭攔截 {withheld} 張",
+            "Tickets with blocked handoffs {withheld}"
         ));
     }
     if reviews > 0 {
@@ -160,7 +167,9 @@ pub(super) fn recap(goal: &str, recap: &Recap) -> String {
         let mut items = Vec::new();
         // Review failures and interruptions are subsets. Name the reason
         // without presenting a second failed attempt for the same event.
-        let failures = ticket.failures - ticket.rejected - ticket.incomplete;
+        let withheld = ticket.withheld - ticket.review_withheld;
+        let failures = ticket.failures - ticket.rejected - ticket.incomplete - withheld;
+        let incomplete = ticket.incomplete - ticket.review_withheld;
         let interrupted = ticket.interrupted - ticket.review_interrupted;
         for (n, tw, en) in [
             (ticket.reassigned, "自動改派", "Reassigned"),
@@ -168,12 +177,18 @@ pub(super) fn recap(goal: &str, recap: &Recap) -> String {
             (ticket.asked, "請求授權", "Permission requested"),
             (ticket.claimed, "送驗", "Submitted for checks"),
             (failures, "失敗", "Failed attempts"),
+            (withheld, "交接遭攔截", "Handoffs blocked"),
             (interrupted, "中斷", "Interrupted"),
             (ticket.checked, "通過檢查", "Checks passed"),
             (ticket.review_started, "開始互審", "Peer review started"),
             (ticket.review_interrupted, "互審中斷", "Review interrupted"),
             (ticket.rejected, "退回修改", "Changes requested"),
-            (ticket.incomplete, "互審未完成", "Incomplete reviews"),
+            (incomplete, "互審未完成", "Incomplete reviews"),
+            (
+                ticket.review_withheld,
+                "互審交接遭攔截",
+                "Review handoffs blocked",
+            ),
             (ticket.flagged, "等你確認", "Held for inspection"),
             (ticket.confirmed, "你已確認", "Confirmed by you"),
             (ticket.approved, "通過互審", "Review passed"),

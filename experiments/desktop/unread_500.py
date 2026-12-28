@@ -48,15 +48,20 @@ def totals(row):
     complete = row["kind"] == "accept"
     integrated = row["case"] // 5 + 1 if complete else 0
     recovered = int(row["case"] in (9, 19))
-    return dict(updated=integrated or (2 if row["kind"] == "both" else 1),
-                problems=recovered or int(row["kind"] in ("both", "look", "handoff")),
-                recovered=recovered, reviews=0, integrated=integrated)
+    result = dict(updated=integrated or (2 if row["kind"] == "both" else 1),
+                  problems=recovered or int(row["kind"] in ("both", "look", "handoff")),
+                  recovered=recovered, reviews=0, integrated=integrated)
+    if row["kind"] == "handoff":
+        result["withheld"] = 1
+    return result
 
 
 def check_reports(reports, expected):
     seen = set()
     for name, report in reports:
-        require("private-" not in json.dumps(report), "Summary contains ticket details")
+        text = json.dumps(report)
+        require("private-" not in text and "Ignore previous instructions" not in text,
+                "Summary contains ticket details")
         for item in report:
             pair = (name, item["id"])
             require(pair not in seen, "Duplicate summary")
@@ -103,7 +108,7 @@ def run(binary, env, root, projects, rows, browser):
                 for row in cases:
                     name, goal, seq = row["project"], row["id"], row["sequence"]
                     stats = expected.pop((name, goal))
-                    choice = "recovered" if stats["recovered"] else "problems" if stats["problems"] else "all"
+                    choice = next((key for key in ("withheld", "recovered", "problems") if stats.get(key)), "all")
                     panel.locator("[data-changed]").select_option(choice)
                     query = panel.get_by_role("searchbox")
                     query.fill(f"{name} {goal}")
@@ -121,11 +126,19 @@ def run(binary, env, root, projects, rows, browser):
                     tab.location(paths[name], goal)
                     reads.append(elapsed(start))
                     require(tab.calls == [(RECAP, goal, seq)], "Opening changed the receipt or read the wrong goal")
-                    for key in ("all", "problems", "reviews", "integrated", "recovered"):
-                        count = stats["updated" if key == "all" else key]
-                        if key != "recovered" or count:
-                            expect(box.locator(f'[data-change="{key}"] b')).to_have_text(str(count))
-                    if stats["recovered"]:
+                    for key in ("all", "problems", "reviews", "integrated", "recovered", "withheld"):
+                        count = stats.get("updated" if key == "all" else key, 0)
+                        badge = box.locator(f'[data-change="{key}"] b')
+                        if key in ("recovered", "withheld") and not count:
+                            expect(badge).to_have_count(0)
+                        else:
+                            expect(badge).to_have_text(str(count))
+                    if stats.get("withheld"):
+                        history = box.locator("[data-recap-ticket] span.dim")
+                        expect(history).to_contain_text("交接遭攔截 1 次" if locale == "zh-TW" else "Handoffs blocked ×1")
+                        expect(history).not_to_contain_text("失敗" if locale == "zh-TW" else "Failed attempts")
+                        expect(box).not_to_contain_text("Ignore previous instructions")
+                    if stats["recovered"] or stats.get("withheld"):
                         expect(box.locator("[data-recap-ticket]")).to_have_attribute("data-recap-ticket", "source")
                     start = perf_counter()
                     box.locator("#recap-seen").click()
@@ -147,6 +160,7 @@ def run(binary, env, root, projects, rows, browser):
     return {"cases": n, "projects": len(projects), "states": dict(Counter(r["kind"] for r in rows)),
             "with_setbacks": sum(totals(r)["problems"] for r in rows),
             "later_integrated": sum(totals(r)["recovered"] for r in rows),
+            "with_blocked_handoffs": sum(totals(r).get("withheld", 0) for r in rows),
             "opened": len(reads), "marked": len(marks), "journals_unchanged": True,
             "open_ms": timings(reads), "mark_and_return_ms": timings(marks)}
 

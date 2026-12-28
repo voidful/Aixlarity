@@ -482,3 +482,15 @@ test('a second owner or CLI can advance the selected position, and an older resp
 	await refresh(20);
 	assert.equal(app.seenThrough, 15);
 });
+
+test('the handoff activity filter includes recovered work without creating a current request', () => {
+	const app = page(project('/A',
+		goal('fixed', [], { unread: { updated: 1, recovered: 1, problems: 1, withheld: 1, integrated: 1 } }),
+		goal('failed-check', [], { unread: { updated: 1, problems: 1 } })));
+	tab(app, 'unread').props.onclick();
+	choose(app, 'data-changed', 'withheld');
+	assert.equal(rows(app).length, 1);
+	assert.match(text(rows(app)[0]), /Tickets with blocked handoffs · 1/);
+	rows(app)[0].props.onclick();
+	assert.deepEqual(app.opened, [['/A', 'fixed', { kind: 'recap', changed: 'withheld' }]]);
+});

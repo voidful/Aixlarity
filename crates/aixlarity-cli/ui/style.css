@@ -1423,12 +1423,12 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .wait-child code { color: var(--dim); margin-inline-start: 9px; font-size: 12px; }
 .wait-child strong { font-size: 15px; }
 .wait-more { margin-block: 10px 0; }
-.wait-search { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; margin-bottom: 12px; }
-.wait-search label { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; font-weight: 600; font-size: 14px; }
-.wait-search input { flex: 1 0 100%; min-width: 0; height: 44px; font-weight: 400; font-size: 16px; }
-.wait-search span { font-weight: 400; font-variant-numeric: tabular-nums; }
-.wait-search button { width: 44px; height: 44px; font-size: 19px; padding: 0; margin-inline-start: 6px; }
-.wait-search p { grid-column: 1 / -1; margin-top: 6px; }
+.ticket-search { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; margin-bottom: 12px; }
+.ticket-search label { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; font-weight: 600; font-size: 14px; }
+.ticket-search input { flex: 1 0 100%; min-width: 0; height: 44px; font-weight: 400; font-size: 16px; }
+.ticket-search span { font-weight: 400; font-variant-numeric: tabular-nums; }
+.ticket-search button { width: 44px; height: 44px; font-size: 19px; padding: 0; margin-inline-start: 6px; }
+.ticket-search p { grid-column: 1 / -1; margin-top: 6px; }
 .wait-body, .wait-controls button, .waits code { overflow-wrap: anywhere; white-space: normal; }
 .wait-path { background: var(--paper); border-radius: 9px; padding: 12px; margin-top: 10px; }
 .wait-path ol { list-style-type: decimal; padding-inline-start: 2.2em; }
@@ -1467,16 +1467,18 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .recap-action { color: var(--ask-text); background: var(--attention); border-color: transparent; width: 100%; font-weight: 600; padding: 10px 12px; text-align: left; }
 .recap-action span { flex-shrink: 0; font-size: 13px; }
 .recap-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
-.recap .recap-filters:has([data-change=recovered]) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.recap .recap-filters:has([data-change]:nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.recap .recap-filters:has([data-change]:nth-child(6)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .recap-filters button { padding: 9px 4px; font-size: 13px; color: var(--dim); border-color: var(--line); }
 .recap-filters button:disabled { opacity: 1; background: var(--paper); border-color: transparent; }
-.recap-filters b { display: block; color: var(--ink); font-size: 21px; font-variant-numeric: tabular-nums; }
+.recap-filters b { display: block; white-space: nowrap; flex: none; color: var(--ink); font-size: 21px; font-variant-numeric: tabular-nums; }
 .recap-filters [aria-pressed=true] { color: var(--work); border-color: var(--work); background: var(--work-ahead); }
 .recap-filters [aria-pressed=true] b, .recap .recap-current { color: var(--work); }
 .recap ul { list-style: none; }
 .recap li + li { border-top: 1px solid var(--line); }
 .recap li button { width: 100%; border: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; text-align: left; gap: 3px 10px; padding: 12px 7px; }
 .recap li button > * { grid-column: 1; }
+.recap li .recap-id { display: inline-block; font: 12px var(--mono); color: var(--dim); max-width: 100%; overflow-wrap: anywhere; }
 .recap li .arrow { grid-column: 2; grid-row: 1 / 4; color: var(--dim); font-size: 17px; }
 .recap .recap-current { font-size: 13px; font-weight: 600; }
 .recap footer { padding: 0 var(--pad); }
@@ -1485,8 +1487,8 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .recap footer > div { justify-content: flex-end; flex-wrap: wrap; }
 .recap footer button { min-height: 40px; }
 @media (max-width: 500px) {
-	.recap-filters, .recap .recap-filters:has([data-change=recovered]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-	.recap [data-change=recovered] { grid-column: 1 / -1; }
+	.recap-filters, .recap .recap-filters:has([data-change]:nth-child(n+5)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.recap [data-change]:nth-child(5):last-child { grid-column: 1 / -1; }
 	.recap-filters button { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 8px 2px; }
 	.recap-filters b { font-size: 17px; }
 	.recap-action { flex-wrap: wrap; }

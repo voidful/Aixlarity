@@ -430,10 +430,19 @@ class Replay(Visit):
         recap = p.locator("#recap")
         expect(recap).to_have_attribute("data-after", "0")
         filters = recap.locator(".recap-filters button")
+
+        def check_title():
+            # Older helpers displayed only the title. When IDs are present,
+            # require the matching ticket's exact ID, even for duplicate titles.
+            title = recap.locator("[data-recap-ticket=part0] strong")
+            expect(title).to_be_visible()
+            suffix = " part0" if title.locator(".recap-id").count() else ""
+            expect(title).to_have_text(self.left + suffix)
+
         if case in (15, 16):
             filters.nth(1).click()
             expect(recap.locator("li button")).to_have_count(1)
-            expect(recap.locator("li strong")).to_have_text(self.left)
+            check_title()
             if case == 16:
                 # Reading about a violation must not approve or retry the work.
                 p.click("#recap-seen")
@@ -442,7 +451,7 @@ class Replay(Visit):
                 return "blocked"
         filters.nth(3).click()
         expect(recap.locator("li button")).to_have_count(3)
-        expect(recap.locator("[data-recap-ticket=part0] strong")).to_have_text(self.left)
+        check_title()
         shown = recap.get_attribute("data-through")
         p.click("#recap-seen")
         expect(recap).to_have_count(0)

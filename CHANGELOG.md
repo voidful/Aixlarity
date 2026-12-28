@@ -6,6 +6,22 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.21.0] — 2026-12-28
+
+### 在進度回顧中搜尋工單
+
+- 按 **G**，選 **未讀進度** 和 [**交接曾遭攔截**](https://aixlarity.com/many-agents/#recap-search)，找出哪些專案有交接紀錄需要查看。回顧會區分一般交接與互審交接，顯示次數，不顯示遭攔截的原文。
+- 回顧超過 12 張工單時，可用名稱、ID 或目前負責的代理搜尋。即使還沒展開清單，也能找到同名工單並核對 ID。按 **Enter** 移到搜尋結果，再按一次才開啟。
+- 畫面會說明標示為已讀的範圍。即使只顯示部分結果，已讀位置仍涵蓋這一整批動態，不會核准請求或套用成果。
+- 不用安裝也能[試看三個專案的新進度](https://aixlarity.com/try/#catch-up)。
+
+### Find a ticket in a recap
+
+- Press **G** and filter **Unread progress** by [**Had blocked handoffs**](https://aixlarity.com/en/many-agents/#recap-search). See separate counts for handoffs blocked during peer review. The recap leaves out the withheld text.
+- Search a recap of more than 12 tickets by title, ID or current agent, including rows you have yet to expand. Check the ID of a same-titled ticket. **Enter** focuses a result, then a second press opens it.
+- The footer explains which tickets will be marked as read. The whole snapshot is covered, even when filtered. Approvals and acceptance remain separate.
+- [Try it with three projects](https://aixlarity.com/en/try/#catch-up) in your browser.
+
 ## [0.20.0] — 2026-12-28
 
 ### 跨專案查看未讀進度

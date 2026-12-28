@@ -47,9 +47,29 @@ pub struct TicketRecap {
     pub incomplete: u32,
     /// Failed turns, checks, reviews (including rejections) and merges.
     pub failures: u32,
+    /// Subset of failures caused by the handoff guard, including reviews.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub withheld: u32,
+    /// Subset of both withheld and incomplete, never a review verdict.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub review_withheld: u32,
     pub interrupted: u32,
     /// Subset of interrupted that happened during peer review.
     pub review_interrupted: u32,
+}
+
+// Keep prior reports stable when no handoff was blocked.
+fn is_zero<T: Default + PartialEq>(n: &T) -> bool {
+    n == &T::default()
+}
+
+impl TicketRecap {
+    // A block is a failed attempt, not another failure. Only the typed cause
+    // matters. A message that mentions a block is not evidence of one.
+    fn failed(&mut self, cause: Cause) {
+        self.failures += 1;
+        self.withheld += u32::from(cause == Cause::ContextBlocked);
+    }
 }
 
 /// The overview only needs per-ticket totals. Do not send ticket IDs, raw
@@ -59,6 +79,9 @@ pub struct Unread {
     pub updated: usize,
     pub problems: usize,
     pub recovered: usize,
+    /// Tickets with a blocked handoff in the interval, even if later integrated.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub withheld: usize,
     pub reviews: usize,
     pub integrated: usize,
 }
@@ -80,6 +103,7 @@ impl Unread {
             totals.updated += 1;
             totals.problems += usize::from(problem);
             totals.recovered += usize::from(problem && item.integrated);
+            totals.withheld += usize::from(item.withheld > 0);
             totals.reviews += usize::from(review);
             totals.integrated += usize::from(item.integrated);
         }
@@ -106,13 +130,13 @@ fn count(tickets: &mut BTreeMap<String, TicketRecap>, event: &Event) -> io::Resu
         Event::TurnStarted { step, .. } => row(tickets, &step.ticket)?.started += 1,
         Event::TurnEnded { step, outcome, .. } => match outcome {
             TurnOutcome::Asked { .. } => row(tickets, &step.ticket)?.asked += 1,
-            TurnOutcome::Failed { .. } => row(tickets, &step.ticket)?.failures += 1,
+            TurnOutcome::Failed { failure } => row(tickets, &step.ticket)?.failed(failure.cause),
             TurnOutcome::Interrupted { .. } => row(tickets, &step.ticket)?.interrupted += 1,
             TurnOutcome::Claimed { .. } => row(tickets, &step.ticket)?.claimed += 1,
         },
         Event::Checked { step, outcome, .. } => match outcome {
             CheckOutcome::Passed { .. } => row(tickets, &step.ticket)?.checked += 1,
-            CheckOutcome::Failed { .. } => row(tickets, &step.ticket)?.failures += 1,
+            CheckOutcome::Failed { failure } => row(tickets, &step.ticket)?.failed(failure.cause),
         },
         Event::ReviewStarted { step, .. } => row(tickets, &step.ticket)?.review_started += 1,
         Event::ReviewEnded { step, outcome, .. } => {
@@ -125,7 +149,8 @@ fn count(tickets: &mut BTreeMap<String, TicketRecap>, event: &Event) -> io::Resu
                     item.review_interrupted += 1;
                 }
                 ReviewOutcome::Failed { failure } => {
-                    item.failures += 1;
+                    item.failed(failure.cause);
+                    item.review_withheld += u32::from(failure.cause == Cause::ContextBlocked);
                     if failure.cause == Cause::ReviewRejected {
                         item.rejected += 1;
                     } else {
@@ -137,7 +162,7 @@ fn count(tickets: &mut BTreeMap<String, TicketRecap>, event: &Event) -> io::Resu
         Event::ReviewConfirmed { ticket, .. } => row(tickets, ticket)?.confirmed += 1,
         Event::Merged { step, outcome, .. } => match outcome {
             MergeOutcome::Integrated { .. } => row(tickets, &step.ticket)?.integrated = true,
-            MergeOutcome::Failed { .. } => row(tickets, &step.ticket)?.failures += 1,
+            MergeOutcome::Failed { failure } => row(tickets, &step.ticket)?.failed(failure.cause),
         },
         _ => {}
     }

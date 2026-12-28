@@ -2,9 +2,10 @@
 // plan can be useful context even when neither agent has to stop for it.
 import { dispatchText } from './dispatch.js';
 import { h } from './dom.js';
+import { ticketSearch } from './ticket-search.js';
 import { t } from './i18n.js';
 import { isOpen } from './layout.js';
-import { agents, digits, doing, reviewerName, standing, stageLabel, STATES } from './words.js';
+import { agents, digits, doing, fold, reviewerName, standing, stageLabel, STATES } from './words.js';
 import { labels, pathToSource, reason, traceWait, waitingFor, waitPath } from './wait-graph.js';
 
 const PAGE = 12;
@@ -181,39 +182,17 @@ function search(app, rows, child) {
 	if (rows.length <= PAGE && !value) return [rows];
 	const matches = entry => {
 		const row = app.rows[child ? entry : app.indexOf(entry.ticket)];
-		return row && (row.id + ' ' + row.title).toLowerCase().includes(query);
+		return row && fold(row.id + ' ' + row.title).includes(query);
 	};
-	const query = value.trim().toLowerCase();
+	const query = fold(value).trim();
 	const found = query ? rows.filter(matches) : rows;
 	const change = text => {
 		state[key] = text;
 		state[child ? 'childLimit' : 'limit'] = PAGE;
 		app.schedule();
 	};
-	const controls = h('div.wait-search', {},
-		h('label', {}, label, h('span.dim', { role: 'status', 'aria-atomic': 'true' },
-			digits(found.length), ' / ', digits(rows.length)),
-			h('input', { type: 'text', role: 'searchbox', placeholder: t`Title or ID`, 'aria-label': label,
-				autocomplete: 'off', spellcheck: 'false', autocapitalize: 'none', value,
-				oninput: event => change(event.target.value),
-				onkeydown: event => {
-					if (event.isComposing || event.keyCode === 229) return;
-					if (event.key === 'Escape' && value) {
-						event.preventDefault();
-						event.stopPropagation();
-						change('');
-					} else if (event.key === 'Enter' && found.length) {
-						event.preventDefault();
-						event.target.closest('.wait-search').parentElement
-							.querySelector(child ? '.wait-route' : '.wait-expand')?.focus();
-					}
-				},
-			})),
-		value && h('button', { type: 'button', 'aria-label': t`Clear search`, onclick: event => {
-			event.currentTarget.parentElement.querySelector('input').focus();
-			change('');
-		} }, '×'),
-		!found.length && h('p.dim', {}, t`None found`));
+	const controls = ticketSearch({ label, value, found: found.length, total: rows.length, change,
+		target: child ? '.wait-route' : '.wait-expand' });
 	return [found, controls];
 }
 

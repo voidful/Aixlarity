@@ -193,6 +193,90 @@ fn automatic_handoffs_show_up_even_if_the_new_agent_has_not_started() {
 }
 
 #[test]
+fn guard_counts_only_typed_failures_without_copying_their_text_or_double_counting() {
+    use crate::goals::journal::{Failure, Next};
+
+    let owner = asking();
+    let store = &owner.0;
+    let step = board(&[("a", &[], "a")]).next_step(0);
+    let failure = |cause| Failure {
+        cause,
+        detail: "private handoff was blocked".into(),
+        next: Next::Fresh { hint: None },
+        gave_up: true,
+    };
+    let review = |cause| Event::ReviewEnded {
+        step: step.clone(),
+        models: Default::default(),
+        commit: "private commit".into(),
+        outcome: ReviewOutcome::Failed {
+            failure: failure(cause),
+        },
+        usd: 0.0,
+        estimated: false,
+    };
+    let (mut writer, _) = Journal::open(&store.journal()).unwrap();
+    for event in [
+        review(Cause::ReviewIncomplete),
+        Event::TurnEnded {
+            step: step.clone(),
+            models: Default::default(),
+            outcome: TurnOutcome::Failed {
+                failure: failure(Cause::ContextBlocked),
+            },
+            session_usd: 0.0,
+            estimated: false,
+        },
+        Event::Checked {
+            step: step.clone(),
+            outcome: CheckOutcome::Failed {
+                failure: failure(Cause::ContextBlocked),
+            },
+            evidence: Default::default(),
+        },
+        review(Cause::ContextBlocked),
+        Event::Merged {
+            step: step.clone(),
+            outcome: MergeOutcome::Failed {
+                failure: failure(Cause::ContextBlocked),
+            },
+            checks: vec![],
+        },
+        Event::Merged {
+            step: step.clone(),
+            outcome: MergeOutcome::Integrated {
+                commit: "private result".into(),
+            },
+            checks: vec![],
+        },
+    ] {
+        writer.append(event).unwrap();
+    }
+    let plain = store.recap(4).unwrap();
+    assert_eq!(plain.tickets[0].withheld, 0);
+    assert!(json!(plain.tickets[0]).get("withheld").is_none());
+    let full = store.recap(9).unwrap();
+    let ticket = &full.tickets[0];
+    assert_eq!((ticket.failures, ticket.withheld), (5, 4));
+    assert_eq!((ticket.incomplete, ticket.review_withheld), (2, 1));
+    assert!(!serde_json::to_string(&full).unwrap().contains("private"));
+    let records = store.read().unwrap();
+    let summary = store.unread_progress(&records).unwrap().1;
+    assert_eq!(summary, Unread::from_tickets(&full.tickets));
+    assert_eq!(
+        json!(summary),
+        json!({
+            "updated":1, "problems":1, "reviews":1, "integrated":1, "recovered":1, "withheld":1
+        })
+    );
+    store.mark_seen(8).unwrap();
+    let newer = store.unread_progress(&records).unwrap().1;
+    assert_eq!(newer.integrated, 1);
+    assert_eq!((newer.withheld, newer.recovered), (0, 0));
+    assert!(json!(newer).get("withheld").is_none());
+}
+
+#[test]
 fn progress_counts_recovery_once_and_only_in_the_unread_interval() {
     use crate::goals::journal::{Failure, Next};
     let owner = asking();
@@ -240,6 +324,7 @@ fn progress_counts_recovery_once_and_only_in_the_unread_interval() {
             updated: 1,
             problems: 1,
             recovered: 1,
+            withheld: 0,
             integrated: 1,
             reviews: 0
         }
@@ -302,6 +387,7 @@ fn interrupted_reviews_and_later_integration_belong_to_both_filters() {
             updated: 3,
             problems: 2,
             recovered: 1,
+            withheld: 0,
             reviews: 2,
             integrated: 1
         }

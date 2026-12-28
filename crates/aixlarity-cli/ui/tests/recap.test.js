@@ -12,7 +12,7 @@ function page() {
 	}));
 	return {
 		rows, needs: [], asks: new Map(), id: 'goal-A', project: '/project',
-		indexOf: id => rows.findIndex(row => row.id === id),
+		indexOf(id) { return this.rows.findIndex(row => row.id === id); },
 		goal: { sequence: 8, executor: 'fake' }, schedule() {}, report() {},
 	};
 }
@@ -150,4 +150,81 @@ test('another window can finish the requested recap while navigating without sil
 	assert.equal(find(recap(app), 'recap-seen'), undefined);
 	assert.ok(find(recap(app), 'recap-others'));
 	await markSeen(app, () => assert.fail('there is nothing to mark as read'));
+});
+
+const nodes = node => [node, ...(node.children || []).flatMap(nodes)];
+const contents = node => nodes(node).map(n => n.text ?? '').join('');
+const field = app => nodes(recap(app)).find(n => n.props?.role === 'searchbox');
+const listed = app => nodes(recap(app)).map(n => n.props?.['data-recap-ticket']).filter(Boolean);
+const query = (app, value) => field(app).props.oninput({ target: { value } });
+
+test('search reaches unrendered tickets, respects the live reviewer, and never reads private fields', async () => {
+	const app = page();
+	app.filter = 'do not change the main board';
+	app.rows = Array.from({ length: 115 }, (_, i) => ({
+		id: 'part' + i, title: '核對訂單', executor: 'claude', stage: 'waiting', depends_on: [],
+		doing: { text: 'private-command' }, instructions: 'private-note',
+	}));
+	app.rows[114].review_by = { executor: 'codex', model: 'peer' };
+	app.rows[113].title = '確認退款明細';
+	const changes = app.rows.toReversed().map(row => change(row.id, { failures: Number(row.id === 'part113') }));
+	const replies = [];
+	await openRecap(app, (method, params) => {
+		replies.push([method, params]);
+		return summary(changes);
+	});
+	assert.equal(listed(app).length, 20);
+	assert.match(contents(find(recap(app), 'recap-scope')), /Showing 20 of 115/);
+	const sorted = app.recap.groups.all.slice();
+	query(app, ' ＰＡＲＴ１ ');
+	assert.equal(listed(app)[0], 'part1');
+	assert.equal(listed(app).length, 20);
+	query(app, '核對 ＣＯＤＥＸ');
+	assert.deepEqual(listed(app), ['part114']);
+	query(app, 'CLAUDE part114');
+	assert.deepEqual(listed(app), []);
+	query(app, 'private');
+	assert.deepEqual(listed(app), []);
+	assert.equal(find(recap(app), 'recap-all-matches'), undefined);
+	query(app, '退款');
+	assert.deepEqual(listed(app), ['part113']);
+	assert.match(contents(find(recap(app), 'recap-scope')), /Showing 1 of 115/);
+	query(app, '');
+	assert.deepEqual(app.recap.groups.all, sorted);
+	assert.equal(app.filter, 'do not change the main board');
+	assert.deepEqual(replies, [['goals/recap', { goal: 'goal-A', through: 8 }]]);
+	assert.equal(app.seenThrough, 0);
+});
+
+test('a search never confirms a choice or moves focus for a pending composition or stale result', async () => {
+	const app = page();
+	await openRecap(app, () => summary(Array.from({ length: 42 }, (_, i) => change('gone-' + i))));
+	query(app, 'gone-40');
+	assert.deepEqual(listed(app), ['gone-40']);
+	const input = field(app).props;
+	const target = { value: 'gone-40', closest() { assert.fail('unexpected focus'); } };
+	const preventDefault = () => assert.fail('swallowed an input-method key');
+	input.onkeydown({ key: 'Enter', isComposing: true, target, preventDefault });
+	input.onkeydown({ key: 'Escape', keyCode: 229, target, preventDefault });
+	input.onkeydown({ key: 'Enter', target: { ...target, value: 'gone-41' }, preventDefault() {} });
+	assert.equal(app.recap.query, 'gone-40');
+	assert.equal(app.seenThrough, 0);
+});
+
+test('a handoff block is counted once even when it came from peer review or was later resolved', async () => {
+	const app = page();
+	const author = change('reader', { failures: 2, withheld: 2, integrated: true });
+	const peer = change('final', { review_started: 1, failures: 1, incomplete: 1, withheld: 1, review_withheld: 1 });
+	const error = change('source', { failures: 1 });
+	await openRecap(app, () => summary([error, author, peer]), { changed: 'withheld' });
+	assert.equal(app.recap.filter, 'withheld');
+	assert.deepEqual(app.recap.groups.recovered, [author]);
+	assert.deepEqual(app.recap.groups.reviews, [peer]);
+	assert.deepEqual(listed(app), ['reader', 'final']);
+	assert.equal(history(author), 'Work started ×1 · Handoffs blocked ×2 · Integrated');
+	assert.equal(history(peer), 'Work started ×1 · Review handoffs blocked ×1');
+	assert.equal(history({ ...peer, failures: 4, withheld: 2, incomplete: 2 }),
+		'Work started ×1 · Failed attempts ×1 · Handoffs blocked ×1 · Incomplete reviews ×1 · Review handoffs blocked ×1');
+	assert.match(contents(find(recap(app), 'recap-scope')), /Showing 2 of 3/);
+	assert.equal(field(app), undefined);
 });

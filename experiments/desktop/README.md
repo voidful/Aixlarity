@@ -2,6 +2,18 @@
 
 2026-12-26 在 Apple Silicon 上分三部分驗證。真實模型只接觸臨時的算術專案。桌面操作模擬使用獨立測試專案，不會讓 200 次操作消耗模型額度。
 
+## 0.21.0 的工單搜尋與交接攔截紀錄
+
+[退款範例](guard_recap.py)用內建模擬代理在暫存專案執行 15 張工單，檢查攔截紀錄、搜尋和已讀範圍。[長清單測試](large_recap.py)用模擬的回顧資料檢查 1,000 與 5,000 張工單的搜尋和鍵盤操作。兩項都使用 Python Playwright，可將 `chromium` 改為 `firefox` 或 `webkit`。只有比較舊版展開次數時才需要 0.20.0 的執行檔。
+
+```sh
+python3 -B experiments/desktop/guard_recap.py --binary BINARY --browser chromium --all-sizes
+python3 -B experiments/desktop/large_recap.py --binary BINARY --browser chromium
+python3 -B experiments/desktop/large_recap.py --binary BINARY_0_20 --browser chromium --baseline
+```
+
+下方兩項未讀測試也會核對工單 ID 與交接攔截紀錄。詳見[測試範圍與結果](collaboration-500.md)。
+
 ## 0.20.0 的未讀進度
 
 [兩個視窗的交叉測試](unread.py)用三個暫存的 Git 專案準備未讀動態。第一個視窗開啟回顧，第二個視窗選到同一列後，由終端機先標示已讀。第二個視窗應顯示已讀，第一個視窗仍可讀完原本的內容。兩者都不會替使用者核准指令。

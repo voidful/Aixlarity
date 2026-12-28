@@ -1,5 +1,18 @@
 # Team view across 25 sample products
 
+## Ticket search and blocked handoffs in 0.21.0
+
+On 28 December 2026, the [cross-project test](unread_500.py) ran against a locally packaged Apple silicon build of 0.21.0 in Chromium 161.0.8219.4. Each of 25 disposable Git projects held 20 goals, using the built-in scripted executor. The test opened and marked all 500 goals read, half in Traditional Chinese at 390 px and half in English at 1,280 px. The CLI and UI agreed on categories. Event journals, permission requests and project files stayed unchanged.
+
+Of 350 goals with setbacks, 100 had blocked handoffs and 50 had a ticket integrated after a setback. Each category counts a ticket once. At the 95th percentile, opening and checking a recap took 186 ms. Marking it read and returning to the updated list took 113 ms. [These measurements and executable digest](unread-500-0.21.0.json) cover one run, including browser test waits on a shared machine.
+
+Two additional tests used Chromium, Firefox and WebKit.
+
+- [Reconcile refunds](guard_recap.py) ran 15 tickets locally. Two had blocked handoffs, one integrated after a retry and another awaited permission. All 18 combinations of browser, language and width kept the blocked text out of the recap. Opening and searching preserved the read position. Explicitly marking one filtered view read covered the entire batch and left permission pending.
+- [Find a ticket by ID](large_recap.py) supplied scripted recap entries. On 0.20.0 it took 49 expansions to see the end of a 1,000-ticket list. On 0.21.0 all 12 runs across 1,000 and 5,000 entries found the right same-titled ticket by ID and opened it with two presses of Enter. Only the navigation was under test. Thousands of agents did not run.
+
+These checks add no human ratings or product preferences. Use the [matching test scripts](https://github.com/voidful/Aixlarity/tree/app-v0.20.0/experiments/desktop) to reproduce 0.20.0.
+
 ## Unread progress across projects in 0.20.0
 
 On 28 December 2026, the [unread test](unread_500.py) ran with a locally packaged Apple silicon desktop helper and Chromium 161.0.8219.4. Each of 25 temporary Git projects had 20 goals. There were 100 goals apiece awaiting permission, failing a check, blocking a handoff, requiring both a permission decision and a fix, or ready for review. The built-in scripted executor ran against real local checks, event journals and read positions.

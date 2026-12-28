@@ -42,6 +42,8 @@ Press **G** or choose **Other goals** to [check recent projects](https://aixlari
 
 Returning to several projects? Choose [**Unread progress**](https://aixlarity.com/en/many-agents/#unread) and filter by **Integrated after a setback** to find tickets that recovered. In a terminal, run `aixlarity goal list --unread` and `aixlarity goal recap --goal GOAL_ID` in your project. Marking a recap as read never grants permission or applies changes.
 
+Choose [**Had blocked handoffs**](https://aixlarity.com/en/many-agents/#recap-search) to see affected tickets and separate peer review blocks from other handoffs. Search a recap of more than 12 tickets by title, ID or current agent. Press Enter once to focus the result and again to open it.
+
 Which fixes are ready to verify? Filter by **Changes requested** to [find them across projects](https://aixlarity.com/en/many-agents/#corrections). Check each instruction separately, even on the same ticket. In a terminal, run `aixlarity goal deliveries --issues --goal GOAL_ID`.
 
 Already have a plan? Open **Paste tickets as JSON** and choose **Show the plan**. You can [select a reported line](https://aixlarity.com/en/many-agents/#import) and fix the draft in place. Review each ticket’s file access and check commands before starting.

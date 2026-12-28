@@ -63,10 +63,21 @@ for (const file of sources) {
   }
 }
 
-/** Is there something at this address of the website? */
+function practiceData(html) {
+  return JSON.parse(html.match(/<script type="application\/json" id="practice-data">([\s\S]*?)<\/script>/)[1]);
+}
+
+/** Guide sections are linked from other chapters, releases and both READMEs.
+ * A page can still exist after one of its sections has gone away. */
 function isServed(address) {
   const [place] = address.split(/[?#]/);
-  return addresses.has(place) || (!place.endsWith('/') && fs.existsSync(path.join(docsDir, place)));
+  if (!addresses.has(place)) return !place.endsWith('/') && fs.existsSync(path.join(docsDir, place));
+  const fragment = address.split('#')[1];
+  if (!fragment) return true;
+  const html = built.get(place.slice(1) + 'index.html');
+  if (html.includes(`id="${fragment}"`)) return true;
+  // The practice page also switches exercises by their ID in the URL.
+  return place.endsWith('/try/') && practiceData(html).cases.some(({ id }) => id === fragment);
 }
 
 // The chapters name many source files, and files move. So every link is followed: to
@@ -290,7 +301,7 @@ const homepageChecks = [
   ['both browser exercises link from the homepage, block connections and offer the same six goals with scripts off',
     [['', indexHtml], ['en/', englishHtml]].every(([prefix, front]) => {
       const html = built.get(prefix + 'try/index.html');
-      const data = JSON.parse(html.match(/<script type="application\/json" id="practice-data">([\s\S]*?)<\/script>/)[1]);
+      const data = practiceData(html);
       const fallback = html.match(/<noscript>([\s\S]*?)<\/noscript>/)[1];
       return front.includes('href="/' + prefix + 'try/"') && html.includes("connect-src 'none'")
         && html.includes('data-draft') && data.cases.length === 6

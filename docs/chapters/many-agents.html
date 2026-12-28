@@ -129,6 +129,7 @@ aixlarity ui --stop</code></pre></div>
         </table>
     </div>
     <p>缺什麼，畫面會直接給下一步。需要金鑰時按 <strong>使用 API 金鑰</strong> 貼上。</p>
+    <p>第一次使用 Google 的代理？<a href="https://geminicli.com/">Google 正將 Gemini CLI 移轉到 Antigravity</a>。若要在 Mac 上沿用本機登入，可選 Antigravity。這兩個工具在 Aixlarity 裡各自設定。</p>
     <p><a href="/compare/#muse-grok">Muse Code 和 Grok Build</a> 正在評估中，暫時無法指派工單、互審或分配額度。Muse Code 1.5.5 和 Grok Build 2.0.25 在 Apple 晶片 Mac 上都通過了<a href="https://github.com/voidful/Aixlarity/tree/main/experiments/acp">離線 ACP 連線檢查</a>。這項檢查只確認程式能回應初始化要求，尚未測試登入或實際執行工單。</p>
     <div class="callout callout-info">
         <div class="callout-title">金鑰和程式碼會去哪裡</div>
@@ -349,6 +350,18 @@ aixlarity goal check-instruction check resolved --goal GOAL_ID --note 15 --commi
     <h3>離開後，怎麼知道代理做了什麼？</h3>
     <p>目標開始執行後，在「等你處理」旁開啟 <strong>進度回顧</strong>。第一次會從目標建立時看起，之後從上次標示已讀的位置接續。選 <strong>曾失敗或中斷</strong>，就能找出重試後才成功的工單。上方數字以工單為單位，同一張可能同時列在「曾失敗或中斷」和「已整合」。</p>
     <p>點工單查看完整紀錄。「目前」這一行會顯示負責的代理或審查者、現在的狀態和受影響的後續工單數。按 <strong>前往處理</strong>，就能跳到第一件等你決定的事。閱讀期間如果有新進度，按 <strong>載入新動態</strong> 就能更新。</p>
+    <h3 id="recap-search">搜尋工單，查看交接攔截紀錄</h3>
+    <p>想知道代理之間的交接有沒有被攔下？按 <kbd>G</kbd>，選<strong>未讀進度</strong>，把<strong>工單動態</strong>改成<strong>交接曾遭攔截</strong>。點選目標就能查看工單。這裡只算本次回顧期間內的紀錄。即使同一張工單多次遭攔截，上方數字仍只算一張。每張工單會分別列出一般交接和互審交接遭攔截的次數。<a href="/supervision/#handoff">交接防護</a>攔下的原文不會出現在回顧裡。</p>
+    <figure class="screen-picture wait-picture">
+        <a href="/assets/aixlarity-ui-zh-recap-search.png">
+            <picture>
+                <source media="(max-width: 620px)" srcset="/assets/aixlarity-ui-zh-recap-search-compact.png" width="372" height="708">
+                <img src="/assets/aixlarity-ui-zh-recap-search.png" alt="退款範例的進度回顧。15 張工單有新動態，其中 2 張交接曾遭攔截，另有 1 張失敗後已整合。" width="610" height="712" loading="lazy" decoding="async">
+            </picture>
+        </a>
+        <figcaption>這次共有 3 張工單曾經失敗。選「交接曾遭攔截」，就能找到「彙整退貨說明」和「彙整退款規則」。另一張是驗收失敗，重試後已整合。</figcaption>
+    </figure>
+    <p>這次回顧超過 12 張工單時，可以輸入工單名稱、ID 或目前負責的代理，也能用空格組合搜尋，例如 <code>退款 Codex</code>。搜尋包含還沒展開的工單。遇到同名工單，請核對名稱旁的 ID。若目前分類找不到，但其他分類有符合的工單，按<strong>查看全部符合的工單</strong>就能保留搜尋文字並切換分類。按 <kbd>Enter</kbd> 移到搜尋結果，再按一次才會開啟工單。在搜尋欄按 <kbd>Esc</kbd> 清除文字，再按一次關閉回顧。</p>
     <p>按 <strong>標示為已讀</strong> 會把整批動態標成已讀，包含篩選後沒顯示的工單。後來才發生的事會留到下次。已讀位置儲存在執行目標的電腦上，連到同一個目標的操作裝置共用這個位置。唯讀訪客無法查看或更改。標示已讀不會核准指令。</p>
     <h3>先看哪張工單？</h3>
     <p>在右上角切換到 <strong>協作</strong>。選 <strong>影響範圍</strong>，先看需要你處理的工單，再看哪些工單牽動最多後續工作。點影響的工單數可展開清單，再點標題查看負責的代理、檔案和執行紀錄。同一張工單經由多條路徑相依時，只會算一次。</p>

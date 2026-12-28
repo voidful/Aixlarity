@@ -4,7 +4,7 @@ import { call } from './api.js';
 import { icon } from './appearance.js';
 import { h } from './dom.js';
 import { t } from './i18n.js';
-import { count, digits, duration, RECAP_FILTERS, STATES } from './words.js';
+import { count, digits, duration, fold, RECAP_FILTERS, STATES } from './words.js';
 
 const PAGE = 4;
 const INTERVAL = 5000;
@@ -225,8 +225,6 @@ const tabs = { attention: t`Needs you`, running: t`Running`, review: t`Ready to 
 
 // Search only the summaries already visible to this owner. Never send a
 // project name to a service, put it in the URL or persist it between views.
-const fold = text => String(text ?? '').normalize('NFKC').toLowerCase();
-
 const wordsIn = state => fold(state.query).match(/\S+/gu) ?? [];
 
 function matches({ label, goal, reasons }, terms, local) {
@@ -431,6 +429,7 @@ function entry(app, row, local, unsaved, searching) {
 		inRecaps && unread.reviews > 0 && h('span', {}, t`Peer reviews · ${digits(unread.reviews)}`),
 		inRecaps && unread.problems > 0 && h('span', {}, t`Had setbacks · ${digits(unread.problems)}`),
 		inRecaps && unread.recovered > 0 && h('span', {}, t`Later integrated · ${digits(unread.recovered)}`),
+		inRecaps && unread.withheld > 0 && h('span', {}, t`Tickets with blocked handoffs · ${digits(unread.withheld)}`),
 		!inRecaps && counts.total > 0 && h('span', {}, t`${digits(counts.integrated)} of ${digits(counts.total)} integrated`),
 		goal.running && counts.working > 0 && h('span', {}, t`${digits(counts.working)} working`),
 		fixes?.ready > 0 && h('span', {}, t`Ready to verify · ${digits(fixes.ready)}`),

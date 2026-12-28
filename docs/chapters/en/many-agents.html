@@ -116,6 +116,7 @@ aixlarity ui --stop</code></pre></div>
         </table>
     </div>
     <p>If something is missing, the page gives you the next step. For keys, press <strong>Use an API key</strong>.</p>
+    <p>New to Google’s agents? <a href="https://geminicli.com/">Google is replacing Gemini CLI with Antigravity</a>. On a Mac, select Antigravity to use its local sign-in. Aixlarity configures the two tools separately.</p>
     <p><a href="/en/compare/#muse-grok">Muse Code and Grok Build</a> are under evaluation. You cannot assign tickets, request reviews or allocate quota to them yet. Muse Code 1.5.5 and Grok Build 2.0.25 both passed the <a href="https://github.com/voidful/Aixlarity/tree/main/experiments/acp">offline ACP handshake check</a> on an Apple silicon Mac. It tested initialization only. Sign-in and ticket execution remain untested.</p>
     <div class="callout callout-info">
         <div class="callout-title">Where your key and your code go</div>
@@ -336,6 +337,18 @@ aixlarity goal check-instruction check resolved --goal GOAL_ID --note 15 --commi
     <h3>What changed while I was away?</h3>
     <p>Once work has started, open <strong>Catch up</strong> next to <strong>Needs you</strong>. The first recap starts at the beginning of the goal. Later recaps start where you last marked the goal as read. Select <strong>Had setbacks</strong> to see failures and interruptions, even if a later attempt succeeded. The counts are tickets, so a ticket can appear under both setbacks and integrations.</p>
     <p>Open a ticket for its history. The line starting with <strong>Now</strong> shows the current agent or reviewer, status and downstream impact. <strong>View requests</strong> takes you to the first decision. If work continues while you read, choose <strong>Show newer activity</strong> to refresh.</p>
+    <h3 id="recap-search">Search tickets and find blocked handoffs</h3>
+    <p>To check for blocked handoffs, press <kbd>G</kbd>, choose <strong>Unread progress</strong> and set <strong>Ticket activity</strong> to <strong>Had blocked handoffs</strong>. Choose a goal to see its tickets. The filter counts each ticket once during this recap period, even after several blocks. A ticket lists separate counts for handoffs blocked during peer review. The recap omits the text withheld by the <a href="/en/supervision/#handoff">handoff guard</a>.</p>
+    <figure class="screen-picture wait-picture">
+        <a href="/assets/aixlarity-ui-en-recap-search.png">
+            <picture>
+                <source media="(max-width: 620px)" srcset="/assets/aixlarity-ui-en-recap-search-compact.png" width="372" height="762">
+                <img src="/assets/aixlarity-ui-en-recap-search.png" alt="Refund recap with 15 updated tickets. Two had blocked handoffs. One other ticket integrated after a setback." width="610" height="712" loading="lazy" decoding="async">
+            </picture>
+        </a>
+        <figcaption>Three tickets ran into trouble. “Had blocked handoffs” finds the two summaries that the guard stopped. The third ticket failed its check and integrated after a retry.</figcaption>
+    </figure>
+    <p>If a recap has more than 12 tickets, search by title, ID or current agent. Combine terms with spaces, such as <code>refund Codex</code>. Search includes tickets you have yet to expand. Use the ID beside the title to distinguish namesakes. If only other categories match, choose <strong>Show matches in all updated tickets</strong> to keep the query and switch categories. Press <kbd>Enter</kbd> to focus a result, then again to open it. In the search box, <kbd>Esc</kbd> clears the query first and closes the recap when empty.</p>
     <p><strong>Mark as read</strong> covers this entire snapshot, including tickets hidden by a filter. Later activity stays unread. This saves a position on the computer running the goal and never approves a command. All your owner connections to this goal share that position. Read-only guests cannot access it.</p>
     <h3>Which ticket needs attention first?</h3>
     <p>Open <strong>Team</strong> and choose <strong>Impact</strong>. Decisions come first, followed by tickets with the most unfinished work downstream. Expand the downstream count and click a title to see the agent, files and activity. Each affected ticket counts once, even if two paths lead to it.</p>

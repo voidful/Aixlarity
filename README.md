@@ -44,6 +44,8 @@ Aixlarity 是開放原始碼的多代理協作平台。你可以讓 **Claude Cod
 
 離開一陣子後，選[**未讀進度**](https://aixlarity.com/many-agents/#unread)，把**工單動態**改成**失敗或中斷後已整合**，就能找出代理遇到問題後又完成的工單。執行 `aixlarity goal list --unread` 和 `aixlarity goal recap --goal GOAL_ID` 也能查看目前專案的動態。標示已讀不會核准指令或套用成果。
 
+選[**交接曾遭攔截**](https://aixlarity.com/many-agents/#recap-search)可查看哪些工單受影響，並分辨一般交接和互審交接。回顧超過 12 張工單時，可用名稱、ID 或目前負責的代理搜尋。按一次 Enter 移到結果，再按一次開啟工單。
+
 先前要求修正的成果，哪些可以核對了？用**成果需要修正**[篩選各專案的待辦](https://aixlarity.com/many-agents/#corrections)，逐則核對同一張工單上的不同指示。命令列用 `aixlarity goal deliveries --issues --goal GOAL_ID` 查看。
 
 已有工單檔案時，展開**貼上 JSON 格式的工單**，貼上內容後按**顯示計畫**。若格式有誤，可直接[選取出錯的那一行](https://aixlarity.com/many-agents/#import)修正。確認各張工單能改哪些檔案、會執行哪些驗收指令後，再開始執行。

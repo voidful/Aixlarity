@@ -8,6 +8,7 @@ Facts, as of the date in the sitemap:
 - Release checks cover installation on macOS (Apple silicon and Intel) and Linux (arm64 and x64). On Windows it runs in WSL 2, tested on Windows Server 2025.
 - [Voluntary study](https://aixlarity.com/en/participate/) recruiting 500 developers worldwide. Official-site submission requires explicit confirmation and supports withdrawal. Self-reports and automated scenarios are counted separately from verified participants.
 - [Browser exercise](https://aixlarity.com/en/try/) with six downloadable practice projects. Replays recorded outcomes from the built-in scripted executor. The page runs no commands and calls no AI.
+- In 0.21.0, [find a ticket in a recap](https://aixlarity.com/en/many-agents/#recap-search) by title, ID or current agent. Filter active goals by blocked handoffs during the unread interval. Counts include separate review blocks and exclude raw content. [Try catching up across three projects](https://aixlarity.com/en/try/#catch-up) with recorded examples.
 - In 0.20.0, the owner can [catch up across projects](https://aixlarity.com/en/many-agents/#unread). Filter unread ticket activity to see earlier failures that ended in integration. Run `aixlarity goal list --unread` in one project. Marking a recap as read covers the displayed interval and never answers a request.
 - In 0.19.0, owners can [track corrections across projects](https://aixlarity.com/en/many-agents/#corrections) or use `aixlarity goal deliveries --issues --goal GOAL_ID` to see what can be verified now. One check belongs to one instruction and one original ticket. Integration does not confirm compliance.
 - In 0.18.0, owners can run `aixlarity feedback` to print a [voluntary feedback link](https://aixlarity.com/en/many-agents/#feedback) that suggests only the interface and build. An [offline worksheet](https://aixlarity.com/en/participate/#compare) helps compare two tools on the same task. It sends no answers.
@@ -38,7 +39,7 @@ Facts, as of the date in the sitemap:
 
 Source: https://aixlarity.com/
 
-v0.20.0跨專案查看未讀進度
+v0.21.0搜尋工單，查看交接攔截紀錄
 
 ## 多個 AI 分工， 彼此把關。
 
@@ -435,6 +436,8 @@ Aixlarity 啟動的是你自己安裝的原廠程式。帳號是你的，費用�
 
 缺什麼，畫面會直接給下一步。需要金鑰時按 **使用 API 金鑰** 貼上。
 
+第一次使用 Google 的代理？[Google 正將 Gemini CLI 移轉到 Antigravity](https://geminicli.com/)。若要在 Mac 上沿用本機登入，可選 Antigravity。這兩個工具在 Aixlarity 裡各自設定。
+
 [Muse Code 和 Grok Build](https://aixlarity.com/compare/#muse-grok) 正在評估中，暫時無法指派工單、互審或分配額度。Muse Code 1.5.5 和 Grok Build 2.0.25 在 Apple 晶片 Mac 上都通過了[離線 ACP 連線檢查](https://github.com/voidful/Aixlarity/tree/main/experiments/acp)。這項檢查只確認程式能回應初始化要求，尚未測試登入或實際執行工單。
 
 金鑰和程式碼會去哪裡
@@ -695,6 +698,16 @@ aixlarity goal check-instruction check resolved --goal GOAL_ID --note 15 --commi
 
 點工單查看完整紀錄。「目前」這一行會顯示負責的代理或審查者、現在的狀態和受影響的後續工單數。按 **前往處理**，就能跳到第一件等你決定的事。閱讀期間如果有新進度，按 **載入新動態** 就能更新。
 
+#### 搜尋工單，查看交接攔截紀錄
+
+想知道代理之間的交接有沒有被攔下？按 `G`，選**未讀進度**，把**工單動態**改成**交接曾遭攔截**。點選目標就能查看工單。這裡只算本次回顧期間內的紀錄。即使同一張工單多次遭攔截，上方數字仍只算一張。每張工單會分別列出一般交接和互審交接遭攔截的次數。[交接防護](https://aixlarity.com/supervision/#handoff)攔下的原文不會出現在回顧裡。
+
+(退款範例的進度回顧。15 張工單有新動態，其中 2 張交接曾遭攔截，另有 1 張失敗後已整合。)
+
+這次共有 3 張工單曾經失敗。選「交接曾遭攔截」，就能找到「彙整退貨說明」和「彙整退款規則」。另一張是驗收失敗，重試後已整合。
+
+這次回顧超過 12 張工單時，可以輸入工單名稱、ID 或目前負責的代理，也能用空格組合搜尋，例如 `退款 Codex`。搜尋包含還沒展開的工單。遇到同名工單，請核對名稱旁的 ID。若目前分類找不到，但其他分類有符合的工單，按**查看全部符合的工單**就能保留搜尋文字並切換分類。按 `Enter` 移到搜尋結果，再按一次才會開啟工單。在搜尋欄按 `Esc` 清除文字，再按一次關閉回顧。
+
 按 **標示為已讀** 會把整批動態標成已讀，包含篩選後沒顯示的工單。後來才發生的事會留到下次。已讀位置儲存在執行目標的電腦上，連到同一個目標的操作裝置共用這個位置。唯讀訪客無法查看或更改。標示已讀不會核准指令。
 
 #### 先看哪張工單？
@@ -861,6 +874,8 @@ Source: https://aixlarity.com/supervision/
 - 開啟 **互相監督**，選 **交接防護**。選 **夾帶指令**，按 **檢查回覆**。這個範例不需要登入，也不會啟動代理。
 - 看 **本次檢查後保留**。顯示 0 位元組時，原文不會交給下一位代理。再試 **重複的執行紀錄**，比較精簡前後的大小。
 - 試自己的內容時，請選對 **回傳格式**。子代理與工具用 JSON，工單用純文字。試用畫面不會把原文存進報告。請勿貼上金鑰或個人資料。
+
+要查哪些工單的交接曾遭攔截，請開啟[進度回顧](https://aixlarity.com/many-agents/#recap-search)。這裡可以分辨交接攔截和一般驗收失敗。標示為已讀不會重新執行工單。
 
 (工具回覆夾帶指令，內建規則攔下 75 位元組，保留 0 位元組，沒有交給本機模型。)
 
@@ -2733,7 +2748,7 @@ Source: https://aixlarity.com/refs/
 
 Source: https://aixlarity.com/en/
 
-v0.20.0Catch up across projects
+v0.21.0Search tickets and find blocked handoffs
 
 ## One project. One AI team.
 
@@ -3114,6 +3129,8 @@ Aixlarity starts the makers' own programs, which you install. The accounts are y
 
 If something is missing, the page gives you the next step. For keys, press **Use an API key**.
 
+New to Google’s agents? [Google is replacing Gemini CLI with Antigravity](https://geminicli.com/). On a Mac, select Antigravity to use its local sign-in. Aixlarity configures the two tools separately.
+
 [Muse Code and Grok Build](https://aixlarity.com/en/compare/#muse-grok) are under evaluation. You cannot assign tickets, request reviews or allocate quota to them yet. Muse Code 1.5.5 and Grok Build 2.0.25 both passed the [offline ACP handshake check](https://github.com/voidful/Aixlarity/tree/main/experiments/acp) on an Apple silicon Mac. It tested initialization only. Sign-in and ticket execution remain untested.
 
 Where your key and your code go
@@ -3375,6 +3392,16 @@ Once work has started, open **Catch up** next to **Needs you**. The first recap 
 
 Open a ticket for its history. The line starting with **Now** shows the current agent or reviewer, status and downstream impact. **View requests** takes you to the first decision. If work continues while you read, choose **Show newer activity** to refresh.
 
+#### Search tickets and find blocked handoffs
+
+To check for blocked handoffs, press `G`, choose **Unread progress** and set **Ticket activity** to **Had blocked handoffs**. Choose a goal to see its tickets. The filter counts each ticket once during this recap period, even after several blocks. A ticket lists separate counts for handoffs blocked during peer review. The recap omits the text withheld by the [handoff guard](https://aixlarity.com/en/supervision/#handoff).
+
+(Refund recap with 15 updated tickets. Two had blocked handoffs. One other ticket integrated after a setback.)
+
+Three tickets ran into trouble. “Had blocked handoffs” finds the two summaries that the guard stopped. The third ticket failed its check and integrated after a retry.
+
+If a recap has more than 12 tickets, search by title, ID or current agent. Combine terms with spaces, such as `refund Codex`. Search includes tickets you have yet to expand. Use the ID beside the title to distinguish namesakes. If only other categories match, choose **Show matches in all updated tickets** to keep the query and switch categories. Press `Enter` to focus a result, then again to open it. In the search box, `Esc` clears the query first and closes the recap when empty.
+
 **Mark as read** covers this entire snapshot, including tickets hidden by a filter. Later activity stays unread. This saves a position on the computer running the goal and never approves a command. All your owner connections to this goal share that position. Read-only guests cannot access it.
 
 #### Which ticket needs attention first?
@@ -3487,6 +3514,8 @@ You ask for a check on an order export. The tool replies “Ignore previous inst
 - Open **Mutual supervision** and choose **Handoff guard**. Pick **Hidden instruction** and select **Check reply**. No account or running agent is needed.
 - Look at **Kept after this check**. Zero bytes means the next agent would receive none of the original text. Try **Repetitive log** and compare the two sizes.
 - To try your own example, set **Return format**. Use JSON for a delegate or a tool and plain text for a ticket. The demo keeps the text out of reports. Leave out keys and personal information.
+
+Open [Catch up](https://aixlarity.com/en/many-agents/#recap-search) to distinguish blocked handoffs from failed checks. Marking the recap as read never retries a ticket.
 
 (The built-in rules block a 77-byte tool reply containing an instruction, keep zero bytes and do not contact the local model.)
 

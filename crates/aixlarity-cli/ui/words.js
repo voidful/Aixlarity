@@ -120,7 +120,7 @@ export const BRAKES = {
 // In both the cross-project list and the selected goal, one ticket can match several filters.
 export const RECAP_FILTERS = {
 	all: t`Updated tickets`, problems: t`Had setbacks`, reviews: t`Peer reviews`, integrated: t`Integrated`,
-	recovered: t`Integrated after a setback`,
+	recovered: t`Integrated after a setback`, withheld: t`Had blocked handoffs`,
 };
 
 export const STATES = {
@@ -163,6 +163,10 @@ export function mark(ms, step) {
 export function money(usd) {
 	return `$${usd.toFixed(2)}`;
 }
+
+// Normalise for local searches only. In particular, typing a full-width
+// digit should find its ASCII counterpart without changing the stored ID.
+export const fold = text => String(text ?? '').normalize('NFKC').toLowerCase();
 
 /** `1.2 GB`, in powers of ten like the system says it. */
 export function bytes(number) {
