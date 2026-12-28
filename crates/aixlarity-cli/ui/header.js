@@ -82,19 +82,39 @@ function agents(app) {
 	]);
 }
 
+// Two copies of a project can have identical goal IDs, times and finding
+// numbers. Only the request started in this view may populate its panel.
+export async function readPanel(app, key, at, request = call) {
+	if (app.guest) return;
+	const { project, id } = app;
+	const estimates = key === 'times';
+	const pending = app[key] = { at, list: app[key]?.list };
+	const current = () => !app.guest && app.project === project && app.id === id && app[key] === pending;
+	try {
+		const data = await request(estimates ? 'goals/agents' : 'goals/findings', { goal: id }, project);
+		if (current()) pending.list = estimates ? data.times : data;
+	} catch {
+		if (current()) pending.failed = true;
+	}
+	if (current()) app.schedule();
+}
+
+function tryPanel(app, key, at) {
+	return h('button.link', { type: 'button', onclick: () => {
+		readPanel(app, key, at);
+		app.schedule();
+	} }, t`Could not load this information. Try again.`);
+}
+
 /** What agents told each other. Whatever is wrong here leads all of them astray. */
 function findings(app) {
-	const { goal, found } = app;
-	const at = `${goal.findings} ${goal.updated_at}`;
+	const { goal } = app;
+	const at = goal.sequence;
 	const read = () => {
-		if (found?.at !== at) {
-			app.found = { ...found, at };
-			call('goals/findings', { goal: app.id }).then(list => {
-				app.found = { ...app.found, list };
-				app.schedule();
-			}, () => { });
-		}
-		const list = found?.list?.filter(finding => finding.holds);
+		if (!app.found || app.found.at !== at) readPanel(app, 'found', at);
+		const { found } = app;
+		if (found.failed) return tryPanel(app, 'found', at);
+		const list = found.list?.filter(finding => finding.holds);
 		return [
 			h('h2', {}, t`What agents found out`),
 			h('p', {}, t`Agents whose files are near read this before they begin.`),
@@ -103,7 +123,11 @@ function findings(app) {
 				h('p.dim', {}, [app.rows[app.indexOf(finding.ticket)]?.title, ...finding.files].filter(Boolean).join(' · ')),
 				h('button.link', {
 					type: 'button', title: t`Nobody is told any more`,
-					onclick: () => app.act('goals/command', { command: { do: 'forget', finding: finding.id } }),
+					onclick: () => {
+						if (!app.guest && found === app.found && app.goal.sequence === at) {
+							app.act('goals/command', { command: { do: 'forget', finding: finding.id } });
+						}
+					},
 				}, t`This is wrong`)))),
 		];
 	};
@@ -134,14 +158,8 @@ export function moreAgents(app) {
 			capacity < requested && h('p.dim', {}, t`The current service limits add up to ${count(capacity, 'agent')}.`),
 			goal.exactly && h('p.dim', {}, t`Automatic slowdowns are off. Service and spending limits still apply.`));
 	}
-	if (app.times?.at !== app.forecast.at) {
-		// The old numbers stay until the new ones are here.
-		app.times = { ...app.times, at: app.forecast.at };
-		call('goals/agents', { goal: app.id }).then(({ times }) => {
-			app.times = { ...app.times, list: times };
-			app.schedule();
-		}, () => { });
-	}
+	if (!app.times || app.times.at !== app.forecast.at) readPanel(app, 'times', app.forecast.at);
+	if (app.times.failed) return tryPanel(app, 'times', app.forecast.at);
 	const all = app.times.list;
 	if (!all?.length) {
 		return h('p', {}, t`Counting…`);

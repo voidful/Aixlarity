@@ -29,7 +29,17 @@ pub async fn accept(
     partial: bool,
     remember: Remember<'_>,
 ) -> io::Result<usize> {
-    let mut desk = Desk::open(store).await?;
+    accept_at(store, project, partial, None, remember).await
+}
+
+pub(super) async fn accept_at(
+    store: &Store,
+    project: &Project,
+    partial: bool,
+    revision: Option<&str>,
+    remember: Remember<'_>,
+) -> io::Result<usize> {
+    let mut desk = Desk::for_result(store, revision).await?;
     if desk.board.accepted.is_some() {
         return Err(failed("this result is already in your project"));
     }
@@ -88,6 +98,16 @@ struct Prepared {
 }
 
 impl<'a> Desk<'a> {
+    /// A view can go out of date while waiting for the runner to give up
+    /// the lock. Compare after replay, before changing files or publishing.
+    pub async fn for_result(store: &'a Store, revision: Option<&str>) -> io::Result<Self> {
+        let desk = Self::open(store).await?;
+        if revision.is_some_and(|expected| expected != desk.board.head) {
+            return Err(failed("The result changed. Nothing was applied or sent. Review the latest changes and try again."));
+        }
+        Ok(desk)
+    }
+
     pub async fn open(store: &'a Store) -> io::Result<Self> {
         let lock = store
             .lock_patiently()

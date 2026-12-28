@@ -6,7 +6,7 @@ import { isGuest } from './api.js';
 import { unsay } from './desk.js';
 import { dispatchReason } from './dispatch.js';
 import { h } from './dom.js';
-import { headline, lines, parse } from './diff.js';
+import { headline, lines, parse, partial } from './diff.js';
 import { form } from './form.js';
 import { fromProgram, t } from './i18n.js';
 import { integrity } from './integrity.js';
@@ -40,7 +40,7 @@ export function ticket(app) {
 			h('button', { type: 'button', onclick: app.unselect, title: t`Close (Esc)` }, t`Close`)),
 		!known ? h('p.dim', {}, t`Reading…`)
 			: hasBegun(row) ? h('div.columns', { key: app.selected },
-				told(app, known.data, terms(app, known.data.spec)), did(known.data), changed(known), proof(app, known))
+				told(app, known.data, terms(app, known.data.spec)), did(known.data), changed(app, known), proof(app, known))
 				// Nothing happened yet, so there is all the room for what is going to.
 				: h('div.columns.few', { key: app.selected },
 					told(app, known.data), known.data.suggested && would(known.data),
@@ -159,14 +159,18 @@ function did({ story, activities }) {
 
 // ---- what it changed ----
 
-function changed({ data, diff }) {
-	const files = parse(diff);
+function changed(app, { data, diff, file_index }) {
+	const files = parse(diff, file_index);
+	const command = !app.guest && `aixlarity goal ticket ${data.ticket.id} --goal ${app.id} --diff`;
 	const { restored = [], ignored = [] } = data.ticket.evidence;
 	const names = (title, list) => list.length > 0 && [
 		h('h4', {}, title), h('ul.paths', {}, list.map(path => h('li', { key: path }, h('code', {}, path)))),
 	];
 	return column('changed', t`Changed${files.length ? ` ${count(files.length, 'file')}` : ''}`, h('div.body', {},
 		files.length === 0 && h('p.dim', {}, t`Nothing yet.`),
+		command && files.some(partial) && h('p.preview-note', { role: 'status' },
+			data.ticket.pending_review ? t`Before deciding, review the full text diff with` : t`For the full text diff, run`,
+			' ', h('code', {}, command)),
 		files.map((file, i) => h('details', { key: file.name, open: i === 0 },
 			h('summary', {}, headline(file)), lines(file))),
 		names(t`Protected, put back`, restored),

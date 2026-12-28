@@ -21,7 +21,7 @@ import { hearHall, nothingChosen, openFolder, projects } from './projects.js';
 import { deliveries, openCorrections, refreshDeliveries, refreshIssues, revisitDeliveries } from './deliveries.js';
 import { openRecap, recap } from './recap.js';
 import { oversight, leaveOversight } from './oversight.js';
-import { result } from './result.js';
+import { readResult, result } from './result.js';
 import { GUTTER, pointed, score, TOP } from './score.js';
 import { looksOn, nothingToSee } from './share.js';
 import { before, blank, locked, start } from './start.js';
@@ -48,7 +48,7 @@ const app = {
 	/** Who can do the work. */
 	executors: undefined,
 	/** What is open on GitHub, once somebody asked, and the request that is not answered yet. */
-	issues: undefined, busyWith: undefined,
+	issues: undefined,
 	/** The parts of the project, once somebody wants to give agents only some of them. */
 	parts: undefined,
 	/** For the page about other devices, once it was opened. */
@@ -88,7 +88,7 @@ const app = {
 
 function nothingOpen() {
 	return {
-		id: undefined, goal: undefined, info: undefined, overview: undefined, inspection: undefined,
+		id: undefined, goal: undefined, info: undefined, overview: undefined, inspection: undefined, busyWith: undefined,
 		/** The key for an agent that somebody is typing. */
 		keying: undefined,
 		/** By the position of the ticket: what it is, and where it goes in the picture. */
@@ -121,7 +121,7 @@ function nothingOpen() {
 		expect: undefined,
 		dossier: undefined, popover: undefined, times: undefined, found: undefined,
 		/** The result, and by file which tickets it is from. */
-		patch: undefined, authors: {}, revision: undefined, source: undefined, fileQuery: '', readingResult: undefined,
+		preview: undefined, readingResult: undefined, resultFailed: false, sendingResult: undefined,
 		/** From the program, from this page, and what went wrong. */
 		message: undefined, toast: undefined, problem: undefined, importProblem: undefined, importRequest: undefined,
 		/** Something the user did has not reached the program. */
@@ -342,8 +342,10 @@ function fail(error) {
 
 // ---- what the user does ----
 
+let acting;
 async function act(method, params = {}, project = app.project, onProblem) {
 	const route = watching;
+	const request = acting = {};
 	app.problem = undefined;
 	app.unheard = false;
 	app.busyWith = method;
@@ -371,8 +373,10 @@ async function act(method, params = {}, project = app.project, onProblem) {
 		if (onProblem && !app.unheard && !(error instanceof Locked)) onProblem(error.message);
 		else if (!app.unheard) fail(error);
 	} finally {
-		app.busyWith = undefined;
-		schedule();
+		if (route === watching) {
+			if (acting === request) app.busyWith = undefined;
+			schedule();
+		}
 	}
 }
 
@@ -469,12 +473,12 @@ function read() {
 		// whose ticket happens to occupy the exact same position.
 		const current = () => !signal.aborted && index === app.selected && app.rows[index]?.id === params.ticket;
 		try {
-			const [data, { diff, binding }] = await Promise.all([
+			const [data, { diff, binding, file_index }] = await Promise.all([
 				call('goals/dossier', params),
 				isNew ? { diff: '' } : call('goals/ticket_diff', params),
 			]);
 			if (current() && mine >= (app.dossier?.read ?? 0)) {
-				app.dossier = { index, data, diff, binding, read: mine };
+				app.dossier = { index, data, diff, binding, file_index, read: mine };
 			}
 		} catch (error) {
 			if (current() && mine === reading) fail(error);
@@ -484,27 +488,15 @@ function read() {
 }
 
 /** The whole result, file by file. */
-async function look() {
+function look(recent = false) {
 	if (isUnsaved(app)) {
 		return;
 	}
 	app.view = 'result';
 	app.dispatchFilter = undefined;
-	app.patch = undefined;
-	app.source = undefined;
-	app.fileQuery = '';
 	app.unselect();
-	const { id, project } = app;
-	const token = app.readingResult = {};
 	refreshIssues(app, true);
-	const answer = await act('goals/diff');
-	if (app.id !== id || app.project !== project || app.readingResult !== token || app.view !== 'result') {
-		return;
-	}
-	app.revision = answer?.revision;
-	app.patch = answer?.diff ?? '';
-	app.authors = answer?.authors ?? {};
-	schedule();
+	return readResult(app, recent === true);
 }
 
 // ---- drawing ----
@@ -588,7 +580,9 @@ function draw() {
  */
 function settle() {
 	for (const card of root.querySelectorAll('.decision')) {
-		const place = [card.offsetTop, card.offsetHeight, card.dataset.tickets].join(' ');
+		// The preview and apply buttons can occupy exactly the same pixels.
+		const primary = card.classList.contains('accept') && card.querySelector('.buttons .primary')?.dataset.result;
+		const place = [card.offsetTop, card.offsetHeight, card.dataset.tickets, primary].join(' ');
 		if (card.place !== place) {
 			card.place = place;
 			card.toggleAttribute('data-moved', true);

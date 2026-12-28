@@ -27,8 +27,8 @@
 //! - `goals/dossier {ticket}`, `goals/ticket_diff {ticket}`
 //! - `goals/findings`: what agents found out and tell each other
 //! - `goals/specs {tickets}`: their whole text, to change it or to bring it back
-//! - `goals/diff` with the tickets behind every file, `goals/accept {partial}`,
-//!   `goals/undo`, `goals/publish {partial}`, `goals/remove`
+//! - `goals/diff {since?}` with the tickets behind every file, `goals/accept {revision, partial}`,
+//!   `goals/undo`, `goals/publish {revision, origin, origin_version, partial}`, `goals/remove`
 
 use std::collections::HashMap;
 use std::io;
@@ -45,7 +45,7 @@ use aixlarity_core::goals::engine::Outcome;
 use aixlarity_core::goals::help::{help, Progress};
 use aixlarity_core::goals::journal::now_ms;
 use aixlarity_core::goals::launch::{self, ApiKey, Kit};
-use aixlarity_core::goals::repo::{shorten, Hub};
+use aixlarity_core::goals::repo::{Hub, Preview, Project};
 use aixlarity_core::goals::spec::GoalSpec;
 use aixlarity_core::goals::store::Store;
 use aixlarity_core::goals::view::{findings, GoalView};
@@ -399,6 +399,19 @@ impl GoalService {
 
         let goal = text("goal")?;
         let store = goals.find(Some(goal))?;
+        let chosen_result = || {
+            if store.id() != goal {
+                return Err(io::Error::other("Specify the full goal ID."));
+            }
+            params["revision"]
+                .as_str()
+                .filter(|r| !r.is_empty())
+                .ok_or_else(|| {
+                    io::Error::other(
+                        "No result version was selected. Reload the page and review the result.",
+                    )
+                })
+        };
         Ok(match method {
             "goals/deliveries" => {
                 if store.id() != goal {
@@ -493,16 +506,17 @@ impl GoalService {
                 // Guests cannot request the owner's position (see Visitor::may).
                 if params["with_position"] == true && store.id() == goal {
                     answer["seen_through"] = json!(store.last_seen());
+                    // Only the owner's page offers to send the result. Do not
+                    // disclose private remotes or local paths to guest links.
+                    if let Some(origin) = goals.project.origin().await {
+                        answer["origin"] = json!(Project::origin_label(&origin));
+                        answer["origin_version"] = json!(goals.project.origin_version(&origin));
+                    }
                 }
                 // Only of interest before the start, and it reads the whole project.
                 if answer["goal"]["mode"] == "draft" {
                     answer["room"] = json!(goals.room(&store).await);
                 }
-                // Without what an address can contain to sign in with.
-                answer["origin"] = json!(goals.project.origin().await.map(|origin| {
-                    let end = origin.rsplit_once('@').map_or(&*origin, |(_, end)| end);
-                    repository_of(&origin).unwrap_or_else(|| end.to_string())
-                }));
                 answer
             }
             "goals/dossier" => json!(goals.dossier(&store, text("ticket")?)?),
@@ -512,10 +526,12 @@ impl GoalService {
                 json!({"specs": goals.specs(&store, &tickets)?})
             }
             "goals/ticket_diff" => {
-                let (diff, binding) = goals
-                    .ticket_patch(&store, text("ticket")?, LONGEST_DIFF)
+                let (patch, binding) = goals
+                    .ticket_preview(&store, text("ticket")?, LONGEST_DIFF)
                     .await?;
-                json!({"diff": diff, "binding": binding})
+                let mut answer = json!(patch);
+                answer["binding"] = json!(binding);
+                answer
             }
             "goals/preview_quotas" => {
                 if store.id() != goal {
@@ -541,19 +557,47 @@ impl GoalService {
             }
             "goals/diff" => {
                 let board = goals.board(&store)?;
-                let patch = Hub::open(store.hub())
-                    .patch(&board.base, &board.head)
-                    .await?;
-                let text = String::from_utf8_lossy(&patch);
-                json!({"diff": shorten(&text, LONGEST_DIFF), "authors": goals.authors(&store)?, "revision":board.head})
+                let hub = Hub::open(store.hub());
+                // Both patches, file attribution and counts describe one replay.
+                // Another integration during this read belongs to the next view.
+                let total = board.integration_number(&board.head)?;
+                let preview = |patch: Preview, after| {
+                    let mut result = json!(patch);
+                    result["authors"] = json!(board.authors_after(after));
+                    result["integrated"] = json!(total - after);
+                    result
+                };
+                let mut answer = preview(
+                    hub.preview(&board.base, &board.head, LONGEST_DIFF).await?,
+                    0,
+                );
+                answer["revision"] = json!(board.head);
+                if params.get("since").is_some() {
+                    let since = text("since")?;
+                    let after = board.integration_number(since)?;
+                    let mut recent =
+                        preview(hub.preview(since, &board.head, LONGEST_DIFF).await?, after);
+                    recent["since"] = json!(since);
+                    answer["recent"] = recent;
+                }
+                answer
             }
             "goals/changed_text" => {
                 let board = goals.board(&store)?;
                 if text("revision")? != board.head {
                     return Ok(json!({"stale": true}));
                 }
+                // A later ticket may restore a file to its original content.
+                // It then appears only in the comparison, not the whole patch.
+                let from = if params.get("since").is_some() {
+                    let since = text("since")?;
+                    board.integration_number(since)?;
+                    since
+                } else {
+                    &board.base
+                };
                 let source = Hub::open(store.hub())
-                    .changed_text(&board.base, &board.head, text("path")?)
+                    .changed_text(from, &board.head, text("path")?)
                     .await?;
                 json!({"source":source})
             }
@@ -591,7 +635,9 @@ impl GoalService {
                 result
             }
             "goals/accept" => {
-                let files = goals.accept(&store, params["partial"] == true).await?;
+                let files = goals
+                    .accept_at(&store, params["partial"] == true, Some(chosen_result()?))
+                    .await?;
                 json!({"files": files, "goal": self.view(&goals, &store)?})
             }
             "goals/undo" => {
@@ -610,7 +656,15 @@ impl GoalService {
                 json!({"folder": folder})
             }
             "goals/publish" => {
-                goals.publish(&store, params["partial"] == true).await?;
+                let revision = chosen_result()?;
+                goals
+                    .publish_at(
+                        &store,
+                        params["partial"] == true,
+                        Some(revision),
+                        Some((text("origin")?, text("origin_version")?)),
+                    )
+                    .await?;
                 json!({"goal": self.view(&goals, &store)?})
             }
             "goals/remove" => {

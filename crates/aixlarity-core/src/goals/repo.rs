@@ -16,6 +16,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::ffi::{OsStr, OsString};
 use std::fs;
+use std::hash::{BuildHasher, RandomState};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
@@ -30,6 +31,8 @@ use super::brought::{self, Brought};
 use super::scope::{Scope, Verdict};
 use crate::github::{silent_questions, Lent};
 
+mod preview;
+pub use preview::Preview;
 mod submodules;
 
 /// `merge-tree --merge-base` arrived in 2.40.
@@ -207,6 +210,23 @@ impl Project {
     pub async fn origin(&self) -> Option<String> {
         let ask = ["remote", "get-url", "--push", "origin"];
         Git::new(&self.root).args(ask).text().await.ok()
+    }
+
+    /// The destination displayed to the owner. Never echo credentials or
+    /// URL query parameters back to the page or accept a URL from it.
+    pub fn origin_label(origin: &str) -> String {
+        let address = origin.split(['?', '#']).next().unwrap_or_default();
+        let end = address.rsplit_once('@').map_or(address, |(_, end)| end);
+        crate::github::repository_of(address).unwrap_or_else(|| end.to_string())
+    }
+
+    /// Two distinct Git destinations can have the same redacted label.
+    /// Keep the version local to this process so the page never needs the
+    /// original URL. This detects stale views. Visitor permissions still
+    /// decide who may send a branch.
+    pub fn origin_version(&self, origin: &str) -> String {
+        static STATE: LazyLock<RandomState> = LazyLock::new(RandomState::new);
+        format!("{:016x}", STATE.hash_one((&self.root, origin)))
     }
 
     /// The user, as git knows them here.

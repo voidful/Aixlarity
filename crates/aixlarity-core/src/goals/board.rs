@@ -617,6 +617,41 @@ impl Board {
         (ticket.waiting_for, ticket.promised) = missing;
     }
 
+    /// Only a snapshot of this goal may be the start of a comparison. Never
+    /// pass a caller's Git expression, object prefix or branch name to Git.
+    pub fn integration_number(&self, revision: &str) -> std::io::Result<usize> {
+        if revision == self.base {
+            return Ok(0);
+        }
+        self.integrations.get(revision).copied().ok_or_else(|| {
+            std::io::Error::other(
+                "That version does not belong to this goal. Open the full result again.",
+            )
+        })
+    }
+
+    /// Positions are stable for the life of a goal. Read them from the
+    /// same journal snapshot as the patch, even when another agent finishes
+    /// while Git is producing it.
+    pub fn authors_after(&self, since: usize) -> BTreeMap<String, Vec<usize>> {
+        let mut authors: BTreeMap<String, Vec<usize>> = BTreeMap::new();
+        for (index, ticket) in self.tickets.iter().enumerate() {
+            let Phase::Integrated { commit } = &ticket.phase else {
+                continue;
+            };
+            if self
+                .integrations
+                .get(commit)
+                .is_some_and(|&order| order > since)
+            {
+                for file in &ticket.evidence.files {
+                    authors.entry(file.clone()).or_default().push(index);
+                }
+            }
+        }
+        authors
+    }
+
     /// Tickets that this one relies on and whose work its files do not have: it
     /// began before they were integrated.
     pub fn began_without(&self, index: usize) -> Vec<usize> {

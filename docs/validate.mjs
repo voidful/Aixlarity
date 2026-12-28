@@ -229,7 +229,11 @@ function verifyControls(file, controls, language, source = read(file)) {
   }
 }
 
+const resultControls = [
+  'Preview integrated work · {}', 'Refresh the result', 'Review new changes', 'New changes', 'All changes',
+];
 const guideControls = [
+  ...resultControls, 'Partial preview',
   'Other goals', 'Across recent projects', 'Goal activity', 'Ready to review', 'Dispatch preview',
   'Reason', 'Sort by', 'Most tickets held up', 'Longest wait', 'Permission needed',
   'Handoff blocked', 'Review needs your attention',
@@ -249,6 +253,7 @@ const supervisionControls = [
   'Working tree and index', 'Two Git revisions', 'Pasted patch', 'Pasted instructions', 'Run simulation',
 ];
 const tryControls = [
+  ...resultControls,
   'Wait overview', 'Paste tickets as JSON', 'Show the plan', 'Try again', 'Make it one', 'I trust this project',
   'What should be done?', 'Plan it',
 ];

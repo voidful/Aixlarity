@@ -179,6 +179,8 @@ class Visit:
         count = sum(stage == "integrated" for stage in expected.values())
         text = f"已整合 {count} / 5" if self.zh else f"{count} of 5 integrated"
         expect(self.lab.locator(".completion b")).to_have_text(text)
+        label = f"{count} 張工單" if self.zh else "1 ticket" if count == 1 else f"{count} tickets"
+        expect(self.lab.locator("[data-result-count]")).to_have_text(label)
         summary = self.lab.locator(".wait-lab")
         assert summary.is_visible() == (not done)
         if not done:
@@ -250,11 +252,43 @@ class Visit:
         assert json.loads(fallback.input_value()) == goal
         self.check()
 
-    def run(self, product, decision):
+    def files(self, product, expected, changed=False):
+        lab = self.lab.locator(".result-lab")
+        expect(lab.locator("li").first).to_be_visible()
+        expect(lab.locator("li")).to_have_count(len(expected))
+        rows = lab.locator("li").evaluate_all("""items => items.map(row => [
+            row.dataset.file, row.querySelector('b').textContent, row.querySelector('code').textContent,
+            row.querySelector('span').textContent])""")
+        wanted = [[t["id"], t["title"], t["mandate"]["write"][0], t["checks"][0]["name"]]
+                  for t in self.goals[product]["tickets"] if t["id"] in expected]
+        assert rows == wanted, (product, expected, rows)
+        assert lab.locator(".result-update").is_visible() == changed
+        if product == "shop":
+            # Global inline code styling can leave a light background behind
+            # dark-mode path text. Check painted backgrounds, including the
+            # card below transparent rows, in both color schemes.
+            colors = lab.locator("li code, li span, p, button, a").evaluate_all("""nodes =>
+                nodes.filter(n => n.getClientRects().length).map(node => {
+                    let parent = node;
+                    while (getComputedStyle(parent).backgroundColor === 'rgba(0, 0, 0, 0)')
+                        parent = parent.parentElement;
+                    return [node.tagName, getComputedStyle(node).color, getComputedStyle(parent).backgroundColor];
+                })""")
+            for tag, foreground, background in colors:
+                low, high = sorted(luminance(c) for c in (foreground, background))
+                assert (high + .05) / (low + .05) >= 4.5, (tag, self.scheme, foreground, background)
+        self.check()
+
+    def run(self, product, decision, record=None):
         self.activate(f'#lab [data-case="{product}"]')
         self.selected(product)
         assert urlsplit(self.page.url).fragment == product, self.page.url
         self.board()
+        lab = self.lab.locator(".result-lab")
+        expect(lab.locator("li")).to_have_count(0)
+        self.activate(".result-lab summary")
+        reviewed = shown = {"source"}
+        self.files(product, shown)
         default = self.page.locator("textarea[data-draft]").input_value()
         assert self.briefs[product] in default and not default.lstrip().startswith("{")
         for ticket in self.goals[product]["tickets"]:
@@ -277,6 +311,29 @@ class Visit:
             self.activate(f'#lab [data-action="{action}"]')
             processed.add(ticket)
             self.board(permission="permission" in processed, retried="check" in processed)
+            # Keep reading the chosen scope even if more tickets finish.
+            self.files(product, shown, changed=True)
+            # Cover both comparing at each step and reviewing two decisions at once.
+            if decision == "deny" and len(processed) == 1:
+                continue
+            latest = set(TICKETS) if len(processed) == 2 else reviewed | (
+                {"permission", "join"} if ticket == "permission" else {"check"})
+            shown = latest - reviewed
+            self.activate('[data-result="compare"]')
+            recent = lab.locator('[data-result="recent"]')
+            expect(recent).to_have_attribute("aria-pressed", "true")
+            if not self.mobile:
+                expect(recent).to_be_focused()
+            self.files(product, shown)
+            if record and product == "shop" and decision == "deny":
+                lang = "zh-TW" if self.zh else "en"
+                lab.screenshot(path=record / f"result-{lang}-{self.width}.png")
+            self.activate('[data-result="all"]')
+            expect(recent).to_have_attribute("aria-pressed", "false")
+            self.files(product, latest)
+            self.activate('[data-result="recent"]')
+            self.files(product, shown)
+            reviewed = latest
         # Both permission choices release the same branch. Check the visible
         # decision history too, or swapping the two buttons would go undetected.
         trail = self.lab.locator(".trail p")
@@ -291,7 +348,11 @@ class Visit:
         self.example(product)
         self.activate("#lab [data-back]")
         self.board(permission=order[0] == "permission", retried=order[0] == "check")
+        self.files(product, {"source", "permission", "join"} if order[0] == "permission"
+                   else {"source", "check"})
+        expect(lab.locator(".result-scopes")).to_be_hidden()
         self.activate("#lab [data-reset]")
+        expect(lab.locator("li")).to_have_count(0)
         self.selected(product)
         self.board()
         expect(self.page.locator("textarea[data-fallback]")).to_be_hidden()
@@ -305,9 +366,15 @@ class Visit:
 
     def private_draft(self):
         self.activate('#lab [data-case="shop"]')
+        self.activate(".result-lab summary")
+        self.files("shop", {"source"})
         self.detail("permission")
         self.activate('#lab [data-action="deny"]')
         self.board(permission=True)
+        self.files("shop", {"source"}, changed=True)
+        self.activate('[data-result="refresh"]')
+        self.files("shop", {"source", "permission", "join"})
+        expect(self.lab.locator(".result-scopes")).to_be_hidden()
         original = self.draft().input_value()
         url = self.page.url
         storage = "() => JSON.stringify([localStorage, sessionStorage, history.state])"
@@ -334,6 +401,9 @@ class Visit:
         self.activate('#lab [data-case="transit"]')
         self.selected("transit")
         self.board()
+        expect(self.lab.locator(".result-lab li")).to_have_count(0)
+        self.activate(".result-lab summary")
+        self.files("transit", {"source"})
         assert self.briefs["transit"] in self.draft().input_value()
         assert MARKER not in field.input_value()
         self.detail("check")
@@ -423,9 +493,18 @@ class Visit:
                 self.check()
 
 
+def luminance(color):
+    # These controls use opaque sRGB colors.
+    rgb = re.fullmatch(r"rgb\((\d+),\s*(\d+),\s*(\d+)\)", color)
+    assert rgb, color
+    channels = [int(n) / 255 for n in rgb.groups()]
+    linear = [c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4 for c in channels]
+    return sum(c * w for c, w in zip(linear, [.2126, .7152, .0722]))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--screenshots", type=Path, help="Save the wait overview and allocation preview at each size")
+    parser.add_argument("--screenshots", type=Path, help="Save waits, results and allocation at each size")
     parser.add_argument("--allocation-only", action="store_true")
     parser.add_argument("--browser", choices=("chromium", "firefox", "webkit"), default="chromium")
     parser.add_argument("--base", help="Use an existing website instead of serving docs/ on loopback.")
@@ -443,7 +522,7 @@ def main():
                     visit.explore_waits(args.screenshots)
                     for product in PRODUCTS:
                         for decision in ("allow", "deny"):
-                            visit.run(product, decision)
+                            visit.run(product, decision, args.screenshots)
                     original = visit.private_draft()
                     visit.allocation(args.screenshots)
                     visit.reopen(original)
@@ -451,7 +530,7 @@ def main():
                 finally:
                     visit.context.close()
     if not args.allocation_only:
-        print("48 browser paths with recorded waits, 4 private drafts and 16 allocation previews passed. Only icons and explicit goal or worksheet downloads allowed after load.")
+        print("48 browser paths with recorded waits and comparisons, 4 private drafts and 16 allocation previews passed. Only icons and explicit goal or worksheet downloads allowed after load.")
 
 
 if __name__ == "__main__":

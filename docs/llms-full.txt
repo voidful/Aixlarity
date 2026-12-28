@@ -8,6 +8,7 @@ Facts, as of the date in the sitemap:
 - Release checks cover installation on macOS (Apple silicon and Intel) and Linux (arm64 and x64). On Windows it runs in WSL 2, tested on Windows Server 2025.
 - [Voluntary study](https://aixlarity.com/en/participate/) recruiting 500 developers worldwide. Official-site submission requires explicit confirmation and supports withdrawal. Self-reports and automated scenarios are counted separately from verified participants.
 - [Browser exercise](https://aixlarity.com/en/try/) with six downloadable practice projects. Replays recorded outcomes from the built-in scripted executor. The page runs no commands and calls no AI.
+- In 0.23.0, [review new changes](https://aixlarity.com/en/many-agents/#result-review) while other agents continue. The app checks the displayed version before applying or sending work. Use `aixlarity goal diff --json` to obtain a goal ID and revision, `diff --since` to compare and `accept --revision` or `push --revision` with the full goal ID to require an exact match.
 - In 0.22.1, [waiting times across projects](https://aixlarity.com/en/many-agents/#activity), planning durations, the finish estimate and the supervision window use the host clock. Unread changes can remain after a ticket stops reporting.
 - In 0.22.0, [find active tickets with a gap in activity](https://aixlarity.com/en/many-agents/#activity). Press G for other goals or choose Team → Longest gap. Run `aixlarity goal list --quiet-agents` in a project and `aixlarity goal status GOAL_ID --activity` for the current tickets. Over three minutes without an update is informational. It does not trigger a retry, approval or stop.
 - In 0.21.0, [find a ticket in a recap](https://aixlarity.com/en/many-agents/#recap-search) by title, ID or current agent. Filter active goals by blocked handoffs during the unread interval. Counts include separate review blocks and exclude raw content. [Try catching up across three projects](https://aixlarity.com/en/try/#catch-up) with recorded examples.
@@ -41,7 +42,7 @@ Facts, as of the date in the sitemap:
 
 Source: https://aixlarity.com/
 
-v0.22.1跨裝置查看等候時間
+v0.23.0查看新增變更
 
 ## 多個 AI 分工， 彼此把關。
 
@@ -284,7 +285,7 @@ Source: https://aixlarity.com/try/
 
 ## 哪張工單在等你？
 
-選一個專案，點「等你核准」或「驗收失敗」的工單。沿著箭頭看下去，找出哪些工作能接著做。
+選一個專案，先展開「查看已整合的成果」。再處理「等你核准」或「驗收失敗」的工單，看看多了哪些變更。
 
 試看三個專案的新進度 ↓
 
@@ -293,6 +294,18 @@ Source: https://aixlarity.com/try/
 等待總覽
 
 看桌面版怎麼操作 →
+
+查看已整合的成果
+
+查看新增變更
+
+重新載入成果
+
+新增變更
+
+全部變更
+
+看桌面版如何核對與套用成果 →
 
 上一步
 
@@ -830,11 +843,21 @@ tailscale serve --bg 4767
 
 ### 檢視與套用成果
 
-在成果中可依檔名篩選。選 **完整檔案** 會顯示整合版本的文字檔，支援到 512 KiB。套用到專案前，點行號就能把檔名和行號帶到後續工作的草稿，寫好再送出。
+其他代理還在工作時，按 **查看已整合的成果** 就能先看一部分。全部整合後，按 **查看成果**。畫面會保留你正在讀的版本，並提醒你後來又整合了幾張工單。[用網路商店練習比較成果](https://aixlarity.com/try/#shop)。
+- 按 **查看新增變更**，只看開啟這份成果後改了哪些檔案，以及哪些工單改過它們。可在 **新增變更** 和 **全部變更** 間切換，核對要交付的完整成果。
+- 只想看最新版本時，按 **重新載入成果**。切換目標或專案後，會從下次開啟的成果開始比較。
 
-全部整合後，按 **查看成果** 看差異，也可以用 VS Code、Cursor、Zed 等編輯器開啟成果的副本。每個檔案都能連回修改它的工單。沒有測試能判斷的事，例如文字順不順，畫面會另外列出來，請你親自看過。接著選一種：
+可依檔名篩選，從檔案回到修改它的工單。選 **完整檔案** 可讀取整合後的文字檔，大小上限為 512 KiB。套用前，點行號就能把檔名和行號帶到後續工作的草稿，寫好再送出。也可以用自己慣用的編輯器開啟成果副本。文字是否通順等需要你判斷的項目，畫面會另外列出。
+
+檔名旁出現 **部分預覽** 時，增減行數仍是整份檔案的統計。要看單張工單的完整文字差異，請執行 `aixlarity goal ticket TICKET_ID --goal GOAL_ID --diff`。二進位檔會另外標示。即使沒改文字，新增或移除執行權限也會列出。
+
+套用或推送會包含整份成果。比較時，請先切回 **全部變更**。即使直接從完成通知操作，程式也會核對畫面上的版本。若成果已更新，這次操作就會停止。推送位置有變更時，請重新開啟目標，確認位置後再推送。
 - 按 **套用到專案** 寫入修改，Aixlarity 不會自動執行 `git commit`。想還原時，按 **復原套用**。
-- **送到 …**：送成 GitHub 上的新分支，你的專案不變，畫面會給你開 pull request 的連結。遠端是 GitLab 之類的服務時，連結由它提供。
+- 按 **送到 …** 將成果推送到遠端的新分支，本機專案維持原狀。使用 GitHub 或 GitLab 時，可從畫面上的連結提出合併申請。
+
+#### 用指令核對要套用的版本
+
+執行 `aixlarity goal diff --json`，記下完整目標 ID（`goal`）和版本（`revision`）。執行 `aixlarity goal diff GOAL_ID --since REVISION` 看後續變更。核對最新完整成果後，用 `aixlarity goal accept GOAL_ID --revision REVISION` 套用，或把 `accept` 換成 `push` 推送到遠端。請將兩個大寫欄位換成你剛核對的完整值。省略 `--revision` 時，指令會採用執行當下的成果。
 
 ### 常見問題
 
@@ -2787,7 +2810,7 @@ Source: https://aixlarity.com/refs/
 
 Source: https://aixlarity.com/en/
 
-v0.22.1Check wait times across devices
+v0.23.0Review new changes
 
 ## One project. One AI team.
 
@@ -3024,7 +3047,7 @@ Try in your browser
 
 ## Which ticket needs you?
 
-Pick a project. Open “Your approval” or “Check failed” and follow the arrows to see what can move ahead.
+Pick a project and open “Preview integrated work”. Handle a ticket marked “Your approval” or “Check failed”, then see what changed.
 
 Catch up on three projects ↓
 
@@ -3033,6 +3056,18 @@ Try changing the budgets ↓
 Wait overview
 
 Open the desktop guide →
+
+Preview integrated work
+
+Review new changes
+
+Refresh the result
+
+New changes
+
+All changes
+
+Desktop review guide →
 
 Back a step
 
@@ -3537,11 +3572,21 @@ We tried to come in over the internet through a tunnel, and to answer an agent o
 
 ### Review and apply changes
 
-Filter the result by filename. **Full file** shows the integrated revision of a changed text file up to 512 KiB. Before accepting, click a line number to add a location to a draft follow-up. You can edit it before sending.
+Choose **Preview integrated work** while other agents are working, or **Look at the result** when they finish. The version you are reading stays in place. A notice counts tickets integrated since you opened it. [Try this with the shop exercise](https://aixlarity.com/en/try/#shop).
+- Choose **Review new changes** to see which files changed since your preview and which tickets edited them. Switch between **New changes** and **All changes** to check the full result.
+- Choose **Refresh the result** to start over with the latest version. Switching goals or projects ends the comparison.
 
-When everything is merged, press **Look at the result**. Every file links back to the ticket that changed it, and you can open a copy of the result in VS Code, Cursor, Zed, and other editors. What no test can judge, such as how a text sounds, is listed for you to look at. Then choose:
+Filter by filename or follow a file back to the tickets that changed it. **Full file** shows integrated text files up to 512 KiB. Before applying, click a line number to add the location to a draft follow-up. You can also open a copy in your editor. Items that need your judgment, such as how the text reads, appear separately.
+
+When a file says **Partial preview**, its line counts still cover the entire file. Use `aixlarity goal ticket TICKET_ID --goal GOAL_ID --diff` for a ticket’s complete text diff. The list identifies binary files and shows changes to execute permissions even when the text stayed the same.
+
+Applying or sending includes the entire result. Switch back to **All changes** first. Even when you act directly on the completion card, the app checks the version shown there. If it has changed, the operation stops so you can review the new work. If the push destination changed, reopen the goal and check the destination before sending.
 - **Put into my project** writes the changes and commits nothing. **Take it out again** undoes it.
 - **Send to …** makes a new branch on GitHub or another remote, and gives you the link to open a pull request.
+
+#### Apply a specific version from the terminal
+
+Run `aixlarity goal diff --json` and keep the full `goal` and `revision` values. Use `aixlarity goal diff GOAL_ID --since REVISION` to see later changes. After reviewing the latest complete result, substitute its full values in `aixlarity goal accept GOAL_ID --revision REVISION`. Use `push` in place of `accept` to send it to the remote. Omitting `--revision` uses the result at execution time.
 
 ### Only the terminal
 

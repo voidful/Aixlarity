@@ -417,6 +417,21 @@ impl Goals {
         ticket: &str,
         limit: usize,
     ) -> io::Result<(String, Option<(u64, String)>)> {
+        let (preview, binding) = self.ticket_preview(store, ticket, limit).await?;
+        let mut diff = preview.diff;
+        if preview.truncated {
+            diff.push_str("\n[... partial preview ...]\n");
+        }
+        Ok((diff, binding))
+    }
+
+    /// The page needs the exact paths and counts even if some hunks do not fit.
+    pub async fn ticket_preview(
+        &self,
+        store: &Store,
+        ticket: &str,
+        limit: usize,
+    ) -> io::Result<(repo::Preview, Option<(u64, String)>)> {
         let board = self.board(store)?;
         let index = board.position(ticket).ok_or_else(|| unknown(ticket))?;
         let hub = Hub::open(store.hub());
@@ -426,25 +441,25 @@ impl Goals {
             // (or a local editor) changed the scratch directory afterwards.
             let base = pending.onto.as_ref().unwrap_or(&state.base);
             return Ok((
-                hub.diff(base, &pending.commit, limit).await?,
+                hub.preview(base, &pending.commit, limit).await?,
                 Some((pending.review, pending.commit.clone())),
             ));
         }
         let diff = match &state.phase {
-            Phase::Integrated { commit } => hub.diff(&format!("{commit}^"), commit, limit).await,
+            Phase::Integrated { commit } => hub.preview(&format!("{commit}^"), commit, limit).await,
             Phase::Verified { commit, onto } | Phase::Review { commit, onto, .. } => {
                 let base = onto.as_ref().unwrap_or(&state.base);
-                hub.diff(base, commit, limit).await
+                hub.preview(base, commit, limit).await
             }
             _ => {
                 let dir = store.tree(ticket, state.attempt);
                 if state.attempt == 0 || !repo::is_set_up(&dir) {
-                    return Ok((String::new(), None));
+                    return Ok((repo::Preview::default(), None));
                 }
                 match hub.peek(&dir, &state.base, board.scope(index)).await {
-                    Ok(changes) => hub.diff(&state.base, &changes.tree, limit).await,
+                    Ok(changes) => hub.preview(&state.base, &changes.tree, limit).await,
                     // It was cleared away while we looked: the ticket starts over.
-                    Err(_) if !repo::is_set_up(&dir) => Ok(String::new()),
+                    Err(_) if !repo::is_set_up(&dir) => Ok(repo::Preview::default()),
                     Err(error) => Err(error),
                 }
             }
@@ -462,19 +477,7 @@ impl Goals {
     /// The files of that patch, each with the positions of the tickets that
     /// changed it. A reader who wonders why asks the ticket, not the file.
     pub fn authors(&self, store: &Store) -> io::Result<BTreeMap<String, Vec<usize>>> {
-        let board = self.board(store)?;
-        let mut authors: BTreeMap<String, Vec<usize>> = BTreeMap::new();
-        for (index, ticket) in board.tickets.iter().enumerate() {
-            for file in ticket
-                .evidence
-                .files
-                .iter()
-                .filter(|_| ticket.is_integrated())
-            {
-                authors.entry(file.clone()).or_default().push(index);
-            }
-        }
-        Ok(authors)
+        Ok(self.board(store)?.authors_after(0))
     }
 
     /// Pass a command on. Returns whether a process is at work on this goal. If
@@ -614,9 +617,19 @@ impl Goals {
 
     /// Put the result into the project, uncommitted. Returns the files changed.
     pub async fn accept(&self, store: &Store, partial: bool) -> io::Result<usize> {
+        self.accept_at(store, partial, None).await
+    }
+
+    /// Check the version the owner chose under the same lock as the write.
+    pub async fn accept_at(
+        &self,
+        store: &Store,
+        partial: bool,
+        revision: Option<&str>,
+    ) -> io::Result<usize> {
         let history = HistoryStore::new(&self.project.root);
         let remember = |path: &Path| history.snapshot_before("goal accept", path).map(drop);
-        accept::accept(store, &self.project, partial, &remember).await
+        accept::accept_at(store, &self.project, partial, revision, &remember).await
     }
 
     /// Take the result out again and keep what the user changed since.
@@ -629,7 +642,27 @@ impl Goals {
     /// Send the result to the project's `origin` as a branch. The project stays as
     /// it is.
     pub async fn publish(&self, store: &Store, partial: bool) -> io::Result<Published> {
-        publish::publish(store, &self.project, &GitHub::default(), partial).await
+        self.publish_at(store, partial, None, None).await
+    }
+
+    /// Browser actions carry both the result and the destination on screen.
+    /// The destination includes the visible name and a process-local version.
+    pub async fn publish_at(
+        &self,
+        store: &Store,
+        partial: bool,
+        revision: Option<&str>,
+        destination: Option<(&str, &str)>,
+    ) -> io::Result<Published> {
+        publish::publish(
+            store,
+            &self.project,
+            &GitHub::default(),
+            partial,
+            revision,
+            destination,
+        )
+        .await
     }
 
     /// Where the user's editor finds the result: in the project once it is there, and

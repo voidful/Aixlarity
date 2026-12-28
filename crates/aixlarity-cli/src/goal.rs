@@ -20,6 +20,7 @@ use aixlarity_core::goals::launch::{self, Kit};
 use aixlarity_core::goals::measure::{self, Experiment, Finish, Lab};
 use aixlarity_core::goals::pictures::Picture;
 use aixlarity_core::goals::price::Price;
+use aixlarity_core::goals::repo::Hub;
 use aixlarity_core::goals::spec::{Edit, Quota, Quotas, Reviewer};
 use aixlarity_core::goals::store::Store;
 use aixlarity_core::goals::view::{
@@ -189,6 +190,9 @@ pub enum TicketCommands {
         ticket: String,
         #[arg(long)]
         goal: Option<String>,
+        /// Include the complete text diff, even when the preview was shortened
+        #[arg(long)]
+        diff: bool,
     },
     /// Find the tickets other work is waiting for, across the whole goal
     Waits {
@@ -403,7 +407,12 @@ pub enum ControlCommands {
     /// Stop everything at once
     Stop { goal: Option<String> },
     /// Show the integrated changes as a patch
-    Diff { goal: Option<String> },
+    Diff {
+        goal: Option<String>,
+        /// Show just the changes since a version from goal diff --json (requires the full goal ID)
+        #[arg(long, value_name = "REVISION")]
+        since: Option<String>,
+    },
     /// Look at the result in your editor. Without one, say which folder has it
     Open {
         goal: Option<String>,
@@ -423,6 +432,9 @@ pub enum ControlCommands {
         /// Take what is integrated although some tickets are not
         #[arg(long)]
         partial: bool,
+        /// Apply only if the result still matches goal diff --json (requires the full goal ID)
+        #[arg(long)]
+        revision: Option<String>,
     },
     /// Take accepted changes out of your project again
     Undo { goal: Option<String> },
@@ -432,6 +444,9 @@ pub enum ControlCommands {
         /// Send what is integrated although some tickets are not
         #[arg(long)]
         partial: bool,
+        /// Send only if the result still matches goal diff --json (requires the full goal ID)
+        #[arg(long)]
+        revision: Option<String>,
     },
     /// Delete a goal and everything its agents made
     Remove {
@@ -817,26 +832,46 @@ async fn plan_or_resume(goals: &Goals, command: PlanCommands, format: Format) ->
 
 async fn manage_tickets(goals: &Goals, command: TicketCommands, format: Format) -> io::Result<i32> {
     match command {
-        TicketCommands::Ticket { ticket, goal } => {
+        TicketCommands::Ticket { ticket, goal, diff } => {
             let store = goals.find(goal.as_deref())?;
             let ticket = goals.ticket(&store, &ticket)?;
+            let pending = ticket.pending_review.as_ref();
+            let patch = if diff || (format == Format::Text && pending.is_some()) {
+                let limit = if diff { usize::MAX } else { 2_000_000 };
+                let (patch, binding) = goals.ticket_preview(&store, &ticket.id, limit).await?;
+                if binding != pending.map(|p| (p.review, p.commit.clone())) {
+                    return Err(io::Error::other(tr(
+                        "審查狀態已變更，請重新查看工單。",
+                        "Review changed. Read the ticket again.",
+                    )));
+                }
+                Some(patch)
+            } else {
+                None
+            };
             match format {
                 Format::Text => {
                     print!("{}", describe_ticket(&ticket));
-                    if let Some(pending) = &ticket.pending_review {
-                        let (diff, binding) =
-                            goals.ticket_patch(&store, &ticket.id, 2_000_000).await?;
-                        if binding != Some((pending.review, pending.commit.clone())) {
-                            return Err(io::Error::other(tr(
-                                "審查狀態已變更，請重新查看工單。",
-                                "Review changed. Read the ticket again.",
-                            )));
-                        }
+                    if let Some(patch) = patch {
                         // Show the exact inspected change. Escape control
                         // sequences from project files before terminal output.
-                        for line in diff.lines() {
+                        for line in patch.diff.lines() {
                             println!("{}", aixlarity_core::oversight::terminal_line(line));
                         }
+                        if patch.truncated {
+                            println!("{}", tr(
+                                "只顯示部分變更。決定前，請先查看完整的文字差異。",
+                                "The preview is partial. Review the full text diff before deciding.",
+                            ));
+                            println!(
+                                "aixlarity goal ticket {} --goal {} --diff",
+                                ticket.id,
+                                store.id()
+                            );
+                            return Ok(DONE);
+                        }
+                    }
+                    if let Some(pending) = pending {
                         println!(
                             "{}",
                             tr(
@@ -853,7 +888,16 @@ async fn manage_tickets(goals: &Goals, command: TicketCommands, format: Format) 
                         );
                     }
                 }
-                _ => println!("{}", to_json(&ticket)),
+                _ => {
+                    if let Some(patch) = patch {
+                        let mut output = serde_json::json!(ticket);
+                        output["diff"] = serde_json::json!(patch.diff);
+                        output["file_index"] = serde_json::json!(patch.file_index);
+                        println!("{output}");
+                    } else {
+                        println!("{}", to_json(&ticket));
+                    }
+                }
             }
             Ok(DONE)
         }
@@ -1157,6 +1201,16 @@ async fn manage_tickets(goals: &Goals, command: TicketCommands, format: Format) 
 }
 
 async fn manage_goal(goals: &Goals, command: ControlCommands, format: Format) -> io::Result<i32> {
+    // A prefix or an implicit "most recent" can point to another goal by
+    // the time the user finishes reading. Keep the old shorthand for
+    // one-shot commands, never for a comparison with a previous result.
+    let select_result = |goal: Option<&str>, version: Option<&str>| {
+        let store = goals.find(goal)?;
+        if version.is_some() && goal != Some(store.id().as_str()) {
+            return Err(io::Error::other("Specify the full goal ID."));
+        }
+        Ok(store)
+    };
     match command {
         ControlCommands::Agents {
             count,
@@ -1195,9 +1249,24 @@ async fn manage_goal(goals: &Goals, command: ControlCommands, format: Format) ->
         ControlCommands::Drain { goal } => set_mode(goals, goal, Mode::Draining).await,
         ControlCommands::Pause { goal } => set_mode(goals, goal, Mode::Paused).await,
         ControlCommands::Stop { goal } => set_mode(goals, goal, Mode::Stopped).await,
-        ControlCommands::Diff { goal } => {
-            let store = goals.find(goal.as_deref())?;
-            io::stdout().write_all(&goals.patch(&store).await?)?;
+        ControlCommands::Diff { goal, since } => {
+            let store = select_result(goal.as_deref(), since.as_deref())?;
+            let board = goals.board(&store)?;
+            let from = since.as_deref().unwrap_or(&board.base);
+            let after = board.integration_number(from)?;
+            let patch = Hub::open(store.hub()).patch(from, &board.head).await?;
+            if format == Format::Text {
+                io::stdout().write_all(&patch)?;
+            } else {
+                println!(
+                    "{}",
+                    serde_json::json!({
+                        "goal": store.id(), "revision": board.head, "since": since,
+                        "integrated": board.integration_number(&board.head)? - after,
+                        "diff": String::from_utf8_lossy(&patch),
+                    })
+                );
+            }
             Ok(DONE)
         }
         ControlCommands::Open { goal, editor } => {
@@ -1215,9 +1284,15 @@ async fn manage_goal(goals: &Goals, command: ControlCommands, format: Format) ->
             println!("{}", issue_at(&address).await?.as_wish());
             Ok(DONE)
         }
-        ControlCommands::Accept { goal, partial } => {
-            let store = goals.find(goal.as_deref())?;
-            let files = goals.accept(&store, partial).await?;
+        ControlCommands::Accept {
+            goal,
+            partial,
+            revision,
+        } => {
+            let store = select_result(goal.as_deref(), revision.as_deref())?;
+            let files = goals
+                .accept_at(&store, partial, revision.as_deref())
+                .await?;
             println!("{}", local_format!("已將 {}的變更套用到專案，尚未提交至 Git。\n若要復原，請執行 aixlarity goal undo {}","{} changed in your project. Nothing is committed.\nTo take it out again: \
                  aixlarity goal undo {}",
                 how_many(files),
@@ -1238,9 +1313,15 @@ async fn manage_goal(goals: &Goals, command: ControlCommands, format: Format) ->
             );
             Ok(DONE)
         }
-        ControlCommands::Push { goal, partial } => {
-            let store = goals.find(goal.as_deref())?;
-            let sent = goals.publish(&store, partial).await?;
+        ControlCommands::Push {
+            goal,
+            partial,
+            revision,
+        } => {
+            let store = select_result(goal.as_deref(), revision.as_deref())?;
+            let sent = goals
+                .publish_at(&store, partial, revision.as_deref(), None)
+                .await?;
             println!(
                 "{}",
                 local_format!(
@@ -2235,6 +2316,7 @@ mod tests {
     fn view() -> GoalView {
         GoalView {
             sequence: 1,
+            result_revision: "sample".into(),
             requested_workers: None,
             quotas: Vec::new(),
             id: "g-1".into(),

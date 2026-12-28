@@ -52,6 +52,9 @@ impl Visitor {
         let method = call["method"].as_str().unwrap_or("");
         FOR_GUESTS.contains(&method)
             && call["params"]["with_position"] != true
+            // Earlier versions can contain changes since removed. Share only
+            // the current combined result, exactly as the guest link promises.
+            && !(method == "goals/diff" && call["params"].get("since").is_some())
             && guest.is_about(&call["project"], &call["params"]["goal"])
     }
 
@@ -254,6 +257,10 @@ mod tests {
         };
         assert_eq!(ask("goals/view", "/a", "search-1"), (true, true));
         assert_eq!(ask("goals/diff", "/a", "search-1"), (true, true));
+        let previous = json!({"method":"goals/diff", "project":"/a",
+            "params":{"goal":"search-1","since":"old"}});
+        assert!(!guest.may(&previous));
+        assert!(Visitor::Owner.may(&previous));
         // Another goal, also one whose name begins the same, and another project.
         assert_eq!(ask("goals/view", "/a", "search"), (false, true));
         assert_eq!(ask("goals/view", "/b", "search-1"), (false, true));

@@ -1,5 +1,11 @@
 # Team view across 25 sample products
 
+## Reviewing the same result in two windows on 0.23.0
+
+We reviewed one integrated ticket in a temporary project, let another ticket finish, then returned to the earlier view. On 0.22.1, both applying and pushing included the later work in separate trials. The same actions on a locally packaged 0.23.0 stopped for a fresh review. All pushes used local Git repositories. Switching between two destinations with the same display name also stopped a push from the earlier view. After reopening, only the intended branch changed.
+
+The [two-window test](result_review.py) passed 18 combinations of Chromium, Firefox and WebKit, Traditional Chinese and English, and widths of 320, 390 and 1,280 pixels. Six more checks covered changes over 2 MB, including file names, line totals, binary labels and the complete text diff of an individual ticket. These tests used scripted agents and temporary projects. They cannot establish user satisfaction.
+
 ## Wait times and approval scope in 0.22.1
 
 On 0.22.0 a browser clock 12 minutes ahead showed a 12-minute wait for a request only seconds old. A clock 12 minutes behind hid the wait entirely. Opening three browser windows in sequence on 0.22.1, with clocks on time, 12 minutes ahead and 12 minutes behind, showed 7, 7 and 8 seconds respectively for the first request. The second showed 6 seconds in all three. These times are specific to that run.

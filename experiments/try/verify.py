@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-VERSION = "0.22.1"
+VERSION = "0.23.0"
 PACKAGE = HERE.parents[1] / "dist" / f"app-v{VERSION}" / "Aixlarity.app/Contents/Helpers/aixlarity"
 OUTPUT = HERE / "runs.json"
 CASES = {"shop", "transit", "notes", "audio", "archive", "access"}
@@ -274,6 +274,45 @@ def snapshot(view, root, case, actions, run, initial):
     return stages
 
 
+def review_result(binary, run, case, view, stages, earlier, initial):
+    # Each exercise ticket writes one new line to its own file. In a real
+    # project many tickets may edit (or restore) the same file, so the UI
+    # there must use the actual diff and cannot subtract ticket lists.
+    files = {
+        file_for(case["id"], ticket["id"]): ticket["checks"][0]["name"]
+        for ticket in case["goal"]["tickets"] if stages[ticket["id"]] == "integrated"
+    }
+    goal, revision = view["id"], view["result_revision"]
+    require(revision and revision not in earlier, "Expected a new result")
+    counts = []
+    for since, seen in [(None, {}), *earlier.items(), (revision, files)]:
+        args = ["--since", since] if since else []
+        result = json.loads(run(binary, "goal", "diff", goal, *args, "--json"))
+        delta = {name: line for name, line in files.items() if name not in seen}
+        require(result["goal"] == goal and result["revision"] == revision
+                and result["since"] == since and result["integrated"] == len(delta),
+                "Compared the wrong results")
+        patch = result["diff"]
+        additions = re.findall(r"^\+\+\+ b/(.+)\n@@ -0,0 \+1 @@\n\+(.+)$", patch, re.M)
+        require(len(additions) == len(delta) == patch.count("diff --git ")
+                and dict(additions) == delta and (delta or patch == ""),
+                "Diff disagrees with the files in the exercise")
+        if since == revision:
+            continue
+        counts.append(len(delta))
+        if since:
+            refused = json.loads(run(binary, "goal", "accept", goal, "--partial",
+                                     "--revision", since, "--json", expected=1))
+            require("result changed" in refused["error"], "Expected stale result rejection")
+    current = json.loads(run(binary, "goal", "status", goal, "--json"))
+    require(all(current[k] == view[k] for k in ("sequence", "result_revision", "accepted", "needs"))
+            and run("git", "rev-parse", "HEAD") == initial
+            and not run("git", "status", "--porcelain", "--ignored", "--untracked-files=all"),
+            "Review or stale acceptance changed the original project or goal")
+    earlier[revision] = files
+    return counts
+
+
 def wait_paths(binary, run, view, stages):
     # A priority list alone cannot distinguish two waiters from two paths
     # to the same waiter. Check the exact detail from the packaged CLI.
@@ -390,6 +429,7 @@ def exercise(binary, case, actions):
         fixture = root / "goal.json"
         fixture.write_bytes(payload)
         states, waits, extras = [], [], {}
+        earlier, results = {}, []
         for step in range(3):
             if step == 0:
                 command = ("run", fixture)
@@ -403,6 +443,7 @@ def exercise(binary, case, actions):
             raw = run(binary, "goal", *command, "--yes", "--json", expected=0 if step == 2 else 3)
             view = json.loads(raw)
             states.append(snapshot(view, root, case, actions[:step], run, initial))
+            results.append(review_result(binary, run, case, view, states[-1], earlier, initial))
             waits.append(wait_paths(binary, run, view, states[-1]))
             if RECAP_STEPS.get(case["id"]) == (actions, step):
                 extras["recap"] = {"step": step, "counts": unread_report(binary, run, view, states[-1])}
@@ -413,6 +454,7 @@ def exercise(binary, case, actions):
         "sha256": hashlib.sha256(payload).hexdigest(),
         "actions": list(actions),
         "states": states,
+        "resultCounts": results,
         "waits": waits,
     }
 
@@ -439,7 +481,8 @@ def main():
             report.replace(OUTPUT)
     print(
         f"Aixlarity {VERSION}: {len(runs)} paths, {sum(len(r['states']) for r in runs)} snapshots, "
-        f"{2 * len(RECAP_STEPS)} unread recaps verified"
+        f"{sum(len(row) - 1 for r in runs for row in r['resultCounts'])} earlier results "
+        f"compared and rejected for application, {2 * len(RECAP_STEPS)} unread recaps verified"
     )
 
 

@@ -56,6 +56,8 @@ Aixlarity 是開放原始碼的多代理協作平台。你可以讓 **Claude Cod
 
 工單遲遲沒有進展時，選[追查等待原因](https://aixlarity.com/many-agents/#trace)，就能沿著相依關係查出哪些工單還在等核准、等整合，或和其他工單修改了同一批檔案。終端機也能用 `aixlarity goal ticket` 查看。若要看台灣繁中說明，可執行 `AIXLARITY_LANG=zh-TW aixlarity goal --help`。
 
+其他代理還在工作時，可先[查看已整合的成果](https://aixlarity.com/many-agents/#result-review)。有新的工單完成整合後，按**查看新增變更**就能知道哪些檔案又改了、由哪張工單負責。套用或推送前會核對畫面上的版本。終端機可用 `aixlarity goal diff --json` 取得版本，再用 `--revision` 指定要套用或推送的版本。
+
 ## 用手機查看工作進度
 
 [iOS 與 Android 預覽版](mobile/README.md)可先離線試用。免費版可連結一台電腦，查看進度、預算與待處理的工單，並要求暫停。搭配電腦端 0.7.0 以上的 `aixlarity mobile`，還能查看每種派工原因的工單數。電腦端與連線指令都更新到 0.9.0 以上後，其他工單先完成也不會讓同一輪的暫停要求失效。審查與授權仍在電腦上完成。

@@ -46,11 +46,12 @@ export function practice(scenarios, { version, runs }, allocation) {
         assert.deepEqual(recorded.map(run => run.actions.join(',')).sort(), paths, file);
         const steps = {}, waits = {};
         let recap;
-        for (const { actions, states, sha256, waits: pathsAtStep, recap: sample } of recorded) {
+        for (const { actions, states, resultCounts, sha256, waits: pathsAtStep, recap: sample } of recorded) {
             if (sample) assert.ok(Number.isInteger(sample.step) && sample.step >= 0 && sample.step < states.length);
             assert.equal(sha256, digest, 'Re-run experiments/try/verify.py for ' + file);
             assert.equal(states.length, actions.length + 1);
             assert.equal(pathsAtStep.length, states.length);
+            assert.equal(resultCounts.length, states.length);
             for (const [step, state] of states.entries()) {
                 const prefix = actions.slice(0, step);
                 // Let either intervention go first. A later choice must never
@@ -62,6 +63,13 @@ export function practice(scenarios, { version, runs }, allocation) {
                     check: retried ? 'integrated' : 'parked', join: replied ? 'integrated' : 'waiting',
                     finish: replied && retried ? 'integrated' : 'waiting',
                 }, file + ' ' + prefix);
+                // The samples only add files. Require a CLI comparison with every
+                // earlier point the reader can have open on this particular path.
+                const integrated = Object.keys(state).filter(id => state[id] === 'integrated');
+                const changes = states.slice(0, step).map(then =>
+                    integrated.filter(id => then[id] !== 'integrated').length);
+                assert.deepEqual(resultCounts[step], [integrated.length, ...changes],
+                    'Recheck the reviewed result for ' + file + ' ' + prefix);
                 const expected = {};
                 if (!replied) expected.permission = { join: 'permission', finish: 'join' };
                 if (!retried) expected.check = { finish: 'check' };

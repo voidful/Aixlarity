@@ -6,6 +6,26 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.23.0] — 2026-12-28
+
+### 查看新增變更
+
+- 其他代理還在工作時，可先[查看已整合的成果](https://aixlarity.com/many-agents/#result-review)。新工單完成整合時，畫面會保留正在讀的檔案和位置。按「查看新增變更」即可比較兩版，查看修改各檔案的工單。
+- 修正另一個視窗更新成果後，套用或推送可能連同後來的修改一起送出的問題。現在會核對畫面上的版本，若成果已更新，這次操作就會停止。切換專案後，較晚收到的工單回報也不會蓋過目前的畫面。
+- 推送前會再核對目的地，即使前後顯示的名稱相同也能分辨。訪客無法取得推送位置。
+- 大型成果改為逐檔預覽，保留檔名、完整增減行數和執行權限變更。可用 `aixlarity goal ticket TICKET_ID --goal GOAL_ID --diff` 查看單張工單的完整文字差異。
+- 命令列可用 `aixlarity goal diff --json` 取得完整目標 ID 與版本，用 `goal diff GOAL_ID --since REVISION` 比較變更。在 `goal accept` 或 `goal push` 加上完整目標 ID 和 `--revision REVISION`，就能指定核對過的版本。
+- [免安裝練習](https://aixlarity.com/try/#shop)提供六個專案。先開啟成果，再處理一張工單，比較哪些檔案有變動。練習不會使用模型額度。
+
+### Review new changes
+
+- [Preview integrated work](https://aixlarity.com/en/many-agents/#result-review) while other agents continue. Keep your place in a file, see how many tickets finished, then compare the new changes and their contributing tickets.
+- Fixed a race that could apply or send newer work from another window. A version mismatch now stops the operation. Delayed ticket reports from a previous project cannot replace the current view.
+- A changed push destination stops a send even if the visible name is unchanged. Guest views omit the push destination.
+- Large previews keep each file separate and show its full line totals and changes to execute permissions. Use `aixlarity goal ticket TICKET_ID --goal GOAL_ID --diff` for a ticket’s complete text diff.
+- Use `aixlarity goal diff --json` to get the full goal ID and revision. Compare with `goal diff GOAL_ID --since REVISION`. Add the full ID and `--revision REVISION` to `goal accept` or `goal push` to require the version you reviewed.
+- Try the comparison on [six practice projects](https://aixlarity.com/en/try/#shop) in your browser without using model credits.
+
 ## [0.22.1] — 2026-12-28
 
 ### 跨裝置查看等候時間

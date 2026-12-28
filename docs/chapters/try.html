@@ -2,7 +2,7 @@
     <div class="practice-intro">
         <p class="practice-kicker">免安裝體驗</p>
         <h1>哪張工單在等你？</h1>
-        <p>選一個專案，點「等你核准」或「驗收失敗」的工單。沿著箭頭看下去，找出哪些工作能接著做。</p>
+        <p>選一個專案，先展開「查看已整合的成果」。再處理「等你核准」或「驗收失敗」的工單，看看多了哪些變更。</p>
         <div class="practice-links">
             <a class="try-recap" href="#catch-up">試看三個專案的新進度 ↓</a>
             <a class="try-allocation" href="#allocation">試算調整額度後的派工 ↓</a>
@@ -25,6 +25,20 @@
                 <p></p>
                 <div class="wait-groups"></div>
                 <a href="/many-agents/#wait-overview">看桌面版怎麼操作 →</a>
+            </details>
+            <details class="result-lab">
+                <summary><b>查看已整合的成果</b> <span data-result-count></span></summary>
+                <p role="status" tabindex="-1"></p>
+                <div class="result-update" hidden>
+                    <button type="button" data-result="compare">查看新增變更</button>
+                    <button type="button" data-result="refresh">重新載入成果</button>
+                </div>
+                <div class="result-scopes" role="group" aria-label="比較成果" hidden>
+                    <button type="button" data-result="recent">新增變更 <b></b></button>
+                    <button type="button" data-result="all">全部變更 <b></b></button>
+                </div>
+                <ul></ul>
+                <a href="/many-agents/#result-review">看桌面版如何核對與套用成果 →</a>
             </details>
             <div class="trail">
                 <p aria-live="polite"></p>

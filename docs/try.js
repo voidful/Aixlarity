@@ -77,6 +77,8 @@
     const firstPending = () => ['permission', 'check'].find(id => pending(checkpoint()[id]));
     const back = $('[data-back]');
     const reset = $('[data-reset]');
+    const resultLab = $('.result-lab');
+    let review;
 
     // Plain-language input for the real planner. Keep the simulated scripts,
     // test paths and permission prompts out of the user's project.
@@ -120,6 +122,11 @@
 
     function choose(project) {
         if (current) progress.set(current.id, { actions, selected });
+        // A review belongs to one branch of one exercise. Ticket IDs alone
+        // would accidentally compare different projects with the same graph.
+        review = undefined;
+        resultLab.open = false;
+        resultLab.querySelector('ul').replaceChildren();
         current = project;
         ({ actions = [], selected = 'permission' } = progress.get(project.id) ?? {});
         for (const [id, node] of projects) node.setAttribute('aria-pressed', String(id === project.id));
@@ -150,11 +157,14 @@
     function act(action) {
         const next = [...actions, action];
         if (!current.steps[next.join(',')]) return;
+        // The native toggle event can still be queued when the user acts.
+        if (resultLab.open && !review) showResult();
         actions = next;
         inspect(firstPending() ?? 'finish', true);
     }
     back.onclick = () => {
         const undone = actions.pop();
+        if (review && actions.length < review.at) review = undefined;
         inspect(undone === 'retry' ? 'check' : 'permission', true);
     };
     reset.onclick = () => {
@@ -193,7 +203,81 @@
         }
         const paths = current.waits[actions.join(',')];
         showWaits(paths);
+        showResult();
         renderDetails(state, paths);
+    }
+
+    // Each recorded exercise adds exactly one file per integrated ticket.
+    // verify.py checks the content of every comparison against goal diff.
+    const resultButton = action => resultLab.querySelector('[data-result="' + action + '"]');
+    const ticketCount = n => say(n + ' 張工單', n === 1 ? '1 ticket' : n + ' tickets');
+    const finishedAt = step => {
+        const state = current.steps[actions.slice(0, step).join(',')];
+        return current.goal.tickets.filter(t => state[t.id] === 'integrated');
+    };
+    resultLab.ontoggle = () => {
+        if (!resultLab.open) review = undefined;
+        showResult();
+    };
+    resultButton('compare').onclick = () => {
+        review = { at: actions.length, since: review.at, recent: true };
+        showResult();
+        resultButton('recent').focus();
+    };
+    resultButton('refresh').onclick = () => {
+        review = undefined;
+        showResult();
+        resultLab.querySelector('p').focus();
+    };
+    for (const scope of ['recent', 'all']) {
+        resultButton(scope).onclick = () => {
+            review.recent = scope === 'recent';
+            showResult();
+        };
+    }
+
+    function showResult() {
+        const now = actions.length;
+        const latest = finishedAt(now);
+        resultLab.querySelector('[data-result-count]').textContent = ticketCount(latest.length);
+        if (!resultLab.open) return;
+        review ??= { at: now, recent: false };
+        const { at, since, recent } = review;
+        const full = finishedAt(at);
+        const previous = since === undefined ? [] : finishedAt(since);
+        const added = full.filter(t => !previous.includes(t));
+        const more = latest.length - full.length;
+        const status = resultLab.querySelector('p');
+        const note = more
+            ? say('你開啟成果後，又有 ' + more + ' 張工單完成整合。下方仍是先前的版本。',
+                ticketCount(more) + ' integrated since this preview. The files below are from the earlier version.')
+            : recent
+                ? say('只列出這次新增的檔案。切換到「全部變更」可查看完整成果。',
+                    'Only new files are shown. Choose All changes to see the complete result.')
+                : now < 2
+                    ? say('先保留這份成果。處理上方的工單後，回來比較新增的變更。',
+                        'Leave this open. Handle a ticket above, then come back to compare the changes.')
+                    : say('這是全部工單整合後的成果。練習不會修改你的專案。',
+                        'All tickets are integrated. This exercise leaves your project untouched.');
+        if (status.textContent !== note) status.textContent = note;
+        resultLab.querySelector('.result-update').hidden = !more;
+        resultLab.querySelector('.result-scopes').hidden = since === undefined;
+        for (const [scope, count] of [['recent', added.length], ['all', full.length]]) {
+            const control = resultButton(scope);
+            control.setAttribute('aria-pressed', String((scope === 'recent') === recent));
+            control.querySelector('b').textContent = ticketCount(count);
+        }
+        const list = resultLab.querySelector('ul');
+        const files = recent ? added : full;
+        const ids = files.map(t => t.id).join(' ');
+        if (list.childElementCount && list.dataset.tickets === ids) return;
+        list.dataset.tickets = ids;
+        list.replaceChildren(...files.map(t => {
+            const row = el('li');
+            row.dataset.file = t.id;
+            row.append(el('b', t.title), el('code', t.mandate.write[0]), el('span', t.checks[0].name));
+            return row;
+        }));
     }
 
     // These are the CLI's recorded shortest paths at the current step.

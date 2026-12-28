@@ -164,11 +164,12 @@
             <a class="toc-item toc-h3" href="#feedback">Share feedback about a task</a>
             <a class="toc-item toc-h3" href="#mobile">Pair the iOS or Android app</a>
             <a class="toc-item toc-h3" href="#section-14">From your phone, or together with colleagues</a>
-            <a class="toc-item toc-h2" href="#section-15">Review and apply changes</a>
+            <a class="toc-item toc-h2" href="#result-review">Review and apply changes</a>
+            <a class="toc-item toc-h3" href="#section-15">Apply a specific version from the terminal</a>
             <a class="toc-item toc-h2" href="#section-16">Only the terminal</a>
             <a class="toc-item toc-h2" href="#section-17">Agents on another machine</a>
         </nav>
-        <p class="rail-meta">29 min to read<br>Updated <time datetime="2026-12-28">2026-12-28</time></p>
+        <p class="rail-meta">30 min to read<br>Updated <time datetime="2026-12-28">2026-12-28</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -600,13 +601,21 @@ aixlarity mobile FULL_GOAL_ID</code></pre></div>
     </ul>
     <p>We tried to come in over the internet through a tunnel, and to answer an agent on a simulated iPhone, but not yet a real phone. Messages were only sent to stand-ins.</p>
 
-    <h2 id="section-15">Review and apply changes</h2>
-    <p>Filter the result by filename. <strong>Full file</strong> shows the integrated revision of a changed text file up to 512 KiB. Before accepting, click a line number to add a location to a draft follow-up. You can edit it before sending.</p>
-    <p>When everything is merged, press <strong>Look at the result</strong>. Every file links back to the ticket that changed it, and you can open a copy of the result in VS Code, Cursor, Zed, and other editors. What no test can judge, such as how a text sounds, is listed for you to look at. Then choose:</p>
+    <h2 id="result-review">Review and apply changes</h2>
+    <p>Choose <strong>Preview integrated work</strong> while other agents are working, or <strong>Look at the result</strong> when they finish. The version you are reading stays in place. A notice counts tickets integrated since you opened it. <a href="/en/try/#shop">Try this with the shop exercise</a>.</p>
+    <ul>
+        <li>Choose <strong>Review new changes</strong> to see which files changed since your preview and which tickets edited them. Switch between <strong>New changes</strong> and <strong>All changes</strong> to check the full result.</li>
+        <li>Choose <strong>Refresh the result</strong> to start over with the latest version. Switching goals or projects ends the comparison.</li>
+    </ul>
+    <p>Filter by filename or follow a file back to the tickets that changed it. <strong>Full file</strong> shows integrated text files up to 512 KiB. Before applying, click a line number to add the location to a draft follow-up. You can also open a copy in your editor. Items that need your judgment, such as how the text reads, appear separately.</p>
+    <p>When a file says <strong>Partial preview</strong>, its line counts still cover the entire file. Use <code>aixlarity goal ticket TICKET_ID --goal GOAL_ID --diff</code> for a ticket’s complete text diff. The list identifies binary files and shows changes to execute permissions even when the text stayed the same.</p>
+    <p>Applying or sending includes the entire result. Switch back to <strong>All changes</strong> first. Even when you act directly on the completion card, the app checks the version shown there. If it has changed, the operation stops so you can review the new work. If the push destination changed, reopen the goal and check the destination before sending.</p>
     <ul>
         <li><strong>Put into my project</strong> writes the changes and commits nothing. <strong>Take it out again</strong> undoes it.</li>
         <li><strong>Send to …</strong> makes a new branch on GitHub or another remote, and gives you the link to open a pull request.</li>
     </ul>
+    <h3 id="section-15">Apply a specific version from the terminal</h3>
+    <p>Run <code>aixlarity goal diff --json</code> and keep the full <code>goal</code> and <code>revision</code> values. Use <code>aixlarity goal diff GOAL_ID --since REVISION</code> to see later changes. After reviewing the latest complete result, substitute its full values in <code>aixlarity goal accept GOAL_ID --revision REVISION</code>. Use <code>push</code> in place of <code>accept</code> to send it to the remote. Omitting <code>--revision</code> uses the result at execution time.</p>
 
     <h2 id="section-16">Only the terminal</h2>
     <p><code>aixlarity goal --help</code> lists every command. It works on the same data as the page:</p>

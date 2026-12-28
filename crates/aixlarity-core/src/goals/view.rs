@@ -31,6 +31,9 @@ use super::throttle::{room, Brake, Room};
 pub struct GoalView {
     /// Inclusive upper bound for a recap of this exact view.
     pub sequence: u64,
+    /// Changes only on integration. A progress update or a new budget
+    /// must not invalidate a result someone is still reading.
+    pub result_revision: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub requested_workers: Option<usize>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -403,6 +406,7 @@ pub fn goal(board: &Board, running: bool, now: u64) -> GoalView {
     }
     GoalView {
         sequence: board.sequence,
+        result_revision: board.head.clone(),
         requested_workers: (!quotas.is_empty()).then_some(board.workers),
         quotas,
         id: board.goal.clone(),

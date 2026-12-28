@@ -823,6 +823,17 @@ fn previewing_provider_limits_is_read_only_and_matches_the_cli_in_both_languages
 #[test]
 fn recap_requires_the_owner_and_an_exact_goal_and_sequence() {
     let room = Room::new("recap-access");
+    assert!(room
+        .command("git")
+        .args([
+            "remote",
+            "add",
+            "origin",
+            "https://user:example@host.invalid/private/project?test=private"
+        ])
+        .status()
+        .unwrap()
+        .success());
     let mut page = Page::open(&room, "project");
     page.call("goals/trust", json!({}));
     let made = page.call("goals/demo", json!({}));
@@ -872,6 +883,8 @@ fn recap_requires_the_owner_and_an_exact_goal_and_sequence() {
     let guest_view = page.call("goals/view", params.clone());
     assert_eq!(guest_view["goal"]["id"], goal);
     assert!(guest_view.get("seen_through").is_none());
+    assert!(guest_view.get("origin").is_none());
+    assert!(guest_view.get("origin_version").is_none());
     let info = json!({"goal": goal, "with_position": true});
     assert!(page.try_call("goals/view", &info)["error"].is_string());
     let elsewhere = json!({"goal": goal, "current": page.project, "skip": goal});
@@ -891,7 +904,12 @@ fn recap_requires_the_owner_and_an_exact_goal_and_sequence() {
     }
     page.key = owner;
     assert_eq!(page.call("goals/recap", params.clone())["after"], 0);
-    assert_eq!(page.call("goals/view", info.clone())["seen_through"], 0);
+    let mine = page.call("goals/view", info.clone());
+    assert_eq!(mine["seen_through"], 0);
+    assert_eq!(mine["origin"], "host.invalid/private/project");
+    assert!(mine["origin_version"].is_string());
+    assert!(!mine.to_string().contains("user:example"));
+    assert!(!mine.to_string().contains("test=private"));
     page.call("goals/recap_seen", params);
     assert_eq!(page.call("goals/view", info)["seen_through"], through);
 }
@@ -1093,6 +1111,66 @@ fn recap_stays_at_the_displayed_sequence_while_an_agent_works() {
 }
 
 #[test]
+fn publishing_checks_the_destination_even_when_the_same_label_is_still_visible() {
+    let room = Room::new("send-version");
+    let git = |args: &[&str]| {
+        let result = room.command("git").args(args).output().unwrap();
+        assert!(result.status.success(), "{args:?}");
+        String::from_utf8(result.stdout).unwrap()
+    };
+    git(&["config", "user.name", "Sample"]);
+    git(&["config", "user.email", "sample@example.invalid"]);
+    let path = room.0.join("example.git");
+    let destination = path.to_str().unwrap();
+    git(&["init", "--bare", "-q", destination]);
+    let old = format!("{destination}?old");
+    git(&["remote", "add", "origin", &old]);
+    let page = Page::open(&room, "project");
+    page.call("goals/trust", json!({}));
+    let plan = room.plan(
+        "example",
+        json!([{
+            "id":"one", "title":"Write one line", "mandate":{"write":["notes"]},
+            "instructions":"write notes/result done",
+            "checks":[{"name":"line","run":"grep -Fx done notes/result"}]
+        }]),
+    );
+    let made = page.call("goals/create", json!({"path":plan}));
+    let id = made["goal"]["id"].as_str().unwrap();
+    page.tell(id, json!({"do":"mode","mode":"running"}));
+    page.wait_for(id, "the result", |view, _| view["state"] == "finished");
+    let view = || page.call("goals/view", json!({"goal":id, "with_position":true}));
+    let before = view();
+    let mut send =
+        json!({"goal":id, "origin":before["origin"], "revision":before["goal"]["result_revision"]});
+    assert!(page.try_call("goals/publish", &send)["error"].is_string());
+    git(&["remote", "set-url", "origin", destination]);
+    send["origin_version"] = before["origin_version"].clone();
+    let refused = page.try_call("goals/publish", &send);
+    assert!(refused["error"]
+        .as_str()
+        .unwrap()
+        .contains("destination changed"));
+    assert!(git(&["--git-dir", destination, "for-each-ref"]).is_empty());
+    let after = view();
+    assert_eq!(before["origin"], after["origin"]);
+    assert_eq!(before["goal"]["sequence"], after["goal"]["sequence"]);
+    assert_ne!(before["origin_version"], after["origin_version"]);
+    send["origin_version"] = after["origin_version"].clone();
+    page.call("goals/publish", send);
+    assert_eq!(
+        git(&[
+            "--git-dir",
+            destination,
+            "show",
+            &format!("aixlarity/{id}:notes/result")
+        ]),
+        "done\n"
+    );
+    assert_eq!(room.file("notes/result"), None);
+}
+
+#[test]
 fn work_is_sent_managed_and_tuned_from_the_page() {
     let room = Room::new("page");
     let page = Page::open(&room, "project");
@@ -1142,16 +1220,99 @@ fn work_is_sent_managed_and_tuned_from_the_page() {
     page.wait_for(goal, "all but the last", |view, rows| {
         view["counts"]["integrated"] == 2 && rows[&2]["held"] == true && view["running"] == false
     });
+    let before = page.call("goals/diff", json!({"goal": goal}));
+    assert_eq!(before["integrated"], 2);
+    assert_eq!(before["truncated"], false);
+    let previous = &before["revision"];
+    assert!(previous.is_string());
+    assert!(before["authors"]["notes/last.md"].is_null());
     page.tell(
         goal,
         json!({"do": "hold", "tickets": ["last"], "on": false}),
     );
     page.wait_for(goal, "the end", |view, _| view["state"] == "finished");
 
-    let diff = page.call("goals/diff", json!({"goal": goal}))["diff"].clone();
-    assert!(diff.as_str().unwrap().contains("+Good morning"));
+    let current = page.call("goals/diff", json!({"goal": goal, "since": previous}));
+    let revision = &current["revision"];
+    assert_ne!(previous, revision);
+    assert_eq!(current["integrated"], 3);
+    assert_eq!(current["recent"]["integrated"], 1);
+    assert_eq!(current["recent"]["since"], *previous);
+    assert_eq!(current["recent"]["authors"], json!({"notes/last.md":[2]}));
+    assert_eq!(current["recent"]["file_index"][0]["name"], "notes/last.md");
+    assert_eq!(current["recent"]["file_index"][0]["added"], 1);
+    assert_eq!(current["recent"]["file_index"][0]["truncated"], false);
+    assert!(current["diff"].as_str().unwrap().contains("+Good morning"));
+    let recent = current["recent"]["diff"].as_str().unwrap();
+    assert!(recent.contains("+done") && !recent.contains("Good morning"));
+    let details = page.call("goals/ticket_diff", json!({"goal":goal, "ticket":"last"}));
+    let ticket = room
+        .goal(&["ticket", "last", "--goal", goal, "--diff", "--json"])
+        .output()
+        .unwrap();
+    assert!(ticket.status.success());
+    let shown: Value = serde_json::from_slice(&ticket.stdout).unwrap();
+    assert_eq!(shown["diff"], recent);
+    assert_eq!(shown["file_index"], details["file_index"]);
+    assert_eq!(details["diff"], recent);
+    let view = page.call("goals/view", json!({"goal":goal}));
+    assert_eq!(view["goal"]["result_revision"], *revision);
+    let invalid = page.try_call("goals/diff", &json!({"goal":goal,"since":"HEAD"}));
+    assert!(invalid["error"]
+        .as_str()
+        .unwrap()
+        .contains("does not belong"));
+    for method in ["goals/accept", "goals/publish"] {
+        for params in [
+            json!({"goal":goal}),
+            json!({"goal":goal,"revision":null}),
+            json!({"goal":goal,"revision":"","origin":"sample"}),
+            json!({"goal":goal,"revision":previous,"origin":"sample","partial":true}),
+            json!({"goal":&goal[..goal.len()-1],"revision":revision,"origin":"sample"}),
+        ] {
+            let denied = page.try_call(method, &params);
+            assert!(denied["error"].is_string(), "{method} {params}: {denied}");
+        }
+    }
+    let via_cli = room
+        .goal(&[
+            "diff",
+            goal,
+            "--since",
+            previous.as_str().unwrap(),
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(via_cli.status.success(), "{via_cli:?}");
+    let comparison: Value = serde_json::from_slice(&via_cli.stdout).unwrap();
+    assert_eq!(comparison["revision"], *revision);
+    assert_eq!(comparison["diff"], recent);
+    for action in ["accept", "push"] {
+        let old = room
+            .goal(&[
+                action,
+                goal,
+                "--revision",
+                previous.as_str().unwrap(),
+                "--partial",
+                "--json",
+            ])
+            .output()
+            .unwrap();
+        assert!(!old.status.success());
+        let denied: Value = serde_json::from_slice(&old.stdout).unwrap();
+        assert!(denied["error"].as_str().unwrap().contains("result changed"));
+    }
+    let unchanged = page.call("goals/view", json!({"goal":goal}));
+    assert_eq!(unchanged["goal"]["sequence"], view["goal"]["sequence"]);
     assert_eq!(room.file("notes/last.md"), None);
-    assert_eq!(page.call("goals/accept", json!({"goal": goal}))["files"], 3);
+    // A new budget does not change what was reviewed.
+    page.tell(goal, json!({"do":"budget","usd":100}));
+    assert_eq!(
+        page.call("goals/accept", json!({"goal": goal, "revision":revision}))["files"],
+        3
+    );
     assert_eq!(room.file("notes/last.md").as_deref(), Some("done\n"));
     assert_eq!(page.call("goals/undo", json!({"goal": goal}))["files"], 3);
     assert_eq!(room.file("notes/last.md"), None);
@@ -1420,7 +1581,11 @@ fn project_overview_keeps_older_questions_and_refreshes_their_summaries() {
         v["running"] == false && v["state"] == "finished"
     });
     check(json!([{"kind": "accept", "tickets": 0, "most_held_up": 0}]));
-    page.call("goals/accept", json!({"goal": goal}));
+    let reviewed = page.call("goals/diff", json!({"goal":goal}));
+    page.call(
+        "goals/accept",
+        json!({"goal": goal, "revision":reviewed["revision"]}),
+    );
     assert_eq!(check(json!([]))["accepted"], true);
 
     // A runner can acquire or lose the lock before writing a single event.
@@ -1601,7 +1766,14 @@ fn projects_are_chosen_on_the_page_and_stay_apart() {
     for (project, goal) in [&begun, &copy].into_iter().zip(&goals) {
         page.project = Some(project["path"].as_str().unwrap().to_string());
         page.wait_for(goal, "the end", |view, _| view["state"] == "finished");
-        assert_eq!(page.call("goals/accept", json!({"goal": goal}))["files"], 1);
+        let reviewed = page.call("goals/diff", json!({"goal":goal}));
+        assert_eq!(
+            page.call(
+                "goals/accept",
+                json!({"goal": goal, "revision":reviewed["revision"]})
+            )["files"],
+            1
+        );
     }
     let of_the_other = page.try_call("goals/view", &json!({"goal": goals[0]}));
     assert!(of_the_other["error"].is_string(), "{of_the_other}");

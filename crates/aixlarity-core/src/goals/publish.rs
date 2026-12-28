@@ -24,8 +24,10 @@ pub async fn publish(
     project: &Project,
     github: &GitHub,
     partial: bool,
+    revision: Option<&str>,
+    destination: Option<(&str, &str)>,
 ) -> io::Result<Published> {
-    let mut desk = Desk::open(store).await?;
+    let mut desk = Desk::for_result(store, revision).await?;
     let board = &desk.board;
     if !board.is_done() && !partial {
         return Err(failed(
@@ -35,6 +37,13 @@ pub async fn publish(
     let origin = project.origin().await.ok_or_else(|| {
         failed("this project has no remote named 'origin', so there is nowhere to send it")
     })?;
+    if destination.is_some_and(|(label, version)| {
+        label != Project::origin_label(&origin) || version != project.origin_version(&origin)
+    }) {
+        return Err(failed(
+            "The destination changed. Nothing was sent. Reopen the goal and check the destination.",
+        ));
+    }
     // On top of the commit that the goal began with, or of what was sent before. So
     // the branch only ever grows, and never overwrites what somebody added to it.
     let parent = match &board.published {
@@ -164,7 +173,7 @@ mod tests {
     async fn sends_a_branch_and_touches_nothing_in_the_project() {
         let (sample, store) = finished("write new/file.txt hi\nappend src/b.txt more").await;
         let root = &sample.project.root;
-        let error = publish(&store, &sample.project, &nobody(), false).await;
+        let error = publish(&store, &sample.project, &nobody(), false, None, None).await;
         assert!(error.unwrap_err().to_string().contains("'origin'"));
 
         let origin = with_origin(&sample);
@@ -172,7 +181,48 @@ mod tests {
             user_git(root, &["status", "--porcelain"]),
             user_git(root, &["for-each-ref"]),
         ];
-        let sent = publish(&store, &sample.project, &nobody(), false).await;
+        let board = Board::replay(&store.read().unwrap()).unwrap();
+        let destination = sample.project.origin().await.unwrap();
+        let label = Project::origin_label(&destination);
+        let current = sample.project.origin_version(&destination);
+        let other = format!("{destination}?another");
+        assert_eq!(Project::origin_label(&other), label);
+        let different = sample.project.origin_version(&other);
+        for (version, shown, stamp, error) in [
+            (&board.base, label.as_str(), &current, "result changed"),
+            (&board.head, "other", &current, "destination changed"),
+            (
+                &board.head,
+                label.as_str(),
+                &different,
+                "destination changed",
+            ),
+        ] {
+            let denied = publish(
+                &store,
+                &sample.project,
+                &nobody(),
+                true,
+                Some(version),
+                Some((shown, stamp)),
+            )
+            .await;
+            assert!(denied.unwrap_err().to_string().contains(error));
+            assert_eq!(user_git(&origin, &["for-each-ref"]), "");
+            assert_eq!(
+                Board::replay(&store.read().unwrap()).unwrap().sequence,
+                board.sequence
+            );
+        }
+        let sent = publish(
+            &store,
+            &sample.project,
+            &nobody(),
+            false,
+            Some(&board.head),
+            Some((&label, &current)),
+        )
+        .await;
         let sent = sent.unwrap();
         assert_eq!(sent.page, None, "this origin is not GitHub");
         let after = [
@@ -188,7 +238,7 @@ mod tests {
         // The user's uncommitted changes to other files are not in it.
         assert_eq!(user_git(&origin, &files), "new/file.txt\nsrc/b.txt");
 
-        let again = publish(&store, &sample.project, &nobody(), false).await;
+        let again = publish(&store, &sample.project, &nobody(), false, None, None).await;
         assert!(again.unwrap_err().to_string().contains("nothing new"));
         let board = Board::replay(&store.read().unwrap()).unwrap();
         assert_eq!(board.published, Some(sent));
@@ -237,13 +287,13 @@ mod tests {
         // In this file, the sample has "TWO" where the last commit has "two".
         let (sample, store) = finished("append src/a.txt four").await;
         let origin = with_origin(&sample);
-        let sent = publish(&store, &sample.project, &nobody(), false).await;
+        let sent = publish(&store, &sample.project, &nobody(), false, None, None).await;
         let file = format!("{}:src/a.txt", sent.unwrap().branch);
         assert_eq!(user_git(&origin, &["show", &file]), "one\ntwo\nthree\nfour");
 
         let (sample, store) = finished("write src/a.txt all new").await;
         let origin = with_origin(&sample);
-        let error = publish(&store, &sample.project, &nobody(), false).await;
+        let error = publish(&store, &sample.project, &nobody(), false, None, None).await;
         let error = error.unwrap_err().to_string();
         assert!(
             error.contains("not committed") && error.contains("src/a.txt"),

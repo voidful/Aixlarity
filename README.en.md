@@ -54,6 +54,8 @@ When several tickets are waiting, open [Wait overview](https://aixlarity.com/en/
 
 When a ticket stops moving, [Trace wait](https://aixlarity.com/en/many-agents/#trace) follows dependencies back to pending approvals, integration or overlapping files. The same paths appear in `aixlarity goal ticket`. Use `AIXLARITY_LANG=en aixlarity goal --help` to read terminal help in English.
 
+[Preview integrated work](https://aixlarity.com/en/many-agents/#result-review) while other agents continue. Choose **Review new changes** to see which files changed since you opened the result and which tickets edited them. The app checks the displayed version before applying or sending it. In the CLI, get the revision with `aixlarity goal diff --json` and pass it to `accept` or `push` with `--revision`.
+
 ## Follow a goal on your phone
 
 Try the [iOS and Android preview](mobile/README.md) offline or link one computer for free. Check progress, spending and pending requests, or ask agents to pause. Pair with `aixlarity mobile` in CLI 0.7.0 or later to see ticket counts by scheduling reason. Use 0.9.0 or later for both the runner and the mobile link so that a ticket finishing in the same run does not invalidate a pause. Reviews and approvals stay on the computer.

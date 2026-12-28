@@ -756,6 +756,9 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .diff .del { background: var(--minus); }
 .diff .hunk { color: var(--dim); }
 .columns .diff .at { display: none; }
+.preview-note { font-size: 13px; line-height: 1.55; margin: 6px 0; overflow-wrap: anywhere; }
+.result .preview-note { padding-inline-start: 14px; }
+.changed summary .dim + .dim { margin-inline-start: 6px; }
 
 /* ---- a ticket as a form ---- */
 
@@ -785,15 +788,28 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 /* ---- the whole result ---- */
 
 .result { display: grid; grid: auto minmax(0, 1fr) / 300px minmax(0, 1fr); height: 100%; }
-.result header { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--line); }
+.result header { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--line); max-height: 40vh; overflow: auto; }
 .result header h2 { font-size: 19px; }
-.result header button:first-of-type { margin-left: auto; }
+.result header > button:first-of-type { margin-left: auto; }
+.partial-result { margin-top: 12px; }
+.result-update, .result-scopes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; max-width: 100%; }
+.result-update { padding: 8px 10px; border-radius: 8px; background: var(--work-ahead); color: var(--work); }
+.result-update span { flex: 1 1 13em; }
+.result-update[role=alert] { color: var(--bad); }
+.result-update button, .result-scopes button { white-space: normal; }
+.result header .result-update, .result header .truncated { flex-basis: 100%; }
+.result header .truncated { font-size: 13px; overflow-wrap: anywhere; }
+.result-scopes button { display: flex; gap: 6px; align-items: baseline; justify-content: center; }
+.result-scopes b { font-size: 12px; font-weight: 500; }
+.result-scopes button[aria-pressed=true] { color: var(--work); border-color: var(--work); background: var(--work-ahead); font-weight: 600; }
+.source-tabs [aria-disabled=true][aria-pressed=false] { color: var(--dim); cursor: default; }
 .result nav { background: var(--side); overflow: auto; padding: 8px; border-right: 1px solid var(--line); }
 .result nav button { display: block; width: 100%; border: 0; text-align: left; }
 .result nav .on { background: var(--work-ahead); color: var(--work); }
 .result nav .file { display: block; font: 12px var(--mono); overflow-wrap: anywhere; }
 .result nav .dim { margin-right: 8px; }
 .result .file-body { overflow: auto; padding: 8px 20px 20px 0; }
+.result-file { padding: 4px 0 6px 14px; font: 600 13px/1.5 var(--mono); overflow-wrap: anywhere; }
 .authors { padding: 4px 0 8px 14px; }
 
 /* ---- before a goal is open ---- */
@@ -1257,7 +1273,13 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .source-tabs span { font-size: 12px; }
 .source .at button { min-width: 30px; text-align: right; padding: 2px 4px; }
 .source tr:hover, .source tr:focus-within { background: var(--work-ahead); }
-.result header { flex-wrap: wrap; }
+@media (max-width: 640px) {
+	.result header { gap: 8px; padding: 10px 12px; }
+	.result-scopes { flex-basis: 100%; order: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.result-scopes button { min-width: 0; flex-direction: column; align-items: center; gap: 1px; padding: 5px 3px; }
+	.result-update span { flex-basis: 100%; }
+	.result-update button { flex: 1 1 auto; padding-inline: 6px; }
+}
 
 /* A ring shows this goal's spending and reservations. Ticket bars stay on the timeline. */
 .goal-mode {

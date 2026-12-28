@@ -21,6 +21,7 @@ import { prose } from './prose.js';
 import { deliveriesButton, instructionIssues } from './deliveries.js';
 import { serverNow } from './news.js';
 import { recapButton } from './recap.js';
+import { chosenRevision, outdated, resultNotice } from './result.js';
 import { CAUSES, count, digits, duration, money } from './words.js';
 
 /** More of the same kind are only listed when the user wants to see them. */
@@ -107,6 +108,10 @@ export function needs(app) {
 		urgent.map(need => decision(app, need)),
 		urgent.length > 0 && others.length > 0 && h('h2.later', { key: 'later' }, t`When it suits you`),
 		others.map(need => decision(app, need)),
+		!goal.accepted && goal.counts.integrated > 0 && app.view !== 'result'
+			&& !others.some(n => n.kind === 'accept') && h('div.partial-result', { key: 'partial' },
+				resultNotice(app) || h('button.link', { type: 'button', onclick: app.look, 'data-result': 'preview' },
+					t`Preview integrated work · ${count(goal.counts.integrated, 'ticket')}`)),
 		spotlight(app),
 		dashboard(app),
 		assignments(app),
@@ -436,21 +441,33 @@ function paused(app, need) {
 
 function accept(app, need) {
 	const toLookAt = need.items ?? [];
+	const put = resultAction(app, 'goals/accept');
 	return [
 		h('h3', {}, t`All tickets are integrated`),
-		h('p', {}, t`Your project has not changed yet. Look at the result, then put it in. Nothing will be committed.`),
+		h('p', {}, outdated(app)
+			? t`Review the latest changes before applying or sending the result.`
+			: app.preview?.comparing
+				? t`To apply or send the whole result, review All changes first.`
+				: t`Your project has not changed yet. Look at the result, then put it in. Nothing will be committed.`),
 		app.view !== 'result' && instructionIssues(app),
+		app.view !== 'result' && resultNotice(app),
 		// Passed checks make people look less closely, also at what no check covers.
 		toLookAt.length > 0 && [
 			h('p.cause', {}, t`No check can judge this, only you:`),
 			tickets(app, need, item => h('p.lines', {}, item.detail)),
 		],
 		h('div.buttons', {},
-			app.view !== 'result' && h('button.primary', { key: 'look', type: 'button', onclick: app.look }, t`Look at the result`),
+			app.view !== 'result' && !outdated(app) && !app.resultFailed && h('button.primary', {
+				key: 'look', type: 'button', 'data-result': 'look', onclick: app.look,
+			}, t`Look at the result`),
 			h('button', {
-				key: 'put', type: 'button', class: app.view === 'result' && 'primary', onclick: () => putIn(app),
+				// The primary button swaps from reading to writing. Break
+				// pointer and keyboard focus when leaving that view.
+				key: app.view === 'result' ? 'put-preview' : 'put-card',
+				type: 'button', 'data-result': 'apply', disabled: !put,
+				class: app.view === 'result' && 'primary', onclick: put,
 			}, t`Put into my project`),
-			editor(app)),
+			!outdated(app) && editor(app)),
 		branch(app),
 	];
 }
@@ -461,25 +478,47 @@ function branch(app) {
 	if (!info?.origin) {
 		return null;
 	}
-	const send = async () => {
-		if (await app.act('goals/publish')) {
-			app.report(t`Sent to ${info.origin}. Nothing is merged.`);
-		}
-	};
+	const send = resultAction(app, 'goals/publish');
 	return h('div.branch', { key: 'branch' },
 		published && h('p', {}, t`${info.origin} has it as the branch `, h('code', {}, published.branch),
 			published.newest ? t`. ` : t`, without the newest tickets. `,
 			published.page && h('a', { href: published.page, target: '_blank', rel: 'noreferrer' },
 				published.page.includes('/merge_requests/') ? t`Open a merge request` : t`Open a pull request`)),
 		!published && h('p', {}, t`Or leave your project as it is, and send the result as a new branch. Whoever sees that repository sees the branch.`),
-		!published?.newest && h('button', { type: 'button', onclick: send }, t`Send ${published ? t`them ` : ''}to ${info.origin}`));
+		!published?.newest && h('button', { type: 'button', 'data-result': 'send', disabled: !send, onclick: send },
+			t`Send ${published ? t`them ` : ''}to ${info.origin}`));
 }
 
-async function putIn(app) {
-	const answer = await app.act('goals/accept');
-	if (answer) {
-		app.report(t`${count(answer.files, 'file')} changed in your project. Nothing is committed.`);
-	}
+/** Bind the click to the actual card, including a direct click from
+ * the timeline. A late click cannot select another project's result. */
+function resultAction(app, method) {
+	const { id, project, preview, view, overview } = app;
+	const revision = chosenRevision(app);
+	const publish = method === 'goals/publish';
+	const origin = publish ? app.info?.origin : undefined;
+	const destination = publish ? app.info?.origin_version : undefined;
+	if (!revision || (publish && (!origin || !destination))) return;
+	return async () => {
+		if (app.id !== id || app.project !== project || app.view !== view || app.overview !== overview
+			|| app.preview !== preview || chosenRevision(app) !== revision
+			|| (publish ? app.info?.origin !== origin || app.info?.origin_version !== destination
+				|| app.goal.published?.newest : app.goal.accepted)) return;
+		const token = app.sendingResult = {};
+		app.schedule();
+		try {
+			const params = publish ? { revision, origin, origin_version: destination } : { revision };
+			const answer = await app.act(method, params, project);
+			if (answer && app.sendingResult === token) {
+				app.report(publish ? t`Sent to ${origin}. Nothing is merged.`
+					: t`${count(answer.files, 'file')} changed in your project. Nothing is committed.`);
+			}
+		} finally {
+			if (app.sendingResult === token) {
+				app.sendingResult = undefined;
+				app.schedule();
+			}
+		}
+	};
 }
 
 function accepted(app) {

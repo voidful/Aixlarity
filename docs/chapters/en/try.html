@@ -2,7 +2,7 @@
     <div class="practice-intro">
         <p class="practice-kicker">Try in your browser</p>
         <h1>Which ticket needs you?</h1>
-        <p>Pick a project. Open “Your approval” or “Check failed” and follow the arrows to see what can move ahead.</p>
+        <p>Pick a project and open “Preview integrated work”. Handle a ticket marked “Your approval” or “Check failed”, then see what changed.</p>
         <div class="practice-links">
             <a class="try-recap" href="#catch-up">Catch up on three projects ↓</a>
             <a class="try-allocation" href="#allocation">Try changing the budgets ↓</a>
@@ -25,6 +25,20 @@
                 <p></p>
                 <div class="wait-groups"></div>
                 <a href="/en/many-agents/#wait-overview">Open the desktop guide →</a>
+            </details>
+            <details class="result-lab">
+                <summary><b>Preview integrated work</b> <span data-result-count></span></summary>
+                <p role="status" tabindex="-1"></p>
+                <div class="result-update" hidden>
+                    <button type="button" data-result="compare">Review new changes</button>
+                    <button type="button" data-result="refresh">Refresh the result</button>
+                </div>
+                <div class="result-scopes" role="group" aria-label="Compare results" hidden>
+                    <button type="button" data-result="recent">New changes <b></b></button>
+                    <button type="button" data-result="all">All changes <b></b></button>
+                </div>
+                <ul></ul>
+                <a href="/en/many-agents/#result-review">Desktop review guide →</a>
             </details>
             <div class="trail">
                 <p aria-live="polite"></p>
