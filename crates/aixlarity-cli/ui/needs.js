@@ -19,6 +19,7 @@ import { willCall } from './notify.js';
 import { readable } from './pictures.js';
 import { prose } from './prose.js';
 import { deliveriesButton, instructionIssues } from './deliveries.js';
+import { serverNow } from './news.js';
 import { recapButton } from './recap.js';
 import { CAUSES, count, digits, duration, money } from './words.js';
 
@@ -173,7 +174,7 @@ function tickets(app, need, content, canDiffer = false) {
 	const shown = shownOf(app, need);
 	// Even when all workers have stopped, the owner can still be away.
 	// Keep the execution timeline frozen but count time awaiting a reply.
-	const now = app.lost ?? Date.now();
+	const now = serverNow(app);
 	const grouped = items.length > 1 && need.holds_up > 0;
 	const alike = grouped && items.every(item => item.holds_up === items[0].holds_up);
 	const selected = app.rows?.[app.selected]?.id;

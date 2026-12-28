@@ -1,5 +1,19 @@
 # Team view across 25 sample products
 
+## Work and review activity in 0.22.0
+
+The [activity test](activity.py) runs 100 independent tickets with 100 built-in scripted agents. Tickets 1 and 100 have the same title. Only ticket 100 goes over 3 minutes without an update. Starting on the timeline, the scripted route on 0.21.0 opened Team and expanded the list four times to list ticket 100. On 0.22.0 one click on the gap indicator put it first. These counts describe two specified paths. We did not measure human search time.
+
+Chromium, Firefox and WebKit used a locally packaged macOS build of 0.22.0. All three opened the correct ticket by keyboard and showed its title on a narrow screen after a jump from another goal. The touch view ran with the browser clock 12 minutes ahead. New activity cleared the indicator while keyboard focus remained on the ticket. Sorting resumed after focus moved away. An unrelated approval remained pending. Physical phones and the frequency of reports from real models require separate testing.
+
+A [Rust replay](../../crates/aixlarity-core/src/goals/engine/review_tests.rs) checks the start of a review. Activity in the current review sets its clock. Neither an older turn nor the author’s log counts. Raw review text stays out of the timeline and activity report.
+
+The [cross-project test](unread_500.py) used 25 disposable projects with 20 goals each. All 500 were found, opened and marked as read with no journal changes. Opening a recap and checking filters took 197 ms at the 95th percentile. Marking it read and returning took 131 ms. [Measurements and binary hash](unread-500-0.22.0.json) include automation delays on an Apple silicon Mac running several tests at once. They cannot establish a speed difference between releases.
+
+The same build ran 20 scenarios for each of 25 sample products. All 500 matched the [recorded results](collaboration-500-recap.json) across 300 drafts, 150 integrations, 25 recoveries and 25 expected blocks. A separate run of the [200 goal mode scenarios](goal-mode-200.json) also matched the recorded agent counts and budget allocations.
+
+These automated checks contribute no human trials, ratings or preferences.
+
 ## Ticket search and blocked handoffs in 0.21.0
 
 On 28 December 2026, the [cross-project test](unread_500.py) ran against a locally packaged Apple silicon build of 0.21.0 in Chromium 161.0.8219.4. Each of 25 disposable Git projects held 20 goals, using the built-in scripted executor. The test opened and marked all 500 goals read, half in Traditional Chinese at 390 px and half in English at 1,280 px. The CLI and UI agreed on categories. Event journals, permission requests and project files stayed unchanged.

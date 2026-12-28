@@ -88,8 +88,8 @@ class Visit:
             page_asset = (self.loading and request.url.startswith(base + "/") and
                           (manifest or request.resource_type in {
                               "document", "script", "stylesheet", "image", "font", "manifest"}))
-            # The only permitted interaction request is the chosen static JSON
-            # while explicitly downloading it. No query or decision is included.
+            # Only a deliberate download may request the exact static file
+            # (a goal or a blank worksheet), with no decision, query or draft.
             if request.method == "GET" and (page_asset or icon or request.url == self.download):
                 route.continue_()
             else:
@@ -351,6 +351,21 @@ class Visit:
         assert not self.page.evaluate("""marker => [...document.querySelectorAll(
             'a[href], form, input, textarea:not([data-draft])'
         )].some(e => (e.href || e.action || e.value || '').includes(marker))""", MARKER)
+        # Going from a rehearsal to a real comparison must never include
+        # the draft, a chosen answer, or an identifier in a URL or download.
+        sheet = "worksheet-zh-TW.html" if self.zh else "worksheet-en.html"
+        self.download = urlsplit(self.home)._replace(path="/feedback/" + sheet).geturl()
+        with self.page.expect_download() as download:
+            self.activate("#adapt .field-trial a[download]")
+        self.download = None
+        file = download.value
+        assert file.path().read_bytes() == (DOCS / "feedback" / sheet).read_bytes()
+        file.delete()
+        invite = self.page.locator("#adapt .field-trial a[target=_blank]")
+        assert invite.evaluate("a => a.href") == self.home + "participate/#compare"
+        assert {"noopener", "noreferrer"} <= set(invite.get_attribute("rel").split())
+        assert self.draft().input_value() == text and self.page.url == url
+        assert self.page.evaluate(storage) == before and not self.blocked
         # Progress and drafts both belong to the current task, independently.
         self.activate('#lab [data-case="transit"]')
         self.board(retried=True)
@@ -436,7 +451,7 @@ def main():
                 finally:
                     visit.context.close()
     if not args.allocation_only:
-        print("48 browser paths with recorded waits, 4 private drafts and 16 allocation previews passed. Only icons and explicit JSON downloads allowed.")
+        print("48 browser paths with recorded waits, 4 private drafts and 16 allocation previews passed. Only icons and explicit goal or worksheet downloads allowed after load.")
 
 
 if __name__ == "__main__":

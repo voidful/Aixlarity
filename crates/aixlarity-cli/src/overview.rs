@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, Instant, SystemTime};
 
+use aixlarity_core::goals::activity::{self, Quiet, Watch};
 use aixlarity_core::goals::board::Board;
 use aixlarity_core::goals::journal::now_ms;
 use aixlarity_core::goals::recap::{Cursor, Unread};
@@ -53,6 +54,10 @@ pub struct Summary {
     pub unread: Option<Unread>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub recap_unavailable: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub quiet: Option<Quiet>,
+    #[serde(skip)]
+    watches: Vec<Watch>,
     #[serde(skip)]
     position: Option<Cursor>,
     #[serde(skip)]
@@ -101,7 +106,17 @@ impl Summary {
                 Err(_) => row.recap_unavailable = true,
             }
         }
+        row.watches = Watch::occupied(store, &board, running);
+        row.refresh_activity();
         Ok(row)
+    }
+
+    fn refresh_activity(&mut self) {
+        // An occupied slot may cross the threshold or report new activity
+        // between journal writes. Never reuse the cached time or the text.
+        if !self.watches.is_empty() {
+            self.quiet = activity::quiet(&self.watches, now_ms());
+        }
     }
 
     pub fn check_attention(&self) -> bool {
@@ -170,6 +185,8 @@ impl From<GoalView> for Summary {
             corrections: None,
             checks_unavailable: false,
             position: None,
+            quiet: None,
+            watches: Vec::new(),
             unread: None,
             recap_unavailable: false,
             needs: view
@@ -243,7 +260,7 @@ impl Overview {
             .filter(|saved| stamp == saved.stamp && fresh(saved))
             .map(|saved| (saved.summary.clone(), saved.checked_dir));
         let modified = || fs::metadata(&store.dir)?.modified();
-        if let Some((summary, previous)) = cached {
+        if let Some((mut summary, previous)) = cached {
             if !summary.checks_unavailable
                 && !summary.recap_unavailable
                 && (previous.is_none() || Some(modified()?) == previous)
@@ -251,6 +268,7 @@ impl Overview {
                     .position
                     .is_none_or(|cursor| cursor.still_current(store))
             {
+                summary.refresh_activity();
                 return Ok(summary);
             }
         }

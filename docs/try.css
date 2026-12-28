@@ -260,6 +260,10 @@
 #adapt .copy-draft { margin-block: .95rem; display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; }
 #adapt .btn { background: var(--active); color: var(--card); font-size: .94rem; }
 #adapt .btn:hover { background: var(--contrast); }
+.field-trial { border-top: 1px solid var(--line); margin-top: 1rem; padding-top: 1rem; }
+.field-trial h3 { font-size: 1.05rem; line-height: 1.45; margin-bottom: .4rem; }
+.field-trial .practice-links { gap: .2rem 1.5rem; }
+.field-trial .practice-links a { display: inline-flex; align-items: center; min-height: 44px; font-size: .95rem; }
 #adapt [role=status] { color: var(--muted); font-size: .9rem; }
 .respond [data-adapt] { color: var(--active); border-color: var(--active); }
 

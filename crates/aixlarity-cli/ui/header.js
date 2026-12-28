@@ -4,6 +4,7 @@
 import { call, isAtGitHub, isAway, isGuest } from './api.js';
 import { wordmark } from './appearance.js';
 import { choose } from './choice.js';
+import { activityButton } from './coordination.js';
 import { h } from './dom.js';
 import { help } from './help.js';
 import { fromProgram, t } from './i18n.js';
@@ -289,7 +290,7 @@ function legend(app) {
 		return h('li', { key: name },
 			h('button', { type: 'button', class: on && 'on', 'aria-pressed': String(on), onclick: toggle },
 				h(`i.swatch.${stages[0]}`, {}), h('b', {}, digits(number)), ` ${name === 'blocked' && isGuest() ? t`wait for an answer` : number === 1 ? one : many}`));
-	}));
+	}), activityButton(app));
 }
 
 function views(app) {

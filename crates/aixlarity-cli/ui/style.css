@@ -240,6 +240,9 @@ ul.findings { display: block; max-height: 50vh; overflow: auto; }
 .tools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; }
 .legend { display: flex; flex-wrap: wrap; gap: 2px 4px; margin-left: -8px; }
 .legend button { padding: 3px 8px; border-color: transparent; color: var(--dim); }
+.legend .activity-gap, .handoff.quiet .last-activity, .activity-progress .gap-age {
+	color: var(--work); background: var(--work-ahead); font-weight: 600; border-radius: 7px; padding: 3px 8px;
+}
 .legend b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .legend button.on { background: var(--sunk); border-color: var(--edge); color: var(--ink); }
 
@@ -942,7 +945,7 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 	color: var(--dim);
 }
 .overview-filters [data-group=attention]:enabled b { background: var(--ask); color: var(--on-ask); }
-.overview-filters [data-group=unread] b, .overview-filters [data-group=running]:enabled b { background: var(--work-ahead); color: var(--work); }
+.overview-filters [data-group=quiet] b, .overview-filters [data-group=unread] b, .overview-filters [data-group=running]:enabled b { background: var(--work-ahead); color: var(--work); }
 .overview-filters button[aria-pressed=true] { color: var(--work); background: var(--work-ahead); border-color: currentColor; }
 .attention-options {
 	display: grid;
@@ -998,6 +1001,7 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .overview > .link { display: block; width: 100%; min-height: 42px; margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--line); border-radius: 0; text-align: center; }
 @container (max-width: 620px) {
 	.overview-filters { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+	.overview-filters [data-group=quiet] { grid-column: 1 / -1; }
 	.overview-filters button { justify-content: center; min-height: 44px; padding: 6px; }
 	.activity-row { grid-template-columns: minmax(0, 1fr) auto; padding-inline: 4px; gap: 6px 10px; }
 	.activity-row .glyph { grid-column: 2; grid-row: 1 / 3; }
@@ -1314,6 +1318,8 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .coordination > * { max-width: 1000px; margin-inline: auto; }
 .team-heading, .handoff-head, .handoff-body, .incoming { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; }
 .team-heading, .handoff-body { justify-content: space-between; }
+.team-heading .group { max-width: 100%; }
+.team-heading .group button { white-space: normal; min-width: 0; line-height: 1.35; }
 .team-heading h2 { font-size: 21px; letter-spacing: -.02em; }
 .team-summary-counts { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; margin-block: 16px 10px; }
 .team-summary-counts span { display: flex; align-items: center; gap: 10px; color: var(--dim); font-size: 13px; line-height: 1.45; }
@@ -1328,10 +1334,11 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .dispatch-reason[data-reason=ready] { border-color: currentColor; color: var(--work); font-weight: 600; }
 .dispatch-reason button.link { white-space: normal; max-width: 100%; text-align: left; margin-left: 0; padding: 2px 6px; overflow-wrap: anywhere; color: var(--work); text-decoration: underline; text-underline-offset: 3px; }
 @media (pointer: coarse) {
-	.team-heading .group button, .wait-overview, .handoff button,
+	.legend .activity-gap, .team-heading .group button, .wait-overview, .handoff button,
 	.dispatch-filters button, .dispatch-reason button.link { min-height: 44px; }
 }
 .handoff { background: var(--side); margin-block: 9px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--line); }
+.handoff.quiet { border-color: var(--work-done); }
 .handoff.expanded { border-color: var(--work); }
 .handoff.selected { box-shadow: inset 4px 0 0 var(--work); }
 .handoff-head { color: var(--dim); font-size: 13px; }
@@ -1341,6 +1348,7 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .handoff button { white-space: normal; text-align: left; max-width: 100%; }
 .handoff .incoming button { background: var(--paper); border-radius: 5px; padding: 3px 6px; }
 .handoff .inspect { flex: 1 1 200px; font-size: 16px; font-weight: 600; border: none; padding: 5px 0; line-height: 1.45; }
+.handoff .slot-id { display: inline-block; margin-inline-start: 9px; max-width: 100%; font-size: 12px; font-weight: 500; color: var(--dim); overflow-wrap: anywhere; }
 .handoff .inspect:hover { color: var(--work); text-decoration: underline; text-underline-offset: 3px; background: none; }
 .handoff .downstream { font-size: 13px; background: var(--work-ahead); border-color: transparent; color: var(--work); }
 .handoff .downstream:hover, .handoff .downstream[aria-expanded=true] { border-color: var(--work); }

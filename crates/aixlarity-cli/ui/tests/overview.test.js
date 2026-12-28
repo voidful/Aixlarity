@@ -494,3 +494,40 @@ test('the handoff activity filter includes recovered work without creating a cur
 	rows(app)[0].props.onclick();
 	assert.deepEqual(app.opened, [['/A', 'fixed', { kind: 'recap', changed: 'withheld' }]]);
 });
+
+test('activity gaps span groups, keep approval counts unchanged and only route to live work', () => {
+	const quiet = (longest_ms, working, reviewing) => ({ quiet: { longest_ms, working, reviewing } });
+	const projects = [
+		project('/client', goal('one', [permission], quiet(183000, 1, 0)), goal('recent', [], quiet(180000, 0, 1))),
+		project('/service', goal('two', [], quiet(421000, 0, 1)), { ...done('done'), ...quiet(550000, 2, 0) }),
+	];
+	const app = page(...projects);
+	assert.match(text(tab(app, 'attention')), /1$/);
+	assert.match(text(tab(app, 'quiet')), /2$/);
+	tab(app, 'quiet').props.onclick();
+	const [first, second] = rows(app);
+	assert.equal(rows(app).length, 2);
+	assert.match(text(first), /two.*Longest gap · 7 min 1 s.*Reviews without updates · 1/);
+	assert.match(text(second), /one.*Working without updates · 1/);
+	first.props.onclick();
+	assert.deepEqual(app.opened, [['/service', 'two', { kind: 'quiet' }]]);
+	type(app, 'client');
+	first.props.onclick();
+	assert.equal(app.opened.length, 1, 'no navigation from a stale search');
+	assert.equal(rows(app).length, 1);
+	rows(app)[0].props.onclick();
+	assert.deepEqual(app.opened.at(-1), ['/client', 'one', { kind: 'quiet' }]);
+	tab(app, 'attention').props.onclick();
+	second.props.onclick();
+	assert.equal(app.opened.length, 2, 'no accidental permission navigation during tab switch');
+	type(app, '');
+	tab(app, 'quiet').props.onclick();
+	for (const p of projects) for (const g of p.activity) delete g.quiet;
+	assert.equal(rows(app).length, 0);
+	assert.match(text(overview(app)), /No active tickets have gone/);
+	tab(app, 'quiet').props.onclick();
+	assert.equal(tab(app, 'quiet'), undefined);
+	assert.match(text(tab(app, 'attention')), /1$/);
+	app.guest = true;
+	assert.equal(overview(app), undefined);
+});

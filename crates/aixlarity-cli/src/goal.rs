@@ -147,7 +147,12 @@ pub enum PlanCommands {
         start: StartFlags,
     },
     /// Show the numbers and what needs you
-    Status { goal: Option<String> },
+    Status {
+        goal: Option<String>,
+        /// Show active tickets and peer reviews, longest since last update first
+        #[arg(long)]
+        activity: bool,
+    },
     /// List the goals of this project
     List {
         /// Show only goals that need you, most tickets held up first
@@ -159,6 +164,9 @@ pub enum PlanCommands {
         /// List active goals with unread ticket changes or an unavailable recap
         #[arg(long, conflicts_with_all = ["needs_you", "oldest_first"])]
         unread: bool,
+        /// Show goals with active agents or reviewers silent for over three minutes
+        #[arg(long, conflicts_with_all = ["needs_you", "oldest_first", "unread"])]
+        quiet_agents: bool,
     },
     /// Read ticket activity since the last acknowledgment on this computer
     Recap {
@@ -705,18 +713,43 @@ async fn plan_or_resume(goals: &Goals, command: PlanCommands, format: Format) ->
             let store = goals.find(goal.as_deref())?;
             work(goals, &store, start, format).await
         }
-        PlanCommands::Status { goal } => {
-            let view = goals.view(&goals.find(goal.as_deref())?)?;
-            show(&view, format);
+        PlanCommands::Status { goal, activity } => {
+            let store = goals.find(goal.as_deref())?;
+            if activity {
+                let board = goals.board(&store)?;
+                let running = store.is_running();
+                let now = aixlarity_core::goals::journal::now_ms();
+                let active = aixlarity_core::goals::activity::slots(&store, &board, running, now);
+                if format == Format::Text {
+                    println!("{}", terminal::activity(&active, now));
+                } else {
+                    println!(
+                        "{}",
+                        serde_json::json!({
+                            "goal": store.id(), "at": now, "running": running, "active": active
+                        })
+                    );
+                }
+            } else {
+                show(&goals.view(&store)?, format);
+            }
             Ok(DONE)
         }
         PlanCommands::List {
             needs_you,
             oldest_first,
             unread,
+            quiet_agents,
         } => {
-            if needs_you || unread {
-                filtered_list(goals, format, oldest_first, unread);
+            if needs_you || unread || quiet_agents {
+                let filter = if quiet_agents {
+                    ListFilter::Quiet
+                } else if unread {
+                    ListFilter::Unread
+                } else {
+                    ListFilter::NeedsYou { oldest_first }
+                };
+                filtered_list(goals, format, filter);
             } else {
                 list(goals, format);
             }
@@ -1858,7 +1891,14 @@ fn show(view: &GoalView, format: Format) {
     }
 }
 
-fn filtered_list(goals: &Goals, format: Format, oldest_first: bool, unread: bool) {
+#[derive(Clone, Copy)]
+enum ListFilter {
+    NeedsYou { oldest_first: bool },
+    Unread,
+    Quiet,
+}
+
+fn filtered_list(goals: &Goals, format: Format, filter: ListFilter) {
     use crate::overview::Summary;
     // Drop each full view before reading the next. A list for navigating
     // must not accumulate the commands or failure details of every agent.
@@ -1867,16 +1907,24 @@ fn filtered_list(goals: &Goals, format: Format, oldest_first: bool, unread: bool
     for store in goals.stores() {
         match Summary::read(&store, store.is_running()) {
             Ok(row) => {
-                if (unread && (row.unread.is_some() || row.recap_unavailable))
-                    || (!unread && row.needs_attention())
-                {
+                let include = match filter {
+                    ListFilter::Unread => row.unread.is_some() || row.recap_unavailable,
+                    ListFilter::NeedsYou { .. } => row.needs_attention(),
+                    ListFilter::Quiet => row.quiet.is_some(),
+                };
+                if include {
                     waiting.push(row);
                 }
             }
             Err(_) => unreadable.push(store.id()),
         }
     }
-    waiting.sort_by(|a, b| a.priority(b, oldest_first));
+    if matches!(filter, ListFilter::Quiet) {
+        waiting.sort_by_key(|row| std::cmp::Reverse(row.quiet.map(|q| q.longest_ms)));
+    } else {
+        let oldest_first = matches!(filter, ListFilter::NeedsYou { oldest_first: true });
+        waiting.sort_by(|a, b| a.priority(b, oldest_first));
+    }
     if format != Format::Text {
         println!(
             "{}",
@@ -1887,23 +1935,28 @@ fn filtered_list(goals: &Goals, format: Format, oldest_first: bool, unread: bool
     if waiting.is_empty() && unreadable.is_empty() {
         println!(
             "{}",
-            if unread {
-                tr(
+            match filter {
+                ListFilter::Unread => tr(
                     "目前進行中的目標都沒有未讀的工單動態。",
                     "No unread ticket activity in active goals.",
-                )
-            } else {
-                tr("目前沒有目標等你處理。", "No goals need your attention.")
+                ),
+                ListFilter::NeedsYou { .. } =>
+                    tr("目前沒有目標等你處理。", "No goals need your attention."),
+                ListFilter::Quiet => tr(
+                    "目前沒有超過 3 分鐘沒新動態的執行或互審工單。",
+                    "No active tickets have gone more than 3 minutes without an update."
+                ),
             }
         );
     }
     let now = aixlarity_core::goals::journal::now_ms();
     for row in waiting {
-        if unread {
-            println!("{}", terminal::unread(&row));
-        } else {
-            println!("{}", terminal::attention(&row, now));
-        }
+        let text = match filter {
+            ListFilter::Unread => terminal::unread(&row),
+            ListFilter::NeedsYou { .. } => terminal::attention(&row, now),
+            ListFilter::Quiet => terminal::quiet(&row),
+        };
+        println!("{text}");
     }
     for id in unreadable {
         println!(

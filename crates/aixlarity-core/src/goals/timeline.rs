@@ -79,6 +79,12 @@ pub struct Row {
     /// Who is about to review, or reviewing now, without replacing the author.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub review_by: Option<super::spec::Reviewer>,
+    /// A reviewer has its own log. Only its clock may leave that log.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub review_at: Option<u64>,
+    /// Wall clock limit of this turn, distinct from the goal forecast.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub deadline: Option<u64>,
     /// What its agent did last, while one is at work.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub doing: Option<Activity>,
@@ -102,14 +108,16 @@ pub fn rows(board: &Board, store: &Store, areas: &[String]) -> Vec<Row> {
         let names = names.iter();
         names.filter_map(|name| board.position(name)).collect()
     };
+    let now = super::journal::now_ms();
     let row = |(index, area): (usize, &String)| {
         let ticket = &board.tickets[index];
         let spec = board.ticket_spec(index);
-        let doing = (ticket.phase == Phase::Working)
-            .then(|| activity::last(&store.records(&spec.id, ticket.attempt)))
-            .flatten()
-            // The last words of the turn before are not what it is doing.
-            .filter(|last| last.turn == ticket.turn);
+        let watch = activity::Watch::for_ticket(store, &spec.id, ticket);
+        let last = watch.as_ref().and_then(|slot| slot.latest(now));
+        let (doing, review_at) = match ticket.phase {
+            Phase::Working => (last, None),
+            _ => (None, last.map(|entry| entry.at)),
+        };
         Row {
             id: spec.id.clone(),
             title: spec.title.clone(),
@@ -142,6 +150,10 @@ pub fn rows(board: &Board, store: &Store, areas: &[String]) -> Vec<Row> {
                 _ => None,
             },
             doing,
+            review_at,
+            deadline: watch
+                .filter(|_| ticket.deadline > 0)
+                .map(|_| ticket.deadline),
             suggested: None,
         }
     };

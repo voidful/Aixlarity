@@ -2,6 +2,21 @@
 
 2026-12-26 在 Apple Silicon 上分三部分驗證。真實模型只接觸臨時的算術專案。桌面操作模擬使用獨立測試專案，不會讓 200 次操作消耗模型額度。
 
+## 0.22.0 的執行與互審動態
+
+[動態測試](activity.py)會建立暫存 Git 專案，只信任這個測試專案，並啟動 100 個內建模擬代理。第一張和最後一張工單同名。其餘 99 張在約 66 秒時有新動態，最後一張在約 225 秒時才再回報。這項測試會實際等過 3 分鐘，另開一個時鐘快 12 分鐘的手機瀏覽器畫面，檢查是否誤報。每次約需 4 分鐘。舊版只測展開清單的次數。
+
+```sh
+python3 -B experiments/desktop/activity.py --binary BINARY_0_21 --baseline
+python3 -B experiments/desktop/activity.py --binary BINARY --browser chromium --locale zh-TW --width 375
+python3 -B experiments/desktop/activity.py --binary BINARY --browser firefox --locale en-US --width 375
+python3 -B experiments/desktop/activity.py --binary BINARY --browser webkit --locale zh-TW --width 320
+cargo test -p aixlarity-core --lib only_the_current_review_clock
+cargo test -p aixlarity-core --lib gaps_use_the_current_turn
+```
+
+瀏覽器測試會核對命令列、目前目標和其他目標的工單順序，確認重新回報後提示會消失。測試前後比對目標的紀錄序號、工單統計、待辦和工作目錄。另以 Rust 測試核對互審的專屬紀錄、回合、時限和原始文字隔離。測試結果只能說明操作行為，無法證明真人的偏好。
+
 ## 0.21.0 的工單搜尋與交接攔截紀錄
 
 [退款範例](guard_recap.py)用內建模擬代理在暫存專案執行 15 張工單，檢查攔截紀錄、搜尋和已讀範圍。[長清單測試](large_recap.py)用模擬的回顧資料檢查 1,000 與 5,000 張工單的搜尋和鍵盤操作。兩項都使用 Python Playwright，可將 `chromium` 改為 `firefox` 或 `webkit`。只有比較舊版展開次數時才需要 0.20.0 的執行檔。

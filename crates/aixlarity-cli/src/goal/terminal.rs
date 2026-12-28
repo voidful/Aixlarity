@@ -2,6 +2,7 @@
 //! including the exact approval command, model response and user input.
 use super::{bullets, LONGEST_LIST};
 use crate::messages::notice;
+use aixlarity_core::goals::activity::Slot;
 use aixlarity_core::goals::board::About;
 use aixlarity_core::goals::recap::{Recap, Unread};
 use aixlarity_core::goals::scheduler::Reason;
@@ -12,6 +13,84 @@ use aixlarity_core::goals::view::{
 use aixlarity_core::local_format;
 use aixlarity_core::locale::{chinese, text as tr};
 use colored::Colorize;
+
+fn elapsed(ms: u64) -> String {
+    let seconds = ms / 1000;
+    let minutes = seconds / 60;
+    if minutes >= 60 {
+        let (h, m) = (minutes / 60, minutes % 60);
+        local_format!("{h} 小時 {m} 分鐘", "{h} h {m} min")
+    } else if minutes > 0 {
+        local_format!("{minutes} 分鐘", "{minutes} min")
+    } else {
+        local_format!("{seconds} 秒", "{seconds} s")
+    }
+}
+
+pub(super) fn quiet(row: &crate::overview::Summary) -> String {
+    let id = &row.id;
+    let title: String = row.title.chars().filter(|c| !c.is_control()).collect();
+    let summary = row.quiet.unwrap_or_default();
+    let (working, reviewing) = (summary.working, summary.reviewing);
+    let gap = elapsed(summary.longest_ms);
+    let detail = local_format!(
+        "超過 3 分鐘沒新動態 · 執行中 {working} 張 · 互審中 {reviewing} 張 · 最久 {gap}",
+        "No update for over 3 min · Working {working} · Reviewing {reviewing} · Longest gap {gap}"
+    );
+    format!("{id}  {title}\\n  {detail}\\n  aixlarity goal status {id} --activity")
+}
+
+pub(super) fn activity(slots: &[Slot<'_>], now: u64) -> String {
+    if slots.is_empty() {
+        return tr(
+            "目前沒有執行中或互審中的工單。",
+            "No tickets are running or under review.",
+        )
+        .into();
+    }
+    let mut lines = Vec::new();
+    for slot in slots {
+        let title: String = slot.title.chars().filter(|c| !c.is_control()).collect();
+        let role = if slot.reviewing {
+            tr("互審中", "Reviewing")
+        } else {
+            tr("執行中", "Working")
+        };
+        let gap = elapsed(slot.gap_ms);
+        let update = if slot.last_update_at.is_some() {
+            local_format!("{gap}前更新", "Updated {gap} ago")
+        } else {
+            local_format!(
+                "已開始 {gap}，尚無新動態",
+                "Started {gap} ago, no updates yet"
+            )
+        };
+        let mut parts = vec![
+            format!("{}  {title}", slot.ticket),
+            format!("{} {role}", slot.executor),
+            update,
+        ];
+        if let Some(deadline) = slot.deadline {
+            parts.push(if deadline > now {
+                let left = elapsed(deadline - now);
+                local_format!("本回合剩餘 {left}", "{left} until turn limit")
+            } else {
+                tr("已達本回合時限", "Turn limit reached").to_owned()
+            });
+        }
+        lines.push(parts.join(" · "));
+    }
+    if slots.iter().any(|slot| slot.quiet) {
+        lines.push(
+            tr(
+                "超過 3 分鐘沒新動態，編譯或互審可能還在進行。",
+                "Over 3 minutes without an update. A build or review may still be running.",
+            )
+            .into(),
+        );
+    }
+    lines.join("\\n")
+}
 
 pub(super) fn attention(row: &crate::overview::Summary, now: u64) -> String {
     let mut labels = Vec::new();
@@ -54,16 +133,7 @@ pub(super) fn attention(row: &crate::overview::Summary, now: u64) -> String {
         parts.push(local_format!("影響後續 {n} 張工單", "Holds up {n} tickets"));
     }
     if let Some(since) = row.oldest_since().filter(|at| *at <= now) {
-        let seconds = (now - since) / 1000;
-        let minutes = seconds / 60;
-        let wait = if minutes >= 60 {
-            let (h, m) = (minutes / 60, minutes % 60);
-            local_format!("{h} 小時 {m} 分鐘", "{h} h {m} min")
-        } else if minutes > 0 {
-            local_format!("{minutes} 分鐘", "{minutes} min")
-        } else {
-            local_format!("{seconds} 秒", "{seconds} s")
-        };
+        let wait = elapsed(now - since);
         parts.push(local_format!("最久已等候 {wait}", "Longest wait {wait}"));
     }
     if let Some(group) = row.corrections {

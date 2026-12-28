@@ -41,11 +41,20 @@ export const ACTS = { read: t`reads`, edit: t`edits`, run: t`runs`, say: t`says:
 /** So long can a step take before it is said how long. */
 const LONG = 60_000;
 /** And so long before the picture shows it, too. */
-const QUIET = 180_000;
+export const QUIET = 180_000;
+
+/** A review replaces the author in a slot. The author's last tool call
+ * cannot tell us anything about whether the reviewer is still working. */
+export const updated = row => Math.max(row.since ?? 0, (row.review_by ? row.review_at : row.doing?.at) ?? 0);
+
+export function liveWork(app) {
+	return !app.lost && app.goal?.running && ['running', 'draining'].includes(app.goal.mode);
+}
 
 /** How long nothing was heard of the agent that has a ticket. */
 export function silence(row, now) {
-	return standing(row) === 'working' ? Math.max(0, now - Math.max(row.since, row.doing?.at ?? 0)) : 0;
+	const at = updated(row);
+	return standing(row) === 'working' && at > 0 ? Math.max(0, now - at) : 0;
 }
 
 /**
@@ -59,16 +68,18 @@ export function quiet(row, now) {
 }
 
 /** One line on what is happening to a ticket, if its state does not say it. */
-export function doing(app, row) {
+export function doing(app, row, showAge = true) {
 	const stands = standing(row);
 	if (row.review_by && (stands === 'waiting' || stands === 'working')) {
 		const peer = reviewerName(row.review_by);
-		return stands === 'working' ? t`${peer} is reviewing` : t`waiting for review by ${peer}`;
+		if (stands === 'waiting') return t`waiting for review by ${peer}`;
+		const time = showAge && liveWork(app) ? silence(row, app.now()) : 0;
+		return time < LONG ? t`${peer} is reviewing` : t`${peer} is reviewing · No update for ${duration(time)}`;
 	}
 	switch (stands) {
 		case 'working': {
 			const what = row.doing ? `${ACTS[row.doing.act]} ${row.doing.text}`.trim() : t`getting ready`;
-			const time = silence(row, app.now());
+			const time = showAge && liveWork(app) ? silence(row, app.now()) : 0;
 			return time < LONG ? what : `${row.doing?.act === 'run' ? '' : t`silent for `}${duration(time)} · ${what}`;
 		}
 		case 'asking':
@@ -149,6 +160,14 @@ export function duration(ms) {
 	}
 	const [hours, rest] = [Math.floor(minutes / 60), minutes % 60];
 	return rest ? t`${hours} h ${rest} min` : t`${hours} h`;
+}
+
+/** On a progress card rounding can make 2:31 indistinguishable from
+ * 3:29, on opposite sides of the activity threshold. */
+export function interval(ms) {
+	const seconds = Math.max(0, Math.floor(ms / 1000));
+	if (seconds < 60 || seconds >= 3600) return duration(seconds * 1000);
+	return t`${Math.floor(seconds / 60)} min ${seconds % 60} s`;
 }
 
 /** The same for a mark on a time axis, where neighbours must differ: `1:10` */

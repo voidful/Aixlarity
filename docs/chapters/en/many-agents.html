@@ -209,6 +209,26 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
     <p>Press <kbd>G</kbd> and type a project, goal title, reason or ID. Try “bus permission” to match both words. Search includes rows you have yet to expand and works with the status filters. Check the path or goal ID to tell duplicate names apart. Press <kbd>↓</kbd> to focus the first match and <kbd>Enter</kbd> to open it. Search terms stay in this view.</p>
     <p>Select a row to switch goals or press <kbd>Esc</kbd> to return. You can look while editing a ticket or composing a message with attachments. Finish or discard those edits before switching. Viewing the list leaves permissions and read positions unchanged. Guests see only the goal shared with them.</p>
     <p>In a terminal, <code>aixlarity goal list --needs-you</code> lists decisions for the current project. Add <code>--oldest-first</code> to start with the oldest request. Add <code>--json</code> for goal summaries and unreadable goal IDs. Open a specific goal to see commands, ticket titles and failure details.</p>
+    <h3 id="activity">Which ticket has gone the longest without an update?</h3>
+    <p>Imagine 100 agents working on monthly reports. One refund ticket has gone over 3 minutes without an update. Select the indicator at the top to bring that ticket to the front in <strong>Team</strong>. You can also choose <strong>Longest gap</strong> while work is in progress. Active tickets and reviews come first. If two titles match, check the ID beside the title.</p>
+    <figure class="screen-picture wait-picture">
+        <a href="/assets/aixlarity-ui-en-activity.png">
+            <picture>
+                <source media="(max-width: 620px)" srcset="/assets/aixlarity-ui-en-activity-compact.png" width="375" height="812">
+                <img src="/assets/aixlarity-ui-en-activity.png" alt="Of 100 active tickets, job100 for checking refunds appears first under Longest gap. The time since its last update is at the top right of the card." width="1360" height="800" loading="lazy" decoding="async">
+            </picture>
+        </a>
+        <figcaption>The built-in scripted agents run 100 tickets. Two are titled “Check refund totals” and only job100 has gone over 3 minutes without an update. One click brings it to the front.</figcaption>
+    </figure>
+    <p>The clock starts at the latest activity in the current turn. Until the first update, you see how long the turn has been running. A review has its own clock and its logs stay private. The time left on the card refers to the turn limit. The forecast at the top covers the whole goal.</p>
+    <p>Builds and reviews can take a few minutes. This indicator never retries work, stops an agent or adds to the <strong>Needs you</strong> count. It clears when activity resumes. If the connection drops, wait for a fresh update before judging progress.</p>
+    <p>Press <kbd>G</kbd> for other projects. When any goals qualify, select <strong>No update for over 3 min</strong> for separate counts of work and reviews. Open a goal to see its current state. Tickets waiting for approval, on hold or yet to start are excluded.</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">Find goals with long gaps in the current project, then inspect one goal</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity goal list --quiet-agents
+aixlarity goal status GOAL_ID --activity</code></pre></div>
+    </div>
+    <p>Replace <code>GOAL_ID</code> with a goal ID. The second command lists all active tickets and reviews, longest gap first. Both commands accept <code>--json</code>.</p>
     <h3 id="unread">What changed across projects while I was away?</h3>
     <p>Choose <strong>Unread progress</strong> in <strong>Across recent projects</strong>. If you already have a goal open, press <kbd>G</kbd> to check the other goals. The top count is the number of active goals with new ticket activity. Each row counts distinct tickets, even when an agent retries one several times.</p>
     <p>To find work that ran into trouble and later succeeded, set <strong>Ticket activity</strong> to <strong>Integrated after a setback</strong>. The failure or interruption and the later integration must be on the same ticket during the unread period. Choose a goal to open <strong>Catch up</strong> with those tickets selected.</p>

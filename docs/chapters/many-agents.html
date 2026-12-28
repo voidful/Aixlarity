@@ -222,6 +222,26 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
     <p>按 <kbd>G</kbd> 後可以直接輸入專案名稱、目標名稱、待辦原因或 ID。試著輸入「公車 核准」，找出兩個詞都符合的目標。搜尋涵蓋清單裡尚未展開的項目，也能搭配分類使用。名稱重複時，請核對專案路徑或目標 ID。按 <kbd>↓</kbd> 移到第一筆結果，確認後按 <kbd>Enter</kbd> 開啟。搜尋詞只留在這個畫面。</p>
     <p>點選一列切換目標，或按 <kbd>Esc</kbd> 回到原處。文字、圖片或工單還沒編輯完時，可以先查看進度，完成或取消編輯後再切換。檢視總覽不會核准指令或標示已讀。唯讀訪客只能看分享給他的目標。</p>
     <p>在命令列用 <code>aixlarity goal list --needs-you</code> 查目前專案的待辦。加上 <code>--oldest-first</code> 會先列出等候最久的請求。加上 <code>--json</code> 可取得目標摘要和無法讀取的目標 ID。指令內容、工單標題和失敗詳情只在個別目標裡顯示。</p>
+    <h3 id="activity">哪張工單最久沒更新？</h3>
+    <p>假設 100 個代理正在整理報表，只有一張退款工單超過 3 分鐘沒新動態。點選畫面上方的提示，就能在<strong>協作</strong>看到這張工單排在最前面。也可以隨時選<strong>最久沒更新</strong>，先看執行中或互審中的工單。若兩張工單同名，先核對名稱旁的 ID。</p>
+    <figure class="screen-picture wait-picture">
+        <a href="/assets/aixlarity-ui-zh-activity.png">
+            <picture>
+                <source media="(max-width: 620px)" srcset="/assets/aixlarity-ui-zh-activity-compact.png" width="375" height="812">
+                <img src="/assets/aixlarity-ui-zh-activity.png" alt="100 張工單同時執行。選「最久沒更新」後，核對退款明細 job100 排在第一張，卡片右上角顯示最近更新時間。" width="1360" height="800" loading="lazy" decoding="async">
+            </picture>
+        </a>
+        <figcaption>內建模擬代理執行 100 張工單。兩張都叫「核對退款明細」，只有 job100 超過 3 分鐘沒新動態。按一下提示就能找到它。</figcaption>
+    </figure>
+    <p>時間從這一回合最近一次動態開始算。還沒有動態時，畫面會顯示這一回合已經開始多久。互審有自己的計時，原始審查紀錄不會出現在這裡。工單上的剩餘時間是這一回合的時限，整個目標預計還要多久則看畫面上方。</p>
+    <p>編譯或互審有時要等幾分鐘。這項提示不會自動重試或停工，也不會增加<strong>等你處理</strong>的件數。收到新動態後，提示就會消失。若畫面顯示連線中斷，先等連線恢復，再判斷目前進度。</p>
+    <p>要找其他專案，按 <kbd>G</kbd>。有符合條件的目標時，選<strong>超過 3 分鐘沒新動態</strong>，就能分別看到執行和互審的件數。點選目標時，畫面會重新讀取最新狀態。等待你核准、已暫緩或尚未開始的工單都不列入計算。</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">查看目前專案中久沒更新的目標，再查指定目標的工單</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity goal list --quiet-agents
+aixlarity goal status GOAL_ID --activity</code></pre></div>
+    </div>
+    <p>把 <code>GOAL_ID</code> 換成目標 ID。第二個指令會列出執行中和互審中的所有工單，最久沒更新的排在前面。兩個指令都能加上 <code>--json</code>。</p>
     <h3 id="unread">離開一陣子，哪些專案有新進度？</h3>
     <p>在<strong>近期專案進度</strong>選<strong>未讀進度</strong>。已經開啟目標時，按 <kbd>G</kbd> 就能查看其他目標。上方的數字是有新動態的目標數。每列則顯示有幾張工單更新，同一張工單重試多次也只算一張。</p>
     <p>想找出代理曾經卡住、後來又完成的工作？把<strong>工單動態</strong>改成<strong>失敗或中斷後已整合</strong>。只有同一張工單在這段期間內先遇到問題、後來又整合成功，才會列入。點選目標就能查看這些工單的<strong>進度回顧</strong>。</p>

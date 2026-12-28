@@ -237,6 +237,69 @@ async fn passing_checks_do_not_overrule_a_peer_and_only_the_author_can_repair() 
 }
 
 #[tokio::test]
+async fn only_the_current_review_clock_reaches_the_timeline() {
+    let world = one(options()).await;
+    let script = Script::default();
+    let mut engine = script.open(&world, &[OK]).await;
+    assert_eq!(within(engine.run()).await, Outcome::Done);
+    let records = world.events();
+    let start = records
+        .iter()
+        .position(|r| matches!(r.event, Event::ReviewStarted { .. }))
+        .unwrap();
+    let at = |length| {
+        let board = Board::replay(&records[..length]).unwrap();
+        let rows = crate::goals::timeline::rows(&board, &world.store, &["a".into()]);
+        serde_json::to_value(&rows[0]).unwrap()
+    };
+    let review = script.seen.lock().unwrap()[1].1.clone();
+    let turn = review.step.turn;
+    // A previous turn and even a same-numbered author activity are not
+    // evidence that the reviewer has done anything.
+    activity::note(&review.records, turn - 1, Act::Say, "old turn");
+    activity::note(
+        &world.store.records("a", review.step.attempt),
+        turn,
+        Act::Read,
+        "author",
+    );
+    let ready = at(start + 1);
+    assert!(ready["doing"].is_null() && ready["review_at"].is_null());
+    review.note(Act::Read, "PRIVATE_REVIEW_PATH");
+    let time = activity::last(&review.records).unwrap().at;
+    let active = at(start + 1);
+    assert_eq!(active["review_at"], time);
+    assert_eq!(active["deadline"], review.deadline);
+    assert!(active["doing"].is_null());
+    assert!(!active.to_string().contains("PRIVATE_REVIEW_PATH"));
+    let mut board = Board::replay(&records[..=start]).unwrap();
+    let now = time + 180_001;
+    let slots = activity::slots(&world.store, &board, true, now);
+    assert_eq!(slots.len(), 1);
+    let slot = &slots[0];
+    assert_eq!((slot.ticket, slot.executor), ("a", "codex"));
+    assert!(slot.reviewing && slot.quiet && slot.gap_ms == 180_001);
+    assert_eq!(slot.last_update_at, Some(time));
+    assert!(!serde_json::to_string(&slots)
+        .unwrap()
+        .contains("PRIVATE_REVIEW_PATH"));
+    let watched = |board: &Board, running| activity::Watch::occupied(&world.store, board, running);
+    let summary = activity::quiet(&watched(&board, true), now).unwrap();
+    assert_eq!((summary.working, summary.reviewing), (0, 1));
+    assert!(watched(&board, false).is_empty(), "runner gone");
+    board.mode = Mode::Paused;
+    assert!(watched(&board, true).is_empty(), "stopping");
+    board.mode = Mode::Draining;
+    assert_eq!(watched(&board, true).len(), 1);
+    board.tickets[0].held = true;
+    assert!(watched(&board, true).is_empty());
+    for length in [start, records.len()] {
+        let resting = at(length);
+        assert!(resting["review_at"].is_null() && resting["deadline"].is_null());
+    }
+}
+
+#[tokio::test]
 async fn recap_keeps_a_single_claim_review_start_or_review_interruption() {
     let world = one(options()).await;
     let script = Script::default();

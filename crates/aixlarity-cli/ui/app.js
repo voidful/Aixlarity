@@ -5,7 +5,7 @@ import { address, call, enter, follow, here, isGuest, Locked, Lost, whereabouts 
 import { reviewLimits } from './allocation.js';
 import { initAppearance } from './appearance.js';
 import { choose, chooseOpen, toggle } from './choice.js';
-import { coordination } from './coordination.js';
+import { coordination, openActivity } from './coordination.js';
 import { desk } from './desk.js';
 import { h, render } from './dom.js';
 import { isUnsaved } from './form.js';
@@ -14,7 +14,7 @@ import { language, t } from './i18n.js';
 import { isWanted, neighbour, place } from './layout.js';
 import { besides, list, showLine } from './list.js';
 import { arrange, needs } from './needs.js';
-import { take } from './news.js';
+import { serverNow, take } from './news.js';
 import { callAbout } from './notify.js';
 import { destination, openSwitcher, switcher, watchOverview } from './overview.js';
 import { hearHall, nothingChosen, openFolder, projects } from './projects.js';
@@ -27,7 +27,7 @@ import { looksOn, nothingToSee } from './share.js';
 import { before, blank, locked, start } from './start.js';
 import { ticket } from './ticket.js';
 import { waits } from './waits.js';
-import { agents, standing } from './words.js';
+import { agents, fold, standing } from './words.js';
 
 const root = document.getElementById('app');
 document.documentElement.lang = language;
@@ -37,6 +37,7 @@ const VIEW = 'aixlarity-view';
 const app = {
 	// For labels only. The server enforces the guest's access in share.rs.
 	get guest() { return isGuest(); },
+	get onHandoff() { return Boolean(document.activeElement?.closest('.coordination .handoff')); },
 	locked: false,
 	/** Since when the program does not answer. */
 	lost: undefined,
@@ -65,9 +66,9 @@ const app = {
 	showUnread: origin => openSwitcher(app, false, origin),
 	unselect: () => choose(app, []),
 	/** While nothing is heard, nothing is known: the picture stands still. */
-	now: () => app.goal.running && app.goal.mode !== 'draft' ? app.lost ?? Date.now() : app.goal.updated_at,
+	now: () => app.goal.running && app.goal.mode !== 'draft' ? serverNow(app) : app.goal.updated_at,
 	/** The present in the picture, which has no nights and no other breaks. */
-	present: () => app.scene.now + (app.scene.runs ? (app.lost ?? Date.now()) - app.scene.at : 0),
+	present: () => app.scene.now + (app.scene.runs ? serverNow(app) - app.scene.at : 0),
 	/** Where the ticket with this name is in every list, or -1. */
 	indexOf(id) {
 		const index = app.places.get(id);
@@ -78,9 +79,9 @@ const app = {
 	/** Whether a ticket is what the user is looking for. */
 	matches(row) {
 		if (app.view === 'team' && app.dispatchFilter && row.dispatch?.reason !== app.dispatchFilter) return false;
-		const words = app.filter.trim().toLowerCase();
+		const words = fold(app.filter).trim();
 		const review = row.review_by ? `${agents(row.review_by.executor)} ${row.review_by.model || ''}` : '';
-		const text = `${row.id} ${row.title} ${row.area} ${agents(row.executor || app.goal.executor)} ${row.model || ''} ${review}`.toLowerCase();
+		const text = fold(`${row.id} ${row.title} ${row.area} ${agents(row.executor || app.goal.executor)} ${row.model || ''} ${review}`);
 		return isWanted(row) && (!app.only || app.only.includes(standing(row))) && text.includes(words);
 	},
 };
@@ -99,7 +100,7 @@ function nothingOpen() {
 		layers: {}, window: undefined,
 		filter: '', only: undefined, dispatchFilter: undefined,
 		quotaEdit: undefined, savingAllocation: undefined,
-		handoffs: undefined, expandedTeam: undefined, teamLimit: undefined, teamChildren: undefined, recentFirst: false,
+		handoffs: undefined, expandedTeam: undefined, teamLimit: undefined, teamChildren: undefined, teamSort: 'impact',
 		teamOrder: undefined, teamInUse: 0,
 		/** The list: what it is sorted by, what is folded, and its order while it is in use. */
 		sort: undefined, folds: new Set(['integrated']), arranged: undefined, inUse: 0,
@@ -250,7 +251,7 @@ async function watch(what, signal) {
 			await readTitles(what.id, signal);
 		} else {
 			front.abort();
-			app.lost ??= Date.now();
+			app.lost ??= serverNow(app);
 			schedule();
 			await pause(1000);
 		}
@@ -332,7 +333,7 @@ function fail(error) {
 	if (error instanceof Locked) {
 		app.locked = true;
 	} else if (error instanceof Lost) {
-		app.lost ??= Date.now();
+		app.lost ??= serverNow(app);
 	} else {
 		app.problem = error.message;
 	}
@@ -534,7 +535,8 @@ function draw() {
 	const wanted = app.scene && !isGuest() && app.requested;
 	const corrections = wanted?.kind === 'corrections';
 	const catchUp = wanted?.kind === 'recap';
-	const request = wanted && !corrections && !catchUp && destination(app.goal.needs, wanted);
+	const activity = wanted?.kind === 'quiet';
+	const request = wanted && !corrections && !catchUp && !activity && destination(app.goal.needs, wanted);
 	if (app.scene) {
 		app.requested = undefined;
 		arrange(app, side?.matches(':hover, :has(.decision:focus-within)'), request, wanted?.oldestFirst);
@@ -555,7 +557,9 @@ function draw() {
 	const afterDraw = app.afterDraw;
 	app.afterDraw = undefined;
 	afterDraw?.();
-	if (catchUp) {
+	if (activity) {
+		openActivity(app);
+	} else if (catchUp) {
 		openRecap(app, undefined, wanted);
 	} else if (corrections) {
 		openCorrections(app);
@@ -771,7 +775,8 @@ function move(event) {
 		const cards = [...root.querySelectorAll('.handoff')];
 		const position = cards.indexOf(event.target.closest('.handoff'));
 		const next = cards[position + (event.key === 'ArrowDown' ? 1 : -1)];
-		if (position < 0 || !next) return;
+		const fromSort = position < 0 && event.key === 'ArrowDown' && event.target.closest('[data-sort]');
+		if ((!fromSort && position < 0) || !next) return;
 		event.preventDefault();
 		app.cursor = Number(next.dataset.index);
 		next.querySelector('.inspect').focus();

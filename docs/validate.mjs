@@ -233,7 +233,7 @@ const guideControls = [
   'Other goals', 'Across recent projects', 'Goal activity', 'Ready to review', 'Dispatch preview',
   'Reason', 'Sort by', 'Most tickets held up', 'Longest wait', 'Permission needed',
   'Handoff blocked', 'Review needs your attention',
-  'Overlapping files', 'Catch up', 'Show newer activity', 'Mark as read', 'Team', 'Latest activity',
+  'Overlapping files', 'Catch up', 'Show newer activity', 'Mark as read', 'Team', 'Latest activity', 'Longest gap', 'No update for over 3 min',
   'Wait overview', 'Show waiting tickets', 'Show path', 'Paste tickets as JSON', 'Show the plan',
   'Impact', 'Trace wait', 'Open ticket', 'Show path · {} tickets', 'Try the demo', 'Open the demo',
   'Light', 'Dark', 'System theme', 'Goal mode', 'Adjust allocation', 'Apply limits', 'Add tests',

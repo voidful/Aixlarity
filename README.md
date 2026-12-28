@@ -42,6 +42,8 @@ Aixlarity 是開放原始碼的多代理協作平台。你可以讓 **Claude Cod
 
 按 **G** 或點 **其他目標** 開啟[跨專案進度總覽](https://aixlarity.com/many-agents/#overview)。選 **等你處理**，依原因篩選待辦，先看影響最多後續工單或等待最久的請求。點選目標就能查看對應的待辦，核准前可先確認實際指令。命令列用 `aixlarity goal list --needs-you --oldest-first` 查看目前專案。
 
+想知道哪個代理最久沒回報？在[**協作**](https://aixlarity.com/many-agents/#activity)選**最久沒更新**。執行或互審超過 3 分鐘沒新動態時，畫面上方也會出現提示。先核對工單 ID 和這一回合的時限。編譯或互審可能還在進行。命令列可用 `aixlarity goal list --quiet-agents` 和 `aixlarity goal status GOAL_ID --activity`。
+
 離開一陣子後，選[**未讀進度**](https://aixlarity.com/many-agents/#unread)，把**工單動態**改成**失敗或中斷後已整合**，就能找出代理遇到問題後又完成的工單。執行 `aixlarity goal list --unread` 和 `aixlarity goal recap --goal GOAL_ID` 也能查看目前專案的動態。標示已讀不會核准指令或套用成果。
 
 選[**交接曾遭攔截**](https://aixlarity.com/many-agents/#recap-search)可查看哪些工單受影響，並分辨一般交接和互審交接。回顧超過 12 張工單時，可用名稱、ID 或目前負責的代理搜尋。按一次 Enter 移到結果，再按一次開啟工單。

@@ -118,7 +118,7 @@ impl Engine {
         let deadline = now_ms().saturating_add(self.board.spec.ticket_timeout_ms(spec));
         // An underscore cannot start a ticket id, so reviews can never share an
         // author's files, approval mailbox or vendor session records.
-        let name = format!("_review_{}", step.ticket);
+        let name = activity::review_name(&step.ticket);
         let dir = self.store.tree(&name, step.attempt);
         let supervise = self.board.spec.supervise;
         let mut turn = Turn {

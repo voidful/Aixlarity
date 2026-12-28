@@ -40,6 +40,8 @@ Open **Team** to trace dependent work across agents. Sort by impact or recent ac
 
 Press **G** or choose **Other goals** to [check recent projects](https://aixlarity.com/en/many-agents/#overview). Choose **Needs you** to filter by reason and find the oldest request or the one holding up the most work. Open it to read the decision before you respond. In a terminal, `aixlarity goal list --needs-you --oldest-first` checks the current project.
 
+Choose **Longest gap** in [**Team**](https://aixlarity.com/en/many-agents/#activity) to find active tickets and reviews with the oldest updates. After 3 minutes, a shortcut appears at the top. Check the ticket ID and turn limit before intervening. A build or review may still be running. In a terminal, use `aixlarity goal list --quiet-agents` and `aixlarity goal status GOAL_ID --activity`.
+
 Returning to several projects? Choose [**Unread progress**](https://aixlarity.com/en/many-agents/#unread) and filter by **Integrated after a setback** to find tickets that recovered. In a terminal, run `aixlarity goal list --unread` and `aixlarity goal recap --goal GOAL_ID` in your project. Marking a recap as read never grants permission or applies changes.
 
 Choose [**Had blocked handoffs**](https://aixlarity.com/en/many-agents/#recap-search) to see affected tickets and separate peer review blocks from other handoffs. Search a recap of more than 12 tickets by title, ID or current agent. Press Enter once to focus the result and again to open it.

@@ -178,6 +178,8 @@ fn argument(command: &str, id: &str) -> Option<&'static str> {
         ("replay", "turn") => "只重播指定回合",
         ("plan", "text") => "用自己的話描述目標",
         ("list", "needs_you") => "只列出等你處理的目標，優先顯示影響最多後續工單的目標",
+        ("status", "activity") => "列出執行中和互審中的工單，最久沒更新的排在前面",
+        ("list", "quiet_agents") => "列出有代理超過 3 分鐘沒新動態的目標，包含互審",
         ("list", "unread") => "列出有未讀工單動態或無法讀取進度回顧的進行中目標",
         ("recap", "goal") => "完整的目標 ID，可用 goal list --unread 查看",
         ("recap", "through") => "讀到指定的紀錄序號，包含該筆紀錄",

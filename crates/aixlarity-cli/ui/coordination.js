@@ -6,7 +6,7 @@ import { h } from './dom.js';
 import { t } from './i18n.js';
 import { isOpen, isWanted } from './layout.js';
 import { waitButton, waitOverviewButton } from './waits.js';
-import { agents, count, digits, doing, duration, reliesOn, reviewerName, standing, stageLabel } from './words.js';
+import { agents, count, digits, doing, duration, interval, liveWork, quiet, reliesOn, reviewerName, standing, stageLabel, updated } from './words.js';
 
 const PAGE = 24;
 
@@ -96,7 +96,7 @@ export function spotlight(app) {
 	const focus = () => {
 		app.only = undefined;
 		app.filter = '';
-		app.recentFirst = false;
+		app.teamSort = 'impact';
 		app.expandedTeam = index;
 		app.teamLimit = app.teamChildren = PAGE;
 		app.reveal = app.cursor = index;
@@ -111,32 +111,80 @@ export function spotlight(app) {
 const inspect = (app, index) => event => event.shiftKey || event.ctrlKey || event.metaKey
 	? toggle(app, index) : app.select(index);
 
-const updated = row => Math.max(row.since, row.doing?.at ?? 0);
+// This is a temporary shortcut, not a saved view preference. A project
+// summary might be seconds old. Re-evaluate the current rows and never
+// select, open or issue instructions to an agent by its former position.
+export function openActivity(app) {
+	app.view = 'team';
+	app.only = app.dispatchFilter = app.teamOrder = app.reveal = app.cursor = undefined;
+	app.filter = '';
+	app.teamSort = 'gap';
+	app.teamLimit = PAGE;
+	app.schedule();
+	app.afterDraw = () => {
+		const team = document.querySelector('.coordination');
+		if (!team) return;
+		team.scrollTop = 0;
+		team.querySelector('[data-sort=gap]')?.focus({ preventScroll: true });
+		// On phones the decisions column sits above the team. Reveal the
+		// first result on this explicit jump only, never on a live update.
+		const first = team.querySelector('.handoff.quiet');
+		if (first && first.getBoundingClientRect().bottom > window.innerHeight) {
+			team.scrollIntoView({ block: 'start' });
+			first.querySelector('.inspect')?.scrollIntoView({ block: 'nearest' });
+		}
+	};
+}
+
+export function activityButton(app) {
+	if (!liveWork(app) || !app.goal.counts.working) return;
+	const now = app.now();
+	const n = app.rows.reduce((sum, row) => sum + Number(quiet(row, now) > 0), 0);
+	if (!n) return;
+	return h('li', { key: 'gap' }, h('button.activity-gap', {
+		type: 'button', title: t`Show the longest gaps in Team`, onclick: () => openActivity(app),
+	}, h('b', {}, digits(n)), t` with no update for over 3 min`, h('span', { 'aria-hidden': 'true' }, ' ↗')));
+}
+
+function gapHint(app, rows) {
+	if (app.lost) return t`Disconnected. Showing the last known state.`;
+	if (!liveWork(app) || !app.goal.counts.working) return t`No tickets are running or under review.`;
+	const now = app.now();
+	return rows.some(row => quiet(row, now))
+		? t`Active tickets first. A build or review may still be running after 3 minutes without an update.`
+		: t`Active tickets first. None have gone over 3 minutes without an update.`;
+}
 
 export function coordination(app) {
-	const { rows } = app;
+	const { rows, teamSort = 'impact' } = app;
 	const { links, order, waiting, checks, reviews } = graph(app);
-	// Keep the card under the pointer while live updates arrive. A change
-	// of search or order still takes effect immediately.
+	// Keep the card under the pointer or keyboard. A fresh update might
+	// otherwise push the focused ticket beyond the first page before Enter.
+	// Explicit search and sorting still take effect immediately.
 	const last = app.teamOrder;
 	const filtered = order.filter(i => app.matches(rows[i]));
-	if (last && performance.now() < app.teamInUse && last.sort === app.recentFirst
+	if (last && (app.onHandoff || app.lost || performance.now() < app.teamInUse) && last.sort === teamSort
 		&& last.filter === app.filter && last.only === app.only && last.dispatch === app.dispatchFilter) {
 		filtered.sort((a, b) => (last.places.get(a) ?? Infinity) - (last.places.get(b) ?? Infinity));
-	} else if (app.recentFirst) {
+	} else if (teamSort === 'recent') {
 		filtered.sort((a, b) => updated(rows[b]) - updated(rows[a]));
+	} else if (teamSort === 'gap' && liveWork(app)) {
+		// Inactive tickets retain their impact order. Only occupied slots
+		// can have a gap. Waiting for a person is a different clock.
+		const stamp = row => standing(row) === 'working' ? updated(row) || Infinity : Infinity;
+		filtered.sort((a, b) => stamp(rows[a]) - stamp(rows[b]));
 	}
-	app.teamOrder = { sort: app.recentFirst, filter: app.filter, only: app.only, dispatch: app.dispatchFilter,
+	app.teamOrder = { sort: teamSort, filter: app.filter, only: app.only, dispatch: app.dispatchFilter,
 		places: new Map(filtered.map((index, position) => [index, position])) };
 	const limit = app.teamLimit ?? PAGE;
 	const position = filtered.indexOf(app.reveal);
 	if (position >= limit) app.teamLimit = position + 1;
 	const visible = filtered.slice(0, app.teamLimit ?? PAGE);
 	const more = filtered.length - visible.length;
-	const sort = (label, recent) => h('button', {
-		type: 'button', 'aria-pressed': String(Boolean(app.recentFirst) === recent),
-		class: Boolean(app.recentFirst) === recent && 'on', onclick: () => {
-			app.recentFirst = recent;
+	const sort = (label, key) => h('button', {
+		type: 'button', key, 'data-sort': key, 'aria-pressed': String(teamSort === key),
+		class: teamSort === key && 'on', onclick: () => {
+			app.teamSort = key;
 			app.teamLimit = PAGE;
 			app.schedule();
 		},
@@ -147,14 +195,16 @@ export function coordination(app) {
 		h('div.team-heading', {},
 			h('h2', {}, t`Team activity`),
 			h('span.group', { role: 'group', 'aria-label': t`Sort tickets` },
-				sort(t`Impact`, false), sort(t`Latest activity`, true))),
+				sort(t`Impact`, 'impact'),
+				(teamSort === 'gap' || (liveWork(app) && app.goal.counts.working > 0)) && sort(t`Longest gap`, 'gap'),
+				sort(t`Latest activity`, 'recent'))),
 		h('div.team-summary-counts', {},
 			h('span', {}, h('b', {}, digits(waiting)), t`Waiting for a prerequisite`),
 			h('span', {}, h('b', {}, digits(checks)), t`Waiting to run checks`),
 			h('span', {}, h('b', {}, digits(reviews)), t`In peer review`)),
 		waitOverviewButton(app),
 		dispatchFilters(app, order),
-		h('p.dim', {}, app.recentFirst
+		h('p.dim', {}, teamSort === 'gap' ? gapHint(app, rows) : teamSort === 'recent'
 			? t`Latest updates first. Totals cover the whole goal.`
 			: t`Decisions first, then downstream impact. Totals cover the whole goal.`),
 		!visible.length && h('p', {}, t`None found`),
@@ -171,20 +221,28 @@ function handoff(app, i, links) {
 	const status = standing(row);
 	const open = app.expandedTeam === i && impact > 0;
 	const owner = [agents(row.executor || app.goal.executor), row.model].filter(Boolean).join(' · ');
-	const time = app.now() - updated(row);
-	const note = before.length && status === 'waiting' ? undefined : doing(app, row);
+	const now = app.now();
+	const time = now - updated(row);
+	const active = status === 'working' && liveWork(app);
+	const gap = active && quiet(row, now);
+	const details = active && (gap || app.teamSort === 'gap');
+	const note = (before.length && status === 'waiting') || (details && (row.review_by || !row.doing))
+		? undefined : doing(app, row, !details);
 	const incoming = (label, indexes) => indexes.length > 0 && h('div.incoming', {},
 		h('span.dim', {}, label), indexes.map(index => h('button.link', {
 			key: index, type: 'button', onclick: inspect(app, index),
 		}, app.rows[index].title)));
 	return h('article.handoff', { key: row.id, 'data-index': i,
-		class: [app.chosen.has(i) && 'selected', open && 'expanded'].filter(Boolean).join(' ') },
+		class: [app.chosen.has(i) && 'selected', open && 'expanded', gap && 'quiet'].filter(Boolean).join(' ') },
 		h('div.handoff-head', {},
-			h('span', {}, h(`i.swatch.${status}`, {}), stageLabel(app, status)),
+			h('span', {}, h(`i.swatch.${status}`, {}), active && row.review_by ? t`In peer review` : stageLabel(app, status)),
 			h('span.owner', {}, owner, row.review_by && ` → ${reviewerName(row.review_by)}`),
-			app.goal.running && time > 0 && h('time.dim', {}, t`${duration(time)} ago`)),
+			details ? h('time.last-activity', {}, (row.review_by ? row.review_at : row.doing?.at)
+				? t`Updated ${interval(time)} ago` : t`Started ${interval(time)} ago · No updates yet`)
+				: app.goal.running && time > 0 && h('time.dim', {}, t`${duration(time)} ago`)),
 		h('div.handoff-body', {},
-			h('button.inspect', { type: 'button', onclick: inspect(app, i) }, row.title),
+			h('button.inspect', { type: 'button', onclick: inspect(app, i), onfocus: () => { app.cursor = i; } },
+				row.title, details && h('code.slot-id', { dir: 'ltr' }, row.id)),
 			impact > 0 && h('button.downstream', {
 				type: 'button', 'aria-expanded': String(open), onclick: () => {
 					app.expandedTeam = open ? undefined : i;
@@ -193,6 +251,8 @@ function handoff(app, i, links) {
 				},
 			}, t`${digits(impact)} downstream`, h('span', { 'aria-hidden': 'true' }, open ? ' −' : ' +'))),
 		note && note !== stageLabel(app, status).toLowerCase() && h('p.dim', {}, note),
+		details && row.deadline > 0 && h('p.dim.turn-limit', {}, row.deadline > now
+			? t`${interval(row.deadline - now)} until this turn’s time limit` : t`This turn has reached its time limit.`),
 		dispatchReason(app, row),
 		waitButton(app, i),
 		incoming(t`Starts after`, before),

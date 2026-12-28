@@ -159,7 +159,7 @@ const isChosen = (app, { row, index }) => app.form
 /** How much of a clip lies in the past. It ends where the agent was last heard of. */
 function known(app, clip) {
 	const { now, scale } = app.picture;
-	const until = now - quiet(clip.row, app.now());
+	const until = now - (app.scene.runs ? quiet(clip.row, app.now()) : 0);
 	return half(Math.min(clip.w, Math.max(0, until - clip.start) * scale));
 }
 

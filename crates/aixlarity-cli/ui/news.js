@@ -9,13 +9,22 @@ import { t } from './i18n.js';
 import { isWanted } from './layout.js';
 import { forgetGone } from './remarks.js';
 
+// Ticket clocks belong to the computer doing the work. A phone can be
+// several minutes ahead. Advance from receipt using the monotonic clock,
+// then freeze at the last connection loss until a fresh snapshot arrives.
+export function serverNow({ scene, lost }) {
+	if (lost !== undefined) return lost;
+	if (!Number.isFinite(scene?.at)) return Date.now();
+	return scene.at + Math.max(0, Math.floor(performance.now() - scene.received));
+}
+
 /** See `Update` in the program: only what is different, with its position. */
 export function take(app, news) {
 	const before = app.goal;
 	app.goal = news.goal;
 	takeRows(app, news);
 	if (news.waits) app.waitSummary = news.waits;
-	app.scene = { frame: news.frame ?? app.scene.frame, at: news.at, now: news.now, runs: news.runs };
+	app.scene = { frame: news.frame ?? app.scene.frame, at: news.at, received: performance.now(), now: news.now, runs: news.runs };
 	if (news.forecast) {
 		app.forecast = { ...news.forecast, without: news.finish_without };
 	}

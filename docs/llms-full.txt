@@ -8,6 +8,7 @@ Facts, as of the date in the sitemap:
 - Release checks cover installation on macOS (Apple silicon and Intel) and Linux (arm64 and x64). On Windows it runs in WSL 2, tested on Windows Server 2025.
 - [Voluntary study](https://aixlarity.com/en/participate/) recruiting 500 developers worldwide. Official-site submission requires explicit confirmation and supports withdrawal. Self-reports and automated scenarios are counted separately from verified participants.
 - [Browser exercise](https://aixlarity.com/en/try/) with six downloadable practice projects. Replays recorded outcomes from the built-in scripted executor. The page runs no commands and calls no AI.
+- In 0.22.0, [find active tickets with a gap in activity](https://aixlarity.com/en/many-agents/#activity). Press G for other goals or choose Team → Longest gap. Run `aixlarity goal list --quiet-agents` in a project and `aixlarity goal status GOAL_ID --activity` for the current tickets. Over three minutes without an update is informational. It does not trigger a retry, approval or stop.
 - In 0.21.0, [find a ticket in a recap](https://aixlarity.com/en/many-agents/#recap-search) by title, ID or current agent. Filter active goals by blocked handoffs during the unread interval. Counts include separate review blocks and exclude raw content. [Try catching up across three projects](https://aixlarity.com/en/try/#catch-up) with recorded examples.
 - In 0.20.0, the owner can [catch up across projects](https://aixlarity.com/en/many-agents/#unread). Filter unread ticket activity to see earlier failures that ended in integration. Run `aixlarity goal list --unread` in one project. Marking a recap as read covers the displayed interval and never answers a request.
 - In 0.19.0, owners can [track corrections across projects](https://aixlarity.com/en/many-agents/#corrections) or use `aixlarity goal deliveries --issues --goal GOAL_ID` to see what can be verified now. One check belongs to one instruction and one original ticket. Integration does not confirm compliance.
@@ -39,7 +40,7 @@ Facts, as of the date in the sitemap:
 
 Source: https://aixlarity.com/
 
-v0.21.0搜尋工單，查看交接攔截紀錄
+v0.22.0找出最久沒更新的工單
 
 ## 多個 AI 分工， 彼此把關。
 
@@ -308,6 +309,14 @@ Source: https://aixlarity.com/try/
 
 在桌面版開啟你的專案，把文字貼到「這次想完成什麼？」。開啟「目標模式」，選擇工具並確認額度。按「開始規劃」後，選用的服務會收到專案內容並使用額度。規劃完成後，確認工單範圍與相依關係再開始執行。
 
+#### 想用同一項任務比較兩款工具嗎？
+
+先在離線紀錄表寫下驗收條件、時間和費用上限。用自己的專案實際試過後，無論完成或卡住，都歡迎自願分享經驗。這次練習不列入試用統計，草稿會留在這個分頁。
+
+下載離線試用紀錄表
+
+參與全球試用（另開分頁）
+
 ### 在桌面版重跑這份工單
 - 複製範例，另外建立一個空白資料夾。在桌面版按「選擇資料夾…」，開啟這個資料夾。選「建立 Git 儲存庫」，確認路徑後再按「我信任這個專案」。
 - 展開「貼上 JSON 格式的工單」，貼上後按「顯示計畫」。確認檔案範圍和驗收指令後，再啟動模擬代理。若出現錯誤，請參考[修正工單的方法](https://aixlarity.com/many-agents/#import)。
@@ -557,6 +566,27 @@ aixlarity goal try 'npm test'
 點選一列切換目標，或按 `Esc` 回到原處。文字、圖片或工單還沒編輯完時，可以先查看進度，完成或取消編輯後再切換。檢視總覽不會核准指令或標示已讀。唯讀訪客只能看分享給他的目標。
 
 在命令列用 `aixlarity goal list --needs-you` 查目前專案的待辦。加上 `--oldest-first` 會先列出等候最久的請求。加上 `--json` 可取得目標摘要和無法讀取的目標 ID。指令內容、工單標題和失敗詳情只在個別目標裡顯示。
+
+#### 哪張工單最久沒更新？
+
+假設 100 個代理正在整理報表，只有一張退款工單超過 3 分鐘沒新動態。點選畫面上方的提示，就能在**協作**看到這張工單排在最前面。也可以隨時選**最久沒更新**，先看執行中或互審中的工單。若兩張工單同名，先核對名稱旁的 ID。
+
+(100 張工單同時執行。選「最久沒更新」後，核對退款明細 job100 排在第一張，卡片右上角顯示最近更新時間。)
+
+內建模擬代理執行 100 張工單。兩張都叫「核對退款明細」，只有 job100 超過 3 分鐘沒新動態。按一下提示就能找到它。
+
+時間從這一回合最近一次動態開始算。還沒有動態時，畫面會顯示這一回合已經開始多久。互審有自己的計時，原始審查紀錄不會出現在這裡。工單上的剩餘時間是這一回合的時限，整個目標預計還要多久則看畫面上方。
+
+編譯或互審有時要等幾分鐘。這項提示不會自動重試或停工，也不會增加**等你處理**的件數。收到新動態後，提示就會消失。若畫面顯示連線中斷，先等連線恢復，再判斷目前進度。
+
+要找其他專案，按 `G`。有符合條件的目標時，選**超過 3 分鐘沒新動態**，就能分別看到執行和互審的件數。點選目標時，畫面會重新讀取最新狀態。等待你核准、已暫緩或尚未開始的工單都不列入計算。
+
+```
+aixlarity goal list --quiet-agents
+aixlarity goal status GOAL_ID --activity
+```
+
+把 `GOAL_ID` 換成目標 ID。第二個指令會列出執行中和互審中的所有工單，最久沒更新的排在前面。兩個指令都能加上 `--json`。
 
 #### 離開一陣子，哪些專案有新進度？
 
@@ -1109,6 +1139,8 @@ Source: https://aixlarity.com/compare/
 - **協調多個 Claude Code 工作階段。**[Agent view](https://code.claude.com/docs/en/agent-view) 分開顯示等你回覆、進行中和已完成的工作。[Agent teams](https://code.claude.com/docs/en/agent-teams) 共用工作清單，隊友的授權請求會交給主工作階段處理。
 - **在 GitHub 追蹤進度。**[GitHub 的代理面板](https://docs.github.com/en/copilot/how-tos/copilot-on-github/use-copilot-agents/manage-and-track-agents)能跨儲存庫查看工作。開啟工作階段就能查看進度、詞元用量和經過時間。Copilot 雲端代理的提交紀錄也會連回工作階段紀錄。
 - **決定先讓哪些工單繼續。**在 Aixlarity 開啟[其他目標](https://aixlarity.com/many-agents/#overview)，選「等你處理」。可以比較影響的後續工單張數、改看等待最久的請求，或找出交接內容遭攔下的目標。點選後，再查看當下的待辦內容。
+
+也可以比較「多久能找到最久沒更新的工單」。準備兩張同名工單，其中一張的代理正在編譯程式，另一張持續回報。先別看工單 ID，請操作的人找出前者，再核對 ID 和當下的工作內容。在 Aixlarity 可從[協作 → 最久沒更新](https://aixlarity.com/many-agents/#activity)開始。記下找錯工單或誤停工作的次數，也保留找不到的情況。
 
 如果你常在專案之間切換，可以先在兩個專案各安排一項同名工作。一項等你核准，另一項只是在等前置工作。離開再回來，記下找到正確專案和待核准指令花了幾秒、有沒有點錯。換工具時交替測試順序，逾時也要保留。這能比較判讀進度的難易度，無法單憑操作時間判定程式品質。
 
@@ -2748,7 +2780,7 @@ Source: https://aixlarity.com/refs/
 
 Source: https://aixlarity.com/en/
 
-v0.21.0Search tickets and find blocked handoffs
+v0.22.0Find active tickets with long gaps
 
 ## One project. One AI team.
 
@@ -3011,6 +3043,14 @@ Copy goal text
 
 Open your project in the desktop app and paste the text into the “What should be done?” field. Enable “Goal mode”, select tools and check your limits. Clicking “Plan it” sends project content to your selected providers and uses their quota. Review the proposed tickets and dependencies before starting work.
 
+#### Want to compare two tools on the same task?
+
+Record the same acceptance check, time limit and spending cap in the offline worksheet. Once you’ve tried your own project, you can volunteer to share what happened, even if you got stuck. This practice run doesn’t count toward the study. Your draft stays in this tab.
+
+Download the offline worksheet
+
+Join the worldwide trial (new tab)
+
 ### Run these tickets on your computer
 - Copy the example and create an empty folder. In the desktop app, click “Choose a folder…” and open that folder. Select “Make it one” to create a Git repository. Check the path before clicking “I trust this project”.
 - Open “Paste tickets as JSON”, paste and click “Show the plan”. Review file access and checks before starting the scripted agents. If an error appears, see [how to fix the plan](https://aixlarity.com/en/many-agents/#import).
@@ -3251,6 +3291,27 @@ Press `G` and type a project, goal title, reason or ID. Try “bus permission”
 Select a row to switch goals or press `Esc` to return. You can look while editing a ticket or composing a message with attachments. Finish or discard those edits before switching. Viewing the list leaves permissions and read positions unchanged. Guests see only the goal shared with them.
 
 In a terminal, `aixlarity goal list --needs-you` lists decisions for the current project. Add `--oldest-first` to start with the oldest request. Add `--json` for goal summaries and unreadable goal IDs. Open a specific goal to see commands, ticket titles and failure details.
+
+#### Which ticket has gone the longest without an update?
+
+Imagine 100 agents working on monthly reports. One refund ticket has gone over 3 minutes without an update. Select the indicator at the top to bring that ticket to the front in **Team**. You can also choose **Longest gap** while work is in progress. Active tickets and reviews come first. If two titles match, check the ID beside the title.
+
+(Of 100 active tickets, job100 for checking refunds appears first under Longest gap. The time since its last update is at the top right of the card.)
+
+The built-in scripted agents run 100 tickets. Two are titled “Check refund totals” and only job100 has gone over 3 minutes without an update. One click brings it to the front.
+
+The clock starts at the latest activity in the current turn. Until the first update, you see how long the turn has been running. A review has its own clock and its logs stay private. The time left on the card refers to the turn limit. The forecast at the top covers the whole goal.
+
+Builds and reviews can take a few minutes. This indicator never retries work, stops an agent or adds to the **Needs you** count. It clears when activity resumes. If the connection drops, wait for a fresh update before judging progress.
+
+Press `G` for other projects. When any goals qualify, select **No update for over 3 min** for separate counts of work and reviews. Open a goal to see its current state. Tickets waiting for approval, on hold or yet to start are excluded.
+
+```
+aixlarity goal list --quiet-agents
+aixlarity goal status GOAL_ID --activity
+```
+
+Replace `GOAL_ID` with a goal ID. The second command lists all active tickets and reviews, longest gap first. Both commands accept `--json`.
 
 #### What changed across projects while I was away?
 
@@ -3665,6 +3726,8 @@ When several projects need attention at once, start with the decision you need t
 - **Coordinate Claude Code sessions.** [Agent view](https://code.claude.com/docs/en/agent-view) separates sessions that need input from active and completed work. [Agent teams](https://code.claude.com/docs/en/agent-teams) share a task list and route permission requests to the lead.
 - **Follow work on GitHub.** The [GitHub agents panel](https://docs.github.com/en/copilot/how-tos/copilot-on-github/use-copilot-agents/manage-and-track-agents) spans repositories. Open a session to see progress, token usage and elapsed time. A Copilot cloud agent commit links back to its session log.
 - **Decide which dependency to unblock.** In Aixlarity, open [Other goals](https://aixlarity.com/en/many-agents/#overview) and choose Needs you. Compare how many downstream tickets are waiting, switch to Longest wait or filter for a blocked handoff. Selecting a request opens the current goal for inspection.
+
+Try finding the ticket with the longest gap between updates. Give two tickets the same title. Have one agent run a long build while the other keeps reporting. Ask someone to identify the first ticket before revealing the expected ID, then check the ID and the work in progress. In Aixlarity, start with [Team → Longest gap](https://aixlarity.com/en/many-agents/#activity). Record wrong selections, unnecessary stops and unsuccessful attempts as well as time to find it.
 
 If you often switch projects, give two tasks in separate projects the same title. Leave one waiting for permission and the other waiting for a prerequisite. After taking a break, time how long it takes to identify the correct project and command. Record wrong selections and timeouts. Alternate which tool goes first. This measures progress visibility. Code quality needs separate checks.
 

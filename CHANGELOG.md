@@ -6,6 +6,20 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.22.0] — 2026-12-28
+
+### 找出最久沒更新的工單
+
+- 執行或互審超過 3 分鐘沒新動態時，點選上方提示，直接到 [**協作**](https://aixlarity.com/many-agents/#activity) 查看工單 ID、最近一次動態和本回合時限。也能按 **G**，找出其他目標中有相同情況的工單。
+- 互審現在會更新本回合的活動時間。畫面不會顯示審查代理的原始操作紀錄。手機瀏覽器以執行電腦的時間為準，避免兩台裝置的時鐘不同而誤判。
+- 在專案中執行 `aixlarity goal list --quiet-agents`，再用 `aixlarity goal status GOAL_ID --activity` 查看個別目標。編譯或互審可能需要一段時間。提示不會自動重試、停工或核准。
+
+### Find active tickets with long gaps
+
+- When an agent or reviewer goes over 3 minutes without an update, use the shortcut to open [**Team**](https://aixlarity.com/en/many-agents/#activity). See the ticket ID, last update and time left in the turn. Press **G** to check other goals.
+- Review activity now refreshes the clock for the current turn. Review logs stay private. The remote display uses the host’s clock even if the viewing device is ahead.
+- Run `aixlarity goal list --quiet-agents` in a project, then `aixlarity goal status GOAL_ID --activity`. A build or review may still be running. The indicator never retries work, stops an agent or grants approval.
+
 ## [0.21.0] — 2026-12-28
 
 ### 在進度回顧中搜尋工單

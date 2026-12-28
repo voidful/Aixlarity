@@ -4,7 +4,7 @@
 
 ## 重現結果
 
-在專案根目錄執行下列指令。需要 Node.js、Python 3.9 以上版本、Git、grep、Aixlarity 支援的檢查沙箱，以及已打包的 0.21.0 執行檔。Python 只用標準函式庫。預設使用 `dist/app-v0.21.0/Aixlarity.app/Contents/Helpers/aixlarity`。其他安裝位置可加上 `--binary /path/to/aixlarity`，請指定可信任的執行檔。
+在專案根目錄執行下列指令。需要 Node.js、Python 3.9 以上版本、Git、grep、Aixlarity 支援的檢查沙箱，以及已打包的 0.22.0 執行檔。Python 只用標準函式庫。預設使用 `dist/app-v0.22.0/Aixlarity.app/Contents/Helpers/aixlarity`。其他安裝位置可加上 `--binary /path/to/aixlarity`，請指定可信任的執行檔。
 
 ```sh
 node experiments/try/scenarios.mjs | python3 experiments/try/verify.py --check
@@ -35,7 +35,7 @@ node docs/validate.mjs
 
 ## Reproducing the website exercises
 
-Run the first command above from the repository root to verify the checked-in data. Use a trusted packaged 0.21.0 CLI, Node.js, Python 3.9 or newer, Git, grep and a supported check sandbox. Pass `--binary /path/to/aixlarity` to select a different installation. The second command block regenerates the data and rebuilds the site.
+Run the first command above from the repository root to verify the checked-in data. Use a trusted packaged 0.22.0 CLI, Node.js, Python 3.9 or newer, Git, grep and a supported check sandbox. Pass `--binary /path/to/aixlarity` to select a different installation. The second command block regenerates the data and rebuilds the site.
 
 Each of 12 bilingual fixtures has four independent runs. Answer the permission question before or after retrying the failed check, choosing either allow or deny. At all three checkpoints the verifier compares the event history, the CLI view, the integrated files and the unchanged original Git project. The versioned report contains the fixture digest, public identifiers, decisions, ticket states, wait paths and the selected recap counters.
 
@@ -70,6 +70,7 @@ python3 -B experiments/try/test_guides.py
 ```
 
 - `test_browser.py` 在本機提供靜態網頁。中英文各以窄螢幕觸控模擬與桌面鍵盤完成 12 條路徑，另檢查草稿、重新載入、複製失敗、檔案下載與網路請求。切換情境會分別保留進度和草稿。網址只記錄情境，重開頁面會從頭開始。加上 `--base https://aixlarity.com` 可驗證正式站。
+- 改寫自己的目標後，`test_browser.py` 會下載空白的離線試用紀錄表，逐位元組比對官網檔案，核對招募連結會另開分頁，並確認草稿沒有出現在網址、儲存空間或網路請求中。練習資料不會帶入實際試用回覆。
 - `test_recaps.py` 測試中英文各三種寬度。用觸控模擬或鍵盤篩選目標、標示為已讀、找回待核准與驗收失敗的工單，並確認原本的草稿及操作紀錄不受影響。
 - `test_desktop.py` 從 12 個新資料夾開始，在桌面版服務的頁面建立 Git 儲存庫，明確信任當次測試資料夾，貼上各語言版本的範例 JSON，再由「協作」檢視確認每次決策後的整合進度。測試停在等待套用的畫面。操作介面使用 Chrome，沒有走 macOS 原生的資料夾選取視窗。
 - `test_guides.py` 依網站地圖逐頁測試 10 種寬度，檢查「回到頂端」是否遮住內文。在招募頁按下按鈕後，會確認鍵盤焦點回到文章。中英文招募頁各下載 4 次邀請單，逐一比對 PDF，並測試手動複製和切換語言。測試不會改寫剪貼簿或送出回饋。
@@ -77,5 +78,7 @@ python3 -B experiments/try/test_guides.py
 - 以上測試都不會把草稿交給模型。自訂草稿是要貼到「這次想完成什麼？」的一般文字，與可以直接執行的模擬工單 JSON 分開。這些練習和測試都不列入真人滿意度統計。
 
 Build the site first. The commands above need Python Playwright and Chromium or Google Chrome. The browser test checks touch emulation and desktop keyboard navigation, including downloads, private drafts and the clipboard fallback. Pass `--base https://aixlarity.com` to check the public site. The desktop test imports each of the 12 exercise files in a fresh folder through the helper’s web interface. It uses Git and the fake executor, checks progress after each decision and stops before applying changes. It does not exercise the native Mac folder picker. A customized draft is plain text for the planner and stays separate from the executable practice files. Neither test sends a draft to a model or counts towards user ratings.
+
+With a private draft present, `test_browser.py` also compares the downloaded blank worksheet byte for byte with the site build. It checks that the invitation opens separately and keeps the draft out of storage, links and network requests.
 
 `test_guides.py` checks every page in the sitemap at ten widths, then verifies focus, PDF downloads, language links and both clipboard outcomes on the invitation pages. It never sends feedback or writes to the system clipboard. `test_recaps.py` replays the three goals in both languages at three widths. It checks keyboard and touch input, open decisions after marking items as read, and draft isolation. All three website tests accept `--browser firefox` and `--browser webkit` with the corresponding Playwright browser installed. Firefox uses a narrow touch viewport. On macOS, WebKit uses Option-Tab to include links. These checks do not cover physical phones.
