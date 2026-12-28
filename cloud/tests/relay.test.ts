@@ -296,6 +296,30 @@ test('rejects cross-origin posts, oversized payloads and credential-bearing quer
   assert.equal(res.status, 403);
 });
 
+test('link checkers can verify public mobile pages without reading or changing an account', async () => {
+  const { env } = fixture();
+  const head = (path: string, headers?: HeadersInit) =>
+    worker.fetch(new Request('https://relay.test' + path, { method: 'HEAD', headers }), env);
+  for (const path of ['/', '/privacy', '/terms', '/delete', '/unlink', '/health']) {
+    const get = await worker.fetch(new Request('https://relay.test' + path), env);
+    const result = await head(path);
+    assert.equal(result.status, 200, path);
+    assert.equal(result.body, null);
+    for (const field of ['content-type', 'cache-control', 'referrer-policy']) {
+      assert.equal(result.headers.get(field), get.headers.get(field), path + ' ' + field);
+    }
+    if (path !== '/health') {
+      assert.match(result.headers.get('content-security-policy')!, /frame-ancestors 'none'/);
+    }
+  }
+  assert.equal((await head('/unknown')).status, 404);
+  assert.equal((await head('/delete?token=example')).status, 400);
+  assert.equal((await head('/privacy', { origin: 'https://unrelated.test' })).status, 403);
+  for (const path of ['/v1/config', '/v1/me', '/v1/delete', '/v1/account', '/v1/billing/verify']) {
+    assert.equal((await head(path)).status, 404, path);
+  }
+});
+
 test('public mobile pages offer support and keep credentials out of public reports', async () => {
   const { env } = fixture();
   for (const path of ['/', '/privacy', '/terms', '/delete', '/unlink']) {

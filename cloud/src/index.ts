@@ -123,9 +123,11 @@ export default {
       }
       const origin = request.headers.get('origin');
       check(!origin || origin === url.origin, 'forbidden', 403);
-      if (request.method === 'GET' && !url.pathname.startsWith('/v1/')) {
-        if (url.pathname === '/health') return json({ ok: true });
-        return page(url.pathname, emailEnabled(env));
+      if ((request.method === 'GET' || request.method === 'HEAD') && !url.pathname.startsWith('/v1/')) {
+        // Link checkers use HEAD for store listings. Keep the same public
+        // paths and headers as GET without forwarding HEAD to account APIs.
+        const response = url.pathname === '/health' ? json({ ok: true }) : page(url.pathname, emailEnabled(env));
+        return request.method === 'HEAD' ? new Response(null, response) : response;
       }
       return json(await api(request, url.pathname, env, store));
     } catch (e) {
