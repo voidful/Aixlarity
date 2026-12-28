@@ -10,6 +10,14 @@ In the first run one instance of case 14 timed out waiting for Allow. Delaying o
 
 The first run passed 499 of 500 checks. After the test fix, we reran case 14 on all 25 products and all 20 cases on the affected product. The final results for all 500 product and case combinations matched the [recorded outcomes](collaboration-500-recap.json). Reruns count once per combination. These checks use local fixtures and scripted agents and contribute no human trials.
 
+We also downloaded the 0.22.1 app for Apple silicon from GitHub and ran all 20 scenarios on each of the 25 sample products from scratch with the bundled executable. All 500 outcomes matched the reference.
+
+### Resuming unfinished goals after an upgrade
+
+The [upgrade test](upgrade.py) created a temporary project with each of 11 public releases, starting with 0.12.1 and continuing with 0.13.0 through 0.22.0. Each ran in Traditional Chinese at a narrow width and English at a wider width on Chromium, Firefox and WebKit. All 66 runs preserved the read position between the original version and 0.22.1. Reading left the event journal unchanged.
+
+Two tickets awaited approval in each run. After approving only “Export refund report” in 0.22.1 and resuming the goal, only that ticket joined the integrated result. “Sort support messages” still needed approval. The budget and agent limit stayed the same and the original project was untouched. The 54 runs starting with 0.14.0 or later also preserved two blocked handoffs each. These tests used scripted agents and count toward no human preference measure.
+
 ## Work and review activity in 0.22.0
 
 The [activity test](activity.py) runs 100 independent tickets with 100 built-in scripted agents. Tickets 1 and 100 have the same title. Only ticket 100 goes over 3 minutes without an update. Starting on the timeline, the scripted route on 0.21.0 opened Team and expanded the list four times to list ticket 100. On 0.22.0 one click on the gap indicator put it first. These counts describe two specified paths. We did not measure human search time.
