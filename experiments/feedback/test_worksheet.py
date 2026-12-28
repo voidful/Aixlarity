@@ -11,11 +11,17 @@ DOCS = Path(__file__).resolve().parents[2] / "docs" / "feedback"
 def run(browser, engine, lang, output=None):
     sheet = DOCS / f"worksheet-{lang}.html"
     loads = []
-    page = browser.new_page(java_script_enabled=False, offline=True, locale=lang)
+    # WebKit's offline emulator also blocks the initial file: navigation.
+    # Block network loads before opening the file on every engine. Switch
+    # WebKit offline as soon as the file opens, before touching any fields.
+    page = browser.new_page(java_script_enabled=False, offline=engine != "webkit", locale=lang)
     page.on("request", lambda r: loads.append(r.url))
     page.route("https://**/*", lambda route: route.abort())
     page.route("http://**/*", lambda route: route.abort())
     page.goto(sheet.as_uri())
+    if engine == "webkit":
+        page.context.set_offline(True)
+    assert not page.evaluate("navigator.onLine")
     assert page.locator("html").get_attribute("lang") == lang
     assert not page.locator("form, a, button, [src], [href]").count()
     fields = page.locator("input[type=text]")

@@ -120,7 +120,11 @@ node --test experiments/feedback/analyze.test.mjs
 python3 experiments/feedback/test_flow.py
 node docs/build.mjs
 python3 -B experiments/feedback/test_online.py --browser chromium
-python3 -B experiments/feedback/test_worksheet.py --browser chromium
+for browser in chromium firefox webkit; do
+  python3 -B experiments/feedback/test_worksheet.py --browser "$browser"
+done
 ```
 
-The tests create temporary fixtures only. 測試資料僅供測試，不會加入回饋統計。
+離線紀錄表測試會停用 JavaScript，並在開啟檔案前封鎖 HTTP 和 HTTPS 請求。WebKit 的離線模擬也會擋下本機檔案，所以載入後才切換為離線。三種瀏覽器都要在離線狀態下填寫，整趟只能讀取紀錄表本身。測試資料不會加入回饋統計。
+
+The worksheet test disables JavaScript and blocks HTTP and HTTPS before opening the file. WebKit’s offline emulator also blocks local files, so it switches offline immediately after loading. All three engines must be offline before filling the sheet. The sheet itself is the only allowed request. Test data stays out of the feedback counts.
