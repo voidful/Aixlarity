@@ -92,11 +92,13 @@ jobs:
       # Out to the internet and back in, as from a phone in another network. The address
       # belongs to nobody and is gone when this step ends.
       - name: Look at it from another network, through a tunnel
+        timeout-minutes: 15
         run: |
           curl -fsSL -o cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
           chmod +x cloudflared
           ./cloudflared tunnel --no-autoupdate --url http://127.0.0.1:4767 >tunnel 2>&1 &
-          trap "kill $!" EXIT
+          tunnel_pid=$!
+          trap 'kill "$tunnel_pid" 2>/dev/null || true' EXIT
           # It names the service first, and the address some seconds later.
           for try in $(seq 60); do
             address=$(grep -o 'https://[a-z0-9-]*-[a-z0-9-]*\.trycloudflare\.com' tunnel | head -n 1)
@@ -104,12 +106,27 @@ jobs:
             sleep 1
           done
           [ -n "$address" ] || { cat tunnel; exit 1; }
-          # Whoever asks for a new name too early is told for minutes that there is none. So
-          # only the servers that give these names are asked until it is there.
-          keeper=$(dig +short NS trycloudflare.com | head -n 1)
+          # Asking the local resolver too early can cache a negative answer.
+          # Give the authoritative server a head start, but a runner may not
+          # be able to query it directly.
+          host=${address#https://}
+          keeper=$(dig +time=2 +tries=1 +short NS trycloudflare.com | head -n 1)
           for try in $(seq 60); do
-            [ -z "$(dig +short "${address#https://}" "@$keeper")" ] || break
+            kill -0 "$tunnel_pid" || exit 1
+            [ -n "$keeper" ] || break
+            if dig +time=2 +tries=1 +short "$host" "@$keeper" A | grep -Eq '^[0-9.]+$'; then break; fi
             sleep 2
+          done
+          # A new name can take several more minutes to reach the runner.
+          # Keep the app closed until the resolver used by curl can find it.
+          for try in $(seq 96); do
+            kill -0 "$tunnel_pid" || exit 1
+            if getent ahosts "$host" >/dev/null; then break; fi
+            if [ "$try" = 96 ]; then
+              echo '::error::The temporary tunnel hostname never resolved on this runner.'
+              exit 1
+            fi
+            sleep 5
           done
           .github/scripts/from-afar.sh dist/aixlarity "$address"
 
