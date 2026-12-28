@@ -5,7 +5,7 @@ import { graph } from './coordination.js';
 import { h } from './dom.js';
 import { place, t } from './i18n.js';
 import { isWanted } from './layout.js';
-import { agents, digits, doing, standing, STAGES } from './words.js';
+import { agents, digits, doing, RECAP_FILTERS, standing, STAGES } from './words.js';
 
 const PAGE = 20;
 const at = ms => new Date(ms).toLocaleString(place, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -37,13 +37,14 @@ export function groupChanges(app, tickets) {
 		problems: rank.filter(r => r.problem).map(r => r.item),
 		reviews: all.filter(r => r.review_started || r.flagged || r.confirmed || r.review_interrupted || r.approved || r.rejected || r.incomplete),
 		integrated: all.filter(r => r.integrated),
+		recovered: rank.filter(r => r.problem && r.item.integrated).map(r => r.item),
 	};
 }
 
 // Requests belong to one opening of one goal, even if the same goal ID
 // exists in two projects or a slower response arrives after a reopen.
-export async function openRecap(app, request = call) {
-	const state = app.recap = { loading: true, filter: 'all', limit: PAGE };
+export async function openRecap(app, request = call, origin) {
+	const state = app.recap = { loading: true, filter: 'all', limit: PAGE, origin };
 	app.popover = undefined;
 	app.schedule();
 	try {
@@ -51,7 +52,9 @@ export async function openRecap(app, request = call) {
 		if (state !== app.recap) return;
 		state.groups = groupChanges(app, data.tickets);
 		state.data = data;
-		app.seenThrough = data.after;
+		if (origin && state.groups[origin.changed]?.length) state.filter = origin.changed;
+		else if (origin && data.tickets.length) state.changed = true;
+		app.seenThrough = Math.max(app.seenThrough ?? 0, data.after);
 	} catch (error) {
 		if (state !== app.recap) return;
 		state.error = error instanceof Locked ? t`Reopen the app to reconnect.` : t`Could not load the recap.`;
@@ -76,8 +79,9 @@ export async function markSeen(app, request = call) {
 		// A live update may already have moved goal.sequence past the snapshot.
 		const { after } = await request('goals/recap_seen', { goal: app.id, through: state.data.through }, app.project);
 		if (state !== app.recap) return;
-		app.seenThrough = after;
+		app.seenThrough = Math.max(app.seenThrough ?? 0, after);
 		close(app);
+		if (state.origin && app.goal.sequence <= after) app.showUnread(state.origin);
 		app.report(t`Recap marked as read.`);
 	} catch {
 		if (state !== app.recap) return;
@@ -87,8 +91,6 @@ export async function markSeen(app, request = call) {
 	}
 }
 
-const groups = { all: t`Updated tickets`, problems: t`Had setbacks`, reviews: t`Peer reviews`, integrated: t`Integrated` };
-
 function filters(app, state) {
 	const select = key => {
 		state.filter = key;
@@ -96,9 +98,10 @@ function filters(app, state) {
 		app.schedule();
 	};
 	return h('div.recap-filters', { role: 'group', 'aria-label': t`Filter tickets` },
-		Object.entries(groups).map(([key, label]) => {
+		Object.entries(RECAP_FILTERS).map(([key, label]) => {
 			const number = state.groups[key].length;
-			return h('button', { type: 'button', key, disabled: !number, 'aria-pressed': String(state.filter === key),
+			if (key === 'recovered' && !number) return;
+			return h('button', { type: 'button', key, 'data-change': key, disabled: !number, 'aria-pressed': String(state.filter === key),
 				onclick: () => select(key) }, h('b', {}, digits(number)), label);
 		}));
 }
@@ -193,6 +196,8 @@ export function recap(app) {
 		h('button.close', { type: 'button', 'aria-label': t`Close`, onclick: dismiss }, '×')),
 	h('div.recap-body', { key: data ? data.through : 'loading' },
 		h('p.dim', { role: 'status' }, loading ? t`Reading…` : data && range(data, fresh)),
+		state.changed && h('p.dim', { role: 'status' },
+			t`The selected activity changed. Showing all unread tickets.`),
 		need && h('button.recap-action', { type: 'button', onclick: showNeeds },
 			t`Needs you now · ${app.needs.length}`, h('span', {}, t`View requests`, ' →')),
 		unread && (data.tickets.length ? rows(app, state) : h('p', {}, t`No new ticket activity in this period.`))),
@@ -200,7 +205,10 @@ export function recap(app) {
 		error && h('p.bad', { role: 'alert' }, error),
 		unread && h('p.dim', {}, t`Marks this whole recap as read across your devices. No requests are approved.`),
 		h('div', {},
-			(fresh || error && !data) && h('button', { id: 'recap-refresh', type: 'button', disabled: saving, onclick: () => openRecap(app) },
+			(fresh || error && !data) && h('button', { id: 'recap-refresh', type: 'button', disabled: saving, onclick: () => openRecap(app, call, state.origin) },
 				fresh ? t`Show newer activity` : t`Try again`),
-			unread && h('button.primary', { id: 'recap-seen', type: 'button', disabled: saving, onclick: () => markSeen(app) }, t`Mark as read`))));
+			state.origin && !unread && !loading && h('button', { type: 'button', id: 'recap-others',
+				onclick: () => { close(app); app.showUnread(state.origin); } }, t`Other unread goals`),
+			unread && h('button.primary', { id: 'recap-seen', type: 'button', disabled: saving, onclick: () => markSeen(app) },
+				state.origin && !fresh ? t`Mark as read and see other goals` : t`Mark as read`))));
 }

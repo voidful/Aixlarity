@@ -8,6 +8,7 @@ Facts, as of the date in the sitemap:
 - Release checks cover installation on macOS (Apple silicon and Intel) and Linux (arm64 and x64). On Windows it runs in WSL 2, tested on Windows Server 2025.
 - [Voluntary study](https://aixlarity.com/en/participate/) recruiting 500 developers worldwide. Official-site submission requires explicit confirmation and supports withdrawal. Self-reports and automated scenarios are counted separately from verified participants.
 - [Browser exercise](https://aixlarity.com/en/try/) with six downloadable practice projects. Replays recorded outcomes from the built-in scripted executor. The page runs no commands and calls no AI.
+- In 0.20.0, the owner can [catch up across projects](https://aixlarity.com/en/many-agents/#unread). Filter unread ticket activity to see earlier failures that ended in integration. Run `aixlarity goal list --unread` in one project. Marking a recap as read covers the displayed interval and never answers a request.
 - In 0.19.0, owners can [track corrections across projects](https://aixlarity.com/en/many-agents/#corrections) or use `aixlarity goal deliveries --issues --goal GOAL_ID` to see what can be verified now. One check belongs to one instruction and one original ticket. Integration does not confirm compliance.
 - In 0.18.0, owners can run `aixlarity feedback` to print a [voluntary feedback link](https://aixlarity.com/en/many-agents/#feedback) that suggests only the interface and build. An [offline worksheet](https://aixlarity.com/en/participate/#compare) helps compare two tools on the same task. It sends no answers.
 - Version 0.17.0 lets the owner [draft a follow-up](https://aixlarity.com/en/many-agents/#follow-up) for an integrated change marked as needing work. The new ticket starts on hold with the original as a dependency. The owner supplies instructions, permissions and checks. Compare the two independent commit diffs with `aixlarity goal deliveries --note NUMBER --patch TICKET`. Only an explicit assessment can verify the correction.
@@ -37,7 +38,7 @@ Facts, as of the date in the sitemap:
 
 Source: https://aixlarity.com/
 
-v0.19.0跨專案追蹤待核對的修正
+v0.20.0跨專案查看未讀進度
 
 ## 多個 AI 分工， 彼此把關。
 
@@ -541,6 +542,28 @@ aixlarity goal try 'npm test'
 點選一列切換目標，或按 `Esc` 回到原處。文字、圖片或工單還沒編輯完時，可以先查看進度，完成或取消編輯後再切換。檢視總覽不會核准指令或標示已讀。唯讀訪客只能看分享給他的目標。
 
 在命令列用 `aixlarity goal list --needs-you` 查目前專案的待辦。加上 `--oldest-first` 會先列出等候最久的請求。加上 `--json` 可取得目標摘要和無法讀取的目標 ID。指令內容、工單標題和失敗詳情只在個別目標裡顯示。
+
+#### 離開一陣子，哪些專案有新進度？
+
+在**近期專案進度**選**未讀進度**。已經開啟目標時，按 `G` 就能查看其他目標。上方的數字是有新動態的目標數。每列則顯示有幾張工單更新，同一張工單重試多次也只算一張。
+
+想找出代理曾經卡住、後來又完成的工作？把**工單動態**改成**失敗或中斷後已整合**。只有同一張工單在這段期間內先遇到問題、後來又整合成功，才會列入。點選目標就能查看這些工單的**進度回顧**。
+
+(近期專案進度顯示兩個目標有未讀動態。一個等你核准，另一個可以檢視成果。)
+
+兩個專案都各有一張工單在重試後完成整合。「核對本月退款」還有一項授權請求，查看回顧後仍要由你決定。
+
+開啟或關閉回顧時，已讀位置不會改變。按**標示為已讀，查看其他目標**會標記這一整批動態，包括篩選後隱藏的工單。另一個視窗和終端機會共用這個位置。如果閱讀時又有新進度，這些動態會留到下次。你仍須另外核准指令或套用成果。
+
+在終端機用以下指令查看目前專案。`GOAL_ID` 要填完整目標 ID。回顧會列出最後一筆紀錄的序號，看完後再用這個數字取代 `N`。三個指令都能加上 `--json`。
+
+```
+aixlarity goal list --unread
+aixlarity goal recap --goal GOAL_ID
+aixlarity goal recap --goal GOAL_ID --through N --mark-read
+```
+
+如果無法讀取已讀位置，總覽會提示你。切回**等你處理**仍能查看授權請求。唯讀訪客無法查看進度回顧或更改已讀位置。
 
 #### 哪個專案的修正可以核對了？
 
@@ -2696,7 +2719,7 @@ Source: https://aixlarity.com/refs/
 
 Source: https://aixlarity.com/en/
 
-v0.19.0Track corrections across projects
+v0.20.0Catch up across projects
 
 ## One project. One AI team.
 
@@ -3185,6 +3208,28 @@ Press `G` and type a project, goal title, reason or ID. Try “bus permission”
 Select a row to switch goals or press `Esc` to return. You can look while editing a ticket or composing a message with attachments. Finish or discard those edits before switching. Viewing the list leaves permissions and read positions unchanged. Guests see only the goal shared with them.
 
 In a terminal, `aixlarity goal list --needs-you` lists decisions for the current project. Add `--oldest-first` to start with the oldest request. Add `--json` for goal summaries and unreadable goal IDs. Open a specific goal to see commands, ticket titles and failure details.
+
+#### What changed across projects while I was away?
+
+Choose **Unread progress** in **Across recent projects**. If you already have a goal open, press `G` to check the other goals. The top count is the number of active goals with new ticket activity. Each row counts distinct tickets, even when an agent retries one several times.
+
+To find work that ran into trouble and later succeeded, set **Ticket activity** to **Integrated after a setback**. The failure or interruption and the later integration must be on the same ticket during the unread period. Choose a goal to open **Catch up** with those tickets selected.
+
+(Two goals have unread progress. One needs permission and the other is ready to review.)
+
+Each project has a ticket that passed on retry. The refunds goal still needs a permission decision, even after you read the recap.
+
+Opening or closing a recap leaves the read position unchanged. Choose **Mark as read and see other goals** to acknowledge the entire displayed interval, including tickets hidden by filters. Other windows and the CLI share this position. Activity that arrives while you read stays unread. Approving requests and applying results are separate decisions.
+
+Use these commands in a project folder. Replace `GOAL_ID` with the full goal ID. After reading, replace `N` with the last record number printed in the recap. Each command also accepts `--json`.
+
+```
+aixlarity goal list --unread
+aixlarity goal recap --goal GOAL_ID
+aixlarity goal recap --goal GOAL_ID --through N --mark-read
+```
+
+If the read position is unavailable, the overview warns you. You can still use **Needs you** to see permission requests. Read-only guests cannot see recaps or move the read position.
 
 #### Which project has a fix I can verify?
 

@@ -52,33 +52,71 @@ pub struct TicketRecap {
     pub review_interrupted: u32,
 }
 
-fn row(tickets: &mut BTreeMap<String, TicketRecap>, id: String) -> io::Result<&mut TicketRecap> {
-    if !valid_ticket_id(&id) || (tickets.len() >= MAX_TICKETS && !tickets.contains_key(&id)) {
+/// The overview only needs per-ticket totals. Do not send ticket IDs, raw
+/// events or a read cursor for any other goal along with the project list.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct Unread {
+    pub updated: usize,
+    pub problems: usize,
+    pub recovered: usize,
+    pub reviews: usize,
+    pub integrated: usize,
+}
+
+impl Unread {
+    /// Mirror the overlapping filters in ui/recap.js. Count one ticket
+    /// once per filter, regardless of how many times it was retried.
+    pub fn from_tickets<'a>(tickets: impl IntoIterator<Item = &'a TicketRecap>) -> Self {
+        let mut totals = Self::default();
+        for item in tickets {
+            let problem = item.failures > 0 || item.interrupted > 0;
+            let review = item.review_started > 0
+                || item.flagged > 0
+                || item.confirmed > 0
+                || item.review_interrupted > 0
+                || item.approved > 0
+                || item.rejected > 0
+                || item.incomplete > 0;
+            totals.updated += 1;
+            totals.problems += usize::from(problem);
+            totals.recovered += usize::from(problem && item.integrated);
+            totals.reviews += usize::from(review);
+            totals.integrated += usize::from(item.integrated);
+        }
+        totals
+    }
+}
+
+fn row<'a>(
+    tickets: &'a mut BTreeMap<String, TicketRecap>,
+    id: &str,
+) -> io::Result<&'a mut TicketRecap> {
+    if !valid_ticket_id(id) || (tickets.len() >= MAX_TICKETS && !tickets.contains_key(id)) {
         return Err(io::Error::other("Invalid ticket list in recap."));
     }
-    Ok(tickets.entry(id.clone()).or_insert_with(|| TicketRecap {
-        id,
+    Ok(tickets.entry(id.to_owned()).or_insert_with(|| TicketRecap {
+        id: id.to_owned(),
         ..TicketRecap::default()
     }))
 }
 
-fn count(tickets: &mut BTreeMap<String, TicketRecap>, event: Event) -> io::Result<()> {
+fn count(tickets: &mut BTreeMap<String, TicketRecap>, event: &Event) -> io::Result<()> {
     match event {
         Event::Routed { ticket, .. } => row(tickets, ticket)?.reassigned += 1,
-        Event::TurnStarted { step, .. } => row(tickets, step.ticket)?.started += 1,
+        Event::TurnStarted { step, .. } => row(tickets, &step.ticket)?.started += 1,
         Event::TurnEnded { step, outcome, .. } => match outcome {
-            TurnOutcome::Asked { .. } => row(tickets, step.ticket)?.asked += 1,
-            TurnOutcome::Failed { .. } => row(tickets, step.ticket)?.failures += 1,
-            TurnOutcome::Interrupted { .. } => row(tickets, step.ticket)?.interrupted += 1,
-            TurnOutcome::Claimed { .. } => row(tickets, step.ticket)?.claimed += 1,
+            TurnOutcome::Asked { .. } => row(tickets, &step.ticket)?.asked += 1,
+            TurnOutcome::Failed { .. } => row(tickets, &step.ticket)?.failures += 1,
+            TurnOutcome::Interrupted { .. } => row(tickets, &step.ticket)?.interrupted += 1,
+            TurnOutcome::Claimed { .. } => row(tickets, &step.ticket)?.claimed += 1,
         },
         Event::Checked { step, outcome, .. } => match outcome {
-            CheckOutcome::Passed { .. } => row(tickets, step.ticket)?.checked += 1,
-            CheckOutcome::Failed { .. } => row(tickets, step.ticket)?.failures += 1,
+            CheckOutcome::Passed { .. } => row(tickets, &step.ticket)?.checked += 1,
+            CheckOutcome::Failed { .. } => row(tickets, &step.ticket)?.failures += 1,
         },
-        Event::ReviewStarted { step, .. } => row(tickets, step.ticket)?.review_started += 1,
+        Event::ReviewStarted { step, .. } => row(tickets, &step.ticket)?.review_started += 1,
         Event::ReviewEnded { step, outcome, .. } => {
-            let item = row(tickets, step.ticket)?;
+            let item = row(tickets, &step.ticket)?;
             match outcome {
                 ReviewOutcome::Approved { .. } => item.approved += 1,
                 ReviewOutcome::Flagged { .. } => item.flagged += 1,
@@ -98,8 +136,8 @@ fn count(tickets: &mut BTreeMap<String, TicketRecap>, event: Event) -> io::Resul
         }
         Event::ReviewConfirmed { ticket, .. } => row(tickets, ticket)?.confirmed += 1,
         Event::Merged { step, outcome, .. } => match outcome {
-            MergeOutcome::Integrated { .. } => row(tickets, step.ticket)?.integrated = true,
-            MergeOutcome::Failed { .. } => row(tickets, step.ticket)?.failures += 1,
+            MergeOutcome::Integrated { .. } => row(tickets, &step.ticket)?.integrated = true,
+            MergeOutcome::Failed { .. } => row(tickets, &step.ticket)?.failures += 1,
         },
         _ => {}
     }
@@ -109,9 +147,9 @@ fn count(tickets: &mut BTreeMap<String, TicketRecap>, event: Event) -> io::Resul
 /// Point to the beginning of the last acknowledged line. Read that line
 /// again to verify the offset and obtain its timestamp, then stream only the
 /// new records. Sequence zero means that there is no cursor file yet.
-#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
-struct Cursor {
+pub struct Cursor {
     seq: u64,
     offset: u64,
 }
@@ -134,6 +172,12 @@ impl Cursor {
             return Err(io::Error::other(INVALID));
         }
         Ok(cursor)
+    }
+
+    /// A read receipt can change without a journal update. Comparing the
+    /// bounded receipt also works on filesystems with coarse timestamps.
+    pub fn still_current(self, store: &Store) -> bool {
+        Self::load(store).is_ok_and(|latest| latest == self)
     }
 
     fn save(self, store: &Store) -> io::Result<()> {
@@ -185,7 +229,7 @@ impl Cursor {
                 offset += size as u64;
             }
             if summarize && seq > after {
-                count(&mut tickets, record.event)?;
+                count(&mut tickets, &record.event)?;
             }
         }
         Ok((
@@ -209,6 +253,22 @@ impl Store {
     /// before showing or moving the position, even if this hint is absent.
     pub fn last_seen(&self) -> Option<u64> {
         Cursor::load(self).ok().map(|cursor| cursor.seq)
+    }
+
+    /// Reuse a complete snapshot already replayed by the overview. Verify
+    /// only the acknowledged line on disk. Another window may have read
+    /// past the snapshot, but the summary must never look into its future.
+    pub fn unread_progress(&self, records: &[Record]) -> io::Result<(Cursor, Unread)> {
+        let cursor = Cursor::load(self)?;
+        if cursor.seq > 0 {
+            cursor.scan(&mut File::open(self.journal())?, cursor.seq, false)?;
+        }
+        let start = cursor.seq.min(records.len() as u64) as usize;
+        let mut tickets = BTreeMap::new();
+        for record in &records[start..] {
+            count(&mut tickets, &record.event)?;
+        }
+        Ok((cursor, Unread::from_tickets(tickets.values())))
     }
 
     /// Read through the sequence on screen without changing what is seen.

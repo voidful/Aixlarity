@@ -19,7 +19,7 @@ import { callAbout } from './notify.js';
 import { destination, openSwitcher, switcher, watchOverview } from './overview.js';
 import { hearHall, nothingChosen, openFolder, projects } from './projects.js';
 import { deliveries, openCorrections, refreshDeliveries, refreshIssues, revisitDeliveries } from './deliveries.js';
-import { recap } from './recap.js';
+import { openRecap, recap } from './recap.js';
 import { oversight, leaveOversight } from './oversight.js';
 import { result } from './result.js';
 import { GUTTER, pointed, score, TOP } from './score.js';
@@ -62,6 +62,7 @@ const app = {
 	...nothingOpen(),
 
 	schedule, go, open, close, select, closeTicket, focusDesk, tell, act, load, look, read, report, show, see,
+	showUnread: origin => openSwitcher(app, false, origin),
 	unselect: () => choose(app, []),
 	/** While nothing is heard, nothing is known: the picture stands still. */
 	now: () => app.goal.running && app.goal.mode !== 'draft' ? app.lost ?? Date.now() : app.goal.updated_at,
@@ -532,7 +533,8 @@ function draw() {
 	const answering = side?.contains(document.activeElement);
 	const wanted = app.scene && !isGuest() && app.requested;
 	const corrections = wanted?.kind === 'corrections';
-	const request = wanted && !corrections && destination(app.goal.needs, wanted);
+	const catchUp = wanted?.kind === 'recap';
+	const request = wanted && !corrections && !catchUp && destination(app.goal.needs, wanted);
 	if (app.scene) {
 		app.requested = undefined;
 		arrange(app, side?.matches(':hover, :has(.decision:focus-within)'), request, wanted?.oldestFirst);
@@ -553,7 +555,9 @@ function draw() {
 	const afterDraw = app.afterDraw;
 	app.afterDraw = undefined;
 	afterDraw?.();
-	if (corrections) {
+	if (catchUp) {
+		openRecap(app, undefined, wanted);
+	} else if (corrections) {
 		openCorrections(app);
 	} else if (wanted) {
 		const id = request?.items[0].ticket;

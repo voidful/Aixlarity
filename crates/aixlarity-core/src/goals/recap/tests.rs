@@ -150,6 +150,7 @@ fn damaged_positions_do_not_hide_work_or_replace_the_bad_file() {
     ] {
         fs::write(&position, &invalid).unwrap();
         assert!(store.recap(3).is_err());
+        assert!(store.unread_progress(&store.read().unwrap()).is_err());
         assert!(store.mark_seen(3).is_err());
         assert_eq!(fs::read_to_string(&position).unwrap(), invalid);
     }
@@ -181,7 +182,7 @@ fn automatic_handoffs_show_up_even_if_the_new_agent_has_not_started() {
     let mut rows = BTreeMap::new();
     count(
         &mut rows,
-        Event::Routed {
+        &Event::Routed {
             ticket: "a".into(),
             executor: "codex".into(),
         },
@@ -189,4 +190,120 @@ fn automatic_handoffs_show_up_even_if_the_new_agent_has_not_started() {
     .unwrap();
     assert_eq!(rows["a"].reassigned, 1);
     assert_eq!(rows["a"].started, 0);
+}
+
+#[test]
+fn progress_counts_recovery_once_and_only_in_the_unread_interval() {
+    use crate::goals::journal::{Failure, Next};
+    let owner = asking();
+    let store = &owner.0;
+    let initial = store.read().unwrap();
+    assert_eq!(
+        store.unread_progress(&initial[..1]).unwrap().1,
+        Unread::default()
+    );
+    let step = board(&[("a", &[], "a")]).next_step(0);
+    let (mut writer, _) = Journal::open(&store.journal()).unwrap();
+    for outcome in [
+        MergeOutcome::Failed {
+            failure: Failure {
+                cause: Cause::Conflict,
+                detail: "private diff".into(),
+                next: Next::Fresh { hint: None },
+                gave_up: false,
+            },
+        },
+        MergeOutcome::Failed {
+            failure: Failure {
+                cause: Cause::ChecksFailed,
+                detail: "private failure".into(),
+                next: Next::Fresh { hint: None },
+                gave_up: false,
+            },
+        },
+        MergeOutcome::Integrated {
+            commit: "private commit".into(),
+        },
+    ] {
+        let record = writer.draft(Event::Merged {
+            step: step.clone(),
+            outcome,
+            checks: vec![],
+        });
+        writer.write(&record).unwrap();
+    }
+    let records = store.read().unwrap();
+    let result = store.unread_progress(&records).unwrap().1;
+    assert_eq!(
+        result,
+        Unread {
+            updated: 1,
+            problems: 1,
+            recovered: 1,
+            integrated: 1,
+            reviews: 0
+        }
+    );
+    assert_eq!(
+        result,
+        Unread::from_tickets(&store.recap(6).unwrap().tickets)
+    );
+    assert_eq!(store.last_seen(), Some(0));
+    assert_eq!(
+        serde_json::to_value(result).unwrap(),
+        json!({"updated":1,"problems":1,"recovered":1,"integrated":1,"reviews":0})
+    );
+    store.mark_seen(5).unwrap();
+    assert_eq!(
+        store.unread_progress(&initial).unwrap().1,
+        Unread::default()
+    );
+    assert_eq!(
+        store.unread_progress(&records).unwrap().1,
+        Unread {
+            updated: 1,
+            integrated: 1,
+            ..Unread::default()
+        }
+    );
+    store.mark_seen(6).unwrap();
+    assert_eq!(
+        store.unread_progress(&records).unwrap().1,
+        Unread::default()
+    );
+}
+
+#[test]
+fn interrupted_reviews_and_later_integration_belong_to_both_filters() {
+    let tickets = [
+        TicketRecap {
+            id: "a".into(),
+            interrupted: 2,
+            review_interrupted: 1,
+            approved: 1,
+            integrated: true,
+            ..Default::default()
+        },
+        TicketRecap {
+            id: "b".into(),
+            failures: 3,
+            rejected: 2,
+            ..Default::default()
+        },
+        TicketRecap {
+            id: "c".into(),
+            asked: 2,
+            ..Default::default()
+        },
+    ];
+    assert_eq!(
+        Unread::from_tickets(&tickets),
+        Unread {
+            updated: 3,
+            problems: 2,
+            recovered: 1,
+            reviews: 2,
+            integrated: 1
+        }
+    );
 }

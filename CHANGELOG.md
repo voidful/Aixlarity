@@ -6,6 +6,20 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.20.0] — 2026-12-28
+
+### 跨專案查看未讀進度
+
+- 按 **G**，選[**未讀進度**](https://aixlarity.com/many-agents/#unread)，就能找出哪些目標有新動態。依互審、整合或失敗紀錄篩選，點選目標直接查看進度回顧。
+- **失敗或中斷後已整合**會列出這段期間內曾經卡住、後來通過檢查並整合的工單。同一張工單重試多次也只算一張。
+- 在目前專案執行 `aixlarity goal list --unread` 和 `aixlarity goal recap --goal GOAL_ID`。看完後可加上 `--through N --mark-read`，只標示到指定序號。已讀位置由擁有者的視窗和終端機共用，不會核准指令或套用成果。
+
+### Catch up across projects
+
+- Press **G** and choose [**Unread progress**](https://aixlarity.com/en/many-agents/#unread) to find active goals with new ticket activity. Filter by peer reviews, integrations or setbacks and open a goal directly in **Catch up**.
+- **Integrated after a setback** finds tickets that failed or were interrupted and then integrated during the unread period. Multiple retries count as one ticket.
+- Run `aixlarity goal list --unread` and `aixlarity goal recap --goal GOAL_ID` in your project. Add `--through N --mark-read` to acknowledge through a specific record. Your windows and terminal share the position. Marking a recap as read never approves a request or applies changes.
+
 ## [0.19.0] — 2026-12-27
 
 ### 跨專案追蹤待核對的修正

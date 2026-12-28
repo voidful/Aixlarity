@@ -116,3 +116,38 @@ test('an empty snapshot never claims to be up to date after the goal advances', 
 	assert.doesNotMatch(JSON.stringify(recap(app)), /up to date/);
 	assert.ok(find(recap(app), 'recap-refresh'));
 });
+
+test('recovery requires both events on one ticket and returns to other goals only on explicit read', async () => {
+	const app = page();
+	const origin = { kind: 'recap', changed: 'recovered' };
+	const returned = [];
+	app.showUnread = hint => returned.push(hint);
+	const recovered = change('source', { integrated: true, interrupted: 2, failures: 3 });
+	const latest = () => summary([recovered, change('reader', { failures: 1 }), change('final', { integrated: true })]);
+	await openRecap(app, latest, origin);
+	assert.equal(app.recap.filter, 'recovered');
+	assert.deepEqual(app.recap.groups.recovered, [recovered]);
+	assert.equal(app.recap.groups.problems.length, 2);
+	assert.equal(app.recap.groups.integrated.length, 2);
+	assert.equal((JSON.stringify(recap(app)).match(/data-recap-ticket/g) ?? []).length, 1);
+	assert.deepEqual(returned, []);
+	await markSeen(app, async () => ({ after: 8 }));
+	assert.deepEqual(returned, [origin]);
+
+	app.goal.sequence = 10;
+	await openRecap(app, () => summary([change('reader')], 8, 10), origin);
+	assert.equal(app.recap.filter, 'all');
+	assert.ok(app.recap.changed);
+	app.goal.sequence = 11;
+	await markSeen(app, (_, params) => ({ after: params.through }));
+	assert.equal(app.seenThrough, 10);
+	assert.equal(returned.length, 1, 'newer work stays visible on the current board');
+});
+
+test('another window can finish the requested recap while navigating without silently creating a receipt', async () => {
+	const app = page();
+	await openRecap(app, () => summary([], 8, 8), { kind: 'recap', changed: 'reviews' });
+	assert.equal(find(recap(app), 'recap-seen'), undefined);
+	assert.ok(find(recap(app), 'recap-others'));
+	await markSeen(app, () => assert.fail('there is nothing to mark as read'));
+});

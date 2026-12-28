@@ -64,7 +64,7 @@ def plan(product, i):
             "limits": {"workers": 2, "tries": 1}, "tickets": tickets}
 
 
-def seed(root, binary, env, count):
+def seed(root, binary, env, count, *, retry_checks=False):
     projects, rows = [], []
     for product in PRODUCTS[:count]:
         folder, cli, _ = repo = project(root, product[0], binary, env)
@@ -73,6 +73,12 @@ def seed(root, binary, env, count):
         for i in range(20):
             goal = plan(product, i)
             kind = KINDS[i % 5]
+            # Leave the original priority benchmark unchanged. For recap tests,
+            # half of the integrated goals first fail a real local check.
+            if retry_checks and i in (9, 19):
+                goal["limits"]["tries"] = 2
+                source = goal["tickets"][0]
+                source["instructions"] = "[1] write sample/source.txt wrong\n[2] " + source["instructions"]
             path = root / "sample.json"
             path.write_text(json.dumps(goal), encoding="utf-8")
             result = cli(binary, "goal", "run", path, "--yes", "--json", allow_wait=kind != "accept")

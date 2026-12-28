@@ -117,6 +117,12 @@ export const BRAKES = {
 	you: t`Several tickets wait for you, and more would be too many at once.`,
 };
 
+// In both the cross-project list and the selected goal, one ticket can match several filters.
+export const RECAP_FILTERS = {
+	all: t`Updated tickets`, problems: t`Had setbacks`, reviews: t`Peer reviews`, integrated: t`Integrated`,
+	recovered: t`Integrated after a setback`,
+};
+
 export const STATES = {
 	draft: t`Not started`,
 	planning: t`Making the plan`,

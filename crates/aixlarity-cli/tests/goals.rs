@@ -897,6 +897,119 @@ fn recap_requires_the_owner_and_an_exact_goal_and_sequence() {
 }
 
 #[test]
+fn unread_activity_is_shared_with_the_cli_but_cannot_answer_requests() {
+    let room = Room::new("read-position");
+    let page = Page::open(&room, "project");
+    page.call("goals/trust", json!({}));
+    let path = room.plan(
+        "inbox",
+        json!([{
+            "id":"one", "title":"private title", "mandate":{"write":["app"]},
+            "instructions":"ask private-tool private-command\nwrite app/result done",
+            "checks":[{"name":"ready","run":"grep -q done app/result"}]
+        }]),
+    );
+    let made = page.call("goals/create", json!({"path":path}));
+    let id = made["goal"]["id"].as_str().unwrap();
+    let short = &id[..id.len() - 1];
+    page.tell(id, json!({"do":"mode","mode":"running"}));
+    page.wait_for(id, "permission needed", |v, _| {
+        v["running"] == false && v["counts"]["blocked"] == 1
+    });
+    let events = room.events("inbox");
+    let end = events.last().unwrap()["seq"].as_u64().unwrap();
+    let read = |args: &[&str], lang: &str| {
+        let out = room
+            .goal(args)
+            .env("AIXLARITY_LANG", lang)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let text = String::from_utf8(out.stdout).unwrap();
+        assert!(!text.contains("private"), "{text}");
+        text
+    };
+    let cli = |args: &[&str]| -> Value { serde_json::from_str(&read(args, "en")).unwrap() };
+    let other = |skip: &str| {
+        page.call(
+            "projects/list",
+            json!({"current":page.project, "skip":skip}),
+        )
+    };
+    let row = || page.call("projects/list", json!({}))["projects"][0]["activity"][0].clone();
+    let unseen = || cli(&["list", "--unread", "--json"])["goals"].clone();
+    let recap = || cli(&["recap", "--goal", id, "--json"]);
+    let first = row();
+    assert_eq!(
+        first["unread"],
+        json!({"updated":1,"problems":0,"reviews":0,"recovered":0,"integrated":0})
+    );
+    assert_eq!(unseen(), json!([first]));
+    assert!(read(&["list", "--unread"], "zh-TW").contains("1 張工單有動態"));
+    assert!(read(&["recap", "--goal", id], "zh-TW").contains("請求授權 ×1"));
+    assert!(read(&["recap", "--goal", id], "en").contains(&format!("--through {end} --mark-read")));
+    assert_eq!(
+        recap(),
+        page.call("goals/recap", json!({"goal":id, "through":end}))
+    );
+    assert_eq!(other(id)["seen_through"], 0);
+    assert!(other(short).get("seen_through").is_none());
+    for args in [
+        vec!["list", "--unread", "--needs-you"],
+        vec!["list", "--unread", "--oldest-first"],
+        vec!["recap", "--goal", id, "--mark-read"],
+        vec!["recap", "--goal", short, "--through", "1", "--mark-read"],
+        vec!["recap", "--goal", id, "--through", "0", "--mark-read"],
+        vec!["recap", "--goal", id, "--through", "999999", "--mark-read"],
+    ] {
+        assert!(
+            !room.goal(&args).output().unwrap().status.success(),
+            "{args:?}"
+        );
+    }
+    assert_eq!(recap()["after"], 0);
+    assert_eq!(
+        cli(&[
+            "recap",
+            "--goal",
+            id,
+            "--through",
+            &end.to_string(),
+            "--mark-read",
+            "--json"
+        ]),
+        json!({"after":end})
+    );
+    assert_eq!(other(id)["seen_through"], end);
+    assert_eq!(unseen(), json!([]));
+    assert!(row().get("unread").is_none());
+    assert_eq!(row()["needs"], first["needs"]);
+    assert_eq!(recap()["tickets"], json!([]));
+    assert_eq!(
+        page.call("goals/recap_seen", json!({"goal":id, "through":1}))["after"],
+        end
+    );
+    assert_eq!(room.events("inbox"), events);
+
+    // A bad personal file leaves the actual decision available in both lists.
+    let cursor = room.folder("inbox").unwrap().join("seen.json");
+    fs::write(&cursor, "private bad cursor").unwrap();
+    let broken = row();
+    assert_eq!(broken["recap_unavailable"], true);
+    assert_eq!(broken["needs"], first["needs"]);
+    assert_eq!(unseen(), json!([broken]));
+    assert_eq!(
+        cli(&["list", "--needs-you", "--json"])["goals"],
+        json!([broken])
+    );
+    assert_eq!(fs::read_to_string(cursor).unwrap(), "private bad cursor");
+}
+
+#[test]
 fn recap_stays_at_the_displayed_sequence_while_an_agent_works() {
     let room = Room::new("recap-live");
     let page = Page::open(&room, "project");
@@ -1206,7 +1319,16 @@ fn project_overview_keeps_older_questions_and_refreshes_their_summaries() {
                 group["oldest_since"] = oldest.into();
             }
         }
-        let row = summary(&v, needs.clone());
+        let mut row = summary(&v, needs.clone());
+        if v["accepted"] != true {
+            // All and only the started tickets are waiting, working or
+            // integrated in this scenario; there have been no retries.
+            let integrated = v["counts"]["integrated"].as_u64().unwrap();
+            let updated = integrated
+                + v["counts"]["working"].as_u64().unwrap()
+                + v["counts"]["blocked"].as_u64().unwrap();
+            row["unread"] = json!({"updated":updated,"problems":0,"recovered":0,"reviews":0,"integrated":integrated});
+        }
         let p = project();
         assert_eq!(p["goals"], 6);
         assert_eq!(p["unreadable"], 0);

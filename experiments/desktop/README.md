@@ -2,6 +2,19 @@
 
 2026-12-26 在 Apple Silicon 上分三部分驗證。真實模型只接觸臨時的算術專案。桌面操作模擬使用獨立測試專案，不會讓 200 次操作消耗模型額度。
 
+## 0.20.0 的未讀進度
+
+[兩個視窗的交叉測試](unread.py)用三個暫存的 Git 專案準備未讀動態。第一個視窗開啟回顧，第二個視窗選到同一列後，由終端機先標示已讀。第二個視窗應顯示已讀，第一個視窗仍可讀完原本的內容。兩者都不會替使用者核准指令。
+
+[500 個目標的測試](unread_500.py)先比對總覽與命令列，再逐一從搜尋結果開啟進度回顧。每個目標都有預期的工單數與分類，另檢查標示已讀的序號、核准請求與原專案檔案。可加 `--projects 1` 先跑一個專案的 20 個情境。詳見[測試結果](collaboration-500.md)。
+
+```sh
+python3 -B experiments/desktop/unread.py --binary BINARY --browser chromium --all-sizes
+python3 -B experiments/desktop/unread_500.py --binary BINARY --browser chromium --output /tmp/unread-500.json
+```
+
+兩項測試都需要 Python Playwright，可改選 `firefox` 或 `webkit`。只使用內建模擬代理，不會傳送專案、使用模型額度或送出回饋。
+
 ## 0.19.0 的跨專案修正進度
 
 [修正進度測試](corrections.py)建立兩個暫存 Git 專案，用內建腳本執行工單。先要求同一張工單修正兩項內容，只替其中一項開修正工單。從另一個專案切回來，核對總覽數字、指示和兩次變更，再用命令列更新核對結果。確認兩個視窗都能反映更新，過期的清單不會誤開其他指示。最後暫時損壞測試專案的核對檔，確認畫面有提示，再還原檔案。

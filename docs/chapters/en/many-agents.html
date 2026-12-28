@@ -208,6 +208,27 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
     <p>Press <kbd>G</kbd> and type a project, goal title, reason or ID. Try “bus permission” to match both words. Search includes rows you have yet to expand and works with the status filters. Check the path or goal ID to tell duplicate names apart. Press <kbd>↓</kbd> to focus the first match and <kbd>Enter</kbd> to open it. Search terms stay in this view.</p>
     <p>Select a row to switch goals or press <kbd>Esc</kbd> to return. You can look while editing a ticket or composing a message with attachments. Finish or discard those edits before switching. Viewing the list leaves permissions and read positions unchanged. Guests see only the goal shared with them.</p>
     <p>In a terminal, <code>aixlarity goal list --needs-you</code> lists decisions for the current project. Add <code>--oldest-first</code> to start with the oldest request. Add <code>--json</code> for goal summaries and unreadable goal IDs. Open a specific goal to see commands, ticket titles and failure details.</p>
+    <h3 id="unread">What changed across projects while I was away?</h3>
+    <p>Choose <strong>Unread progress</strong> in <strong>Across recent projects</strong>. If you already have a goal open, press <kbd>G</kbd> to check the other goals. The top count is the number of active goals with new ticket activity. Each row counts distinct tickets, even when an agent retries one several times.</p>
+    <p>To find work that ran into trouble and later succeeded, set <strong>Ticket activity</strong> to <strong>Integrated after a setback</strong>. The failure or interruption and the later integration must be on the same ticket during the unread period. Choose a goal to open <strong>Catch up</strong> with those tickets selected.</p>
+    <figure class="screen-picture wait-picture">
+        <a href="/assets/aixlarity-ui-en-unread.png">
+            <picture>
+                <source media="(max-width: 620px)" srcset="/assets/aixlarity-ui-en-unread-compact.png" width="372" height="676">
+                <img src="/assets/aixlarity-ui-en-unread.png" alt="Two goals have unread progress. One needs permission and the other is ready to review." width="760" height="448" loading="lazy" decoding="async">
+            </picture>
+        </a>
+        <figcaption>Each project has a ticket that passed on retry. The refunds goal still needs a permission decision, even after you read the recap.</figcaption>
+    </figure>
+    <p>Opening or closing a recap leaves the read position unchanged. Choose <strong>Mark as read and see other goals</strong> to acknowledge the entire displayed interval, including tickets hidden by filters. Other windows and the CLI share this position. Activity that arrives while you read stays unread. Approving requests and applying results are separate decisions.</p>
+    <p>Use these commands in a project folder. Replace <code>GOAL_ID</code> with the full goal ID. After reading, replace <code>N</code> with the last record number printed in the recap. Each command also accepts <code>--json</code>.</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">Find updated goals, read one recap and acknowledge it</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity goal list --unread
+aixlarity goal recap --goal GOAL_ID
+aixlarity goal recap --goal GOAL_ID --through N --mark-read</code></pre></div>
+    </div>
+    <p>If the read position is unavailable, the overview warns you. You can still use <strong>Needs you</strong> to see permission requests. Read-only guests cannot see recaps or move the read position.</p>
     <h3 id="corrections">Which project has a fix I can verify?</h3>
     <p>Press <kbd>G</kbd> for <strong>Other goals</strong>, select <strong>Needs you</strong> and set <strong>Reason</strong> to <strong>Changes requested</strong>. Two instructions for one ticket count separately. The overview shows counts by stage. It reads the instruction text only after you open the goal.</p>
     <figure class="screen-picture wait-picture">

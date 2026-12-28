@@ -1,5 +1,18 @@
 # Team view across 25 sample products
 
+## Unread progress across projects in 0.20.0
+
+On 28 December 2026, the [unread test](unread_500.py) ran with a locally packaged Apple silicon desktop helper and Chromium 161.0.8219.4. Each of 25 temporary Git projects had 20 goals. There were 100 goals apiece awaiting permission, failing a check, blocking a handoff, requiring both a permission decision and a fix, or ready for review. The built-in scripted executor ran against real local checks, event journals and read positions.
+
+Of 350 goals with setbacks, 50 had a ticket that wrote the wrong value, failed a check and integrated on retry. **Integrated after a setback** found all 50. Unread counts, ticket filters and receipts matched the expected results on all 500 goals. Journal sequences, request order and project files were unchanged after acknowledgment.
+
+| Operation | Count | Median | 95th percentile | Maximum |
+| --- | ---: | ---: | ---: | ---: |
+| Press Enter until the recap and selected filter are verified | 500 | 82 ms | 86 ms | 189 ms |
+| Mark read until the updated unread count for other goals is verified | 500 | 102 ms | 115 ms | 119 ms |
+
+The test opened 250 goals in Traditional Chinese at 390 px and 250 in English at 1,280 px. The [measurements and binary digest](unread-500-0.20.0.json) describe one run on this machine and include browser test waits. A [second test](unread.py) exercised two windows and a CLI in 18 combinations of Chromium, Firefox and WebKit, two languages and three widths. These software tests do not measure human satisfaction or preference.
+
 ## Cross-project progress in 0.19.0
 
 On 27 December 2026, [`active_500.py --open`](active_500.py) ran against the locally packaged Linux x64 Debian build in Chromium 161.0.8219.4. One overview held 20 goals from each of 25 temporary projects. It listed 400 needing attention and 100 awaiting acceptance. Traditional Chinese at 390 px and English at 1,280 px each covered half. **500 / 500** searches opened the right goal and decision. Event sequences and working directories stayed unchanged.

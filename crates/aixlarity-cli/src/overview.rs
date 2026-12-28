@@ -11,6 +11,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use aixlarity_core::goals::board::Board;
 use aixlarity_core::goals::journal::now_ms;
+use aixlarity_core::goals::recap::{Cursor, Unread};
 use aixlarity_core::goals::store::Store;
 use aixlarity_core::goals::view::{self, Corrections, Counts, GoalView, NeedKind, State};
 use aixlarity_core::goals::Goals;
@@ -21,14 +22,15 @@ use crate::goal_service::GoalService;
 /// The selected goal already has its own incremental journal stream. Omit
 /// only its exact ID, before checking the lock or reading any records. A
 /// caller following a deep link also needs to know whether that ID existed.
-pub fn stores(project: &Path, skip: Option<&str>) -> (Vec<Store>, bool) {
+pub fn stores(project: &Path, skip: Option<&str>) -> (Vec<Store>, Option<Store>) {
     let mut stores = Goals::stores_of(project);
-    let count = stores.len();
-    if let Some(id) = skip {
-        stores.retain(|store| store.dir.file_name() != Some(id.as_ref()));
-    }
-    let found = stores.len() != count;
-    (stores, found)
+    let selected = skip.and_then(|id| {
+        let index = stores
+            .iter()
+            .position(|store| store.dir.file_name() == Some(id.as_ref()))?;
+        Some(stores.remove(index))
+    });
+    (stores, selected)
 }
 
 #[derive(Clone, Serialize)]
@@ -47,6 +49,12 @@ pub struct Summary {
     pub corrections: Option<Corrections>,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub checks_unavailable: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unread: Option<Unread>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub recap_unavailable: bool,
+    #[serde(skip)]
+    position: Option<Cursor>,
     #[serde(skip)]
     has_messages: bool,
 }
@@ -74,13 +82,23 @@ impl Summary {
     /// Replay once for the ordinary view and the private counters. A damaged
     /// personal file must not hide permission requests or real failures.
     pub fn read(store: &Store, running: bool) -> io::Result<Self> {
-        let board = Board::replay(&store.read()?).map_err(io::Error::other)?;
+        let records = store.read()?;
+        let board = Board::replay(&records).map_err(io::Error::other)?;
         let mut row = Self::from(view::goal(&board, running, now_ms()));
         if row.has_messages && !row.accepted {
             match store.instruction_corrections(&board) {
                 Ok(groups) if !groups.is_empty() => row.corrections = Some(groups.values().sum()),
                 Err(_) => row.checks_unavailable = true,
                 _ => {}
+            }
+        }
+        if row.active() {
+            match store.unread_progress(&records) {
+                Ok((position, progress)) => {
+                    row.position = Some(position);
+                    row.unread = (progress.updated > 0).then_some(progress);
+                }
+                Err(_) => row.recap_unavailable = true,
             }
         }
         Ok(row)
@@ -151,6 +169,9 @@ impl From<GoalView> for Summary {
             has_messages: view.has_messages,
             corrections: None,
             checks_unavailable: false,
+            position: None,
+            unread: None,
+            recap_unavailable: false,
             needs: view
                 .needs
                 .into_iter()
@@ -223,7 +244,12 @@ impl Overview {
             .map(|saved| (saved.summary.clone(), saved.checked_dir));
         let modified = || fs::metadata(&store.dir)?.modified();
         if let Some((summary, previous)) = cached {
-            if previous.is_none() || (!summary.checks_unavailable && Some(modified()?) == previous)
+            if !summary.checks_unavailable
+                && !summary.recap_unavailable
+                && (previous.is_none() || Some(modified()?) == previous)
+                && summary
+                    .position
+                    .is_none_or(|cursor| cursor.still_current(store))
             {
                 return Ok(summary);
             }

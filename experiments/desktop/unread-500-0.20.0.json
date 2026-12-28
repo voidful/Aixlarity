@@ -1,0 +1,31 @@
+{
+  "cases": 500,
+  "projects": 25,
+  "states": {
+    "approve": 100,
+    "look": 100,
+    "handoff": 100,
+    "both": 100,
+    "accept": 100
+  },
+  "with_setbacks": 350,
+  "later_integrated": 50,
+  "opened": 500,
+  "marked": 500,
+  "journals_unchanged": true,
+  "open_ms": {
+    "n": 500,
+    "median": 82.0,
+    "p95": 86,
+    "maximum": 189
+  },
+  "mark_and_return_ms": {
+    "n": 500,
+    "median": 102.0,
+    "p95": 115,
+    "maximum": 119
+  },
+  "browser": "chromium 161.0.8219.4",
+  "version": "aixlarity 0.20.0",
+  "sha256": "fe174b76860bddc0786e0d4aa5fe2379fb0e4b2c694a7bf3c440caede9a0e918"
+}

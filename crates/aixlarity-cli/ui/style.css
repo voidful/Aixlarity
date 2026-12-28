@@ -942,7 +942,7 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 	color: var(--dim);
 }
 .overview-filters [data-group=attention]:enabled b { background: var(--ask); color: var(--on-ask); }
-.overview-filters [data-group=running]:enabled b { background: var(--work-ahead); color: var(--work); }
+.overview-filters [data-group=unread] b, .overview-filters [data-group=running]:enabled b { background: var(--work-ahead); color: var(--work); }
 .overview-filters button[aria-pressed=true] { color: var(--work); background: var(--work-ahead); border-color: currentColor; }
 .attention-options {
 	display: grid;
@@ -991,17 +991,23 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .activity-goal strong { font-size: 15px; }
 .activity-progress { display: flex; flex-wrap: wrap; gap: 2px 14px; }
 .activity-progress span { min-width: 0; }
+.activity-progress .unread-progress { color: var(--work); font-weight: 600; }
+.unread-options { align-items: center; }
+.unread-options p { font-size: 13px; line-height: 1.45; margin: 0; }
 .welcome .activity-goal .dim:first-of-type { font: 12px/1.5 var(--mono); }
 .overview > .link { display: block; width: 100%; min-height: 42px; margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--line); border-radius: 0; text-align: center; }
 @container (max-width: 620px) {
-	.overview-filters { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
+	.overview-filters { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
 	.overview-filters button { justify-content: center; min-height: 44px; padding: 6px; }
 	.activity-row { grid-template-columns: minmax(0, 1fr) auto; padding-inline: 4px; gap: 6px 10px; }
 	.activity-row .glyph { grid-column: 2; grid-row: 1 / 3; }
 	.activity-state { padding: 3px 7px; }
 }
 @container (max-width: 420px) {
-	.overview-filters button { display: grid; grid-template-rows: 1fr auto; justify-items: center; gap: 4px; padding-inline: 3px; }
+	/* Leave the full width to long options. A native select otherwise
+	   clips the current value without reporting any scroll overflow. */
+	.overview .unread-options label { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+	.overview-filters button { justify-content: space-between; gap: 4px; padding-inline: 6px; text-align: left; }
 }
 @media (pointer: coarse) {
 	.overview-filters button, .overview > .link { min-height: 44px; }
@@ -1461,6 +1467,7 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .recap-action { color: var(--ask-text); background: var(--attention); border-color: transparent; width: 100%; font-weight: 600; padding: 10px 12px; text-align: left; }
 .recap-action span { flex-shrink: 0; font-size: 13px; }
 .recap-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.recap .recap-filters:has([data-change=recovered]) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .recap-filters button { padding: 9px 4px; font-size: 13px; color: var(--dim); border-color: var(--line); }
 .recap-filters button:disabled { opacity: 1; background: var(--paper); border-color: transparent; }
 .recap-filters b { display: block; color: var(--ink); font-size: 21px; font-variant-numeric: tabular-nums; }
@@ -1478,7 +1485,8 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .recap footer > div { justify-content: flex-end; flex-wrap: wrap; }
 .recap footer button { min-height: 40px; }
 @media (max-width: 500px) {
-	.recap-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.recap-filters, .recap .recap-filters:has([data-change=recovered]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.recap [data-change=recovered] { grid-column: 1 / -1; }
 	.recap-filters button { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 8px 2px; }
 	.recap-filters b { font-size: 17px; }
 	.recap-action { flex-wrap: wrap; }

@@ -156,6 +156,21 @@ pub enum PlanCommands {
         /// Put the longest outstanding request first
         #[arg(long, requires = "needs_you")]
         oldest_first: bool,
+        /// List active goals with unread ticket changes or an unavailable recap
+        #[arg(long, conflicts_with_all = ["needs_you", "oldest_first"])]
+        unread: bool,
+    },
+    /// Read ticket activity since the last acknowledgment on this computer
+    Recap {
+        /// Full goal ID, as printed by goal list --unread
+        #[arg(long)]
+        goal: String,
+        /// End at this journal sequence, inclusive
+        #[arg(long, value_parser = clap::value_parser!(u64).range(1..))]
+        through: Option<u64>,
+        /// Mark only through the specified sequence as read, without answering requests
+        #[arg(long, requires = "through")]
+        mark_read: bool,
     },
 }
 
@@ -698,11 +713,69 @@ async fn plan_or_resume(goals: &Goals, command: PlanCommands, format: Format) ->
         PlanCommands::List {
             needs_you,
             oldest_first,
+            unread,
         } => {
-            if needs_you {
-                attention(goals, format, oldest_first);
+            if needs_you || unread {
+                filtered_list(goals, format, oldest_first, unread);
             } else {
                 list(goals, format);
+            }
+            Ok(DONE)
+        }
+        PlanCommands::Recap {
+            goal,
+            through,
+            mark_read,
+        } => {
+            let store = goals.find(Some(&goal))?;
+            if store.id() != goal {
+                return Err(io::Error::other(tr(
+                    "請指定完整的目標 ID。",
+                    "Specify the full goal ID.",
+                )));
+            }
+            // Never infer the end of an acknowledgment from a moving goal.
+            // A user may have read an earlier snapshot in a different window.
+            if mark_read {
+                let through = through.ok_or_else(|| {
+                    io::Error::other(tr(
+                        "請用 --through 指定已讀位置。",
+                        "Specify the read position with --through.",
+                    ))
+                })?;
+                let after = store.mark_seen(through).map_err(|_| {
+                    io::Error::other(tr(
+                        "無法標示為已讀，請確認進度回顧的紀錄序號。",
+                        "Could not mark as read. Check the sequence in the recap.",
+                    ))
+                })?;
+                if format == Format::Text {
+                    println!(
+                        "{}",
+                        local_format!(
+                            "已讀至第 {after} 筆紀錄，未核准任何請求。",
+                            "Read through record {after}. No requests were approved."
+                        )
+                    );
+                } else {
+                    println!("{}", serde_json::json!({"after": after}));
+                }
+            } else {
+                let end = match through {
+                    Some(seq) => seq,
+                    None => goals.board(&store)?.sequence,
+                };
+                let recap = store.recap(end).map_err(|_| {
+                    io::Error::other(tr(
+                        "無法讀取進度回顧，請確認紀錄序號和已讀位置。",
+                        "Could not load the recap. Check the sequence and saved read position.",
+                    ))
+                })?;
+                if format == Format::Text {
+                    println!("{}", terminal::recap(&goal, &recap));
+                } else {
+                    println!("{}", serde_json::json!(recap));
+                }
             }
             Ok(DONE)
         }
@@ -1785,7 +1858,7 @@ fn show(view: &GoalView, format: Format) {
     }
 }
 
-fn attention(goals: &Goals, format: Format, oldest_first: bool) {
+fn filtered_list(goals: &Goals, format: Format, oldest_first: bool, unread: bool) {
     use crate::overview::Summary;
     // Drop each full view before reading the next. A list for navigating
     // must not accumulate the commands or failure details of every agent.
@@ -1794,7 +1867,9 @@ fn attention(goals: &Goals, format: Format, oldest_first: bool) {
     for store in goals.stores() {
         match Summary::read(&store, store.is_running()) {
             Ok(row) => {
-                if row.needs_attention() {
+                if (unread && (row.unread.is_some() || row.recap_unavailable))
+                    || (!unread && row.needs_attention())
+                {
                     waiting.push(row);
                 }
             }
@@ -1812,12 +1887,23 @@ fn attention(goals: &Goals, format: Format, oldest_first: bool) {
     if waiting.is_empty() && unreadable.is_empty() {
         println!(
             "{}",
-            tr("目前沒有目標等你處理。", "No goals need your attention.")
+            if unread {
+                tr(
+                    "目前進行中的目標都沒有未讀的工單動態。",
+                    "No unread ticket activity in active goals.",
+                )
+            } else {
+                tr("目前沒有目標等你處理。", "No goals need your attention.")
+            }
         );
     }
     let now = aixlarity_core::goals::journal::now_ms();
     for row in waiting {
-        println!("{}", terminal::attention(&row, now));
+        if unread {
+            println!("{}", terminal::unread(&row));
+        } else {
+            println!("{}", terminal::attention(&row, now));
+        }
     }
     for id in unreadable {
         println!(

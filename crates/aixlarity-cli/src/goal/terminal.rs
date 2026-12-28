@@ -3,6 +3,7 @@
 use super::{bullets, LONGEST_LIST};
 use crate::messages::notice;
 use aixlarity_core::goals::board::About;
+use aixlarity_core::goals::recap::{Recap, Unread};
 use aixlarity_core::goals::scheduler::Reason;
 use aixlarity_core::goals::view::{
     describe_check, Corrections, FindingView, GoalView, Need, NeedKind, State, TicketView,
@@ -82,6 +83,121 @@ pub(super) fn attention(row: &crate::overview::Summary, now: u64) -> String {
         ));
     }
     text
+}
+
+fn unread_counts(counts: Unread) -> String {
+    let Unread {
+        updated,
+        problems,
+        recovered,
+        reviews,
+        integrated,
+    } = counts;
+    let mut items = vec![local_format!(
+        "{updated} 張工單有動態",
+        "Updated tickets {updated}"
+    )];
+    if problems > 0 {
+        items.push(local_format!(
+            "曾失敗或中斷 {problems} 張",
+            "Had setbacks {problems}"
+        ));
+    }
+    if recovered > 0 {
+        items.push(local_format!(
+            "其中 {recovered} 張後來已整合",
+            "Later integrated {recovered}"
+        ));
+    }
+    if reviews > 0 {
+        items.push(local_format!(
+            "有互審紀錄 {reviews} 張",
+            "Peer reviews {reviews}"
+        ));
+    }
+    if integrated > 0 {
+        items.push(local_format!(
+            "已整合 {integrated} 張",
+            "Integrated {integrated}"
+        ));
+    }
+    items.join(" · ")
+}
+
+pub(super) fn unread(row: &crate::overview::Summary) -> String {
+    let id = &row.id;
+    let title: String = row.title.chars().filter(|c| !c.is_control()).collect();
+    let state = goal_state(row.state);
+    let progress = row
+        .unread
+        .map(unread_counts)
+        .unwrap_or_else(|| tr("無法讀取進度回顧。", "Could not load the recap.").into());
+    format!("{id}  {title} · {state}\n  {progress}\n  aixlarity goal recap --goal {id}")
+}
+
+pub(super) fn recap(goal: &str, recap: &Recap) -> String {
+    if recap.through <= recap.after {
+        return tr("目前沒有新動態。", "You’re up to date.").into();
+    }
+    let start = recap.after + 1;
+    let end = recap.through;
+    let mut lines = vec![local_format!(
+        "進度回顧 · 第 {start} 至 {end} 筆紀錄",
+        "Catch up · records {start}–{end}"
+    )];
+    if recap.tickets.is_empty() {
+        lines.push(
+            tr(
+                "這段期間沒有新的工單動態。",
+                "No new ticket activity in this period.",
+            )
+            .into(),
+        );
+    } else {
+        lines.push(unread_counts(Unread::from_tickets(&recap.tickets)));
+    }
+    for ticket in &recap.tickets {
+        let mut items = Vec::new();
+        // Review failures and interruptions are subsets. Name the reason
+        // without presenting a second failed attempt for the same event.
+        let failures = ticket.failures - ticket.rejected - ticket.incomplete;
+        let interrupted = ticket.interrupted - ticket.review_interrupted;
+        for (n, tw, en) in [
+            (ticket.reassigned, "自動改派", "Reassigned"),
+            (ticket.started, "執行回合", "Work started"),
+            (ticket.asked, "請求授權", "Permission requested"),
+            (ticket.claimed, "送驗", "Submitted for checks"),
+            (failures, "失敗", "Failed attempts"),
+            (interrupted, "中斷", "Interrupted"),
+            (ticket.checked, "通過檢查", "Checks passed"),
+            (ticket.review_started, "開始互審", "Peer review started"),
+            (ticket.review_interrupted, "互審中斷", "Review interrupted"),
+            (ticket.rejected, "退回修改", "Changes requested"),
+            (ticket.incomplete, "互審未完成", "Incomplete reviews"),
+            (ticket.flagged, "等你確認", "Held for inspection"),
+            (ticket.confirmed, "你已確認", "Confirmed by you"),
+            (ticket.approved, "通過互審", "Review passed"),
+        ] {
+            if n > 0 {
+                items.push(format!("{} ×{n}", tr(tw, en)));
+            }
+        }
+        if ticket.integrated {
+            items.push(tr("已整合", "Integrated").into());
+        }
+        lines.push(format!("  {}  {}", ticket.id, items.join(" · ")));
+    }
+    lines.push(
+        tr(
+            "將這批動態標示為已讀，不會核准任何請求。",
+            "Mark this recap as read without approving any requests.",
+        )
+        .into(),
+    );
+    lines.push(format!(
+        "  aixlarity goal recap --goal {goal} --through {end} --mark-read"
+    ));
+    lines.join("\n")
 }
 
 fn progress(group: Corrections) -> String {

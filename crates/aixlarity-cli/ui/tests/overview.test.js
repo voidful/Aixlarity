@@ -416,3 +416,69 @@ test('the foreground owner sees external checks without disturbing an open compa
 	await wake();
 	assert.equal(checks, 2);
 });
+
+test('unread is a lens on active goals, preserving the real decision count and project identity', () => {
+	const recovered = { updated: 3, problems: 2, recovered: 1, reviews: 1, integrated: 2 };
+	const other = { updated: 2, problems: 1, recovered: 0, reviews: 1, integrated: 1 };
+	const app = page(project('/A', goal('same', [permission], { unread: recovered }), done('read')),
+		project('/B', goal('same', [], { unread: other }),
+			{ ...done('accepted'), accepted: true, unread: recovered }));
+	assert.equal(rows(app).length, 3);
+	assert.equal(text(tab(app, 'attention')), 'Needs you1');
+	assert.equal(text(tab(app, 'unread')), 'Unread progress2');
+	const old = rows(app)[0];
+	tab(app, 'unread').props.onclick();
+	old.props.onclick();
+	assert.deepEqual(app.opened, []);
+	assert.equal(rows(app).length, 2);
+	assert.match(text(rows(app)[0]), /Had setbacks · 2.*Later integrated · 1/);
+	const prior = rows(app)[1];
+	choose(app, 'data-changed', 'recovered');
+	prior.props.onclick();
+	assert.deepEqual(app.opened, []);
+	assert.equal(rows(app).length, 1);
+	rows(app)[0].props.onclick();
+	assert.deepEqual(app.opened.pop(), ['/A', 'same', { kind: 'recap', changed: 'recovered' }]);
+	choose(app, 'data-changed', 'reviews');
+	assert.equal(rows(app).length, 2);
+	type(app, '/B same');
+	assert.equal(rows(app).length, 1);
+	assert.equal(text(tab(app, 'unread')), 'Unread progress1');
+	assert.doesNotMatch(text(rows(app)[0]), /Later integrated/);
+	rows(app)[0].props.onclick();
+	assert.deepEqual(app.opened.pop(), ['/B', 'same', { kind: 'recap', changed: 'reviews' }]);
+	type(app, '');
+	tab(app, 'unread').props.onclick();
+	assert.equal(text(tab(app, 'attention')), 'Needs you1');
+	assert.equal(rows(app).length, 3);
+});
+
+test('an unavailable recap does not erase a real approval or pretend the goal has been read', () => {
+	const app = page(project('/one', goal('g', [permission], { recap_unavailable: true })));
+	assert.match(text(overview(app)), /Could not check unread progress for 1 goal/);
+	assert.match(text(rows(app)[0]), /Permission needed.*Could not load the recap/);
+	tab(app, 'unread').props.onclick();
+	assert.equal(rows(app).length, 0);
+	assert.doesNotMatch(text(overview(app)), /No unread ticket activity in active goals/);
+	tab(app, 'attention').props.onclick();
+	assert.equal(rows(app).length, 1);
+});
+
+test('a second owner or CLI can advance the selected position, and an older response cannot rewind it', async () => {
+	const app = page();
+	Object.assign(app, { project: '/one', id: 'active', seenThrough: 3 });
+	const refresh = seen_through => refreshOverview(app, () => ({ projects: [], seen_through }));
+	await refresh(10);
+	await refresh(7);
+	await refresh('not a number');
+	assert.equal(app.seenThrough, 10);
+	app.recap = { data: { through: 10 } };
+	await refresh(15);
+	assert.equal(app.seenThrough, 10);
+	app.recap = undefined;
+	await refresh(15);
+	assert.equal(app.seenThrough, 15);
+	app.guest = true;
+	await refresh(20);
+	assert.equal(app.seenThrough, 15);
+});

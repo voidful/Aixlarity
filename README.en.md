@@ -40,6 +40,8 @@ Open **Team** to trace dependent work across agents. Sort by impact or recent ac
 
 Press **G** or choose **Other goals** to [check recent projects](https://aixlarity.com/en/many-agents/#overview). Choose **Needs you** to filter by reason and find the oldest request or the one holding up the most work. Open it to read the decision before you respond. In a terminal, `aixlarity goal list --needs-you --oldest-first` checks the current project.
 
+Returning to several projects? Choose [**Unread progress**](https://aixlarity.com/en/many-agents/#unread) and filter by **Integrated after a setback** to find tickets that recovered. In a terminal, run `aixlarity goal list --unread` and `aixlarity goal recap --goal GOAL_ID` in your project. Marking a recap as read never grants permission or applies changes.
+
 Which fixes are ready to verify? Filter by **Changes requested** to [find them across projects](https://aixlarity.com/en/many-agents/#corrections). Check each instruction separately, even on the same ticket. In a terminal, run `aixlarity goal deliveries --issues --goal GOAL_ID`.
 
 Already have a plan? Open **Paste tickets as JSON** and choose **Show the plan**. You can [select a reported line](https://aixlarity.com/en/many-agents/#import) and fix the draft in place. Review each ticket’s file access and check commands before starting.

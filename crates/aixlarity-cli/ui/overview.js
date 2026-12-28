@@ -4,7 +4,7 @@ import { call } from './api.js';
 import { icon } from './appearance.js';
 import { h } from './dom.js';
 import { t } from './i18n.js';
-import { count, digits, duration, STATES } from './words.js';
+import { count, digits, duration, RECAP_FILTERS, STATES } from './words.js';
 
 const PAGE = 4;
 const INTERVAL = 5000;
@@ -119,6 +119,11 @@ export async function refreshOverview(app, request = call) {
 				: await request('projects/list');
 		if (!current()) return;
 		if (id) {
+			// A receipt is shared with the CLI and other owner windows.
+			// A slow poll must neither rewind it nor change an open recap.
+			if (!app.recap && Number.isSafeInteger(data.seen_through) && data.seen_through >= 0) {
+				app.seenThrough = Math.max(app.seenThrough ?? 0, data.seen_through);
+			}
 			// A goal ID is local to a project. A second copy of the same repo
 			// can have exactly the same ID and still need a separate decision.
 			overview.snapshot = activity(data.projects.map(p => p.path === project
@@ -163,13 +168,14 @@ export function watchOverview(app, signal, readChecks) {
 	tick();
 }
 
-export function openSwitcher(app, keyboard = false) {
+export function openSwitcher(app, keyboard = false, origin) {
 	const state = app.overview;
-	if (!state || !app.id) return;
+	if (!state || !app.id || app.guest) return;
 	app.popover = undefined;
-	Object.assign(state, { open: true, keyboard, limit: PAGE, filter: undefined, query: '', reason: '', oldest: false });
+	Object.assign(state, { open: true, keyboard, limit: PAGE, filter: origin ? 'unread' : undefined,
+		query: '', changed: origin?.changed || 'all', reason: '', oldest: false });
 	app.schedule();
-	if (state.stale) refreshOverview(app);
+	if (state.stale || origin) refreshOverview(app);
 }
 
 export function otherGoals(app) {
@@ -232,6 +238,26 @@ function matching(groups, terms, local) {
 	if (!terms.length) return groups;
 	return Object.fromEntries(Object.entries(groups).map(([key, rows]) => [key,
 		rows.filter(row => matches(row, terms, local))]));
+}
+
+// A second way into the same three groups. Keep the total and orange
+// request badge based on distinct active goals, regardless of unread activity.
+function hasUpdates(row, changed = 'all') {
+	const unread = row.goal.unread;
+	return unread?.[changed === 'all' ? 'updated' : changed] > 0;
+}
+
+function unreadOptions(app) {
+	const state = app.overview;
+	return h('div.attention-options.unread-options', {},
+		h('label', {}, t`Ticket activity`,
+			h('select', { 'data-changed': '', value: state.changed || 'all', onchange: e => {
+				state.changed = e.target.value;
+				state.limit = PAGE;
+				app.schedule();
+			} }, Object.entries(RECAP_FILTERS).map(([key, label]) =>
+				h('option', { key, value: key }, label)))),
+		h('p.dim', {}, t`Choose a goal to catch up. Mark it as read when you’re ready.`));
 }
 
 function options(app, rows) {
@@ -306,8 +332,12 @@ export function overview(app) {
 	const all = Object.values(groups).flat();
 	if (!app.id && !total && !state.stale && !unreadable && !filter && !state.query) return;
 	const attention = filter === 'attention';
+	const unread = filter === 'unread';
+	const updated = all.filter(row => hasUpdates(row));
+	const unavailable = all.filter(row => row.goal.recap_unavailable).length;
 	const reason = attention && state.reason;
-	const rows = attention && (reason || state.oldest)
+	const rows = unread ? updated.filter(row => hasUpdates(row, state.changed))
+		: attention && (reason || state.oldest)
 		? rank(groups.attention.filter(row => !reason || row.reasons.includes(reason))
 			.map(row => ({ ...row, ...priority(row.goal, reason, state.oldest) })), state.oldest)
 		: filter ? groups[filter] : all;
@@ -315,6 +345,7 @@ export function overview(app) {
 	const choose = key => {
 		state.filter = key === filter ? undefined : key;
 		state.reason = '';
+		state.changed = 'all';
 		state.oldest = false;
 		state.limit = PAGE;
 		app.schedule();
@@ -328,15 +359,25 @@ export function overview(app) {
 				Object.entries(tabs).map(([key, label]) => h('button', {
 					key, type: 'button', 'data-group': key, 'aria-pressed': String(filter === key),
 					disabled: !groups[key].length && key !== filter, onclick: () => choose(key),
-				}, label, h('b', {}, digits(groups[key].length)))))),
-		(app.id || attention || total > PAGE || state.query !== undefined) && search(app, state, local, rows.length, total),
+				}, label, h('b', {}, digits(groups[key].length)))),
+				h('button', { key: 'unread', type: 'button', 'data-group': 'unread',
+					'aria-pressed': String(unread), onclick: () => choose('unread') },
+					t`Unread progress`, h('b', {}, digits(updated.length))))),
+		(app.id || attention || unread || total > PAGE || state.query !== undefined) && search(app, state, local, rows.length, total),
 		attention && options(app, source.attention),
+		unread && unreadOptions(app),
+		unavailable > 0 && h('p.bad', { role: 'status' },
+			t`Could not check unread progress for ${count(unavailable, 'goal')}.`),
 		state.stale && h('p.bad', { role: 'status' }, app.id && !state.snapshot
 			? t`Some goal statuses are unavailable` : t`Updates interrupted. Showing the last known status.`),
 		unreadable > 0 && h('p.bad', {}, t`Could not read ${count(unreadable, 'goal')}.`),
 		unsaved && h('p.dim', {}, t`To switch goals, finish or discard your edits in the current goal first.`),
 		!rows.length && !state.stale && !unreadable && h('p.dim', { role: 'status' },
-			reason ? t`No requests match. Select all reasons to see the other requests.`
+			unread && all.length && !updated.length && unavailable ? t`No other unread ticket activity found.`
+				: unread && !terms.length && !updated.length && (!app.id || state.snapshot) ?
+					(app.id ? t`No unread ticket activity in other active goals.` : t`No unread ticket activity in active goals.`)
+				: unread && updated.length ? t`No matching activity. Select Updated tickets to see all unread progress.`
+				: reason ? t`No requests match. Select all reasons to see the other requests.`
 				: filter && terms.length && all.length ? t`No matches in this group. Select the group again to see all matches.`
 				: filter || terms.length ? t`None found` : state.snapshot ? t`No other goals are active.` : t`Reading…`),
 		h('ul', {}, rows.slice(0, limit).map(row => entry(app, row, local, unsaved, terms.length > 0))),
@@ -350,7 +391,9 @@ export function overview(app) {
 function entry(app, row, local, unsaved, searching) {
 	const { project, label, goal, group, impact, duplicate, reasons, oldest_since } = row;
 	const state = app.overview;
-	const { counts } = goal;
+	const { counts, unread } = goal;
+	const inRecaps = state.filter === 'unread';
+	const changed = state.changed || 'all';
 	const selected = state.filter === 'attention' && state.reason;
 	const labelsHere = selected ? [labels[selected]] : reasons.map(key => labels[key]).filter(Boolean);
 	const status = labelsHere.length ? labelsHere.join(' · ') : STATES[goal.state];
@@ -359,7 +402,14 @@ function entry(app, row, local, unsaved, searching) {
 		if (app.guest || app.overview !== state || (app.id && editing(app))) return;
 		// WebKit can deliver Enter between a native select changing and the
 		// next frame. Don't follow a row or a reason that just disappeared.
-		if ((state.filter && state.filter !== group) || !matches(row, wordsIn(state), local)) return;
+		if (!matches(row, wordsIn(state), local)) return;
+		if (inRecaps || state.filter === 'unread') {
+			if (!inRecaps || state.filter !== 'unread' || changed !== (state.changed || 'all') || !hasUpdates(row, changed)) return;
+			// A navigation hint only. Fetch a fresh, project-scoped snapshot
+			// after opening the goal. Never carry a sequence to acknowledge.
+			return app.go(project.path, goal.id, { kind: 'recap', changed });
+		}
+		if (state.filter && state.filter !== group) return;
 		const reason = state.filter === 'attention' && state.reason;
 		if (reason && !reasons.includes(reason)) return;
 		const { first } = priority(goal, reason, state.oldest);
@@ -375,7 +425,13 @@ function entry(app, row, local, unsaved, searching) {
 	};
 	const fixes = goal.corrections;
 	const progress = [
-		counts.total > 0 && h('span', {}, t`${digits(counts.integrated)} of ${digits(counts.total)} integrated`),
+		goal.recap_unavailable && h('span.bad', {}, t`Could not load the recap.`),
+		unread?.updated > 0 && h('span.unread-progress', {}, t`Updated · ${count(unread.updated, 'ticket')}`),
+		inRecaps && unread.integrated > 0 && h('span', {}, t`Integrated · ${digits(unread.integrated)}`),
+		inRecaps && unread.reviews > 0 && h('span', {}, t`Peer reviews · ${digits(unread.reviews)}`),
+		inRecaps && unread.problems > 0 && h('span', {}, t`Had setbacks · ${digits(unread.problems)}`),
+		inRecaps && unread.recovered > 0 && h('span', {}, t`Later integrated · ${digits(unread.recovered)}`),
+		!inRecaps && counts.total > 0 && h('span', {}, t`${digits(counts.integrated)} of ${digits(counts.total)} integrated`),
 		goal.running && counts.working > 0 && h('span', {}, t`${digits(counts.working)} working`),
 		fixes?.ready > 0 && h('span', {}, t`Ready to verify · ${digits(fixes.ready)}`),
 		fixes?.no_ticket > 0 && h('span', {}, t`No follow-up yet · ${digits(fixes.no_ticket)}`),

@@ -138,12 +138,18 @@ impl ProjectService {
         let read = move || {
             let paths = recent().list();
             let mut projects = Vec::with_capacity(paths.len());
+            let mut seen_through = None;
             for path in &paths {
                 let skip = selected
                     .as_ref()
                     .filter(|(current, _)| current == path)
                     .map(|(_, id)| id.as_str());
-                let (stores, _) = overview::stores(path, skip);
+                let (stores, current) = overview::stores(path, skip);
+                // A second owner window or the CLI may have marked activity
+                // read. Consult just the tiny local cursor for the exact ID.
+                if let Some(current) = current {
+                    seen_through = current.last_seen();
+                }
                 projects.push(describe(&service, path, stores));
             }
             // A tab may outlive its entry in Recent. Do not probe arbitrary
@@ -152,15 +158,15 @@ impl ProjectService {
                 selected
                     .filter(|(path, _)| !paths.contains(path))
                     .and_then(|(path, id)| {
-                        let (stores, found) = overview::stores(&path, Some(&id));
-                        found.then_some((path, stores))
+                        let (stores, current) = overview::stores(&path, Some(&id));
+                        current.map(|store| (path, stores, store))
                     });
-            (projects, direct)
+            (projects, direct, seen_through)
         };
-        let (mut projects, direct) = tokio::task::spawn_blocking(read)
+        let (mut projects, direct, mut seen_through) = tokio::task::spawn_blocking(read)
             .await
             .map_err(io::Error::other)?;
-        if let Some((path, stores)) = direct {
+        if let Some((path, stores, current)) = direct {
             // The same project lookup and trust context as goals/view, without
             // adding it back to Recent or disclosing why a stale link failed.
             let app = App::new(path.clone());
@@ -169,18 +175,21 @@ impl ProjectService {
                 .is_ok_and(|goals| goals.project.root == path)
             {
                 let service = self.goals.clone();
-                let read = move || describe(&service, &path, stores);
-                projects.insert(
-                    0,
-                    tokio::task::spawn_blocking(read)
-                        .await
-                        .map_err(io::Error::other)?,
-                );
+                let read = move || (describe(&service, &path, stores), current.last_seen());
+                let (project, position) = tokio::task::spawn_blocking(read)
+                    .await
+                    .map_err(io::Error::other)?;
+                projects.insert(0, project);
+                seen_through = position;
             }
         }
-        Ok(json!({
+        let mut result = json!({
             "projects": projects, "shelf": projects::shelf(), "sign_in_page": SIGN_IN_PAGE,
-        }))
+        });
+        if let Some(seq) = seen_through {
+            result["seen_through"] = json!(seq);
+        }
+        Ok(result)
     }
 
     async fn copy(&self, from: &str, into: Option<PathBuf>) -> io::Result<Value> {
