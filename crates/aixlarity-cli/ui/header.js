@@ -9,6 +9,7 @@ import { h } from './dom.js';
 import { help } from './help.js';
 import { fromProgram, t } from './i18n.js';
 import { enoughAgents } from './layout.js';
+import { serverNow } from './news.js';
 import { otherGoals } from './overview.js';
 import { zoom } from './score.js';
 import { share } from './share.js';
@@ -220,7 +221,7 @@ export function timeLeft(app) {
 		return h('div.dial.still', { title: t`Comes with the first finished ticket` },
 			h('strong', {}, '…'), h('span', {}, t`time left`));
 	}
-	const left = forecast.at + forecast.finish - Date.now();
+	const left = forecast.at + forecast.finish - serverNow(app);
 	const waits = goal.counts.blocked > 0 ? t`left, if you answer now` : t`left`;
 	return h('div.dial.still', { title: t`Based on ${count(forecast.pace.basis, 'finished ticket')}` },
 		h('strong', {}, left > 0 ? `≈ ${duration(left)}` : t`Updating`),

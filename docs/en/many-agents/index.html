@@ -398,6 +398,7 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
     <p>The clock starts at the latest activity in the current turn. Until the first update, you see how long the turn has been running. A review has its own clock and its logs stay private. The time left on the card refers to the turn limit. The forecast at the top covers the whole goal.</p>
     <p>Builds and reviews can take a few minutes. This indicator never retries work, stops an agent or adds to the <strong>Needs you</strong> count. It clears when activity resumes. If the connection drops, wait for a fresh update before judging progress.</p>
     <p>Press <kbd>G</kbd> for other projects. When any goals qualify, select <strong>No update for over 3 min</strong> for separate counts of work and reviews. Open a goal to see its current state. Tickets waiting for approval, on hold or yet to start are excluded.</p>
+    <p>A ticket can have unread changes and still go more than 3 minutes without an update. For example, you may have missed the start of a build that has yet to report again. Wait times across projects use the last update from the computer running the agents, even if your phone’s clock is a few minutes ahead or behind.</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">Find goals with long gaps in the current project, then inspect one goal</span></div>
         <div class="window-body"><pre><code class="language-bash">aixlarity goal list --quiet-agents

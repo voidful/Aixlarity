@@ -1,5 +1,15 @@
 # Team view across 25 sample products
 
+## Wait times and approval scope in 0.22.1
+
+On 0.22.0 a browser clock 12 minutes ahead showed a 12-minute wait for a request only seconds old. A clock 12 minutes behind hid the wait entirely. Opening three browser windows in sequence on 0.22.1, with clocks on time, 12 minutes ahead and 12 minutes behind, showed 7, 7 and 8 seconds respectively for the first request. The second showed 6 seconds in all three. These times are specific to that run.
+
+The locally packaged 0.22.1 passed [wait and priority checks](priority.py) and [24-hour supervision checks](oversight.py) in English and Traditional Chinese on Chromium, Firefox and WebKit. The public 0.20.0, 0.21.0 and 0.22.0 builds each created a partly read goal. After a search for blocked handoffs and an explicit read receipt on 0.22.1, an older receipt from the original version could not rewind the cursor. The pending approval and journal stayed unchanged in all six upgrades.
+
+In the first run one instance of case 14 timed out waiting for Allow. Delaying one of the requests by about a second reproduced the problem. The test assumed both would be selected. A request arriving later stays unchecked, so clearing the earlier selection correctly disabled Allow. The test now clears both, checks that Allow is disabled, then explicitly allows one and denies the other. Reversing the arrival order gave the same result. Approval rules are unchanged.
+
+The first run passed 499 of 500 checks. After the test fix, we reran case 14 on all 25 products and all 20 cases on the affected product. The final results for all 500 product and case combinations matched the [recorded outcomes](collaboration-500-recap.json). Reruns count once per combination. These checks use local fixtures and scripted agents and contribute no human trials.
+
 ## Work and review activity in 0.22.0
 
 The [activity test](activity.py) runs 100 independent tickets with 100 built-in scripted agents. Tickets 1 and 100 have the same title. Only ticket 100 goes over 3 minutes without an update. Starting on the timeline, the scripted route on 0.21.0 opened Team and expanded the list four times to list ticket 100. On 0.22.0 one click on the gap indicator put it first. These counts describe two specified paths. We did not measure human search time.

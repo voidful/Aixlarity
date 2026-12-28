@@ -9,6 +9,7 @@ import { limit, moreAgents, strip } from './header.js';
 import { masthead } from './help.js';
 import { fromProgram, jsonLocation, language, place, t } from './i18n.js';
 import { decision, deletion } from './needs.js';
+import { serverNow } from './news.js';
 import { key, obstacle } from './offer.js';
 import { checkAttention, overview } from './overview.js';
 import { launchOversight } from './oversight.js';
@@ -472,7 +473,7 @@ function entry(app, goal) {
 	return h('li', { key: goal.id },
 		h('button', { type: 'button', onclick: () => app.open(goal.id) },
 			h('b', {}, goal.title),
-			h('span.dim', {}, `${STATES[goal.state]} · ${done} · ${day(goal.updated_at)}${app.sizes[goal.id] ? ` · ${bytes(app.sizes[goal.id])}` : ''}`),
+			h('span.dim', {}, `${STATES[goal.state]} · ${done} · ${day(goal.updated_at, app.workspace.at)}${app.sizes[goal.id] ? ` · ${bytes(app.sizes[goal.id])}` : ''}`),
 			h('i.share', {}, h('i', { style: { width: share } }))),
 		decisions > 0 && !goal.accepted && h('b.number', { title: t`Needs you` }, decisions));
 }
@@ -484,9 +485,9 @@ function onDisk({ sizes }) {
 		t`Together they take ${bytes(all)} of your disk. To delete one, open it: the button is at the bottom right.`);
 }
 
-function day(at) {
+function day(at, now = Date.now()) {
 	const date = new Date(at);
-	const today = date.toDateString() === new Date().toDateString();
+	const today = date.toDateString() === new Date(now).toDateString();
 	return today
 		? date.toLocaleTimeString(place, { hour: '2-digit', minute: '2-digit' })
 		: date.toLocaleDateString(place, { month: 'short', day: 'numeric' });
@@ -512,7 +513,7 @@ export function blank(app) {
 			? h('div', { key: 'busy', role: 'status' },
 				h('p', {}, t`An agent reads the project and cuts this into tickets.`),
 				h('p.doing', {}, plannerDoes(request)),
-				h('p.dim', {}, duration(Date.now() - (request.since ?? request.at)),
+				h('p.dim', {}, duration(serverNow(app) - (request.since ?? request.at)),
 					request.deadline && t` of at most ${duration(request.deadline - request.since)}`))
 			: h('p.dim', { key: 'none' }, t`No tickets yet. Say below what should be done, or write one yourself.`));
 }

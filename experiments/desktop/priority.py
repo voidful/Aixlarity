@@ -5,7 +5,9 @@ projects. The screenshot, when requested, is the actual desktop dialog.
 """
 import argparse
 import json
+import re
 import tempfile
+import time
 from pathlib import Path
 
 from overview import PANEL, POLL_TIMEOUT, SWITCH, Visit, snapshot
@@ -97,6 +99,7 @@ def group(root, binary, browser, service, projects, locale):
 def visit(root, binary, browser, locale, output):
     env = environment(root)
     zh = locale == "zh-TW"
+    started = time.monotonic()
     projects, names, keys = prepare(root, binary, env, zh)
     before = snapshot(binary, projects)
     with desktop(binary, env, root) as service:
@@ -104,6 +107,10 @@ def visit(root, binary, browser, locale, output):
             with browser.new_context(locale=locale, viewport={"width": width, "height": 820},
                                      color_scheme="light", reduced_motion="reduce",
                                      service_workers="block") as ctx:
+                # A viewer can be ahead or behind the host. The four goals are
+                # created here, so even the oldest wait cannot predate this run.
+                skew = 12 if width == 1280 else -12
+                ctx.add_init_script(f"const wall = Date.now; Date.now = () => wall() + ({skew})*60000")
                 tab = Visit(ctx, address(service, projects[3][0], keys[3]), locale)
                 p = tab.page
                 switch = p.locator(SWITCH)
@@ -117,6 +124,16 @@ def visit(root, binary, browser, locale, output):
                 expect(first).to_contain_text(names[1])
                 box.locator("[data-priority]").select_option("oldest")
                 expect(first).to_contain_text(names[0])
+                pattern = r"最久已等候 (\d+) (秒|分)" if zh else r"Longest wait (\d+) (s|min)"
+                ages = box.locator(".activity-row .activity-progress")
+                expect(ages).to_have_count(2)
+                for text in ages.all_inner_texts():
+                    age = re.search(pattern, text)
+                    require(age is not None, f"Missing wait on a viewer with {skew:+} min clock offset")
+                    minutes = age[2] in ("分", "min")
+                    elapsed = int(age[1]) * (60 if minutes else 1)
+                    require(elapsed <= time.monotonic() - started + (31 if minutes else 1),
+                            f"Wait predates all projects with {skew:+} min clock offset")
                 tab.fits(box)
                 if output:
                     output.mkdir(parents=True, exist_ok=True)
@@ -147,7 +164,7 @@ def visit(root, binary, browser, locale, output):
                     expect(p.locator(".decision.approve")).to_be_focused()
                 require(not tab.errors, str(tab.errors))
                 require(before == snapshot(binary, projects), "Navigation changed a decision")
-                print(locale, width, "age, impact, cause and", "changed request" if width == 390 else "focus", "passed")
+                print(locale, width, f"host wait with {skew:+} min offset, impact, cause and", "changed request" if width == 390 else "focus", "passed")
         group(root, binary, browser, service, projects, locale)
 
 

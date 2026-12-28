@@ -4,6 +4,7 @@ import { call } from './api.js';
 import { icon } from './appearance.js';
 import { h } from './dom.js';
 import { t } from './i18n.js';
+import { serverNow } from './news.js';
 import { count, digits, duration, fold, interval, QUIET, RECAP_FILTERS, STATES } from './words.js';
 
 const PAGE = 4;
@@ -129,12 +130,12 @@ export async function refreshOverview(app, request = call) {
 			overview.snapshot = activity(data.projects.map(p => p.path === project
 				? { ...p, activity: p.activity.filter(goal => goal.id !== id) } : p));
 		} else if (project) {
-			app.workspace = { ...workspace, goals: data.goals };
+			app.workspace = { ...workspace, goals: data.goals, at: data.at };
 		} else {
 			hall.known = data;
 		}
 		overview.stale = false;
-		overview.asOf = Date.now();
+		overview.asOf = data.at ?? serverNow(app);
 	} catch {
 		// This says nothing about the selected goal's own follow stream.
 		if (current()) overview.stale = true;
@@ -409,7 +410,9 @@ function entry(app, row, local, unsaved, searching) {
 	const selected = state.filter === 'attention' && state.reason;
 	const labelsHere = selected ? [labels[selected]] : reasons.map(key => labels[key]).filter(Boolean);
 	const status = labelsHere.length ? labelsHere.join(' · ') : STATES[goal.state];
-	const now = app.overview.stale ? app.overview.asOf : Date.now();
+	// These counts, gaps and waits all describe the same snapshot. The
+	// current goal can keep streaming while the other projects are offline.
+	const now = (app.id ? state.asOf : local ? app.workspace.at : app.hall.known.at) ?? state.asOf ?? serverNow(app);
 	const open = () => {
 		if (app.guest || app.overview !== state || (app.id && editing(app))) return;
 		// WebKit can deliver Enter between a native select changing and the
@@ -445,7 +448,8 @@ function entry(app, row, local, unsaved, searching) {
 		inGaps && goal.quiet.working > 0 && h('span', {}, t`Working without updates · ${digits(goal.quiet.working)}`),
 		inGaps && goal.quiet.reviewing > 0 && h('span', {}, t`Reviews without updates · ${digits(goal.quiet.reviewing)}`),
 		goal.recap_unavailable && h('span.bad', {}, t`Could not load the recap.`),
-		unread?.updated > 0 && h('span.unread-progress', {}, t`Updated · ${count(unread.updated, 'ticket')}`),
+		unread?.updated > 0 && h('span.unread-progress', {}, quiet(row)
+			? t`Unread changes · ${count(unread.updated, 'ticket')}` : t`Updated · ${count(unread.updated, 'ticket')}`),
 		inRecaps && unread.integrated > 0 && h('span', {}, t`Integrated · ${digits(unread.integrated)}`),
 		inRecaps && unread.reviews > 0 && h('span', {}, t`Peer reviews · ${digits(unread.reviews)}`),
 		inRecaps && unread.problems > 0 && h('span', {}, t`Had setbacks · ${digits(unread.problems)}`),

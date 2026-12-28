@@ -9,6 +9,7 @@ import { h } from './dom.js';
 import { aboutThem, edit, others } from './form.js';
 import { t } from './i18n.js';
 import { hasBegun, isOpen, withDependents } from './layout.js';
+import { serverNow } from './news.js';
 import { forServer, pictures, readable, takes, waiting } from './pictures.js';
 import { listRemarks, sendRemarks } from './remarks.js';
 import { ACTS, agents, count, digits, duration } from './words.js';
@@ -284,7 +285,7 @@ function planning(app, request) {
 		h('span.text', { title: readable(request.text) },
 			request.revises ? t`An agent changes its suggestion: ` : t`An agent writes tickets for: `, request.text.split('\n')[0]),
 		h('span.doing', {}, plannerDoes(request)),
-		h('time', {}, duration(Date.now() - (request.since ?? request.at))),
+		h('time', {}, duration(serverNow(app) - (request.since ?? request.at))),
 		h('button', { type: 'button', onclick: () => stopPlanning(app) }, t`Stop`));
 }
 

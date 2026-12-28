@@ -21,3 +21,16 @@ test('an estimate for only part of the work is never presented as the finish of 
 	goal.mode = 'draft';
 	assert.equal(timeLeft({ goal, forecast }), null);
 });
+
+test('finish estimates and planning durations use the host, even if the viewer clock is ahead', async () => {
+	const { blank } = await import('../start.js');
+	const at = 1_700_000_000_000;
+	const goal = { running: true, mode: 'running', counts: { total: 4, integrated: 2 } };
+	const forecast = { at, pace: { basis: 2 }, finish: 180000 };
+	const app = { goal, forecast, scene: { at, received: performance.now() } };
+	assert.equal(text(timeLeft(app)), '≈ 3 min left');
+	app.lost = at + 120000;
+	assert.equal(text(timeLeft(app)), '≈ 1 min left');
+	goal.request = { stage: 'busy', since: at + 60000, text: 'Plan' };
+	assert.match(text(blank(app)), /1 min/);
+});

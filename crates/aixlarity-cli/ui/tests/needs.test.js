@@ -176,6 +176,23 @@ test('expanding a card and receiving another failure cannot grow the retry selec
 	assert.ok(disabled(button('Try again')));
 });
 
+test('a late request above the original stays out until explicitly selected', () => {
+	const { items, boxes, check, button, draw, sent } = panel('approve', 1);
+	const late = item('late');
+	draw([late, items[0]]);
+	assert.deepEqual(boxes().map(box => box.checked), [false, true]);
+	check(boxes()[1], false);
+	draw();
+	assert.ok(disabled(button('Allow')));
+	assert.ok(disabled(button('No, do this instead')));
+	assert.deepEqual(sent, []);
+	check(boxes()[0], true);
+	draw([items[0], late]);
+	assert.deepEqual(boxes().map(box => box.checked), [false, true]);
+	button('Allow 1 of 2').onclick();
+	assert.deepEqual(sent, [{ do: 'answer', ticket: 'late', call: 'ask-late', allowed: true, note: null }]);
+});
+
 test('a hidden or excluded approval stays unchecked even as the only remaining request', () => {
 	const { items, sent, boxes, check, button, draw } = panel('approve', 7);
 	button('Show 1 more').onclick();

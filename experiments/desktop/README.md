@@ -2,6 +2,21 @@
 
 2026-12-26 在 Apple Silicon 上分三部分驗證。真實模型只接觸臨時的算術專案。桌面操作模擬使用獨立測試專案，不會讓 200 次操作消耗模型額度。
 
+## 0.22.1 的跨裝置計時
+
+[待辦排序](priority.py)讓寬螢幕的時鐘快 12 分鐘、窄螢幕的時鐘慢 12 分鐘，逐筆核對等候時間是否合理。若出現負值導致時間消失，或顯示的等候時間早於測試開始，都會失敗。[互相監督](oversight.py)也在觸控模式讓時鐘慢 12 分鐘，確認剛完成的示範與專案檢查仍會列在最近 24 小時的統計中。模型服務使用本機替身。
+
+```sh
+for browser in chromium firefox webkit; do
+  python3 -B experiments/desktop/priority.py --binary BINARY --browser "$browser"
+  python3 -B experiments/desktop/oversight.py --binary BINARY --browser "$browser"
+done
+cargo test -p aixlarity --test goals project_overview_keeps_older_questions_and_refreshes_their_summaries
+(cd crates/aixlarity-cli/ui && npm test)
+```
+
+[協作測試](collaboration_500.py)的情境 14 刻意清空兩張工單的選取狀態，核對「允許」已停用，再指定其中一張。兩筆請求不一定同時出現，晚到的請求不會自動加入。只跑這一項可加上 `--cases 14`，保留 `--recap` 可一併核對回顧內容。
+
 ## 0.22.0 的執行與互審動態
 
 [動態測試](activity.py)會建立暫存 Git 專案，只信任這個測試專案，並啟動 100 個內建模擬代理。第一張和最後一張工單同名。其餘 99 張在約 66 秒時有新動態，最後一張在約 225 秒時才再回報。這項測試會實際等過 3 分鐘，另開一個時鐘快 12 分鐘的手機瀏覽器畫面，檢查是否誤報。每次約需 4 分鐘。舊版只測展開清單的次數。

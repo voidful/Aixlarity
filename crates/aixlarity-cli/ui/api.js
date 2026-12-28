@@ -96,14 +96,18 @@ async function send(path, options) {
 
 /** `project`: the folder that this is about. */
 export async function call(method, params = {}, project = whereabouts().project) {
-	const body = JSON.stringify({ project, method, params });
+	// Only these object snapshots contain times that must be compared with
+	// the host clock. Keep the stamp out of saved runs and tool arguments.
+	const clock = method === 'projects/list' || method === 'projects/forget' || method === 'goals/list'
+		|| ['oversight/open', 'oversight/demo', 'oversight/canary', 'oversight/audit', 'oversight/review'].includes(method);
+	const body = JSON.stringify({ project, method, params, clock: clock || undefined });
 	const answer = await (await send('/api/call', { method: 'POST', body })).json().catch(() => {
 		throw new Lost();
 	});
 	if (answer.error !== undefined) {
 		throw new Error(answer.error);
 	}
-	return answer.result;
+	return clock && Number.isSafeInteger(answer.at) ? { ...answer.result, at: answer.at } : answer.result;
 }
 
 /** Says that somebody still has this page, although they do not look at it. */

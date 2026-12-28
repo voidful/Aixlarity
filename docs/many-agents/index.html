@@ -447,6 +447,7 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
     <p>時間從這一回合最近一次動態開始算。還沒有動態時，畫面會顯示這一回合已經開始多久。互審有自己的計時，原始審查紀錄不會出現在這裡。工單上的剩餘時間是這一回合的時限，整個目標預計還要多久則看畫面上方。</p>
     <p>編譯或互審有時要等幾分鐘。這項提示不會自動重試或停工，也不會增加<strong>等你處理</strong>的件數。收到新動態後，提示就會消失。若畫面顯示連線中斷，先等連線恢復，再判斷目前進度。</p>
     <p>要找其他專案，按 <kbd>G</kbd>。有符合條件的目標時，選<strong>超過 3 分鐘沒新動態</strong>，就能分別看到執行和互審的件數。點選目標時，畫面會重新讀取最新狀態。等待你核准、已暫緩或尚未開始的工單都不列入計算。</p>
+    <p>同一張工單可能同時有未讀進度，又超過 3 分鐘沒新動態。例如你離開後，代理開始編譯程式，過了 3 分鐘還在執行。工單開始執行的紀錄仍是未讀，編譯期間則沒有新回報。跨專案清單會以執行電腦上次更新清單的時間計算等候多久。手機快幾分鐘或慢幾分鐘，都不會改變等候時間。</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">查看目前專案中久沒更新的目標，再查指定目標的工單</span></div>
         <div class="window-body"><pre><code class="language-bash">aixlarity goal list --quiet-agents

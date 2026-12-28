@@ -498,7 +498,7 @@ test('the handoff activity filter includes recovered work without creating a cur
 test('activity gaps span groups, keep approval counts unchanged and only route to live work', () => {
 	const quiet = (longest_ms, working, reviewing) => ({ quiet: { longest_ms, working, reviewing } });
 	const projects = [
-		project('/client', goal('one', [permission], quiet(183000, 1, 0)), goal('recent', [], quiet(180000, 0, 1))),
+		project('/client', goal('one', [permission], { ...quiet(183000, 1, 0), unread: { updated: 3 } }), goal('recent', [], quiet(180000, 0, 1))),
 		project('/service', goal('two', [], quiet(421000, 0, 1)), { ...done('done'), ...quiet(550000, 2, 0) }),
 	];
 	const app = page(...projects);
@@ -508,7 +508,7 @@ test('activity gaps span groups, keep approval counts unchanged and only route t
 	const [first, second] = rows(app);
 	assert.equal(rows(app).length, 2);
 	assert.match(text(first), /two.*Longest gap · 7 min 1 s.*Reviews without updates · 1/);
-	assert.match(text(second), /one.*Working without updates · 1/);
+	assert.match(text(second), /one.*Working without updates · 1.*Unread changes · 3 tickets/);
 	first.props.onclick();
 	assert.deepEqual(app.opened, [['/service', 'two', { kind: 'quiet' }]]);
 	type(app, 'client');
@@ -530,4 +530,27 @@ test('activity gaps span groups, keep approval counts unchanged and only route t
 	assert.match(text(tab(app, 'attention')), /1$/);
 	app.guest = true;
 	assert.equal(overview(app), undefined);
+});
+
+test('project, workspace and switcher waits use their own last successful snapshot', async () => {
+	const since = 1_700_000_000_000;
+	const request = goal('check', [{ ...permission, tickets: 1, oldest_since: since }]);
+	const projects = [project('/work', request)];
+	for (const source of ['home', 'project', 'other']) {
+		const app = page(...projects);
+		app.hall.known.at = since + 10000;
+		if (source !== 'home') {
+			app.project = '/work';
+			app.workspace = { at: since + 11000, goals: [request] };
+		}
+		if (source === 'other') app.id = 'current';
+		else assert.match(text(rows(app)[0]), source === 'home' ? /Longest wait 10 s/ : /Longest wait 11 s/);
+		const read = at => refreshOverview(app, () => ({ at, projects, goals: [request] }));
+		await read(since + 15000);
+		assert.match(text(rows(app)[0]), /Longest wait 15 s/);
+		await refreshOverview(app, () => { throw Error('offline'); });
+		assert.match(text(rows(app)[0]), /Longest wait 15 s/);
+		await read(since + 31000);
+		assert.match(text(rows(app)[0]), /Longest wait 31 s/);
+	}
 });

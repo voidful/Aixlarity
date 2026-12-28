@@ -123,6 +123,10 @@ def run(browser, binary, locale, width, screenshots=None, touch=False):
             ctx = browser.new_context(locale=locale, viewport={"width": width, "height": 860},
                                       has_touch=touch, reduced_motion="reduce",
                                       color_scheme="dark" if touch else "light")
+            if touch:
+                # A recent test could disappear as a future event on a slow
+                # device. Both demo and project runs must still appear.
+                ctx.add_init_script("const wall = Date.now; Date.now = () => wall() - 12*60*1000")
             ctx.route("**/*", route)
             page = ctx.new_page()
             page.on("pageerror", lambda error: errors.append(str(error)))

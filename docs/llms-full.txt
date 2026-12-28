@@ -8,6 +8,7 @@ Facts, as of the date in the sitemap:
 - Release checks cover installation on macOS (Apple silicon and Intel) and Linux (arm64 and x64). On Windows it runs in WSL 2, tested on Windows Server 2025.
 - [Voluntary study](https://aixlarity.com/en/participate/) recruiting 500 developers worldwide. Official-site submission requires explicit confirmation and supports withdrawal. Self-reports and automated scenarios are counted separately from verified participants.
 - [Browser exercise](https://aixlarity.com/en/try/) with six downloadable practice projects. Replays recorded outcomes from the built-in scripted executor. The page runs no commands and calls no AI.
+- In 0.22.1, [waiting times across projects](https://aixlarity.com/en/many-agents/#activity), planning durations, the finish estimate and the supervision window use the host clock. Unread changes can remain after a ticket stops reporting.
 - In 0.22.0, [find active tickets with a gap in activity](https://aixlarity.com/en/many-agents/#activity). Press G for other goals or choose Team → Longest gap. Run `aixlarity goal list --quiet-agents` in a project and `aixlarity goal status GOAL_ID --activity` for the current tickets. Over three minutes without an update is informational. It does not trigger a retry, approval or stop.
 - In 0.21.0, [find a ticket in a recap](https://aixlarity.com/en/many-agents/#recap-search) by title, ID or current agent. Filter active goals by blocked handoffs during the unread interval. Counts include separate review blocks and exclude raw content. [Try catching up across three projects](https://aixlarity.com/en/try/#catch-up) with recorded examples.
 - In 0.20.0, the owner can [catch up across projects](https://aixlarity.com/en/many-agents/#unread). Filter unread ticket activity to see earlier failures that ended in integration. Run `aixlarity goal list --unread` in one project. Marking a recap as read covers the displayed interval and never answers a request.
@@ -40,7 +41,7 @@ Facts, as of the date in the sitemap:
 
 Source: https://aixlarity.com/
 
-v0.22.0找出最久沒更新的工單
+v0.22.1跨裝置查看等候時間
 
 ## 多個 AI 分工， 彼此把關。
 
@@ -580,6 +581,8 @@ aixlarity goal try 'npm test'
 編譯或互審有時要等幾分鐘。這項提示不會自動重試或停工，也不會增加**等你處理**的件數。收到新動態後，提示就會消失。若畫面顯示連線中斷，先等連線恢復，再判斷目前進度。
 
 要找其他專案，按 `G`。有符合條件的目標時，選**超過 3 分鐘沒新動態**，就能分別看到執行和互審的件數。點選目標時，畫面會重新讀取最新狀態。等待你核准、已暫緩或尚未開始的工單都不列入計算。
+
+同一張工單可能同時有未讀進度，又超過 3 分鐘沒新動態。例如你離開後，代理開始編譯程式，過了 3 分鐘還在執行。工單開始執行的紀錄仍是未讀，編譯期間則沒有新回報。跨專案清單會以執行電腦上次更新清單的時間計算等候多久。手機快幾分鐘或慢幾分鐘，都不會改變等候時間。
 
 ```
 aixlarity goal list --quiet-agents
@@ -2780,7 +2783,7 @@ Source: https://aixlarity.com/refs/
 
 Source: https://aixlarity.com/en/
 
-v0.22.0Find active tickets with long gaps
+v0.22.1Check wait times across devices
 
 ## One project. One AI team.
 
@@ -3305,6 +3308,8 @@ The clock starts at the latest activity in the current turn. Until the first upd
 Builds and reviews can take a few minutes. This indicator never retries work, stops an agent or adds to the **Needs you** count. It clears when activity resumes. If the connection drops, wait for a fresh update before judging progress.
 
 Press `G` for other projects. When any goals qualify, select **No update for over 3 min** for separate counts of work and reviews. Open a goal to see its current state. Tickets waiting for approval, on hold or yet to start are excluded.
+
+A ticket can have unread changes and still go more than 3 minutes without an update. For example, you may have missed the start of a build that has yet to report again. Wait times across projects use the last update from the computer running the agents, even if your phone’s clock is a few minutes ahead or behind.
 
 ```
 aixlarity goal list --quiet-agents

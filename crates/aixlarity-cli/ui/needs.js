@@ -500,7 +500,7 @@ function accepted(app) {
 // ---- what happened by itself ----
 
 function lately(app) {
-	const now = Date.now();
+	const now = serverNow(app);
 	return app.lately.length > 0 && h('section.lately', { key: 'lately' },
 		h('h2', {}, t`Lately`),
 		h('ol', {}, app.lately.map(({ ticket, at, cause, again }) =>

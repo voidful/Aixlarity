@@ -69,7 +69,12 @@ async function request(app, s, action, data, finish) {
 	s.schedule();
 	try {
 		const answer = await call(`oversight/${action}`, { zh, ...data }, s.project);
-		if (s === app.inspection && app.project === s.project) finish(answer);
+		if (s === app.inspection && app.project === s.project) {
+			// A newly completed run must count even when the viewer's wall
+			// clock is behind. Keep the 24-hour window local to this panel.
+			if (Number.isFinite(answer.at)) s.clock = { at: answer.at, received: performance.now() };
+			finish(answer);
+		}
 	} catch (error) {
 		s.error = error instanceof Lost ? t`Connection lost. Check history before retrying a paid request.`
 			: error instanceof Locked ? t`Reopen the app to get a new link.` : fromProgram(error.message);

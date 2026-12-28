@@ -3,6 +3,7 @@
 import { h } from './dom.js';
 import { place, t } from './i18n.js';
 import { severity } from './integrity.js';
+import { hostNow } from './news.js';
 
 export const groups = {
 	all: t`All five groups`, downgrade: t`Model identity`, refusal: t`Ordinary requests`,
@@ -58,7 +59,7 @@ export function status(run) {
 }
 
 export function board(s, inspect) {
-	const { recent, checks, scans, high, total, passed, changed, refusals, ordinary } = totals(s.runs, Date.now(), s.demo);
+	const { recent, checks, scans, high, total, passed, changed, refusals, ordinary } = totals(s.runs, hostNow(s.clock), s.demo);
 	const metric = (title, value, detail, attention) => h('section', {},
 		h('h3', {}, title), h('strong', { class: attention && 'bad' }, value), h('span.dim', {}, detail));
 	const latest = checks.slice(0, 12).reverse();

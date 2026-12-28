@@ -484,12 +484,26 @@ class Replay(Visit):
             self.spotlight()
             if case == 14:
                 expect(card.locator(".which input")).to_have_count(2)
-                card.locator(".which").filter(has_text=self.right).locator("input").uncheck()
-                card.locator("[data-key=y]").click()
+                # An approval arriving after its peer stays unchecked. Either
+                # can be the late one. Explicitly choose what may be allowed,
+                # even if the earlier request was the one we want to deny.
+                before = list(self.commands)
+                left = card.locator(".which").filter(has_text=self.left).locator("input")
+                right = card.locator(".which").filter(has_text=self.right).locator("input")
+                allow = card.locator("[data-key=y]")
+                right.uncheck()
+                left.uncheck()
+                expect(allow).to_be_disabled()
+                require(self.commands == before, "clearing the batch issued a command")
+                left.check()
+                expect(right).not_to_be_checked()
+                expect(card.locator(".which input:checked")).to_have_count(1)
+                allow.click()
                 expect(card.locator(".which")).to_have_count(1)
                 expect(card.locator(".which")).to_contain_text(self.right)
                 require(
-                    self.commands[-1]["ticket"] == "part0" and self.commands[-1]["allowed"],
+                    len(self.commands) == len(before) + 1
+                    and self.commands[-1]["ticket"] == "part0" and self.commands[-1]["allowed"],
                     "included an unchecked approval",
                 )
                 remaining = card.locator(".which input")
@@ -501,6 +515,8 @@ class Replay(Visit):
             card.locator("form button.primary").click()
             expect(done).to_be_visible(timeout=9000)
             last = self.commands[-1]
+            if case == 14:
+                require(len(self.commands) == len(before) + 2, "unexpected extra answer")
             require(
                 not last["allowed"]
                 and last["note"] == note

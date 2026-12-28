@@ -35,3 +35,12 @@ test('the latest review replaces its original scan without counting the opinion 
 	assert.match(status(review).children[0].text, /2 high or critical incl. review/);
 	assert.match(status({ ...review, incomplete: true }).children[0].text, /Incomplete check/);
 });
+
+test('the latest supervision run is not treated as future data on a slow phone', () => {
+	const at = Date.now() + 720000;
+	const run = { ...result('recent', 3, 4), started_at: at - 1000, counts: { high: 0, medium: 0, critical: 0 } };
+	Object.assign(run.measurement, { profile: 'local', suite: 'all' });
+	const state = { clock: { at, received: performance.now() }, runs: [run], demo: false };
+	const content = node => node.text ?? node.children.map(content).join(' ');
+	assert.match(content(board(state, () => {})[1]), /3 of 4 completed questions/);
+});

@@ -6,6 +6,20 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.22.1] — 2026-12-28
+
+### 跨裝置查看等候時間
+
+- 手機瀏覽器和執行電腦的時間不同時，[跨專案清單](https://aixlarity.com/many-agents/#activity)仍會顯示正確的等候時間。連線中斷時，清單會停在最後一次成功更新的時間。
+- 規劃耗時、預估剩餘時間、最近的整合紀錄與「互相監督」的 24 小時統計也改用執行電腦的時間。
+- 代理超過 3 分鐘沒回報時，畫面會分別標示未讀進度和距離最近一次回報的時間。選「協作」中的「最久沒更新」或執行 `aixlarity goal list --quiet-agents` 查看。
+
+### Check wait times across devices
+
+- [Waits across projects](https://aixlarity.com/en/many-agents/#activity) now use the host computer’s clock, even if a phone is ahead or behind. A disconnected overview stays at its last successful update.
+- Planning durations, time remaining, recent integrations and the 24-hour supervision window also use the host clock.
+- Unread changes and long gaps have separate labels. Choose **Team → Longest gap** or run `aixlarity goal list --quiet-agents` to find active tickets that have gone over three minutes without an update.
+
 ## [0.22.0] — 2026-12-28
 
 ### 找出最久沒更新的工單

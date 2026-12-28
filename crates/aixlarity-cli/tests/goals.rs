@@ -1375,6 +1375,20 @@ fn project_overview_keeps_older_questions_and_refreshes_their_summaries() {
         page.call("goals/list", json!({"compact": true}))["goals"],
         list["goals"]
     );
+    // Old clients get exactly the same object. A phone can ask for the
+    // host timestamp beside it, never inside the result or a single row.
+    let params = json!({"summary": true});
+    assert_eq!(
+        page.try_call("goals/list", &params),
+        json!({"result": list})
+    );
+    let call =
+        json!({"project": page.project, "method": "goals/list", "params": params, "clock": true});
+    let start = aixlarity_core::goals::journal::now_ms();
+    let timed = page.post("/api/call", &call.to_string());
+    let at = timed["at"].as_u64().unwrap();
+    assert!((start..=aixlarity_core::goals::journal::now_ms()).contains(&at));
+    assert_eq!(timed, json!({"result": list, "at": at}));
     let other = page.call("goals/list", json!({"summary": true, "skip": goal}));
     assert_eq!(
         other["goals"],

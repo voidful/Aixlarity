@@ -29,6 +29,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use aixlarity_core::goals::follow::Follower;
+use aixlarity_core::goals::journal::now_ms;
 use aixlarity_core::goals::picture::Memory;
 use aixlarity_core::goals::store::Store;
 use aixlarity_core::goals::Goals;
@@ -557,6 +558,9 @@ impl Site {
             self.goals.answer(project, method, params).await
         };
         let answer = match answer {
+            // One host timestamp per requested snapshot. Keep transport time
+            // out of the strict result schema, including every goal summary.
+            Ok(result) if call["clock"] == true => json!({"result": result, "at": now_ms()}),
             Ok(result) => json!({"result": result}),
             Err(error) => json!({"error": error.to_string()}),
         };

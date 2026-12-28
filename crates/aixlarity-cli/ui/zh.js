@@ -374,6 +374,7 @@ export const words = {
 	'No unread ticket activity in active goals.': '目前進行中的目標都沒有未讀的工單動態。',
 	'No matching activity. Select Updated tickets to see all unread progress.': '沒有符合條件的動態。選擇「有動態的工單」即可查看所有未讀進度。',
 	'Updated · {}': '有新動態 · {0}',
+	'Unread changes · {}': '未讀進度 · {0}',
 	'Had setbacks · {}': '曾失敗或中斷 {0} 張',
 	'Later integrated · {}': '其中 {0} 張後來已整合',
 	'Peer reviews · {}': '有互審紀錄 {0} 張',
