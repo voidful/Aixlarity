@@ -7,10 +7,10 @@
     <meta name="referrer" content="no-referrer">
     <meta name="description" content="Describe one multi-agent task, compare the tools you used and choose whether to share your experience with Aixlarity.">
     <title>Share your experience with Aixlarity</title>
-    <link rel="stylesheet" href="/feedback/feedback.css?v=4b3d48a2ffbd">
+    <link rel="stylesheet" href="/feedback/feedback.css?v=7d89382ec89e">
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Share your experience with Aixlarity","inLanguage":["en","zh-TW"]}</script>
-    <script defer src="/feedback/online.js?v=304219cba5b7"></script>
-    <script defer src="/feedback/feedback.js?v=a1d37e159cd7"></script>
+    <script defer src="/feedback/online.js?v=84f08930398c"></script>
+    <script defer src="/feedback/feedback.js?v=72c496adb5ea"></script>
 </head>
 <body>
 <header>
@@ -25,7 +25,7 @@
         <button type="button" id="language" lang="zh-TW">繁體中文</button>
     </div>
 </header>
-<main class="wrap">
+<main class="wrap" id="responseView">
     <h1 data-zh="這次協作，感覺如何？">How did your agents work together?</h1>
     <p data-zh="請回想最近一次用 Aixlarity 處理的任務，包含沒完成或中途放棄的經驗。每人請分享一次，所有結果都能幫我們改善產品。">Think of your most recent task in Aixlarity, even if you stopped early. Please share one experience per person. Every outcome helps us improve.</p>
     <p class="privacy" data-zh="自願參加，免登入。填寫和預覽都在這個分頁完成，不會讀取專案、對話或帳號。你可以只下載檔案。只有在官網另外確認送出，才會把回覆交給 Aixlarity 團隊。">Participation is optional. No sign-in. Filling out the form and previewing your answers happen in this tab without reading your project, chats or account. You can just download the file. Sending a response through the site takes a separate confirmation.</p>
@@ -86,12 +86,20 @@
                     <a id="saveOriginal" class="button" download="aixlarity-feedback.json" data-zh="下載原始回覆">Download original response</a>
                 </div>
             </div>
+            <div id="matchOffer" hidden>
+                <p data-zh="如果你參加了試用活動，也同意讓主辦人核對這次操作，可以只出示核對碼。畫面會隱藏答案和撤回碼。">In a supervised trial? If you agree to let the organizer check your session, you can show just the matching code. This hides your answers and withdrawal code.</p>
+                <button id="showMatch" type="button" data-zh="只顯示試用核對碼">Show only the matching code</button>
+                <p id="matchError" role="status"></p>
+            </div>
             <div id="receipt">
-                <label for="withdrawCode" data-zh="請先保存撤回碼">Save your withdrawal code first</label>
-                <input class="code" id="withdrawCode" type="text" readonly autocomplete="off" spellcheck="false">
-                <p data-zh="只有你持有這組碼。重新整理後就看不到，也無法補發。請勿公開或放進回覆檔。需要撤回時，回到這個頁面輸入撤回碼。">Only you have this code. It disappears on reload and cannot be recovered. Keep it private and separate from your JSON. Return to this page with the code to withdraw.</p>
-                <div class="actions">
+                <div id="keyFields">
+                    <label for="withdrawCode" data-zh="私人撤回碼">Private withdrawal code</label>
+                    <input class="code" id="withdrawCode" type="text" readonly autocomplete="off" spellcheck="false">
+                    <p data-zh="請在送出前保存撤回碼。重新整理後就看不到，也無法補發。請勿公開或放進回覆檔。需要撤回時，回到這個頁面輸入撤回碼。">Save this code before sending. It disappears on reload and cannot be recovered. Keep it private and separate from your JSON. Return to this page with the code to withdraw.</p>
                     <a id="saveCode" class="button" download="aixlarity-withdrawal.txt" data-zh="下載撤回碼">Download code</a>
+                </div>
+                <div class="actions">
+                    <button id="revealCode" type="button" hidden aria-controls="keyFields" aria-expanded="false"></button>
                     <button id="useCode" type="button" hidden data-zh="撤回這筆回覆…">Withdraw this response…</button>
                 </div>
             </div>
@@ -123,6 +131,19 @@
         </details>
         <p id="practice" hidden data-zh="示範與模擬僅供本機練習，統計時會排除，請勿寄送或公開張貼。">Demos and simulations are for local practice only. They are excluded from the results. Please do not email or post them.</p>
     </section>
+</main>
+<main class="wrap" id="matchView" hidden aria-labelledby="matchTitle">
+    <h2 id="matchTitle" tabindex="-1" data-zh="試用核對碼">Trial matching code</h2>
+    <p data-zh="如果你同意核對，可以私下把這組碼交給主辦人，讓對方找出你送出的回覆。">Only share this privately with the organizer if you agree to a check. They can use it to find the response you sent.</p>
+    <label for="matchCode" data-zh="這份回覆的核對碼">Matching code for this response</label>
+    <textarea id="matchCode" readonly rows="4" wrap="soft" autocomplete="off" autocapitalize="none" spellcheck="false" dir="ltr"></textarea>
+    <div class="actions">
+        <button id="copyMatch" type="button" class="primary" data-zh="複製核對碼">Copy matching code</button>
+    </div>
+    <p id="matchStatus" role="status"></p>
+    <p class="privacy" data-zh="這組碼在你的裝置上產生，不會自動送出，也不能用來撤回回覆。請保管好私人撤回碼。">This code is generated on your device. It is never sent automatically and cannot withdraw your response. Keep your withdrawal code private.</p>
+    <p data-zh="如果你正在分享畫面，請先停止分享，再返回查看私人資料。">If you are sharing your screen, stop sharing before you return to your private details.</p>
+    <button id="backToResponse" type="button" data-zh="返回回覆">Back to response</button>
 </main>
 </body>
 </html>

@@ -27,6 +27,12 @@
 
 ## 官網收件與核對 · Reviewing website responses
 
+參加有主辦人核對的試用時，受試者可在官網顯示「已收到」後選「只顯示試用核對碼」。這一步只在本機進行，不會再送出資料。核對畫面會隱藏答案和撤回碼。請在受試者另行同意後，私下比對這組 64 字元的核對碼和 `--online --draft` 清單裡的 `sha256`。應完整比對，不要只看開頭或結尾。這是經過欄位排序的回覆摘要，直接計算下載檔案的校驗碼會得到不同的結果。
+
+比對相符只代表找到這份回覆。核對碼無法證明是不同真人、本人使用過產品或同意參與核對。請另行確認上述三點，再依前節程序填寫核對清單。請勿索取私人撤回碼、公開核對碼或要求受試者分享整份回覆畫面。
+
+After a private submission is acknowledged, a consenting participant can choose **Show only the matching code**. Their browser hides the answers and withdrawal code and sends nothing further. Compare all 64 characters privately with the `sha256` column of `--online --draft`. The digest uses the normalized record in schema order. Hashing a formatted download produces a different value. A match only locates the response. Verify separate consent, observed use and unique participation before marking it reviewed. Never ask for a withdrawal code or a screenshot of the entire response. Keep codes private.
+
 預設離線分析。經授權的主辦人可在已安裝 `cloud` 相依套件且登入 Wrangler 的電腦，加上 `--online`。每次都從獨立的回饋資料庫讀取仍有效的回覆。分析工具不會把原始資料寫入硬碟。輸出 `--draft` 時只列出核對用的編號、摘要值和空白核對欄位。官網編號以 `web-` 開頭。請勿用本機檔案替代或另存撤回碼。若同意參加核對的受試者出示自己的回覆檔，可在本機比對回覆摘要和實際參與依據。回覆代碼相同只代表同一份回覆。撤回後移除對應的私人核對紀錄，重新執行統計。
 
 The analyzer stays offline by default. Authorized organizers with the cloud dependencies installed and a Wrangler login may add `--online` to any command. It reads current responses in memory through the private D1 view. A draft contains `web-N` receipts, digests and empty review fields. Match a consenting participant’s local JSON digest against their observed task separately. Never ask for withdrawal codes. Remove stale review rows after withdrawal and recompute. See [service handling and retention](../../cloud/feedback/README.md).
@@ -113,6 +119,7 @@ node --test experiments/feedback/analyze.test.mjs
 # Optional browser check using Python Playwright with installed Chrome.
 python3 experiments/feedback/test_flow.py
 node docs/build.mjs
+python3 -B experiments/feedback/test_online.py --browser chromium
 python3 -B experiments/feedback/test_worksheet.py --browser chromium
 ```
 

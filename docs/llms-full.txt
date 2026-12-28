@@ -1451,7 +1451,11 @@ Source: https://aixlarity.com/participate/
 
 選擇官網私下送出時，請先保存撤回碼。回覆透過 Cloudflare 傳送，在獨立資料庫保留 90 天，到期後不再納入分析並自動刪除。資料庫還原歷程最長另保留 7 天。要提早刪除，請[輸入撤回碼](https://aixlarity.com/feedback/index.html?lang=zh-TW#withdraw)。團隊只公布彙整統計，已公布的統計無法回溯撤回。
 
-**如何計算 500 人？**這是招募目標。公開回覆會先列為自述經驗。如果你參加了有主辦人核對的試用，可以另外同意主辦人核對你親自完成的步驟與隨機回覆代碼。每位受試者只計一次。請勿交出撤回碼。我們會分開報告使用人數、同一任務的比較人數和滿意度。
+### 參加試用活動時，如何核對回覆？
+
+如果你另外同意主辦人核對這次操作，等官網顯示「已收到」後，選**只顯示試用核對碼**。這時畫面會隱藏答案和撤回碼。你可以把核對碼私下交給主辦人，讓對方找出這份回覆。請勿提供撤回碼。若正在分享畫面，先停止分享再返回回覆。
+
+**如何計算 500 人？**這是招募目標。回覆會先列為自述經驗。核對碼只能比對回覆，主辦人還要確認你親自操作過，並排除重複參加的紀錄。每人只計一次。我們會分開報告使用人數、同一任務的比較人數和滿意度。
 
 ### 轉傳邀請
 
@@ -3936,7 +3940,11 @@ No sign-in, code, project names, personal details, screenshots or chats required
 
 For private submission here, save your withdrawal code first. Cloudflare delivers your response to a separate database. After 90 days the response is excluded and automatically deleted. Database recovery history may retain copies for up to 7 more days. To remove it sooner, [enter your withdrawal code](https://aixlarity.com/feedback/index.html?lang=en#withdraw). We publish only aggregates. Withdrawal cannot change previously published statistics.
 
-**How do we count 500 people?** This is a recruitment goal. Public submissions start as self-reports. If you join an organized study, you can separately agree to let the organizer check your steps and random response ID. Each verified participant counts once. Never share the withdrawal code. We report participation, same-task comparisons and satisfaction separately.
+### How do I match a response to a trial session?
+
+If you separately agree to let the organizer check your session, wait for the website to say “Received.” Choose **Show only the matching code** to hide your answers and withdrawal code. You can share the matching code privately with the organizer so they can find your response. Keep the withdrawal code private. Stop sharing your screen before going back to your response.
+
+**How do we count 500 people?** This is a recruitment goal. Responses start as self-reports. The code only matches a response. The organizer must also confirm that you used the product yourself and check for duplicate participation. We count each person once and report participation, same-task comparisons and satisfaction separately.
 
 ### Pass the invitation along
 

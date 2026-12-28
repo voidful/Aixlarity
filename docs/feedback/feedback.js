@@ -220,7 +220,7 @@ function start() {
     const preview = get('preview');
     const payload = get('payload');
     const address = get('privateAddress');
-    const online = window.privateFeedback?.(get);
+    const online = window.privateFeedback?.(get, copy);
     const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
     const requested = new URLSearchParams(location.search).get('lang');
     let zh = /^zh/i.test(requested || navigator.language);
