@@ -64,7 +64,7 @@ Aixlarity 是開放原始碼的多代理協作平台。你可以讓 **Claude Cod
 
 支援訂閱的版本可在「帳號」查看 [Aixlarity Pro 方案](https://aixlarity.com/faq/#pro)。Pro 最多可連結五台電腦，讓代理做完手邊工作再停，或在電腦預先允許後繼續執行。月繳和年繳均自動續訂，價格與供應情形以商店顯示為準。AI 方案和模型費用另計。[商店送審與封測進度](mobile/store/README.md)
 
-[配對說明](https://mobile.aixlarity.com/) · [Cloudflare 連線服務與測試](cloud/README.md) · [訂閱策略與成本試算](cloud/BUSINESS.md)
+[加入 Android 封閉測試](https://aixlarity.com/android/) · [配對說明](https://mobile.aixlarity.com/) · [Cloudflare 連線服務與測試](cloud/README.md) · [訂閱策略與成本試算](cloud/BUSINESS.md)
 
 ## 快速開始
 

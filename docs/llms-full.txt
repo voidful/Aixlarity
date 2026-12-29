@@ -6,6 +6,7 @@ Facts, as of the date in the sitemap:
 
 - Runs on the user's own computer or in their own GitHub Codespace. Desktop goals run locally. The optional [iOS and Android source preview](https://aixlarity.com/en/many-agents/#mobile) pairs one goal with a Cloudflare relay for status and pause. Pair with CLI 0.7.0 or later to see counts by scheduling reason. [Pro subscriptions](https://aixlarity.com/en/faq/#pro) require a supported store build and store availability. The service verifies purchases for both stores. Public sales have not been verified.
 - Release checks cover installation on macOS (Apple silicon and Intel) and Linux (arm64 and x64). On Windows it runs in WSL 2, tested on Windows Server 2025.
+- [Android closed test](https://aixlarity.com/en/android/) for the companion app. Use the same Google account for the group, Google Play opt-in and installation. Test the offline demo without a purchase. Google Play participation is separate from product feedback.
 - [Voluntary study](https://aixlarity.com/en/participate/) recruiting 500 developers worldwide. Official-site submission requires explicit confirmation and supports withdrawal. Self-reports and automated scenarios are counted separately from verified participants.
 - [Browser exercise](https://aixlarity.com/en/try/) with six downloadable practice projects. Replays recorded outcomes from the built-in scripted executor. The page runs no commands and calls no AI.
 - In 0.23.0, [review new changes](https://aixlarity.com/en/many-agents/#result-review) while other agents continue. The app checks the displayed version before applying or sending work. Use `aixlarity goal diff --json` to obtain a goal ID and revision, `diff --since` to compare and `accept --revision` or `push --revision` with the full goal ID to require an exact match.
@@ -188,7 +189,9 @@ iOS · Android / 手機版
 
 免費版可連結一台電腦，也能在離線示範中試用多台裝置。支援訂閱的版本另有 [Aixlarity Pro](https://aixlarity.com/faq/#pro)，最多可同時連結五台，還能讓代理做完手邊的工作再停。
 
-查看配對步驟 →
+參加 Android 封閉測試 →
+
+查看配對步驟
 
 (Android 離線示範，16 張工單已整合 8 張，下一批可派工 1 張，另有 2 張等候中)
 
@@ -785,6 +788,8 @@ aixlarity goal check-instruction check resolved --goal GOAL_ID --note 15 --commi
 即使中途遇到困難，也歡迎[自願回饋](https://aixlarity.com/participate/)。若想比較兩款工具，可以先用[離線試用紀錄表](https://aixlarity.com/participate/#compare)記下同一項任務的驗收條件。只做過示範或自動測試，請把練習結果留在本機。
 
 #### 配對 iOS 或 Android 手機版
+
+想用 Android 試試看？先[參加 Google Play 封閉測試](https://aixlarity.com/android/)。安裝後可以直接開啟離線示範，不用訂閱或連結電腦。
 
 準備[手機 App（原始碼與建置說明）](https://github.com/voidful/Aixlarity/tree/main/mobile)及電腦端 0.7.0 以上的指令列工具。在手機註冊後妥善保存復原碼，選「裝置」裡的「連結電腦」。在專案資料夾執行第一行，將第二行的 FULL_GOAL_ID 換成列出的完整目標 ID。
 
@@ -1451,6 +1456,8 @@ Source: https://aixlarity.com/participate/
 
 已經用過，分享這次經驗 →
 
+想試手機版？[參加 Android 封閉測試](https://aixlarity.com/android/)。是否加入 Google Play 測試，與是否分享實際專案經驗分開決定。
+
 ### 從一件你原本就要做的事開始
 
 選一個自己有權修改的專案。例如，替購物網站增加折扣條件、讓手機在斷線後繼續同步，或修好一個時好時壞的測試。第一次使用可以先做[免安裝練習](https://aixlarity.com/try/)，再依[入門說明](https://aixlarity.com/many-agents/)用自己的專案試一次。實際執行會使用你所選 AI 服務的額度，請先設定預算。
@@ -1496,6 +1503,76 @@ Aixlarity 正在邀請全球 500 位開發者，分享多個 AI 代理在同一�
 自願參加，免登入，不必上傳程式碼。可以先預覽，再決定是否分享。
 https://aixlarity.com/participate/
 ```
+
+---
+
+Source: https://aixlarity.com/android/
+
+Android 封閉測試 · 1.0.0 第 5 版
+
+## 用手機掌握代理進度
+
+邀請你參加 14 天的免費測試，看看哪些工單在等你。離線示範不用登入 Aixlarity，也不會用到 AI 額度。
+
+查看加入步驟 ↓轉傳邀請
+
+(掃描 QR Code，用 Android 手機開啟本頁)
+
+用手機掃描開啟本頁
+
+**Google Play 正在審查測試群組設定。**你可以先加入群組。若第 2 步尚未開放，請保留本頁，稍後再試。
+
+### 請全程使用同一個 Google 帳號
+
+選用 Android 手機上登入 Play 商店的帳號。以下連結會另開分頁，完成每一步後請回到這裡。
+
+加入 Google 群組
+
+登入後，在「Aixlarity Android Test」選「加入群組」。可選擇不收電子郵件。Google 和群組擁有者能看到你的帳號，其他測試者看不到成員名單或信箱。
+
+開啟測試群組 ↗
+
+在 Google Play 確認參加
+
+在測試頁選擇成為測試人員。看到 Google Play 顯示你已加入測試，才算完成這一步。只加入群組不會計入測試天數。
+
+加入 Play 測試 ↗
+
+安裝 Aixlarity
+
+在 Android 手機上開啟商店頁面。若暫時無法安裝，請先核對帳號和第 2 步的狀態，稍後再試。供應情形依裝置與所在地區而定。
+
+前往 Play 商店 ↗
+
+若群組顯示你沒有權限閱讀討論，這是正常的。請到「關於」登入，查看自己是否已加入群組。找不到入口時，可參閱 [Google 群組說明](https://support.google.com/groups/answer/1067205?hl=zh-Hant)。
+
+### 先試一次暫停
+- 點「離線試用，不用登入」。展開 Studio Mac 的「派工預覽」，找出兩張工單各自在等什麼。
+- 點「暫停」，確認裝置名稱後再按一次。畫面應顯示「暫停 · 已執行」，進行中的工單降為 0，已整合的 8 張工單保持不變。
+- 按「重設」重新練習。想試實際連線時，再依[配對說明](https://aixlarity.com/many-agents/#mobile)連結電腦。真正的工作要等電腦回覆，核准指令與驗收成果也在電腦上進行。
+
+**請勿下單。**這次測試無須訂閱。看到 Pro 月繳或年繳價格時，請停在價格頁。[封閉測試也可能實際扣款](https://developer.android.com/google/play/billing/test?hl=zh-tw)。
+
+### 試用期間與回饋
+
+如果方便，請在 Google Play 連續保留測試資格至少 14 天，期間實際使用幾次。歡迎告訴我們哪個狀態最難懂，或哪一步跟預期不同。參加完全自願，可隨時從第 2 步的測試頁退出，再從 Google 群組離開。
+
+加入或安裝遇到問題，請來信 [support@eric-lam.com](mailto:support@eric-lam.com)。請勿附上帳號、復原碼、配對碼或專案內容。也歡迎[分享 Android 使用經驗](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=android&build=mobile-1.0.0-5)。只試過示範請選「示範或教學練習」，回覆留在本機。參加封測不會自動加入[實際專案試用研究](https://aixlarity.com/participate/)。
+
+[隱私權政策](https://mobile.aixlarity.com/privacy) · [解除連結](https://mobile.aixlarity.com/unlink) · [刪除手機帳號](https://mobile.aixlarity.com/delete) · [Google Play 測試規定](https://support.google.com/googleplay/android-developer/answer/14151465?hl=zh-Hant)
+
+### 轉傳測試邀請
+
+```
+想試試用手機追蹤多個 AI 代理的工作嗎？Aixlarity 正在招募 Android 封閉測試者。可先試離線示範，免費參加，請勿購買訂閱。
+
+請用同一個 Google 帳號加入群組，再到 Google Play 確認參加。若方便，請連續保留測試資格 14 天，實際用幾次，隨時可退出。
+https://aixlarity.com/android/
+```
+
+下載 QR Code
+
+查看英文邀請
 
 ---
 
@@ -2956,7 +3033,9 @@ See how many tickets have landed, why others are waiting and how much budget rem
 
 Link one desktop for free or try several in the offline demo. Where subscriptions are available, [Aixlarity Pro](https://aixlarity.com/en/faq/#pro) supports up to five links and lets you stop after agents finish their current work.
 
-Pair a goal →
+Join the Android closed test →
+
+Pair a goal
 
 (Android offline demo with eight of sixteen tickets integrated, one ready for dispatch and two waiting)
 
@@ -3538,6 +3617,8 @@ Unfinished tasks are welcome in the [voluntary study](https://aixlarity.com/en/p
 
 #### Pair the iOS or Android app
 
+On Android, [join the Google Play closed test](https://aixlarity.com/en/android/). After installation you can try the offline demo without subscribing or pairing a desktop.
+
 Have the [mobile app and build guide](https://github.com/voidful/Aixlarity/tree/main/mobile) handy and install desktop CLI 0.7.0 or later. Create an account in the app, save the recovery code, then select **Devices → Link desktop**. Replace FULL_GOAL_ID below with the full ID printed by the first command.
 
 ```
@@ -3962,6 +4043,8 @@ We’re inviting 500 developers to share a real experience. When several agents 
 
 Already tried it? Share your experience →
 
+Want to try the mobile app? [Join the Android closed test](https://aixlarity.com/en/android/). Joining the Google Play test and sharing a real project experience are separate choices.
+
 ### Pick a task you already need to do
 
 Use a project you have permission to change. Add a discount rule to a store, resume a mobile sync after a network interruption or fix an intermittent test. New here? Try the [browser exercise](https://aixlarity.com/en/try/) and follow the [getting started guide](https://aixlarity.com/en/many-agents/) with your own project. Real runs use your chosen AI service’s allowance. Set a budget first.
@@ -4007,6 +4090,76 @@ Try one of your own recent tasks. Could you tell who was doing what, where work 
 Participation is voluntary. No sign-in or code upload. Preview first and decide whether to share.
 https://aixlarity.com/en/participate/
 ```
+
+---
+
+Source: https://aixlarity.com/en/android/
+
+Android closed test · 1.0.0 build 5
+
+## Follow your agents from your phone
+
+See which tickets need you. Join the 14-day test for free. The offline demo needs no Aixlarity account or AI credits.
+
+How to join ↓Share an invite
+
+(Scan this QR code to open this page on your Android phone)
+
+Scan to open on Android
+
+**Google Play is reviewing group access.** You can join the group now. If step 2 is unavailable, bookmark this page and try again later.
+
+### Use the same Google account throughout
+
+Use the account you use in the Play Store on your Android phone. Each link opens in a new tab. Return here after each step.
+
+Join the Google Group
+
+Sign in and choose “Join group” on Aixlarity Android Test. You can opt out of email. Google and the group owner can see your account. Other testers cannot see the member list or member email addresses.
+
+Open the group ↗
+
+Opt in on Google Play
+
+Choose to become a tester. Look for confirmation from Google Play. Your time in the test starts after you opt in on Play. Group membership alone does not count.
+
+Join the Play test ↗
+
+Install Aixlarity
+
+Open the store listing on your Android phone. If installation is unavailable, check your account and your status in step 2, then try again later. Availability varies by device and region.
+
+Open Play Store ↗
+
+Access to group conversations is restricted. You can still sign in on the About page and check your membership. See [Google Groups Help](https://support.google.com/groups/answer/1067205?hl=en) if you can’t find the join button.
+
+### Try pausing a goal
+- Choose “Try demo without signing in”. Expand “Dispatch preview” under Studio Mac. See why two tickets are waiting.
+- Tap “Pause”, check the device name and confirm. Look for “Pause · Applied”. The number of working tickets should drop to zero, with eight still integrated.
+- Tap “Reset” to try again. To try a real connection, [pair a desktop](https://aixlarity.com/en/many-agents/#mobile). Real commands wait for a reply from your desktop. Approvals and acceptance stay on the desktop.
+
+**Please don’t buy anything.** This test requires no subscription. If you see monthly or annual Pro pricing, stop at the price screen. [Closed tests can incur real charges](https://developer.android.com/google/play/billing/test).
+
+### During the test
+
+If you can, stay opted in on Google Play for at least 14 consecutive days and try the app several times. Tell us where you lost track of a task or what surprised you. Participation is voluntary. Leave at any time via the Play test page in step 2, then leave the Google Group.
+
+For help joining or installing, email [support@eric-lam.com](mailto:support@eric-lam.com). Omit account IDs, recovery codes, pairing codes and project details. You can also [share Android feedback](https://aixlarity.com/feedback/index.html?lang=en#surface=android&build=mobile-1.0.0-5). If you only tried the demo, select the demo or tutorial option to keep your answers local. Joining this test does not enroll you in our [real project study](https://aixlarity.com/en/participate/).
+
+[Privacy](https://mobile.aixlarity.com/privacy) · [Unlink a device](https://mobile.aixlarity.com/unlink) · [Delete a mobile account](https://mobile.aixlarity.com/delete) · [Play testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)
+
+### Share an invitation
+
+```
+Want to track several AI agents from your phone? Join the Aixlarity Android closed test and try the offline demo. Joining is free. Please don’t buy a subscription.
+
+Join the group and opt in on Google Play with the same Google account. If you can, stay opted in for 14 consecutive days and try the app several times. You can leave at any time.
+https://aixlarity.com/en/android/
+```
+
+Download QR code
+
+繁體中文邀請
 
 ---
 

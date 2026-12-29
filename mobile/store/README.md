@@ -26,11 +26,11 @@ Neither store has launched paid sales. Both use `ai.aixlarity.mobile.pro.monthly
 
 ### Google Play 封閉測試 · Closed testing
 
-[測試者操作指南 · Instructions for testers](closed-test.md)
+[公開招募](https://aixlarity.com/android/) · [English invitation](https://aixlarity.com/en/android/) · [測試者操作指南 · Instructions for testers](closed-test.md)
 
-2026 年 12 月 26 日 23:35（台灣時間）已將第 5 版發布至 Alpha。當晚回查時，沒有待發布的變更。尚未指定測試名單，管道顯示未啟用，已加入 0 人。請取得測試者同意後再設定名單，將信箱和個別回覆保留在儲存庫外。依 [Google Play 規定](https://support.google.com/googleplay/android-developer/answer/14151465?hl=zh-Hant)，至少 12 位測試者須連續加入滿 14 天，才能申請正式發行。請在 Play Console 核對實際加入人數，記錄意見與修正。
+第 5 版已於 2026 年 12 月 26 日發布到 Alpha。12 月 29 日，Google Play 已收到使用專用群組 Aixlarity Android Test 管理測試資格的變更，狀態為審查中。送審前顯示 0 人加入。請以 Play 管理中心的實際加入人數和測試天數為準。加入群組、瀏覽網頁、安裝測試 APK 或完成離線示範都不能用來推算人數。依 [Google Play 測試規定](https://support.google.com/googleplay/android-developer/answer/14151465?hl=zh-Hant)，至少 12 位測試者須連續加入滿 14 天，才能申請正式發行。請記錄實際意見與改善結果，信箱和個別回覆不放進儲存庫。
 
-Build 5 was released to Alpha at 23:35 Taiwan time on December 26, 2026. That evening Play Console showed no pending changes, an inactive track, no testers selected and zero opt-ins. Obtain consent before adding testers. Keep addresses and individual responses outside the repository. Under [Google Play’s testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en), at least 12 testers must stay opted in for 14 consecutive days before applying for production access. Check opt-ins in Play Console and document feedback and fixes.
+Build 5 was released to Alpha on December 26, 2026. On December 29 (Taiwan time), the change to manage tester eligibility through Aixlarity Android Test was in review. Play showed zero opt-ins before submission. Check the count and elapsed days in Play Console. Group size, web traffic, APK installs and demo runs cannot establish participation. Under [Google Play’s requirements](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en), at least 12 testers must stay opted in for 14 consecutive days before applying for production access. Record actual feedback and fixes. Keep addresses and individual responses outside the repository.
 
 ### 核對方式 · Validation
 

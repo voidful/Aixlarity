@@ -62,7 +62,7 @@ Try the [iOS and Android preview](mobile/README.md) offline or link one computer
 
 In supported builds, open Account to see [Aixlarity Pro](https://aixlarity.com/en/faq/#pro). Link up to five desktops, let agents finish their current tickets before stopping, or resume work with prior desktop authorization. Monthly and yearly plans renew automatically. Your store shows availability and local prices. AI plans and model usage are billed separately. [Store submission and testing status](mobile/store/README.md)
 
-[Pairing guide](https://mobile.aixlarity.com/) · [Cloudflare relay and tests](cloud/README.md)
+[Join the Android closed test](https://aixlarity.com/en/android/) · [Pairing guide](https://mobile.aixlarity.com/) · [Cloudflare relay and tests](cloud/README.md)
 
 ## Quick Start
 

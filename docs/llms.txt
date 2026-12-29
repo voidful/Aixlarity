@@ -6,6 +6,7 @@ Facts, as of the date in the sitemap:
 
 - Runs on the user's own computer or in their own GitHub Codespace. Desktop goals run locally. The optional [iOS and Android source preview](https://aixlarity.com/en/many-agents/#mobile) pairs one goal with a Cloudflare relay for status and pause. Pair with CLI 0.7.0 or later to see counts by scheduling reason. [Pro subscriptions](https://aixlarity.com/en/faq/#pro) require a supported store build and store availability. The service verifies purchases for both stores. Public sales have not been verified.
 - Release checks cover installation on macOS (Apple silicon and Intel) and Linux (arm64 and x64). On Windows it runs in WSL 2, tested on Windows Server 2025.
+- [Android closed test](https://aixlarity.com/en/android/) for the companion app. Use the same Google account for the group, Google Play opt-in and installation. Test the offline demo without a purchase. Google Play participation is separate from product feedback.
 - [Voluntary study](https://aixlarity.com/en/participate/) recruiting 500 developers worldwide. Official-site submission requires explicit confirmation and supports withdrawal. Self-reports and automated scenarios are counted separately from verified participants.
 - [Browser exercise](https://aixlarity.com/en/try/) with six downloadable practice projects. Replays recorded outcomes from the built-in scripted executor. The page runs no commands and calls no AI.
 - In 0.23.0, [review new changes](https://aixlarity.com/en/many-agents/#result-review) while other agents continue. The app checks the displayed version before applying or sending work. Use `aixlarity goal diff --json` to obtain a goal ID and revision, `diff --since` to compare and `accept --revision` or `push --revision` with the full goal ID to require an exact match.
@@ -52,6 +53,7 @@ Facts, as of the date in the sitemap:
 - [常見問題：費用、隱私、支援的系統和代理](https://aixlarity.com/faq/): Aixlarity 要付費嗎？會比一個代理快嗎？程式碼和金鑰會傳到哪裡？支援 Windows 嗎？可以用自己的 Claude 訂閱嗎？直接回答。
 - [開發計畫：已經做到哪裡，接下來做什麼](https://aixlarity.com/roadmap/): Aixlarity 的五個開發階段、各階段的驗收結果，以及尚未驗證或暫不安排的功能。
 - [多代理協作試用招募｜分享你的實際開發經驗](https://aixlarity.com/participate/): 邀請全球 500 位開發者，分享多個 AI 代理在同一個專案協作的實際經驗。可私下回覆、比較開發工具，也有中英文邀請可轉傳。
+- [加入 Aixlarity Android 封閉測試](https://aixlarity.com/android/): 使用同一個 Google 帳號加入測試群組、在 Google Play 確認參加並安裝。用離線示範查看代理進度、練習暫停，免訂閱。
 
 ## 教學
 
@@ -82,6 +84,7 @@ Facts, as of the date in the sitemap:
 - [Tools for running AI coding agents in parallel, compared](https://aixlarity.com/en/compare/): Conductor, Paradev, Paseo, Emdash, Claude Squad, Claude Code agent teams, and Aixlarity: who divides the work, who checks it, and when to use which.
 - [Aixlarity FAQ: cost, privacy, systems, and agents](https://aixlarity.com/en/faq/): What does Aixlarity cost? Is it faster than one agent? Where do code and keys go? Does it run on Windows? Short and honest answers.
 - [Help improve multi-agent development on your own project](https://aixlarity.com/en/participate/): Join a worldwide study of 500 developers. Share a real task privately, compare tools you used, or copy the invitation for your team.
+- [Join the Aixlarity Android closed test](https://aixlarity.com/en/android/): Join the testing group, opt in on Google Play and install with the same Google account. Try tracking and pausing agents offline without a subscription.
 
 ## Learn
 

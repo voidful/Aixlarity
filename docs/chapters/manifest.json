@@ -84,6 +84,13 @@
                   "label": "參與實際試用",
                   "title": "多代理協作試用招募｜分享你的實際開發經驗",
                   "description": "邀請全球 500 位開發者，分享多個 AI 代理在同一個專案協作的實際經驗。可私下回覆、比較開發工具，也有中英文邀請可轉傳。"
+                },
+                {
+                  "id": "android",
+                  "icon": "08",
+                  "label": "Android 封閉測試",
+                  "title": "加入 Aixlarity Android 封閉測試",
+                  "description": "使用同一個 Google 帳號加入測試群組、在 Google Play 確認參加並安裝。用離線示範查看代理進度、練習暫停，免訂閱。"
                 }
               ]
             }
@@ -285,6 +292,13 @@
                   "label": "Join the study",
                   "title": "Help improve multi-agent development on your own project",
                   "description": "Join a worldwide study of 500 developers. Share a real task privately, compare tools you used, or copy the invitation for your team."
+                },
+                {
+                  "id": "android",
+                  "icon": "06",
+                  "label": "Android closed test",
+                  "title": "Join the Aixlarity Android closed test",
+                  "description": "Join the testing group, opt in on Google Play and install with the same Google account. Try tracking and pausing agents offline without a subscription."
                 }
               ]
             }

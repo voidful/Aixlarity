@@ -368,6 +368,23 @@ const homepageChecks = [
       return built.get(prefix + 'many-agents/index.html').includes(
         `href="/feedback/index.html?lang=${lang}#surface=${surface}&amp;build=${latest}"`);
     }))],
+  ['Android invitations keep group membership, Play opt-in and installation separate',
+    [['', 'zh-TW'], ['en/', 'en']].every(([prefix, lang]) => {
+      const page = built.get(prefix + 'android/index.html');
+      const [[latest]] = feedback.builds('android');
+      const group = 'https://groups.google.com/g/aixlarity-android-test/about?hl=' + lang;
+      const join = 'https://play.google.com/apps/testing/ai.aixlarity.mobile';
+      const store = 'https://play.google.com/store/apps/details?id=ai.aixlarity.mobile';
+      const qr = '/assets/android-test-' + lang + '.png';
+      const guide = read('mobile/store/closed-test.md');
+      return ['', 'many-agents/', 'participate/'].every(section =>
+        built.get(prefix + section + 'index.html').includes('href="/' + prefix + 'android/"'))
+        && page.includes('href="' + qr + '" download') && page.includes('src="' + qr + '"')
+        && page.includes(SITE + '/' + prefix + 'android/</code>')
+        && page.includes(`href="/feedback/index.html?lang=${lang}#surface=android&amp;build=${latest}"`)
+        && [group, join, store].every(action => guide.includes(action) && page.includes('href="' + action + '"'))
+        && page.indexOf(group) < page.indexOf(join) && page.indexOf(join) < page.indexOf(store);
+    })],
   ['docs/assets/aixlarity-icon.ai source exists', fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-icon.ai'))],
   ['docs/assets/aixlarity-icon.png exists', fs.existsSync(path.join(docsDir, 'assets', 'aixlarity-icon.png'))],
   ['docs/favicon.ico exists for root browser favicon requests', fs.existsSync(path.join(docsDir, 'favicon.ico'))],

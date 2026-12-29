@@ -573,6 +573,57 @@ pre code.language-bash {
     font: inherit;
 }
 
+/* A tester switches between the browser, Google Groups and the Play Store.
+   The numbers and the three links stay available without any script. */
+.test-intro {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+}
+
+.test-intro .chapter-number { color: var(--link); font-weight: 650; }
+.test-links { display: flex; gap: .25rem 1.2rem; flex-wrap: wrap; margin-top: .4rem; }
+.test-links a { min-height: 2.75rem; display: inline-flex; align-items: center; font-weight: 600; }
+.test-intro figure { text-align: center; color: var(--dim); font-size: .8rem; flex: none; }
+.test-intro img { display: block; width: 9.5rem; height: auto; margin: auto; image-rendering: pixelated; }
+.test-status { padding: .8rem 1rem; background: var(--mist); border-left: 3px solid var(--link); }
+.test-steps { list-style: none; padding: 0; counter-reset: step; }
+.test-steps li {
+    counter-increment: step;
+    display: grid;
+    gap: .8rem;
+    grid-template-columns: 2rem minmax(0,1fr) 11rem;
+    align-items: start;
+    margin: 0;
+    padding-block: 1.25rem;
+    border-top: 1px solid var(--line);
+}
+.test-steps li:last-child { border-bottom: 1px solid var(--line); }
+.test-steps li::before {
+    content: counter(step);
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border: 2px solid var(--link);
+    color: var(--link);
+    border-radius: 50%;
+    font-weight: 650;
+}
+.test-steps p { margin-top: .3rem; font-size: .96rem; color: var(--dim); }
+.test-steps .btn { min-height: 2.75rem; text-align: center; padding-inline: .5rem; font-weight: 600; }
+.test-intro + .content-body { container-type: inline-size; }
+@media (max-width: 700px) {
+    .test-intro figure { display: none; }
+    .test-steps li { grid-template-columns: 2rem minmax(0,1fr); }
+    .test-steps .btn { grid-column: 2; }
+}
+@container (max-width: 38rem) {
+    .test-steps li { grid-template-columns: 2rem minmax(0,1fr); }
+    .test-steps .btn { grid-column: 2; }
+}
+
 .callout {
     padding: 1rem 1.2rem 1.1rem;
     border: 1px solid var(--line);
@@ -1351,7 +1402,7 @@ body[data-tab="product"] .back-to-top {
     box-shadow: 0 1.3rem 3rem #0e353626;
 }
 .phone-preview p:not(.eyebrow) { margin-top: 1.1rem; max-width: 34em; font-size: 1.04rem; }
-.phone-preview .btn { margin-top: 1.6rem; }
+.phone-preview .invite-actions { margin-top: 1.6rem; }
 @media (max-width: 760px) {
     .phone-preview .wrap { grid-template-columns: 1fr; gap: 2.2rem; }
 }

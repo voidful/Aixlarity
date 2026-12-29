@@ -23,7 +23,7 @@ def check_layout(page, width):
         await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
         const errors = [];
         if (document.documentElement.scrollWidth > innerWidth + 1) errors.push('page too wide');
-        for (const btn of document.querySelectorAll('#backToTop, .invite-actions .btn, .invite-message .copy-btn')) {
+        for (const btn of document.querySelectorAll('#backToTop, .invite-actions .btn, .invite-message .copy-btn, .test-steps .btn')) {
             if (!btn.getClientRects().length || getComputedStyle(btn).visibility === 'hidden') continue;
             const b = btn.getBoundingClientRect();
             if (b.width < 43.9 || b.height < 43.9 || b.right > innerWidth + .5 || b.left < -.5)
@@ -88,6 +88,48 @@ def invitation(page, base, language, prefix, other):
     assert page.url == base + other + "participate/#invite"
 
 
+def android_test(page, base, language, prefix, other):
+    # No sign-in, auto-enrollment or outgoing requests to the stores. Follow
+    # the same three external destinations a tester can choose without JS.
+    path = prefix + "android/"
+    page.goto(base + prefix + "#mobile")
+    page.locator(f'#mobile a[href="{path}"]').click()
+    assert page.url == base + path
+    steps = page.locator(".test-steps a")
+    expected = [
+        "https://groups.google.com/g/aixlarity-android-test/about?hl=" + language,
+        "https://play.google.com/apps/testing/ai.aixlarity.mobile",
+        "https://play.google.com/store/apps/details?id=ai.aixlarity.mobile",
+    ]
+    assert steps.evaluate_all("links => links.map(a => a.href)") == expected
+    for step in steps.all():
+        assert step.get_attribute("target") == "_blank"
+        assert "noreferrer" in step.get_attribute("rel")
+        step.focus()
+        expect(step).to_be_focused()
+    qr = "android-test-" + language + ".png"
+    with page.expect_download() as pending:
+        page.locator(".invite-actions a[download]").click()
+    download = pending.value
+    assert download.suggested_filename == qr
+    assert download.path().read_bytes() == (DOCS / "assets" / qr).read_bytes()
+    message = page.locator(".invite-message code").text_content()
+    assert "14" in message and message.endswith("https://aixlarity.com" + path)
+    page.evaluate("""Object.defineProperty(navigator, 'clipboard', {value: {
+        writeText: async text => { window.copied = text; }
+    }})""")
+    page.locator(".invite-message .copy-btn").press("Enter")
+    assert page.evaluate("window.copied") == message
+    page.locator(".invite-actions a[hreflang]").click()
+    expect(page.locator("#invite")).to_be_in_viewport()
+    assert page.url == base + other + "android/#invite"
+    with page.context.browser.new_page(java_script_enabled=False, viewport={"width": 320, "height": 800}) as paper:
+        paper.goto(base + path)
+        assert paper.locator(".test-steps a").evaluate_all("links => links.map(a => a.href)") == expected
+        expect(paper.locator(".invite-message code")).to_be_visible()
+        assert paper.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--browser", choices=("chromium", "firefox", "webkit"), default="chromium")
@@ -108,9 +150,12 @@ def main():
                 check_layout(page, width)
         invitation(page, base, "zh-TW", "/", "/en/")
         invitation(page, base, "en", "/en/", "/")
+        android_test(page, base, "zh-TW", "/", "/en/")
+        android_test(page, base, "en", "/en/", "/")
         assert not failures, failures
         print(f"{args.browser} {browser.version} · {len(pages)} pages × {len(WIDTHS)} widths · "
-              "8 invitation downloads, 2 offline sheets, keyboard, clipboard and language links passed")
+              "8 invitation downloads, 2 offline sheets, 2 Android QR downloads, keyboard, clipboard, "
+              "language links and Android pages without JavaScript passed")
 
 
 if __name__ == "__main__":
