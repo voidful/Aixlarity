@@ -1,13 +1,13 @@
 <div class="chapter-header">
     <span class="chapter-number">使用說明</span>
     <h1>在瀏覽器使用 Aixlarity</h1>
-    <p class="chapter-desc">用 GitHub Codespaces 開啟儲存庫，再執行安裝指令並輸入 API 金鑰。程式在你的 Codespace 中執行，電腦上不用另外安裝。</p>
+    <p class="chapter-desc">有 GitHub 帳號就能在 Codespaces 開啟專案。只想看看怎麼分工，可以先用<a href="/try/">免安裝體驗</a>。</p>
 </div>
 
 <div class="content-body">
     <div class="callout callout-info">
         <div class="callout-title">測試狀態</div>
-        <p>2026-12-25 在雙核心 Codespace 實測自動安裝、執行模擬工單、推送分支及中斷復原。在 GitHub 預設環境中，安裝耗時 40 秒，模擬代理完成了 4 張工單。</p>
+        <p>2026-12-25 在預設雙核心 Codespace 實測，安裝耗時 40 秒。模擬代理完成 4 張工單，也測過推送分支和中斷復原。</p>
         <p>請用 0.2.1 或更新的版本，0.2.0 在 Codespace 裡無法驗收工單。尚未在頁面輸入真實的 API 金鑰測試。</p>
     </div>
 
@@ -35,11 +35,13 @@
         </li>
         <li>
             <h3>輸入 API 金鑰</h3>
-            <p>開啟終端機顯示的連結，在網頁貼上 Anthropic 的 API 金鑰。建議另外建立一組<a href="https://platform.claude.com/docs/en/manage-claude/api-keys">有使用期限的金鑰</a>。接下來的步驟與桌面版相同，照著<a href="/many-agents/">使用說明</a>做。GitHub 已經連好了：做完後按 <strong>送到 …</strong>，結果會變成你儲存庫裡的新分支。</p>
+            <p>開啟終端機顯示的連結，在網頁貼上 Anthropic 的 API 金鑰。建議另外建立一組<a href="https://platform.claude.com/docs/en/manage-claude/api-keys">有使用期限的金鑰</a>。</p>
+            <p>接著照<a href="/many-agents/#first-goal">桌面版步驟</a>開始。完成後按「送到 …」，即可將成果放到 GitHub 儲存庫的新分支。</p>
         </li>
     </ol>
 
-    <h2>常用的話，讓它自動啟動</h2>
+    <!--topics:h2-->
+    <h2>設定自動啟動</h2>
     <p>在你的儲存庫中新增 <code>.devcontainer/aixlarity/devcontainer.json</code>，貼上下面的內容。之後建立 Codespace 時，在 GitHub 的選項裡把 dev container 換成 <strong>Aixlarity</strong>，它就會自己安裝和啟動。這個檔案不影響專案原有的開發環境。</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">.devcontainer/aixlarity/devcontainer.json</span></div>
@@ -61,7 +63,7 @@
     </div>
     <p><code>securityOpt</code> 放寬的是容器的限制。少了它，代理和驗收用的沙箱可能無法建立。</p>
 
-    <h2>先知道這些事</h2>
+    <h2>費用、權限與使用限制</h2>
     <div class="comparison-table" data-plain>
         <table>
             <thead>

@@ -27,7 +27,7 @@
     <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <link rel="stylesheet" href="/style.css?v=f078025087db">
+    <link rel="stylesheet" href="/style.css?v=63d784703b1d">
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -111,7 +111,7 @@
     </header>
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-search">
-            <input type="text" id="searchInput" placeholder="找章節（按 /）" aria-label="找章節" autocomplete="off">
+            <input type="search" id="searchInput" placeholder="找章節或操作（按 /）" aria-label="找章節或操作" autocomplete="off" spellcheck="false">
             <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
         </div>
         <nav class="sidebar-nav" id="sidebarNav" aria-label="章節導覽">
@@ -153,6 +153,7 @@
                 <a href="/refs/" class="nav-item"><span class="nav-icon">R</span><span>參考來源與原始碼</span></a>
             </div>
         </nav>
+        <script type="application/json" id="sectionIndex">{"/many-agents/":[["practice","第一次用，先試一筆茶飲訂單"],["first-goal","用自己的專案"],["section-1","安裝、啟動與內建示範"],["download","下載安裝檔"],["terminal","在終端機安裝"],["launch","在瀏覽器開啟"],["section-2","在背景執行"],["section-3","試用內建示範"],["language","切換語言與外觀"],["section-4","連接 AI 工具、分配額度與互審"],["section-5","設定並行協作"],["allocation","目標模式與各家額度","分配額度"],["section-6","開啟模型互審"],["section-7","規劃工單與設定驗收條件"],["import","貼上工單後，要怎麼修正錯誤？"],["section-8","縮小大型專案的工作範圍"],["section-9","團隊的規則"],["section-10","驗收需要資料庫或伺服器"],["section-11","追蹤多個專案的進度"],["overview","同時跑好幾個專案，先看哪一個？"],["activity","哪張工單最久沒更新？"],["unread","離開一陣子，哪些專案有新進度？"],["corrections","哪個專案的修正可以核對了？"],["waits","找出卡住的工單與待辦事項"],["dispatch","為什麼工單還沒開始？"],["wait-overview","哪些工作在等同一張工單？"],["trace","工單在等誰？","工單在等誰"],["requests","同一組有很多待辦，怎麼只處理一張？"],["section-13","先看哪張工單？"],["instructions","補充指示與追蹤修正"],["deliveries","我剛補充的指示，哪些代理收到了？"],["check-instruction","怎麼核對代理有沒有照做？"],["follow-up","工單已整合，怎麼請代理修正？"],["recap","查閱分工、檔案與驗收紀錄"],["team-report","哪位代理改了檔案？最後有通過檢查嗎？","查看分工紀錄"],["section-12","離開後，怎麼知道代理做了什麼？"],["recap-search","搜尋工單，查看交接攔截紀錄"],["section-17","調整進行中的工作"],["section-16","切換清單檢視"],["result-review","檢視與套用成果"],["section-18","用指令核對要套用的版本"],["connect","配對手機與分享進度"],["mobile","配對 iOS 或 Android 手機版","配對手機"],["section-15","透過瀏覽器操作，或讓同事查看"],["section-14","設定通知"],["feedback","分享實際使用經驗"],["section-19","排除問題與使用限制"],["section-20","頁面顯示「這一頁需要新的連結」怎麼辦？"],["section-21","顯示「這台電腦沒有可用的沙箱」怎麼辦？"],["section-22","關掉瀏覽器會怎樣？"],["section-23","一次開幾個代理好？"],["section-24","資料放在哪裡？"],["section-25","可以只用終端機嗎？"],["section-26","代理在遠端機器上跑，可以從自己的電腦看嗎？"],["section-27","更新以後，做到一半的目標還在嗎？"],["section-28","怎麼移除？"],["section-29","還沒做到的事"]],"/supervision/":[["demo","試著找回三筆訂單"],["handoff","交接防護會攔下什麼？"],["section-1","執行任務時，哪些步驟會停下來？"],["section-2","用命令列檢查一份回覆"],["section-3","選用本機模型檢查語意"],["tickets","讓不同服務商互審工單"],["audit","在本機找出可能遺漏的變更"],["model","核對模型名稱與答題表現"],["privacy","哪些內容會送出去？"],["reports","保存證據與自動檢查"]],"/web-version/":[["section-1","三步開始"],["section-2","開啟你的儲存庫"],["section-3","貼上這一行"],["section-4","輸入 API 金鑰"],["section-5","設定自動啟動"],["section-6","費用、權限與使用限制"],["section-7","為什麼不做成一般的網站？"],["section-8","只想看看畫面"]],"/compare/":[["section-1","你想完成什麼？"],["section-2","用同一個任務比較協作流程"],["muse-grok","Muse Code、Grok Build 和 Aixlarity 怎麼分工？"],["section-3","做法差在哪裡？"],["section-4","什麼時候先不要選 Aixlarity？"],["section-5","其他工具的基本資料"],["section-6","不確定的話"]],"/faq/":[["section-1","認識 Aixlarity"],["section-2","Aixlarity 是什麼？"],["section-3","跟同時開啟多個 Claude Code 工作階段有什麼不同？"],["section-4","會比只用一個代理快嗎？"],["section-5","介面有中文嗎？"],["section-6","費用"],["section-7","要付費嗎？"],["pro","手機版 Aixlarity Pro 怎麼計費？","手機版價格"],["section-8","換手機或刪除帳號時，訂閱怎麼辦？"],["section-9","一個目標大概要花多少錢？"],["section-10","不花錢可以試用嗎？"],["section-11","代理和系統"],["section-12","可以用哪些代理和模型？"],["section-13","可以用 Muse Code 或 Grok Build 嗎？"],["section-14","測試通過了，修改卻不符合需求，怎麼辦？"],["section-15","兩個模型都同意，資料卻少了，怎麼辦？"],["section-16","可以沿用自己的 Claude 訂閱嗎？"],["section-17","支援哪些作業系統？"],["section-18","可以用手機看嗎？同事呢？"],["section-19","看過「進度回顧」，代理就會繼續執行嗎？"],["section-20","測試需要資料庫怎麼辦？"],["section-21","專案一定要放在 GitHub 嗎？"],["section-22","安全和隱私"],["analytics","網站使用分析會記錄什麼？"],["section-23","填寫回饋時，會自動送出我的資料嗎？"],["section-24","我的程式碼和金鑰會傳到哪裡？"],["section-25","代理會弄壞我的專案嗎？"],["section-26","代理想執行危險的指令怎麼辦？"],["section-27","兩個代理改到同一個檔案會怎樣？"],["section-28","電腦當掉或程式被關掉怎麼辦？"]],"/roadmap/":[["section-1","多代理如何分工與互審"],["section-2","五個階段"],["section-3","修正權限與對話接續問題"],["section-4","大量派工與持續整合"],["section-5","協作與實測，約 20 個代理"],["section-6","跨模型分工與互審"],["section-7","批次模式，約 100 個代理"],["section-8","第 1 階段的驗收結果"],["section-9","還沒驗證的部分"],["section-10","還沒決定的事"],["section-11","目前未排入開發時程的功能"],["section-12","上千個代理同時執行"],["section-13","代管專案與模型金鑰"],["section-14","略過高風險指令的確認步驟"],["section-15","自動建立目標"]],"/participate/":[["section-1","挑一件原本就要做的事"],["compare","想比較不同工具？"],["section-2","你決定要不要分享"],["match","主辦人如何核對回覆？"],["invite","轉傳邀請"]],"/android/":[["join","三步加入，全程用同一個 Google 帳號"],["try","暫停和收尾差在哪裡？"],["feedback","試用期間與回饋"],["invite","轉傳測試邀請"]],"/learn/":[["section-1","做一個多代理 harness"],["section-2","工具使用"],["section-3","動手做"]],"/harness/":[["section-1","先看一個目標怎麼跑完"],["section-2","誰負責什麼"],["section-3","兩條貫穿全部的規則"],["section-4","九個零件"],["section-5","自己做一個，從哪裡開始"]],"/tickets/":[["section-1","一張工單長什麼樣"],["section-2","切工單的七條規則"],["section-3","我們怎麼學到「不要轉述」"],["section-4","同一件事，切成四種樣子"],["section-5","開始前就能算出上限"],["section-6","授權：這張工單可以做到哪裡"],["section-7","計畫由一個只能讀的代理來寫"],["section-8","切壞了會看到什麼"]],"/scheduling/":[["section-1","哪些工單可以開始"],["section-2","為什麼不讓代理自己搶工作"],["section-3","期限，以及晚到的結果"],["section-4","錢怎麼分"],["section-5","代理和測試要分開算名額"],["section-6","準備工作要排隊"],["section-7","開幾個，由結果決定"],["section-8","多開有沒有用"]],"/judging/":[["section-1","四種「完成」要分開"],["section-2","驗收的步驟"],["section-3","改了不該改的檔案"],["section-4","退回時代理看到什麼"],["section-5","檢查通過，還可能做錯事"],["section-6","整合一次一張"],["section-7","沒通過的，交給誰"],["section-8","檢查本身也會壞"],["section-9","檢查擋不住的事"],["section-10","放進專案，以及拿出來"]],"/teamwork/":[["section-1","為什麼不讓它們互相傳訊息"],["section-2","開始時，代理被告知什麼"],["section-3","代理怎麼收到你的指示？"],["section-4","先約定介面，讓工單平行執行"],["section-5","一個人踩過的坑，別人不必再踩"],["section-6","工作交接時留下什麼"],["section-7","同一個檔案，同一時間只有一個人"]],"/recovery/":[["section-1","只有一份事實"],["section-2","先寫再做"],["section-3","強制結束之後"],["section-4","只有一個程式能寫"],["section-5","停止有三種"],["section-6","你的專案不受影響"]],"/steering/":[["section-1","對話視窗撐不住"],["section-2","四個原則"],["section-3","三種介入，成本不同"],["section-4","該打斷人的時候才打斷"],["section-5","拒絕時說清楚要怎麼做"],["section-6","畫面和指令做同樣的事"]],"/scale/":[["section-1","依工作選規模"],["section-2","三個條件都符合，才加代理"],["section-3","瓶頸會換地方"],["section-4","混用不同廠商的模型"],["section-5","怎麼量才誠實"],["section-6","先量 harness 自己多花的時間"],["measured","正式比較：24 次，兩種工作"],["section-7","真實的代理教我們的事"]],"/tools/":[["section-1","只給四個工具"],["section-2","一次工具呼叫的路線"],["section-3","閘門實際怎麼回答"],["section-4","三種結果怎麼選"],["section-5","哪些指令算高風險"],["section-6","等你回答時不占名額"]],"/sandbox/":[["section-1","為什麼要兩層"],["section-2","指令能碰到什麼"],["section-3","測試要啟動伺服器時"],["section-4","不相信設定，直接測試"],["section-5","找不到沙箱時"],["section-6","同一個連結，兩種錯法"],["section-7","它不保證什麼"]],"/executors/":[["section-1","執行者，不是模型"],["section-2","介面很小"],["section-3","Claude Code 怎麼接"],["section-4","先寫假的執行者"],["section-5","接下一家之前要查的事"],["section-6","替身測不出來的事"]],"/subagents/":[["section-1","兩種分工方式"],["section-2","spawn_agent 怎麼用"],["section-3","依角色限制可用工具"],["section-4","內建的工具"],["section-5","加上自己的規則"]],"/refs/":[["section-1","想看原始碼，從這裡開始"],["section-2","協作與規模"],["section-3","驗收與整合"],["section-4","工具、權限與人"]]}</script>
     </aside>
     <aside class="chapter-rail" aria-label="本章內容">
         <div class="rail-label">本章內容</div>
@@ -172,69 +173,6 @@
     <h1><span>另一種做法：</span><span>由代理呼叫子代理</span></h1>
     <p class="chapter-desc">Aixlarity 也有一個自己寫的代理迴圈，它可以用工具呼叫子代理。適合小規模，也適合用來了解原理。</p>
 </div>
-
-<section id="site-usage" class="usage-panel" data-usage="" aria-label="網站使用分析" hidden>
-        <div class="usage-line">
-            <div class="usage-copy">
-                <p data-prompt><strong>願意分享網站使用情形嗎？</strong> 同意後，Google Analytics 會統計你瀏覽的頁面、操作和卡住的步驟。你也可以回答兩個問題，告訴我們想改善的地方。</p>
-                <span role="status" tabindex="-1" data-status></span>
-                <a href="/faq/#analytics">資料如何使用</a>
-            </div>
-            <div class="usage-actions">
-                <button type="button" data-open hidden>分享遇到的問題或需求</button>
-                <button type="button" data-decline>不同意</button>
-                <button type="button" data-allow>同意</button>
-            </div>
-        </div>
-        <form data-questions hidden autocomplete="off">
-            <label>哪一步讓你卡住？
-                <select required data-pain>
-                    <option value="">請選擇一項</option>
-                    <option value="setup">下載或安裝</option>
-                    <option value="copy">複製安裝指令</option>
-                    <option value="repo">輸入儲存庫網址</option>
-                    <option value="search">找不到需要的說明</option>
-                    <option value="login">登入或連結代理</option>
-                    <option value="plan">設定目標或看懂計畫</option>
-                    <option value="quota">分配額度</option>
-                    <option value="waiting">不知道卡在哪一步</option>
-                    <option value="approval">不知道該不該允許操作</option>
-                    <option value="review">確認成果是否符合需求</option>
-                    <option value="testing">加入 Android 封閉測試</option>
-                    <option value="mobile">手機配對或查看進度</option>
-                    <option value="price">看不懂免費版與 Pro 的差別</option>
-                    <option value="other">其他步驟</option>
-                    <option value="new">還沒開始使用</option>
-                    <option value="none">目前都很順利</option>
-                </select>
-            </label>
-            <label>最希望我們先改善什麼？
-                <select required data-need>
-                    <option value="">請選擇一項</option>
-                    <option value="setup">更簡單的安裝與設定</option>
-                    <option value="providers">支援更多 AI 工具</option>
-                    <option value="examples">可直接照做的範例</option>
-                    <option value="quota">更清楚的額度與費用估算</option>
-                    <option value="progress">一眼看出進度與卡住的原因</option>
-                    <option value="oversight">及早發現代理偏離目標</option>
-                    <option value="handoff">看懂分工與交接過程</option>
-                    <option value="review">更容易核對成果與測試結果</option>
-                    <option value="recovery">中斷後能接著做</option>
-                    <option value="alerts">需要我處理時再通知</option>
-                    <option value="testing">更容易加入 Android 測試</option>
-                    <option value="mobile">更方便的手機操作</option>
-                    <option value="price">更符合用量的方案</option>
-                    <option value="other">其他改善</option>
-                    <option value="none">目前沒有想改善的項目</option>
-                </select>
-            </label>
-            <p>按「確認送出」才會把兩項選擇交給 Google Analytics 統計。送出後無法單獨撤回。</p>
-            <div class="usage-actions">
-                <button type="button" data-cancel>取消</button>
-                <button type="submit">確認送出</button>
-            </div>
-        </form>
-    </section>
 
 <div class="content-body">
     <h2 id="section-1">兩種分工方式</h2>
@@ -367,6 +305,69 @@ allowed_tools: [read_file, search_files, list_dir, fetch_url, spawn_agent]</code
         <p>迴圈在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/agent.rs" rel="noreferrer"><code>agent.rs</code></a>，子代理的派工在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/tools/coordinator.rs" rel="noreferrer"><code>tools/coordinator.rs</code></a>，權限在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/agent/permissions.rs" rel="noreferrer"><code>agent/permissions.rs</code></a>。</p>
     </div>
 </div>
+
+<section id="site-usage" class="usage-panel" data-usage="" aria-label="網站使用分析" hidden>
+        <div class="usage-line">
+            <div class="usage-copy">
+                <p data-prompt><strong>願意分享網站使用情形嗎？</strong> 同意後，Google Analytics 會統計你瀏覽的頁面、操作和卡住的步驟。你也可以回答兩個問題，告訴我們想改善的地方。</p>
+                <span role="status" tabindex="-1" data-status></span>
+                <a href="/faq/#analytics">資料如何使用</a>
+            </div>
+            <div class="usage-actions">
+                <button type="button" data-open hidden>分享遇到的問題或需求</button>
+                <button type="button" data-decline>不同意</button>
+                <button type="button" data-allow>同意</button>
+            </div>
+        </div>
+        <form data-questions hidden autocomplete="off">
+            <label>哪一步讓你卡住？
+                <select required data-pain>
+                    <option value="">請選擇一項</option>
+                    <option value="setup">下載或安裝</option>
+                    <option value="copy">複製安裝指令</option>
+                    <option value="repo">輸入儲存庫網址</option>
+                    <option value="search">找不到需要的說明</option>
+                    <option value="login">登入或連結代理</option>
+                    <option value="plan">設定目標或看懂計畫</option>
+                    <option value="quota">分配額度</option>
+                    <option value="waiting">不知道卡在哪一步</option>
+                    <option value="approval">不知道該不該允許操作</option>
+                    <option value="review">確認成果是否符合需求</option>
+                    <option value="testing">加入 Android 封閉測試</option>
+                    <option value="mobile">手機配對或查看進度</option>
+                    <option value="price">看不懂免費版與 Pro 的差別</option>
+                    <option value="other">其他步驟</option>
+                    <option value="new">還沒開始使用</option>
+                    <option value="none">目前都很順利</option>
+                </select>
+            </label>
+            <label>最希望我們先改善什麼？
+                <select required data-need>
+                    <option value="">請選擇一項</option>
+                    <option value="setup">更簡單的安裝與設定</option>
+                    <option value="providers">支援更多 AI 工具</option>
+                    <option value="examples">可直接照做的範例</option>
+                    <option value="quota">更清楚的額度與費用估算</option>
+                    <option value="progress">一眼看出進度與卡住的原因</option>
+                    <option value="oversight">及早發現代理偏離目標</option>
+                    <option value="handoff">看懂分工與交接過程</option>
+                    <option value="review">更容易核對成果與測試結果</option>
+                    <option value="recovery">中斷後能接著做</option>
+                    <option value="alerts">需要我處理時再通知</option>
+                    <option value="testing">更容易加入 Android 測試</option>
+                    <option value="mobile">更方便的手機操作</option>
+                    <option value="price">更符合用量的方案</option>
+                    <option value="other">其他改善</option>
+                    <option value="none">目前沒有想改善的項目</option>
+                </select>
+            </label>
+            <p>按「確認送出」才會把兩項選擇交給 Google Analytics 統計。送出後無法單獨撤回。</p>
+            <div class="usage-actions">
+                <button type="button" data-cancel>取消</button>
+                <button type="submit">確認送出</button>
+            </div>
+        </form>
+    </section>
         <nav class="chapter-nav">
             <a class="btn btn-outline" rel="prev" href="/executors/">← 接上一家代理</a>
             <a class="btn btn-primary" rel="next" href="/refs/">下一頁：參考來源與原始碼 →</a>
@@ -374,7 +375,7 @@ allowed_tools: [read_file, search_files, list_dir, fetch_url, spawn_agent]</code
         </article>
     </main>
     <button class="back-to-top" id="backToTop" aria-label="回到頂端">↑</button>
-    <script defer src="/script.js?v=105596d6d1d9"></script>
-    <script type="module" src="/usage-site.mjs?v=9123d79701a2"></script>
+    <script defer src="/script.js?v=d1619408bd9f"></script>
+    <script type="module" src="/usage-site.mjs?v=f01c63e0f7f2"></script>
 </body>
 </html>

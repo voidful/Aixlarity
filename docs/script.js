@@ -121,30 +121,124 @@
     const backToTop = find('#backToTop');
     const entries = all('.nav-item', sidebar);
     const sections = all('#chapterToc .toc-item').map((link) => ({ link, heading: document.getElementById(link.hash.slice(1)) }));
+    const nav = find('#sidebarNav');
+    const matches = document.createElement('div');
+    matches.className = 'section-matches';
+    nav.appendChild(matches);
+    const index = JSON.parse(find('#sectionIndex').textContent);
+    const normalize = text => text.normalize('NFKC').toLowerCase().trim();
+    const headings = entries.flatMap(entry => (index[entry.pathname] ?? []).map(([id, title, shortcut = '']) => ({
+        text: normalize(title + ' ' + shortcut), shortcut: normalize(shortcut), title,
+        chapter: entry.lastElementChild.textContent, href: entry.pathname + '#' + id,
+    })));
 
     find('.nav-item.active')?.scrollIntoView({ block: 'nearest' });
 
-    search.addEventListener('input', () => {
-        const query = search.value.toLowerCase().trim();
-        // Somebody who searches does not know in which tab it is.
-        find('#sidebarNav').classList.toggle('is-searching', query !== '');
-        entries.forEach((entry) => {
-            entry.classList.toggle('search-hidden', query !== '' && !entry.textContent.toLowerCase().includes(query));
+    // A link from the app, a bookmark and a repeated click on the same
+    // chapter link must all reveal the requested answer, even on Safari.
+    const topics = all('.reading-topic');
+    if (topics.length) {
+        const expand = find('[data-expand-topics]');
+        function syncTopics() {
+            const allOpen = topics.every(topic => topic.open);
+            expand.textContent = allOpen ? say('全部收合', 'Collapse all') : say('全部展開', 'Expand all');
+            expand.setAttribute('aria-expanded', String(allOpen));
+        }
+        expand.hidden = false;
+        expand.addEventListener('click', () => {
+            const open = topics.some(topic => !topic.open);
+            for (const topic of topics) topic.open = open;
+            syncTopics();
         });
-        empty.textContent = query && entries.every(entry => entry.classList.contains('search-hidden'))
-            ? say('找不到符合的章節，請換個關鍵字。', 'No matching chapters. Try a shorter search.') : '';
+        for (const topic of topics) topic.addEventListener('toggle', syncTopics);
+        syncTopics();
+
+        const language = find('.language');
+        const translation = language?.getAttribute('href');
+        function revealTopic() {
+            const target = document.getElementById(location.hash.slice(1));
+            // Automatically numbered sections can differ across translations.
+            if (translation && translation.replace(/^\/en\//, '/') === location.pathname.replace(/^\/en\//, '/')) {
+                language.href = translation + (target?.matches('h2, h3') && !target.id.startsWith('section-') ? location.hash : '');
+            }
+            const topic = target?.closest('.reading-topic');
+            if (!topic) return;
+            topic.open = true;
+            target.scrollIntoView({ block: 'start' });
+        }
+        window.addEventListener('hashchange', revealTopic);
+        document.addEventListener('click', event => {
+            if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            const link = event.target.closest('a[href]');
+            if (link?.hash && link.href === location.href) revealTopic();
+        });
+        revealTopic();
+
+        // Printing a reference should include the commands and answers, and
+        // closing the print preview should leave the reader where they were.
+        let closed = [];
+        window.addEventListener('beforeprint', () => {
+            closed = topics.filter(topic => !topic.open);
+            for (const topic of closed) topic.open = true;
+        });
+        window.addEventListener('afterprint', () => {
+            for (const topic of closed) topic.open = false;
+            closed = [];
+        });
+    }
+
+    search.addEventListener('input', () => {
+        // Search the static index. Never add the reader's words to a URL,
+        // local storage or the optional aggregate search outcome.
+        const query = normalize(search.value);
+        const words = query.split(/\s+/);
+        const includes = text => words.every(word => text.includes(word));
+        nav.classList.toggle('is-searching', query !== '');
+        nav.scrollTop = 0;
+        entries.forEach((entry) => {
+            entry.classList.toggle('search-hidden', !includes(normalize(entry.textContent)));
+        });
+        matches.replaceChildren();
+        if (query) {
+            const hits = headings.filter(item => includes(item.text));
+            // Put an exact shortcut like “配對手機” before a broader topic.
+            hits.sort((a, b) => Number(b.shortcut === query) - Number(a.shortcut === query));
+            for (const hit of hits) {
+                const link = document.createElement('a');
+                link.className = 'nav-item section-link';
+                link.href = hit.href;
+                const chapter = document.createElement('small');
+                chapter.textContent = hit.chapter;
+                link.append(chapter, hit.title);
+                matches.appendChild(link);
+            }
+        }
+        empty.textContent = query && !nav.querySelector('.nav-item:not(.search-hidden)')
+            ? say('找不到相關內容，請換個關鍵字。', 'No matching topics. Try a shorter search.') : '';
     });
     // Count deliberate searches, never intermediate keystrokes or IME composition.
     search.addEventListener('keydown', (event) => {
         if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return;
         if (empty.textContent) result('search_miss');
-        else entries.find((entry) => !entry.classList.contains('search-hidden'))?.click();
+        else if (search.value.trim()) nav.querySelector('.nav-item:not(.search-hidden)')?.click();
     });
     search.addEventListener('blur', () => {
         if (empty.textContent) result('search_miss');
     });
     sidebar.addEventListener('click', event => {
-        if (event.target.closest('.is-searching .nav-item:not(.search-hidden)')) result('search_pick');
+        const link = event.target.closest('.is-searching .nav-item:not(.search-hidden)');
+        if (!link) return;
+        result('search_pick');
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        openMenu(false);
+        if (link.hash && link.pathname === location.pathname) {
+            requestAnimationFrame(() => {
+                const heading = document.getElementById(link.hash.slice(1));
+                if (!heading) return;
+                heading.tabIndex = -1;
+                heading.focus({ preventScroll: true });
+            });
+        }
     });
 
     function openMenu(open) {
@@ -163,8 +257,11 @@
 
     function mark() {
         backToTop.classList.toggle('visible', window.scrollY > 420);
-        const passed = sections.filter(({ heading }) => heading.getBoundingClientRect().top <= 150).length;
-        sections.forEach(({ link }, index) => link.classList.toggle('active', index === Math.max(0, passed - 1)));
+        let current = sections[0];
+        for (const section of sections) {
+            if (section.heading.getClientRects().length && section.heading.getBoundingClientRect().top <= 150) current = section;
+        }
+        for (const section of sections) section.link.classList.toggle('active', section === current);
     }
 
     let frame = null;
@@ -176,6 +273,7 @@
     };
     window.addEventListener('scroll', markSoon, { passive: true });
     window.addEventListener('resize', markSoon);
+    for (const topic of topics) topic.addEventListener('toggle', markSoon);
     mark();
 
     document.addEventListener('keydown', (event) => {
@@ -197,6 +295,7 @@
             find(`.chapter-nav [rel="${to}"]`)?.click();
         } else if (event.key === '/') {
             event.preventDefault();
+            if (menu.getClientRects().length) openMenu(true);
             search.focus();
         }
     });

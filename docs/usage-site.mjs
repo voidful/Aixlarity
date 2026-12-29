@@ -198,6 +198,17 @@ function mount(panel, scope) {
     });
     document.addEventListener('click', event => {
         if (!record || !event.isTrusted) return;
+        // A reader can reach the same answer via its link or its disclosure.
+        // Only count a direct opening, never print or "Expand all". The URL
+        // stays here. topicFor returns a predefined code, visit deduplicates it.
+        const summary = event.target.closest('.reading-topic:not([open]) > summary');
+        const id = summary?.querySelector('h2, h3')?.id;
+        if (id) {
+            const topic = topicFor(new URL('#' + id, location.href));
+            if (topic) setTimeout(() => {
+                if (summary.parentElement.open) record?.(topic);
+            }, 0);
+        }
         const link = event.target.closest('a[href]');
         if (link instanceof HTMLAnchorElement) {
             const url = new URL(link.href);

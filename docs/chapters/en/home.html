@@ -3,12 +3,12 @@
         <div class="hero-copy">
             <a class="release-link" href="https://github.com/voidful/Aixlarity/releases/tag/app-v0.24.1"><b>v0.24.1</b>Phone pairing and browser links<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
             <h1>One project. <span>One AI team.</span></h1>
-            <p class="hero-pitch">Set a goal and let Aixlarity distribute work across Claude, Codex and Antigravity within your limits. Enable peer review and decide which changes to apply.</p>
+            <p class="hero-pitch">Describe a feature and let Claude, Codex and Antigravity build it together. Set limits, follow progress and decide what to apply.</p>
             <div class="hero-actions">
-                <a class="btn btn-primary" href="#install"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Get the app</a>
-                <a class="btn" href="/en/try/">Try in browser<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+                <a class="btn btn-primary" href="/en/try/">Try in browser<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+                <a class="btn" href="#install"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Get the app</a>
             </div>
-            <p class="hero-note">Free and open source<i></i>macOS · Linux · Windows (WSL 2)</p>
+            <p class="hero-note">Demo needs no sign-in or AI credits<i></i>Free and open source</p>
         </div>
         <div class="demo-wrap">
             <section class="score" id="score" aria-label="Interactive recipe search example">
@@ -48,7 +48,7 @@
                     </div>
                 </div>
             </section>
-            <p class="demo-note">Try answering Codex. The other tickets keep moving. No command runs here.</p>
+            <p class="demo-note">Try a response. No commands run in this demo.</p>
             <noscript><p>Enable JavaScript to interact with this example.</p></noscript>
         </div>
     </div>
@@ -59,18 +59,18 @@
 <section class="features wrap" aria-label="How it works">
         <article>
             <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="9" width="6" height="6" rx="1.5"/><rect x="16" y="2" width="6" height="6" rx="1.5"/><rect x="16" y="16" width="6" height="6" rx="1.5"/><path d="M8 12h2q2 0 2-2V7q0-2 2-2h2M8 12h2q2 0 2 2v3q0 2 2 2h2"/></svg>
-            <h2>Goal mode</h2>
-            <p>Review the plan and run tickets in parallel. See which tickets would move or wait before changing budgets or slots. <a href="/en/try/#allocation">Try a preview</a></p>
+            <h2>Set a goal</h2>
+            <p>Try “Find recipes by ingredient”. Review the plan and <a href="/en/try/#allocation">preview your limits</a>.</p>
         </article>
         <article>
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m3 7 4-4m-4 4 4 4M3 7h12a6 6 0 0 1 6 6m0 4-4-4m4 4-4 4m4-4H9a6 6 0 0 1-6-6"/></svg>
-            <h2>Mutual supervision</h2>
-            <p>The <a href="/en/supervision/#handoff">handoff guard</a> checks replies from delegates and tools. If checks flag data loss or weaker tests, <a href="/en/supervision/">you decide</a> even when both providers agree.</p>
+            <h2>Check risks</h2>
+            <p>The <a href="/en/supervision/#handoff">handoff guard</a> checks replies. High-risk commands need <a href="/en/supervision/">your approval</a> every time.</p>
         </article>
         <article>
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2a18 18 0 0 0 9 4v5q0 7-9 11-9-4-9-11V6a18 18 0 0 0 9-4Z"/><path d="m8 12 3 3 5-6"/></svg>
-            <h2>Keep the final say</h2>
-            <p>High-impact commands require approval each time. If a ticket missed a requirement, <a href="/en/many-agents/#follow-up">request a fix</a> and compare both changes before applying the result.</p>
+            <h2>Review the result</h2>
+            <p>Ask another model to check the work. Open a <a href="/en/many-agents/#follow-up">follow-up ticket</a> before applying a fix.</p>
         </article>
 </section>
 
@@ -101,7 +101,7 @@
                     <img src="/assets/aixlarity-ui-trace.png" alt="Two tasks hold up the merge summary. One check failed. Naming the drafts needs your permission before the originals can be labeled." width="1280" height="820" loading="lazy" decoding="async">
                 </picture>
             </a>
-            <figcaption>What’s holding up the summary? In this simulated run, a check failed and a separate ticket needs your approval. Expand a path to see how the work is connected. <a href="/en/many-agents/#trace">Trace one ticket</a> · <a href="/en/many-agents/#wait-overview">See the wait overview</a></figcaption>
+            <figcaption>Two simulated tickets hold up the receipt. One failed a check and one needs approval. <a href="/en/many-agents/#trace">Trace one ticket</a> · <a href="/en/many-agents/#wait-overview">See the wait overview</a></figcaption>
         </figure>
         <figure id="shot-report">
             <a href="/assets/aixlarity-ui-en-report.png">
@@ -110,7 +110,7 @@
                     <img src="/assets/aixlarity-ui-en-report.png" alt="The subtotal failed an isolated check, passed on the second turn and was the second ticket integrated." width="1280" height="820" loading="lazy" decoding="async">
                 </picture>
             </a>
-            <figcaption>The subtotal failed a check. After a scripted agent fixed it, all five tickets were integrated. Follow each step before applying the result. <a href="/en/many-agents/#team-report">Read the team report</a> · <a href="/en/many-agents/#requests">Find a request</a></figcaption>
+            <figcaption>A simulated agent fixed the subtotal. All five tickets passed and were integrated. <a href="/en/many-agents/#team-report">Read the team report</a> · <a href="/en/many-agents/#requests">Find a request</a></figcaption>
         </figure>
         <figure id="shot-overview">
             <a href="/assets/aixlarity-ui-overview.png">
@@ -119,31 +119,31 @@
                     <img src="/assets/aixlarity-ui-overview.png" alt="Across recent projects, the older failed check now appears above the permission request holding up two tickets." width="1280" height="820" loading="lazy" decoding="async">
                 </picture>
             </a>
-            <figcaption>In this simulation, two tickets are waiting for the bus alert. The notes check has waited longer. Press G and sort by longest wait to bring it to the top. <a href="/en/many-agents/#overview">See how it works</a></figcaption>
+            <figcaption>In this demo, press G and sort by longest wait to find the offline notes check. <a href="/en/many-agents/#overview">See how it works</a></figcaption>
         </figure>
         <figure id="shot-dispatch">
             <a href="/assets/aixlarity-ui-dispatch.png">
                 <img src="/assets/aixlarity-ui-dispatch.png" alt="Sample plan with two agent slots. The price list and receipt can start together. Promotion rules need the same files as the price list, so the scheduler separates them." width="1280" height="820" loading="lazy" decoding="async">
             </a>
-            <figcaption>Sample plan with two agent slots. The price list and receipt can start together. Promotion rules need the same files as the price list, so the scheduler separates them.</figcaption>
+            <figcaption>With two slots, the price list and receipt start together. The promotion rules need the same files as the price list, so they wait.</figcaption>
         </figure>
         <figure id="shot-coordination">
             <a href="/assets/aixlarity-ui-coordination.png">
                 <img src="/assets/aixlarity-ui-coordination.png" alt="Sample plan. Expand the ingredient index to see which tickets use it directly and which also depend on the search tests." width="1440" height="960" loading="lazy" decoding="async">
             </a>
-            <figcaption>Sample plan. Expand the ingredient index to see which tickets use it directly and which also depend on the search tests.</figcaption>
+            <figcaption>Expand the ingredient index to see which tickets depend on it.</figcaption>
         </figure>
         <figure id="shot-recap">
             <a href="/assets/aixlarity-ui-recap.png">
                 <img src="/assets/aixlarity-ui-recap.png" alt="Practice run with simulated agents. One check failed and one agent needs permission. Catch up shows how many later tickets depend on each decision." width="1440" height="960" loading="lazy" decoding="async">
             </a>
-            <figcaption>Practice run with simulated agents. One check failed and one agent needs permission. Catch up shows how many later tickets depend on each decision.</figcaption>
+            <figcaption>In this simulation, one check failed and one ticket needs approval. Catch up shows which tasks depend on them.</figcaption>
         </figure>
         <figure id="shot-goal">
             <a href="/assets/aixlarity-ui-goal.png" aria-label="Open full size · Goal mode">
                 <img src="/assets/aixlarity-ui-goal.png" alt="Goal mode example with 12 independent tickets across Claude, Codex and Antigravity. The sidebar shows budgets, reservations and the first batch of agents." width="1440" height="960" loading="lazy" decoding="async">
             </a>
-            <figcaption>Goal mode example with 12 independent tickets across Claude, Codex and Antigravity. The sidebar shows budgets, reservations and the first batch of agents.</figcaption>
+            <figcaption>Goal mode assigns 12 tickets to three tools. See budgets and the first batch in the sidebar.</figcaption>
         </figure>
         <figure id="shot-timeline">
             <a href="/assets/aixlarity-ui-timeline.webp" aria-label="Open full size · Timeline">
@@ -153,7 +153,7 @@
                     <img src="/assets/aixlarity-ui-timeline.webp" alt="The built-in demo runs 30 tickets. See their progress by folder and respond to requests in the sidebar." width="2880" height="1800" loading="lazy" decoding="async">
                 </picture>
             </a>
-            <figcaption>The built-in demo runs 30 tickets. See their progress by folder and respond to requests in the sidebar.</figcaption>
+            <figcaption>The demo shows 30 tickets by folder, progress in the middle and requests on the right.</figcaption>
         </figure>
         <figure id="shot-list">
             <a href="/assets/aixlarity-ui-list.webp" aria-label="Open full size · Ticket list">
@@ -162,15 +162,42 @@
                     <img src="/assets/aixlarity-ui-list.webp" alt="Find stalled tickets and check the author, progress, elapsed time and failed attempts." width="2880" height="1800" loading="lazy" decoding="async">
                 </picture>
             </a>
-            <figcaption>Find stalled tickets and check the author, progress, elapsed time and failed attempts.</figcaption>
+            <figcaption>Check who is working on a stalled ticket and how long it has been waiting.</figcaption>
         </figure>
         <figure id="shot-team">
             <a href="/assets/aixlarity-ui-zh-team.png" aria-label="Open full size · Three agents">
                 <img src="/assets/aixlarity-ui-zh-team.png" alt="A real macOS run in Traditional Chinese. Claude, Codex and Antigravity completed one ticket each. All three passed peer review." width="2560" height="1640" loading="lazy" decoding="async">
             </a>
-            <figcaption>A real macOS run in Traditional Chinese. Claude, Codex and Antigravity completed one ticket each. All three passed peer review.</figcaption>
+            <figcaption>On a Mac, Claude, Codex and Antigravity each completed a ticket. All three passed peer review.</figcaption>
         </figure>
-        <p class="after-shots"><a href="/en/try/#catch-up">Catch up on three projects<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a><a href="/en/many-agents/">Start your first ticket<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a><a href="/en/many-agents/#deliveries">Track instructions<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a><a href="/en/compare/">Compare tools<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></p>
+        <p class="after-shots"><a href="/en/try/#catch-up">Try Catch up<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a><a href="/en/many-agents/">Start in four steps<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a><a href="/en/many-agents/#deliveries">Track instructions<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a><a href="/en/compare/">Compare tools<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></p>
+    </div>
+</section>
+
+<section class="install band wrap" id="install" aria-labelledby="install-title">
+    <div>
+        <p class="eyebrow">macOS · Linux · Windows (WSL 2)</p>
+        <h2 id="install-title">Get the desktop app</h2>
+        <p>Check About This Mac. For an M-series chip, choose Apple silicon. For an Intel processor, choose Intel.</p>
+        <div class="hero-actions">
+            <a class="btn btn-primary" href="https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-app-mac-arm64.dmg"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Mac · Apple silicon</a>
+            <a class="btn" href="https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-app-mac-x64.dmg">Mac · Intel</a>
+        </div>
+        <p>Open the disk image and drag Aixlarity into Applications. Select “Try the demo” or <a href="/en/many-agents/#first-goal">start your own project</a>.</p>
+        <p><a href="/en/many-agents/#download">Trouble opening the app?</a></p>
+        <p><a href="https://github.com/voidful/Aixlarity/releases/latest">Release files and checksums</a> · <a href="/web-version/">Web setup in Chinese</a></p>
+    </div>
+    <div>
+        <h3>Install from a terminal</h3>
+        <div class="code-window">
+                    <div class="window-header"><span class="window-title">macOS / Linux</span></div>
+                    <div class="window-body"><pre><code class="language-bash">curl -fsSL https://aixlarity.com/install.sh | sh</code></pre></div>
+                </div>
+        <div class="code-window">
+                    <div class="window-header"><span class="window-title">Windows · PowerShell / WSL 2</span></div>
+                    <div class="window-body"><pre><code class="language-bash">irm https://aixlarity.com/install.ps1 | iex</code></pre></div>
+                </div>
+        <p>Run <code>aixlarity ui</code> in your project folder to open the browser interface.</p>
     </div>
 </section>
 
@@ -178,8 +205,8 @@
     <div>
         <p class="eyebrow">Peer review in practice</p>
         <h2 id="review-title">The test passed.<br>The sign was wrong.</h2>
-        <p>We planted a bug that passed a positive-only test. Antigravity checked a negative input and flagged the error. Doubling −4 should give −8. The original code returned 8.</p>
-        <p>Only the corrected version passed review. This is one example. Reviewers can still miss other problems.</p>
+        <p>Our test checked only positive numbers. Antigravity caught a bug we planted. Doubling −4 returned 8. The fix passed review.</p>
+        <p>This was one trial. Reviewers can miss other bugs.</p>
         <a href="https://github.com/voidful/Aixlarity/tree/main/experiments/desktop">Read the test report</a>
     </div>
     <div class="diff-example">
@@ -197,8 +224,8 @@
         <div>
             <p class="eyebrow">iOS · Android　/　Mobile</p>
             <h2 id="mobile-title">Check progress while you’re away</h2>
-            <p>Link one computer for free. Check whether it’s online and how many tickets have landed for one goal. Try multiple desktops and remote actions in the offline demo.</p>
-            <p>What’s holding up the next ticket? <a href="/en/faq/#pro">Aixlarity Pro</a> shows detailed status, dispatch reasons and budgets for up to five linked computers. Pause, finish current work or resume with prior desktop permission. Review and approve work on your computer.</p>
+            <p><strong>Free</strong> links one computer. Check whether it’s online and see basic progress for one goal.</p>
+            <p><a href="/en/faq/#pro"><strong>Pro</strong></a> links up to five computers. See details and spending, pause, finish current work or resume with prior permission. Reviews and approvals stay on the computer.</p>
             <div class="invite-actions">
                 <a class="btn btn-primary" href="/en/android/">Join the Android closed test →</a>
                 <a class="btn" href="/en/many-agents/#mobile">Pair a goal</a>
@@ -213,11 +240,11 @@
         <p class="eyebrow">Test results</p>
         <h2 id="tested">What have we tested?</h2>
         <dl class="numbers">
-            <div><dt>Cross-model collaboration</dt><dd><b>3</b> coding tools</dd><dd>Three signed-in tools wrote one module each on a Mac. Codex combined them in a fourth ticket. All four integrated.</dd></div>
-            <div><dt>Crash recovery</dt><dd><b>1,000</b> tickets</dd><dd>We interrupted 100 simulated agents and restarted the app. Every ticket integrated exactly once.</dd></div>
-            <div><dt>Desktop simulation</dt><dd><b>500</b> scenarios</dd><dd>25 sample products, 20 tasks each. These automated checks cover dependencies, permissions, recovery and Catch up. Human ratings are collected separately. <a href="https://github.com/voidful/Aixlarity/blob/main/experiments/desktop/collaboration-500.en.md">See the results</a></dd></div>
+            <div><dt>Cross-model collaboration</dt><dd><b>3</b> coding tools</dd><dd>Three tools signed in on a Mac each wrote one module. Codex combined them. All four tickets landed.</dd></div>
+            <div><dt>Crash recovery</dt><dd><b>1,000</b> tickets</dd><dd>We interrupted 100 simulated agents. After restart, every ticket integrated exactly once.</dd></div>
+            <div><dt>Desktop simulation</dt><dd><b>500</b> scenarios</dd><dd>20 tasks each across 25 samples. These automated checks exclude human ratings. <a href="https://github.com/voidful/Aixlarity/blob/main/experiments/desktop/collaboration-500.en.md">See the results</a></dd></div>
         </dl>
-        <p class="task-feedback">We’re inviting 500 developers to share a real task, including attempts that stalled. Preview privately and choose whether to send. <a href="/en/participate/">Join or share the invitation →</a> · <a href="/feedback/index.html?lang=en">Give feedback ↗</a></p>
+        <p class="task-feedback">We’re inviting 500 developers to share real experiences, including where they got stuck. Preview before sending. <a href="/en/participate/">Join or share the invitation →</a> · <a href="/feedback/index.html?lang=en">Give feedback ↗</a></p>
         <details>
             <summary>Other results and limitations</summary>
             <ul>
@@ -226,32 +253,6 @@
                 <li>Gemini CLI, Copilot CLI, entering a Claude API key and notification services were tested with stand-ins. Mobile testing used iOS and Android simulators. Physical devices and store transactions remain unverified.</li>
             </ul>
         </details>
-    </div>
-</section>
-
-<section class="install band wrap" id="install" aria-labelledby="install-title">
-    <div>
-        <p class="eyebrow">Download and install</p>
-        <h2 id="install-title">Get Aixlarity</h2>
-        <p>On a Mac, open the disk image and drag Aixlarity into Applications. See the <a href="/en/many-agents/">installation guide</a> if macOS shows a warning.</p>
-        <div class="hero-actions">
-            <a class="btn btn-primary" href="https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-app-mac-arm64.dmg"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Mac · Apple silicon</a>
-            <a class="btn" href="https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-app-mac-x64.dmg">Mac · Intel</a>
-        </div>
-        <p>Choose “Try the demo” to explore without an account. Connecting an AI tool uses that provider’s quota.</p>
-        <p><a href="https://github.com/voidful/Aixlarity/releases/latest">Release files and checksums</a> · <a href="/web-version/">Web setup in Chinese</a></p>
-    </div>
-    <div>
-        <h3>Install from the command line</h3>
-        <div class="code-window">
-                    <div class="window-header"><span class="window-title">macOS / Linux</span></div>
-                    <div class="window-body"><pre><code class="language-bash">curl -fsSL https://aixlarity.com/install.sh | sh</code></pre></div>
-                </div>
-        <div class="code-window">
-                    <div class="window-header"><span class="window-title">Windows · PowerShell / WSL 2</span></div>
-                    <div class="window-body"><pre><code class="language-bash">irm https://aixlarity.com/install.ps1 | iex</code></pre></div>
-                </div>
-        <p>Run <code>aixlarity ui</code> in your project folder to open the browser interface.</p>
     </div>
 </section>
 

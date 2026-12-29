@@ -50,6 +50,8 @@ const links = new Map([
     ['/android/', 'android_help'], ['/android/#join', 'android_help'], ['/android/#try', 'android_help'],
     ['/web-version/', 'web_help'], ['/compare/', 'compare'], ['/faq/#pro', 'plan_help'],
     ['/supervision/', 'oversight_help'], ['/many-agents/#allocation', 'quota_help'],
+    ['/many-agents/#section-1', 'install_options'], ['/many-agents/#instructions', 'instruction_help'],
+    ['/many-agents/#waits', 'waiting_help'], ['/many-agents/#recap', 'report_help'],
     ['/many-agents/#mobile', 'pairing_help'], ['/many-agents/#dispatch', 'dispatch_help'],
     ['/many-agents/#wait-overview', 'waiting_help'], ['/many-agents/#trace', 'trace_help'],
     ['/many-agents/#team-report', 'report_help'], ['/many-agents/#result-review', 'review_help'],

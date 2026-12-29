@@ -30,7 +30,7 @@
     <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <link rel="stylesheet" href="/style.css?v=f078025087db">
+    <link rel="stylesheet" href="/style.css?v=63d784703b1d">
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -114,7 +114,7 @@
     </header>
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-search">
-            <input type="text" id="searchInput" placeholder="Find a page (press /)" aria-label="Find a page" autocomplete="off">
+            <input type="search" id="searchInput" placeholder="Find a topic (press /)" aria-label="Find a page or topic" autocomplete="off" spellcheck="false">
             <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
         </div>
         <nav class="sidebar-nav" id="sidebarNav" aria-label="Pages">
@@ -132,49 +132,52 @@
                 <a href="/en/harness/" class="nav-item"><span class="nav-icon"></span><span>A harness for many agents</span></a>
             </div>
         </nav>
+        <script type="application/json" id="sectionIndex">{"/en/many-agents/":[["practice","Start with a sample tea order"],["first-goal","Use your own project"],["section-1","Installation and demo"],["download","Download the app"],["terminal","Install in a terminal"],["launch","Open the browser interface"],["section-2","Run in the background"],["section-3","Try the built-in demo"],["language","Language and appearance"],["section-4","AI tools, limits and peer review"],["section-5","Choose a parallel team"],["allocation","Goal mode and provider limits","Set limits"],["section-6","Enable peer review"],["section-7","Tickets and checks"],["import","How do I fix a pasted plan?"],["section-8","Large projects"],["section-9","Rules of your team"],["section-10","Checks that need a database or a server"],["section-11","Progress across projects"],["overview","Which project needs me first?"],["activity","Which ticket has gone the longest without an update?"],["unread","What changed across projects while I was away?"],["corrections","Which project has a fix I can verify?"],["waits","Waiting tickets and approvals"],["dispatch","Why is a ticket waiting?"],["wait-overview","Which tickets are waiting on the same work?"],["trace","Which ticket is holding this up?","Trace a wait"],["requests","How do I answer one request in a group?"],["section-13","Which ticket needs attention first?"],["instructions","Instructions and corrections"],["deliveries","Who received my latest instruction?"],["check-instruction","Did the agent follow the instruction?"],["follow-up","How do I correct an integrated ticket?"],["recap","Work history and check results"],["team-report","Who changed a file, and did the checks pass?","Review teamwork"],["section-12","What changed while I was away?"],["recap-search","Search tickets and find blocked handoffs"],["result-review","Review and apply changes"],["section-15","Apply a specific version from the terminal"],["connect","Phone pairing and sharing"],["mobile","Pair the iOS or Android app","Pair a phone"],["section-14","Control the desktop in a browser or share a read-only view"],["feedback","Share feedback about a task"],["section-16","Terminal and remote agents"],["section-17","Agents on another machine"]],"/en/supervision/":[["demo","Find the three orders"],["handoff","What does the handoff guard catch?"],["section-1","When does a run stop?"],["section-2","Check a reply from the command line"],["section-3","Opt in to local classification"],["tickets","Use a second provider to review tickets"],["audit","Find changes a reviewer might miss"],["model","Check model names and performance"],["privacy","What leaves the computer?"],["reports","Save evidence and automate checks"]],"/en/compare/":[["section-1","What are you trying to do?"],["section-2","Compare the same task across tools"],["muse-grok","How do Muse Code, Grok Build and Aixlarity divide the work?"],["section-3","How do the approaches differ?"],["section-4","When does a simpler tool make sense?"],["section-5","Other tools at a glance"],["section-6","Not sure?"]],"/en/faq/":[["section-1","About Aixlarity"],["section-2","What is Aixlarity?"],["section-3","How is it different from opening several Claude Code sessions?"],["section-4","Is it faster than one agent?"],["section-5","Cost"],["section-6","What does Aixlarity cost?"],["pro","What does Aixlarity Pro cost on mobile?","Mobile pricing"],["section-7","What happens if I change phones or delete my account?"],["section-8","What does a goal cost?"],["section-9","Can I try it without paying?"],["section-10","Agents and systems"],["section-11","Which agents and models does it support?"],["section-12","Can I use Muse Code or Grok Build?"],["section-13","What if the tests pass but an agent missed the point?"],["section-14","What if both models agree but records are missing?"],["section-15","Can I use my own Claude subscription?"],["section-16","Does it run on Windows, macOS, and Linux?"],["section-17","Can I watch from my phone, or with colleagues?"],["section-18","Does reading a recap let an agent proceed?"],["section-19","What if my tests need a database?"],["section-20","Does my project have to be on GitHub?"],["section-21","Safety and privacy"],["analytics","What does site analytics record?"],["section-22","Does the feedback form automatically send my answers?"],["section-23","Where do my code and my key go?"],["section-24","Can agents break my project?"],["section-25","What happens when an agent wants to run a dangerous command?"],["section-26","What if two agents change the same file?"],["section-27","What happens after a crash?"]],"/en/participate/":[["section-1","Choose a task you already need to do"],["compare","Comparing tools?"],["section-2","Sharing is up to you"],["match","How does an organizer check a response?"],["invite","Pass the invitation along"]],"/en/android/":[["join","Three steps, one Google account"],["try","Compare Pause with Finish current work offline"],["feedback","During the test"],["invite","Share an invitation"]],"/en/harness/":[["section-1","From one sentence to merged code"],["section-2","Two rules"],["section-3","What does a harness for many agents have to solve?"],["section-4","How do you cut work so that agents do not wait?"],["section-5","Who decides which agent does what?"],["section-6","How do you know that work is really done?"],["section-7","How do the results come together?"],["section-8","How do agents learn from each other?"],["section-9","What happens after a crash?"],["section-10","How does one person direct dozens of agents?"],["section-11","Controlling tools"],["section-12","Read on"]]}</script>
     </aside>
     <aside class="chapter-rail" aria-label="On this page">
         <div class="rail-label">On this page</div>
         <nav class="chapter-toc" id="chapterToc">
-            <a class="toc-item toc-h2" href="#section-1">Pick a task you already need to do</a>
-            <a class="toc-item toc-h2" href="#compare">Comparing tools? Use the same task</a>
+            <a class="toc-item toc-h2" href="#section-1">Choose a task you already need to do</a>
+            <a class="toc-item toc-h2" href="#compare">Comparing tools?</a>
             <a class="toc-item toc-h2" href="#section-2">Sharing is up to you</a>
-            <a class="toc-item toc-h2" href="#match">How do I match a response to a trial session?</a>
+            <a class="toc-item toc-h2" href="#match">How does an organizer check a response?</a>
             <a class="toc-item toc-h2" href="#invite">Pass the invitation along</a>
         </nav>
-        <p class="rail-meta">3 min to read<br>Updated <time datetime="2026-12-29">2026-12-29</time></p>
+        <p class="rail-meta">2 min to read<br>Updated <time datetime="2026-12-29">2026-12-29</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
 <div class="chapter-header">
     <span class="chapter-number">Open worldwide</span>
-    <h1>Try a team of agents on your own project</h1>
-    <p class="chapter-desc">We’re inviting 500 developers to share a real experience. When several agents changed code at once, which ticket was hardest to follow? When did you want to step in? We welcome finished, stalled and abandoned tasks.</p>
-    <a class="btn btn-primary" href="/feedback/index.html?lang=en">Already tried it? Share your experience →</a>
+    <h1>Try AI teamwork on your project</h1>
+    <p class="chapter-desc">We’re inviting 500 developers to share a real task. Which ticket was hardest to follow? When did you need to step in? Unfinished tasks are welcome.</p>
+    <a class="btn btn-primary" href="/feedback/index.html?lang=en">Share your experience →</a>
 </div>
 
 <div class="content-body">
-    <p>Want to try the mobile app? <a href="/en/android/">Join the Android closed test</a>. Joining the Google Play test and sharing a real project experience are separate choices.</p>
-    <h2 id="section-1">Pick a task you already need to do</h2>
-    <p>Use a project you have permission to change. Add a discount rule to a store, resume a mobile sync after a network interruption or fix an intermittent test. New here? Try the <a href="/en/try/">browser exercise</a> and follow the <a href="/en/many-agents/">getting started guide</a> with your own project. Real runs use your chosen AI service’s allowance. Set a budget first.</p>
-    <ol>
-        <li><strong>Before starting</strong>, write down an acceptance check, such as “A coupon can only be used once”. Keep a clean Git copy of the original work.</li>
-        <li><strong>While agents work</strong>, try to identify who owns each change, which tickets need you and what can continue. Review the details and scope of any permission request. You can pause at any time.</li>
-        <li><strong>At the end</strong>, see whether the result meets your original check. Keep the attempt even if it failed. Please report your most recent real task once per person.</li>
+    <p>New here? Try the <a href="/en/try/">browser exercise</a>, then <a href="/en/many-agents/">start your own project</a>. You can also <a href="/en/android/">join the Android closed test</a> separately.</p>
+    <h2 id="section-1">Choose a task you already need to do</h2>
+    <ol class="first-steps">
+        <li><strong>Write a check first</strong>For example, “A coupon can be used only once.” Choose a project you can edit and keep a clean Git copy. Real runs use your AI allowance, so set a budget first.</li>
+        <li><strong>Follow the team</strong>Which tickets need you? What can continue? Check the scope of requests before approving. You can pause at any time.</li>
+        <li><strong>Check the result</strong>Did it meet your original check? Report your latest real attempt once. Unfinished tasks and failed phone pairing count too.</li>
     </ol>
+    <p>For demos or automated tests, choose the matching option. These responses stay on your device and are excluded from participant counts.</p>
 
-    <h2 id="compare">Comparing tools? Use the same task</h2>
-    <p><a href="/feedback/worksheet-en.html" download>Download the English worksheet (offline HTML)</a>. Set one acceptance check and the time and spending limits before you begin. Record how easy it was to follow each agent and decide when to step in on each run. Print or save a PDF in your browser. Keep the sheet for yourself.</p>
-    <p>If you also tried Muse Code, Grok Build, Cursor or another tool, use the same starting point and acceptance checks with similar time and spending limits. If you tried several, pick the alternative you liked most. You can choose a tie, neither or unsure. You can also respond without a comparison. No extra subscription is needed.</p>
-    <p>Failed attempts to connect your phone count as experiences too. If you only ran a demo or simulation, select that option and keep it local. These exercises are excluded from participant counts.</p>
+    <h2 id="compare">Comparing tools?</h2>
+    <p><a href="/feedback/worksheet-en.html" download>Download the offline worksheet (HTML)</a>. Note which run made it easier to follow agents and decide when to step in. Keep the sheet, print it or save a PDF.</p>
+    <p>Pick your preferred alternative, such as Muse Code, Grok Build or Cursor. Use the same starting files and checks, with similar time and spending limits. You can choose a tie, neither or unsure.</p>
+    <p>No comparison or extra subscription is required.</p>
 
     <h2 id="section-2">Sharing is up to you</h2>
-    <p>In a goal, open <strong>?</strong> and choose <strong>Share feedback about a task</strong>. In the terminal, run <code>aixlarity feedback</code> to get the link. Check the suggested interface and build when you open it. The link carries no project name, tickets, instructions, ratings or consent.</p>
-    <p>No sign-in, code, project names, personal details, screenshots or chats required. <a href="/feedback/index.html?lang=en">Choose from fixed answers and preview your response</a>. You can simply download it. To share, choose one channel — private submission here, email you send yourself or a public GitHub issue.</p>
-    <p>For private submission here, save your withdrawal code first. Cloudflare delivers your response to a separate database. After 90 days the response is excluded and automatically deleted. Database recovery history may retain copies for up to 7 more days. To remove it sooner, <a href="/feedback/index.html?lang=en#withdraw">enter your withdrawal code</a>. We publish only aggregates. Withdrawal cannot change previously published statistics.</p>
-    <h2 id="match">How do I match a response to a trial session?</h2>
-    <p>If you separately agree to let the organizer check your session, wait for the website to say “Received.” Choose <strong>Show only the matching code</strong> to hide your answers and withdrawal code. You can share the matching code privately with the organizer so they can find your response. Keep the withdrawal code private. Stop sharing your screen before going back to your response.</p>
-    <p><strong>How do we count 500 people?</strong> This is a recruitment goal. Responses start as self-reports. The code only matches a response. The organizer must also confirm that you used the product yourself and check for duplicate participation. We count each person once and report participation, same-task comparisons and satisfaction separately.</p>
+    <p>In a goal, choose “?” → “Share feedback about a task” or run <code>aixlarity feedback</code>. Confirm the interface and build. The link contains no project name, tickets, instructions, ratings or consent.</p>
+    <p><a href="/feedback/index.html?lang=en">Choose from fixed answers and preview</a>. No sign-in, code or personal information needed. Keep the download or choose one way to share it privately here, by email or in a public GitHub issue.</p>
+    <p>Save your withdrawal code first. Cloudflare stores private submissions in a separate database. After 90 days they are excluded and deleted. Recovery history may keep copies for 7 more days.</p>
+    <p>To remove your answers sooner, <a href="/feedback/index.html?lang=en#withdraw">enter your withdrawal code</a>. We publish only aggregates. Withdrawal cannot change published statistics.</p>
+    <h2 id="match">How does an organizer check a response?</h2>
+    <p>If you agreed to a check, wait for “Received”, then choose “Show only the matching code”. Share just that code privately. Stop screen sharing before returning to your answers and withdrawal code.</p>
+    <p><strong>500 is our recruitment goal.</strong> The code matches a self-report. Organizers still confirm personal use and check for duplicates.</p>
+    <p>We count each person once. Reports separate participation, same-task comparisons and satisfaction.</p>
 
     <h2 id="invite">Pass the invitation along</h2>
     <p>Copy the message below or print the one-page invitation. Its QR code opens this page.</p>
@@ -262,7 +265,7 @@ https://aixlarity.com/en/participate/</code></pre></div>
         </article>
     </main>
     <button class="back-to-top" id="backToTop" aria-label="Back to the top">↑</button>
-    <script defer src="/script.js?v=105596d6d1d9"></script>
-    <script type="module" src="/usage-site.mjs?v=9123d79701a2"></script>
+    <script defer src="/script.js?v=d1619408bd9f"></script>
+    <script type="module" src="/usage-site.mjs?v=f01c63e0f7f2"></script>
 </body>
 </html>

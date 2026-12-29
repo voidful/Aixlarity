@@ -61,6 +61,18 @@ for (const file of sources) {
   for (const tag of ['section', 'div', 'article', 'table', 'tbody', 'tr', 'pre']) {
     assertBalanced(file, text, tag);
   }
+  const level = text.match(/<!--topics:(h[23])-->/)?.[1];
+  if (level) {
+    const { address } = pages.find(page => page.source === file);
+    const html = built.get(address.slice(1) + 'index.html');
+    const optional = text.split(`<!--topics:${level}-->`)[1];
+    const expected = count(optional, new RegExp(`^    <${level}\\b`, 'gm'));
+    const actual = count(html, /<details class="reading-topic">/g);
+    if (!expected || expected !== actual) fail(`${file} has ${expected} topics but only ${actual} disclosures`);
+    for (const tag of ['details', 'summary']) assertBalanced(address, html, tag);
+    const ids = [...html.matchAll(/<h[23] id="([^"]+)"/g)].map(([, id]) => id);
+    if (new Set(ids).size !== ids.length) fail(`${file} contains duplicate section links`);
+  }
 }
 
 function practiceData(html) {
@@ -302,6 +314,8 @@ const homepageChecks = [
     !/[\x00-\x08\x0b\x0c\x0e-\x1f]|^#{1,6}[ \t]*$/m.test(built.get(name)))],
   ['the plain text preserves image descriptions inside linked figures', imageDescriptions.length > 0
     && imageDescriptions.every(text => expanded.includes(`(${text})`))],
+  ['the quota examples keep costs and agent counts in separate columns in both languages',
+    count(expanded, /^\| (Claude|Codex|Antigravity) \| US\$[0-9]+ \| [0-9]+ \|$/gm) === 6],
   ['the Codespace installation command survives the list in the plain text',
     expanded.includes('```\n' + installLine + ' && aixlarity ui\n```')],
   ['both browser exercises link from the homepage, block connections and offer the same six goals with scripts off',

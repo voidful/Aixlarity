@@ -1,11 +1,11 @@
 <div class="chapter-header">
     <span class="chapter-number">Guide</span>
     <h1>Compare multi-agent development tools</h1>
-    <p class="chapter-desc">Many tools run several coding agents in parallel. They differ in who divides the work, who checks the results, and whether you look at conversations or at tickets.</p>
+    <p class="chapter-desc">Start with your task, then compare how each tool divides work, tracks progress and checks results.</p>
 </div>
 
 <div class="content-body">
-    <h2>Begin with what you want</h2>
+    <h2>What are you trying to do?</h2>
     <div class="comparison-table">
         <table>
             <thead>
@@ -36,6 +36,7 @@
         </table>
     </div>
 
+    <!--topics:h2-->
     <h2>Compare the same task across tools</h2>
     <p>When several projects need attention at once, start with the decision you need to make. These examples follow the tools’ documentation as of December 27, 2026. We have no head-to-head user ratings for these workflows.</p>
     <ul>
@@ -44,9 +45,13 @@
         <li><strong>Follow work on GitHub.</strong> The <a href="https://docs.github.com/en/copilot/how-tos/copilot-on-github/use-copilot-agents/manage-and-track-agents">GitHub agents panel</a> spans repositories. Open a session to see progress, token usage and elapsed time. A Copilot cloud agent commit links back to its session log.</li>
         <li><strong>Decide which dependency to unblock.</strong> In Aixlarity, open <a href="/en/many-agents/#overview">Other goals</a> and choose Needs you. Compare how many downstream tickets are waiting, switch to Longest wait or filter for a blocked handoff. Selecting a request opens the current goal for inspection.</li>
     </ul>
-    <p>Try finding the ticket with the longest gap between updates. Give two tickets the same title. Have one agent run a long build while the other keeps reporting. Ask someone to identify the first ticket before revealing the expected ID, then check the ID and the work in progress. In Aixlarity, start with <a href="/en/many-agents/#activity">Team → Longest gap</a>. Record wrong selections, unnecessary stops and unsuccessful attempts as well as time to find it.</p>
-    <p>If you often switch projects, give two tasks in separate projects the same title. Leave one waiting for permission and the other waiting for a prerequisite. After taking a break, time how long it takes to identify the correct project and command. Record wrong selections and timeouts. Alternate which tool goes first. This measures progress visibility. Code quality needs separate checks.</p>
-    <p>Use two clean copies of one project. Try a change that touches a data format, an interface and its tests. Keep the budget and acceptance checks the same. Time how quickly you can find a blocked ticket, identify work that can continue and see who needs your decision. Include failures when you <a href="/feedback/index.html?lang=en">share your experience</a>.</p>
+    <h4>Two ways to test progress tracking</h4>
+    <ul>
+        <li><strong>Which ticket went quiet?</strong> Give two tickets the same title. One runs a long build while the other keeps reporting. Identify the first before checking its ID and work. Start with <a href="/en/many-agents/#activity">Team → Longest gap</a>.</li>
+        <li><strong>Which project needs me?</strong> Give two tasks in separate projects the same title. One needs permission, the other needs earlier work. After a break, find the correct project and pending command.</li>
+    </ul>
+    <p>Alternate which tool goes first. Record elapsed time, wrong selections, unnecessary stops and timeouts. This measures how easy progress is to read. Check code quality separately.</p>
+    <p>For a real comparison, change a data format, interface and tests in two clean copies of the project. Keep the same budget and acceptance checks. Include failures when you <a href="/feedback/index.html?lang=en">share your experience</a>.</p>
 
     <h2 id="muse-grok">How do Muse Code, Grok Build and Aixlarity divide the work?</h2>
     <p>Consider a checkout change. Two agents can update the frontend and backend in parallel. A third can check the result. Compare how the tools isolate changes, show progress and handle usage limits.</p>
@@ -73,7 +78,7 @@
         </table>
     </div>
 
-    <h2>When should you not take Aixlarity?</h2>
+    <h2>When does a simpler tool make sense?</h2>
     <ul>
         <li><strong>You work mostly with Gemini or Copilot.</strong> They are connected, but were tried only with stand-ins. Codex has done real work here, though not much yet. People use most of the tools below with them every day.</li>
         <li><strong>You need native Windows support or want to develop entirely on a phone.</strong> Windows requires WSL 2. The <a href="/en/many-agents/#mobile">iOS and Android app</a> can track progress and request a pause while the computer stays online. Reviews and approvals stay on the desktop.</li>
@@ -82,7 +87,7 @@
         <li><strong>The parts of your work depend on each other, or cost matters most.</strong> One agent is faster and cheaper then. A team is faster only when the parts are independent, and it costs more. <a href="/en/faq/">What we measured</a></li>
     </ul>
 
-    <h2>The other tools in short</h2>
+    <h2>Other tools at a glance</h2>
     <p>Read on December 24, 2026, in each project’s own site or README. They change quickly, so look there before you choose.</p>
     <div class="comparison-table">
         <table>

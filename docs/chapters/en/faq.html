@@ -1,24 +1,40 @@
 <div class="chapter-header">
     <span class="chapter-number">Guide</span>
     <h1>Questions and answers</h1>
-    <p class="chapter-desc">Cost, privacy, systems, and agents: what people want to know before they begin.</p>
+    <p class="chapter-desc">The desktop app is free. Your AI provider charges for model use. On mobile, follow basic progress on one linked computer for free.</p>
 </div>
 
 <div class="content-body">
-    <h2>What it is</h2>
+    <nav class="topic-jumps" aria-label="Common questions">
+        <a href="#pro">Mobile pricing</a>
+        <a href="/en/many-agents/#mobile">Pair a phone</a>
+        <a href="/en/many-agents/">Get started</a>
+    </nav>
+    <!--topics:h3-->
+    <h2>About Aixlarity</h2>
     <h3>What is Aixlarity?</h3>
     <p>Aixlarity is an open-source collaboration platform for AI coding agents. You describe a goal. It cuts the goal into tickets, hands them to agents, checks the results in a clean copy, and merges them one by one. Your project does not change until you accept.</p>
     <h3>How is it different from opening several Claude Code sessions?</h3>
     <p>With several sessions, you divide the work, keep agents out of each other’s way, check what is done, and merge the branches. Aixlarity does that for you and asks only for decisions. For a few unrelated tasks, separate sessions are simpler. More in <a href="/en/compare/">the comparison</a>.</p>
     <h3>Is it faster than one agent?</h3>
-    <p>It depends on the work. We ran two tasks three times each with OpenAI’s cheapest model. Forty small modules that have nothing to do with each other took one agent 6.2 minutes and 16 agents 2.3 minutes. The team also got more of them right, and it cost about 2.5 times as much. A small change that goes through every file was the opposite: one agent took 2.1 minutes, teams took 3.4 to 3.6 and cost about three times as much. We have not measured large projects or better models yet.</p>
+    <p>It depends on whether the work can run in parallel. We tried each setup three times with the same OpenAI model.</p>
+    <ul>
+        <li><strong>40 independent modules.</strong> One agent took 6.2 minutes and 16 took 2.3 minutes. The team completed more correctly at about 2.5 times the cost.</li>
+        <li><strong>One change across related files.</strong> One agent took 2.1 minutes. Teams took 3.4 to 3.6 minutes at about three times the cost.</li>
+    </ul>
+    <p>We have yet to measure larger projects or stronger models. <a href="/scale/#measured">View the results in Chinese</a>.</p>
 
     <h2>Cost</h2>
     <h3>What does Aixlarity cost?</h3>
     <p>The desktop app is free and open source under Apache-2.0. Agents use your plans or API keys, and model providers bill you directly. On mobile, Free covers one desktop link for one goal. See connectivity and basic progress, including integrated tickets, total tickets and the percentage complete.</p>
     <h3 id="pro">What does Aixlarity Pro cost on mobile?</h3>
-    <p>Detailed status and remote controls require Pro. Link up to five computers, one goal per link. See ticket status, dispatch, agent limits and budgets. Ask agents to pause, finish current work before stopping, or resume eligible goals with prior desktop permission. AI plans and model usage are separate.</p>
-    <p>Pro renews automatically each month or year. Example prices in the US are US$4.99 per month or US$39.99 per year. In Taiwan they are NT$150 per month or NT$1,290 per year. In supported versions, open Account and select See store prices. The App Store or Google Play shows availability, currency and the actual price. Free features remain available even if you see no offer. After Pro expires, Free shows the first linked desktop. You can still unlink other computers or restore Pro to see them again.</p>
+    <ul>
+        <li><strong>Monthly</strong> · US$4.99 in the US or NT$150 in Taiwan.</li>
+        <li><strong>Yearly</strong> · US$39.99 in the US or NT$1,290 in Taiwan.</li>
+    </ul>
+    <p>These are example prices. Pro renews automatically. AI plans and usage are separate. In Account, choose See store prices for current availability, currency and pricing from the App Store or Google Play.</p>
+    <p>Pro links up to five computers, one goal each. Check ticket details, dispatch, agent limits and budgets. Request a pause or finish current work before stopping. Eligible goals can resume with prior desktop permission.</p>
+    <p>Free works even when the store has no offer. After Pro expires, Free shows your first linked computer. You can still unlink other computers or restore Pro to see them again.</p>
     <h3>What happens if I change phones or delete my account?</h3>
     <p>On a new phone, sign in with the original Aixlarity and store accounts, then choose Restore purchases in Account. We keep an encrypted purchase reference to check the subscription with the store. Deletion removes that record. Subscriptions do not transfer to a new account.</p>
     <p><strong>Deleting your account does not cancel automatic renewal.</strong> To avoid further charges, first cancel in the original store, either the <a href="https://apps.apple.com/account/subscriptions">App Store</a> or <a href="https://play.google.com/store/account/subscriptions">Google Play</a>. See the <a href="https://mobile.aixlarity.com/terms">mobile terms</a>, <a href="https://mobile.aixlarity.com/privacy">privacy notice</a> and <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/">Apple Standard EULA</a>.</p>
@@ -51,13 +67,18 @@
 
     <h2>Safety and privacy</h2>
     <h3 id="analytics">What does site analytics record?</h3>
+    <!--analytics-on-->
     <p>Analytics is off by default. Only after you select Allow in <a href="#site-usage">site analytics settings</a> does this website load Google Analytics 4. It measures pages, languages and selected actions such as opening the usage guide, finding no matching chapter or successfully retrying a failed copy of an install command. You can also say where you got stuck and what to improve first. Both choices stay on the page until you select Confirm and send.</p>
     <p>Your browser remembers your choice. With permission, the site creates a random code for this tab. Analytics uses session cookies on the separate usage.aixlarity.com domain. Google receives network information including your IP address and basic browser and device data. Events exclude search terms, project names, code, URL parameters and accounts. Ad personalization is disabled. The offline practice and study feedback form do not load analytics. <a href="https://policies.google.com/technologies/partner-sites">How Google uses data</a></p>
     <p>Turn off analytics to stop future events and clear the tab code. Individual answers already sent cannot be withdrawn. Do Not Track or Global Privacy Control keeps analytics off. You can still use the entire site and the independent <a href="/en/participate/">study feedback form</a>.</p>
+    <!--/analytics-on-->
     <h3>Does the feedback form automatically send my answers?</h3>
-    <p>Filling in, previewing, copying and downloading a response all happen locally. In the <a href="/en/participate/">voluntary study</a>, a separate private submission step sends fixed choices and a random response ID. Feedback is separate from mobile accounts. Response records contain no IP address, email, project or code. Save your private code to <a href="/feedback/index.html?lang=en#withdraw">withdraw within 90 days</a>. Expired responses are excluded and automatically deleted. Database recovery history may retain copies for up to 7 more days. You can also choose email or a public GitHub issue.</p>
+    <p>No. You can fill in, preview, copy and download a response locally. In the <a href="/en/participate/">voluntary study</a>, confirm separately to send fixed choices and a random response ID privately. Email and public GitHub issues are optional.</p>
+    <p>Feedback is separate from mobile accounts. Records contain no IP, email, project or code. Save your private code to <a href="/feedback/index.html?lang=en#withdraw">withdraw within 90 days</a>. Expired responses are excluded and deleted. Recovery history may retain copies for up to 7 more days.</p>
     <h3>Where do my code and my key go?</h3>
-    <p>Code that agents read goes to the maker of that agent, or to the cloud service that your Claude Code is set up for. A key stays in memory and is sent only to the company that issued it. With a Google key without billing, Google may use the content to improve its products, so keep private projects away from it. If you choose to pair the mobile app, a Cloudflare relay receives a device alias, progress, counts by scheduling reason, budget and control results. The bridge excludes code, prompts and model keys. <a href="https://mobile.aixlarity.com/privacy">Mobile privacy</a></p>
+    <p><strong>When you run agents,</strong> the code they read goes to their provider or the cloud service configured in Claude Code. The key stays in memory and goes only to its issuer.</p>
+    <p>Google may use content from a key without billing to improve its products. Keep private projects off those keys.</p>
+    <p><strong>After pairing a phone,</strong> a Cloudflare relay receives a device alias, progress, dispatch counts, budget and control results. The bridge excludes code, prompts and model keys. <a href="https://mobile.aixlarity.com/privacy">Mobile privacy</a>.</p>
     <h3>Can agents break my project?</h3>
     <p>Each agent works in a copy of its own. Nothing is written to your project until you have read the changes and pressed <strong>Put into my project</strong>. It does not commit, and you can take everything out again.</p>
     <h3>What happens when an agent wants to run a dangerous command?</h3>

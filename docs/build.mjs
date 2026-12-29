@@ -37,13 +37,13 @@ const LICENSE = 'https://www.apache.org/licenses/LICENSE-2.0';
 const WORDS = {
 	'zh-Hant': {
 		locale: 'zh_TW', skip: '跳到主要內容', menu: '章節選單', home: 'Aixlarity 首頁', tabs: '網站分頁',
-		find: '找章節（按 /）', findLabel: '找章節', chapters: '章節導覽', here: '本章內容', top: '回到頂端',
+		find: '找章節或操作（按 /）', findLabel: '找章節或操作', chapters: '章節導覽', here: '本章內容', top: '回到頂端',
 		minutes: count => `約 ${count} 分鐘讀完`, updated: date => `更新於 ${date}`, before: '← ', after: '下一頁：',
 		other: 'English', card: 'aixlarity-card.png', cardText: 'Aixlarity 多代理協作平台。時間軸顯示 Claude 和 Antigravity 正在工作，Codex 等你核准。',
 	},
 	en: {
 		locale: 'en_US', skip: 'Skip to the text', menu: 'Pages', home: 'Aixlarity, front page', tabs: 'Parts of this site',
-		find: 'Find a page (press /)', findLabel: 'Find a page', chapters: 'Pages', here: 'On this page', top: 'Back to the top',
+		find: 'Find a topic (press /)', findLabel: 'Find a page or topic', chapters: 'Pages', here: 'On this page', top: 'Back to the top',
 		minutes: count => `${count} min to read`, updated: date => `Updated ${date}`, before: '← ', after: 'Next: ',
 		other: '繁中', card: 'aixlarity-card-en.png', cardText: 'Aixlarity, an open-source multi-agent platform. Claude and Antigravity keep working while Codex waits for approval.',
 	},
@@ -224,7 +224,22 @@ function bar(page) {
     </header>`;
 }
 
-function sidebar(page) {
+// Index the same headings (and short link labels) a reader sees. Search
+// stays local and can reach a closed disclosure from a different chapter.
+function sectionIndex(language) {
+	const index = {};
+	for (const page of pages.filter(page => page.language === language && page.tab !== 'product')) {
+		const body = finished(chapterSource(page));
+		const jumps = body.match(/<nav class="topic-jumps"[\s\S]*?<\/nav>/)?.[0] ?? '';
+		const shortcuts = new Map([...jumps.matchAll(/<a href="#([^"]+)">([^<]+)<\/a>/g)]
+			.map(([, id, name]) => [id, plain(name)]));
+		index[page.address] = [...body.matchAll(/<h[23] id="([^"]+)">([\s\S]*?)<\/h[23]>/g)]
+			.map(([, id, title]) => shortcuts.has(id) ? [id, plain(title), shortcuts.get(id)] : [id, plain(title)]);
+	}
+	return JSON.stringify(index).replaceAll('<', '\\u003c');
+}
+
+function sidebar(page, index) {
 	const words = WORDS[page.language];
 	const { tabs } = manifest.languages.find(({ id }) => id === page.language);
 	const entry = item => {
@@ -238,18 +253,54 @@ function sidebar(page) {
             </div>`));
 	return `<aside class="sidebar" id="sidebar">
         <div class="sidebar-search">
-            <input type="text" id="searchInput" placeholder="${words.find}" aria-label="${words.findLabel}" autocomplete="off">
+            <input type="search" id="searchInput" placeholder="${words.find}" aria-label="${words.findLabel}" autocomplete="off" spellcheck="false">
             <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
         </div>
         <nav class="sidebar-nav" id="sidebarNav" aria-label="${words.chapters}">
             ${groups.join('\n            ')}
         </nav>
+        <script type="application/json" id="sectionIndex">${index}</script>
     </aside>`;
+}
+
+// Keep the full reference in the static HTML. A chapter marks the start of
+// the optional material, so its first steps always work without JavaScript.
+function topics(page, body) {
+	const [intro, level, rest, extra] = body.split(/<!--topics:(h[23])-->/);
+	if (!level) return body;
+	if (extra || !rest.endsWith('\n</div>')) throw new Error(`Check the topics marker in ${page.source}`);
+	const en = page.language === 'en';
+	const label = level === 'h3' ? (en ? 'Questions by topic' : '依主題找答案') : (en ? 'More topics' : '依需求查閱');
+	// A third-level heading is part of its topic, except on FAQ pages where
+	// each question is a separate summary under a visible category.
+	const boundary = level === 'h3' ? /(?=^    <h[23] id=")/m : /(?=^    <h2 id=")/m;
+	const sections = rest.replace(/\n<\/div>$/, '').trim().split(boundary);
+	const rows = sections.map(part => {
+		const section = part.trim();
+		if (level === 'h3' && section.startsWith('<h2 ')) return section;
+		const end = section.indexOf('\n');
+		if (end < 0 || !section.startsWith(`<${level} id="`) || !section.slice(0, end).endsWith(`</${level}>`)) {
+			throw new Error(`Each topic needs a heading followed by its content in ${page.source}`);
+		}
+		return `<details class="reading-topic">
+        <summary>${section.slice(0, end)}</summary>
+        <div class="topic-body">
+${section.slice(end + 1)}
+        </div>
+    </details>`;
+	});
+	return `${intro}<div class="topic-list">
+    <div class="topic-tools"><strong>${label}</strong><button type="button" data-expand-topics hidden>${en ? 'Expand all' : '全部展開'}</button></div>
+    ${rows.join('\n    ')}
+    </div>
+</div>`;
 }
 
 function rail(page, body, day) {
 	const words = WORDS[page.language];
-	const headings = [...body.matchAll(/<(h[23]) id="([^"]+)">([\s\S]*?)<\/h[23]>/g)];
+	const reference = body.includes('<!--topics:');
+	const headings = [...body.matchAll(/<(h[23]) id="([^"]+)">([\s\S]*?)<\/h[23]>/g)]
+		.filter(([, level]) => !reference || level === 'h2');
 	const text = plain(body);
 	const signs = (text.match(/[\u3400-\u9fff]/g) ?? []).length;
 	const spoken = text.replace(/[\u3400-\u9fff]/g, ' ').split(/\s+/).length;
@@ -258,7 +309,7 @@ function rail(page, body, day) {
         <nav class="chapter-toc" id="chapterToc">
             ${headings.map(([, level, id, title]) => `<a class="toc-item toc-${level}" href="#${id}">${plain(title)}</a>`).join('\n            ')}
         </nav>
-        <p class="rail-meta">${words.minutes(Math.max(1, Math.round(signs / 500 + spoken / 230)))}<br>${words.updated(`<time datetime="${day}">${day}</time>`)}</p>
+        <p class="rail-meta">${reference ? '' : words.minutes(Math.max(1, Math.round(signs / 500 + spoken / 230))) + '<br>'}${words.updated(`<time datetime="${day}">${day}</time>`)}</p>
     </aside>`;
 }
 
@@ -309,20 +360,29 @@ function usagePanel(page) {
     </section>`;
 }
 
-function whole(page, day) {
+function chapterSource(page) {
+	const source = fs.readFileSync(path.join(docs, page.source), 'utf8');
+	if (page.id !== 'faq' || MEASUREMENT) return source;
+	// Do not send readers to a consent panel that is absent before launch.
+	const off = page.language === 'en'
+		? 'Google Analytics is not active on this site. No analytics events are sent.'
+		: '官網尚未啟用 Google Analytics，目前不會傳送分析事件。';
+	return source.replace(/<!--analytics-on-->[\s\S]*?<!--\/analytics-on-->/, `<p>${off}</p>`);
+}
+
+function whole(page, day, index) {
 	const words = WORDS[page.language];
-	const body = finished(fs.readFileSync(path.join(docs, page.source), 'utf8').trim())
+	const body = finished(chapterSource(page).trim())
 		.replace('<!--goals-->', () => exercises.fallback(page.language));
 	const product = page.tab === 'product';
 	const isPractice = page.id === 'try';
 	// Keep the choice away from the study invitation and the Play enrollment
 	// steps. Agreeing to analytics never constitutes consent to either program.
-	let content = body;
+	let content = topics(page, body);
 	if (!isPractice) {
 		const panel = usagePanel(page);
 		if (product) content = body.replace('<!--usage-->', () => panel);
-		else if (['participate', 'android'].includes(page.id)) content += '\n\n' + panel;
-		else content = body.replace('<div class="content-body">', () => panel + '\n\n<div class="content-body">');
+		else content += '\n\n' + panel;
 	}
 	return `<!DOCTYPE html>
 <!-- Made by docs/build.mjs from docs/${page.source}. Change that file, not this one. -->
@@ -334,7 +394,7 @@ function whole(page, day) {
     <a class="skip-link" href="#mainContent">${words.skip}</a>
     ${WORDMARK}
     ${bar(page)}
-    ${product ? '' : `${sidebar(page)}
+    ${product ? '' : `${sidebar(page, index)}
     ${rail(page, body, day)}
     `}<main class="main-content" id="mainContent" tabindex="-1">
         <${product ? 'div' : 'article'} class="chapter${product ? ' home' : ''}">
@@ -373,10 +433,11 @@ function markdown(html) {
 		.replace(/<(svg|noscript|style|script|form)\b[\s\S]*?<\/\1>/g, '')
 		.replace(/<div class="window-header">[\s\S]*?<\/div>/g, '')
 		.replace(/<pre\b[^>]*>([\s\S]*?)<\/pre>/g, (_, code) => keep(`\`\`\`\n${unescape(code.replace(/<[^>]+>/g, '')).trimEnd()}\n\`\`\``))
-		.replace(/<table>([\s\S]*?)<\/table>/g, (_, table) => {
+		.replace(/<table\b[^>]*>([\s\S]*?)<\/table>/g, (_, table) => {
+			const caption = table.match(/<caption>([\s\S]*?)<\/caption>/)?.[1];
 			const rows = [...table.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map(([, row]) => [...row.matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/g)].map(([, cell]) => line(cell).replaceAll('|', '\\|')));
 			rows.splice(1, 0, rows[0].map(() => '---'));
-			return keep(rows.map(row => `| ${row.join(' | ')} |`).join('\n'));
+			return (caption ? keep(line(caption)) : '') + keep(rows.map(row => `| ${row.join(' | ')} |`).join('\n'));
 		})
 		.replace(/<img [^>]*alt="([^"]*)"[^>]*>/g, (_, text) => keep(`(${unescape(text)})`))
 		.replace(/<h([1-4])\b[^>]*>([\s\S]*?)<\/h\1>/g, (_, level, text) => {
@@ -399,7 +460,7 @@ function forAssistants(whole) {
 	const parts = manifest.languages.flatMap(({ id, tabs }) => tabs.map(tab => {
 		const own = pages.filter(page => page.language === id && page.tab === tab.id);
 		return whole
-			? own.map(page => `---\n\nSource: ${SITE}${page.address}\n\n${markdown(fs.readFileSync(path.join(docs, page.source), 'utf8'))}`).join('\n\n')
+			? own.map(page => `---\n\nSource: ${SITE}${page.address}\n\n${markdown(chapterSource(page))}`).join('\n\n')
 			: `## ${tab.label}\n\n${own.map(page => `- [${page.title}](${SITE}${page.address}): ${page.description}`).join('\n')}`;
 	}));
 	return `${[about, ...parts].join('\n\n')}\n`;
@@ -439,8 +500,9 @@ function feedbackFiles() {
 export function build(today = new Date().toISOString().slice(0, 10)) {
 	const known = fs.existsSync(DATES) ? JSON.parse(fs.readFileSync(DATES, 'utf8')) : {};
 	const dates = dated(known, today);
+	const indices = new Map(manifest.languages.map(({ id }) => [id, sectionIndex(id)]));
 	return new Map([
-		...pages.map(page => [file(page.address), whole(page, dates[page.address].day)]),
+		...pages.map(page => [file(page.address), whole(page, dates[page.address].day, indices.get(page.language))]),
 		...exercises.downloads,
 		['sitemap.xml', sitemap(dates)],
 		['llms.txt', forAssistants(false)],

@@ -30,7 +30,7 @@
     <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <link rel="stylesheet" href="/style.css?v=f078025087db">
+    <link rel="stylesheet" href="/style.css?v=63d784703b1d">
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -48,7 +48,7 @@
       "image": "https://aixlarity.com/assets/aixlarity-card-en.png?v=09448a10d351",
       "description": "Conductor, Paradev, Paseo, Emdash, Claude Squad, Claude Code agent teams, and Aixlarity: who divides the work, who checks it, and when to use which.",
       "inLanguage": "en",
-      "dateModified": "2026-12-28",
+      "dateModified": "2026-12-29",
       "isPartOf": {
         "@type": "WebSite",
         "@id": "https://aixlarity.com/#site",
@@ -114,7 +114,7 @@
     </header>
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-search">
-            <input type="text" id="searchInput" placeholder="Find a page (press /)" aria-label="Find a page" autocomplete="off">
+            <input type="search" id="searchInput" placeholder="Find a topic (press /)" aria-label="Find a page or topic" autocomplete="off" spellcheck="false">
             <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
         </div>
         <nav class="sidebar-nav" id="sidebarNav" aria-label="Pages">
@@ -132,26 +132,155 @@
                 <a href="/en/harness/" class="nav-item"><span class="nav-icon"></span><span>A harness for many agents</span></a>
             </div>
         </nav>
+        <script type="application/json" id="sectionIndex">{"/en/many-agents/":[["practice","Start with a sample tea order"],["first-goal","Use your own project"],["section-1","Installation and demo"],["download","Download the app"],["terminal","Install in a terminal"],["launch","Open the browser interface"],["section-2","Run in the background"],["section-3","Try the built-in demo"],["language","Language and appearance"],["section-4","AI tools, limits and peer review"],["section-5","Choose a parallel team"],["allocation","Goal mode and provider limits","Set limits"],["section-6","Enable peer review"],["section-7","Tickets and checks"],["import","How do I fix a pasted plan?"],["section-8","Large projects"],["section-9","Rules of your team"],["section-10","Checks that need a database or a server"],["section-11","Progress across projects"],["overview","Which project needs me first?"],["activity","Which ticket has gone the longest without an update?"],["unread","What changed across projects while I was away?"],["corrections","Which project has a fix I can verify?"],["waits","Waiting tickets and approvals"],["dispatch","Why is a ticket waiting?"],["wait-overview","Which tickets are waiting on the same work?"],["trace","Which ticket is holding this up?","Trace a wait"],["requests","How do I answer one request in a group?"],["section-13","Which ticket needs attention first?"],["instructions","Instructions and corrections"],["deliveries","Who received my latest instruction?"],["check-instruction","Did the agent follow the instruction?"],["follow-up","How do I correct an integrated ticket?"],["recap","Work history and check results"],["team-report","Who changed a file, and did the checks pass?","Review teamwork"],["section-12","What changed while I was away?"],["recap-search","Search tickets and find blocked handoffs"],["result-review","Review and apply changes"],["section-15","Apply a specific version from the terminal"],["connect","Phone pairing and sharing"],["mobile","Pair the iOS or Android app","Pair a phone"],["section-14","Control the desktop in a browser or share a read-only view"],["feedback","Share feedback about a task"],["section-16","Terminal and remote agents"],["section-17","Agents on another machine"]],"/en/supervision/":[["demo","Find the three orders"],["handoff","What does the handoff guard catch?"],["section-1","When does a run stop?"],["section-2","Check a reply from the command line"],["section-3","Opt in to local classification"],["tickets","Use a second provider to review tickets"],["audit","Find changes a reviewer might miss"],["model","Check model names and performance"],["privacy","What leaves the computer?"],["reports","Save evidence and automate checks"]],"/en/compare/":[["section-1","What are you trying to do?"],["section-2","Compare the same task across tools"],["muse-grok","How do Muse Code, Grok Build and Aixlarity divide the work?"],["section-3","How do the approaches differ?"],["section-4","When does a simpler tool make sense?"],["section-5","Other tools at a glance"],["section-6","Not sure?"]],"/en/faq/":[["section-1","About Aixlarity"],["section-2","What is Aixlarity?"],["section-3","How is it different from opening several Claude Code sessions?"],["section-4","Is it faster than one agent?"],["section-5","Cost"],["section-6","What does Aixlarity cost?"],["pro","What does Aixlarity Pro cost on mobile?","Mobile pricing"],["section-7","What happens if I change phones or delete my account?"],["section-8","What does a goal cost?"],["section-9","Can I try it without paying?"],["section-10","Agents and systems"],["section-11","Which agents and models does it support?"],["section-12","Can I use Muse Code or Grok Build?"],["section-13","What if the tests pass but an agent missed the point?"],["section-14","What if both models agree but records are missing?"],["section-15","Can I use my own Claude subscription?"],["section-16","Does it run on Windows, macOS, and Linux?"],["section-17","Can I watch from my phone, or with colleagues?"],["section-18","Does reading a recap let an agent proceed?"],["section-19","What if my tests need a database?"],["section-20","Does my project have to be on GitHub?"],["section-21","Safety and privacy"],["analytics","What does site analytics record?"],["section-22","Does the feedback form automatically send my answers?"],["section-23","Where do my code and my key go?"],["section-24","Can agents break my project?"],["section-25","What happens when an agent wants to run a dangerous command?"],["section-26","What if two agents change the same file?"],["section-27","What happens after a crash?"]],"/en/participate/":[["section-1","Choose a task you already need to do"],["compare","Comparing tools?"],["section-2","Sharing is up to you"],["match","How does an organizer check a response?"],["invite","Pass the invitation along"]],"/en/android/":[["join","Three steps, one Google account"],["try","Compare Pause with Finish current work offline"],["feedback","During the test"],["invite","Share an invitation"]],"/en/harness/":[["section-1","From one sentence to merged code"],["section-2","Two rules"],["section-3","What does a harness for many agents have to solve?"],["section-4","How do you cut work so that agents do not wait?"],["section-5","Who decides which agent does what?"],["section-6","How do you know that work is really done?"],["section-7","How do the results come together?"],["section-8","How do agents learn from each other?"],["section-9","What happens after a crash?"],["section-10","How does one person direct dozens of agents?"],["section-11","Controlling tools"],["section-12","Read on"]]}</script>
     </aside>
     <aside class="chapter-rail" aria-label="On this page">
         <div class="rail-label">On this page</div>
         <nav class="chapter-toc" id="chapterToc">
-            <a class="toc-item toc-h2" href="#section-1">Begin with what you want</a>
+            <a class="toc-item toc-h2" href="#section-1">What are you trying to do?</a>
             <a class="toc-item toc-h2" href="#section-2">Compare the same task across tools</a>
             <a class="toc-item toc-h2" href="#muse-grok">How do Muse Code, Grok Build and Aixlarity divide the work?</a>
             <a class="toc-item toc-h2" href="#section-3">How do the approaches differ?</a>
-            <a class="toc-item toc-h2" href="#section-4">When should you not take Aixlarity?</a>
-            <a class="toc-item toc-h2" href="#section-5">The other tools in short</a>
+            <a class="toc-item toc-h2" href="#section-4">When does a simpler tool make sense?</a>
+            <a class="toc-item toc-h2" href="#section-5">Other tools at a glance</a>
             <a class="toc-item toc-h2" href="#section-6">Not sure?</a>
         </nav>
-        <p class="rail-meta">5 min to read<br>Updated <time datetime="2026-12-28">2026-12-28</time></p>
+        <p class="rail-meta">Updated <time datetime="2026-12-29">2026-12-29</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
 <div class="chapter-header">
     <span class="chapter-number">Guide</span>
     <h1>Compare multi-agent development tools</h1>
-    <p class="chapter-desc">Many tools run several coding agents in parallel. They differ in who divides the work, who checks the results, and whether you look at conversations or at tickets.</p>
+    <p class="chapter-desc">Start with your task, then compare how each tool divides work, tracks progress and checks results.</p>
+</div>
+
+<div class="content-body">
+    <h2 id="section-1">What are you trying to do?</h2>
+    <div class="comparison-table">
+        <table>
+            <thead>
+                <tr><th>You want</th><th>Look at</th><th>Because</th></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td>A few conversations of your own, each about something else</td>
+                    <td>Conductor, Paradev, Paseo, Emdash, Claude Squad</td>
+                    <td>Each agent gets its own directory. You divide the work, read the changes, and merge</td>
+                </tr>
+                <tr>
+                    <td>Claude Code and nothing else</td>
+                    <td>Its own agent view or agent teams</td>
+                    <td>The first manages many separate sessions, the second lets agents talk to each other. Anthropic calls agent teams experimental</td>
+                </tr>
+                <tr>
+                    <td>To hand over one big goal, without dividing and merging it yourself</td>
+                    <td><strong>Aixlarity</strong></td>
+                    <td>A planner cuts it into tickets. The system hands them out, checks them, and merges them one by one</td>
+                </tr>
+                <tr>
+                    <td>To change a few lines</td>
+                    <td>One agent</td>
+                    <td>When a small change goes through many files, a team is slower and costs about three times as much</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <div class="topic-list">
+    <div class="topic-tools"><strong>More topics</strong><button type="button" data-expand-topics hidden>Expand all</button></div>
+    <details class="reading-topic">
+        <summary><h2 id="section-2">Compare the same task across tools</h2></summary>
+        <div class="topic-body">
+    <p>When several projects need attention at once, start with the decision you need to make. These examples follow the tools’ documentation as of December 27, 2026. We have no head-to-head user ratings for these workflows.</p>
+    <ul>
+        <li><strong>Return to a conversation.</strong> <a class="external-link" href="https://code.visualstudio.com/docs/agents/run/sessions/organize-sessions" rel="noreferrer">VS Code’s experimental Inbox mode</a> groups sessions that need attention across workspaces. You can acknowledge or snooze a session. The command palette in <a class="external-link" href="https://www.conductor.build/changelog/0.39.0-insta-summarize-command-palette-opus-4-6" rel="noreferrer">Conductor 0.39.0</a> can jump to the next session asking for input.</li>
+        <li><strong>Coordinate Claude Code sessions.</strong> <a class="external-link" href="https://code.claude.com/docs/en/agent-view" rel="noreferrer">Agent view</a> separates sessions that need input from active and completed work. <a class="external-link" href="https://code.claude.com/docs/en/agent-teams" rel="noreferrer">Agent teams</a> share a task list and route permission requests to the lead.</li>
+        <li><strong>Follow work on GitHub.</strong> The <a class="external-link" href="https://docs.github.com/en/copilot/how-tos/copilot-on-github/use-copilot-agents/manage-and-track-agents" rel="noreferrer">GitHub agents panel</a> spans repositories. Open a session to see progress, token usage and elapsed time. A Copilot cloud agent commit links back to its session log.</li>
+        <li><strong>Decide which dependency to unblock.</strong> In Aixlarity, open <a href="/en/many-agents/#overview">Other goals</a> and choose Needs you. Compare how many downstream tickets are waiting, switch to Longest wait or filter for a blocked handoff. Selecting a request opens the current goal for inspection.</li>
+    </ul>
+    <h4>Two ways to test progress tracking</h4>
+    <ul>
+        <li><strong>Which ticket went quiet?</strong> Give two tickets the same title. One runs a long build while the other keeps reporting. Identify the first before checking its ID and work. Start with <a href="/en/many-agents/#activity">Team → Longest gap</a>.</li>
+        <li><strong>Which project needs me?</strong> Give two tasks in separate projects the same title. One needs permission, the other needs earlier work. After a break, find the correct project and pending command.</li>
+    </ul>
+    <p>Alternate which tool goes first. Record elapsed time, wrong selections, unnecessary stops and timeouts. This measures how easy progress is to read. Check code quality separately.</p>
+    <p>For a real comparison, change a data format, interface and tests in two clean copies of the project. Keep the same budget and acceptance checks. Include failures when you <a href="/feedback/index.html?lang=en">share your experience</a>.</p>
+        </div>
+    </details>
+    <details class="reading-topic">
+        <summary><h2 id="muse-grok">How do Muse Code, Grok Build and Aixlarity divide the work?</h2></summary>
+        <div class="topic-body">
+    <p>Consider a checkout change. Two agents can update the frontend and backend in parallel. A third can check the result. Compare how the tools isolate changes, show progress and handle usage limits.</p>
+    <ul>
+        <li><strong>Muse Code</strong> lets a lead delegate to <a class="external-link" href="https://dev.meta.ai/docs/muse-code/extending" rel="noreferrer">subagents</a>. Use <code>/subagents</code> to follow progress. Children share the checkout by default. Request separate Git worktrees for concurrent edits. Run <code>muse usage</code> to check the <a class="external-link" href="https://dev.meta.ai/docs/muse-code/subscriptions" rel="noreferrer">five-hour and weekly allowances</a>.</li>
+        <li><strong>Grok Build</strong> lets a coordinator delegate work inside a <a class="external-link" href="https://docs.grok.com/build/agents-window/help/ai-features/projects" rel="noreferrer">project</a>. Use <a class="external-link" href="https://docs.grok.com/build/agents-window/configuration/worktrees" rel="noreferrer">worktrees</a> to isolate changes. Check the <a class="external-link" href="https://docs.grok.com/build/agents-window/help/models-and-usage/usage-limits" rel="noreferrer">usage limits for your plan</a> as reset periods vary.</li>
+        <li><strong>Aixlarity</strong> can wait until both changes are integrated before starting the final check. Find decisions in the <a href="/en/many-agents/#overview">cross-project overview</a> and inspect dependencies, overlapping edits and program limits in the dispatch preview.</li>
+    </ul>
+    <p>This comparison uses vendor documentation. Aixlarity cannot dispatch tickets to Muse Code or Grok Build yet. If you have used either tool on the same task, <a href="/feedback/index.html?lang=en">share your experience</a>. Ties and choosing neither count too.</p>
+        </div>
+    </details>
+    <details class="reading-topic">
+        <summary><h2 id="section-3">How do the approaches differ?</h2></summary>
+        <div class="topic-body">
+    <div class="comparison-table">
+        <table>
+            <thead>
+                <tr><th></th><th>Tools for parallel sessions</th><th>Claude Code agent teams</th><th>Aixlarity</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>You look at</td><td>Conversations or workspaces</td><td>The lead’s conversation, and teammates if you like</td><td>A shared timeline, dependencies, reasons for waiting and a recap since your last read</td></tr>
+                <tr><td>Who divides the work</td><td>Usually you. In some, agents can start agents</td><td>The lead agent</td><td>A planner proposes, you read it before it starts</td></tr>
+                <tr><td>How agents work together</td><td>Usually each for itself</td><td>They send messages and share a task list</td><td>Tickets agree on interfaces, share findings and receive integrated work</td></tr>
+                <tr><td>What “done” means</td><td>The agent says so, then you read the changes</td><td>Agents decide, with your hooks if you add some</td><td>Checks must pass in a clean copy. <a href="/en/supervision/">Mutual supervision</a> adds a second provider and requires your confirmation for flagged changes</td></tr>
+                <tr><td>How it comes together</td><td>You merge the branches</td><td>In one directory, so teammates have to stay out of each other’s files</td><td>One ticket at a time, checked again with everything so far</td></tr>
+            </tbody>
+        </table>
+    </div>
+        </div>
+    </details>
+    <details class="reading-topic">
+        <summary><h2 id="section-4">When does a simpler tool make sense?</h2></summary>
+        <div class="topic-body">
+    <ul>
+        <li><strong>You work mostly with Gemini or Copilot.</strong> They are connected, but were tried only with stand-ins. Codex has done real work here, though not much yet. People use most of the tools below with them every day.</li>
+        <li><strong>You need native Windows support or want to develop entirely on a phone.</strong> Windows requires WSL 2. The <a href="/en/many-agents/#mobile">iOS and Android app</a> can track progress and request a pause while the computer stays online. Reviews and approvals stay on the desktop.</li>
+        <li><strong>You want something that has been around for long.</strong> 0.2.0, the first version for many agents, is from December 2026.</li>
+        <li><strong>Your team wants to direct agents together.</strong> Colleagues can look on with a link, but only you decide.</li>
+        <li><strong>The parts of your work depend on each other, or cost matters most.</strong> One agent is faster and cheaper then. A team is faster only when the parts are independent, and it costs more. <a href="/en/faq/">What we measured</a></li>
+    </ul>
+        </div>
+    </details>
+    <details class="reading-topic">
+        <summary><h2 id="section-5">Other tools at a glance</h2></summary>
+        <div class="topic-body">
+    <p>Read on December 24, 2026, in each project’s own site or README. They change quickly, so look there before you choose.</p>
+    <div class="comparison-table">
+        <table>
+            <thead>
+                <tr><th>Tool</th><th>Where it runs</th><th>Good to know</th></tr>
+            </thead>
+            <tbody>
+                <tr><td><a class="external-link" href="https://www.conductor.build/" rel="noreferrer">Conductor</a></td><td>macOS, iOS, cloud</td><td>Several people can share a workspace. Runs Claude Code, Codex, Cursor, Antigravity, and others</td></tr>
+                <tr><td><a class="external-link" href="https://github.com/ParadevAI/Paradev" rel="noreferrer">Paradev</a></td><td>macOS, iOS, Android; Linux is experimental</td><td>Formerly Superset. Takes any agent for the terminal. MIT license</td></tr>
+                <tr><td><a class="external-link" href="https://github.com/getpaseo/paseo" rel="noreferrer">Paseo</a></td><td>Desktop, iOS, Android, web, terminal</td><td>Agents can start other agents and talk to them. Has voice input</td></tr>
+                <tr><td><a class="external-link" href="https://github.com/generalaction/emdash" rel="noreferrer">Emdash Classic</a></td><td>macOS, Windows, Linux; remote computers over SSH</td><td>Brings in issues from Linear, GitHub, Jira, GitLab, and more. Apache-2.0 license</td></tr>
+                <tr><td><a class="external-link" href="https://github.com/smtg-ai/claude-squad" rel="noreferrer">Claude Squad</a></td><td>Terminal, with tmux</td><td>Runs Claude Code, Codex, Gemini, and Aider. AGPL-3.0 license</td></tr>
+                <tr><td><a class="external-link" href="https://github.com/BloopAI/vibe-kanban" rel="noreferrer">Vibe Kanban</a></td><td>Browser, started with <code>npx</code></td><td>Plans work on a board. Its README announces the shutdown, so read that first</td></tr>
+                <tr><td><a class="external-link" href="https://code.claude.com/docs/en/agent-view" rel="noreferrer">Claude Code agent view</a></td><td>Terminal</td><td>Lists background sessions and which of them need you. A research preview</td></tr>
+                <tr><td><a class="external-link" href="https://code.claude.com/docs/en/agent-teams" rel="noreferrer">Claude Code agent teams</a></td><td>Terminal</td><td>Teammates message each other. Made for research, review, and hunting causes</td></tr>
+            </tbody>
+        </table>
+    </div>
+        </div>
+    </details>
+    <details class="reading-topic">
+        <summary><h2 id="section-6">Not sure?</h2></summary>
+        <div class="topic-body">
+    <p>Run the <a href="/en/many-agents/">free demo</a>: 10 pretend agents and 30 tickets, done in about a minute. Then you know whether this way of working is for you.</p>
+        </div>
+    </details>
+    </div>
 </div>
 
 <section id="site-usage" class="usage-panel" data-usage="" aria-label="Site analytics" hidden>
@@ -216,108 +345,6 @@
             </div>
         </form>
     </section>
-
-<div class="content-body">
-    <h2 id="section-1">Begin with what you want</h2>
-    <div class="comparison-table">
-        <table>
-            <thead>
-                <tr><th>You want</th><th>Look at</th><th>Because</th></tr>
-            </thead>
-            <tbody>
-                <tr>
-                    <td>A few conversations of your own, each about something else</td>
-                    <td>Conductor, Paradev, Paseo, Emdash, Claude Squad</td>
-                    <td>Each agent gets its own directory. You divide the work, read the changes, and merge</td>
-                </tr>
-                <tr>
-                    <td>Claude Code and nothing else</td>
-                    <td>Its own agent view or agent teams</td>
-                    <td>The first manages many separate sessions, the second lets agents talk to each other. Anthropic calls agent teams experimental</td>
-                </tr>
-                <tr>
-                    <td>To hand over one big goal, without dividing and merging it yourself</td>
-                    <td><strong>Aixlarity</strong></td>
-                    <td>A planner cuts it into tickets. The system hands them out, checks them, and merges them one by one</td>
-                </tr>
-                <tr>
-                    <td>To change a few lines</td>
-                    <td>One agent</td>
-                    <td>When a small change goes through many files, a team is slower and costs about three times as much</td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
-
-    <h2 id="section-2">Compare the same task across tools</h2>
-    <p>When several projects need attention at once, start with the decision you need to make. These examples follow the tools’ documentation as of December 27, 2026. We have no head-to-head user ratings for these workflows.</p>
-    <ul>
-        <li><strong>Return to a conversation.</strong> <a class="external-link" href="https://code.visualstudio.com/docs/agents/run/sessions/organize-sessions" rel="noreferrer">VS Code’s experimental Inbox mode</a> groups sessions that need attention across workspaces. You can acknowledge or snooze a session. The command palette in <a class="external-link" href="https://www.conductor.build/changelog/0.39.0-insta-summarize-command-palette-opus-4-6" rel="noreferrer">Conductor 0.39.0</a> can jump to the next session asking for input.</li>
-        <li><strong>Coordinate Claude Code sessions.</strong> <a class="external-link" href="https://code.claude.com/docs/en/agent-view" rel="noreferrer">Agent view</a> separates sessions that need input from active and completed work. <a class="external-link" href="https://code.claude.com/docs/en/agent-teams" rel="noreferrer">Agent teams</a> share a task list and route permission requests to the lead.</li>
-        <li><strong>Follow work on GitHub.</strong> The <a class="external-link" href="https://docs.github.com/en/copilot/how-tos/copilot-on-github/use-copilot-agents/manage-and-track-agents" rel="noreferrer">GitHub agents panel</a> spans repositories. Open a session to see progress, token usage and elapsed time. A Copilot cloud agent commit links back to its session log.</li>
-        <li><strong>Decide which dependency to unblock.</strong> In Aixlarity, open <a href="/en/many-agents/#overview">Other goals</a> and choose Needs you. Compare how many downstream tickets are waiting, switch to Longest wait or filter for a blocked handoff. Selecting a request opens the current goal for inspection.</li>
-    </ul>
-    <p>Try finding the ticket with the longest gap between updates. Give two tickets the same title. Have one agent run a long build while the other keeps reporting. Ask someone to identify the first ticket before revealing the expected ID, then check the ID and the work in progress. In Aixlarity, start with <a href="/en/many-agents/#activity">Team → Longest gap</a>. Record wrong selections, unnecessary stops and unsuccessful attempts as well as time to find it.</p>
-    <p>If you often switch projects, give two tasks in separate projects the same title. Leave one waiting for permission and the other waiting for a prerequisite. After taking a break, time how long it takes to identify the correct project and command. Record wrong selections and timeouts. Alternate which tool goes first. This measures progress visibility. Code quality needs separate checks.</p>
-    <p>Use two clean copies of one project. Try a change that touches a data format, an interface and its tests. Keep the budget and acceptance checks the same. Time how quickly you can find a blocked ticket, identify work that can continue and see who needs your decision. Include failures when you <a href="/feedback/index.html?lang=en">share your experience</a>.</p>
-
-    <h2 id="muse-grok">How do Muse Code, Grok Build and Aixlarity divide the work?</h2>
-    <p>Consider a checkout change. Two agents can update the frontend and backend in parallel. A third can check the result. Compare how the tools isolate changes, show progress and handle usage limits.</p>
-    <ul>
-        <li><strong>Muse Code</strong> lets a lead delegate to <a class="external-link" href="https://dev.meta.ai/docs/muse-code/extending" rel="noreferrer">subagents</a>. Use <code>/subagents</code> to follow progress. Children share the checkout by default. Request separate Git worktrees for concurrent edits. Run <code>muse usage</code> to check the <a class="external-link" href="https://dev.meta.ai/docs/muse-code/subscriptions" rel="noreferrer">five-hour and weekly allowances</a>.</li>
-        <li><strong>Grok Build</strong> lets a coordinator delegate work inside a <a class="external-link" href="https://docs.grok.com/build/agents-window/help/ai-features/projects" rel="noreferrer">project</a>. Use <a class="external-link" href="https://docs.grok.com/build/agents-window/configuration/worktrees" rel="noreferrer">worktrees</a> to isolate changes. Check the <a class="external-link" href="https://docs.grok.com/build/agents-window/help/models-and-usage/usage-limits" rel="noreferrer">usage limits for your plan</a> as reset periods vary.</li>
-        <li><strong>Aixlarity</strong> can wait until both changes are integrated before starting the final check. Find decisions in the <a href="/en/many-agents/#overview">cross-project overview</a> and inspect dependencies, overlapping edits and program limits in the dispatch preview.</li>
-    </ul>
-    <p>This comparison uses vendor documentation. Aixlarity cannot dispatch tickets to Muse Code or Grok Build yet. If you have used either tool on the same task, <a href="/feedback/index.html?lang=en">share your experience</a>. Ties and choosing neither count too.</p>
-
-    <h2 id="section-3">How do the approaches differ?</h2>
-    <div class="comparison-table">
-        <table>
-            <thead>
-                <tr><th></th><th>Tools for parallel sessions</th><th>Claude Code agent teams</th><th>Aixlarity</th></tr>
-            </thead>
-            <tbody>
-                <tr><td>You look at</td><td>Conversations or workspaces</td><td>The lead’s conversation, and teammates if you like</td><td>A shared timeline, dependencies, reasons for waiting and a recap since your last read</td></tr>
-                <tr><td>Who divides the work</td><td>Usually you. In some, agents can start agents</td><td>The lead agent</td><td>A planner proposes, you read it before it starts</td></tr>
-                <tr><td>How agents work together</td><td>Usually each for itself</td><td>They send messages and share a task list</td><td>Tickets agree on interfaces, share findings and receive integrated work</td></tr>
-                <tr><td>What “done” means</td><td>The agent says so, then you read the changes</td><td>Agents decide, with your hooks if you add some</td><td>Checks must pass in a clean copy. <a href="/en/supervision/">Mutual supervision</a> adds a second provider and requires your confirmation for flagged changes</td></tr>
-                <tr><td>How it comes together</td><td>You merge the branches</td><td>In one directory, so teammates have to stay out of each other’s files</td><td>One ticket at a time, checked again with everything so far</td></tr>
-            </tbody>
-        </table>
-    </div>
-
-    <h2 id="section-4">When should you not take Aixlarity?</h2>
-    <ul>
-        <li><strong>You work mostly with Gemini or Copilot.</strong> They are connected, but were tried only with stand-ins. Codex has done real work here, though not much yet. People use most of the tools below with them every day.</li>
-        <li><strong>You need native Windows support or want to develop entirely on a phone.</strong> Windows requires WSL 2. The <a href="/en/many-agents/#mobile">iOS and Android app</a> can track progress and request a pause while the computer stays online. Reviews and approvals stay on the desktop.</li>
-        <li><strong>You want something that has been around for long.</strong> 0.2.0, the first version for many agents, is from December 2026.</li>
-        <li><strong>Your team wants to direct agents together.</strong> Colleagues can look on with a link, but only you decide.</li>
-        <li><strong>The parts of your work depend on each other, or cost matters most.</strong> One agent is faster and cheaper then. A team is faster only when the parts are independent, and it costs more. <a href="/en/faq/">What we measured</a></li>
-    </ul>
-
-    <h2 id="section-5">The other tools in short</h2>
-    <p>Read on December 24, 2026, in each project’s own site or README. They change quickly, so look there before you choose.</p>
-    <div class="comparison-table">
-        <table>
-            <thead>
-                <tr><th>Tool</th><th>Where it runs</th><th>Good to know</th></tr>
-            </thead>
-            <tbody>
-                <tr><td><a class="external-link" href="https://www.conductor.build/" rel="noreferrer">Conductor</a></td><td>macOS, iOS, cloud</td><td>Several people can share a workspace. Runs Claude Code, Codex, Cursor, Antigravity, and others</td></tr>
-                <tr><td><a class="external-link" href="https://github.com/ParadevAI/Paradev" rel="noreferrer">Paradev</a></td><td>macOS, iOS, Android; Linux is experimental</td><td>Formerly Superset. Takes any agent for the terminal. MIT license</td></tr>
-                <tr><td><a class="external-link" href="https://github.com/getpaseo/paseo" rel="noreferrer">Paseo</a></td><td>Desktop, iOS, Android, web, terminal</td><td>Agents can start other agents and talk to them. Has voice input</td></tr>
-                <tr><td><a class="external-link" href="https://github.com/generalaction/emdash" rel="noreferrer">Emdash Classic</a></td><td>macOS, Windows, Linux; remote computers over SSH</td><td>Brings in issues from Linear, GitHub, Jira, GitLab, and more. Apache-2.0 license</td></tr>
-                <tr><td><a class="external-link" href="https://github.com/smtg-ai/claude-squad" rel="noreferrer">Claude Squad</a></td><td>Terminal, with tmux</td><td>Runs Claude Code, Codex, Gemini, and Aider. AGPL-3.0 license</td></tr>
-                <tr><td><a class="external-link" href="https://github.com/BloopAI/vibe-kanban" rel="noreferrer">Vibe Kanban</a></td><td>Browser, started with <code>npx</code></td><td>Plans work on a board. Its README announces the shutdown, so read that first</td></tr>
-                <tr><td><a class="external-link" href="https://code.claude.com/docs/en/agent-view" rel="noreferrer">Claude Code agent view</a></td><td>Terminal</td><td>Lists background sessions and which of them need you. A research preview</td></tr>
-                <tr><td><a class="external-link" href="https://code.claude.com/docs/en/agent-teams" rel="noreferrer">Claude Code agent teams</a></td><td>Terminal</td><td>Teammates message each other. Made for research, review, and hunting causes</td></tr>
-            </tbody>
-        </table>
-    </div>
-
-    <h2 id="section-6">Not sure?</h2>
-    <p>Run the <a href="/en/many-agents/">free demo</a>: 10 pretend agents and 30 tickets, done in about a minute. Then you know whether this way of working is for you.</p>
-</div>
         <nav class="chapter-nav">
             <a class="btn btn-outline" rel="prev" href="/en/supervision/">← Mutual supervision</a>
             <a class="btn btn-primary" rel="next" href="/en/faq/">Next: Questions and answers →</a>
@@ -325,7 +352,7 @@
         </article>
     </main>
     <button class="back-to-top" id="backToTop" aria-label="Back to the top">↑</button>
-    <script defer src="/script.js?v=105596d6d1d9"></script>
-    <script type="module" src="/usage-site.mjs?v=9123d79701a2"></script>
+    <script defer src="/script.js?v=d1619408bd9f"></script>
+    <script type="module" src="/usage-site.mjs?v=f01c63e0f7f2"></script>
 </body>
 </html>

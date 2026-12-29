@@ -1,10 +1,12 @@
 <div class="chapter-header">
     <span class="chapter-number">How it works</span>
     <h1>A harness for many coding agents</h1>
-    <p class="chapter-desc">The program around a model is called the harness. With one agent it handles tools and permissions. With many it also has to divide the work, judge it, put it together, and remember how far everything is.</p>
+    <p class="chapter-desc">A harness manages tools and permissions for a model. With several agents, it also divides work, checks changes, combines results and tracks progress.</p>
 </div>
 
 <div class="content-body">
+    <p>New to Aixlarity? <a href="/en/try/">Try the browser demo</a> or <a href="/en/many-agents/">start your own project in four steps</a>.</p>
+
     <h2>From one sentence to merged code</h2>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">The way of a goal</span></div>
@@ -31,11 +33,11 @@ You read the changes, then put them into your project or send them on</code></pr
 
     <h2>What does a harness for many agents have to solve?</h2>
     <h3>How do you cut work so that agents do not wait?</h3>
-    <p>Decide interfaces first. A ticket that others build on writes down its promise, such as names, types, and errors, and the others start against that promise at once. Every ticket gets files of its own, and the shared index file goes to one last ticket.</p>
+    <p>Agree on names, types and errors first. Agents can start against that interface in separate files. Leave the shared index to a final ticket.</p>
     <h3>Who decides which agent does what?</h3>
     <p>A plain function. It takes the state and returns the tickets that can start now. Agents do not pick work themselves, because then they spend their time on locks and on easy tickets.</p>
     <h3>How do you know that work is really done?</h3>
-    <p>The system runs the checks itself, in a clean copy, without a network. An agent may have run other tests, changed the code afterwards, or changed the test. If a check fails without the agent’s changes as well, it stops and asks you instead of paying for more tries.</p>
+    <p>An agent may have run different tests or changed the code since testing. The system reruns checks offline in a clean copy. If they fail without the agent’s changes too, it stops and asks you.</p>
     <h3>How do the results come together?</h3>
     <p>One ticket at a time. Each is merged onto everything so far and checked again, because two changes can each be right and still not fit.</p>
     <h3>How do agents learn from each other?</h3>
@@ -59,7 +61,7 @@ You read the changes, then put them into your project or send them on</code></pr
             </tbody>
         </table>
     </div>
-    <p>The gate sees only the text of a command. What the program really reaches is limited by the sandbox of the operating system, so it takes both. Before the first run, an agent is asked to break out of its sandbox, to find out whether the settings hold.</p>
+    <p>The gate inspects the command text. The operating system’s sandbox limits what the program can access. A check before the first run tests whether those limits hold.</p>
 
     <h2>Read on</h2>
     <p>The <a href="/learn/" hreflang="zh-Hant">full course</a> has twelve chapters with real output, so far only in Traditional Chinese. In the source, begin with <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals.rs">goals.rs</a>. Two <a href="https://github.com/voidful/Aixlarity/tree/main/exercises">exercises</a> with pretend agents let you try it without an account.</p>

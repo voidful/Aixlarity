@@ -1,12 +1,12 @@
 <div class="chapter-header">
     <span class="chapter-number">專案</span>
     <h1>開發計畫</h1>
-    <p class="chapter-desc">這裡列出各階段的實作進度、驗收結果，以及尚未驗證或暫不安排的功能。</p>
+    <p class="chapter-desc">查看各階段已經能做什麼、實際測過什麼，以及還有哪些限制。</p>
 </div>
 
 <div class="content-body">
     <h2>多代理如何分工與互審</h2>
-    <p>Aixlarity 是多代理協作平台，你可以<strong>讓多個代理在同一個專案分工</strong>。你提出目標，規劃代理拆成工單，確認計畫後由系統派工。每張工單都要先在乾淨的複本中通過檢查才能整合，等你確認後才會套用到原專案。</p>
+    <p>你先提出目標，規劃代理拆成工單。確認分工後，系統會逐張派工，在乾淨的複本中驗收並整合。最後由你決定是否套用到專案。</p>
     <p>完整的理由、各家條款的限制和每個階段的驗收條件，都寫在<a href="https://github.com/voidful/Aixlarity/blob/main/docs/project-definition.md">專案定義</a>。</p>
 
     <h2>五個階段</h2>
@@ -22,15 +22,18 @@
             <div class="roadmap-marker">01</div>
             <div class="roadmap-content">
                 <h3>大量派工與持續整合</h3>
-                <p><strong>已完成（2026-12-24）。</strong>工單佇列可儲存進度。系統支援自動驗收、整合分支、沙箱、Claude 執行工具和模擬執行工具。這一階段也完成了規劃代理、協作畫面、macOS App 和網頁版。操作方式請見<a href="/many-agents/">使用說明</a>。</p>
+                <p><strong>已完成（2026-12-24）。</strong>工單佇列可保存進度。系統支援規劃、自動驗收、整合分支和沙箱，可由 Claude 或模擬代理執行。</p>
+                <p>協作畫面、macOS App 和網頁版也已完成。<a href="/many-agents/">查看使用說明</a></p>
             </div>
         </article>
         <article class="roadmap-item">
             <div class="roadmap-marker">02</div>
             <div class="roadmap-content">
                 <h3>協作與實測，約 20 個代理</h3>
-                <p><strong>已實作，部分項目已通過驗收。</strong>我們用模擬代理測過平行探索、分層規劃、依約定提早執行、代理間分享發現、變更通知和自動調整同時執行的代理數。分區規劃和事先約定也曾用實際模型測試，尚未分別量出兩者的效益。</p>
-                <p><a href="/scale/#measured">公開比較</a>讓單一代理和 4、8、16 個代理組成的團隊執行相同的兩個任務，每組各跑三次。工作彼此獨立時，16 個代理的速度是單一代理的 2.7 倍。工作彼此相依時，團隊反而比較慢。仍待測試的情境包括只指派 1 或 2 個代理的團隊、更大的任務和其他能力更強的模型。</p>
+                <p><strong>已實作，部分通過驗收。</strong>已用模擬代理測過平行探索、分層規劃、依約定提早開工、分享發現、變更通知和自動調整代理數量。</p>
+                <p>分區規劃和事先約定也曾用實際模型測試，還沒分別量出效益。</p>
+                <p><a href="/scale/#measured">公開比較</a>讓單一代理和 4、8、16 個代理組成的團隊執行相同的兩個任務，每組各跑三次。工作彼此獨立時，16 個代理的速度是單一代理的 2.7 倍。工作彼此相依時，團隊反而比較慢。</p>
+                <p>仍待測試的情境包括只指派 1 或 2 個代理的團隊、更大的任務和其他能力更強的模型。</p>
             </div>
         </article>
         <article class="roadmap-item">
@@ -38,7 +41,8 @@
             <div class="roadmap-content">
                 <h3>跨模型分工與互審</h3>
                 <p><strong>部分完成。</strong>已用本機登入的 Claude Code、Codex 和 Antigravity 平行工作，並指定另一個模型在整合前審查。「協作」檢視會列出負責人、審查者和受影響的後續工單。</p>
-                <p>目標模式會依各家預算、可同時執行的代理數和工具回報的剩餘用量派工。系統只會自動改派尚未開始且未指定代理或模型的工單。目前還無法由其他工具接續執行中的工作，也不會依歷次成績挑選模型或依風險選擇審查者。</p>
+                <p>目標模式會依各家預算、代理名額和剩餘用量派工。只有尚未開始、未指定代理或模型的工單才會自動改派。</p>
+                <p>目前仍無法跨工具接手進行中的工作。系統也不會依歷次成績挑模型或依風險選擇審查者。</p>
             </div>
         </article>
         <article class="roadmap-item">
@@ -50,6 +54,7 @@
         </article>
     </div>
 
+    <!--topics:h2-->
     <h2>第 1 階段的驗收結果</h2>
     <div class="comparison-table" data-plain>
         <table>

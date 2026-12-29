@@ -23,7 +23,7 @@ def check_layout(page, width):
         await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
         const errors = [];
         if (document.documentElement.scrollWidth > innerWidth + 1) errors.push('page too wide');
-        for (const btn of document.querySelectorAll('#backToTop, .invite-actions .btn, .invite-message .copy-btn, .test-steps .btn')) {
+        for (const btn of document.querySelectorAll('#backToTop, .invite-actions .btn, .invite-message .copy-btn, .test-steps .btn, .hero-actions .btn, .first-try .btn, .topic-jumps a, .reading-topic > summary, [data-expand-topics]')) {
             if (!btn.getClientRects().length || getComputedStyle(btn).visibility === 'hidden') continue;
             const b = btn.getBoundingClientRect();
             if (b.width < 43.9 || b.height < 43.9 || b.right > innerWidth + .5 || b.left < -.5)
@@ -96,6 +96,10 @@ def android_test(page, base, language, prefix, other):
     page.locator(f'#mobile a[href="{path}"]').click()
     assert page.url == base + path
     steps = page.locator(".test-steps a")
+    demo = page.locator("#try + p + ol")
+    for text in (["Pause · Applied", "8", "Finish current work", "11", "Working 0"] if language == "en"
+                 else ["暫停 · 已執行", "8 張", "做完手邊工作再停", "11 張", "進行中 0"]):
+        expect(demo).to_contain_text(text)
     expected = [
         "https://groups.google.com/g/aixlarity-android-test/about?hl=" + language,
         "https://play.google.com/apps/testing/ai.aixlarity.mobile",
@@ -183,6 +187,110 @@ def team_report(page, base, lang, prefix):
     expect(page.locator('.code-window').filter(has_text="aixlarity goal explain")).to_have_count(1)
 
 
+def check_answer(page, fragment):
+    heading = page.locator("#" + fragment)
+    expect(heading).to_be_in_viewport()
+    assert heading.evaluate("""heading => {
+        const topic = heading.closest('details');
+        const box = heading.getBoundingClientRect();
+        return topic.open && box.top >= document.querySelector('.site-bar').getBoundingClientRect().bottom - 1
+            && box.bottom <= innerHeight && topic.querySelector('.topic-body').offsetHeight > 0;
+    }"""), (page.url, heading.bounding_box())
+
+
+def reading(page, base, prefix, other):
+    """Follow instructions in the order a new reader sees them, then return for help."""
+    home = base + prefix
+    guide = home + "many-agents/"
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(home)
+    trial = page.locator(".hero-copy .btn").first
+    expect(trial).to_have_attribute("href", prefix + "try/")
+    expect(trial).to_be_in_viewport()
+    page.locator('.hero-copy a[href="#install"]').click()
+    expect(page.locator("#install-title")).to_be_in_viewport()
+    page.locator(f'#install a[href="{prefix}many-agents/#first-goal"]').click()
+    expect(page.locator("#first-goal")).to_be_in_viewport()
+    expect(page.locator(".first-steps > li")).to_have_count(4)
+    page.goto(guide)
+    expect(page.locator(".first-try .btn")).to_be_in_viewport()
+    expect(page.locator("details.reading-topic[open]")).to_have_count(0)
+    page.locator(".first-try .btn").click()
+    expect(page.locator('[data-case="shop"]')).to_have_attribute("aria-pressed", "true")
+    page.locator('[data-action="deny"]').click()
+    page.locator('[data-action="retry"]').click()
+    expect(page.locator("#lab [data-complete]")).to_be_visible()
+    page.locator(".report-lab summary").click()
+    page.locator(".report-lab a").click()
+    check_answer(page, "team-report")
+
+    page.locator('.topic-jumps a[href="#mobile"]').click()
+    check_answer(page, "mobile")
+    # A second click on the same URL doesn't fire hashchange.
+    page.locator("details.reading-topic:has(#mobile) > summary").click()
+    page.locator('.topic-jumps a[href="#mobile"]').click()
+    check_answer(page, "mobile")
+    page.locator("a.language").click()
+    expect(page).to_have_url(base + other + "many-agents/#mobile")
+    check_answer(page, "mobile")
+    page.locator(f'.topic-body a[href="{other}faq/#pro"]').click()
+    check_answer(page, "pro")
+    # Find a hidden answer from a different chapter, then search within it.
+    page.goto(home + "faq/")
+    search = page.locator("#searchInput")
+    page.keyboard.press("/")
+    expect(search).to_be_focused()
+    search.fill("配對手機" if prefix == "/" else "Pair a phone")
+    expect(page.locator(".section-link").first).to_have_attribute("href", prefix + "many-agents/#mobile")
+    search.press("Enter")
+    expect(page).to_have_url(guide + "#mobile")
+    check_answer(page, "mobile")
+    page.locator("#mobileMenuBtn").click()
+    search.fill("分配額度" if prefix == "/" else "Set limits")
+    search.press("Enter")
+    expect(page.locator("#mobileMenuBtn")).to_have_attribute("aria-expanded", "false")
+    check_answer(page, "allocation")
+    expect(page.locator("#allocation")).to_be_focused()
+    expect(page.locator(".quota-example tbody tr")).to_have_count(3)
+    assert page.url == guide + "#allocation"
+    page.goto(guide + "#section-2")
+    check_answer(page, "section-2")
+    page.evaluate("""Object.defineProperty(navigator, 'clipboard', {value: {
+        writeText: async text => { window.copied = text; }
+    }})""")
+    for command in ("aixlarity ui --background", "aixlarity ui --stop"):
+        block = page.locator(".code-window").filter(has_text=command)
+        block.locator(".copy-btn").press("Enter")
+        assert page.evaluate("window.copied") == command
+    for path, anchor in [("many-agents", "allocation"), ("many-agents", "section-1"),
+                         ("supervision", "handoff"), ("compare", "muse-grok"), ("faq", "analytics")]:
+        page.goto(home + path + "/#" + anchor)
+        check_answer(page, anchor)
+        # A same-page jump can keep the previous answer open. Printing must
+        # restore that exact set, including topics the reader opened by hand.
+        opened = page.locator(".reading-topic[open] > summary > *")
+        before_print = opened.evaluate_all("nodes => nodes.map(node => node.id)")
+        page.evaluate("window.dispatchEvent(new Event('beforeprint'))")
+        expect(page.locator(".reading-topic:not([open])")).to_have_count(0)
+        page.evaluate("window.dispatchEvent(new Event('afterprint'))")
+        assert before_print == opened.evaluate_all("nodes => nodes.map(node => node.id)")
+        control = page.locator("[data-expand-topics]")
+        control.press("Enter")
+        expect(control).to_have_attribute("aria-expanded", "true")
+        expect(page.locator(".reading-topic:not([open])")).to_have_count(0)
+        for width in (320, 921, 1440):
+            check_layout(page, width)
+        control.press("Space")
+        expect(page.locator(".reading-topic[open]")).to_have_count(0)
+        page.set_viewport_size({"width": 390, "height": 844})
+    with page.context.browser.new_page(java_script_enabled=False, viewport={"width": 320, "height": 800}) as paper:
+        paper.goto(guide)
+        expect(paper.locator("[data-expand-topics]")).to_be_hidden()
+        paper.locator("details.reading-topic:has(#mobile) > summary").press("Enter")
+        expect(paper.locator("#mobile")).to_be_visible()
+        expect(paper.locator('.topic-body a[href="' + prefix + 'faq/#pro"]')).to_be_visible()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--browser", choices=("chromium", "firefox", "webkit"), default="chromium")
@@ -203,6 +311,8 @@ def main():
                 check_layout(page, width)
         team_report(page, base, "zh", "/")
         team_report(page, base, "en", "/en/")
+        reading(page, base, "/", "/en/")
+        reading(page, base, "/en/", "/")
         invitation(page, base, "zh-TW", "/", "/en/")
         invitation(page, base, "en", "/en/", "/")
         android_test(page, base, "zh-TW", "/", "/en/")
@@ -210,7 +320,7 @@ def main():
         assert not failures, failures
         print(f"{args.browser} {browser.version} · {len(pages)} pages × {len(WIDTHS)} widths · "
               "8 study downloads, 2 offline sheets, 2 Android QR codes, 2 Android PDFs, keyboard, clipboard, "
-              "10 gallery views, responsive team report, language links and Android pages without JavaScript passed")
+              "10 gallery views, first exercise, topic links, print, language switching and offline disclosures passed")
 
 
 if __name__ == "__main__":

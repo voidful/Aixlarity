@@ -1,47 +1,58 @@
 <div class="chapter-header">
     <span class="chapter-number">使用說明</span>
     <h1>多模型協作入門</h1>
-    <p class="chapter-desc">從安裝桌面版到設定分工與模型互審，一步步把修改套用到專案。想先試用，可以直接開啟內建示範，免登入。</p>
+    <p class="chapter-desc">你說明目標，AI 代理分工處理。每份工作都有一張工單，列出誰負責、能改哪些檔案，以及怎樣才算完成。</p>
 </div>
 
 <div class="content-body">
-    <p>不想先安裝，可以從<a href="/try/">六個協作練習</a>挑一個專案。試著處理兩件需要你決定的事，再把工單複製到自己的電腦重跑。全程使用模擬代理，免登入。</p>
-    <figure class="screen-picture">
-        <picture>
-            <source
-                type="image/webp"
-                srcset="/assets/aixlarity-ui-zh-timeline-960.webp 960w, /assets/aixlarity-ui-zh-timeline-1440.webp 1440w, /assets/aixlarity-ui-zh-timeline.webp 2880w"
-                sizes="(max-width: 920px) calc(100vw - 2.6rem), 840px">
-            <img src="/assets/aixlarity-ui-zh-timeline.webp" alt="時間軸檢視：左邊是資料夾，中間是工單，右欄是需要你決定的事，底部是發任務的輸入框。" width="2880" height="1800" decoding="async">
-        </picture>
-        <figcaption>從下方輸入任務，在中央查看進度，右欄處理待確認事項。</figcaption>
-    </figure>
+    <div class="first-try">
+        <h2 id="practice">第一次用，先試一筆茶飲訂單</h2>
+        <p>回覆「等你核准」的工單，再重試驗收失敗的工單。打開「協作說明」，看看哪項檢查通過了。</p>
+        <a class="btn btn-primary" href="/try/#shop">試試看 →</a>
+        <span>使用模擬代理，免安裝、免登入，不花 AI 額度。</span>
+    </div>
 
-    <p>在專案頁面右上角可以切換繁體中文和英文，外觀可選 <strong>跟隨系統</strong>、<strong>淺色</strong> 或 <strong>深色</strong>。進入工單畫面後，按右上角的 <strong>?</strong> 就能調整。macOS 原生選單會跟隨系統為 App 設定的語言。</p>
+    <h2 id="first-goal">用自己的專案</h2>
+    <p>先<a href="/#install">安裝桌面版</a>，再<a href="#section-4">登入一項 AI 工具</a>。規劃與執行會把專案內容傳給選用的服務，並使用你的 AI 額度。</p>
+    <ol class="first-steps">
+        <li><strong>開啟專案</strong>按「選擇資料夾…」。驗收時會執行專案程式碼，確認來源可靠再按「我信任這個專案」。</li>
+        <li><strong>寫下目標和驗收條件</strong>例如「在食譜頁加上食材搜尋。找不到時，顯示『沒有符合的食譜』。」</li>
+        <li><strong>確認分工再開始</strong>填好「預算上限（美元）」，按「開始規劃」。核對每張工單的修改範圍和驗收條件，選好代理數量再按「開始」。</li>
+        <li><strong>核對成果</strong>工作完成後，按「查看成果」比對修改。確認符合需求，再按「套用到專案」。</li>
+    </ol>
 
-    <p>終端機會依序讀取 <code>AIXLARITY_LANG</code>、<code>LC_ALL</code>、<code>LC_MESSAGES</code> 和 <code>LANG</code>，採用第一個有值的設定。在 macOS 或 Linux 上執行 <code>AIXLARITY_LANG=zh-TW aixlarity goal --help</code> 就能查看繁中說明。要看英文，請將 <code>zh-TW</code> 改成 <code>en</code>。</p>
-    <p>切換語言不會翻譯你的任務、程式碼或指令。自動化流程仍可讀取原有的 <code>--json</code> 和 <code>--jsonl</code> 輸出。</p>
+    <nav class="topic-jumps" aria-label="常用說明">
+        <a href="#allocation">分配額度</a>
+        <a href="#trace">工單在等誰</a>
+        <a href="#team-report">查看分工紀錄</a>
+        <a href="#mobile">配對手機</a>
+    </nav>
+    <!--topics:h2-->
 
-    <h2>安裝與啟動</h2>
-    <p>使用 Mac 可以<a href="/#install">下載桌面版</a>。在蘋果選單選「關於這台 Mac」，看到 Apple M 系列晶片請選 Apple 晶片版，看到 Intel 處理器就選 Intel 版。開啟磁碟映像檔，把 Aixlarity 拖到「應用程式」即可。</p>
-    <p>macOS 和 Linux 在終端機貼上這一行：</p>
+    <h2 id="section-1">安裝、啟動與內建示範</h2>
+    <h3 id="download">下載安裝檔</h3>
+    <ul>
+        <li><strong>Mac</strong> 在「關於這台 Mac」確認晶片，<a href="/#install">下載 Apple 晶片版或 Intel 版</a>。開啟磁碟映像檔，把 Aixlarity 拖到「應用程式」。</li>
+        <li><strong>Ubuntu 或 Debian</strong> 請至 <a href="https://github.com/voidful/Aixlarity/releases/latest">GitHub 發行頁面</a>下載 <code>.deb</code> 並核對檢查碼。</li>
+    </ul>
+    <p>若 macOS 因簽章而阻擋首次啟動，請先確認下載來源和檢查碼。確認可信任後，再到「系統設定」→「隱私權與安全性」選「強制打開」。</p>
+    <h3 id="terminal">在終端機安裝</h3>
+    <p>依作業系統選一行執行。Windows 版會安裝在 WSL 2 中，需要新增 Linux 環境時會先徵求同意。</p>
     <div class="code-window slim">
-        <div class="window-header"><span class="window-title">macOS、Linux</span></div>
+        <div class="window-header"><span class="window-title">macOS、Linux · 終端機</span></div>
         <div class="window-body"><pre><code class="language-bash">curl -fsSL https://aixlarity.com/install.sh | sh</code></pre></div>
     </div>
-    <p>Windows 在 PowerShell 貼上這一行。它會裝進 Windows 內建的 Linux（WSL 2），需要新增 Linux 時會先問你：</p>
     <div class="code-window slim">
-        <div class="window-header"><span class="window-title">Windows</span></div>
+        <div class="window-header"><span class="window-title">Windows · PowerShell</span></div>
         <div class="window-body"><pre><code class="language-bash">irm https://aixlarity.com/install.ps1 | iex</code></pre></div>
     </div>
-    <p>安裝程式會核對檔案，再把 <code>aixlarity</code> 放進 <code>~/.local/bin</code>；macOS 還會把 App 放進 <code>~/Applications</code>。要用到管理員權限時一定先問你。如果沒有適合你系統的檔案，它會改從原始碼建置，要等幾分鐘。</p>
-    <p>也可以從 <a href="https://github.com/voidful/Aixlarity/releases/latest">GitHub 發行頁面</a>下載檔案並核對檢查碼。Ubuntu 和 Debian 請下載 <code>.deb</code>。macOS 若因簽章而阻擋首次啟動，請先確認下載來源和檢查碼，再到「系統設定」的「隱私權與安全性」選擇「強制打開」。</p>
-    <p>若想用瀏覽器操作，請在專案資料夾執行：</p>
+    <p>安裝程式會核對檔案，把 <code>aixlarity</code> 放進 <code>~/.local/bin</code>。macOS 也會把 App 放進 <code>~/Applications</code>。需要管理員權限時會先詢問。如果沒有適用的安裝檔，會從原始碼建置，可能需要幾分鐘。</p>
+    <h3 id="launch">在瀏覽器開啟</h3>
     <div class="code-window slim">
-        <div class="window-header"><span class="window-title">啟動</span></div>
+        <div class="window-header"><span class="window-title">從專案資料夾啟動</span></div>
         <div class="window-body"><pre><code class="language-bash">aixlarity ui</code></pre></div>
     </div>
-    <p>瀏覽器會開啟一個只有這台電腦連得到的頁面。連結只能用一次，十分鐘內有效。需要新的連結時，回到終端機按 Enter。</p>
+    <p>只有這台電腦能開啟這個頁面。連結只能用一次，十分鐘內有效。需要新連結時，回到終端機按 <kbd>Enter</kbd>。</p>
 
     <div class="comparison-table" data-plain>
         <table>
@@ -73,16 +84,20 @@
         </table>
     </div>
 
-    <h3>在背景執行</h3>
-    <p>加上 <code>--background</code>，關掉終端機之後代理照樣工作。再執行一次 <code>aixlarity ui</code> 就能開啟同一個畫面，要結束時用 <code>--stop</code>：</p>
+    <h3 id="section-2">在背景執行</h3>
+    <p>想在關閉終端機後繼續執行，請用下方指令啟動。之後再執行 <code>aixlarity ui</code> 就能回到原來的畫面。</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">在背景執行</span></div>
-        <div class="window-body"><pre><code class="language-bash">aixlarity ui --background
-aixlarity ui --stop</code></pre></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity ui --background</code></pre></div>
     </div>
-    <p>app 也一樣：關掉視窗時如果代理還在工作，它們會繼續做，點 Dock 上的圖示就能回來。</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">停止背景服務</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity ui --stop</code></pre></div>
+    </div>
 
-    <h2>試用內建示範</h2>
+    <p>在 Mac 關閉桌面版視窗後，代理仍會繼續工作。點 Dock 上的圖示就能回到原來的畫面。</p>
+
+    <h3 id="section-3">試用內建示範</h3>
     <p>還沒選專案時按 <strong>試試示範</strong>，已經在專案裡就按頁面下方的 <strong>開啟示範</strong>。示範有 30 張工單和 10 個模擬代理，不用 AI、不用登入，也不花錢，一分鐘左右跑完。</p>
     <p>按 <strong>啟動 10 個代理</strong> 之後，會遇到三件事：</p>
     <ul>
@@ -92,7 +107,25 @@ aixlarity ui --stop</code></pre></div>
     </ul>
     <p>想知道每一步要觀察什麼，照著<a href="https://github.com/voidful/Aixlarity/tree/main/exercises/01-many-agents">練習 01</a> 做。</p>
 
-    <h2>連接 AI 開發工具</h2>
+    <figure class="screen-picture">
+        <picture>
+            <source
+                type="image/webp"
+                srcset="/assets/aixlarity-ui-zh-timeline-960.webp 960w, /assets/aixlarity-ui-zh-timeline-1440.webp 1440w, /assets/aixlarity-ui-zh-timeline.webp 2880w"
+                sizes="(max-width: 920px) calc(100vw - 2.6rem), 840px">
+            <img src="/assets/aixlarity-ui-zh-timeline.webp" alt="時間軸檢視：左邊是資料夾，中間是工單，右欄是需要你決定的事，底部是發任務的輸入框。" width="2880" height="1800" decoding="async">
+        </picture>
+        <figcaption>從下方輸入任務，在中央查看進度，右欄處理待確認事項。</figcaption>
+    </figure>
+
+    <h3 id="language">切換語言與外觀</h3>
+
+    <p>在專案頁面右上角可以切換繁體中文和英文，外觀可選 <strong>跟隨系統</strong>、<strong>淺色</strong> 或 <strong>深色</strong>。進入工單畫面後，按右上角的 <strong>?</strong> 就能調整。macOS 原生選單會跟隨系統為 App 設定的語言。</p>
+
+    <p>終端機會依序讀取 <code>AIXLARITY_LANG</code>、<code>LC_ALL</code>、<code>LC_MESSAGES</code> 和 <code>LANG</code>，採用第一個有值的設定。在 macOS 或 Linux 上執行 <code>AIXLARITY_LANG=zh-TW aixlarity goal --help</code> 就能查看繁中說明。要看英文，請將 <code>zh-TW</code> 改成 <code>en</code>。</p>
+    <p>切換語言不會翻譯你的任務、程式碼或指令。自動化流程仍可讀取原有的 <code>--json</code> 和 <code>--jsonl</code> 輸出。</p>
+
+    <h2 id="section-4">連接 AI 工具、分配額度與互審</h2>
     <p>Aixlarity 啟動的是你自己安裝的原廠程式。帳號是你的，費用也直接付給各家。</p>
     <div class="comparison-table" data-plain>
         <table>
@@ -136,35 +169,69 @@ aixlarity ui --stop</code></pre></div>
         <p>金鑰只留在記憶體裡，不寫進檔案，只送到發出它的那一家，Aixlarity 結束後就要重新輸入。代理會將讀到的程式碼傳給該服務商。使用未啟用計費的 Google 金鑰時，內容可能被拿去改進產品，也可能有人看到，所以不要用在私人專案。</p>
     </div>
 
-    <h3>設定並行協作</h3>
-    <p>在 <strong>並行協作</strong> 勾選成員，或按 <strong>一起使用 Claude、Codex 和 Antigravity</strong>。<strong>主代理</strong> 指定負責規劃的代理。選取的服務會收到專案內容，共用一筆預算。有成員還沒就緒時，可以先登入或取消勾選。使用本機登入仍會用到各家的雲端服務與額度。</p>
-    <p>一般模式會先分配能獨立開始的工單，輪流交給成員。相依的工作會等候，改到同一個檔案的工作也可能要排隊。按 <strong>工單分配</strong> 下的名稱就能一次選取那個代理的工單。在終端機用 <code>aixlarity goal plan "製作三個獨立模組和整合測試" --executor claude --with codex --with antigravity --budget 5</code>。可加 <code>--reviewer antigravity</code> 開啟互審。</p>
-    <p>若要改派工單，先選取工單，按 <strong>代理</strong>，或在 <strong>編輯</strong> 中逐張修改。各家服務的用量分開計算，一家用完額度時，其他服務仍可繼續。Claude 會回報費用，Codex 依 token 用量和 OpenAI 的 API 價格換算。若缺少用量或單價，畫面會顯示估計費用。</p>
+    <h3 id="section-5">設定並行協作</h3>
+    <ol>
+        <li>在「並行協作」勾選成員，或按「一起使用 Claude、Codex 和 Antigravity」。尚未就緒的工具請先登入，或取消勾選。</li>
+        <li>在「主代理」選負責規劃的工具。選取的服務會收到專案內容，共用目標預算。本機登入也會使用各家的雲端服務和額度。</li>
+        <li>一般模式會輪流分配可獨立開始的工單。相依或修改同一個檔案的工作可能要等候。</li>
+    </ol>
+    <p><strong>改派工單。</strong>按「工單分配」下的名稱，選取該代理的工單。按「代理」改派，或用「編輯」逐張修改。</p>
+    <p>每家服務分開計算用量。一家用完額度，其他仍可繼續。Claude 會回報費用，Codex 依詞元用量和 OpenAI 的 API 價格換算。缺少用量或單價時會顯示估計費用。</p>
+    <p>若要從終端機規劃分工，可用下方指令。加上 <code>--reviewer antigravity</code> 即可開啟互審。</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">分配三個獨立模組</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity goal plan "製作三個獨立模組和整合測試" --executor claude --with codex --with antigravity --budget 5</code></pre></div>
+    </div>
 
     <h3 id="allocation">目標模式與各家額度</h3>
-    <p>先選好工具，開啟 <strong>目標模式</strong>，寫下目標和驗收條件。系統會規劃能分開驗收的工單，等你確認才開始執行。預設最多同時啟動 12 個代理，可以設為 1 到 100 個。總上限高於各家可同時執行的代理數加總時，畫面也會列出合計名額。調整總上限會保留原本的自動調節設定。首批人數會扣掉需要等候、會改到同一份檔案，或預算不足的工作。</p>
-    <p>例如總預算設為 24 美元，Claude 設 14 美元、6 個代理，Codex 設 8 美元、4 個代理，Antigravity 設 2 美元、2 個代理。各家欄位留空時，建立目標會沿用整體上限，實際人數還受工具限制。規劃和審查也會用到額度。這些金額依 API 價格估算，訂閱方案另有用量限制。</p>
-    <p>側欄會列出各家已用和預留的金額。排程器優先派給可用預算較多的工具。若工具回報本期用量，也會依剩餘比例調整。沒有用量資料時，畫面會註明。工具回報已達用量上限時，系統會暫停向它派工。</p>
-    <p>在側欄展開 <strong>調整各家額度</strong>，輸入預算或代理數。<strong>試算下一批派工</strong> 會列出調整前後可派出的工單數、預留金額上限和各家分工。「等候原因與工單數」也會顯示每個原因影響的張數。點工單名稱可查看詳細內容。試算不會啟動代理或變更額度。開始或繼續執行前，請先套用額度，或載入目前的設定。執行中的目標套用額度後，可能立即派工。</p>
-    <p>例如，想把 Codex 的額度留給別的專案，就把它在這個目標的預算設為 0。先看哪些工單會改為等候。即使首批張數相同，關鍵工單也可能排不進去。<a href="/try/#allocation">用結帳範例試算</a>，看看下一批換了哪張工單。</p>
-    <p>確認後按 <strong>套用額度</strong>。已開始的工單會保留原先預留的金額。只有還沒開始、也沒指定代理或模型的工單可以改派。指定由 Codex 審查的工單，仍須等 Codex 核准才能整合。</p>
-    <p>進度有變動時，按 <strong>重新試算</strong> 查看最新結果。如果其他視窗先改了額度，按 <strong>保留我的修改，重新試算</strong>，可沿用其他視窗更新過、你沒改動的欄位。要放棄這次修改，請按 <strong>載入目前額度</strong>。若還有工單無法排入時程，剩餘時間會標示「未定」。</p>
-    <p>在終端機加上 <code>--preview</code> 只會試算。加上 <code>--json</code> 可查看所有異動。確認後，移除 <code>--preview</code> 再執行一次，就會取代原本的額度設定。多人操作同一目標時，建議從桌面版比對再套用。</p>
-    <p>終端機也能啟用目標模式。每個工具各寫一個 <code>--quota</code>，依序填入預算和代理數。只負責審查的工具也要列入。調整時請一次列出全部工具。</p>
+    <p>選好工具，開啟「目標模式」，寫下目標和驗收條件。確認分工後才會開始執行。想先練習，可以<a href="/try/#allocation">用結帳範例試算</a>，不會花費額度。</p>
+    <table class="quota-example">
+        <caption>範例　總預算 24 美元，最多 12 個代理</caption>
+        <thead><tr><th scope="col">工具</th><th scope="col">預算</th><th scope="col">代理上限</th></tr></thead>
+        <tbody>
+            <tr><th scope="row">Claude</th><td>US$14</td><td>6</td></tr>
+            <tr><th scope="row">Codex</th><td>US$8</td><td>4</td></tr>
+            <tr><th scope="row">Antigravity</th><td>US$2</td><td>2</td></tr>
+        </tbody>
+    </table>
+    <p>規劃和審查也會使用額度。金額依 API 價格估算，訂閱方案另有用量限制。各家欄位留空時，建立目標會沿用整體上限。</p>
+    <h4>為什麼第一批沒有 12 個代理？</h4>
+    <p>預設上限為 12，可設為 1 到 100。若各家名額加總較少，畫面會列出合計名額。調整上限會保留原來的自動調節設定。</p>
+    <p>有前置工作、修改範圍重疊或預算不足的工單要等候。側欄會列出已用和預留金額，排程器優先派工給可用預算較多的工具。</p>
+    <p>工具有回報用量時，系統會依本期剩餘比例調整。達到上限就暫停派工給該工具，缺少用量資料時會註明。</p>
+    <h4>怎麼把 Codex 額度留給別的專案？</h4>
+    <ol>
+        <li>在側欄展開「調整各家額度」，把這個目標的 Codex 預算改成 0。也可以調整代理數量。</li>
+        <li>看「試算下一批派工」的工單數、預留金額上限和各家分工。即使總張數相同，關鍵工單也可能改成等候。從「等候原因與工單數」點工單名稱看細節。</li>
+        <li>試算不會啟動代理或改變額度。按「套用額度」才會生效。執行中的目標可能立即派工。若要放棄修改，請按「載入目前額度」。</li>
+    </ol>
+    <p>開始或繼續執行前，須先套用或放棄修改。進行中的工單保留原有預留金額。只有尚未開始、未指定代理或模型的工單可改派。指定 Codex 互審的工單仍須等它核准。</p>
+    <p>進度有變動時按「重新試算」。其他視窗也改了額度時，按「保留我的修改，重新試算」可沿用其他視窗更新過、你沒改的欄位。若有工單排不進時程，剩餘時間會標示「未定」。</p>
+    <h4>從終端機設定</h4>
+    <p>每個工具各寫一個 <code>--quota</code>，依序填預算和代理數。調整時請一次列出所有工具，包含只負責審查的工具。</p>
+    <p><code>--preview</code> 只會試算，加上 <code>--json</code> 可看所有異動。移除 <code>--preview</code> 後再執行，就會取代原設定。多人操作同一目標時，建議從桌面版比對再套用。</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">設定與調整各家額度</span></div>
         <div class="window-body"><pre><code class="language-bash">aixlarity goal plan "實作搜尋、補測試並更新說明" --executor claude --with codex --budget 20 --agents 10 --quota claude=12,6 --quota codex=8,4
 aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex=10,6</code></pre></div>
     </div>
 
-    <h3>開啟模型互審</h3>
-    <p>建立目標時，在 <strong>模型互審</strong> 選審查代理。預設關閉。選 Claude 做、Codex 審時，交給 Codex 做的工單就換 Claude 審。若兩邊用同一個代理程式，請在 <strong>模型</strong> 和 <strong>審查模型</strong> 指定不同的名稱。兩邊都能讀取專案，費用合計在工單和目標的上限內。</p>
-    <p>每張工單通過檢查後，審查代理會在獨立複本中對照你的要求、後續指示和實際差異。點開工單就能看審查理由。要求修改時，原代理會在嘗試次數和預算內修正，再經過檢查和互審。審查無法判斷、逾時或回覆格式有誤時，工單會停下來等你處理。更換執行模型會讓這張工單從頭開始。</p>
-    <p>終端機可用 <code>aixlarity goal plan "讓食譜也能用食材搜尋" --executor claude --reviewer codex --budget 5</code>。用 <code>--reviewer-model</code> 指定審查模型。若使用 JSON 目標檔，在最外層加入 <code>"reviewer": {"executor": "codex"}</code>，也可以在物件裡指定 <code>model</code>。</p>
-
+    <h3 id="section-6">開啟模型互審</h3>
+    <p>建立目標時，在「模型互審」選審查代理。預設關閉。若由 Claude 執行、Codex 審查，分給 Codex 的工單就換 Claude 審查。</p>
+    <p>若兩邊使用同一個代理程式，請在「模型」和「審查模型」指定不同名稱。雙方都能讀取專案，費用會合併計入工單和目標的上限。</p>
+    <ul>
+        <li>檢查通過後，審查代理會在獨立複本中比對需求、後續指示和實際變更。點開工單可看審查理由。</li>
+        <li>若要求修改，原代理會在嘗試次數和預算內修正，再送檢查和互審。</li>
+        <li>若無法判斷、審查逾時或回覆格式有誤，工單會停下來等你處理。更換執行模型會讓工單從頭開始。</li>
+    </ul>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">用 Codex 審查 Claude 的工單</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity goal plan "讓食譜也能用食材搜尋" --executor claude --reviewer codex --budget 5</code></pre></div>
+    </div>
+    <p>加上 <code>--reviewer-model</code> 指定審查模型。使用 JSON 目標檔時，在最外層加入 <code>"reviewer": {"executor": "codex"}</code>。也可在物件裡指定 <code>model</code>。</p>
     <p>要讓不同服務商互審，可再勾選 <strong>跨服務商互相監督</strong>。這時審查代理會在空白目錄核對需求、檢查結果與差異。本機若發現大量刪除資料、弱化測試等高風險變更，即使審查代理同意，也會先請你確認。<a href="/supervision/">查看操作步驟與免金鑰示範</a>。</p>
 
-    <h2>建立任務與分配工單</h2>
+    <h2 id="section-7">規劃工單與設定驗收條件</h2>
     <ol>
         <li><strong>選專案。</strong>在 <strong>從 GitHub 下載</strong> 輸入 <code>owner/name</code>，或按 <strong>選擇資料夾…</strong>。</li>
         <li><strong>確認你信任它。</strong>代理會載入專案的設定，驗收會執行專案的程式碼。知道來源才按 <strong>我信任這個專案</strong>。</li>
@@ -185,11 +252,13 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
     </ul>
     <p>確認各張工單可修改的檔案、驗收指令和預算後，再開始執行。終端機顯示的 JSON 位置以位元組計算，一個中文字可能占好幾個位元組。供程式讀取的 <code>--json</code> 和 <code>--jsonl</code> 會保留原始錯誤訊息。</p>
 
-    <h3>縮小大型專案的工作範圍</h3>
+    <h3 id="section-8">縮小大型專案的工作範圍</h3>
     <p>按 <strong>指定代理可讀取的資料夾</strong>，勾選有關的資料夾。代理的複本就只有這些和最上層的檔案，建立得更快，也佔較少空間。git 子模組會一起放進複本，代理改了它，結果也會放回子模組。</p>
-    <h3>團隊的規則</h3>
+
+    <h3 id="section-9">團隊的規則</h3>
     <p>專案裡的 <code>AGENTS.md</code>、<code>CLAUDE.md</code>、<code>GEMINI.md</code> 和 <code>AIXLARITY.md</code> 會交給每一個代理，不管它自己支不支援。所以同一套規則，改派其他代理也有效。</p>
-    <h3>驗收需要資料庫或伺服器</h3>
+
+    <h3 id="section-10">驗收需要資料庫或伺服器</h3>
     <p>把啟動的方法寫進 <code>.aixlarity/services.json</code>。每次驗收都會在沙箱裡啟動一份全新的，結束就關掉，工單之間不會互相影響。例如 PostgreSQL：</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">.aixlarity/services.json</span></div>
@@ -209,7 +278,8 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
     </div>
     <p>如果測試會自己啟動伺服器，不必寫 <code>services.json</code>。勾選工單裡的 <strong>這些指令會啟動伺服器，可以使用這台電腦的連接埠</strong> 就好；規劃代理發現有需要時會先勾好，並寫在計畫裡讓你看到。你原本就開著的伺服器和資料庫，檢查碰不到。要先試一次，在上面的指令加上 <code>--ports</code>。</p>
 
-    <h2>追蹤進度與核准操作</h2>
+    <h2 id="section-11">追蹤多個專案的進度</h2>
+
     <h3 id="overview">同時跑好幾個專案，先看哪一個？</h3>
     <p>開啟桌面版，在 <strong>近期專案進度</strong> 查看各專案的目標。進入專案後，<strong>目標進度總覽</strong> 只列出這個專案的動態。已經在看某個目標時，按 <kbd>G</kbd> 或點 <strong>其他目標</strong>，就能查看同一台電腦上近期專案的其他工作。橘色數字表示有幾個其他目標等你處理。驚嘆號表示部分狀態無法讀取。</p>
     <p>選 <strong>等你處理</strong> 找出授權、驗收失敗或額度不足等問題。如果有多種<strong>待辦原因</strong>，可以只看<strong>等你核准</strong>、<strong>已攔下交接內容</strong>或<strong>互審需要你確認</strong>等項目。選 <strong>進行中</strong> 查看其餘執行中的目標，選 <strong>待確認</strong> 檢視計畫或成果。再按一次可取消篩選。</p>
@@ -222,6 +292,7 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
     <p>按 <kbd>G</kbd> 後可以直接輸入專案名稱、目標名稱、待辦原因或 ID。試著輸入「公車 核准」，找出兩個詞都符合的目標。搜尋涵蓋清單裡尚未展開的項目，也能搭配分類使用。名稱重複時，請核對專案路徑或目標 ID。按 <kbd>↓</kbd> 移到第一筆結果，確認後按 <kbd>Enter</kbd> 開啟。搜尋詞只留在這個畫面。</p>
     <p>點選一列切換目標，或按 <kbd>Esc</kbd> 回到原處。文字、圖片或工單還沒編輯完時，可以先查看進度，完成或取消編輯後再切換。檢視總覽不會核准指令或標示已讀。唯讀訪客只能看分享給他的目標。</p>
     <p>在命令列用 <code>aixlarity goal list --needs-you</code> 查目前專案的待辦。加上 <code>--oldest-first</code> 會先列出等候最久的請求。加上 <code>--json</code> 可取得目標摘要和無法讀取的目標 ID。指令內容、工單標題和失敗詳情只在個別目標裡顯示。</p>
+
     <h3 id="activity">哪張工單最久沒更新？</h3>
     <p>假設 100 個代理正在整理報表，只有一張退款工單超過 3 分鐘沒新動態。點選畫面上方的提示，就能在<strong>協作</strong>看到這張工單排在最前面。也可以隨時選<strong>最久沒更新</strong>，先看執行中或互審中的工單。若兩張工單同名，先核對名稱旁的 ID。</p>
     <figure class="screen-picture wait-picture">
@@ -243,6 +314,7 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
 aixlarity goal status GOAL_ID --activity</code></pre></div>
     </div>
     <p>把 <code>GOAL_ID</code> 換成目標 ID。第二個指令會列出執行中和互審中的所有工單，最久沒更新的排在前面。兩個指令都能加上 <code>--json</code>。</p>
+
     <h3 id="unread">離開一陣子，哪些專案有新進度？</h3>
     <p>在<strong>近期專案進度</strong>選<strong>未讀進度</strong>。已經開啟目標時，按 <kbd>G</kbd> 就能查看其他目標。上方的數字是有新動態的目標數。每列則顯示有幾張工單更新，同一張工單重試多次也只算一張。</p>
     <p>想找出代理曾經卡住、後來又完成的工作？把<strong>工單動態</strong>改成<strong>失敗或中斷後已整合</strong>。只有同一張工單在這段期間內先遇到問題、後來又整合成功，才會列入。點選目標就能查看這些工單的<strong>進度回顧</strong>。</p>
@@ -265,6 +337,7 @@ aixlarity goal recap --goal GOAL_ID
 aixlarity goal recap --goal GOAL_ID --through N --mark-read</code></pre></div>
     </div>
     <p>如果無法讀取已讀位置，總覽會提示你。切回<strong>等你處理</strong>仍能查看授權請求。唯讀訪客無法查看進度回顧或更改已讀位置。</p>
+
     <h3 id="corrections">哪個專案的修正可以核對了？</h3>
     <p>按 <kbd>G</kbd> 開啟<strong>其他目標</strong>，選<strong>等你處理</strong>，把<strong>待辦原因</strong>改成<strong>成果需要修正</strong>。同一張工單上的兩則指示會分成兩項。總覽只顯示各階段的數量，開啟目標後才讀取指示內容。</p>
     <figure class="screen-picture wait-picture">
@@ -278,10 +351,14 @@ aixlarity goal recap --goal GOAL_ID --through N --mark-read</code></pre></div>
     </figure>
     <p>點選目標，優先查看已有修正成果的指示。按<strong>核對成果</strong>比較兩次變更。若還有別的項目，點選<strong>下一則待核對的指示</strong>。按<strong>顯示交付狀態</strong>可切回所有收件工單。如果代理還在執行修正工單，也沒有其他事等你決定，目標會留在<strong>進行中</strong>。有工單暫緩、等待核准或需要你確認時，才會列入<strong>等你處理</strong>。</p>
     <p>在終端機用 <code>aixlarity goal deliveries --issues --goal GOAL_ID</code> 依指示列出待核對、還沒開修正工單、暫緩中和其他尚未整合的項目。加上 <code>--json</code>，分別查看 <code>ready</code>、<code>no_ticket</code>、<code>held</code> 和 <code>pending</code>。如果無法讀取核對紀錄，其他授權請求仍會顯示。<a href="#follow-up">如何建立修正工單</a></p>
+
+    <h2 id="waits">找出卡住的工單與待辦事項</h2>
+
     <h3 id="dispatch">為什麼工單還沒開始？</h3>
     <p>開啟 <strong>協作</strong>，在 <strong>派工預覽</strong> 點選原因即可篩選，再點一次就取消。數字涵蓋整個目標，下方工單還會依搜尋文字和執行狀態篩選。</p>
     <p>例如更新價目表和設定優惠條件都會改到同一個資料夾。選 <strong>檔案範圍重疊</strong>，點選工單裡的連結就能查看另一張工單。這時增加代理也要分批執行。若顯示 <strong>代理名額已滿</strong>，可先查看目前同時執行的人數上限。<strong>額度不足</strong> 表示可用服務的額度受限，<strong>預算上限</strong> 則是整個目標的剩餘預算不足。</p>
     <p>每張等候中的工單只列一個主要原因。用量暫時受限時，畫面會顯示何時可重試，實際派工順序仍會隨進度改變。預覽不會啟動草稿或繼續已暫停的目標。終端機可執行 <code>aixlarity goal ticket 工單ID --json</code> 取得相同判斷，若有 <code>dispatch.other</code>，值就是相關工單的 ID。</p>
+
     <h3 id="wait-overview">哪些工作在等同一張工單？</h3>
     <p>有工單在等其他工單時，開啟 <strong>協作</strong> 裡的 <strong>等待總覽</strong>。畫面會列出大家正在等的工單，優先顯示等你核准、需要檢查或暫緩的項目。即使你在「協作」篩選了工單，這裡仍會統計整個目標。目標還沒開始或已暫停時，畫面會標明 <strong>派工預覽</strong>。</p>
     <p>試試<a href="/try/#shop">網路商店練習</a>。「列出折抵金額」在等「整理優惠說明」。「產生收據」除了等折抵金額，還要等小計算對。總共兩張工單在等，其中一張同時等兩個來源。先讓小計通過檢查，再開啟等待總覽。兩張工單仍在等，這次只剩優惠說明需要你回覆。</p>
@@ -297,120 +374,18 @@ aixlarity goal recap --goal GOAL_ID --through N --mark-read</code></pre></div>
     <p>按 <strong>查看等待中的工單</strong>，再選 <strong>查看路徑</strong>。清單超過 12 張時，可以輸入工單名稱或 ID 搜尋。按 <kbd>Enter</kbd> 讓焦點移到第一筆結果的按鈕。按 <kbd>Esc</kbd> 可清除搜尋文字，再按一次就能關閉總覽。查看路徑不會核准請求、啟動代理或標示為已讀。</p>
     <p>總數只算正在等其他工單的工作。可先依約定成果開工的代理，到驗收確實需要等候時才列入。每張工單在總數裡只算一次，但可能出現在多個來源底下。檔案範圍重疊時，排程器只指出一個衝突對象。遇到互相等待或缺少資料的情況，畫面會標明有幾張工單無法追查所有來源。</p>
     <p>在終端機執行 <code>aixlarity goal waits</code> 查看最新目標。指定目標可用 <code>aixlarity goal waits 目標ID</code>。在練習專案回覆權限請求前，試試 <code>aixlarity goal waits --source permission</code>。箭頭指向下一張要等的工單。加上 <code>--json</code> 取得完整清單，沿著 <code>affected</code> 裡的 <code>via</code> 就能追到來源。查詢單一來源時，上方數字仍涵蓋整個目標。</p>
+
     <h3 id="trace">工單在等誰？</h3>
     <p>在 <strong>協作</strong> 或工單詳細資料中，選 <strong>追查等待原因</strong>。假設結帳頁要等折扣功能完成，折扣功能又在等你核准一項指令，你會先看到這項請求所屬的工單。選 <strong>查看路徑</strong> 就能逐步核對，選 <strong>查看工單</strong> 再讀完整指令。</p>
     <p>每個等待原因只列一條最短路徑。系統會區分開始前的必要條件、驗收前要等的成果，以及檔案範圍重疊。檔案重疊時只顯示排程器目前指出的一張工單。查看路徑不會核准指令。若要回到原處，按 <kbd>Esc</kbd>。</p>
     <p>在終端機執行 <code>aixlarity goal ticket 工單ID</code> 也能查看等待路徑。箭頭指向要等的工單。畫面最多列出 10 個原因，過長的路徑會縮短。加上 <code>--json</code> 可查看完整資料。</p>
     <p>若工單正在等候其他工單，<code>dispatch.trace.steps</code> 會從查詢的工單開始列出路徑。<code>roots</code> 是各個等待原因在清單中的編號（從 0 開始），沿著 <code>parent</code> 就能回到起點。若 <code>incomplete</code> 為 <code>true</code>，代表部分關聯無法確認，請查看最新進度。</p>
-    <h3 id="deliveries">我剛補充的指示，哪些代理收到了？</h3>
-    <p>切到 <strong>告訴代理</strong>，選取要補充說明的工單。若要讓之後才開始的代理也收到，取消選取工單，再按 <strong>告訴所有代理</strong>。送出後，在「等你處理」旁開啟 <strong>指示追蹤</strong>，選擇你要查的那一則。</p>
-    <figure class="screen-picture wait-picture">
-        <a href="/assets/aixlarity-ui-zh-deliveries.png">
-            <picture>
-                <source media="(max-width: 620px)" srcset="/assets/aixlarity-ui-zh-deliveries-compact.png" width="390" height="820">
-                <img src="/assets/aixlarity-ui-zh-deliveries.png" alt="補充指示要求保留原始資料。四張工單待交付，其中兩張需要使用者處理。" width="1280" height="820" loading="lazy" decoding="async">
-            </picture>
-        </a>
-        <figcaption>這次模擬有五張工單。送出前已完成一張，所以這則指示適用於四張。其中兩張也列在「等你處理」，不用把數字相加。</figcaption>
-    </figure>
-    <ul>
-        <li><strong>待交付</strong>　工單還在等候。送出指示後，代理何時能收到，取決於工具和當下的執行狀態。</li>
-        <li><strong>已附在提示中</strong>　啟動代理或開始這一輪時，已把指示附在提示中。</li>
-        <li><strong>已交付</strong>　紀錄顯示代理收到指示後有後續動作。按一下工單，核對修改與驗收結果，才能知道代理有沒有照做。</li>
-    </ul>
-    <p>可以搜尋工單、代理或模型。選 <strong>收回</strong>，核對指示後按 <strong>確認收回</strong>，就能對原本的所有收件者收回同一則指示。先前執行的操作仍會保留。若工單因<a href="/supervision/#handoff">交接防護</a>而暫停，補充指示也不會自動重啟。</p>
-    <p>只有擁有者能開啟「指示追蹤」和查看核對紀錄。唯讀訪客仍可看見分享目標的工單內容與變更。命令列可用 <code>aixlarity goal deliveries --goal GOAL_ID</code> 查最新一則，或加上 <code>--note 15 --json</code> 查畫面中編號 15 的指示。已收回的編號不會改指向另一則。</p>
-    <h3 id="check-instruction">怎麼核對代理有沒有照做？</h3>
-    <p>選一則指示，在已整合的工單下按 <strong>核對成果</strong>。畫面會列出原指示、整合版本、檢查結果和這次整合的差異。其他代理後來修改同一個檔案，這裡仍顯示當時的版本。要看現在的內容，請回到整體成果。</p>
-    <figure class="screen-picture wait-picture">
-        <a href="/assets/aixlarity-ui-zh-check-instruction.png">
-            <picture>
-                <source media="(max-width: 620px)" srcset="/assets/aixlarity-ui-zh-check-instruction-compact.png" width="390" height="820">
-                <img src="/assets/aixlarity-ui-zh-check-instruction.png" alt="核對成果畫面。上方是補充指示，下方是工單檢查結果與檔案變更，核對結果仍為待核對。" width="1280" height="820" loading="lazy" decoding="async">
-            </picture>
-        </a>
-        <figcaption>這張工單通過檢查，仍是「待核對」。確認內容符合指示後，再記下你的判斷。</figcaption>
-    </figure>
-    <p>選 <strong>符合指示</strong> 或 <strong>需要修正</strong>。同一則指示可逐張核對。同一張工單收到兩則指示，也可分開記錄。若要改回「待核對」，按 <strong>清除核對結果</strong>。查看整體成果時，按「你標記為需要修正的項目」可直接回到相關工單。</p>
-    <p>核對紀錄由執行目標的電腦保存，連到同一目標的操作裝置共用。若其他視窗已經修改，按 <strong>更新狀態</strong> 再看一次。標記只會提醒你，不會啟動代理、核准指令或阻止你套用成果。</p>
-    <p>命令列可用以下方式核對。將 <code>GOAL_ID</code> 換成完整目標 ID，並換成要查的指示編號和工單 ID。看過第一行顯示的變更後，再把 <code>COMMIT</code> 和 <code>REVISION</code> 換成這張工單的完整整合版本和核對紀錄版本。第一次核對時版本為 <code>0</code>。</p>
-    <div class="code-window slim">
-        <div class="window-header"><span class="window-title">查看變更，再記下核對結果</span></div>
-        <div class="window-body"><pre><code class="language-bash">aixlarity goal deliveries --goal GOAL_ID --note 15 --patch check
-aixlarity goal check-instruction check needs-changes --goal GOAL_ID --note 15 --commit COMMIT --previous REVISION</code></pre></div>
-    </div>
-    <p>第一次核對時可選 <code>needs-changes</code> 或 <code>matches</code>。用 <code>clear</code> 清除判斷。每次修改前請重新查詢版本。</p>
-    <h3 id="follow-up">工單已整合，怎麼請代理修正？</h3>
-    <p>假設你交代「保留每筆退款的負號」，匯出的金額卻是 <code>125</code>。檢查只確認檔案有內容，所以仍然通過。只要尚未套用成果，就能從這張工單交辦修正。</p>
-    <ol>
-        <li>在 <strong>指示追蹤</strong> 標記 <strong>需要修正</strong>，選 <strong>建立修正工單草稿</strong>。原工單會列為前置工單。請填寫修正內容、允許修改的檔案和檢查方式。這次可以要求檢查金額是否為 <code>-125</code>。</li>
-        <li>原本只給特定工單的指示僅供參考。給所有代理且尚未收回的指示也會交給新代理。原工單的權限、檢查指令與核准紀錄都不會複製過去。</li>
-        <li>按 <strong>儲存並暫緩</strong>。確認內容後再選 <strong>繼續執行</strong>。若有多張工單暫緩，請先選取要放行的工單，確認按鈕上的代號再繼續。派工仍受額度、相依關係和原有的權限規則限制。</li>
-        <li>修正工單整合後，從成果頁的提醒回到原工單，按 <strong>核對成果</strong>。確認修正有效，選 <strong>確認已修正</strong>。若還有問題，選 <strong>仍需修正</strong> 可保留提醒並再開一張草稿。</li>
-    </ol>
-    <figure class="screen-picture wait-picture">
-        <a href="/assets/aixlarity-ui-zh-correction.png">
-            <img src="/assets/aixlarity-ui-zh-correction.png" alt="同一則退款指示下，左邊原工單寫入 125，右邊修正工單改為 -125。兩張工單都通過檢查，仍等你確認。" width="1080" height="674" loading="lazy" decoding="async">
-        </a>
-        <figcaption>離線範例的兩次變更。每張工單都和它整合前的版本比較，其他代理在兩次整合之間交付的內容不會算在修正工單上。</figcaption>
-    </figure>
-    <p>命令列先用 <code>deliveries --json</code> 查原工單的 <code>work.follow_up.id</code>。把這個代號填進 <code>fix.json</code> 的 <code>id</code>，並在 <code>depends_on</code> 列出原工單。檔案只放一張工單，包含標題、指示、可寫入的範圍與檢查方式。以下沿用工單 <code>check</code> 的範例。請逐步操作，確認內容後才解除暫緩。</p>
-    <div class="code-window slim">
-        <div class="window-header"><span class="window-title">建立並檢查修正工單，再解除暫緩</span></div>
-        <div class="window-body"><pre><code class="language-bash">aixlarity goal deliveries --goal GOAL_ID --note 15 --json
-aixlarity goal follow-up check fix.json --goal GOAL_ID --note 15 --commit COMMIT --previous REVISION
-aixlarity goal ticket FIX_ID --goal GOAL_ID
-aixlarity goal release FIX_ID --goal GOAL_ID</code></pre></div>
-    </div>
-    <p>若目標已停止執行，用 <code>aixlarity goal resume GOAL_ID</code> 接續。整合後查看兩份變更。<code>COMMIT</code> 是原工單的整合版本，<code>FIX_ID</code> 與 <code>FIX_COMMIT</code> 是修正工單的代號與整合版本。確認後才執行第二行。若仍需修正，請把 <code>resolved</code> 換成 <code>needs-changes</code>。</p>
-    <div class="code-window slim">
-        <div class="window-header"><span class="window-title">逐一核對兩次變更</span></div>
-        <div class="window-body"><pre><code class="language-bash">aixlarity goal deliveries --goal GOAL_ID --note 15 --patch check
-aixlarity goal check-instruction check resolved --goal GOAL_ID --note 15 --commit COMMIT --previous REVISION --follow-up FIX_ID --follow-up-commit FIX_COMMIT</code></pre></div>
-    </div>
-    <h3 id="team-report">哪位代理改了檔案？最後有通過檢查嗎？</h3>
-    <p>切到<strong>協作</strong>，按<strong>協作說明</strong>。如果已經開啟一張工單，可以直接從工單查看。以<a href="/try/#shop">茶飲訂單</a>為例，收據上的金額有疑問時，先搜尋「小計」，再沿著<strong>後續工單</strong>查看「產生收據」。點檔名可找出改過同一路徑的工單。</p>
-    <figure class="screen-picture wait-picture">
-        <a href="/assets/aixlarity-ui-zh-report.png">
-            <picture>
-                <source media="(max-width: 620px)" srcset="/assets/aixlarity-ui-zh-report-compact.png" width="390" height="820">
-                <img src="/assets/aixlarity-ui-zh-report.png" alt="小計工單先前未通過單獨檢查，第二輪通過，成為第 2 張整合的工單。" width="1280" height="820" loading="lazy" decoding="async">
-            </picture>
-        </a>
-        <figcaption>這次由模擬代理處理 5 張工單。選「曾失敗，已整合」可找出小計工單。單獨檢查通過後，整合檢查沿用同一份結果。原專案仍未變更。</figcaption>
-    </figure>
-    <ul>
-        <li><strong>誰接手了？</strong>「上次啟動」是當時執行工單的代理。改派後，另外列出目前指派的代理。開啟互相監督時，可比對指定的模型與工具回報的名稱。</li>
-        <li><strong>哪些工作能先做？</strong>「須先整合」列出動工前要完成的工單。「可依約定先開始」的工作能同時進行，驗收時還是要等前置成果。點工單名稱可以往前或往後追查。</li>
-        <li><strong>驗收到了哪一步？</strong>依序核對代理回報、單獨檢查、模型互審與整合檢查。使用者確認有疑慮的變更會單獨列出，不列入互審通過。舊紀錄若缺少驗證資料，仍會顯示已整合，並標示缺少的紀錄。另有人工檢視項目時，請開啟工單逐項確認。</li>
-    </ul>
-    <p>閱讀時畫面會保留當下的紀錄。其他視窗有新進度時，按<strong>載入新動態</strong>更新。這份說明只供操作者查看，不會把動態標示為已讀，也不會轉交代理的回覆或檢查日誌。</p>
-    <div class="code-window slim">
-        <div class="window-header"><span class="window-title">查一張工單，再核對整個目標</span></div>
-        <div class="window-body"><pre><code class="language-bash">aixlarity goal explain GOAL_ID --ticket TICKET_ID
-aixlarity goal explain GOAL_ID --require-checks --json</code></pre></div>
-    </div>
-    <p>用 <code>aixlarity goal list</code> 找到目標 ID，將指令中的 <code>GOAL_ID</code> 和 <code>TICKET_ID</code> 換成實際的 ID。加上 <code>--require-checks</code> 會核對既有紀錄。若仍有工單尚未整合，或缺少必要的檢查與審查紀錄，結束碼為 <code>3</code>。搭配 <code>--ticket</code> 只核對指定的工單。這個指令不會重跑測試或套用成果。</p>
-    <h3>離開後，怎麼知道代理做了什麼？</h3>
-    <p>目標開始執行後，在「等你處理」旁開啟 <strong>進度回顧</strong>。第一次會從目標建立時看起，之後從上次標示已讀的位置接續。選 <strong>曾失敗或中斷</strong>，就能找出重試後才成功的工單。上方數字以工單為單位，同一張可能同時列在「曾失敗或中斷」和「已整合」。</p>
-    <p>點工單查看完整紀錄。「目前」這一行會顯示負責的代理或審查者、現在的狀態和受影響的後續工單數。按 <strong>前往處理</strong>，就能跳到第一件等你決定的事。閱讀期間如果有新進度，按 <strong>載入新動態</strong> 就能更新。</p>
-    <h3 id="recap-search">搜尋工單，查看交接攔截紀錄</h3>
-    <p>想知道代理之間的交接有沒有被攔下？按 <kbd>G</kbd>，選<strong>未讀進度</strong>，把<strong>工單動態</strong>改成<strong>交接曾遭攔截</strong>。點選目標就能查看工單。這裡只算本次回顧期間內的紀錄。即使同一張工單多次遭攔截，上方數字仍只算一張。每張工單會分別列出一般交接和互審交接遭攔截的次數。<a href="/supervision/#handoff">交接防護</a>攔下的原文不會出現在回顧裡。</p>
-    <figure class="screen-picture wait-picture">
-        <a href="/assets/aixlarity-ui-zh-recap-search.png">
-            <picture>
-                <source media="(max-width: 620px)" srcset="/assets/aixlarity-ui-zh-recap-search-compact.png" width="372" height="708">
-                <img src="/assets/aixlarity-ui-zh-recap-search.png" alt="退款範例的進度回顧。15 張工單有新動態，其中 2 張交接曾遭攔截，另有 1 張失敗後已整合。" width="610" height="712" loading="lazy" decoding="async">
-            </picture>
-        </a>
-        <figcaption>這次共有 3 張工單曾經失敗。選「交接曾遭攔截」，就能找到「彙整退貨說明」和「彙整退款規則」。另一張是驗收失敗，重試後已整合。</figcaption>
-    </figure>
-    <p>這次回顧超過 12 張工單時，可以輸入工單名稱、ID 或目前負責的代理，也能用空格組合搜尋，例如 <code>退款 Codex</code>。搜尋包含還沒展開的工單。遇到同名工單，請核對名稱旁的 ID。若目前分類找不到，但其他分類有符合的工單，按<strong>查看全部符合的工單</strong>就能保留搜尋文字並切換分類。按 <kbd>Enter</kbd> 移到搜尋結果，再按一次才會開啟工單。在搜尋欄按 <kbd>Esc</kbd> 清除文字，再按一次關閉回顧。</p>
-    <p>按 <strong>標示為已讀</strong> 會把整批動態標成已讀，包含篩選後沒顯示的工單。後來才發生的事會留到下次。已讀位置儲存在執行目標的電腦上，連到同一個目標的操作裝置共用這個位置。唯讀訪客無法查看或更改。標示已讀不會核准指令。</p>
+
     <h3 id="requests">同一組有很多待辦，怎麼只處理一張？</h3>
     <p>在「等你處理」按<strong>找待辦</strong>，依影響的工單數或等待時間排序。輸入工單名稱、ID、代理或原因，點選一筆待辦查看。原先勾選的工單會保留。若只想回答這一筆，按<strong>只勾選這張</strong>，核對指令和工單後再決定。如果另一個視窗已處理或換了請求，先按<strong>重新整理待辦</strong>，再核對一次。</p>
     <p>兩個視窗同時修改一張工單時，較晚儲存的視窗會保留草稿。按<strong>比對版本</strong>，逐項選擇<strong>我的草稿</strong>或<strong>最新版</strong>，按<strong>更新草稿</strong>。確認內容和目前的進度，再按<strong>儲存</strong>。需要從頭執行時才選<strong>儲存並重新開始</strong>。</p>
-    <h3>先看哪張工單？</h3>
+
+    <h3 id="section-13">先看哪張工單？</h3>
     <p>在右上角切換到 <strong>協作</strong>。選 <strong>影響範圍</strong>，先看需要你處理的工單，再看哪些工單牽動最多後續工作。點影響的工單數可展開清單，再點標題查看負責的代理、檔案和執行紀錄。同一張工單經由多條路徑相依時，只會算一次。</p>
     <p>有些工單在等前置工作完成，有些已經可以動工，只要等約定的成果到位再驗收。上方分開統計這兩種等待和正在互審的工單。搜尋會篩選卡片，統計仍涵蓋整個目標。回來接手時，選 <strong>最新動態</strong> 看最近的狀態變更和代理回報。</p>
     <p>若審查工具暫時達到用量上限，系統會保留原本的修改和審查者，等額度恢復後再試。每次嘗試都受預算和次數限制。到達上限後，請先確認方案用量，再決定是否重試。沒有通過互審的修改不會整合。</p>
@@ -445,57 +420,122 @@ aixlarity goal explain GOAL_ID --require-checks --json</code></pre></div>
         </table>
     </div>
 
-    <h3>設定通知</h3>
-    <p>在 <strong>?</strong> 裡勾選 <strong>有待處理事項或全部完成時通知我</strong>，頁面不在眼前時，瀏覽器會跳出通知。app 會在 Dock 圖示上標出來，只用終端機時則會響一聲。代理工作時，電腦不會因為閒置而睡著；蓋上筆電的螢幕還是會。</p>
+    <h2 id="instructions">補充指示與追蹤修正</h2>
 
-    <h3 id="feedback">分享實際使用經驗</h3>
-    <p>從目標畫面的 <strong>?</strong> 點選<strong>分享實際使用經驗</strong>，也可以在終端機執行 <code>aixlarity feedback</code> 取得連結。只有擁有者看得到這個選項。連結只預填介面和版本，請自行核對。執行指令不會開啟瀏覽器或送出回答。加上 <code>--json</code> 可查看網址、介面和版本。</p>
-    <p>即使中途遇到困難，也歡迎<a href="/participate/">自願回饋</a>。若想比較兩款工具，可以先用<a href="/participate/#compare">離線試用紀錄表</a>記下同一項任務的驗收條件。只做過示範或自動測試，請把練習結果留在本機。</p>
-
-    <h3 id="mobile">配對 iOS 或 Android 手機版</h3>
-    <p>想用 Android 試試看？先<a href="/android/">參加 Google Play 封閉測試</a>。安裝後可以直接開啟離線示範，不用訂閱或連結電腦。</p>
-    <p>在<a href="https://github.com/voidful/Aixlarity/tree/main/mobile">手機 App</a> 註冊後，請妥善保存復原碼。選「裝置」→「連結電腦」，取得配對碼。</p>
-    <p>在桌面版 0.24.1 以上開啟要連結的目標，選 <strong>分享</strong> → <strong>複製配對指令</strong>。在這個專案的資料夾開啟終端機，貼上指令並執行。指令已包含這個目標的完整 ID，不含配對碼，也不會開啟遠端繼續執行的權限。</p>
-    <p>如果使用指令列工具（0.7.0 以上），也可以在專案資料夾執行第一行，再把第二行的 <code>FULL_GOAL_ID</code> 換成目標的完整 ID 後執行。</p>
-    <div class="code-window slim">
-        <div class="window-header"><span class="window-title">macOS / Linux</span></div>
-        <div class="window-body"><pre><code class="language-bash">aixlarity goal list
-aixlarity mobile FULL_GOAL_ID</code></pre></div>
-    </div>
-    <p>在終端機輸入配對碼，確認兩端帳號完全相同，再輸入 yes。請保持終端機開啟，讓手機透過 Cloudflare 接收更新。免費版可連結一台電腦，查看連線狀態和一個目標的簡要進度，包括已整合的工單數、總張數與百分比。訂閱 Pro 後，可在手機上查看詳細狀態與預算、要求暫停，或從「總覽」展開 <strong>派工預覽</strong>，查看各種等待原因的工單數。工單標題與檔案路徑會留在電腦上。暫停可能需要時間，請確認執行結果。按 Ctrl-C 會解除連線，電腦上的工作仍會繼續。<a href="https://mobile.aixlarity.com/privacy">隱私權說明</a></p>
-    <p>每個連線只分享一個目標。支援訂閱的版本可在「帳號」查看 <a href="/faq/#pro">Aixlarity Pro 方案與價格</a>。Pro 最多可同時連結五台電腦，選「做完手邊工作再停」後，代理會完成手上的工單，暫時不接新工單。Pro 到期後，免費版會顯示最早連結的一台電腦。其他連線仍可解除，恢復訂閱後就能再次查看。</p>
-    <p>建議將電腦上的執行程式和連線指令都更新到 0.9.0 以上。送出暫停或收尾要求後，即使有代理先完成工單，同一輪工作仍可收到要求。如果電腦已重新啟動工作或調整額度，舊要求就會失效。看到「等待確認」時，工作可能還在進行，請核對回報與目標狀態。遠端繼續執行仍須符合暫停時的進度。</p>
-    <p>若要用 Pro 從手機「繼續執行」，請在執行配對指令前，於指令末尾加上 <code>--allow-resume</code>。只有手動暫停且通過電腦端安全檢查的目標才能繼續，可能耗用 AI 額度。授權與審查仍須回到電腦處理。</p>
-    <p>即使配對失敗，也歡迎分享實際操作經驗。請選擇 <a href="/feedback/index.html?lang=zh-TW#surface=ios&amp;build=mobile-1.0.0-7">iOS</a> 或 <a href="/feedback/index.html?lang=zh-TW#surface=android&amp;build=mobile-1.0.0-7">Android</a>，再確認表單預填的版本是否與你使用的版本相同。請勿填入帳號、配對碼、復原碼或收據。</p>
-
-    <h3>透過瀏覽器操作，或讓同事查看</h3>
-    <p>這個畫面平常只有這台電腦連得到。要從外面看，得先有一條加密、只有自己人能用的通道，例如 <a href="https://tailscale.com/docs/features/tailscale-serve">Tailscale</a>：</p>
-    <div class="code-window slim">
-        <div class="window-header"><span class="window-title">讓自己的其他裝置連得到</span></div>
-        <div class="window-body"><pre><code class="language-bash">tailscale serve --bg 4767</code></pre></div>
-    </div>
-    <p>按目標右上方的 <strong>分享</strong>，在 <strong>瀏覽器分享</strong> 填入加密通道的網址。這裡的 QR Code 用來開啟網頁。若要連結手機 App，請用上方的配對指令。</p>
-    <ul>
-        <li><strong>完整操作連結</strong> 只限自己的裝置使用。連結在 10 分鐘內有效，限用一次。連線後，瀏覽器會取得完整操作權限，包括核准代理的指令，直到你結束 Aixlarity。</li>
-        <li>取得 <strong>唯讀分享連結</strong> 的人可以查看這個目標和相關程式碼，無法修改內容。切換目標後，舊的 QR Code 會收起來，已送出的連結仍指向原本的目標。要停止所有唯讀分享，請按 <strong>撤銷所有唯讀連結</strong>。</li>
-        <li>開啟 <strong>需要我處理時傳送通知</strong> 後，若有項目等你處理滿 1 分鐘，或所有工作已完成，系統會透過 ntfy、Slack、Teams、Mattermost 或 Discord 傳送通知。通知不含工作內容。</li>
-    </ul>
-    <p>我們測過透過加密通道從外網連線，也在模擬的 iPhone 上回覆過代理。這條連線方式尚未用實體手機測試。通知功能只測過模擬服務。</p>
-
-    <h3>切換清單檢視</h3>
-    <p>右上角可切換 <strong>時間軸</strong>、<strong>清單</strong> 和 <strong>協作</strong>。清單依「接下來輪到誰」分組，需要你看的排在最前面，<strong>現況</strong> 欄寫著每個代理此刻在做什麼。畫面會記住上次使用的檢視。</p>
-    <figure class="screen-picture">
-        <picture>
-            <source
-                type="image/webp"
-                srcset="/assets/aixlarity-ui-zh-list-960.webp 960w, /assets/aixlarity-ui-zh-list-1440.webp 1440w, /assets/aixlarity-ui-zh-list.webp 2880w"
-                sizes="(max-width: 920px) calc(100vw - 2.6rem), 840px">
-            <img src="/assets/aixlarity-ui-zh-list.webp" alt="清單檢視：工單分成需要你看的、代理正在做的、驗收與整合中的、還在等的、已整合的五組，每一列寫著現在的動作、所在資料夾、花了多久和失敗幾次。" width="2880" height="1800" loading="lazy" decoding="async">
-        </picture>
-        <figcaption>同一個目標的清單檢視。</figcaption>
+    <h3 id="deliveries">我剛補充的指示，哪些代理收到了？</h3>
+    <p>切到 <strong>告訴代理</strong>，選取要補充說明的工單。若要讓之後才開始的代理也收到，取消選取工單，再按 <strong>告訴所有代理</strong>。送出後，在「等你處理」旁開啟 <strong>指示追蹤</strong>，選擇你要查的那一則。</p>
+    <figure class="screen-picture wait-picture">
+        <a href="/assets/aixlarity-ui-zh-deliveries.png">
+            <picture>
+                <source media="(max-width: 620px)" srcset="/assets/aixlarity-ui-zh-deliveries-compact.png" width="390" height="820">
+                <img src="/assets/aixlarity-ui-zh-deliveries.png" alt="補充指示要求保留原始資料。四張工單待交付，其中兩張需要使用者處理。" width="1280" height="820" loading="lazy" decoding="async">
+            </picture>
+        </a>
+        <figcaption>這次模擬有五張工單。送出前已完成一張，所以這則指示適用於四張。其中兩張也列在「等你處理」，不用把數字相加。</figcaption>
     </figure>
+    <ul>
+        <li><strong>待交付</strong>　工單還在等候。送出指示後，代理何時能收到，取決於工具和當下的執行狀態。</li>
+        <li><strong>已附在提示中</strong>　啟動代理或開始這一輪時，已把指示附在提示中。</li>
+        <li><strong>已交付</strong>　紀錄顯示代理收到指示後有後續動作。按一下工單，核對修改與驗收結果，才能知道代理有沒有照做。</li>
+    </ul>
+    <p>可以搜尋工單、代理或模型。選 <strong>收回</strong>，核對指示後按 <strong>確認收回</strong>，就能對原本的所有收件者收回同一則指示。先前執行的操作仍會保留。若工單因<a href="/supervision/#handoff">交接防護</a>而暫停，補充指示也不會自動重啟。</p>
+    <p>只有擁有者能開啟「指示追蹤」和查看核對紀錄。唯讀訪客仍可看見分享目標的工單內容與變更。命令列可用 <code>aixlarity goal deliveries --goal GOAL_ID</code> 查最新一則，或加上 <code>--note 15 --json</code> 查畫面中編號 15 的指示。已收回的編號不會改指向另一則。</p>
 
-    <h2>調整進行中的工作</h2>
+    <h3 id="check-instruction">怎麼核對代理有沒有照做？</h3>
+    <p>選一則指示，在已整合的工單下按 <strong>核對成果</strong>。畫面會列出原指示、整合版本、檢查結果和這次整合的差異。其他代理後來修改同一個檔案，這裡仍顯示當時的版本。要看現在的內容，請回到整體成果。</p>
+    <figure class="screen-picture wait-picture">
+        <a href="/assets/aixlarity-ui-zh-check-instruction.png">
+            <picture>
+                <source media="(max-width: 620px)" srcset="/assets/aixlarity-ui-zh-check-instruction-compact.png" width="390" height="820">
+                <img src="/assets/aixlarity-ui-zh-check-instruction.png" alt="核對成果畫面。上方是補充指示，下方是工單檢查結果與檔案變更，核對結果仍為待核對。" width="1280" height="820" loading="lazy" decoding="async">
+            </picture>
+        </a>
+        <figcaption>這張工單通過檢查，仍是「待核對」。確認內容符合指示後，再記下你的判斷。</figcaption>
+    </figure>
+    <p>選 <strong>符合指示</strong> 或 <strong>需要修正</strong>。同一則指示可逐張核對。同一張工單收到兩則指示，也可分開記錄。若要改回「待核對」，按 <strong>清除核對結果</strong>。查看整體成果時，按「你標記為需要修正的項目」可直接回到相關工單。</p>
+    <p>核對紀錄由執行目標的電腦保存，連到同一目標的操作裝置共用。若其他視窗已經修改，按 <strong>更新狀態</strong> 再看一次。標記只會提醒你，不會啟動代理、核准指令或阻止你套用成果。</p>
+    <p>命令列可用以下方式核對。將 <code>GOAL_ID</code> 換成完整目標 ID，並換成要查的指示編號和工單 ID。看過第一行顯示的變更後，再把 <code>COMMIT</code> 和 <code>REVISION</code> 換成這張工單的完整整合版本和核對紀錄版本。第一次核對時版本為 <code>0</code>。</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">查看變更，再記下核對結果</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity goal deliveries --goal GOAL_ID --note 15 --patch check
+aixlarity goal check-instruction check needs-changes --goal GOAL_ID --note 15 --commit COMMIT --previous REVISION</code></pre></div>
+    </div>
+    <p>第一次核對時可選 <code>needs-changes</code> 或 <code>matches</code>。用 <code>clear</code> 清除判斷。每次修改前請重新查詢版本。</p>
+
+    <h3 id="follow-up">工單已整合，怎麼請代理修正？</h3>
+    <p>假設你交代「保留每筆退款的負號」，匯出的金額卻是 <code>125</code>。檢查只確認檔案有內容，所以仍然通過。只要尚未套用成果，就能從這張工單交辦修正。</p>
+    <ol>
+        <li>在 <strong>指示追蹤</strong> 標記 <strong>需要修正</strong>，選 <strong>建立修正工單草稿</strong>。原工單會列為前置工單。請填寫修正內容、允許修改的檔案和檢查方式。這次可以要求檢查金額是否為 <code>-125</code>。</li>
+        <li>原本只給特定工單的指示僅供參考。給所有代理且尚未收回的指示也會交給新代理。原工單的權限、檢查指令與核准紀錄都不會複製過去。</li>
+        <li>按 <strong>儲存並暫緩</strong>。確認內容後再選 <strong>繼續執行</strong>。若有多張工單暫緩，請先選取要放行的工單，確認按鈕上的代號再繼續。派工仍受額度、相依關係和原有的權限規則限制。</li>
+        <li>修正工單整合後，從成果頁的提醒回到原工單，按 <strong>核對成果</strong>。確認修正有效，選 <strong>確認已修正</strong>。若還有問題，選 <strong>仍需修正</strong> 可保留提醒並再開一張草稿。</li>
+    </ol>
+    <figure class="screen-picture wait-picture">
+        <a href="/assets/aixlarity-ui-zh-correction.png">
+            <img src="/assets/aixlarity-ui-zh-correction.png" alt="同一則退款指示下，左邊原工單寫入 125，右邊修正工單改為 -125。兩張工單都通過檢查，仍等你確認。" width="1080" height="674" loading="lazy" decoding="async">
+        </a>
+        <figcaption>離線範例的兩次變更。每張工單都和它整合前的版本比較，其他代理在兩次整合之間交付的內容不會算在修正工單上。</figcaption>
+    </figure>
+    <p>命令列先用 <code>deliveries --json</code> 查原工單的 <code>work.follow_up.id</code>。把這個代號填進 <code>fix.json</code> 的 <code>id</code>，並在 <code>depends_on</code> 列出原工單。檔案只放一張工單，包含標題、指示、可寫入的範圍與檢查方式。以下沿用工單 <code>check</code> 的範例。請逐步操作，確認內容後才解除暫緩。</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">建立並檢查修正工單，再解除暫緩</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity goal deliveries --goal GOAL_ID --note 15 --json
+aixlarity goal follow-up check fix.json --goal GOAL_ID --note 15 --commit COMMIT --previous REVISION
+aixlarity goal ticket FIX_ID --goal GOAL_ID
+aixlarity goal release FIX_ID --goal GOAL_ID</code></pre></div>
+    </div>
+    <p>若目標已停止執行，用 <code>aixlarity goal resume GOAL_ID</code> 接續。整合後查看兩份變更。<code>COMMIT</code> 是原工單的整合版本，<code>FIX_ID</code> 與 <code>FIX_COMMIT</code> 是修正工單的代號與整合版本。確認後才執行第二行。若仍需修正，請把 <code>resolved</code> 換成 <code>needs-changes</code>。</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">逐一核對兩次變更</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity goal deliveries --goal GOAL_ID --note 15 --patch check
+aixlarity goal check-instruction check resolved --goal GOAL_ID --note 15 --commit COMMIT --previous REVISION --follow-up FIX_ID --follow-up-commit FIX_COMMIT</code></pre></div>
+    </div>
+
+    <h2 id="recap">查閱分工、檔案與驗收紀錄</h2>
+
+    <h3 id="team-report">哪位代理改了檔案？最後有通過檢查嗎？</h3>
+    <p>切到<strong>協作</strong>，按<strong>協作說明</strong>。如果已經開啟一張工單，可以直接從工單查看。以<a href="/try/#shop">茶飲訂單</a>為例，收據上的金額有疑問時，先搜尋「小計」，再沿著<strong>後續工單</strong>查看「產生收據」。點檔名可找出改過同一路徑的工單。</p>
+    <figure class="screen-picture wait-picture">
+        <a href="/assets/aixlarity-ui-zh-report.png">
+            <picture>
+                <source media="(max-width: 620px)" srcset="/assets/aixlarity-ui-zh-report-compact.png" width="390" height="820">
+                <img src="/assets/aixlarity-ui-zh-report.png" alt="小計工單先前未通過單獨檢查，第二輪通過，成為第 2 張整合的工單。" width="1280" height="820" loading="lazy" decoding="async">
+            </picture>
+        </a>
+        <figcaption>這次由模擬代理處理 5 張工單。選「曾失敗，已整合」可找出小計工單。單獨檢查通過後，整合檢查沿用同一份結果。原專案仍未變更。</figcaption>
+    </figure>
+    <ul>
+        <li><strong>誰接手了？</strong>「上次啟動」是當時執行工單的代理。改派後，另外列出目前指派的代理。開啟互相監督時，可比對指定的模型與工具回報的名稱。</li>
+        <li><strong>哪些工作能先做？</strong>「須先整合」列出動工前要完成的工單。「可依約定先開始」的工作能同時進行，驗收時還是要等前置成果。點工單名稱可以往前或往後追查。</li>
+        <li><strong>驗收到了哪一步？</strong>依序核對代理回報、單獨檢查、模型互審與整合檢查。使用者確認有疑慮的變更會單獨列出，不列入互審通過。舊紀錄若缺少驗證資料，仍會顯示已整合，並標示缺少的紀錄。另有人工檢視項目時，請開啟工單逐項確認。</li>
+    </ul>
+    <p>閱讀時畫面會保留當下的紀錄。其他視窗有新進度時，按<strong>載入新動態</strong>更新。這份說明只供操作者查看，不會把動態標示為已讀，也不會轉交代理的回覆或檢查日誌。</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">查一張工單，再核對整個目標</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity goal explain GOAL_ID --ticket TICKET_ID
+aixlarity goal explain GOAL_ID --require-checks --json</code></pre></div>
+    </div>
+    <p>用 <code>aixlarity goal list</code> 找到目標 ID，將指令中的 <code>GOAL_ID</code> 和 <code>TICKET_ID</code> 換成實際的 ID。加上 <code>--require-checks</code> 會核對既有紀錄。若仍有工單尚未整合，或缺少必要的檢查與審查紀錄，結束碼為 <code>3</code>。搭配 <code>--ticket</code> 只核對指定的工單。這個指令不會重跑測試或套用成果。</p>
+
+    <h3 id="section-12">離開後，怎麼知道代理做了什麼？</h3>
+    <p>目標開始執行後，在「等你處理」旁開啟 <strong>進度回顧</strong>。第一次會從目標建立時看起，之後從上次標示已讀的位置接續。選 <strong>曾失敗或中斷</strong>，就能找出重試後才成功的工單。上方數字以工單為單位，同一張可能同時列在「曾失敗或中斷」和「已整合」。</p>
+    <p>點工單查看完整紀錄。「目前」這一行會顯示負責的代理或審查者、現在的狀態和受影響的後續工單數。按 <strong>前往處理</strong>，就能跳到第一件等你決定的事。閱讀期間如果有新進度，按 <strong>載入新動態</strong> 就能更新。</p>
+
+    <h3 id="recap-search">搜尋工單，查看交接攔截紀錄</h3>
+    <p>想知道代理之間的交接有沒有被攔下？按 <kbd>G</kbd>，選<strong>未讀進度</strong>，把<strong>工單動態</strong>改成<strong>交接曾遭攔截</strong>。點選目標就能查看工單。這裡只算本次回顧期間內的紀錄。即使同一張工單多次遭攔截，上方數字仍只算一張。每張工單會分別列出一般交接和互審交接遭攔截的次數。<a href="/supervision/#handoff">交接防護</a>攔下的原文不會出現在回顧裡。</p>
+    <figure class="screen-picture wait-picture">
+        <a href="/assets/aixlarity-ui-zh-recap-search.png">
+            <picture>
+                <source media="(max-width: 620px)" srcset="/assets/aixlarity-ui-zh-recap-search-compact.png" width="372" height="708">
+                <img src="/assets/aixlarity-ui-zh-recap-search.png" alt="退款範例的進度回顧。15 張工單有新動態，其中 2 張交接曾遭攔截，另有 1 張失敗後已整合。" width="610" height="712" loading="lazy" decoding="async">
+            </picture>
+        </a>
+        <figcaption>這次共有 3 張工單曾經失敗。選「交接曾遭攔截」，就能找到「彙整退貨說明」和「彙整退款規則」。另一張是驗收失敗，重試後已整合。</figcaption>
+    </figure>
+    <p>這次回顧超過 12 張工單時，可以輸入工單名稱、ID 或目前負責的代理，也能用空格組合搜尋，例如 <code>退款 Codex</code>。搜尋包含還沒展開的工單。遇到同名工單，請核對名稱旁的 ID。若目前分類找不到，但其他分類有符合的工單，按<strong>查看全部符合的工單</strong>就能保留搜尋文字並切換分類。按 <kbd>Enter</kbd> 移到搜尋結果，再按一次才會開啟工單。在搜尋欄按 <kbd>Esc</kbd> 清除文字，再按一次關閉回顧。</p>
+    <p>按 <strong>標示為已讀</strong> 會把整批動態標成已讀，包含篩選後沒顯示的工單。後來才發生的事會留到下次。已讀位置儲存在執行目標的電腦上，連到同一個目標的操作裝置共用這個位置。唯讀訪客無法查看或更改。標示已讀不會核准指令。</p>
+
+    <h2 id="section-17">調整進行中的工作</h2>
     <p>先選工單：點一下、按住 Shift 再點、拖出一個框，或點資料夾名稱選整區。</p>
     <div class="comparison-table" data-plain>
         <table>
@@ -539,6 +579,19 @@ aixlarity mobile FULL_GOAL_ID</code></pre></div>
         </table>
     </div>
 
+    <h3 id="section-16">切換清單檢視</h3>
+    <p>右上角可切換 <strong>時間軸</strong>、<strong>清單</strong> 和 <strong>協作</strong>。清單依「接下來輪到誰」分組，需要你看的排在最前面，<strong>現況</strong> 欄寫著每個代理此刻在做什麼。畫面會記住上次使用的檢視。</p>
+    <figure class="screen-picture">
+        <picture>
+            <source
+                type="image/webp"
+                srcset="/assets/aixlarity-ui-zh-list-960.webp 960w, /assets/aixlarity-ui-zh-list-1440.webp 1440w, /assets/aixlarity-ui-zh-list.webp 2880w"
+                sizes="(max-width: 920px) calc(100vw - 2.6rem), 840px">
+            <img src="/assets/aixlarity-ui-zh-list.webp" alt="清單檢視：工單分成需要你看的、代理正在做的、驗收與整合中的、還在等的、已整合的五組，每一列寫著現在的動作、所在資料夾、花了多久和失敗幾次。" width="2880" height="1800" loading="lazy" decoding="async">
+        </picture>
+        <figcaption>同一個目標的清單檢視。</figcaption>
+    </figure>
+
     <h2 id="result-review">檢視與套用成果</h2>
     <p>其他代理還在工作時，按 <strong>查看已整合的成果</strong> 就能先看一部分。全部整合後，按 <strong>查看成果</strong>。畫面會保留你正在讀的版本，並提醒你後來又整合了幾張工單。<a href="/try/#shop">用網路商店練習比較成果</a>。</p>
     <ul>
@@ -552,30 +605,90 @@ aixlarity mobile FULL_GOAL_ID</code></pre></div>
         <li>按 <strong>套用到專案</strong> 寫入修改，Aixlarity 不會自動執行 <code>git commit</code>。想還原時，按 <strong>復原套用</strong>。</li>
         <li>按 <strong>送到 …</strong> 將成果推送到遠端的新分支，本機專案維持原狀。使用 GitHub 或 GitLab 時，可從畫面上的連結提出合併申請。</li>
     </ul>
-    <h3>用指令核對要套用的版本</h3>
+
+    <h3 id="section-18">用指令核對要套用的版本</h3>
     <p>執行 <code>aixlarity goal diff --json</code>，記下完整目標 ID（<code>goal</code>）和版本（<code>revision</code>）。執行 <code>aixlarity goal diff GOAL_ID --since REVISION</code> 看後續變更。核對最新完整成果後，用 <code>aixlarity goal accept GOAL_ID --revision REVISION</code> 套用，或把 <code>accept</code> 換成 <code>push</code> 推送到遠端。請將兩個大寫欄位換成你剛核對的完整值。省略 <code>--revision</code> 時，指令會採用執行當下的成果。</p>
 
-    <h2>常見問題</h2>
-    <h3>頁面顯示「這一頁需要新的連結」怎麼辦？</h3>
+    <h2 id="connect">配對手機與分享進度</h2>
+
+    <h3 id="mobile">配對 iOS 或 Android 手機版</h3>
+    <p>使用 Android 請先<a href="/android/">加入 Google Play 封閉測試</a>。離線示範免配對，也不用訂閱。</p>
+    <ol>
+        <li><strong>手機取得配對碼。</strong>在<a href="https://github.com/voidful/Aixlarity/tree/main/mobile">手機 App</a> 註冊並保存復原碼。到「裝置」選「連結電腦」。</li>
+        <li><strong>電腦執行配對指令。</strong>在桌面版 0.24.1 以上開啟目標，按「分享」→「複製配對指令」。在專案資料夾開啟終端機，貼上指令並執行。指令只含目標 ID，不含配對碼。</li>
+        <li><strong>確認帳號。</strong>在終端機輸入配對碼。兩邊的帳號完全相同才輸入 <code>yes</code>。保持終端機開啟，手機就能透過 Cloudflare 接收更新。</li>
+    </ol>
+    <p>每個連線只分享一個目標。按 <kbd>Ctrl-C</kbd> 會中斷連線，電腦上的工作會繼續。工單標題和檔案路徑都留在電腦上。<a href="https://mobile.aixlarity.com/privacy">查看隱私權說明</a></p>
+    <h4>手機上可以做什麼？</h4>
+    <ul>
+        <li><strong>免費版</strong>可連結一台電腦，查看連線狀態、已整合張數、總張數和完成百分比。</li>
+        <li><strong>Pro</strong> 最多可同時連結五台電腦，查看詳細狀態和預算。在「總覽」展開「派工預覽」，就能看各種等待原因的工單數。</li>
+        <li><strong>Pro 遠端操作</strong>可要求暫停，或選「做完手邊工作再停」，讓代理完成手上的工單後停止接單。授權與審查仍須在電腦上處理。</li>
+    </ul>
+    <p>在「帳號」可查看 <a href="/faq/#pro">Pro 方案與價格</a>。訂閱到期後只顯示最早連結的電腦。其他連線仍可解除，恢復訂閱後就能再次查看。</p>
+    <h4>用指令配對或開放遠端繼續執行</h4>
+    <p>使用命令列工具 0.7.0 以上，可在專案資料夾執行第一行。把第二行的 <code>FULL_GOAL_ID</code> 換成完整的目標 ID 再執行。</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">macOS / Linux</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity goal list
+aixlarity mobile FULL_GOAL_ID</code></pre></div>
+    </div>
+    <p>預設無法從手機繼續執行。若要開放這項 Pro 功能，執行配對指令前請在末尾加上 <code>--allow-resume</code>。僅限手動暫停、進度相符且通過電腦端安全檢查的目標，繼續執行可能耗用 AI 額度。</p>
+    <p>執行程式和連線指令建議都用 0.9.0 以上。同一輪中即使有工單先完成，仍可收到暫停或收尾要求。重新啟動工作或調整額度後，舊要求就會失效。</p>
+    <p>看到「等待確認」時，工作可能還在進行。請核對回報和目標狀態。</p>
+    <p>即使配對失敗，也歡迎分享實際操作經驗。請選擇 <a href="/feedback/index.html?lang=zh-TW#surface=ios&amp;build=mobile-1.0.0-7">iOS</a> 或 <a href="/feedback/index.html?lang=zh-TW#surface=android&amp;build=mobile-1.0.0-7">Android</a>，再確認表單預填的版本是否與你使用的版本相同。請勿填入帳號、配對碼、復原碼或收據。</p>
+
+    <h3 id="section-15">透過瀏覽器操作，或讓同事查看</h3>
+    <p>這個畫面平常只有這台電腦連得到。要從外面看，得先有一條加密、只有自己人能用的通道，例如 <a href="https://tailscale.com/docs/features/tailscale-serve">Tailscale</a>：</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">讓自己的其他裝置連得到</span></div>
+        <div class="window-body"><pre><code class="language-bash">tailscale serve --bg 4767</code></pre></div>
+    </div>
+    <p>按目標右上方的 <strong>分享</strong>，在 <strong>瀏覽器分享</strong> 填入加密通道的網址。這裡的 QR Code 用來開啟網頁。若要連結手機 App，請用上方的配對指令。</p>
+    <ul>
+        <li><strong>完整操作連結</strong> 只限自己的裝置使用。連結在 10 分鐘內有效，限用一次。連線後，瀏覽器會取得完整操作權限，包括核准代理的指令，直到你結束 Aixlarity。</li>
+        <li>取得 <strong>唯讀分享連結</strong> 的人可以查看這個目標和相關程式碼，無法修改內容。切換目標後，舊的 QR Code 會收起來，已送出的連結仍指向原本的目標。要停止所有唯讀分享，請按 <strong>撤銷所有唯讀連結</strong>。</li>
+        <li>開啟 <strong>需要我處理時傳送通知</strong> 後，若有項目等你處理滿 1 分鐘，或所有工作已完成，系統會透過 ntfy、Slack、Teams、Mattermost 或 Discord 傳送通知。通知不含工作內容。</li>
+    </ul>
+    <p>我們測過透過加密通道從外網連線，也在模擬的 iPhone 上回覆過代理。這條連線方式尚未用實體手機測試。通知功能只測過模擬服務。</p>
+
+    <h3 id="section-14">設定通知</h3>
+    <p>在 <strong>?</strong> 裡勾選 <strong>有待處理事項或全部完成時通知我</strong>，頁面不在眼前時，瀏覽器會跳出通知。app 會在 Dock 圖示上標出來，只用終端機時則會響一聲。代理工作時，電腦不會因為閒置而睡著；蓋上筆電的螢幕還是會。</p>
+
+    <h3 id="feedback">分享實際使用經驗</h3>
+    <p>從目標畫面的 <strong>?</strong> 點選<strong>分享實際使用經驗</strong>，也可以在終端機執行 <code>aixlarity feedback</code> 取得連結。只有擁有者看得到這個選項。連結只預填介面和版本，請自行核對。執行指令不會開啟瀏覽器或送出回答。加上 <code>--json</code> 可查看網址、介面和版本。</p>
+    <p>即使中途遇到困難，也歡迎<a href="/participate/">自願回饋</a>。若想比較兩款工具，可以先用<a href="/participate/#compare">離線試用紀錄表</a>記下同一項任務的驗收條件。只做過示範或自動測試，請把練習結果留在本機。</p>
+
+    <h2 id="section-19">排除問題與使用限制</h2>
+
+    <h3 id="section-20">頁面顯示「這一頁需要新的連結」怎麼辦？</h3>
     <p>連結用過了、超過十分鐘，或 Aixlarity 重新啟動過。在終端機按 Enter 拿新的連結；用 app 的話，再點一次圖示。</p>
-    <h3>顯示「這台電腦沒有可用的沙箱」怎麼辦？</h3>
+
+    <h3 id="section-21">顯示「這台電腦沒有可用的沙箱」怎麼辦？</h3>
     <p>重新執行安裝指令，它會補上缺少的 <code>bubblewrap</code> 和 <code>socat</code>。Ubuntu 預設不讓程式建立沙箱，它也會先問你，再加上一條只給 <code>bubblewrap</code> 的規則。</p>
-    <h3>關掉瀏覽器會怎樣？</h3>
+
+    <h3 id="section-22">關掉瀏覽器會怎樣？</h3>
     <p>代理會繼續工作，因為它們由終端機裡的程式管理。在終端機按 <kbd>Ctrl</kbd>+<kbd>C</kbd>，第一次只會提醒你代理還在工作，第二次才結束。連終端機也想關掉的話，用 <code>aixlarity ui --background</code>。</p>
-    <h3>一次開幾個代理好？</h3>
+
+    <h3 id="section-23">一次開幾個代理好？</h3>
     <p>照右欄的估計，選到「再多也快不了多少」為止。工單互相等待，或都要改同一批檔案時，多開沒有幫助。Claude 和 Codex 最多同時 20 個，我們實際跑過 5 個 Claude 和 16 個 Codex。</p>
-    <h3>資料放在哪裡？</h3>
+
+    <h3 id="section-24">資料放在哪裡？</h3>
     <p>目標、紀錄和代理的工作目錄都在 <code>~/.aixlarity/workspaces/</code>。目標的清單會寫出每一個佔多少空間，刪除目標時會一起清掉它的檔案。</p>
-    <h3>可以只用終端機嗎？</h3>
+
+    <h3 id="section-25">可以只用終端機嗎？</h3>
     <p>可以。<code>aixlarity goal --help</code> 會列出全部指令，和畫面操作的是同一份資料。要從 issue 開始，先用 <code>aixlarity goal issue</code> 加上網址讀過內容，再交給 <code>aixlarity goal plan</code>。</p>
-    <h3>代理在遠端機器上跑，可以從自己的電腦看嗎？</h3>
+
+    <h3 id="section-26">代理在遠端機器上跑，可以從自己的電腦看嗎？</h3>
     <p>可以。在遠端執行 <code>aixlarity ui --background</code>，它會印出要在自己電腦上執行的 <code>ssh</code> 指令和連結。如果你的電腦已經在用那個連接埠，把指令裡的第一個數字和連結裡的連接埠換成同一個別的數字。</p>
-    <h3>更新以後，做到一半的目標還在嗎？</h3>
+
+    <h3 id="section-27">更新以後，做到一半的目標還在嗎？</h3>
     <p>還在。新版可以開啟舊版的目標，並從中斷處繼續。我們用舊版尚未完成的目標測過這個流程。</p>
-    <h3>怎麼移除？</h3>
+
+    <h3 id="section-28">怎麼移除？</h3>
     <p>刪掉 <code>~/.local/bin/aixlarity</code>；macOS 再刪掉 <code>~/Applications/Aixlarity.app</code>。目標和紀錄在 <code>~/.aixlarity</code>。</p>
 
-    <h2>還沒做到的事</h2>
+    <h3 id="section-29">還沒做到的事</h3>
     <ul>
         <li>實測時 Antigravity 擋下過一個讓負數變正數的錯誤。還沒量過互審能抓到多少偏離需求的修改。</li>
         <li>多開代理能否節省時間，取決於工作能否拆開。<a href="/scale/#measured">兩項小型實驗</a>中，40 個獨立模組交給 16 個代理，耗時中位數從 6.2 分鐘降到 2.3 分鐘，費用約為原本的 2.5 倍。修改同一套記帳程式時，時間則從 2.1 分鐘增加到 3.5 分鐘。目前還沒比較花費相同時的表現。</li>

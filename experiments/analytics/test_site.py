@@ -243,10 +243,23 @@ def guides(browser):
     f.wait(p, "ax_interest", 2)  # Web guide, then the Pro section.
     assert [e["ax_step"] for e in f.events("ax_interest")] == ["web_help", "plan_help"]
     assert f.events("ax_interest")[-1]["ax_page"] == "faq"
+    p.goto(SITE + "/many-agents/")
+    f.wait(p, "page_view", 3)
+    toggle = p.locator("[data-expand-topics]")
+    toggle.click()
+    toggle.click()
+    p.locator("#waits").click()
+    f.wait(p, "ax_interest", 3)
+    p.locator("#waits").click()
+    p.locator("#waits").click()
+    p.locator("#result-review").click()
+    f.wait(p, "ax_interest", 4)
+    assert [e["ax_step"] for e in f.events("ax_interest")] == [
+        "web_help", "plan_help", "waiting_help", "review_help"]
     for url in [SITE + "/en/try/", SITE + "/try/", SITE + "/feedback/index.html", COLLECTOR + "/"]:
         p.goto(url)
         expect(p.locator("[data-usage]")).to_have_count(0)
-    assert len(f.tags) == 2
+    assert len(f.tags) == 3
     f.check()
 
 

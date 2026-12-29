@@ -41,7 +41,7 @@
                   "icon": "01",
                   "label": "多模型協作入門",
                   "title": "使用說明｜設定 Claude、Codex 和 Antigravity 並行協作",
-                  "description": "安裝桌面版、串接 AI 工具、追蹤補充指示、設定模型互審，並將驗收通過的修改套用到專案。免登入即可體驗 30 張工單的內建示範。"
+                  "description": "先用茶飲訂單練習核准與重試，免安裝、免登入。再用四個步驟開始自己的專案，查閱額度分配、模型互審和手機配對說明。"
                 },
                 {
                   "id": "supervision",
@@ -69,7 +69,7 @@
                   "icon": "05",
                   "label": "常見問題",
                   "title": "常見問題：費用、隱私、支援的系統和代理",
-                  "description": "Aixlarity 要付費嗎？會比一個代理快嗎？程式碼和金鑰會傳到哪裡？支援 Windows 嗎？可以用自己的 Claude 訂閱嗎？直接回答。"
+                  "description": "查詢桌面版和手機版費用、Pro 訂閱、支援的作業系統與 AI 工具，了解程式碼、金鑰和試用回饋如何處理。"
                 },
                 {
                   "id": "roadmap",
@@ -263,7 +263,7 @@
                   "icon": "01",
                   "label": "Set up a team",
                   "title": "Guide | Set up Claude Code, Codex and Antigravity",
-                  "description": "Install Aixlarity, connect your coding tools, assign tickets, track instructions and set up peer review. Explore a 30-ticket demo without an account."
+                  "description": "Try approvals and retries on a sample tea order. Start your own project in four steps, set limits, enable peer review or pair a phone."
                 },
                 {
                   "id": "supervision",
@@ -284,7 +284,7 @@
                   "icon": "04",
                   "label": "Questions and answers",
                   "title": "Aixlarity FAQ: cost, privacy, systems, and agents",
-                  "description": "What does Aixlarity cost? Is it faster than one agent? Where do code and keys go? Does it run on Windows? Short and honest answers."
+                  "description": "Check desktop and mobile pricing, Pro subscriptions, supported systems and AI tools. Learn how Aixlarity handles code, keys and feedback."
                 },
                 {
                   "id": "participate",

@@ -30,7 +30,7 @@
     <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <link rel="stylesheet" href="/style.css?v=f078025087db">
+    <link rel="stylesheet" href="/style.css?v=63d784703b1d">
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -48,7 +48,7 @@
       "image": "https://aixlarity.com/assets/aixlarity-card-en.png?v=09448a10d351",
       "description": "Scheduling, checks, integration, recovery, and tool permissions for many coding agents on one project, explained with an open-source implementation in Rust.",
       "inLanguage": "en",
-      "dateModified": "2026-12-24",
+      "dateModified": "2026-12-29",
       "isPartOf": {
         "@type": "WebSite",
         "@id": "https://aixlarity.com/#site",
@@ -114,7 +114,7 @@
     </header>
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-search">
-            <input type="text" id="searchInput" placeholder="Find a page (press /)" aria-label="Find a page" autocomplete="off">
+            <input type="search" id="searchInput" placeholder="Find a topic (press /)" aria-label="Find a page or topic" autocomplete="off" spellcheck="false">
             <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
         </div>
         <nav class="sidebar-nav" id="sidebarNav" aria-label="Pages">
@@ -132,6 +132,7 @@
                 <a href="/en/harness/" class="nav-item active" aria-current="page"><span class="nav-icon"></span><span>A harness for many agents</span></a>
             </div>
         </nav>
+        <script type="application/json" id="sectionIndex">{"/en/many-agents/":[["practice","Start with a sample tea order"],["first-goal","Use your own project"],["section-1","Installation and demo"],["download","Download the app"],["terminal","Install in a terminal"],["launch","Open the browser interface"],["section-2","Run in the background"],["section-3","Try the built-in demo"],["language","Language and appearance"],["section-4","AI tools, limits and peer review"],["section-5","Choose a parallel team"],["allocation","Goal mode and provider limits","Set limits"],["section-6","Enable peer review"],["section-7","Tickets and checks"],["import","How do I fix a pasted plan?"],["section-8","Large projects"],["section-9","Rules of your team"],["section-10","Checks that need a database or a server"],["section-11","Progress across projects"],["overview","Which project needs me first?"],["activity","Which ticket has gone the longest without an update?"],["unread","What changed across projects while I was away?"],["corrections","Which project has a fix I can verify?"],["waits","Waiting tickets and approvals"],["dispatch","Why is a ticket waiting?"],["wait-overview","Which tickets are waiting on the same work?"],["trace","Which ticket is holding this up?","Trace a wait"],["requests","How do I answer one request in a group?"],["section-13","Which ticket needs attention first?"],["instructions","Instructions and corrections"],["deliveries","Who received my latest instruction?"],["check-instruction","Did the agent follow the instruction?"],["follow-up","How do I correct an integrated ticket?"],["recap","Work history and check results"],["team-report","Who changed a file, and did the checks pass?","Review teamwork"],["section-12","What changed while I was away?"],["recap-search","Search tickets and find blocked handoffs"],["result-review","Review and apply changes"],["section-15","Apply a specific version from the terminal"],["connect","Phone pairing and sharing"],["mobile","Pair the iOS or Android app","Pair a phone"],["section-14","Control the desktop in a browser or share a read-only view"],["feedback","Share feedback about a task"],["section-16","Terminal and remote agents"],["section-17","Agents on another machine"]],"/en/supervision/":[["demo","Find the three orders"],["handoff","What does the handoff guard catch?"],["section-1","When does a run stop?"],["section-2","Check a reply from the command line"],["section-3","Opt in to local classification"],["tickets","Use a second provider to review tickets"],["audit","Find changes a reviewer might miss"],["model","Check model names and performance"],["privacy","What leaves the computer?"],["reports","Save evidence and automate checks"]],"/en/compare/":[["section-1","What are you trying to do?"],["section-2","Compare the same task across tools"],["muse-grok","How do Muse Code, Grok Build and Aixlarity divide the work?"],["section-3","How do the approaches differ?"],["section-4","When does a simpler tool make sense?"],["section-5","Other tools at a glance"],["section-6","Not sure?"]],"/en/faq/":[["section-1","About Aixlarity"],["section-2","What is Aixlarity?"],["section-3","How is it different from opening several Claude Code sessions?"],["section-4","Is it faster than one agent?"],["section-5","Cost"],["section-6","What does Aixlarity cost?"],["pro","What does Aixlarity Pro cost on mobile?","Mobile pricing"],["section-7","What happens if I change phones or delete my account?"],["section-8","What does a goal cost?"],["section-9","Can I try it without paying?"],["section-10","Agents and systems"],["section-11","Which agents and models does it support?"],["section-12","Can I use Muse Code or Grok Build?"],["section-13","What if the tests pass but an agent missed the point?"],["section-14","What if both models agree but records are missing?"],["section-15","Can I use my own Claude subscription?"],["section-16","Does it run on Windows, macOS, and Linux?"],["section-17","Can I watch from my phone, or with colleagues?"],["section-18","Does reading a recap let an agent proceed?"],["section-19","What if my tests need a database?"],["section-20","Does my project have to be on GitHub?"],["section-21","Safety and privacy"],["analytics","What does site analytics record?"],["section-22","Does the feedback form automatically send my answers?"],["section-23","Where do my code and my key go?"],["section-24","Can agents break my project?"],["section-25","What happens when an agent wants to run a dangerous command?"],["section-26","What if two agents change the same file?"],["section-27","What happens after a crash?"]],"/en/participate/":[["section-1","Choose a task you already need to do"],["compare","Comparing tools?"],["section-2","Sharing is up to you"],["match","How does an organizer check a response?"],["invite","Pass the invitation along"]],"/en/android/":[["join","Three steps, one Google account"],["try","Compare Pause with Finish current work offline"],["feedback","During the test"],["invite","Share an invitation"]],"/en/harness/":[["section-1","From one sentence to merged code"],["section-2","Two rules"],["section-3","What does a harness for many agents have to solve?"],["section-4","How do you cut work so that agents do not wait?"],["section-5","Who decides which agent does what?"],["section-6","How do you know that work is really done?"],["section-7","How do the results come together?"],["section-8","How do agents learn from each other?"],["section-9","What happens after a crash?"],["section-10","How does one person direct dozens of agents?"],["section-11","Controlling tools"],["section-12","Read on"]]}</script>
     </aside>
     <aside class="chapter-rail" aria-label="On this page">
         <div class="rail-label">On this page</div>
@@ -149,14 +150,77 @@
             <a class="toc-item toc-h2" href="#section-11">Controlling tools</a>
             <a class="toc-item toc-h2" href="#section-12">Read on</a>
         </nav>
-        <p class="rail-meta">3 min to read<br>Updated <time datetime="2026-12-24">2026-12-24</time></p>
+        <p class="rail-meta">3 min to read<br>Updated <time datetime="2026-12-29">2026-12-29</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
 <div class="chapter-header">
     <span class="chapter-number">How it works</span>
     <h1>A harness for many coding agents</h1>
-    <p class="chapter-desc">The program around a model is called the harness. With one agent it handles tools and permissions. With many it also has to divide the work, judge it, put it together, and remember how far everything is.</p>
+    <p class="chapter-desc">A harness manages tools and permissions for a model. With several agents, it also divides work, checks changes, combines results and tracks progress.</p>
+</div>
+
+<div class="content-body">
+    <p>New to Aixlarity? <a href="/en/try/">Try the browser demo</a> or <a href="/en/many-agents/">start your own project in four steps</a>.</p>
+
+    <h2 id="section-1">From one sentence to merged code</h2>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">The way of a goal</span></div>
+        <div class="window-body"><pre><code>You say what you want
+   │
+Planner (read-only) ─── tickets: instructions, files it may change, checks
+   │  you read the plan and press start
+Scheduler (code) ────── who goes first, who wants the same files, is there money left
+   │
+Many agents at once ─── a directory each; a gate before every tool call, commands in a sandbox
+   │  the agent says "done"
+Checks (code) ───────── run in a clean copy; what fails goes back with the reason
+   │
+Integration (code) ──── one ticket at a time, checked again after the merge
+   │
+You read the changes, then put them into your project or send them on</code></pre></div>
+    </div>
+
+    <h2 id="section-2">Two rules</h2>
+    <ul>
+        <li><strong>What code can decide is not asked of a model.</strong> Scheduling, judging, budgets, and merging are ordinary code: repeatable, and covered by tests.</li>
+        <li><strong>What an agent says is a claim, not a fact.</strong> “Says it is done”, “passed its checks”, and “merged” are recorded and shown apart.</li>
+    </ul>
+
+    <h2 id="section-3">What does a harness for many agents have to solve?</h2>
+    <h3 id="section-4">How do you cut work so that agents do not wait?</h3>
+    <p>Agree on names, types and errors first. Agents can start against that interface in separate files. Leave the shared index to a final ticket.</p>
+    <h3 id="section-5">Who decides which agent does what?</h3>
+    <p>A plain function. It takes the state and returns the tickets that can start now. Agents do not pick work themselves, because then they spend their time on locks and on easy tickets.</p>
+    <h3 id="section-6">How do you know that work is really done?</h3>
+    <p>An agent may have run different tests or changed the code since testing. The system reruns checks offline in a clean copy. If they fail without the agent’s changes too, it stops and asks you.</p>
+    <h3 id="section-7">How do the results come together?</h3>
+    <p>One ticket at a time. Each is merged onto everything so far and checked again, because two changes can each be right and still not fit.</p>
+    <h3 id="section-8">How do agents learn from each other?</h3>
+    <p>They do not chat. They share merged code, and the system passes on what they need: promises that changed, what you said, and traps that others found near the same files.</p>
+    <h3 id="section-9">What happens after a crash?</h3>
+    <p>There is one journal, and every step is in it before it happens. A new start reads the journal and finds out which agents, copies, and merges were left behind.</p>
+    <h3 id="section-10">How does one person direct dozens of agents?</h3>
+    <p>By looking at tickets and not at conversations. Only decisions interrupt you, those that hold up the most work come first, and the same question from many agents is asked once.</p>
+
+    <h2 id="section-11">Controlling tools</h2>
+    <p>Agents have four tools: read, edit, write, and run. A gate looks at every call first:</p>
+    <div class="comparison-table">
+        <table>
+            <thead>
+                <tr><th>Answer</th><th>Examples</th><th>What the agent sees</th></tr>
+            </thead>
+            <tbody>
+                <tr><td><strong>Yes</strong></td><td>Changing a file of its ticket, running tests</td><td>It simply runs</td></tr>
+                <tr><td><strong>No</strong></td><td>Changing somebody else’s file, reading credentials, <code>git push</code></td><td>Why, and what to do instead</td></tr>
+                <tr><td><strong>Ask</strong></td><td><code>rm -rf</code>, <code>sudo</code></td><td>It waits for you, the others go on</td></tr>
+            </tbody>
+        </table>
+    </div>
+    <p>The gate inspects the command text. The operating system’s sandbox limits what the program can access. A check before the first run tests whether those limits hold.</p>
+
+    <h2 id="section-12">Read on</h2>
+    <p>The <a href="/learn/" hreflang="zh-Hant">full course</a> has twelve chapters with real output, so far only in Traditional Chinese. In the source, begin with <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals.rs" rel="noreferrer">goals.rs</a>. Two <a class="external-link" href="https://github.com/voidful/Aixlarity/tree/main/exercises" rel="noreferrer">exercises</a> with pretend agents let you try it without an account.</p>
 </div>
 
 <section id="site-usage" class="usage-panel" data-usage="" aria-label="Site analytics" hidden>
@@ -221,67 +285,6 @@
             </div>
         </form>
     </section>
-
-<div class="content-body">
-    <h2 id="section-1">From one sentence to merged code</h2>
-    <div class="code-window slim">
-        <div class="window-header"><span class="window-title">The way of a goal</span></div>
-        <div class="window-body"><pre><code>You say what you want
-   │
-Planner (read-only) ─── tickets: instructions, files it may change, checks
-   │  you read the plan and press start
-Scheduler (code) ────── who goes first, who wants the same files, is there money left
-   │
-Many agents at once ─── a directory each; a gate before every tool call, commands in a sandbox
-   │  the agent says "done"
-Checks (code) ───────── run in a clean copy; what fails goes back with the reason
-   │
-Integration (code) ──── one ticket at a time, checked again after the merge
-   │
-You read the changes, then put them into your project or send them on</code></pre></div>
-    </div>
-
-    <h2 id="section-2">Two rules</h2>
-    <ul>
-        <li><strong>What code can decide is not asked of a model.</strong> Scheduling, judging, budgets, and merging are ordinary code: repeatable, and covered by tests.</li>
-        <li><strong>What an agent says is a claim, not a fact.</strong> “Says it is done”, “passed its checks”, and “merged” are recorded and shown apart.</li>
-    </ul>
-
-    <h2 id="section-3">What does a harness for many agents have to solve?</h2>
-    <h3 id="section-4">How do you cut work so that agents do not wait?</h3>
-    <p>Decide interfaces first. A ticket that others build on writes down its promise, such as names, types, and errors, and the others start against that promise at once. Every ticket gets files of its own, and the shared index file goes to one last ticket.</p>
-    <h3 id="section-5">Who decides which agent does what?</h3>
-    <p>A plain function. It takes the state and returns the tickets that can start now. Agents do not pick work themselves, because then they spend their time on locks and on easy tickets.</p>
-    <h3 id="section-6">How do you know that work is really done?</h3>
-    <p>The system runs the checks itself, in a clean copy, without a network. An agent may have run other tests, changed the code afterwards, or changed the test. If a check fails without the agent’s changes as well, it stops and asks you instead of paying for more tries.</p>
-    <h3 id="section-7">How do the results come together?</h3>
-    <p>One ticket at a time. Each is merged onto everything so far and checked again, because two changes can each be right and still not fit.</p>
-    <h3 id="section-8">How do agents learn from each other?</h3>
-    <p>They do not chat. They share merged code, and the system passes on what they need: promises that changed, what you said, and traps that others found near the same files.</p>
-    <h3 id="section-9">What happens after a crash?</h3>
-    <p>There is one journal, and every step is in it before it happens. A new start reads the journal and finds out which agents, copies, and merges were left behind.</p>
-    <h3 id="section-10">How does one person direct dozens of agents?</h3>
-    <p>By looking at tickets and not at conversations. Only decisions interrupt you, those that hold up the most work come first, and the same question from many agents is asked once.</p>
-
-    <h2 id="section-11">Controlling tools</h2>
-    <p>Agents have four tools: read, edit, write, and run. A gate looks at every call first:</p>
-    <div class="comparison-table">
-        <table>
-            <thead>
-                <tr><th>Answer</th><th>Examples</th><th>What the agent sees</th></tr>
-            </thead>
-            <tbody>
-                <tr><td><strong>Yes</strong></td><td>Changing a file of its ticket, running tests</td><td>It simply runs</td></tr>
-                <tr><td><strong>No</strong></td><td>Changing somebody else’s file, reading credentials, <code>git push</code></td><td>Why, and what to do instead</td></tr>
-                <tr><td><strong>Ask</strong></td><td><code>rm -rf</code>, <code>sudo</code></td><td>It waits for you, the others go on</td></tr>
-            </tbody>
-        </table>
-    </div>
-    <p>The gate sees only the text of a command. What the program really reaches is limited by the sandbox of the operating system, so it takes both. Before the first run, an agent is asked to break out of its sandbox, to find out whether the settings hold.</p>
-
-    <h2 id="section-12">Read on</h2>
-    <p>The <a href="/learn/" hreflang="zh-Hant">full course</a> has twelve chapters with real output, so far only in Traditional Chinese. In the source, begin with <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals.rs" rel="noreferrer">goals.rs</a>. Two <a class="external-link" href="https://github.com/voidful/Aixlarity/tree/main/exercises" rel="noreferrer">exercises</a> with pretend agents let you try it without an account.</p>
-</div>
         <nav class="chapter-nav">
             <span></span>
             <span></span>
@@ -289,7 +292,7 @@ You read the changes, then put them into your project or send them on</code></pr
         </article>
     </main>
     <button class="back-to-top" id="backToTop" aria-label="Back to the top">↑</button>
-    <script defer src="/script.js?v=105596d6d1d9"></script>
-    <script type="module" src="/usage-site.mjs?v=9123d79701a2"></script>
+    <script defer src="/script.js?v=d1619408bd9f"></script>
+    <script type="module" src="/usage-site.mjs?v=f01c63e0f7f2"></script>
 </body>
 </html>

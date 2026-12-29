@@ -8,6 +8,9 @@ test('guide topics are counted at their destination without query strings or arb
     const topic = path => topicFor(new URL(path, 'https://aixlarity.com/'));
     assert.equal(topic('/faq/?contact=private#pro'), 'plan_help');
     assert.equal(topic('/en/many-agents/#allocation'), 'quota_help');
+    assert.equal(topic('/many-agents/#waits'), 'waiting_help');
+    assert.equal(topic('/en/many-agents/#section-1'), 'install_options');
+    assert.equal(topic('/many-agents/#section-123456'), undefined);
     assert.equal(topic('/faq/#private'), undefined);
     assert.equal(topic('/feedback/index.html'), undefined);
     assert.equal(topic('/en/try/#shop'), undefined);
