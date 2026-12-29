@@ -271,7 +271,12 @@ class Visit:
         control = f'#lab [data-ticket="{ticket}"]'
         self.activate(control)
         self.visible_panel(ticket)
-        expect(self.lab.locator(".decision") if self.mobile else self.page.locator(control)).to_be_focused()
+        # A keyboard can be used on a narrow screen too. When the choices
+        # move below the diagram, focus follows them for either input method.
+        panel = self.lab.locator(".decision")
+        stacked = panel.evaluate("""el => el.getBoundingClientRect().top >=
+            el.parentElement.querySelector(".flow").getBoundingClientRect().bottom - 1""")
+        expect(panel if stacked else self.page.locator(control)).to_be_focused()
         self.check()
 
     def visible_panel(self, ticket):
