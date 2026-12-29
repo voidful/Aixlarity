@@ -55,7 +55,7 @@
     async fn run_turn(&amp;self, turn: Turn, stop: watch::Receiver&lt;bool&gt;) -&gt; Report;
 }</code></pre></div>
     </div>
-    <p><code>run_turn</code> 回報一輪怎麼結束，種類是固定的。每一種的後續處理不同：</p>
+    <p>負責實作的代理結束一輪工作時，<code>run_turn</code> 會回報原因。系統據此決定工單的下一步。</p>
     <div class="comparison-table" data-plain>
         <table>
             <thead>
@@ -63,37 +63,37 @@
             </thead>
             <tbody>
                 <tr>
-                    <td><code>Claimed</code> 說完成了</td>
-                    <td>送去驗收</td>
+                    <td><code>Claimed</code> 回報完成</td>
+                    <td>先檢查交接內容，通過後才送交驗收</td>
                 </tr>
                 <tr>
-                    <td><code>Asked</code> 想做要核准的事</td>
-                    <td>等你回答，名額讓給別人</td>
+                    <td><code>Asked</code> 請你核准</td>
+                    <td>等待答覆，將名額讓給其他工單</td>
                 </tr>
                 <tr>
-                    <td><code>Failed</code> 出錯</td>
-                    <td>算一次失敗，再試</td>
+                    <td><code>Failed</code> 執行失敗</td>
+                    <td>記錄失敗原因，依錯誤類型、預算和嘗試次數決定能否重試</td>
                 </tr>
                 <tr>
                     <td><code>Interrupted</code> 被要求停下</td>
                     <td>不算失敗，之後繼續</td>
                 </tr>
                 <tr>
-                    <td><code>SessionLost</code> 對話不見了</td>
-                    <td>換新的代理，附上沒做完的差異</td>
+                    <td><code>SessionLost</code> 原對話無法接續</td>
+                    <td>開啟新對話，附上先前的變更供接手</td>
                 </tr>
                 <tr>
-                    <td><code>RateLimited</code> 額度用完</td>
-                    <td>整個目標暫停，時間到再繼續</td>
+                    <td><code>RateLimited</code> 暫時達到用量上限</td>
+                    <td>暫停向這個工具派工。其他可用的工具仍可執行符合條件的工單</td>
                 </tr>
                 <tr>
-                    <td><code>NotReady</code> 沒安裝或沒登入</td>
-                    <td>整個目標暫停，告訴你要做什麼</td>
+                    <td><code>NotReady</code> 尚未安裝或登入</td>
+                    <td>暫停目標，說明需要先完成的設定</td>
                 </tr>
             </tbody>
         </table>
     </div>
-    <p>最後兩種不是工單的錯。把它們和「失敗」分開，才不會在額度用完時，把所有工單的重試次數都燒光。</p>
+    <p>例如，指定使用 Claude Code 的工單遇到用量上限時，可在<a href="/many-agents/#allocation">「目標模式」的額度卡片</a>查看預計恢復時間。若反覆遇到限制並達到嘗試上限，系統就會停止自動重試。</p>
 
     <h2>如何連接 Claude Code？</h2>
     <div class="code-window slim">
@@ -149,7 +149,8 @@ claim All prices are in the list.
 [2] append shop/prices.txt bread 420
 [2] claim Bread was missing. Now both have a price.</code></pre></div>
     </div>
-    <p>開頭有 <code>[2]</code> 的行，只在第二次嘗試時執行。這張工單第一次一定會說謊，第二次才做對。其他指令還有 <code>cost</code>、<code>run</code>、<code>ask</code>、<code>hang</code> 和 <code>crash</code>。</p>
+    <p>第一次只寫入茶的價格就回報完成，驗收會發現少了麵包。開頭有 <code>[2]</code> 的指令只在第二次嘗試時執行，這時才補上麵包的價格。</p>
+    <p>你也可以用 <code>cost</code>、<code>run</code>、<code>ask</code>、<code>hang</code> 和 <code>crash</code> 測試其他情況。</p>
     <p>模擬代理能在指定時機回報錯誤或中斷執行，方便重現問題。專案裡的多代理測試和畫面示範都會用到它。</p>
 
     <h2>連接其他代理前要確認什麼？</h2>

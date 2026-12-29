@@ -15,6 +15,7 @@
 .practice p { color: var(--muted); }
 .practice h2, .practice h3 { font-size: 1.25rem; line-height: 1.35; }
 .practice-intro h1 + p { margin-top: .65rem; line-height: 1.65; max-width: 44em; text-wrap: pretty; }
+.practice-intro h1 + p span { white-space: nowrap; }
 .practice .practice-kicker { color: var(--active); font-weight: 650; margin-bottom: .5rem; }
 :where(#lab) button { cursor: pointer; background: none; border: 0; padding: 0; }
 .practice button:disabled { cursor: default; opacity: .52; }
@@ -307,6 +308,24 @@
    arrow, so a change remains visible without color. */
 .practice-links { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; margin-top: .65rem; }
 .practice-links a { display: inline-block; font-weight: 600; color: var(--active); }
+.practice-intro .practice-links { align-items: center; gap: .3rem clamp(.7rem, 3vw, 1.5rem); }
+.practice-intro .practice-links a { display: inline-flex; align-items: center; min-height: 44px; }
+.practice-intro [data-next-ticket] {
+    background: var(--active);
+    color: var(--card);
+    padding: .55rem .9rem;
+    min-height: 44px;
+    border: 0;
+    border-radius: .7rem;
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+}
+.practice-intro [data-next-ticket]:hover { background: var(--contrast); }
+@media (max-width: 23rem) {
+    .practice-intro .practice-links { font-size: .91rem; }
+    .practice-intro [data-next-ticket] { padding-inline: .6rem; }
+}
 .practice-intro > p + p { margin-top: .65rem; }
 :is(#allocation, #catch-up) { margin-top: 2.6rem; border-top: 1px solid var(--line); padding-top: 2rem; scroll-margin-top: calc(var(--bar-h) + .5rem); }
 :is(#allocation, #catch-up) > p:not(.practice-kicker) { margin-top: .65rem; line-height: 1.7; max-width: 85ch; }

@@ -157,8 +157,27 @@ class Visit:
         assert sorted(buttons.evaluate_all("els => els.map(el => el.dataset.case)")) == sorted(PRODUCTS)
         self.selected("shop")
         self.board()
+        self.shortcut()
         for ticket in ("source", "join", "finish"):
             self.detail(ticket)
+
+    def shortcut(self):
+        # The diagram may be below the fold. A shortcut should only move
+        # to the pending question, never grant permission or rerun a check.
+        shortcut = self.page.locator("[data-next-ticket]")
+        expect(shortcut).to_be_in_viewport(ratio=1)
+        expect(shortcut).to_have_text("查看工單" if self.zh else "View ticket")
+        for ticket, decision in (("permission", "deny"), ("check", "retry"), ("finish", None)):
+            self.activate("[data-next-ticket]")
+            self.visible_panel(ticket)
+            expect(self.lab.locator(".decision")).to_be_focused()
+            self.board(permission=ticket != "permission", retried=ticket == "finish")
+            if decision:
+                self.activate(f'[data-action="{decision}"]')
+        expect(shortcut).to_have_text("查看結果" if self.zh else "See result")
+        self.activate("[data-reset]")
+        self.board()
+        expect(shortcut).to_have_text("查看工單" if self.zh else "View ticket")
 
     def selected(self, product):
         expect(self.lab.locator('[data-case][aria-pressed="true"]')).to_have_attribute("data-case", product)
@@ -249,9 +268,22 @@ class Visit:
         assert not self.blocked, self.blocked
 
     def detail(self, ticket):
-        self.activate(f'#lab [data-ticket="{ticket}"]')
-        expect(self.lab.locator(f'[data-detail="{ticket}"]')).to_be_visible()
+        control = f'#lab [data-ticket="{ticket}"]'
+        self.activate(control)
+        self.visible_panel(ticket)
+        expect(self.lab.locator(".decision") if self.mobile else self.page.locator(control)).to_be_focused()
         self.check()
+
+    def visible_panel(self, ticket):
+        panel = self.lab.locator(f'[data-detail="{ticket}"]')
+        expect(panel).to_be_visible()
+        # Checking visibility before the next click matters: Playwright
+        # would otherwise scroll straight to the missing action for us.
+        top, bottom, header, height = panel.evaluate("""el => {
+            const box = el.getBoundingClientRect();
+            return [box.top, box.bottom, document.querySelector('.site-bar').getBoundingClientRect().bottom, innerHeight];
+        }""")
+        assert top >= header - 1 and bottom <= height + 1, (ticket, self.width, top, bottom, header, height)
 
     def example(self, product):
         self.download = self.trial + "goals/" + product + ".json"

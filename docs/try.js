@@ -75,6 +75,11 @@
     const pending = state => state === 'asking' || state === 'parked';
     const item = id => current.goal.tickets.find(ticket => ticket.id === id);
     const firstPending = () => ['permission', 'check'].find(id => pending(checkpoint()[id]));
+    // Keep the first decision within reach when the map starts below the
+    // fold. Looking at the next question must never answer it.
+    const shortcut = $('[data-next-ticket]');
+    shortcut.setAttribute('aria-controls', details.id);
+    shortcut.onclick = () => inspect(firstPending() ?? 'finish', true);
     const back = $('[data-back]');
     const reset = $('[data-reset]');
     const resultLab = $('.result-lab');
@@ -150,18 +155,20 @@
         draw();
         // On a phone the choices are below the map. A jump from within the
         // panel also needs a stable focus target when its own button is gone.
-        if (follow || matchMedia('(max-width: 54rem)').matches) {
-            details.focus({ preventScroll: true });
-            details.scrollIntoView({ block: 'nearest' });
-            // The last action leaves the report just below the fold. Reveal
-            // its summary only if the result still fits above it at this zoom.
-            if (id === 'finish' && details.dataset.stage === 'integrated') {
-                const summary = reportLab.querySelector('summary');
-                const height = summary.getBoundingClientRect().bottom - details.getBoundingClientRect().top;
-                if (height + parseFloat(getComputedStyle(details).scrollMarginTop) <= innerHeight) {
-                    summary.scrollIntoView({ block: 'nearest' });
-                }
-            }
+        const moveFocus = follow || matchMedia('(max-width: 54rem)').matches;
+        if (moveFocus) details.focus({ preventScroll: true });
+        // In a short desktop window the selected ticket can be visible while
+        // the actions beside it are clipped. Keep keyboard focus on the map,
+        // and avoid scrolling it away when the panel is taller than the view.
+        const margin = parseFloat(getComputedStyle(details).scrollMarginTop);
+        const box = details.getBoundingClientRect();
+        if (!moveFocus && box.height + margin > innerHeight) return;
+        details.scrollIntoView({ block: 'nearest' });
+        // Show the report with the final result when both fit at this zoom.
+        if (id === 'finish' && details.dataset.stage === 'integrated') {
+            const summary = reportLab.querySelector('summary');
+            const height = summary.getBoundingClientRect().bottom - details.getBoundingClientRect().top;
+            if (height + margin <= innerHeight) summary.scrollIntoView({ block: 'nearest' });
         }
     }
 
@@ -190,6 +197,7 @@
         const done = Object.values(state).filter(stage => stage === 'integrated').length;
         const total = tickets.size;
         const completion = $('.completion b');
+        shortcut.textContent = done === total ? say('查看結果', 'See result') : say('查看工單', 'View ticket');
         completion.textContent = say('已整合 ' + done + ' / ' + total, done + ' of ' + total + ' integrated');
         if (done === total) completion.dataset.complete = '';
         else delete completion.dataset.complete;
@@ -637,6 +645,6 @@
     }
     fromAddress();
     window.addEventListener('hashchange', fromAddress);
-    $('#lab').hidden = editor.hidden = $('.take-files').hidden = false;
+    $('#lab').hidden = editor.hidden = $('.take-files').hidden = shortcut.hidden = false;
     $('.origin p').prepend('Aixlarity ' + version + ' · ');
 })();
