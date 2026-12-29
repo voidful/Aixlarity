@@ -5,7 +5,7 @@
 [手機版加入步驟與轉傳邀請](https://aixlarity.com/android/) · [English](https://aixlarity.com/en/android/)
 
 1. 使用手機 Play 商店的 Google 帳號登入 [Aixlarity Android Test](https://groups.google.com/g/aixlarity-android-test/about?hl=zh-TW)，選「加入群組」。群組只用來設定參加資格，成員名單、成員信箱、討論與發文僅限擁有者存取。
-2. 用同一個帳號開啟 [Google Play 測試頁](https://play.google.com/apps/testing/ai.aixlarity.mobile)，確認參加。看到已加入測試的訊息，才算完成。若 Google 還在審查或同步群組資格，請稍後再試。
+2. 用同一個帳號開啟 [Google Play 測試頁](https://play.google.com/apps/testing/ai.aixlarity.mobile)，確認參加。看到已加入測試的訊息，才算完成。若看不到「Become a tester」，請先確認帳號，等 Google 同步群組資格後再試。
 3. 在 Android 手機上從 [Google Play 安裝](https://play.google.com/store/apps/details?id=ai.aixlarity.mobile)。若方便，請連續保留測試資格至少 14 天並實際試用。可隨時回到測試頁退出，再離開群組。
 
 本次測試版本為 **1.0.0 第 5 版**。看到 Pro 方案時，請核對月繳與年繳的當地價格，看到價格就停下來。[封閉測試也可能實際扣款](https://developer.android.com/google/play/billing/test)，請勿下單。
@@ -26,7 +26,7 @@
 [Mobile instructions and shareable invitation](https://aixlarity.com/en/android/)
 
 1. Sign in to [Aixlarity Android Test](https://groups.google.com/g/aixlarity-android-test/about?hl=en) with the Google account you use on your Android phone and choose “Join group”. The group provides test eligibility. Only the group owner can see the member list, member email addresses and conversations, or post messages.
-2. Use the same account to [opt in on Google Play](https://play.google.com/apps/testing/ai.aixlarity.mobile). Check that Play confirms your enrollment. If Google is reviewing or syncing group access, try again later.
+2. Use the same account to [opt in on Google Play](https://play.google.com/apps/testing/ai.aixlarity.mobile). Check that Play confirms your enrollment. If “Become a tester” is missing, check your account and allow time for Google to sync group access.
 3. [Install from Google Play](https://play.google.com/store/apps/details?id=ai.aixlarity.mobile). If possible, stay opted in for at least 14 consecutive days and try the app several times. To leave, opt out on the Play test page and leave the Google Group.
 
 This guide covers **1.0.0 build 5**. If Pro appears, check the local monthly and annual prices and stop there. [Closed tests can incur real charges](https://developer.android.com/google/play/billing/test). Please do not place an order.

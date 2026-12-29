@@ -28,9 +28,9 @@ Neither store has launched paid sales. Both use `ai.aixlarity.mobile.pro.monthly
 
 [公開招募](https://aixlarity.com/android/) · [English invitation](https://aixlarity.com/en/android/) · [測試者操作指南 · Instructions for testers](closed-test.md)
 
-第 5 版已於 2026 年 12 月 26 日發布到 Alpha。12 月 29 日，Google Play 已收到使用專用群組 Aixlarity Android Test 管理測試資格的變更，狀態為審查中。送審前顯示 0 人加入。請以 Play 管理中心的實際加入人數和測試天數為準。加入群組、瀏覽網頁、安裝測試 APK 或完成離線示範都不能用來推算人數。依 [Google Play 測試規定](https://support.google.com/googleplay/android-developer/answer/14151465?hl=zh-Hant)，至少 12 位測試者須連續加入滿 14 天，才能申請正式發行。請記錄實際意見與改善結果，信箱和個別回覆不放進儲存庫。
+第 5 版已於 2026 年 12 月 26 日發布到 Alpha。12 月 29 日回查時，Google Play 已啟用 Alpha，涵蓋 178 個國家與地區。專用群組 Aixlarity Android Test 已生效，具備資格的帳號可在測試頁看到「Become a tester」。請以 Play 管理中心的實際加入人數和測試天數為準。加入群組、瀏覽網頁、安裝測試 APK 或完成離線示範都不能用來推算人數。依 [Google Play 測試規定](https://support.google.com/googleplay/android-developer/answer/14151465?hl=zh-Hant)，至少 12 位測試者須連續加入滿 14 天，才能申請正式發行。請記錄實際意見與改善結果，信箱和個別回覆不放進儲存庫。
 
-Build 5 was released to Alpha on December 26, 2026. On December 29 (Taiwan time), the change to manage tester eligibility through Aixlarity Android Test was in review. Play showed zero opt-ins before submission. Check the count and elapsed days in Play Console. Group size, web traffic, APK installs and demo runs cannot establish participation. Under [Google Play’s requirements](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en), at least 12 testers must stay opted in for 14 consecutive days before applying for production access. Record actual feedback and fixes. Keep addresses and individual responses outside the repository.
+Build 5 was released to Alpha on December 26, 2026. On December 29 (Taiwan time), Play showed an active Alpha track for 178 countries and regions with eligibility managed through Aixlarity Android Test. An eligible account could see “Become a tester” on the Play test page. Check the count and elapsed days in Play Console. Group size, web traffic, APK installs and demo runs cannot establish participation. Under [Google Play’s requirements](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en), at least 12 testers must stay opted in for 14 consecutive days before applying for production access. Record actual feedback and fixes. Keep addresses and individual responses outside the repository.
 
 ### 核對方式 · Validation
 

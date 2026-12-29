@@ -1520,7 +1520,7 @@ Android 封閉測試 · 1.0.0 第 5 版
 
 用手機掃描開啟本頁
 
-**Google Play 正在審查測試群組設定。**你可以先加入群組。若第 2 步尚未開放，請保留本頁，稍後再試。
+**Google Play 封閉測試已開放。**加入群組後，記得完成第 2 步。看到 Google Play 確認你已加入測試，就能前往商店安裝。
 
 ### 請全程使用同一個 Google 帳號
 
@@ -1534,7 +1534,7 @@ Android 封閉測試 · 1.0.0 第 5 版
 
 在 Google Play 確認參加
 
-在測試頁選擇成為測試人員。看到 Google Play 顯示你已加入測試，才算完成這一步。只加入群組不會計入測試天數。
+在測試頁選「成為測試人員」（Become a tester）。測試天數從 Google Play 確認你已加入時起算。若看不到按鈕，請先確認帳號，再稍後重試。
 
 加入 Play 測試 ↗
 
@@ -4107,7 +4107,7 @@ How to join ↓Share an invite
 
 Scan to open on Android
 
-**Google Play is reviewing group access.** You can join the group now. If step 2 is unavailable, bookmark this page and try again later.
+**The Google Play closed test is open.** After joining the group, complete step 2. Once Play confirms your enrollment, open the store to install the app.
 
 ### Use the same Google account throughout
 
@@ -4121,7 +4121,7 @@ Open the group ↗
 
 Opt in on Google Play
 
-Choose to become a tester. Look for confirmation from Google Play. Your time in the test starts after you opt in on Play. Group membership alone does not count.
+Choose “Become a tester”. Your time in the test starts when Play confirms your enrollment. If the button is missing, check your account and try again later.
 
 Join the Play test ↗
 
