@@ -52,3 +52,10 @@ Metrics to track:
 - When a task takes noticeably more tokens than expected.
 - When `auto-compact` triggers frequently (sign of context pressure).
 - Before adding new context sources to the prompt assembly.
+
+## Decision List
+
+End with the choices you made that the user did not specify. Put the one with the most effect on the result first. Number each decision, letter the alternatives, and mark the one you used. Include scope, definitions, and edge cases you filled in. A reply such as `1b, 2a` changes only those items. Skip the list if you decided nothing for the user.
+
+- `1. Metric: a. prompt tokens per turn (used) / b. total cost per task`
+- `2. Workload: a. one representative task (used) / b. the full test set`

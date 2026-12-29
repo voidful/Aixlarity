@@ -43,3 +43,10 @@ Types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`.
 
 - The `--git` flag in `aixlarity exec` auto-commits after the session. Use it only when the task is self-contained.
 - For multi-step tasks, prefer manual commits between steps.
+
+## Decision List
+
+End with the choices you made that the user did not specify. Put the one with the most effect on the result first. Number each decision, letter the alternatives, and mark the one you used. Include scope, definitions, and edge cases you filled in. A reply such as `1b, 2a` changes only those items. Skip the list if you decided nothing for the user. Show it with the proposed commits, before you create them.
+
+- `1. Split: a. refactor and feature in two commits (used) / b. one commit`
+- `2. Type: a. fix (used) / b. refactor`

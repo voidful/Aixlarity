@@ -55,3 +55,10 @@ Severity levels: `CRITICAL`, `WARNING`, `INFO`.
 - Do not nitpick style issues that a linter should catch.
 - Do not rewrite the code. This is a review, not an implementation.
 - Do not praise code just to be polite. Be direct and useful.
+
+## Decision List
+
+End with the choices you made that the user did not specify. Put the one with the most effect on the result first. Number each decision, letter the alternatives, and mark the one you used. Include scope, definitions, and edge cases you filled in. A reply such as `1b, 2a` changes only those items. Skip the list if you decided nothing for the user.
+
+- `1. Review base: a. diff against main (used) / b. uncommitted changes only`
+- `2. Missing tests: a. WARNING (used) / b. CRITICAL`

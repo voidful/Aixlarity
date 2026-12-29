@@ -56,3 +56,10 @@ If you cannot do all three, you have not finished Phase 3.
 
 - Typos and trivial syntax errors. Just fix them.
 - Build configuration issues. Check `Cargo.toml` first.
+
+## Decision List
+
+End with the choices you made that the user did not specify. Put the one with the most effect on the result first. Number each decision, letter the alternatives, and mark the one you used. Include scope, definitions, and edge cases you filled in. A reply such as `1b, 2a` changes only those items. Skip the list if you decided nothing for the user.
+
+- `1. Expected behavior: a. the failing test is right (used) / b. the test is outdated`
+- `2. Fix scope: a. this call site (used) / b. every place with the same pattern`
