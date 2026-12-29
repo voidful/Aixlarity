@@ -20,6 +20,8 @@
 //!   screen shows it, `forecast` when the rest could be done, and `picture` where
 //!   all of that goes. `follow` keeps a screen up to date. `recap` counts what
 //!   changed between the user's last acknowledgment and a specific view.
+//!   `explain` links a single replay to the files, assignments and evidence
+//!   behind each integration, independently of read receipts.
 //! - `accept` puts the result into the project, `publish` sends it to GitHub.
 //! - `awake` keeps the computer from falling asleep while agents work.
 //! - `measure` compares teams of different sizes with a single agent.
@@ -36,6 +38,7 @@ pub mod commands;
 pub mod disk;
 pub mod engine;
 pub mod executor;
+pub mod explain;
 pub mod fake;
 pub mod follow;
 pub mod forecast;

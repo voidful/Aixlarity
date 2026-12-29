@@ -6,6 +6,7 @@ import { isGuest } from './api.js';
 import { unsay } from './desk.js';
 import { dispatchReason } from './dispatch.js';
 import { h } from './dom.js';
+import { explainButton } from './explain.js';
 import { headline, lines, parse, partial } from './diff.js';
 import { form } from './form.js';
 import { fromProgram, t } from './i18n.js';
@@ -67,6 +68,7 @@ function told(app, { spec, ticket }, more) {
 			unread.has(note.id) && h('span.dim', {}, t` (not read yet)`), !isGuest() && more?.(note)))),
 	];
 	return column('told', t`Told`, h('div.body', {},
+		rows[selected].suggested !== 'add' && explainButton(app, rows[selected].id),
 		dispatchReason(app, rows[selected], true),
 		waitButton(app, selected),
 		ticket.reviewer && h('p.dim', {}, t`Peer reviewer: ${reviewerName(ticket.reviewer)}`),

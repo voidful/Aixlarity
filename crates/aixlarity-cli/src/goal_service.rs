@@ -28,6 +28,7 @@
 //! - `goals/findings`: what agents found out and tell each other
 //! - `goals/specs {tickets}`: their whole text and the versions the editor saw
 //! - `goals/change_recorded {receipt}`: check a queued change before closing its draft
+//! - `goals/explain`: one read-only snapshot of how the team got here
 //! - `goals/diff {since?}` with the tickets behind every file, `goals/accept {revision, partial}`,
 //!   `goals/undo`, `goals/publish {revision, origin, origin_version, partial}`, `goals/remove`
 
@@ -519,6 +520,22 @@ impl GoalService {
                     answer["room"] = json!(goals.room(&store).await);
                 }
                 answer
+            }
+            "goals/explain" => {
+                if store.id() != goal {
+                    return Err(io::Error::other("Specify the full goal ID."));
+                }
+                let running = self.is_at_work(&store) || store.is_running();
+                tokio::task::spawn_blocking(move || -> io::Result<Value> {
+                    let report = aixlarity_core::goals::explain::report(
+                        &store.read()?,
+                        running,
+                        now_ms(),
+                        None,
+                    )?;
+                    Ok(json!(report))
+                })
+                .await??
             }
             "goals/dossier" => json!(goals.dossier(&store, text("ticket")?)?),
             "goals/findings" => json!(findings(&goals.board(&store)?)),

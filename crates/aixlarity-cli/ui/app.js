@@ -21,6 +21,7 @@ import { destination, openSwitcher, switcher, watchOverview } from './overview.j
 import { hearHall, nothingChosen, openFolder, projects } from './projects.js';
 import { deliveries, openCorrections, refreshDeliveries, refreshIssues, revisitDeliveries } from './deliveries.js';
 import { openRecap, recap } from './recap.js';
+import { explanation } from './explain.js';
 import { oversight, leaveOversight } from './oversight.js';
 import { readResult, result } from './result.js';
 import { GUTTER, pointed, score, TOP } from './score.js';
@@ -107,7 +108,7 @@ function nothingOpen() {
 		sort: undefined, folds: new Set(['integrated']), arranged: undefined, inUse: 0,
 		/** The decisions in order, and by ticket. */
 		needs: [], asks: new Map(),
-		requests: undefined, located: undefined,
+		requests: undefined, located: undefined, explanation: undefined,
 		deliveries: undefined, instructionIssues: undefined, recap: undefined, seenThrough: undefined, waits: undefined, waitSummary: undefined,
 		/** Whom the user means, and the frame while the mouse is drawing one. */
 		chosen: new Set(), frame: undefined,
@@ -615,6 +616,7 @@ function screen() {
 		app.requests && !isGuest() && requests(app),
 		app.deliveries && !isGuest() && deliveries(app),
 		app.recap && recap(app),
+		app.explanation && !isGuest() && explanation(app),
 		app.waits && waits(app),
 		app.overview?.open && switcher(app));
 }
@@ -703,7 +705,7 @@ document.onkeydown = event => {
 		if (event.key === 'Escape' && !event.target.closest('textarea, input, select')) leaveOversight(app);
 		return;
 	}
-	if (app.requests || app.deliveries || app.recap || app.overview?.open || app.waits) return;
+	if (app.requests || app.deliveries || app.recap || app.explanation || app.overview?.open || app.waits) return;
 	const field = event.target.closest('input:not([type=checkbox]), textarea, select');
 	const withKey = event.metaKey || event.ctrlKey;
 	if (event.key === 'Escape') {

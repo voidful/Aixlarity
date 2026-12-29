@@ -14,6 +14,9 @@ use aixlarity_core::local_format;
 use aixlarity_core::locale::{chinese, text as tr};
 use colored::Colorize;
 
+mod explanation;
+pub(super) use explanation::explain;
+
 fn elapsed(ms: u64) -> String {
     let seconds = ms / 1000;
     let minutes = seconds / 60;

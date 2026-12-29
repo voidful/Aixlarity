@@ -311,6 +311,22 @@ async fn what_is_removed_is_neither_done_nor_missed() {
     let back = engine.board().ticket("drop");
     assert_eq!((back.attempt, engine.board().tickets.len()), (2, 3));
     assert_eq!(world.file("b/x"), "2");
+
+    // A replacement can reuse the ID. Keep the folder counter but don't
+    // attribute the removed author's work to a different assignment.
+    use crate::goals::explain::report;
+    let records = world.events();
+    let end = records
+        .iter()
+        .rposition(|r| matches!(r.event, Event::Edited { .. }))
+        .unwrap();
+    let pending = report(&records[..=end], false, 0, Some("drop")).unwrap();
+    let row = &pending.tickets[0];
+    assert!(row.author.is_none() && row.files.is_empty());
+    assert_eq!(row.history.started, 0);
+    let after = report(&records, false, 0, Some("drop")).unwrap();
+    assert!(after.complete);
+    assert_eq!(after.tickets[0].history.started, 1);
 }
 
 #[tokio::test]

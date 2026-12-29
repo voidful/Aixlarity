@@ -124,7 +124,7 @@ fn row<'a>(
     }))
 }
 
-fn count(tickets: &mut BTreeMap<String, TicketRecap>, event: &Event) -> io::Result<()> {
+pub(super) fn count(tickets: &mut BTreeMap<String, TicketRecap>, event: &Event) -> io::Result<()> {
     match event {
         Event::Routed { ticket, .. } => row(tickets, ticket)?.reassigned += 1,
         Event::TurnStarted { step, .. } => row(tickets, &step.ticket)?.started += 1,

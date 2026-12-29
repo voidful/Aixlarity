@@ -16,6 +16,78 @@ use std::sync::Mutex;
 const OK: &str = r#"{"verdict":"approve","reason":"a/x matches the request"}"#;
 const FIX: &str = r#"{"verdict":"revise","reason":"a/x still contains the old value"}"#;
 
+#[tokio::test]
+async fn explanation_distinguishes_an_earlier_rejection_from_the_delivered_evidence() {
+    use crate::goals::explain::{report, Checkpoint, Verdict};
+    let world = one(options()).await;
+    let script = Script::default();
+    let mut engine = script.open(&world, &[FIX, OK]).await;
+    assert_eq!(within(engine.run()).await, Outcome::Done);
+    let mut records = world.events();
+    let checked: Vec<_> = records
+        .iter()
+        .enumerate()
+        .filter(|(_, r)| matches!(r.event, Event::Checked { .. }))
+        .map(|(i, _)| i)
+        .collect();
+    assert_eq!(checked.len(), 2);
+    let old = report(&records[..checked[1]], false, now_ms(), None).unwrap();
+    let row = &old.tickets[0];
+    assert_eq!(row.history.rejected, 1);
+    let problem = row.last_failure.as_ref().unwrap();
+    assert_eq!(problem.checkpoint, Checkpoint::Review);
+    assert_eq!(problem.cause, Cause::ReviewRejected);
+    assert!(
+        row.claim.is_some() && row.alone.is_none() && row.review.is_none() && row.files.is_empty()
+    );
+    assert!(!old.complete);
+    for record in &mut records {
+        if let Event::Checked { evidence, .. } = &mut record.event {
+            evidence.checks[0].output = "PRIVATE_DIAGNOSTIC".into();
+        }
+    }
+    let result = report(&records, false, now_ms(), Some("a")).unwrap();
+    let row = &result.tickets[0];
+    let author = row.author.as_ref().unwrap();
+    let alone = row.alone.as_ref().unwrap();
+    let peer = row.review.as_ref().unwrap();
+    let merged = row.merged.as_ref().unwrap();
+    assert_eq!(row.last_failure.as_ref().unwrap().seq, problem.seq);
+    assert!(problem.seq < author.seq);
+    assert_eq!(author.by.executor, "claude");
+    assert_eq!(peer.by.executor, "codex");
+    assert_eq!(peer.verdict, Verdict::Approved);
+    assert!(author.seq < row.claim.unwrap() && row.claim.unwrap() < alone.seq);
+    assert!(alone.seq < peer.started && peer.decided.unwrap() < merged.seq);
+    assert_eq!(row.files, ["a/x"]);
+    assert_eq!((row.history.rejected, row.history.approved), (1, 1));
+    assert_eq!((alone.executed, merged.cached), (1, 1));
+    assert!(result.complete && !result.accepted && row.proven);
+    assert_eq!(result.result_revision, engine.board().head);
+    let view = serde_json::to_string(&result).unwrap();
+    for secret in [
+        "PRIVATE_DIAGNOSTIC",
+        "a/x still contains",
+        "a/x matches",
+        "write a/x",
+        "test -f",
+        "replace the old",
+    ] {
+        assert!(!view.contains(secret), "{secret}");
+    }
+    assert!(report(&records, false, now_ms(), Some("missing")).is_err());
+    // Old journals can record the commit without any integration checks.
+    for record in &mut records {
+        if let Event::Merged { checks, .. } = &mut record.event {
+            checks.clear();
+        }
+    }
+    let missing = report(&records, false, now_ms(), None).unwrap();
+    assert_eq!(missing.totals.integrated, 1);
+    assert_eq!(missing.totals.missing, 1);
+    assert!(!missing.complete && !missing.tickets[0].proven);
+}
+
 #[derive(Clone, Default)]
 struct Script {
     answers: Arc<Mutex<VecDeque<&'static str>>>,
@@ -491,6 +563,14 @@ async fn when_the_peer_writes_a_ticket_the_main_model_reviews_it() {
     assert_eq!((seen[0].0, seen[1].0), ("codex", "claude"));
     assert_eq!(seen[0].1.model.as_deref(), Some("reader"));
     assert_eq!(seen[1].1.model.as_deref(), Some("writer"));
+    let report = crate::goals::explain::report(&world.events(), false, now_ms(), None).unwrap();
+    let author = report.tickets[0].author.as_ref().unwrap();
+    let peer = report.tickets[0].review.as_ref().unwrap();
+    assert_eq!(author.by.executor, "codex");
+    assert_eq!(author.by.model.as_deref(), Some("reader"));
+    assert_eq!(peer.by.executor, "claude");
+    assert_eq!(peer.by.model.as_deref(), Some("writer"));
+    assert!(author.model_check.is_none() && peer.model_check.is_none());
 }
 
 #[tokio::test]
@@ -796,6 +876,13 @@ async fn goal_mode_routes_a_planned_ticket_to_the_other_agent_and_records_why() 
     assert_eq!(board.executor_of(0), "codex");
     assert_eq!(board.charges["codex"], 0.25);
     assert_eq!(board.charges["claude"], 0.125);
+    let explained =
+        crate::goals::explain::report(&world.events(), false, now_ms(), Some("a")).unwrap();
+    assert_eq!(explained.tickets[0].history.reassigned, 1);
+    assert_eq!(
+        explained.tickets[0].author.as_ref().unwrap().by.executor,
+        "codex"
+    );
     let events = story(&world.events(), "a");
     assert!(events
         .iter()
@@ -889,6 +976,12 @@ async fn supervised_changes_need_evidence_and_exact_consent_even_after_restart()
         world.story()
     );
     assert_eq!(world.file("a/x"), "revised");
+    let proof = crate::goals::explain::report(&world.events(), false, now_ms(), None).unwrap();
+    let review = proof.tickets[0].review.as_ref().unwrap();
+    assert_eq!(review.verdict, crate::goals::explain::Verdict::Flagged);
+    assert!(review.confirmed.unwrap() > review.decided.unwrap());
+    assert_eq!((proof.totals.approved, proof.totals.confirmed), (0, 1));
+    assert!(proof.complete);
     assert!(exact.fit(engine.board()).is_err());
     assert_eq!(script.seen.lock().unwrap().len(), 2);
     let replay = Board::replay(&world.events()).unwrap();
@@ -1018,6 +1111,18 @@ async fn supervised_unexpected_model_cannot_claim_or_approve_even_on_replay() {
         assert!(ticket.pending_review.is_none() && ticket.approval.is_none());
         assert_eq!(replay.spent_usd(), usd);
         assert_eq!(replay.head, replay.base);
+        let report = crate::goals::explain::report(&records, false, now_ms(), None).unwrap();
+        assert!(!report.complete);
+        let item = &report.tickets[0];
+        let writer = item.author.as_ref().unwrap().model_check.as_ref().unwrap();
+        assert_eq!(writer.mismatch, turns == 1);
+        assert_eq!(
+            item.review
+                .as_ref()
+                .and_then(|r| r.model_check.as_ref())
+                .is_some_and(|c| c.mismatch),
+            turns == 2
+        );
         if turns == 1 {
             assert!(ticket.author_model.as_ref().unwrap().mismatch);
             assert!(ticket.review_model.is_none());
@@ -1075,6 +1180,14 @@ async fn unsafe_worker_and_reviewer_returns_cannot_trigger_retries_or_survive_re
         let failure = ticket.last_failure.as_ref().unwrap();
         assert_eq!(failure.cause, Cause::ContextBlocked);
         assert!(ticket.context_blocked());
+        let report = crate::goals::explain::report(&records, false, now_ms(), None).unwrap();
+        assert!(!report.complete);
+        assert_eq!(report.totals.withheld, 1);
+        assert_eq!(report.tickets[0].cause, Some(Cause::ContextBlocked));
+        assert!(report.tickets[0].files.is_empty());
+        assert!(!serde_json::to_string(&report)
+            .unwrap()
+            .contains("DO_NOT_REPEAT"));
         assert!(failure.gave_up && matches!(failure.next, Next::Fresh { hint: None }));
         assert!(!ticket.can_be_judged_again());
         assert!(ticket.approval.is_none() && ticket.pending_review.is_none());

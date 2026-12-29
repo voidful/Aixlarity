@@ -104,6 +104,7 @@ const ASSETS: &[(&str, &str, &str, &str)] = assets![
     "/coordination.js", JS, "coordination.js";
     "/deliveries.js", JS, "deliveries.js";
     "/recap.js", JS, "recap.js";
+    "/explain.js", JS, "explain.js";
     "/news.js", JS, "news.js";
     "/notify.js", JS, "notify.js";
     "/offer.js", JS, "offer.js";

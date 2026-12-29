@@ -299,6 +299,7 @@ def guest_view(browser, owner, locale):
         zh = locale == "zh-TW"
         expect(guest.page.locator(".side h2")).to_have_text("唯讀檢視" if zh else "You look on")
         guest.page.click('.views button[data-view="team"]')
+        expect(guest.page.locator(".explain-open")).to_have_count(0)
         guest.page.click(".wait-overview")
         dialog = guest.page.locator("dialog.waits")
         expect(dialog.locator(".wait-cause")).to_have_count(2)

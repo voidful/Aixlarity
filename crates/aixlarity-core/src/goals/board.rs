@@ -450,11 +450,21 @@ pub struct Board {
 
 impl Board {
     pub fn replay(records: &[Record]) -> Result<Self, String> {
+        Self::replay_with(records, |_, _| Ok(()))
+    }
+
+    /// Observe validated transitions at the time they happened. Later
+    /// reassignments cannot tell us who actually began an earlier turn.
+    pub(super) fn replay_with(
+        records: &[Record],
+        mut observe: impl FnMut(&Self, &Record) -> Result<(), String>,
+    ) -> Result<Self, String> {
         let (first, rest) = records.split_first().ok_or("the journal is empty")?;
         let mut board = Self::new(first)?;
         for record in rest {
             board
                 .apply(record)
+                .and_then(|()| observe(&board, record))
                 .map_err(|error| format!("record {}: {error}", record.seq))?;
         }
         Ok(board)

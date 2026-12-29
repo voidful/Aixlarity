@@ -1503,7 +1503,7 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 	.waits button, .wait-open, .waits .close { min-height: 44px; }
 	.waits .close { width: 44px; }
 }
-.recap, .overview-switcher, .waits {
+.recap, .overview-switcher, .waits, .team-report {
 	--pad: clamp(14px, 3vw, 24px);
 	max-width: none;
 	max-height: 90vh;
@@ -1518,7 +1518,81 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 	overscroll-behavior: contain;
 }
 .recap[open] { display: flex; flex-direction: column; }
-.recap::backdrop, .overview-switcher::backdrop, .waits::backdrop { background: #061b3269; }
+.recap::backdrop, .overview-switcher::backdrop, .waits::backdrop, .team-report::backdrop { background: #061b3269; }
+
+/* Keep the snapshot still while the live goal runs behind it. The list and
+   evidence scroll separately, or share the same space on a narrow screen. */
+.team-heading .explain-open { margin-inline-end: auto; }
+.explain-open { display: inline-flex; align-items: center; gap: 7px; color: var(--work); min-height: 36px; }
+.team-report[open] { display: flex; flex-direction: column; width: min(1000px, 95vw); }
+.team-report:has(.report-grid) { height: min(810px, 90dvh); }
+.team-report header, .team-report footer, .report-nav { display: flex; gap: 12px; align-items: center; justify-content: space-between; }
+.team-report header { padding: 16px var(--pad); }
+.team-report header > div { flex: 1; min-width: 0; }
+.team-report .close { flex-shrink: 0; width: 40px; height: 40px; font-size: 22px; }
+.team-report h2 { display: flex; align-items: baseline; gap: 14px; font-size: 22px; letter-spacing: -.02em; white-space: nowrap; }
+.team-report h2 span { overflow: hidden; text-overflow: ellipsis; font-size: 15px; font-weight: 500; }
+.team-report .dim, .team-report small { font-size: 13px; color: var(--dim); line-height: 1.6; }
+.team-report .report-info { padding: 0 var(--pad) 16px; }
+.report-overview { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--paper); border-block: 1px solid var(--line); margin: 0; }
+.report-overview > div { padding: 12px var(--pad); }
+.report-overview > div:first-child { background: var(--work-ahead); color: var(--work); }
+.report-overview dt { font-size: 13px; font-weight: 500; }
+.report-overview dd { margin: 2px 0 0; font-size: 23px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.report-overview dd small { display: inline-block; margin-inline-start: 8px; font-size: 13px; font-weight: 500; color: var(--dim); }
+.report-grid { display: grid; grid-template-columns: minmax(280px, 36%) minmax(0, 1fr); min-height: 0; flex: 1; }
+.report-list, .report-detail { min-height: 0; min-width: 0; overflow: auto; overscroll-behavior: contain; padding: 18px var(--pad); }
+.report-list { border-inline-end: 1px solid var(--line); }
+.report-filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.report-filters button { padding: 6px 9px; font-size: 13px; }
+.report-filters [aria-pressed=true] { color: var(--work); background: var(--work-ahead); border-color: var(--work); }
+.report-list ul, .report-steps { list-style: none; padding: 0; margin: 0; }
+.report-list li button { display: block; width: 100%; text-align: start; padding: 10px 12px; border: 1px solid transparent; }
+.report-list li button[aria-current=true] { background: var(--work-ahead); border-color: var(--work); }
+.report-list li button span, .report-list li small { display: block; overflow-wrap: anywhere; }
+.report-list li small { font-weight: 400; margin: 3px 0 0 20px; }
+.report-list .swatch { width: 12px; height: 9px; margin-inline-end: 8px; }
+.team-report .report-return { display: none; }
+.report-detail h3 { font-size: 21px; font-weight: 650; line-height: 1.35; margin: 0; }
+.report-detail h4 { font-size: 13px; font-weight: 600; margin: 0; color: var(--dim); }
+.report-brief { background: var(--sunk); border-radius: 8px; margin: 14px 0; padding: 10px 14px; }
+.report-brief.decision-needed { background: var(--attention); color: var(--ask-text); }
+.report-setback { display: block; margin-top: 4px; font-size: 13px; }
+.report-detail .link { max-width: 100%; text-align: start; white-space: normal; overflow-wrap: anywhere; line-height: 1.45; padding: 4px 0; }
+.report-links > div { display: flex; align-items: baseline; gap: 0 12px; flex-wrap: wrap; }
+.report-steps { margin-block: 12px; border-block: 1px solid var(--line); }
+.report-steps li { display: grid; grid-template-columns: 31% minmax(0, 1fr); position: relative; gap: 8px; padding: 10px 0 10px 22px; }
+.report-steps li::before { content: ''; position: absolute; top: 17px; left: 2px; width: 9px; height: 9px; border: 2px solid var(--work); border-radius: 50%; }
+.report-steps li:not(:last-child)::after { content: ''; position: absolute; top: 28px; bottom: -15px; left: 6px; width: 1px; background: var(--edge); }
+.report-steps li > span { font-size: 14px; }
+.report-steps b { font-weight: 600; }
+.report-steps code { display: block; font-family: var(--mono); font-size: 12px; letter-spacing: .03em; }
+.report-files { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; margin-bottom: 10px; }
+.report-files button.link { font-family: var(--mono); font-size: 13px; }
+.report-ticket { margin-top: 12px; }
+.team-report footer { padding: 10px var(--pad); background: var(--paper); border-top: 1px solid var(--line); flex-wrap: wrap; }
+@media (max-width: 740px) {
+	.team-report[open] { width: 96vw; border-radius: 14px; }
+	.team-report header { padding-block: 10px; }
+	.team-report h2 { font-size: 18px; }
+	.team-report h2 span { font-size: 13px; }
+	.team-report button, .team-report .link, .explain-open { min-height: 42px; }
+	.team-report .report-return { display: block; }
+	.report-overview { grid-template-columns: 1fr 1fr; }
+	.report-overview > div { padding-block: 6px; }
+	.report-overview dd { font-size: 17px; }
+	.report-grid { grid-template-columns: minmax(0, 1fr); }
+	.team-report[data-detail=false] .report-detail, .team-report[data-detail=true] .report-list { display: none; }
+	.report-list { border: 0; }
+	.report-detail { padding-top: 6px; }
+	.report-detail h3 { font-size: 18px; }
+	.report-steps li { grid-template-columns: 1fr; gap: 2px; }
+	.report-steps li > span { color: var(--dim); }
+}
+@media (max-height: 560px) {
+	.team-report .report-overview { display: none; }
+	.team-report header, .team-report footer { padding-block: 5px; }
+}
 .recap header, .recap footer > div, .recap-action { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
 .recap header { padding: 14px var(--pad) 6px; }
 .recap h2 { font-size: 22px; letter-spacing: -.025em; }

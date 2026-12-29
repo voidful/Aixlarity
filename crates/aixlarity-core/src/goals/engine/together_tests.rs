@@ -215,6 +215,18 @@ async fn a_promise_is_enough_to_begin_but_not_to_be_judged() {
     assert!(began(&world, "page") < merged(&world, "store"));
     assert!(judged(&world, "page") > merged(&world, "store"));
     assert!(judged(&world, "last") > merged(&world, "page"));
+    // The final board has no outstanding promise. The explanation should
+    // preserve who began early and who was checked only after integration.
+    let report = crate::goals::explain::report(&world.events(), false, now_ms(), None).unwrap();
+    assert!(report.complete);
+    for (early, before) in [("page", "store"), ("last", "page")] {
+        let ticket = |id: &str| report.tickets.iter().find(|t| t.id == id).unwrap();
+        let next = ticket(early);
+        let prerequisite = ticket(before).merged.as_ref().unwrap();
+        assert_eq!(next.began_without, [before]);
+        assert!(next.author.as_ref().unwrap().seq < prerequisite.seq);
+        assert!(next.alone.as_ref().unwrap().seq > prerequisite.seq);
+    }
     let board = engine.board();
     assert!(board.tickets.iter().all(|ticket| ticket.promised == 0));
 

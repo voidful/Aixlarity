@@ -185,6 +185,17 @@ pub enum PlanCommands {
 
 #[derive(Subcommand, Debug)]
 pub enum TicketCommands {
+    /// Explain collaboration using the current assignments, handoffs, checks, reviews and files
+    Explain {
+        /// Name or its beginning. Default to the newest goal
+        goal: Option<String>,
+        /// Limit the report and any evidence requirement to this ticket
+        #[arg(long)]
+        ticket: Option<String>,
+        /// Exit 3 unless every selected ticket is integrated with both sets of checks
+        #[arg(long)]
+        require_checks: bool,
+    },
     /// Show everything known about one ticket
     Ticket {
         ticket: String,
@@ -832,6 +843,28 @@ async fn plan_or_resume(goals: &Goals, command: PlanCommands, format: Format) ->
 
 async fn manage_tickets(goals: &Goals, command: TicketCommands, format: Format) -> io::Result<i32> {
     match command {
+        TicketCommands::Explain {
+            goal,
+            ticket,
+            require_checks,
+        } => {
+            let store = goals.find(goal.as_deref())?;
+            let report = aixlarity_core::goals::explain::report(
+                &store.read()?,
+                store.is_running(),
+                aixlarity_core::goals::journal::now_ms(),
+                ticket.as_deref(),
+            )?;
+            match format {
+                Format::Text => print!("{}", terminal::explain(&report)),
+                _ => println!("{}", to_json(&report)),
+            }
+            Ok(if require_checks && !report.complete {
+                NEEDS_YOU
+            } else {
+                DONE
+            })
+        }
         TicketCommands::Ticket { ticket, goal, diff } => {
             let store = goals.find(goal.as_deref())?;
             let ticket = goals.ticket(&store, &ticket)?;

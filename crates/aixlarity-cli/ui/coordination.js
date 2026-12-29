@@ -3,6 +3,7 @@
 import { toggle } from './choice.js';
 import { dispatchFilters, dispatchReason } from './dispatch.js';
 import { h } from './dom.js';
+import { explainButton } from './explain.js';
 import { t } from './i18n.js';
 import { isOpen, isWanted } from './layout.js';
 import { waitButton, waitOverviewButton } from './waits.js';
@@ -194,6 +195,7 @@ export function coordination(app) {
 		onpointermove: use, onwheel: use, onkeydown: use },
 		h('div.team-heading', {},
 			h('h2', {}, t`Team activity`),
+			explainButton(app),
 			h('span.group', { role: 'group', 'aria-label': t`Sort tickets` },
 				sort(t`Impact`, 'impact'),
 				(teamSort === 'gap' || (liveWork(app) && app.goal.counts.working > 0)) && sort(t`Longest gap`, 'gap'),

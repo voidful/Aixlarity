@@ -542,6 +542,10 @@ fn is_planning(board: &Board) -> bool {
     matches!(state, Some(Planning::Waiting | Planning::Busy { .. }))
 }
 
+pub(super) fn current_state(board: &Board, running: bool) -> State {
+    goal_state(board, &ticket_counts(board), running)
+}
+
 fn goal_state(board: &Board, counts: &Counts, running: bool) -> State {
     if board.is_done() {
         return match board.accepted {
