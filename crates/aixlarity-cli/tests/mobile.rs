@@ -310,7 +310,7 @@ fn a_stalled_owner_does_not_acknowledge_an_unobserved_pause() {
     let (stream, status) = room.exchange(
         stream,
         json!({"action":"pause","sequence":body["status"]["sequence"]}),
-        false,
+        true,
         "failed",
     );
     assert_eq!(body["status"], status);
@@ -446,8 +446,9 @@ fn only_valid_fresh_actions_reach_the_owner_and_resume_uses_a_real_runner() {
     assert_eq!(body["status"]["working"], 1);
     for (command, pro, result) in [
         (json!({"action":"accept", "sequence":seq}), true, "denied"),
+        (json!({"action":"pause", "sequence":seq}), false, "denied"),
         (json!({"action":"drain", "sequence":seq}), false, "denied"),
-        (json!({"action":"pause", "sequence":0}), false, "stale"),
+        (json!({"action":"pause", "sequence":0}), true, "stale"),
         (
             json!({"action":"pause", "sequence":seq,"expiresAt":1}),
             true,
@@ -467,13 +468,13 @@ fn only_valid_fresh_actions_reach_the_owner_and_resume_uses_a_real_runner() {
     let (stream, status) = room.exchange(
         stream,
         json!({"action":"pause","sequence":seq}),
-        false,
+        true,
         "stale",
     );
     let (stream, _) = room.exchange(
         stream,
         json!({"action":"pause","sequence":status["sequence"]}),
-        false,
+        true,
         "applied",
     );
     reply(stream, 401, json!({"error":"revoked"}));
