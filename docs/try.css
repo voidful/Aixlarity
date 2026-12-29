@@ -125,6 +125,7 @@
 :is(.wait-lab, .result-lab, .report-lab) summary { padding-block: .78rem; min-height: 44px; cursor: pointer; color: var(--active); font-size: .94rem; }
 :is(.wait-lab, .result-lab, .report-lab) summary { border-radius: .45rem; padding-inline: .45rem; margin-inline: -.45rem; }
 :is(.wait-lab, .result-lab, .report-lab) summary:focus-visible { outline-offset: -3px; }
+.report-lab summary { scroll-margin-bottom: .5rem; }
 :is(.wait-lab, .result-lab, .report-lab) summary b { margin-inline-end: .6rem; }
 :is(.wait-lab, .result-lab, .report-lab)[open] p { margin-top: .38rem; }
 .wait-lab .step { display: inline-block; max-width: 100%; overflow-wrap: anywhere; color: var(--muted); }

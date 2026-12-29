@@ -217,10 +217,24 @@ def reading(page, base, prefix, other):
     expect(page.locator("details.reading-topic[open]")).to_have_count(0)
     page.locator(".first-try .btn").click()
     expect(page.locator('[data-case="shop"]')).to_have_attribute("aria-pressed", "true")
+    page.locator('[data-ticket="permission"]').click()
     page.locator('[data-action="deny"]').click()
     page.locator('[data-action="retry"]').click()
     expect(page.locator("#lab [data-complete]")).to_be_visible()
-    page.locator(".report-lab summary").click()
+    # A locator click scrolls automatically. A beginner still has to see
+    # where to find the report before they can choose it.
+    result = page.locator('[data-detail="finish"]')
+    summary = page.locator(".report-lab summary")
+    expect(result).to_be_focused()
+    expect(result.locator("small")).to_contain_text(summary.locator("b").inner_text())
+    expect(page.locator(".report-lab[open]")).to_have_count(0)
+    assert result.evaluate("""panel => {
+        const bar = document.querySelector('.site-bar').getBoundingClientRect();
+        const report = document.querySelector('.report-lab summary').getBoundingClientRect();
+        return panel.getBoundingClientRect().top >= bar.bottom - 1 && report.bottom <= innerHeight + 1;
+    }"""), (prefix, result.bounding_box(), summary.bounding_box())
+    summary.press("Enter")
+    expect(page.locator(".report-lab li")).to_have_count(5)
     page.locator(".report-lab a").click()
     check_answer(page, "team-report")
 

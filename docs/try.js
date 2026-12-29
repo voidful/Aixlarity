@@ -153,6 +153,15 @@
         if (follow || matchMedia('(max-width: 54rem)').matches) {
             details.focus({ preventScroll: true });
             details.scrollIntoView({ block: 'nearest' });
+            // The last action leaves the report just below the fold. Reveal
+            // its summary only if the result still fits above it at this zoom.
+            if (id === 'finish' && details.dataset.stage === 'integrated') {
+                const summary = reportLab.querySelector('summary');
+                const height = summary.getBoundingClientRect().bottom - details.getBoundingClientRect().top;
+                if (height + parseFloat(getComputedStyle(details).scrollMarginTop) <= innerHeight) {
+                    summary.scrollIntoView({ block: 'nearest' });
+                }
+            }
         }
     }
 
@@ -401,7 +410,8 @@
                 details.append(el('small', say('下一張需要你處理的工單', 'Next decision')));
                 controls.append(jump(firstPending()));
             } else if (selected === 'finish') {
-                details.append(el('small', say('全部驗收通過。桌面版會讓你先檢視修改，再決定是否套用。', 'All checks passed. The desktop app lets you review changes before applying them.')));
+                details.append(el('small', say('全部驗收通過。到「協作說明」查看重試結果。',
+                    'All checks passed. See “Team report” for the ticket that passed on retry.')));
                 const next = cases[(cases.indexOf(current) + 1) % cases.length];
                 controls.append(button('adapt', '', say('改寫目標', 'Adapt this goal'), () => {
                     editor.open = true;
