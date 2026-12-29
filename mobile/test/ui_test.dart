@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:aixlarity_mobile/main.dart';
+import 'package:aixlarity_mobile/model.dart' show DispatchReason;
 import 'package:aixlarity_mobile/relay.dart';
 import 'package:aixlarity_mobile/session.dart';
 import 'package:flutter/material.dart';
@@ -128,16 +129,44 @@ void main() {
       await press(t, zh ? '離線試用，不用登入' : 'Try demo without signing in');
       expect(s.demo, true);
       expect(s.devices.length, 3);
+      final initial = s.devices.first.goal!;
+      expect(
+        (initial.integrated, initial.total, initial.working, initial.waiting, initial.blocked),
+        (8, 16, 3, 3, 2),
+      );
+      expect(initial.dispatch, {
+        DispatchReason.ready: 1,
+        DispatchReason.prerequisite: 1,
+        DispatchReason.overlap: 1,
+      });
       final preview = zh ? '派工預覽' : 'Dispatch preview';
       await press(t, preview);
       expect(find.text(zh ? '檔案範圍重疊' : 'Overlapping files'), findsOneWidget);
       await press(t, preview);
-      for (final title in zh ? ['暫停', '繼續執行', '做完手邊工作再停'] : ['Pause', 'Resume', 'Finish current work']) {
+      Future<void> fromTop(String title, {bool confirm = false}) async {
         t.state<ScrollableState>(find.byType(Scrollable).first).position.jumpTo(0);
         await t.pumpAndSettle();
         await press(t, title);
-        await press(t, title, last: true);
+        if (confirm) await press(t, title, last: true);
       }
+
+      final pause = zh ? '暫停' : 'Pause';
+      final finish = zh ? '做完手邊工作再停' : 'Finish current work';
+      final reset = zh ? '重設' : 'Reset';
+      await fromTop(pause, confirm: true);
+      final paused = s.devices.first.goal!;
+      expect((paused.integrated, paused.working, paused.dispatch[DispatchReason.ready]), (8, 0, 4));
+
+      // The closed-test guide compares both actions from the same starting point.
+      // Resuming instead would fill the fourth slot and change the result.
+      await fromTop(reset);
+      await fromTop(finish, confirm: true);
+      final finished = s.devices.first.goal!;
+      expect((finished.integrated, finished.working, finished.dispatch[DispatchReason.ready]), (11, 0, 3));
+      await fromTop(reset);
+      await fromTop(pause, confirm: true);
+      await fromTop(zh ? '繼續執行' : 'Resume', confirm: true);
+      await fromTop(finish, confirm: true);
       expect(s.devices.first.goal!.integrated, 12);
       await press(t, zh ? '裝置' : 'Devices');
       await press(t, zh ? '新增示範裝置' : 'Add demo desktop');
@@ -145,9 +174,7 @@ void main() {
       await press(t, zh ? '解除連結' : 'Unlink');
       await press(t, zh ? '解除連結' : 'Unlink', last: true);
       expect(s.devices.length, 3);
-      t.state<ScrollableState>(find.byType(Scrollable).first).position.jumpTo(0);
-      await t.pumpAndSettle();
-      await press(t, zh ? '重設' : 'Reset');
+      await fromTop(reset);
       expect(s.devices.first.goal!.integrated, 8);
       await press(t, zh ? '帳號' : 'Account');
       await press(t, zh ? '返回首頁' : 'Back to start');

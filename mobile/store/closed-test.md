@@ -10,10 +10,14 @@
 
 本指南適用於 **1.0.0 第 7 版**。第 7 版已修正註冊頁的說明。免費版可以查看簡要進度，所有遠端操作（含暫停）都需要 Pro。第 5 版無法顯示免費版的簡要進度，請先更新或使用離線示範。看到 Pro 方案時，請核對月繳與年繳的當地價格，看到價格就停下來。[封閉測試也可能實際扣款](https://developer.android.com/google/play/billing/test)，請勿下單。
 
-1. **先試離線示範。** 點「離線試用，不用登入」，展開「派工預覽」。試著找出哪些工單在等候、下一步需要誰處理。要求暫停，查看結果，再重設示範。
+1. **先試離線示範。** 點「離線試用，不用登入」，展開 Studio Mac 的「派工預覽」。等候中的 3 張工單裡，1 張可派工、1 張要等前置工單整合、1 張和其他工單的檔案範圍重疊。點「暫停」並確認，已整合的工單會維持 8 張。回到上方點「重設」，再試「做完手邊工作再停」，已整合的工單會增為 11 張。
 2. **配對電腦（選用）。** 依[連線說明](https://mobile.aixlarity.com/)建立免費帳號，妥善保存復原碼。請用下方的食譜示範試看同步進度，不會消耗模型額度。
 3. **核對進度。** 免費版可連結一台電腦，查看連線狀態和一個目標的簡要進度，包括已整合的工單數、總張數與百分比。請對照桌面上的數字，試著解除連結。解除連結後電腦上的工作仍會繼續。詳細狀態、派工預覽、預算和遠端操作需要 Pro，請在離線示範中練習暫停和繼續執行。
-4. **留下回饋。** 即使配對失敗，也可以填寫[Android 回饋表](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=android&build=mobile-1.0.0-7)。若用示範目標，請選「示範或教學練習」。請核對實際安裝的版本。若未列出，請選「其他版本或不確定」。預覽後可下載 JSON，視意願自行附檔寄給支援團隊。表單不會自動送出。也可來信 [support@eric-lam.com](mailto:support@eric-lam.com)，說明哪一步與預期不同。請勿附上帳號、復原碼、配對碼、專案內容或完整紀錄。
+4. **留下回饋。** 開啟 [Android 回饋表](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=android&build=mobile-1.0.0-7)，核對實際安裝的版本。若未列出，請選「其他版本或不確定」。表單不會自動送出。
+   - 只試過離線示範或食譜網站示範，請選「示範或教學練習」，紀錄留在本機，請勿寄送或公開張貼。
+   - 試過連結自己的實際任務，即使配對失敗，也可以先預覽回覆，再決定要不要送出或下載 JSON 寄給客服。
+
+加入、安裝或操作遇到問題，歡迎來信 [support@eric-lam.com](mailto:support@eric-lam.com)，說明哪一步與預期不同。請勿附上帳號、復原碼、配對碼、專案內容或完整紀錄。
 
 ### 用食譜示範連結手機
 
@@ -31,10 +35,14 @@
 
 This guide covers **1.0.0 build 7**. The corrected signup screen explains that Free shows basic progress. All remote controls, including pause, require Pro. Build 5 cannot display the free progress summary. Update or start with the offline demo. If Pro appears, check the local monthly and annual prices and stop there. [Closed tests can incur real charges](https://developer.android.com/google/play/billing/test). Please do not place an order.
 
-1. **Start offline.** Choose **Try demo without signing in** and expand **Dispatch preview**. Find out what is waiting and who needs to act next. Request a pause, check the result and reset the demo.
+1. **Start offline.** Choose **Try demo without signing in** and expand **Dispatch preview** under Studio Mac. Of the 3 waiting tickets, one is ready, one needs a prior ticket to be integrated and one would edit files already in use. Choose **Pause** and confirm. The integrated count stays at 8. Tap **Reset** at the top, then choose **Finish current work** and confirm. The count rises to 11.
 2. **Pair a desktop (optional).** Follow the [setup guide](https://mobile.aixlarity.com/) and keep your recovery code private. Try the recipe demo below to watch progress without using model credits.
 3. **Check progress.** Free covers one desktop link for one goal. See connectivity and basic progress, including integrated tickets, total tickets and the percentage complete. Compare with the desktop, then try unlinking. Work should continue on the desktop. Detailed status, dispatch, budgets and remote controls require Pro. Practice Pause and Resume in the offline demo.
-4. **Share feedback.** Even if pairing failed, try the [Android feedback form](https://aixlarity.com/feedback/index.html?lang=en#surface=android&build=mobile-1.0.0-7). If you used the demo, select “Demo or tutorial”. Confirm the installed build or “Other version or not sure” if missing. Review the JSON. You can download it and attach it to an email to support if you choose. Nothing is submitted automatically. You can also tell [support@eric-lam.com](mailto:support@eric-lam.com) which step behaved differently than expected. Omit account details, recovery and pairing codes, project content and logs.
+4. **Share feedback.** Open the [Android feedback form](https://aixlarity.com/feedback/index.html?lang=en#surface=android&build=mobile-1.0.0-7). Check your installed build or select “Other version or not sure” if missing. Nothing is submitted automatically.
+   - If you only tried the offline or recipe demo, select “Demo or tutorial”. Keep the results on your device. Please do not email or post them.
+   - If you tried to pair your own real task, you can share that experience even if pairing failed. Review your answers and decide whether to submit them or download the JSON and email it to support.
+
+For help joining, installing or using the app, tell [support@eric-lam.com](mailto:support@eric-lam.com) which step behaved differently than expected. Omit account details, recovery and pairing codes, project content and logs.
 
 ### Pair the recipe demo
 
