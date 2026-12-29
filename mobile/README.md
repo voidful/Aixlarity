@@ -4,7 +4,7 @@
 
 iOS 與 Android 共用的 Flutter 用戶端。手機會顯示已連結目標的工單數量、執行狀態、待處理要求、代理上限與預算。手機連線指令不會傳送程式碼、檔案路徑或提示詞。需要授權、檢查修改或驗收成果時，請回到電腦。
 
-**1.0.0 第 6 版**　以下功能以第 6 版為準。第 5 版無法顯示新版的免費進度摘要。Google Play 已將第 6 版發布到 Android Alpha 封閉測試管道，涵蓋 178 個國家與地區。請先[加入 Android 測試群組](https://aixlarity.com/android/)，再依[封閉測試指南](store/closed-test.md)用同一個 Google 帳號確認參加。測試不需購買訂閱。兩家商店均未確認正式開賣。
+**1.0.0 第 7 版**　首頁和註冊頁都會說明免費版能查看的進度。第 6 版註冊頁誤寫可免費暫停，實際上所有遠端操作都需要 Pro。第 5 版無法顯示新版的免費進度摘要。Google Play 已將第 6 版發布到 Android Alpha 封閉測試管道，涵蓋 178 個國家與地區。請先[加入 Android 測試群組](https://aixlarity.com/android/)，再依[封閉測試指南](store/closed-test.md)用同一個 Google 帳號確認參加。測試不需購買訂閱。兩家商店均未確認正式開賣。
 
 [連線說明](https://mobile.aixlarity.com/) · [支援與隱私詢問](mailto:support@eric-lam.com) · [正式簽署](#signing) · [送審資料](store/README.md)
 
@@ -41,7 +41,7 @@ aixlarity mobile FULL_GOAL_ID
 
 This Flutter companion displays desktop goal counts, agent limits, requests, progress and spending in English or Traditional Chinese. Approvals and code review stay on the desktop.
 
-**1.0.0 build 6** The features below describe build 6. Build 5 cannot display the new free progress summary. Android build 6 is available to Alpha testers in 178 countries and regions. Join the [Android test group](https://aixlarity.com/en/android/) and use the same Google account to [opt in on Play](store/closed-test.md#english). Testing requires no purchase. Public sales remain unconfirmed on both stores.
+**1.0.0 build 7** The welcome and signup screens describe the same free plan. Build 6 mistakenly listed pause as free on the signup screen. All remote controls require Pro. Build 5 cannot display the new free progress summary. Android build 6 is available to Alpha testers in 178 countries and regions. Join the [Android test group](https://aixlarity.com/en/android/) and use the same Google account to [opt in on Play](store/closed-test.md#english). Testing requires no purchase. Public sales remain unconfirmed on both stores.
 
 [Setup guide](https://mobile.aixlarity.com/) · [Support and privacy inquiries](mailto:support@eric-lam.com) · [Signing](#signing) · [Store review packet](store/README.md)
 
@@ -99,7 +99,7 @@ flutter build appbundle --release
 python3 android/play_bundle.py sign
 ```
 
-腳本核對套件名稱、版本和簽章，再用 bundletool 驗證上傳檔。1.0.0+6 的產出為 `../dist/store-1.0.0/Aixlarity-1.0.0-6.aab`。後續上傳請使用新的版本代碼，同步更新 `pubspec.yaml` 與兩份商店 JSON。
+腳本核對套件名稱、版本和簽章，再用 bundletool 驗證上傳檔。1.0.0+7 的產出為 `../dist/store-1.0.0/Aixlarity-1.0.0-7.aab`。後續上傳請使用新的版本代碼，同步更新 `pubspec.yaml` 與兩份商店 JSON。
 
 The script checks the package and version, signs and verifies the AAB, validates it with bundletool and prints the output path. Use a [new version code](https://developer.android.com/studio/publish/versioning) for subsequent uploads and keep the two store JSON files aligned with `pubspec.yaml`. [Play App Signing](https://developer.android.com/studio/publish/app-signing) handles the APK signing key used for distribution.
 
@@ -111,7 +111,7 @@ On macOS, open `ios/Runner.xcworkspace` in Xcode. Under Runner → Signing & Cap
 
 ```sh
 node store/check.mjs
-flutter build ipa --release --build-number=6
+flutter build ipa --release --build-number=7
 ```
 
 [Flutter 的 iOS 發行流程](https://docs.flutter.dev/deployment/ios)會在成功簽署與匯出後產生 `build/ios/archive/` 中的封存檔與 `build/ios/ipa/` 中的 IPA。簽署成功不代表已上傳或通過審查。
@@ -122,7 +122,7 @@ After a successful export, inspect the archive in `build/ios/archive/` and IPA i
 
 The API defaults to `https://mobile.aixlarity.com`. Set `--dart-define=AIXLARITY_API=https://your-relay.example` for a trusted alternative. Only debug builds permit HTTP on loopback. The app polls every ten seconds while in the foreground. Commands carry the exact displayed sequence. Acknowledgments come from the linked desktop. Only the session token is persisted in secure storage.
 
-Build 6 reads `/v1/config?store=apple` on iOS and `/v1/config?store=google` on Android. The legacy `/v1/config` route always reports `billing=false`. A store-specific flag only allows the client to query the native store. A free signup or a positive flag alone grants no paid access.
+Build 7 reads `/v1/config?store=apple` on iOS and `/v1/config?store=google` on Android. The legacy `/v1/config` route always reports `billing=false`. A store-specific flag only allows the client to query the native store. A free signup or a positive flag alone grants no paid access.
 
 For app ID `ai.aixlarity.mobile`, the two product IDs are `ai.aixlarity.mobile.pro.monthly` and `ai.aixlarity.mobile.pro.yearly`. The client checks the store’s renewal period, local price, current orders and fresh account status before checkout. The opaque account UUID is sent to [StoreKit](https://developer.apple.com/documentation/storekit/product/purchaseoption/appaccounttoken(_:)) or [Google Play](https://developer.android.com/reference/com/android/billingclient/api/BillingFlowParams.Builder). A restore and an unfinished payment use the same authenticated server verification. The server acknowledges Google Play after recording the entitlement. The client finishes verified StoreKit orders. Each store accepts test payments only for its own designated Aixlarity review account.
 

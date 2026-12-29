@@ -55,6 +55,23 @@ test('no public read routes, only the official origin and strict JSON with fresh
     assert.equal(await count(), 0);
 });
 
+for (const surface of ['ios', 'android']) {
+    test(`build 7 on ${surface} can submit and withdraw without changing earlier responses`, async t => {
+        const { call, count, db } = await runtime(t);
+        const phone = { ...answer, surface, build: 'mobile-1.0.0-6', connection: 'linked' };
+        assert.equal((await call({ ...packet, answer: phone })).status, 201);
+        const next = { ...phone, id: 'a5'.repeat(16), build: 'mobile-1.0.0-7' };
+        const nextKey = 'ax1-' + '59'.repeat(16);
+        const nextProof = createHash('sha256').update(nextKey).digest('hex');
+        assert.equal((await call({ ...packet, answer: next, proof: nextProof })).status, 201);
+        assert.equal(await count(), 2);
+        assert.equal((await call({ key: nextKey }, 'withdrawals')).status, 204);
+        assert.equal(await count(), 1);
+        const remaining = await db.prepare('SELECT answer FROM current_responses').first('answer');
+        assert.deepEqual(JSON.parse(remaining), phone);
+    });
+}
+
 test('retries are idempotent, a receipt cannot overwrite answers, only the private key withdraws', async t => {
     const { call, count, db } = await runtime(t);
     const replies = await Promise.all([call(packet), call(packet)]);

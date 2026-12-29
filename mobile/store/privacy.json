@@ -4,8 +4,8 @@
   "scope": {
     "app": "ai.aixlarity.mobile",
     "version": "1.0.0",
-    "buildNumber": 6,
-    "iosBuildNumber": 6,
+    "buildNumber": 7,
+    "iosBuildNumber": 7,
     "privacyContact": "support@eric-lam.com",
     "configUrl": "https://mobile.aixlarity.com/v1/config",
     "flags": {
@@ -13,7 +13,7 @@
       "email": false,
       "billing": false
     },
-    "configUse": "The unqualified URL is the legacy route. Its billing flag must remain false. Build 6 queries only its own store. Each store may independently return billing=false or billing=true. A true flag does not establish approval, availability or a transaction.",
+    "configUse": "The unqualified URL is the legacy route. Its billing flag must remain false. Build 7 queries only its own store. Each store may independently return billing=false or billing=true. A true flag does not establish approval, availability or a transaction.",
     "storeConfigUrls": {
       "apple": "https://mobile.aixlarity.com/v1/config?store=apple",
       "google": "https://mobile.aixlarity.com/v1/config?store=google"

@@ -72,6 +72,40 @@ void main() {
   }
 
   for (final lang in ['zh', 'en']) {
+    testWidgets('$lang explains the same free plan before registration and on the welcome screen', (t) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(320, 680);
+      t.platformDispatcher.textScaleFactorTestValue = 1.4;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      final zh = lang == 'zh';
+      final paths = <String>[];
+      final s = Session(
+        Relay(
+          client: MockClient((r) async {
+            paths.add(r.url.path);
+            return http.Response('{"recovery":true,"email":false,"billing":false}', 200);
+          }),
+        ),
+        MemoryVault(),
+      );
+      await t.pumpWidget(Aixlarity(s, initialLocale: Locale(lang)));
+      await t.pumpAndSettle();
+      final summary = zh
+          ? '免費連結一台電腦，查看連線狀態和整合進度。詳細狀態與遠端操作需訂閱 Pro。'
+          : 'Check connectivity and progress on one desktop for free. Details and remote controls require Pro.';
+      expect(find.text(summary), findsOneWidget);
+      await press(t, zh ? '免費註冊或登入' : 'Sign up free or sign in');
+      expect(find.text(summary), findsOneWidget);
+      expect(find.textContaining(zh ? '查看進度和暫停工作' : 'monitor progress and pause work'), findsNothing);
+      expect(find.textContaining(zh ? '密碼管理工具' : 'password manager'), findsOneWidget);
+      await press(t, zh ? '已有復原碼？登入' : 'Sign in with a recovery code');
+      expect(find.byType(TextField), findsOneWidget);
+      expect(paths, ['/v1/config']);
+      await t.pumpWidget(const SizedBox());
+    });
+
     testWidgets('$lang offline demo works on narrow screens without requests', (t) async {
       t.view.devicePixelRatio = 1;
       t.view.physicalSize = const Size(335, 700);

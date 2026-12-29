@@ -161,10 +161,12 @@ class _AccessPageState extends State<AccessPage> {
                     const SizedBox(height: 12),
                     Text(c.t('免信箱，免費使用', 'Start free without email'), style: c.text.titleLarge),
                     const SizedBox(height: 8),
+                    Text(c.planSummary),
+                    const SizedBox(height: 8),
                     Text(
                       c.t(
-                        '連結一台電腦，就能查看進度和暫停工作。建立帳號後，請把復原碼存進密碼管理工具。',
-                        'Link one desktop to monitor progress and pause work. Save your recovery code in a password manager.',
+                        '建立帳號後，請把復原碼存進密碼管理工具。',
+                        'Save your recovery code in a password manager after you create your account.',
                       ),
                     ),
                     const SizedBox(height: 18),

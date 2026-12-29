@@ -10,6 +10,11 @@ const amber = Color(0xffffbf58);
 
 extension Words on BuildContext {
   String t(String zh, String en) => Localizations.localeOf(this).languageCode == 'zh' ? zh : en;
+  // Keep the offer people see before creating an account identical to the welcome screen.
+  String get planSummary => t(
+    '免費連結一台電腦，查看連線狀態和整合進度。詳細狀態與遠端操作需訂閱 Pro。',
+    'Check connectivity and progress on one desktop for free. Details and remote controls require Pro.',
+  );
   TextTheme get text => Theme.of(this).textTheme;
   ColorScheme get colors => Theme.of(this).colorScheme;
   Color get subtle => colors.onSurfaceVariant;

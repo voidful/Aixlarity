@@ -259,14 +259,21 @@ test('iOS build 4 is separate from Android build 3 and cannot be reported on And
     assert.equal(reviewed.byBuild[android.answer.build].bySurface.android.n, 1);
 });
 
-for (const build of ['mobile-1.0.0-5', 'mobile-1.0.0-6']) {
+test('the newest feedback choice matches each store build', () => {
+    const meta = JSON.parse(readFileSync(new URL('../../mobile/store/metadata.json', import.meta.url), 'utf8'));
+    for (const [surface, build] of [['ios', meta.iosBuildNumber], ['android', meta.buildNumber]]) {
+        assert.equal(schema.builds(surface)[0][0], `mobile-${meta.version}-${build}`);
+    }
+});
+
+for (const build of ['mobile-1.0.0-5', 'mobile-1.0.0-6', 'mobile-1.0.0-7']) {
     test(build + ' keeps each platform’s results distinct', () => {
         const entries = [
             current(1, { ...phone, build, connection: 'linked' }),
             current(2, { ...phone, build, surface: 'android', connection: 'attempted',
                 outcome: 'blocked', alternative: 'none', satisfaction: '1' }),
         ];
-        for (const [surface, versions] of [['ios', [6, 5, 4, 3, 2, 1]], ['android', [6, 5, 3, 2, 1]]]) {
+        for (const [surface, versions] of [['ios', [7, 6, 5, 4, 3, 2, 1]], ['android', [7, 6, 5, 3, 2, 1]]]) {
             assert.deepEqual(schema.builds(surface).map(([value]) => value).filter(id => id.startsWith('mobile-')),
                 versions.map(number => `mobile-1.0.0-${number}`));
         }

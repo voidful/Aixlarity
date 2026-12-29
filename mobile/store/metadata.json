@@ -3,8 +3,8 @@
   "bundleId": "ai.aixlarity.mobile",
   "packageName": "ai.aixlarity.mobile",
   "version": "1.0.0",
-  "buildNumber": 6,
-  "iosBuildNumber": 6,
+  "buildNumber": 7,
+  "iosBuildNumber": 7,
   "apple": {
     "appInfoLocalizations": [
       {

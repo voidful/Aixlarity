@@ -204,13 +204,7 @@ class _HomeState extends State<_Home> {
                   const SizedBox(height: 8),
                   Text(c.t('隨時掌握代理進度', 'Keep your agents in view'), style: c.text.headlineMedium),
                   const SizedBox(height: 8),
-                  Text(
-                    c.t(
-                      '免費連結一台電腦，查看連線狀態和整合進度。詳細狀態與遠端操作需訂閱 Pro。',
-                      'Check connectivity and progress on one desktop for free. Details and remote controls require Pro.',
-                    ),
-                    style: c.text.bodyLarge,
-                  ),
+                  Text(c.planSummary, style: c.text.bodyLarge),
                   const SizedBox(height: 20),
                   Text(
                     c.t('離線示範 · 可試用 Pro 功能', 'Offline demo · Includes Pro features'),
