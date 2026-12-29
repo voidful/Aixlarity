@@ -3,7 +3,7 @@
 // picture, and everyone if nothing is. The line above the words is for what needs
 // no words.
 
-import { change, choose, give, remove } from './choice.js';
+import { change, choose, give, remove, restart, versionsOf } from './choice.js';
 import { openDeliveries } from './deliveries.js';
 import { h } from './dom.js';
 import { aboutThem, edit, others } from './form.js';
@@ -57,23 +57,28 @@ function selection(app) {
 		later.length === 0 && button(t`Not first`, open, () => give(app, 'first', open, { on: false }), t`They wait their turn again`),
 		button(t`Hold`, going, () => give(app, 'hold', going, { on: true }), t`Leave them alone for now. An agent at work saves what it has.`),
 		button(t`Let go on`, held, () => give(app, 'hold', held, { on: false })),
-		begun.length > 0 && above(app, 'over', [t`Start over`, of(begun)], () => startOver(app, begun)),
-		open.length > 0 && models.length > 0 && above(app, 'model', [t`Model`, of(open)], () => chooseModel(app, open, models)),
-		open.length > 0 && makers.length > 0 && above(app, 'who', [t`Agent`, of(open)], () => chooseAgent(app, open, makers)),
+		begun.length > 0 && above(app, 'over', [t`Start over`, of(begun)], () => startOver(app, begun), begun),
+		open.length > 0 && models.length > 0 && above(app, 'model', [t`Model`, of(open)], () => chooseModel(app, open, models), open),
+		open.length > 0 && makers.length > 0 && above(app, 'who', [t`Agent`, of(open)], () => chooseAgent(app, open, makers), open),
 		open.length > 0 && takeAway(app, open, of(open)),
 		all.length === 1 && open.length === 1 && h('button', { key: 'edit', type: 'button', onclick: () => edit(app, open[0]) }, t`Edit`));
 }
 
 /** A button that shows something above itself first. */
-export function above(app, name, label, content) {
+export function above(app, name, label, content, indexes) {
 	const open = app.popover === name;
+	// A live update can change the selection while the confirmation stays
+	// open. Do not retarget a restart, removal or reassignment in place.
+	const snapshot = () => JSON.stringify([app.project, app.id, versionsOf(app, indexes)]);
 	const toggle = () => {
+		if (indexes && !open) app.selectionBase = snapshot();
 		app.popover = open ? undefined : name;
 		app.schedule();
 	};
 	return h('span.above', { key: name },
 		h('button.opens', { type: 'button', onclick: toggle, 'aria-expanded': String(open) }, label),
-		open && h('div.popover', {}, content()));
+		open && h('div.popover', {}, indexes && app.selectionBase !== snapshot()
+			? h('p', { role: 'alert' }, t`The selection changed. Reopen this menu to check the tickets.`) : content()));
 }
 
 function startOver(app, begun) {
@@ -82,7 +87,7 @@ function startOver(app, begun) {
 			? t`A new agent begins with the newest code. What the last one changed is dropped.`
 			: t`New agents begin ${count(begun.length, 'ticket')} with the newest code. What the last ones changed is dropped.`,
 			t` What you told them stays.`),
-		h('button.primary', { type: 'button', onclick: () => give(app, 'retry', begun, { fresh: true }) }, t`Start over`),
+		h('button.primary', { type: 'button', onclick: () => restart(app, begun) }, t`Start over`),
 	];
 }
 
@@ -135,7 +140,7 @@ function takeAway(app, open, number) {
 		others > 0 && h('p', {}, t`${count(others, 'other ticket')} ${others === 1 ? 'waits' : 'wait'} for ${open.length === 1 ? 'it' : 'them'} and will be removed as well.`),
 		begun > 0 && h('p', {}, t`The work on ${count(begun, 'ticket')} is dropped. What is integrated stays.`),
 		h('button.primary', { type: 'button', onclick: () => remove(app, all) }, t`Remove ${count(all.length, 'ticket')}`),
-	]);
+	], all);
 }
 
 // ---- with words ----

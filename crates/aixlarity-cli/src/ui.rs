@@ -88,11 +88,13 @@ const ASSETS: &[(&str, &str, &str, &str)] = assets![
     "/diff.js", JS, "diff.js";
     "/dispatch.js", JS, "dispatch.js";
     "/ticket-search.js", JS, "ticket-search.js";
+    "/requests.js", JS, "requests.js";
     "/waits.js", JS, "waits.js";
     "/wait-graph.js", JS, "wait-graph.js";
     "/dom.js", JS, "dom.js";
     "/editor.js", JS, "editor.js";
     "/form.js", JS, "form.js";
+    "/revision.js", JS, "revision.js";
     "/header.js", JS, "header.js";
     "/help.js", JS, "help.js";
     "/i18n.js", JS, "i18n.js";

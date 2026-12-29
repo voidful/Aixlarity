@@ -6,12 +6,13 @@ import { h } from './dom.js';
 import { fromProgram, t } from './i18n.js';
 import { hasBegun, isOpen, isWanted } from './layout.js';
 import { key, obstacle } from './offer.js';
+import { applyChoices, compare, comparison, fields } from './revision.js';
 import { agents } from './words.js';
 
 /** `index`: which ticket; none for a new one. */
 export async function edit(app, index, followUp) {
 	if (app.guest || app.form) return;
-	let base;
+	let base, versions;
 	if (index !== undefined) {
 		const { id, project } = app;
 		const answer = await app.act('goals/specs', { tickets: [app.rows[index].id] });
@@ -19,29 +20,16 @@ export async function edit(app, index, followUp) {
 			return;
 		}
 		base = answer.specs[0];
+		versions = answer.versions;
 	}
 	// Whoever selects tickets and writes a new one most likely means: after these.
 	// For a correction, only the change the owner just inspected belongs here.
 	const after = followUp ? [followUp.from.ticket] :
 		[...app.chosen].filter(i => isWanted(app.rows[i])).map(i => app.rows[i].id);
-	const { write = [], network = [], budget_usd, timeout_seconds } = base?.mandate ?? {};
 	app.form = {
-		index, base, followUp,
+		...fields(base, after), index, base, versions, followUp,
 		original: followUp?.from.ticket ?? app.rows[app.rows[index]?.follow_up_of]?.id,
 		title: followUp ? t`Follow up on ${followUp.from.ticket}` : base?.title ?? '',
-		instructions: base?.instructions ?? '',
-		depends_on: base?.depends_on ?? (base ? [] : after),
-		relies_on: base?.relies_on ?? [],
-		promise: base?.promise ?? '',
-		write: write.join('\n'),
-		network: network.join('\n'),
-		checks: base?.checks ?? [{ name: '', run: '' }],
-		look_at: (base?.look_at ?? []).join('\n'),
-		executor: base?.executor ?? '',
-		model: base?.model ?? '',
-		usd: budget_usd ?? '',
-		minutes: timeout_seconds ? timeout_seconds / 60 : '',
-		problem: undefined,
 	};
 	app.popover = undefined;
 	app.schedule();
@@ -109,21 +97,54 @@ function problemField(spec, raw) {
 
 async function save(app, startOver) {
 	const { form } = app;
-	if (app.guest || form.saving) return;
+	if (app.guest || form.saving || form.diff) return;
+	if (form.stale) {
+		form.saving = true;
+		app.schedule();
+		const current = await app.act('goals/specs', { tickets: [form.base.id] });
+		if (app.form !== form || app.guest) return;
+		form.saving = false;
+		form.diff = current && compare(form, current);
+		if (form.diff) app.afterDraw = () => document.querySelector('.revision h3')?.focus();
+		else form.problem = t`Could not load this ticket. Your draft is still here.`;
+		app.schedule();
+		return;
+	}
 	const spec = specOf(app);
 	// Keep the submitted edit stable until the server accepts or rejects it.
 	form.saving = true;
 	form.problem = form.invalid = undefined;
 	app.schedule();
-	const answer = await app.tell(form.followUp
+	let answer = form.receipt ? { receipt: form.receipt } : await app.tell(form.followUp
 		? { do: 'follow_up', from: form.followUp.from, ticket: spec }
-		: { do: 'edit', edit: form.base ? { change: [spec] } : { add: [spec] } });
+		: form.base ? { do: 'revise', versions: form.versions, changes: [spec], restart: startOver }
+			: { do: 'edit', edit: { add: [spec] } });
 	if (form !== app.form) return;
+	// A busy goal can refuse this exact edit after a different window saves.
+	// Check our receipt, never infer success from a title or a new attempt.
+	if (answer?.receipt) {
+		form.receipt = answer.receipt;
+		for (const delay of [0, 200, 450, 950, 1600]) {
+			if (delay) await new Promise(done => setTimeout(done, delay));
+			if (form !== app.form) return;
+			answer = await app.act('goals/change_recorded', { receipt: form.receipt });
+			if (form !== app.form) return;
+			if (!answer || answer.recorded) break;
+		}
+		if (answer ? !answer.recorded : !app.problem) {
+			form.saving = false;
+			form.problem = t`Save requested. Check the status before editing again.`;
+			app.schedule();
+			return;
+		}
+		form.receipt = undefined;
+	}
 	if (!answer) {
 		form.saving = false;
 		// The reason belongs next to the button, not at the top of the page.
 		form.invalid = problemField(spec, app.problem);
-		form.problem = fromProgram(app.problem);
+		form.stale = form.base && app.problem === 'The ticket changed. Review it before saving.';
+		form.problem = app.problem ? fromProgram(app.problem) : t`Check the ticket list before trying again.`;
 		app.problem = undefined;
 		if (form.invalid) app.afterDraw = () => {
 			if (app.form !== form || !form.invalid) return;
@@ -133,9 +154,6 @@ async function save(app, startOver) {
 		};
 		app.schedule();
 		return;
-	}
-	if (startOver && form.base) {
-		await app.tell({ do: 'retry', tickets: [spec.id], fresh: true });
 	}
 	app.form = undefined;
 	if (form.followUp) {
@@ -154,6 +172,19 @@ export function form(app) {
 	const { form, rows } = app;
 	const row = rows[form.index];
 	const begun = row && isOpen(row) && hasBegun(row);
+	if (form.diff) {
+		const back = apply => {
+			if (apply && !applyChoices(form, form.diff)) return;
+			form.diff = undefined;
+			app.afterDraw = () => document.querySelector('.form [name=title]')?.focus();
+			app.schedule();
+		};
+		return h('section.drawer.form', { key: 'compare', 'aria-label': t`Compare with the latest ticket` },
+			comparison(app),
+			h('footer', {},
+				h('button.primary', { disabled: form.diff.rows.some(row => !row.choice), onclick: () => back(true) }, t`Update draft`),
+				h('button', { onclick: () => back(false) }, t`Back to draft`)));
+	}
 	const set = name => event => {
 		form[name] = event.target.value;
 		app.schedule();
@@ -164,18 +195,18 @@ export function form(app) {
 		h('textarea', { name, value: form[name], oninput: set(name), spellcheck: 'false', ...errorAt(name), ...more }));
 	const submit = event => {
 		event.preventDefault();
-		save(app, event.submitter?.name === 'over');
+		return save(app, event.submitter?.name === 'over');
 	};
 	return h('form.drawer.form', {
 		key: 'form', onsubmit: submit, 'aria-label': row ? t`Change a ticket` : t`New ticket`,
 		'aria-busy': form.saving ? 'true' : undefined,
 		oninput: () => {
-			if (!form.problem) return;
+			if (!form.problem || form.stale) return;
 			form.problem = form.invalid = undefined;
 			app.schedule();
 		},
 	},
-		h('div.fields', { inert: form.saving },
+		h('div.fields', { inert: Boolean(form.saving || form.receipt) },
 			h('div.part-1', {},
 				form.followUp && h('section.follow-up-source', {},
 					h('strong', {}, t`Instruction ${form.followUp.from.note} · ${form.followUp.from.ticket}`),
@@ -202,14 +233,16 @@ export function form(app) {
 				models(app),
 				limits(app, set))),
 		h('footer', {},
-			h('button.primary', { type: 'submit', name: 'save', disabled: form.saving },
-				form.followUp ? t`Save on hold` : row ? t`Save` : t`Add ticket`),
-			begun && h('button', { type: 'submit', name: 'over', disabled: form.saving, title: t`A new agent begins with the newest code` }, t`Save and start over`),
+			h('button.primary', { type: 'submit', name: 'save', disabled: form.saving || (form.stale && (!row || !isOpen(row))), formnovalidate: form.stale },
+				form.stale ? t`Compare versions` : form.receipt ? t`Check save status` : form.followUp ? t`Save on hold` : row ? t`Save` : t`Add ticket`),
+			begun && !form.stale && !form.receipt && h('button', { type: 'submit', name: 'over', disabled: form.saving, title: t`A new agent begins with the newest code` }, t`Save and start over`),
 			h('button', { type: 'button', disabled: form.saving, onclick: () => {
 				app.form = undefined;
 				app.schedule();
-			} }, t`Cancel`),
-			form.problem
+			} }, form.receipt ? t`Close` : t`Cancel`),
+			form.stale && (!row || !isOpen(row))
+				? h('p.bad', { role: 'alert' }, t`This ticket has closed. Copy your draft before leaving.`)
+				: form.problem
 				? h('p.bad', { role: 'alert', id: 'ticket-problem', tabindex: 0 }, form.problem)
 				: begun && app.goal.reviewer && (form.base.model ?? '') !== form.model
 					? h('p.dim', {}, t`Changing the model starts the ticket over so it cannot review its own work.`)
@@ -219,6 +252,7 @@ export function form(app) {
 /** A click in the picture while the form is open. */
 export function waitFor(app, index) {
 	const { form, rows } = app;
+	if (form.saving || form.receipt || form.diff) return;
 	const { id, suggested } = rows[index];
 	if (index === form.index || suggested === 'add' || form.original === id) {
 		return;

@@ -21,6 +21,7 @@ import { prose } from './prose.js';
 import { deliveriesButton, instructionIssues } from './deliveries.js';
 import { serverNow } from './news.js';
 import { recapButton } from './recap.js';
+import { currentRequest, inGoal, requestButton, returnToRequests, sameRequest } from './requests.js';
 import { chosenRevision, outdated, resultNotice } from './result.js';
 import { CAUSES, count, digits, duration, money } from './words.js';
 
@@ -65,8 +66,7 @@ export function arrange(app, inUse, target, oldestFirst = false) {
 			});
 			for (const item of items.slice(1)) app.spared.add(item.ticket);
 			card.pin = { oldestFirst: oldestFirst || !items[0].holds_up };
-		} else if (prior?.pin && items.length > 1 && items[0].ticket === prior.items[0].ticket
-			&& items[0].since === prior.items[0].since && items[0].call === prior.items[0].call) {
+		} else if (prior?.pin && items.length > 1 && sameRequest(items[0], prior.items[0])) {
 			card.pin = prior.pin;
 		}
 		if (need.kind === 'approve' || need.kind === 'look') prepareBatch(app, card, prior);
@@ -75,18 +75,21 @@ export function arrange(app, inUse, target, oldestFirst = false) {
 	app.needs = [...all.filter(isUrgent), ...all.filter(need => !isUrgent(need))];
 	const asked = app.needs.filter(isUrgent).flatMap(({ items = [] }) => items);
 	app.asks = new Map(asked.map((item, i) => [item.ticket, { item, number: i + 1 }]));
+	if (app.located && !currentRequest(app, app.located)) app.located = undefined;
 }
 
 /** An answer must never grow just because the list opened, moved or received news. */
 function prepareBatch(app, need, prior) {
 	const earlier = new Map(prior?.items.map(item => [item.ticket, item]));
+	const replaced = prior && need.items.some(item => !sameRequest(item, earlier.get(item.ticket)));
+	need.revision = (prior?.revision ?? 0) + Number(!!replaced);
 	if (!prior) app.unfolded?.delete(nameOf(need));
 	const folded = !app.unfolded?.has(nameOf(need));
 	need.checklist = prior?.checklist || need.items.length > 1;
 	need.items.forEach((item, index) => {
 		const last = earlier.get(item.ticket);
 		// A second request from the same ticket is a new decision too.
-		if ((folded && index >= LONGEST) || (prior && (!last || last.call !== item.call || last.since !== item.since))) {
+		if (prior ? !sameRequest(item, last) : folded && index >= LONGEST) {
 			app.spared.add(item.ticket);
 		}
 		if (app.spared.has(item.ticket)) need.checklist = true;
@@ -100,8 +103,10 @@ export function needs(app) {
 	const reminder = !goal.accepted && instructionIssues(app);
 	return h('aside.side', { key: 'needs', 'aria-label': t`Needs you` },
 		h('div.needs-title', {},
-			h('h2', { tabindex: -1 }, t`Needs you`, app.needs.length > 0 && h('b.number', {}, app.needs.length)),
+			h('h2', { tabindex: -1 }, t`Needs you`, app.needs.length > 0 && h('b.number', {},
+				app.needs.length === 1 ? t`1 decision` : t`${digits(app.needs.length)} decisions`)),
 			h('div.needs-tools', {}, deliveriesButton(app), recapButton(app))),
+		requestButton(app),
 		app.view !== 'result' && !app.needs.some(n => n.kind === 'accept') && reminder,
 		app.needs.length === 0 && !reminder && h('p.calm', {}, calm(goal)),
 		app.needs.length === 0 && goal.running && !willCall() && calling(app),
@@ -157,6 +162,7 @@ export function decision(app, need) {
 	return h('section.decision', {
 		key: `${need.kind} ${need.title}`, class: need.kind, tabindex: -1,
 		'data-tickets': need.items?.map(item => item.ticket).join(' '),
+		'data-revision': need.revision,
 		'aria-label': fromProgram(need.title),
 	}, body(app, need, first));
 }
@@ -165,10 +171,68 @@ const rowOf = (app, item) => app.indexOf(item.ticket);
 
 /** The tickets behind a decision that the user can see. */
 function shownOf(app, need) {
-	return app.unfolded.has(nameOf(need)) ? need.items : need.items.slice(0, LONGEST);
+	if (app.unfolded.has(nameOf(need)) || need.items.length <= LONGEST) return need.items;
+	if (!need.checklist) return need.items.slice(0, LONGEST);
+	// Jumping to row 800 should not render 799 commands. Keep earlier
+	// selections visible if sorting moves them beyond the initial six.
+	return need.items.filter((item, index) =>
+		index < LONGEST || checked(app, item) || sameRequest(item, app.located));
 }
 
 const checked = (app, item) => !app.spared.has(item.ticket) && !app.sent.has(item.call);
+
+// The main action below a search hit can otherwise authorize only the
+// unrelated rows that were already checked. Keep those checks, but require
+// an explicit return to the group before acting on more than the hit.
+function includesOthers(app, need, picked) {
+	return !!app.located && need.items.some(item => sameRequest(item, app.located))
+		&& picked.some(item => !sameRequest(item, app.located));
+}
+
+function groupNotice(app, need, picked) {
+	if (!includesOthers(app, need, picked)) return;
+	const here = inGoal(app);
+	const group = event => {
+		if (!here() || !app.needs.includes(need)) return;
+		const summary = event.currentTarget.closest('.decision')?.querySelector('[data-summary]');
+		app.located = undefined;
+		app.schedule();
+		app.afterDraw = () => {
+			summary?.focus({ preventScroll: true });
+			summary?.scrollIntoView({ block: 'center' });
+		};
+	};
+	return h('div.group-notice', {}, h('span', { role: 'status' },
+		t`Other tickets are checked. Select just this ticket or return to the group to act on the selection.`),
+		h('button', { type: 'button', onclick: group }, t`Return to group`));
+}
+
+// Finding one request and selecting it for an answer are separate actions.
+// An explicit selection never reaches across cards or submits a command.
+function locatedActions(app, need, item, selected) {
+	const one = selected.length === 1 && sameRequest(item, selected[0]);
+	const here = inGoal(app);
+	const only = event => {
+		if (!here() || !currentRequest(app, item) || !app.needs.includes(need) || app.sent.has(item.call)) return;
+		for (const other of need.items) app.spared.add(other.ticket);
+		app.spared.delete(item.ticket);
+		const row = event.currentTarget.closest('[data-located]');
+		app.afterDraw = () => here() && row?.querySelector('.view-selection')?.focus({ preventScroll: true });
+		app.schedule();
+	};
+	const go = event => {
+		const summary = event.currentTarget.closest('.decision')?.querySelector('[data-summary]');
+		summary?.focus({ preventScroll: true });
+		summary?.scrollIntoView({ block: 'center' });
+	};
+	return h('div.located-actions', {},
+		h('code', {}, item.ticket),
+		need.checklist && !checked(app, item) && h('span.dim', {}, t`This ticket is unchecked.`),
+		need.checklist && h('button', { type: 'button', disabled: one || app.sent.has(item.call),
+			onclick: only }, one ? t`Only this ticket selected` : t`Select only this ticket`),
+		need.checklist && h('button.view-selection', { type: 'button', onclick: go }, t`View selection`),
+		returnToRequests(app));
+}
 
 /**
  * Lists them, each with its number. Where the answer may differ from one to the
@@ -183,6 +247,8 @@ function tickets(app, need, content, canDiffer = false) {
 	const grouped = items.length > 1 && need.holds_up > 0;
 	const alike = grouped && items.every(item => item.holds_up === items[0].holds_up);
 	const selected = app.rows?.[app.selected]?.id;
+	const picked = canDiffer ? included(app, need) : [];
+	const located = item => canDiffer && sameRequest(item, app.located);
 	const tick = item => h('input', {
 		type: 'checkbox', 'aria-label': t`Include ${item.title}`, checked: checked(app, item), disabled: app.sent.has(item.call),
 		onchange: event => {
@@ -198,7 +264,8 @@ function tickets(app, need, content, canDiffer = false) {
 		items.reduce((n, item) => n + item.holds_up, 0) > need.holds_up && t`Shared tickets count once.`),
 	h('ol.tickets', {},
 		// A new question must not inherit a browser checkbox toggled just before this draw.
-		shown.map(item => h('li', { key: `${item.ticket} ${item.call ?? ''} ${item.since}` },
+		shown.map(item => h('li', { key: `${item.ticket} ${item.call ?? item.failure_seq ?? ''} ${item.since}`,
+			'data-located': located(item) && 'true', tabindex: located(item) ? -1 : undefined },
 			h('div.which', { 'data-ticket': item.ticket },
 				canDiffer && need.checklist && tick(item),
 				h('button.link', { type: 'button', 'aria-current': selected === item.ticket && 'true',
@@ -207,6 +274,7 @@ function tickets(app, need, content, canDiffer = false) {
 					selected === item.ticket ? h('strong', {}, item.title) : item.title),
 				isUrgent(need) && h('time', { title: t`It has waited for so long` }, duration(now - item.since))),
 			content(item),
+			located(item) && locatedActions(app, need, item, picked),
 			!alike && item.holds_up > 0 && h('span.dim', {}, t`Holds up ${count(item.holds_up, 'ticket')}`))),
 		items.length > shown.length && h('li', { key: '#more' }, h('button', {
 			type: 'button', onclick: () => {
@@ -214,7 +282,12 @@ function tickets(app, need, content, canDiffer = false) {
 				app.schedule();
 			},
 		}, t`Show ${digits(items.length - shown.length)} more`))),
-	need.checklist && h('p.dim', {}, t`${digits(included(app, need).length)} of ${digits(items.length)} selected`)];
+	need.checklist && h('p.dim', { 'data-summary': 'true', tabindex: -1, 'aria-live': 'polite' },
+		t`${digits(picked.length)} of ${digits(items.length)} selected`,
+		picked.length === 1 && [' · ', h('code', {}, picked[0].ticket)],
+		picked.length > 1 && shown.some(located)
+			&& h('code.selection-ids', {}, picked.map(item => item.ticket).join(', '))),
+	canDiffer && groupNotice(app, need, picked)];
 }
 
 /** Re-read the checkboxes at submission too: the next paint may still be pending. */
@@ -233,15 +306,24 @@ function forHowMany(verb, some, all) {
 function approve(app, need) {
 	const open = need.items.filter(item => !app.sent.has(item.call));
 	const some = included(app, need);
-	const none = some.length === 0;
+	const none = some.length === 0 || includesOthers(app, need, some);
+	const here = inGoal(app);
 	const send = (allowed, note = null) => {
+		if (!here()) return;
+		const items = included(app, need);
+		if (includesOthers(app, need, items)) return;
+		if (!app.needs.includes(need) || items.some(item => !currentRequest(app, item))) {
+			app.report(t`The request changed. Check the current decisions before answering.`);
+			return;
+		}
 		app.refusing = undefined;
-		for (const item of included(app, need)) {
+		const sent = app.sent;
+		for (const item of items) {
 			app.sent.add(item.call);
 			app.tell({ do: 'answer', ticket: item.ticket, call: item.call, allowed, note }).then(taken => {
 				// An agent still waits for an answer that got lost on the way.
-				if (!taken) {
-					app.sent.delete(item.call);
+				if (!taken && here() && app.sent === sent) {
+					sent.delete(item.call);
 					app.schedule();
 				}
 			});
@@ -252,10 +334,11 @@ function approve(app, need) {
 		send(false, app.instead.trim() || null);
 	};
 	const askInstead = event => {
+		if (!here() || !app.needs.includes(need) || includesOthers(app, need, included(app, need))) return;
 		const card = event.target.closest('.decision');
 		app.refusing = need.title;
 		app.instead = '';
-		app.afterDraw = () => card.querySelector('[name=note]').focus();
+		app.afterDraw = () => card.querySelector('[name=note]')?.focus();
 		app.schedule();
 	};
 	// Hardly anybody refuses because of danger alone. They want it done another way.
@@ -295,26 +378,40 @@ function approve(app, need) {
 
 function look(app, need) {
 	const some = included(app, need);
+	const blocked = includesOthers(app, need, some);
 	const inspection = need.items.some(item => item.review);
 	const withheld = need.items.some(item => item.context_blocked);
+	const here = inGoal(app);
+	const recover = async (items, resolution) => {
+		if (!items.length || !here() || includesOthers(app, need, included(app, need))) return;
+		// Never fall back to ticket names when the view predates failure IDs.
+		// The engine also checks each record after queueing, under the goal lock.
+		if (!app.needs.includes(need) || items.some(item => !Number.isSafeInteger(item.failure_seq) || !currentRequest(app, item))) {
+			app.report(t`The request changed. Check the current decisions before answering.`);
+			return;
+		}
+		const failures = items.map(item => ({ ticket: item.ticket, seq: item.failure_seq }));
+		const reply = await app.tell({ do: 'resolve_failures', failures, resolution });
+		if (here() && reply?.queued) app.report(t`Request queued. Check the tickets for updates.`);
+		return reply;
+	};
 	const again = event => {
 		event.preventDefault();
-		const tickets = included(app, need).map(item => item.ticket);
-		if (!tickets.length) return;
-		app.tell({
-			do: 'retry', tickets,
-			note: new FormData(event.target).get('note') || null,
+		const form = event.target;
+		const note = new FormData(form).get('note') || null;
+		recover(included(app, need), {
+			action: 'retry', note,
 			fresh: withheld || event.submitter?.name === 'over',
+		}).then(reply => {
+			if (reply && form.isConnected && (new FormData(form).get('note') || null) === note) form.reset();
 		});
-		event.target.reset();
 	};
 	const several = need.items.length > 1;
 	// A recheck skips the author. A required review must still take place.
-	const canCheck = item => item.can_be_checked;
+	const canCheck = item => item.can_be_checked && !item.context_blocked;
 	const checkable = some.filter(canCheck);
 	const recheck = () => {
-		const tickets = included(app, need).filter(canCheck).map(item => item.ticket);
-		if (tickets.length) app.tell({ do: 'recheck', tickets });
+		recover(included(app, need).filter(canCheck), { action: 'recheck' });
 	};
 	return [
 		h('h3', {}, inspection ? t`Check the flagged changes` : several ? t`${need.items.length} tickets are stuck` : t`A ticket is stuck`),
@@ -332,12 +429,12 @@ function look(app, need) {
 		h('form', { onsubmit: again },
 			h('div.note', {}, h('input', { name: 'note', 'aria-label': t`A hint for the agent`, placeholder: t`A hint for the agent (optional)` })),
 			h('div.buttons', {},
-				!withheld && h('button.primary', { type: 'submit', disabled: some.length === 0, title: t`It goes on where it stopped` },
+				!withheld && h('button.primary', { type: 'submit', disabled: !some.length || blocked, title: t`It goes on where it stopped` },
 					!several || some.length === 0 ? t`Try again`
 						: some.length === need.items.length ? t`Try all again` : t`Try ${some.length} again`),
-				h('button', { type: 'submit', disabled: some.length === 0, name: 'over', title: t`A new agent begins with the newest code` },
+				h('button', { type: 'submit', disabled: !some.length || blocked, name: 'over', title: t`A new agent begins with the newest code` },
 					t`Start over`),
-				checkable.length > 0 && h('button', { key: 'recheck', type: 'button', onclick: recheck, title: app.goal.reviewer ? undefined : t`Without an agent, so it costs nothing` },
+				checkable.length > 0 && h('button', { key: 'recheck', type: 'button', disabled: blocked, onclick: recheck, title: app.goal.reviewer ? undefined : t`Without an agent, so it costs nothing` },
 					checkable.length > 1 ? t`Check ${checkable.length} again` : t`Check again`),
 				// Not every ticket can be done as it is written.
 				!several && h('button', { type: 'button', onclick: () => edit(app, rowOf(app, need.items[0])) }, t`Edit…`))),

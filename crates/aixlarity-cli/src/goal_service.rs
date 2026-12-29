@@ -26,7 +26,8 @@
 //! - `goals/agents`: how long it would take with more or fewer agents
 //! - `goals/dossier {ticket}`, `goals/ticket_diff {ticket}`
 //! - `goals/findings`: what agents found out and tell each other
-//! - `goals/specs {tickets}`: their whole text, to change it or to bring it back
+//! - `goals/specs {tickets}`: their whole text and the versions the editor saw
+//! - `goals/change_recorded {receipt}`: check a queued change before closing its draft
 //! - `goals/diff {since?}` with the tickets behind every file, `goals/accept {revision, partial}`,
 //!   `goals/undo`, `goals/publish {revision, origin, origin_version, partial}`, `goals/remove`
 
@@ -523,7 +524,14 @@ impl GoalService {
             "goals/findings" => json!(findings(&goals.board(&store)?)),
             "goals/specs" => {
                 let tickets: Vec<String> = serde_json::from_value(params["tickets"].clone())?;
-                json!({"specs": goals.specs(&store, &tickets)?})
+                let (specs, versions) = goals.versioned_specs(&store, &tickets)?;
+                json!({"specs": specs, "versions": versions})
+            }
+            "goals/change_recorded" => {
+                if store.id() != goal {
+                    return Err(io::Error::other("Specify the full goal ID."));
+                }
+                json!({"recorded": store.change_recorded(text("receipt")?)?})
             }
             "goals/ticket_diff" => {
                 let (patch, binding) = goals
@@ -604,8 +612,26 @@ impl GoalService {
             "goals/command" => {
                 let command: Command = serde_json::from_value(params["command"].clone())?;
                 let follow_up = matches!(command, Command::FollowUp { .. });
-                if follow_up && store.id() != goal {
+                let recovering = matches!(command, Command::ResolveFailures { .. });
+                let revising = matches!(command, Command::Revise { .. });
+                let selected = matches!(command, Command::Selected { .. });
+                if (follow_up
+                    || recovering
+                    || revising
+                    || selected
+                    || matches!(command, Command::Answer { .. }))
+                    && store.id() != goal
+                {
                     return Err(io::Error::other("Specify the full goal ID."));
+                }
+                if matches!(&command, Command::Edit { edit } if !edit.change.is_empty() || !edit.remove.is_empty())
+                {
+                    return Err(io::Error::other("Open the tickets again before saving."));
+                }
+                if matches!(&command, Command::Retry { .. } | Command::Recheck { .. }) {
+                    return Err(io::Error::other(
+                        "Reload the goal to review the current failures.",
+                    ));
                 }
                 if matches!(command, Command::AdjustQuotas { .. }) && store.id() != goal {
                     return Err(io::Error::other(
@@ -621,7 +647,8 @@ impl GoalService {
                     Value::Null => Vec::new(),
                     pictures => serde_json::from_value(pictures.clone())?,
                 };
-                let running = goals.tell_and_show(&store, &command, &pictures).await?;
+                let (running, receipt) =
+                    goals.tell_with_receipt(&store, &command, &pictures).await?;
                 // Adding a held ticket must not wake a completed goal or
                 // restart unrelated work that was interrupted.
                 if !follow_up && !running && goals.board(&store)?.wants_a_process() {
@@ -629,8 +656,11 @@ impl GoalService {
                     self.start(&goals, &store, watched);
                 }
                 let mut result = json!({"goal": self.view(&goals, &store)?});
-                if follow_up {
+                if follow_up || recovering || revising || selected {
                     result["queued"] = json!(running);
+                }
+                if (revising || selected) && running {
+                    result["receipt"] = json!(receipt);
                 }
                 result
             }

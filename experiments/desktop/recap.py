@@ -123,7 +123,7 @@ class DesktopTab:
             return route.continue_()
         if method == "goals/create" and json.loads(params["json"]) == self.goal:
             return route.continue_()
-        if method == "goals/command" and params["command"]["do"] in {"mode", "answer", "retry"}:
+        if method == "goals/command" and params["command"]["do"] in {"mode", "answer", "retry", "resolve_failures"}:
             return route.continue_()
         if method == "share/address" and params["address"] == SHARE_ORIGIN:
             return route.continue_()

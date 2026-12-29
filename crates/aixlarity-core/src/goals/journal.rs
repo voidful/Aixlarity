@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::remarks::Remarks;
-use super::spec::{Edit, GoalSpec, Reviewer};
+use super::spec::{Edit, GoalSpec, Reviewer, TicketSpec};
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Record {
@@ -160,6 +160,11 @@ pub enum Event {
     Edited {
         command: String,
         edit: Box<Edit>,
+    },
+    /// A planner cannot trigger this with an ordinary Edit.
+    RevisedAndRestarted {
+        command: String,
+        ticket: Box<TicketSpec>,
     },
     /// The user told the agents of some tickets something. No names: everyone,
     /// also those who start later.
@@ -546,6 +551,7 @@ impl Event {
                 | Self::Merged { .. }
                 | Self::Answered { .. }
                 | Self::Edited { .. }
+                | Self::RevisedAndRestarted { .. }
                 | Self::Said { .. }
                 | Self::Unsaid { .. }
                 | Self::Requested { .. }

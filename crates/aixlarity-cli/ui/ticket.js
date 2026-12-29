@@ -116,6 +116,7 @@ const STORY = {
 	started: t`Started`, continued: t`Went on`, claimed: t`Said it was done`, asked: t`Asked you`,
 	allowed: t`You allowed it`, refused: t`You refused`, interrupted: t`Was interrupted`,
 	verified: t`Passed its own checks`, integrated: t`Integrated`, failed: t`Failed`, retried: t`You gave it another try`,
+	revised_and_restarted: t`You changed the ticket and started over`,
 	rechecked: t`You had it checked again`,
 	review_flagged: t`Risk found, waiting for you`, review_confirmed: t`You confirmed this revision`,
 	review_started: t`Peer review started`, review_approved: t`Reviewer approved`,

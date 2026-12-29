@@ -26,6 +26,7 @@ const MOST_AREAS: usize = 12;
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct Row {
     pub id: String,
+    pub version: u64,
     pub title: String,
     /// See [`areas`].
     pub area: String,
@@ -120,6 +121,7 @@ pub fn rows(board: &Board, store: &Store, areas: &[String]) -> Vec<Row> {
         };
         Row {
             id: spec.id.clone(),
+            version: ticket.version,
             title: spec.title.clone(),
             area: area.clone(),
             stage: ticket.phase.stage(),
@@ -341,6 +343,7 @@ pub enum What {
     Failed,
     /// The user sent it back to work.
     Retried,
+    RevisedAndRestarted,
     /// The user had the same files judged once more.
     Rechecked,
     /// The user had something to say after it was handed in.
@@ -482,6 +485,9 @@ pub fn story(records: &[Record], ticket: &str) -> Vec<Entry> {
                 Some(what) => (what, String::new(), Vec::new()),
                 None => continue,
             },
+            Event::RevisedAndRestarted { ticket: spec, .. } if spec.id == ticket => {
+                (What::RevisedAndRestarted, String::new(), Vec::new())
+            }
             Event::PlanEnded {
                 outcome: PlanOutcome::Ready { edit, .. },
                 ..

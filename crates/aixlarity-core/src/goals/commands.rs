@@ -17,6 +17,66 @@ use super::view::FollowUp;
 /// more than 10,000 characters. Longer texts belong into a file of the project.
 const LONGEST_TEXT: usize = 8_000;
 
+/// The journal sequence belongs to this failure, not to the whole goal.
+/// Other tickets can keep working while the owner inspects an error.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct FailureRef {
+    pub ticket: String,
+    pub seq: u64,
+}
+
+/// Two windows can be editing different tickets on a busy goal for minutes.
+/// Bind each change to the ticket the editor saw, never to a wall clock.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct TicketVersion {
+    pub ticket: String,
+    pub seq: u64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Selection {
+    Restart,
+    Remove,
+}
+
+fn current(board: &Board, versions: &[TicketVersion]) -> Result<Vec<usize>, String> {
+    let mut seen = std::collections::HashSet::new();
+    if versions.is_empty() {
+        return Err("Open the tickets again before saving.".into());
+    }
+    versions
+        .iter()
+        .map(|version| {
+            board
+                .position(&version.ticket)
+                .filter(|&i| {
+                    seen.insert(i)
+                        && board.version(i) == *version
+                        && board.tickets[i].is_unfinished()
+                })
+                .ok_or_else(|| "The ticket changed. Review it before saving.".into())
+        })
+        .collect()
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "action", rename_all = "snake_case")]
+pub enum Recovery {
+    Retry { fresh: bool, note: Option<String> },
+    Recheck,
+}
+
+impl Recovery {
+    fn applies_to(&self, ticket: &Ticket) -> bool {
+        match self {
+            Self::Retry { fresh: true, .. } => ticket.attempt > 0,
+            Self::Retry { fresh: false, .. } => !ticket.context_blocked(),
+            Self::Recheck => !ticket.context_blocked() && ticket.can_be_judged_again(),
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "do", rename_all = "snake_case")]
 pub enum Command {
@@ -48,6 +108,12 @@ pub enum Command {
     Recheck {
         tickets: Vec<String>,
     },
+    /// Answer the exact failures displayed together in the desktop. The
+    /// unguarded CLI commands also support intentional restarts of live work.
+    ResolveFailures {
+        failures: Vec<FailureRef>,
+        resolution: Recovery,
+    },
     /// Tell the agents of these tickets something. No names: everyone, also
     /// those who start later.
     Say {
@@ -66,6 +132,19 @@ pub enum Command {
     /// Add, change or remove tickets.
     Edit {
         edit: Box<Edit>,
+    },
+    /// All edited tickets must still match. A deliberate restart is part
+    /// of the same record as the revision, even if the process is killed.
+    Revise {
+        versions: Vec<TicketVersion>,
+        changes: Vec<TicketSpec>,
+        restart: bool,
+    },
+    /// Discarding a selection is not a response to a pending failure. A
+    /// running ticket has a version but does not have a failure receipt.
+    Selected {
+        versions: Vec<TicketVersion>,
+        action: Selection,
     },
     /// Add exactly one ticket on hold, tied to an owner-reviewed change.
     FollowUp {
@@ -181,6 +260,98 @@ impl Command {
             );
         }
         match &mut self {
+            Self::Revise {
+                versions,
+                changes,
+                restart,
+            } => {
+                if changes.is_empty()
+                    || changes.len() != versions.len()
+                    || (*restart && changes.len() != 1)
+                {
+                    return Err("Open the tickets again before saving.".into());
+                }
+                for (i, spec) in current(board, versions)?.into_iter().zip(changes.iter()) {
+                    if board.ticket_spec(i).id != spec.id {
+                        return Err("Open the tickets again before saving.".into());
+                    }
+                    if *restart && board.tickets[i].attempt == 0 {
+                        return Err(format!("'{}' has not started yet", spec.id));
+                    }
+                }
+                let edit = Box::new(Edit {
+                    change: changes.clone(),
+                    ..Edit::default()
+                });
+                board.with(&edit)?;
+                if !*restart {
+                    return Ok(Self::Edit { edit });
+                }
+            }
+            Self::Selected { versions, action } => {
+                let indexes = current(board, versions)
+                    .map_err(|_| "The selection changed. Check the tickets before trying again.")?;
+                let tickets = versions.iter().map(|v| v.ticket.clone()).collect();
+                return match action {
+                    Selection::Remove => Self::Edit {
+                        edit: Box::new(Edit {
+                            remove: tickets,
+                            ..Edit::default()
+                        }),
+                    }
+                    .fit(board),
+                    Selection::Restart => {
+                        if indexes.iter().any(|&i| board.tickets[i].attempt == 0) {
+                            return Err(
+                                "The selection changed. Check the tickets before trying again."
+                                    .into(),
+                            );
+                        }
+                        Ok(Self::Retry {
+                            tickets,
+                            fresh: true,
+                            note: None,
+                        })
+                    }
+                };
+            }
+            Self::ResolveFailures {
+                failures,
+                resolution,
+            } => {
+                // Validate the entire selection before converting it. In
+                // particular, a fresh retry must never stop a newer attempt.
+                // prepare runs both before queuing and when the engine reads it.
+                let mut seen = std::collections::HashSet::new();
+                if failures.is_empty()
+                    || !failures.iter().all(|failure| {
+                        let Some(index) = board.position(&failure.ticket) else {
+                            return false;
+                        };
+                        let ticket = &board.tickets[index];
+                        seen.insert(index)
+                            && !ticket.held
+                            && matches!(ticket.phase, Phase::Parked(_))
+                            && ticket.failure_seq == Some(failure.seq)
+                            && resolution.applies_to(ticket)
+                    })
+                {
+                    return Err("The selected failures changed. No tickets were retried or rechecked. Review the current requests.".into());
+                }
+                let tickets = failures
+                    .iter()
+                    .map(|failure| failure.ticket.clone())
+                    .collect();
+                return match resolution {
+                    Recovery::Retry { fresh, note } => Self::Retry {
+                        tickets,
+                        fresh: *fresh,
+                        note: note.take(),
+                    },
+                    Recovery::Recheck => Self::Recheck { tickets },
+                }
+                .fit(board);
+            }
             Self::Answer { ticket, call, .. } => {
                 let index = board.unfinished(ticket)?;
                 match &board.tickets[index].phase {
@@ -349,6 +520,10 @@ impl Command {
                 .filter_map(|name| board.position(name))
                 .collect(),
             Self::Edit { edit } => board.touched_by(edit),
+            Self::Revise { versions, .. } => versions
+                .iter()
+                .filter_map(|version| board.position(&version.ticket))
+                .collect(),
             Self::Adopt => suggestion(board).map_or(Vec::new(), |edit| board.touched_by(edit)),
             _ => Vec::new(),
         }
@@ -404,6 +579,7 @@ impl Command {
                 review,
             },
             Self::Recheck { tickets } => Event::Rechecked { command, tickets },
+            Self::ResolveFailures { .. } => unreachable!("fit checks the failures before recovery"),
             Self::Say { tickets, text } => Event::Said {
                 command,
                 tickets,
@@ -412,6 +588,16 @@ impl Command {
             Self::Unsay { note } => Event::Unsaid { command, note },
             Self::Forget { finding } => Event::Forgotten { command, finding },
             Self::Edit { edit } => Event::Edited { command, edit },
+            Self::Revise {
+                mut changes,
+                restart: true,
+                ..
+            } => Event::RevisedAndRestarted {
+                command,
+                ticket: Box::new(changes.pop().expect("fit checked a single ticket")),
+            },
+            Self::Revise { .. } => unreachable!("fit turns ordinary revisions into edits"),
+            Self::Selected { .. } => unreachable!("fit validates the entire selection first"),
             Self::FollowUp { .. } => {
                 unreachable!("prepare validates the assessment before editing")
             }
@@ -511,6 +697,35 @@ mod tests {
 
     fn names(names: &[&str]) -> Vec<String> {
         names.iter().map(|name| name.to_string()).collect()
+    }
+
+    #[test]
+    fn a_toolbar_action_targets_the_whole_original_selection() {
+        let mut goal = board(&[("a", &[], "a"), ("b", &[], "b"), ("c", &[], "c")]);
+        start(&mut goal, "a");
+        let a = goal.version(0);
+        let b = goal.version(1);
+        let choose = |action, versions| Command::Selected { action, versions };
+        let restart = choose(Selection::Restart, vec![a.clone()]);
+        let remove = choose(Selection::Remove, vec![a.clone(), b.clone()]);
+        assert!(choose(Selection::Restart, vec![a.clone(), b])
+            .fit(&goal)
+            .is_err());
+        assert!(choose(Selection::Remove, vec![a.clone(), a])
+            .fit(&goal)
+            .is_err());
+        integrate(&mut goal, "c").unwrap();
+        assert_eq!(
+            restart.clone().fit(&goal).unwrap().needs_at_rest(&goal),
+            [0]
+        );
+        assert_eq!(
+            remove.clone().fit(&goal).unwrap().needs_at_rest(&goal),
+            [0, 1]
+        );
+        start(&mut goal, "b");
+        assert!(remove.fit(&goal).is_err());
+        assert!(restart.fit(&goal).is_ok());
     }
 
     #[test]

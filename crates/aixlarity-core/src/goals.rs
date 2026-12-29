@@ -364,12 +364,26 @@ impl Goals {
     /// The whole text of tickets, also of those that were removed: they can come
     /// back.
     pub fn specs(&self, store: &Store, tickets: &[String]) -> io::Result<Vec<TicketSpec>> {
+        self.versioned_specs(store, tickets).map(|(specs, _)| specs)
+    }
+
+    /// The text and its version must be from one replay. Reading twice can
+    /// associate yesterday's assignment with today's permission to replace it.
+    pub fn versioned_specs(
+        &self,
+        store: &Store,
+        tickets: &[String],
+    ) -> io::Result<(Vec<TicketSpec>, Vec<commands::TicketVersion>)> {
         let board = self.board(store)?;
         let spec = |name: &String| {
             let index = board.position(name).ok_or_else(|| unknown(name))?;
-            Ok(board.ticket_spec(index).clone())
+            Ok((board.ticket_spec(index).clone(), board.version(index)))
         };
-        tickets.iter().map(spec).collect()
+        tickets
+            .iter()
+            .map(spec)
+            .collect::<io::Result<Vec<_>>>()
+            .map(|pairs| pairs.into_iter().unzip())
     }
 
     pub fn dossier(&self, store: &Store, ticket: &str) -> io::Result<Dossier> {
@@ -494,6 +508,19 @@ impl Goals {
         command: &Command,
         pictures: &[Picture],
     ) -> io::Result<bool> {
+        self.tell_with_receipt(store, command, pictures)
+            .await
+            .map(|(running, _)| running)
+    }
+
+    /// A queued command still has to be checked when the worker stops. Keep
+    /// its receipt so the editor can distinguish a rejection from a save.
+    pub async fn tell_with_receipt(
+        &self,
+        store: &Store,
+        command: &Command,
+        pictures: &[Picture],
+    ) -> io::Result<(bool, String)> {
         let mut command = command.clone();
         if let Command::Request { text, .. } | Command::Say { text, .. } = &mut command {
             commands::checked(text).map_err(failed)?;
@@ -506,32 +533,31 @@ impl Goals {
             store.enqueue(command)?
         };
         if store.is_running() {
-            return Ok(true);
+            return Ok((true, receipt));
         }
         let executor = launch::executor(&board.spec.executor, Means::default()).map_err(failed)?;
         match Engine::open(store.clone(), executor, Sandbox::Off).await {
             Ok(mut engine) => {
                 engine.read_inbox().await?;
-                if matches!(command, Command::FollowUp { .. }) {
+                if matches!(
+                    command,
+                    Command::FollowUp { .. }
+                        | Command::ResolveFailures { .. }
+                        | Command::Revise { .. }
+                        | Command::Selected { .. }
+                ) {
                     // A withdrawal or a second owner's edit might have
                     // arrived first. Only our own record proves success.
-                    let result = store.read()?.into_iter().rev().find_map(|r| match r.event {
-                        journal::Event::Edited { command, .. } if command == receipt => {
-                            Some(Ok(()))
-                        }
-                        journal::Event::Refused { command, why } if command == receipt => {
-                            Some(Err(failed(why)))
-                        }
-                        _ => None,
-                    });
-                    result.ok_or_else(|| {
-                        io::Error::other("Check the ticket list before trying again.")
-                    })??;
+                    if !store.change_recorded(&receipt)? {
+                        return Err(io::Error::other(
+                            "Check the ticket list before trying again.",
+                        ));
+                    }
                 }
-                Ok(false)
+                Ok((false, receipt))
             }
             // Someone started it at this very moment and reads the inbox.
-            Err(_) if store.is_running() => Ok(true),
+            Err(_) if store.is_running() => Ok((true, receipt)),
             Err(error) => Err(error),
         }
     }

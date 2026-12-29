@@ -114,7 +114,7 @@ def exercise(browser, binary, goal, locale, width, shots):
                         return
                     if body["method"] == "goals/executors":
                         return request.fulfill(json={"result": {"executors": [{"id": "fake", "models": []}]}})
-                    if body["method"] == "goals/command" and body["params"]["command"]["do"] != "edit":
+                    if body["method"] == "goals/command" and body["params"]["command"]["do"] not in {"edit", "revise"}:
                         errors.append("Unexpected action")
                         return request.abort()
                 return request.continue_()

@@ -1,6 +1,7 @@
 //! Agents that lie, dawdle, trespass and collide, played by the fake executor.
 
 use super::*;
+use crate::goals::commands::{FailureRef, Recovery};
 use crate::goals::fake::FakeExecutor;
 use crate::goals::journal::Record;
 use crate::goals::repo::tests::{sample, user_git, Sample};
@@ -153,6 +154,27 @@ async fn unreviewed_text_cannot_poison_the_next_tickets_starting_files() {
     assert_eq!(world.failures(), [Cause::ContextBlocked]);
     let board = engine.board();
     assert!(board.tickets[0].context_blocked());
+    let recover = |resolution| {
+        Command::ResolveFailures {
+            failures: vec![FailureRef {
+                ticket: "first".into(),
+                seq: board.tickets[0].failure_seq.unwrap(),
+            }],
+            resolution,
+        }
+        .fit(board)
+    };
+    assert!(recover(Recovery::Recheck).is_err());
+    assert!(recover(Recovery::Retry {
+        fresh: false,
+        note: None
+    })
+    .is_err());
+    assert!(recover(Recovery::Retry {
+        fresh: true,
+        note: None
+    })
+    .is_ok());
     assert_eq!(board.tickets[1].attempt, 0);
     assert_eq!(board.head, board.base);
     assert!(!world
@@ -271,6 +293,100 @@ async fn after_the_last_try_the_user_decides() {
     let stuck = &engine.board().tickets[0];
     assert_eq!((stuck.attempt, stuck.turn), (1, 3));
     assert_eq!(world.failures().len(), 2);
+}
+
+#[tokio::test]
+async fn a_pending_failure_decision_survives_unrelated_work_but_not_another_attempt() {
+    let world = world(
+        json!({"limits":{"tries":1}}),
+        &[
+            ("a", &[], "a", "write a/x wrong", "grep right a/x"),
+            ("b", &[], "b", "write b/x wrong", "grep right b/x"),
+        ],
+    )
+    .await;
+    let (mut engine, outcome) = world.start().await;
+    assert_eq!(outcome, Outcome::Waiting(Stuck::NeedsYou));
+    let references = |board: &Board| -> Vec<FailureRef> {
+        let goal = crate::goals::view::goal(board, false, board.updated_at);
+        goal.needs
+            .into_iter()
+            .flat_map(|need| need.items)
+            .map(|item| FailureRef {
+                ticket: item.ticket,
+                seq: item.failure_seq.unwrap(),
+            })
+            .collect()
+    };
+    let all = references(engine.board());
+    assert_eq!(all.len(), 2);
+    let recheck = |failures| Command::ResolveFailures {
+        failures,
+        resolution: Recovery::Recheck,
+    };
+    let retry = Command::ResolveFailures {
+        failures: all.clone(),
+        resolution: Recovery::Retry {
+            fresh: true,
+            note: None,
+        },
+    };
+    assert!(retry.clone().fit(engine.board()).is_ok());
+    assert!(recheck(vec![]).fit(engine.board()).is_err());
+    assert!(recheck(vec![all[0].clone(); 2])
+        .fit(engine.board())
+        .is_err());
+    // Queue two decisions against the same view before the runner reads
+    // either. An intervening recheck must invalidate the entire later batch.
+    world.tell(recheck(vec![all[0].clone()]));
+    let stale = world.store.enqueue(&retry).unwrap();
+    assert_eq!(
+        within(engine.run()).await,
+        Outcome::Waiting(Stuck::NeedsYou)
+    );
+    let now = references(engine.board());
+    assert_ne!(all[0].seq, now[0].seq);
+    assert_eq!(all[1], now[1]);
+    assert!(world
+        .events()
+        .iter()
+        .any(|r| matches!(&r.event, Event::Refused { command, why }
+        if *command == stale && why.contains("failures changed"))));
+    assert!(!world
+        .events()
+        .iter()
+        .any(|r| matches!(&r.event, Event::Retried { .. })));
+    drop(engine);
+    // Replaying a journal on a clock with no resolution still disambiguates
+    // the two failures. A valid request on ticket b remains usable.
+    let mut records = world.events();
+    for record in &mut records {
+        record.at = 123;
+    }
+    let replayed = Board::replay(&records).unwrap();
+    assert_eq!(references(&replayed), now);
+    assert!(retry.fit(&replayed).is_err());
+    assert!(recheck(all.clone()).fit(&replayed).is_err());
+    assert!(recheck(vec![all[1].clone()]).fit(&replayed).is_ok());
+    world.tell(Command::ResolveFailures {
+        failures: now,
+        resolution: Recovery::Retry {
+            fresh: false,
+            note: Some("Check the expected value in both reports".into()),
+        },
+    });
+    let mut restored = world.open().await;
+    restored.read_inbox().await.unwrap();
+    assert!(restored
+        .board()
+        .tickets
+        .iter()
+        .all(|ticket| ticket.failure_seq.is_none()));
+    assert!(world
+        .events()
+        .iter()
+        .any(|r| matches!(&r.event, Event::Retried { tickets, .. }
+        if tickets == &["a", "b"])));
 }
 
 #[tokio::test]

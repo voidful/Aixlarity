@@ -333,6 +333,29 @@ impl Store {
         self.enqueue(command).map(drop)
     }
 
+    /// No command text or surrounding events leave the journal. In
+    /// particular another editor saving the same spec is not our receipt.
+    pub fn change_recorded(&self, receipt: &str) -> io::Result<bool> {
+        use super::journal::Event;
+        for record in self.read()?.into_iter().rev() {
+            match record.event {
+                Event::Edited { command, .. }
+                | Event::RevisedAndRestarted { command, .. }
+                | Event::Retried { command, .. }
+                | Event::Rechecked { command, .. }
+                    if command == receipt =>
+                {
+                    return Ok(true)
+                }
+                Event::Refused { command, why } if command == receipt => {
+                    return Err(io::Error::other(why));
+                }
+                _ => (),
+            }
+        }
+        Ok(false)
+    }
+
     /// Return the same ID that the engine records. Another caller arriving at
     /// the same mode is not a receipt for our own request.
     pub fn enqueue(&self, command: &Command) -> io::Result<String> {

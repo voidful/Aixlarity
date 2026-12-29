@@ -170,6 +170,9 @@ pub struct PendingReview {
 
 #[derive(Clone, Debug)]
 pub struct Ticket {
+    /// Sequence of the last change to the assignment or the work being
+    /// replaced. Stopping a worker to apply a command is not a new revision.
+    pub(super) version: u64,
     pub phase: Phase,
     /// When it entered this phase.
     pub since: u64,
@@ -182,6 +185,9 @@ pub struct Ticket {
     pub turn: u32,
     /// Failed tries since the start, or since the user sent it back to work.
     pub failures: u32,
+    /// Journal record of the failure currently awaiting a decision. Two
+    /// attempts can fail in the same millisecond, even with the same reason.
+    pub(super) failure_seq: Option<u64>,
     /// Consecutive runs without a result. A provider may report zero cost
     /// on every refusal, so money alone cannot bound automatic retries.
     pub(super) interruptions: u32,
@@ -239,6 +245,7 @@ pub struct Ticket {
 impl Ticket {
     fn new(at: u64) -> Self {
         Self {
+            version: 0,
             phase: Phase::Queued(Next::Fresh { hint: None }),
             since: at,
             past: Vec::new(),
@@ -246,6 +253,7 @@ impl Ticket {
             attempt: 0,
             turn: 0,
             failures: 0,
+            failure_seq: None,
             interruptions: 0,
             waiting_for: 0,
             promised: 0,
@@ -699,6 +707,7 @@ impl Board {
         // Only who has promised something can change it.
         if promise.is_some() && remarks.promise.is_some() {
             promise.clone_from(&remarks.promise);
+            self.tickets[index].version = seq;
             self.promise_changed(index, seq);
         }
     }
@@ -729,6 +738,13 @@ impl Board {
 
     pub fn position(&self, ticket: &str) -> Option<usize> {
         self.index.get(ticket).copied()
+    }
+
+    pub fn version(&self, index: usize) -> super::commands::TicketVersion {
+        super::commands::TicketVersion {
+            ticket: self.ticket_spec(index).id.clone(),
+            seq: self.tickets[index].version,
+        }
     }
 
     pub fn ticket_spec(&self, index: usize) -> &TicketSpec {
@@ -1055,6 +1071,7 @@ impl Board {
                     return Err(format!("'{}' starts out of order", step.ticket));
                 }
                 let ticket = &mut self.tickets[index];
+                ticket.version = record.seq;
                 if ticket.waiting_for > 0 {
                     return Err(format!("'{}' starts before its dependencies", step.ticket));
                 }
@@ -1116,6 +1133,9 @@ impl Board {
                 ticket.estimated |= *estimated;
                 ticket.worked_ms += at.saturating_sub(ticket.turn_started);
                 ticket.note_end(matches!(outcome, TurnOutcome::Interrupted { .. }));
+                if !matches!(outcome, TurnOutcome::Interrupted { .. }) {
+                    ticket.version = record.seq;
+                }
                 for note in &mut ticket.notes {
                     note.sent = false;
                 }
@@ -1145,7 +1165,7 @@ impl Board {
                         ticket.enter(Phase::Queued(next.clone()), at);
                     }
                     TurnOutcome::Failed { failure } => {
-                        ticket.fail(failure, at);
+                        ticket.fail(failure, at, record.seq);
                         // What a ticket may cost, and what is installed, has nothing
                         // to do with the others.
                         if !matches!(failure.cause, Cause::OverBudget | Cause::NoProgram) {
@@ -1171,6 +1191,7 @@ impl Board {
                     return Err(format!("'{}' was not waiting for checks", step.ticket));
                 }
                 ticket.evidence.clone_from(evidence);
+                ticket.version = record.seq;
                 match outcome {
                     CheckOutcome::Passed { commit, onto } => {
                         let (commit, onto) = (commit.clone(), onto.clone());
@@ -1192,7 +1213,7 @@ impl Board {
                         }
                     }
                     CheckOutcome::Failed { failure } => {
-                        ticket.fail(failure, at);
+                        ticket.fail(failure, at, record.seq);
                         self.throttle.bad();
                     }
                 }
@@ -1266,6 +1287,9 @@ impl Board {
                     return Err("unexpected model for this supervised ticket".into());
                 }
                 ticket.review_model = check;
+                if !matches!(outcome, ReviewOutcome::Interrupted) {
+                    ticket.version = record.seq;
+                }
                 // A model verdict cannot veto the independent check. Also
                 // enforce that invariant on replay of the journal.
                 if matches!(
@@ -1303,7 +1327,7 @@ impl Board {
                                 base: None,
                                 tree: None,
                             },
-                        }, at);
+                        }, at, record.seq);
                         ticket.pending_review = Some(PendingReview {
                             review: record.seq,
                             commit: checked,
@@ -1312,7 +1336,7 @@ impl Board {
                         });
                     }
                     ReviewOutcome::Failed { failure } => {
-                        ticket.fail(failure, at);
+                        ticket.fail(failure, at, record.seq);
                         self.throttle.bad();
                     }
                     ReviewOutcome::Interrupted => ticket.enter(
@@ -1335,6 +1359,7 @@ impl Board {
                 let index = self.confirmable(ticket, commit, *review)?;
                 let state = &mut self.tickets[index];
                 let pending = state.pending_review.take().expect("confirmed above");
+                state.version = record.seq;
                 state.last_failure = None;
                 state.approval = Some(pending.reason);
                 self.verify(index, pending.commit, pending.onto, at);
@@ -1342,6 +1367,7 @@ impl Board {
             }
             Event::Merged { step, outcome, .. } => {
                 let index = self.current(step)?;
+                self.tickets[index].version = record.seq;
                 let ticket = &mut self.tickets[index];
                 if !matches!(ticket.phase, Phase::Verified { .. }) {
                     return Err(format!("'{}' was not verified", step.ticket));
@@ -1363,7 +1389,7 @@ impl Board {
                         self.outdate_findings(index);
                     }
                     MergeOutcome::Failed { failure } => {
-                        ticket.fail(failure, at);
+                        ticket.fail(failure, at, record.seq);
                         self.throttle.bad();
                     }
                 }
@@ -1385,6 +1411,7 @@ impl Board {
                     allowed: *allowed,
                     note: note.clone(),
                 };
+                ticket.version = record.seq;
                 ticket.enter(Phase::Queued(next), at);
                 self.note_command(Some(command));
             }
@@ -1406,6 +1433,7 @@ impl Board {
                         (Phase::Parked(_), false) => ticket.go_on(at),
                         (_, false) => return Err(format!("'{name}' is not out of tries")),
                     }
+                    ticket.version = record.seq;
                     if let Some(text) = note {
                         ticket.hear(record.seq, text);
                     }
@@ -1419,11 +1447,26 @@ impl Board {
                         return Err(format!("'{name}' has nothing that could be checked again"));
                     }
                     self.tickets[index].check_again(at);
+                    self.tickets[index].version = record.seq;
                 }
                 self.note_command(Some(command));
             }
             Event::Edited { command, edit } => {
                 self.edit(edit, record.seq, at)?;
+                self.note_command(Some(command));
+            }
+            Event::RevisedAndRestarted { command, ticket } => {
+                let index = self.unfinished(&ticket.id)?;
+                let old = &self.tickets[index];
+                if old.attempt == 0 || old.phase.stage() == Stage::Working {
+                    return Err(format!("'{}' cannot restart now", ticket.id));
+                }
+                let edit = Edit {
+                    change: vec![(**ticket).clone()],
+                    ..Edit::default()
+                };
+                self.edit(&edit, record.seq, at)?;
+                self.tickets[index].start_over(at);
                 self.note_command(Some(command));
             }
             Event::Said {
@@ -1485,6 +1528,7 @@ impl Board {
                 for name in tickets {
                     let index = self.unfinished(name)?;
                     self.tickets[index].held = *on;
+                    self.tickets[index].version = record.seq;
                 }
                 self.note_command(Some(command));
             }
@@ -1597,6 +1641,7 @@ impl Board {
                 spec.executor = (executor != &self.spec.executor).then(|| executor.clone());
                 self.spec.validate_ticket(&spec)?;
                 self.spec.tickets[index] = spec;
+                self.tickets[index].version = record.seq;
             }
             Event::Budget { command, usd } => {
                 self.budget_usd = Some(*usd);
@@ -1793,6 +1838,7 @@ impl Board {
                 }
             }
             let added = &mut self.tickets[self.index[&ticket.id]];
+            added.version = id;
             added.follow_up_of = original;
             if original.is_some() {
                 added.held = true;
@@ -1801,6 +1847,7 @@ impl Board {
         for ticket in &edit.change {
             let index = self.unfinished(&ticket.id)?;
             self.change(index, ticket, id, at)?;
+            self.tickets[index].version = id;
         }
         for name in &edit.remove {
             let index = self.unfinished(name)?;
@@ -2053,6 +2100,7 @@ impl Ticket {
     }
 
     fn enter(&mut self, phase: Phase, at: u64) {
+        self.failure_seq = None;
         self.pending_review = None;
         if !matches!(phase, Phase::Verified { .. } | Phase::Integrated { .. }) {
             self.approval = None;
@@ -2066,7 +2114,7 @@ impl Ticket {
         self.since = at;
     }
 
-    fn fail(&mut self, failure: &Failure, at: u64) {
+    fn fail(&mut self, failure: &Failure, at: u64, sequence: u64) {
         self.failures += 1;
         self.last_failure = Some(failure.clone());
         let next = failure.next.clone();
@@ -2075,6 +2123,7 @@ impl Ticket {
             false => Phase::Queued(next),
         };
         self.enter(phase, at);
+        self.failure_seq = failure.gave_up.then_some(sequence);
         if let Some(moment) = self.past.last_mut() {
             moment.cause = Some(failure.cause);
         }

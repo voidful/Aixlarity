@@ -263,6 +263,8 @@ pub struct Item {
     pub said: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub call: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub failure_seq: Option<u64>,
     pub since: u64,
     /// Tickets currently waiting to start or be checked, directly or indirectly.
     pub holds_up: usize,
@@ -655,6 +657,7 @@ fn needs(
             detail,
             said,
             call,
+            failure_seq: ticket.failure_seq,
             since: ticket.since,
             holds_up: waits
                 .get_or_insert_with(|| Waiters::new(board))
@@ -766,6 +769,7 @@ fn to_look_at(board: &Board) -> Vec<Item> {
                 detail: spec.look_at.join("\n"),
                 said: None,
                 call: None,
+                failure_seq: None,
                 since: ticket.since,
                 holds_up: 0,
                 can_be_checked: false,
@@ -812,6 +816,7 @@ fn suggested(board: &Board) -> Vec<Item> {
         detail: what.to_string(),
         said: None,
         call: None,
+        failure_seq: None,
         since: at,
         holds_up: 0,
         can_be_checked: false,

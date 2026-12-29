@@ -14,6 +14,7 @@ import { language, t } from './i18n.js';
 import { isWanted, neighbour, place } from './layout.js';
 import { besides, list, showLine } from './list.js';
 import { arrange, needs } from './needs.js';
+import { requests } from './requests.js';
 import { serverNow, take } from './news.js';
 import { callAbout } from './notify.js';
 import { destination, openSwitcher, switcher, watchOverview } from './overview.js';
@@ -106,6 +107,7 @@ function nothingOpen() {
 		sort: undefined, folds: new Set(['integrated']), arranged: undefined, inUse: 0,
 		/** The decisions in order, and by ticket. */
 		needs: [], asks: new Map(),
+		requests: undefined, located: undefined,
 		deliveries: undefined, instructionIssues: undefined, recap: undefined, seenThrough: undefined, waits: undefined, waitSummary: undefined,
 		/** Whom the user means, and the frame while the mouse is drawing one. */
 		chosen: new Set(), frame: undefined,
@@ -582,7 +584,7 @@ function settle() {
 	for (const card of root.querySelectorAll('.decision')) {
 		// The preview and apply buttons can occupy exactly the same pixels.
 		const primary = card.classList.contains('accept') && card.querySelector('.buttons .primary')?.dataset.result;
-		const place = [card.offsetTop, card.offsetHeight, card.dataset.tickets, primary].join(' ');
+		const place = [card.offsetTop, card.offsetHeight, card.dataset.tickets, card.dataset.revision, primary].join(' ');
 		if (card.place !== place) {
 			card.place = place;
 			card.toggleAttribute('data-moved', true);
@@ -610,6 +612,7 @@ function screen() {
 			h('div.stage', {}, view(app), (app.form || app.selected !== undefined) && ticket(app), app.toast && toast()),
 			app.view !== 'result' && !app.form && !isGuest() && desk(app)),
 		isGuest() ? looksOn(app) : app.goal.mode === 'draft' ? before(app) : needs(app),
+		app.requests && !isGuest() && requests(app),
 		app.deliveries && !isGuest() && deliveries(app),
 		app.recap && recap(app),
 		app.waits && waits(app),
@@ -700,7 +703,7 @@ document.onkeydown = event => {
 		if (event.key === 'Escape' && !event.target.closest('textarea, input, select')) leaveOversight(app);
 		return;
 	}
-	if (app.deliveries || app.recap || app.overview?.open || app.waits) return;
+	if (app.requests || app.deliveries || app.recap || app.overview?.open || app.waits) return;
 	const field = event.target.closest('input:not([type=checkbox]), textarea, select');
 	const withKey = event.metaKey || event.ctrlKey;
 	if (event.key === 'Escape') {
@@ -736,7 +739,9 @@ document.onkeydown = event => {
 	} else if (event.key === 'y' || event.key === 'n') {
 		// Only for a decision that visibly has the keyboard. There is no key that
 		// allows something the user has not gone to.
-		event.target.closest('.decision:not([data-moved])')?.querySelector(`[data-key=${event.key}]`)?.click();
+		if (!event.target.closest('[data-located], [data-summary]')) {
+			event.target.closest('.decision:not([data-moved])')?.querySelector(`[data-key=${event.key}]`)?.click();
+		}
 	}
 };
 

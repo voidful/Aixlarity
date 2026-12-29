@@ -9,7 +9,13 @@ const attribute = (node, name) => node.attributes?.get(name);
 const disabled = node => node.attributes.has('disabled');
 const item = ticket => ({
 	ticket, title: ticket, call: 'ask-' + ticket, since: 10, detail: 'same cause', holds_up: 0, can_be_checked: true,
+	failure_seq: Number(ticket.split('-')[1]) || 90,
 });
+const failed = (...numbers) => numbers.map(seq => ({ ticket: 'task-' + seq, seq }));
+const retry = (failures, fresh = false) => ({
+	do: 'resolve_failures', failures, resolution: { action: 'retry', fresh, note: 'keep the rest' },
+});
+const recheck = failures => ({ do: 'resolve_failures', failures, resolution: { action: 'recheck' } });
 
 /** Draw the real decision, including the checkboxes that survive a live update. */
 function panel(kind, count, target) {
@@ -86,7 +92,7 @@ test('entering a group by age brings the oldest ticket above the fold and isolat
 	assert.equal(boxes().length, 21);
 	assert.equal(boxes().filter(box => box.checked).length, 1);
 	submit();
-	assert.deepEqual(sent[0].tickets, ['task-20']);
+	assert.deepEqual(sent[0], retry(failed(20)));
 	draw(items.slice(0, -1));
 	assert.doesNotMatch(root.text, /longest wait when you opened/);
 	assert.ok(boxes().every(box => !box.checked));
@@ -113,7 +119,7 @@ test('group impact is the union, independent of which commands the user selects'
 	draw(items, 2);
 	assert.match(root.text, /Waiting on this group · 2 tickets/);
 	submit();
-	assert.deepEqual(sent[0].tickets, ['task-2']);
+	assert.deepEqual(sent[0], retry(failed(2)));
 	draw(items, 4);
 	assert.doesNotMatch(root.text, /Shared tickets count once/);
 });
@@ -125,12 +131,8 @@ for (const count of [7, 20]) {
 		submit();
 		submit('over');
 		button('Check 6 again').onclick();
-		const tickets = items.slice(0, 6).map(item => item.ticket);
-		assert.deepEqual(sent, [
-			{ do: 'retry', fresh: false, note: 'keep the rest', tickets },
-			{ do: 'retry', fresh: true, note: 'keep the rest', tickets },
-			{ do: 'recheck', tickets },
-		]);
+		const failures = failed(1, 2, 3, 4, 5, 6);
+		assert.deepEqual(sent, [retry(failures), retry(failures, true), recheck(failures)]);
 		// A submit can beat the next animation frame. Re-read the current selection.
 		boxes().forEach(box => check(box, false));
 		submit();
@@ -157,7 +159,7 @@ test('revealing a hidden ticket identifies it without checking it or its neighbo
 	draw();
 	submit('over');
 	button('Check again').onclick();
-	assert.deepEqual(sent.map(command => command.tickets), [['task-13'], ['task-13']]);
+	assert.deepEqual(sent, [retry(failed(13), true), recheck(failed(13))]);
 });
 
 test('expanding a card and receiving another failure cannot grow the retry selection', () => {
@@ -170,7 +172,7 @@ test('expanding a card and receiving another failure cannot grow the retry selec
 	draw([{ ...items[6], can_be_checked: false }, ...items.slice(0, 6)]);
 	assert.equal(button('Check'), undefined);
 	submit();
-	assert.deepEqual(sent[0].tickets, ['task-7']);
+	assert.deepEqual(sent[0], retry(failed(7)));
 	draw([{ ...items[6], since: 200 }]);
 	assert.equal(boxes()[0].checked, false);
 	assert.ok(disabled(button('Try again')));
@@ -223,5 +225,55 @@ test('a blocked handoff can only restart with a new session, including Enter', (
 	assert.equal(button('Check again'), undefined);
 	assert.ok(button('Start over'));
 	submit();
-	assert.deepEqual(sent, [{ do: 'retry', fresh: true, note: 'keep the rest', tickets: ['task-1'] }]);
+	assert.deepEqual(sent, [retry(failed(1), true)]);
+});
+
+test('same-millisecond failures cannot inherit earlier checkboxes or clicks', () => {
+	const { app, items, draw, boxes, sent, submit, button } = panel('look', 2);
+	const old = button('Check 2 again').onclick;
+	const messages = [];
+	app.report = text => messages.push(text);
+	draw([{ ...items[0], failure_seq: 200 }, items[1]]);
+	assert.deepEqual(boxes().map(box => box.checked), [false, true]);
+	old();
+	assert.deepEqual(sent, []);
+	draw([{ ...items[0], failure_seq: 200 }, items[1]]);
+	const changed = button('Check again').onclick;
+	app.asks.get(items[1].ticket).item = { ...items[1], failure_seq: 201 };
+	changed();
+	submit();
+	assert.equal(sent.length, 0);
+	assert.equal(messages.length, 3);
+});
+
+test('a search hit cannot submit a different selection by click, hotkey or form submission', () => {
+	for (const kind of ['look', 'approve']) {
+		const { app, items, boxes, sent, button, draw, submit } = panel(kind, 25);
+		const action = () => button(kind === 'look' ? 'Check 6 again' : 'Allow 6 of 25');
+		const prior = action().onclick;
+		app.located = items.at(-1);
+		prior(); // Even before the new frame.
+		draw();
+		assert.ok(disabled(action()));
+		action().onclick();
+		if (kind === 'look') {
+			assert.ok(disabled(button('Try 6')) && disabled(button('Start over')));
+			submit();
+			submit('over');
+		} else {
+			assert.ok(disabled(button('No, do this instead')));
+		}
+		assert.deepEqual(sent, []);
+		const currentTarget = { closest: () => ({ querySelector() {} }) };
+		button('Return to group').onclick({ currentTarget });
+		draw();
+		assert.equal(app.located, undefined);
+		assert.equal(button('Return to group'), undefined);
+		assert.equal(boxes().length, 6);
+		assert.equal(disabled(action()), false);
+		assert.deepEqual(sent, []);
+		action().onclick();
+		assert.deepEqual(kind === 'look' ? sent[0].failures.map(f => f.ticket) : sent.map(c => c.ticket),
+			items.slice(0, 6).map(item => item.ticket));
+	}
 });

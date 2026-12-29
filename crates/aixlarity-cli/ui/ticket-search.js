@@ -10,6 +10,7 @@ export function ticketSearch({ label, placeholder = t`Title or ID`, value, found
 			digits(found), ' / ', digits(total)),
 			h('input', { type: 'text', role: 'searchbox', placeholder, 'aria-label': label,
 				autocomplete: 'off', spellcheck: 'false', autocapitalize: 'none', value,
+				'data-rendered-query': found ? value : undefined,
 				oninput: event => change(event.target.value),
 				onkeydown: event => {
 					if (event.isComposing || event.keyCode === 229) return;
@@ -19,10 +20,17 @@ export function ticketSearch({ label, placeholder = t`Title or ID`, value, found
 						change('');
 					} else if (event.key === 'Enter') {
 						event.preventDefault();
-						// An input event can arrive before the new rows were drawn.
-						if (found && value === event.target.value) {
-							event.target.closest('.ticket-search').parentElement.querySelector(target)?.focus();
-						}
+						// A fast Enter can arrive in the same frame as a paste. Move
+						// only after those exact results have been drawn. Never pick
+						// the first row of the previous query or take focus back.
+						const input = event.target;
+						const query = input.value;
+						const move = () => input.closest('.ticket-search').parentElement.querySelector(target)?.focus();
+						if (found && value === query) move();
+						else if (value !== query && input.isConnected) requestAnimationFrame(() => {
+							if (input === document.activeElement && input.value === query &&
+								input.dataset.renderedQuery === query) move();
+						});
 					}
 				},
 			})),

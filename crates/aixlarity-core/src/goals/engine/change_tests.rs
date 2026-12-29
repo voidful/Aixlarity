@@ -161,6 +161,48 @@ async fn a_ticket_can_join_while_others_are_at_work() {
 }
 
 #[tokio::test]
+async fn two_editors_cannot_overwrite_and_restart_each_others_work() {
+    let rows = [("a", &[][..], "a", "write a/half old\nhang", "test -f a/x")];
+    let world = world(json!({}), &rows).await;
+    let (engine, outcome) = world
+        .work(async {
+            world.until_stage("a", Stage::Working).await;
+            let observed = world.now().version(0);
+            let revise = |instructions| Command::Revise {
+                versions: vec![observed.clone()],
+                changes: vec![ticket(
+                    "a",
+                    &[],
+                    "a",
+                    instructions,
+                    "test ! -f a/half && grep -q new a/x",
+                )],
+                restart: true,
+            };
+            world.tell(revise("write a/x new"));
+            world.tell(revise("write a/x stale"));
+        })
+        .await;
+    assert_eq!(outcome, Outcome::Done, "{}", world.story());
+    let events = world.events();
+    assert_eq!(
+        events
+            .iter()
+            .filter(|r| matches!(r.event, Event::RevisedAndRestarted { .. }))
+            .count(),
+        1
+    );
+    assert!(!events
+        .iter()
+        .any(|r| matches!(r.event, Event::Retried { .. } | Event::Edited { .. })));
+    assert!(events
+        .iter()
+        .any(|r| matches!(&r.event, Event::Refused { why, .. } if why.contains("changed"))));
+    assert_eq!(engine.board().ticket("a").attempt, 2);
+    assert_eq!(world.file("a/x"), "new");
+}
+
+#[tokio::test]
 async fn an_agent_never_goes_on_with_a_ticket_that_changed() {
     let rows = [(
         "a",

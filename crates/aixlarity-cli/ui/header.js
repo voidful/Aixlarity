@@ -11,6 +11,7 @@ import { fromProgram, t } from './i18n.js';
 import { enoughAgents } from './layout.js';
 import { serverNow } from './news.js';
 import { otherGoals } from './overview.js';
+import { searchRequests } from './requests.js';
 import { zoom } from './score.js';
 import { share } from './share.js';
 import { BRAKES, count, digits, duration, money, STATES } from './words.js';
@@ -284,14 +285,14 @@ const LEGEND = [
 	['working', t`working`, ['working']],
 	['claimed', t`being checked`, ['claimed']],
 	['verified', t`being integrated`, ['verified']],
-	['blocked', t`need you`, ['asking', 'parked'], t`needs you`],
+	['blocked', t`tickets need attention`, ['asking', 'parked'], t`ticket needs attention`],
 	['waiting', t`waiting`, ['waiting']],
 	['held', t`on hold`, ['held']],
 	['suggested', t`suggested`, ['suggested']],
 	['integrated', t`integrated`, ['integrated']],
 ];
 /** Shown only if there are any. */
-const RARE = new Set(['held', 'suggested']);
+const RARE = new Set(['blocked', 'held', 'suggested']);
 
 /** What the fills mean, how many there are, and a way to see only those. */
 function legend(app) {
@@ -328,6 +329,7 @@ function views(app) {
 		found && (found.length > 0
 			? h('button.link', { key: 'found', type: 'button', onclick: () => choose(app, found) }, t`Select ${count(found.length, 'ticket')}`)
 			: h('span.dim', { key: 'found' }, t`None found`)),
+		!isGuest() && app.goal.mode !== 'draft' && found && searchRequests(app, found),
 		app.view === 'timeline' && h('span.group', { role: 'group', 'aria-label': t`Zoom` },
 			h('button', { type: 'button', onclick: () => zoom(app, 0.5), disabled: app.zoom <= 1, title: t`See more`, 'aria-label': t`See more` }, '−'),
 			h('button', { type: 'button', onclick: () => zoom(app, 0), disabled: app.zoom <= 1, title: t`See everything` }, t`Fit`),

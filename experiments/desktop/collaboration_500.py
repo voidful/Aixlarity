@@ -181,9 +181,9 @@ class Replay(Visit):
                 self.lost = True
                 return route.abort()
             if verb in (
-                {"answer", "retry", "mode", "forget"}
+                {"answer", "retry", "resolve_failures", "mode", "forget"}
                 if self.scripted
-                else {"first", "hold", "edit", "adjust_quotas", "workers", "budget", "say", "unsay"}
+                else {"first", "hold", "edit", "revise", "adjust_quotas", "workers", "budget", "say", "unsay"}
             ):
                 return route.continue_()
         elif method in {

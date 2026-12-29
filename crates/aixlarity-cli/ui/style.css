@@ -778,6 +778,14 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .form footer button { flex: none; }
 .form footer p { min-width: 0; margin-left: 8px; overflow-wrap: anywhere; }
 .form footer [role=alert] { max-height: 7em; overflow: auto; }
+.revision { min-height: 0; overflow: auto; padding: 16px 20px; }
+.revision h3 { font-size: 17px; margin-bottom: 4px; }
+.revision fieldset { min-width: 0; margin-top: 16px; }
+.revision fieldset > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 10px; }
+.revision label { padding: 10px 14px; border: 1px solid var(--edge); border-radius: 8px; cursor: pointer; }
+.revision label:has(:checked) { border-color: var(--work); background: var(--work-ahead); }
+.revision input { width: auto; margin-right: 8px; }
+.revision pre { font: 13px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; margin: 6px 0 0; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-bottom: 6px; }
 .chips li { padding-left: 8px; border: 1px solid var(--edge); border-radius: 7px; }
 .check { display: flex; gap: 4px; margin-bottom: 6px; }
@@ -1404,6 +1412,30 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 /* The recap is an owner’s reading position. Keep approvals on the board,
    with their usual safeguards and context. */
 .needs-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
+.needs-title .number { white-space: nowrap; padding-inline: 7px; }
+.request-index, .request-sort, .located-actions { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+.request-index { justify-content: space-between; font-size: 13px; }
+.request-sort button[aria-pressed=true], .find-request, .request-index button {
+	border-color: var(--work);
+	background: var(--work-ahead);
+	color: var(--work);
+}
+.tickets [data-located] { padding: 10px; border-radius: 9px; background: var(--work-ahead); box-shadow: inset 3px 0 var(--work); }
+.tickets [data-located]:focus, .decision [data-summary]:focus { outline: 2px solid var(--work); outline-offset: 2px; }
+.located-actions { font-size: 13px; margin-block: 7px 3px; }
+.located-actions code { overflow-wrap: anywhere; }
+.located-actions > code:first-child, .located-actions .dim { flex: 1 1 auto; }
+.located-actions button.link { flex-basis: 100%; text-align: left; }
+.decision .selection-ids { display: block; max-height: 7.5em; overflow-y: auto; margin-top: 4px; }
+.located-actions button:disabled { color: var(--work); opacity: 1; }
+.decision [data-summary] { padding: 4px; border-radius: 5px; overflow-wrap: anywhere; }
+.group-notice { display: grid; justify-items: start; gap: 7px; padding: 10px; background: var(--attention); border-radius: 8px; font-size: 13px; }
+.group-notice button { min-height: 36px; }
+.requests li button:disabled { opacity: 1; color: var(--dim); }
+.requests .request-sort > button { flex: 1 1 auto; }
+@media (max-width: 620px), (pointer: coarse) {
+	.requests button, .find-request, .request-index button, .located-actions button, .group-notice button { min-height: 44px; }
+}
 .recap-open { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 5px 9px; font-size: 13px; color: var(--work); border-color: var(--line); font-weight: 600; }
 .recap-open i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .recap { width: min(610px, 95vw); }
