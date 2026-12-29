@@ -82,22 +82,38 @@ function draw() {
         if (desktop && !attempts && !blocked && !recovered) continue;
         const issue = element('div', '', 'issue');
         const [title, action] = issues[key];
-        const ratio = (n, total) => total ? '（' + (100 * n / total).toFixed(1) + '%）' : '';
+        const ratio = (n, total) => total && !data.partial ? '（' + (100 * n / total).toFixed(1) + '%）' : '';
         const consistent = recovered <= blocked && blocked <= attempts;
         issue.append(element('strong', title));
         if (consistent && attempts) {
             issue.append(element('p', `嘗試 ${format(attempts)} 次，遇到問題 ${format(blocked)} 次${ratio(blocked, attempts)}，其中重試成功 ${format(recovered)} 次${ratio(recovered, blocked)}。`));
-            if (blocked) issue.append(element('p', action));
+            if (blocked && !data.partial) issue.append(element('p', action));
         } else issue.append(element('p', consistent ? '尚未觀察到嘗試。' : '事件數量不一致，請檢查日期、篩選條件與匯出列數。'));
         problems.append(issue);
     }
     if (!problems.childElementCount) problems.append(element('p', '尚未觀察到操作。'));
     chart('pains', r.pains, pain);
     chart('needs', r.needs, id => needs[id][0]);
-    chart('pairs', r.pairs, id => {
-        const [problem, need] = id.split('/');
-        return pain(problem) + ' → ' + needs[need][0];
-    });
+    const filter = byId('pair-filter');
+    filter.replaceChildren(new Option('全部回覆', ''), ...r.pains.map(([id, count]) =>
+        new Option(`${pain(id)} · ${format(count)} 筆`, id)));
+    filter.disabled = !r.answers;
+    const drawPairs = () => {
+        const note = byId('pair-count');
+        if (filter.value) {
+            const { total, rows } = pairedNeeds(r, filter.value);
+            note.textContent = `共 ${format(r.answers)} 筆回覆，其中 ${format(total)} 筆選了「${pain(filter.value)}」。下方只列出這 ${format(total)} 筆回覆選的需求。`;
+            chart('pairs', rows, id => needs[id][0]);
+        } else {
+            note.textContent = r.answers ? `共 ${format(r.answers)} 筆回覆。箭頭左邊是遇到的問題，右邊是同一筆回覆選的需求。` : '';
+            chart('pairs', r.pairs, id => {
+                const [problem, need] = id.split('/');
+                return pain(problem) + ' → ' + needs[need][0];
+            });
+        }
+    };
+    filter.onchange = drawPairs;
+    drawPairs();
     chart('actions', r.actions, id => desktop ? issues[id][0] : labels[id] ?? id);
     byId('results').hidden = false;
 }
@@ -130,7 +146,8 @@ byId('source').onchange = async event => {
         status.textContent = `納入 ${format(data.rows.length)} 列彙整資料。`;
         if (data.excluded) status.textContent += ` 已排除 ${format(data.excluded)} 列不符格式或範圍的資料。`;
         if (data.thresholded) status.textContent += ' Google 可能已隱藏未達門檻的資料。';
-        if (data.excluded || data.thresholded) status.className = 'warn';
+        if (data.partial) status.textContent += ' 匯出資料可能不完整，暫不顯示比率。請縮短日期範圍後重新匯出，或改用彙整 API。';
+        if (data.excluded || data.thresholded || data.partial) status.className = 'warn';
         if (!data.rows.length) {
             status.textContent += ' 目前無法判斷使用者有哪些需求。請確認日期、欄位與事件設定。';
             return;

@@ -19,6 +19,7 @@ main{padding:1.4rem 0 4rem}
 .controls,.pair,.totals{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))}
 .pair{grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr))}
 label{display:grid;gap:.3rem;font-weight:600;min-width:0}
+#pair-label{max-width:27rem;margin-top:1rem}
 input,select{min-width:0;max-width:100%;font:inherit;background:white;border:1px solid #6d818c;border-radius:.5rem;min-height:2.8rem;padding:.5rem}
 input::file-selector-button{min-height:1.7rem;color:#005455;background:#ecf7f5;border:0;border-radius:.3rem;margin-right:.7rem}
 section,article{background:white;border-radius:.85rem;border:1px solid #d1dfe1;padding:clamp(1rem,3vw,1.45rem);margin-top:1rem;min-width:0}
@@ -75,7 +76,8 @@ code{overflow-wrap:anywhere}
 </div>
 <section>
     <h2>同一份回覆的問題與需求</h2>
-    <p>先選擇頁面或語言，查看哪些問題常和同一項需求一起出現。</p>
+    <label id="pair-label">依遇到的問題查看需求<select id="pair-filter" aria-controls="pairs" disabled></select></label>
+    <p id="pair-count" role="status"></p>
     <div id="pairs"></div>
 </section>
 <section>

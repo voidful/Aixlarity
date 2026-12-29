@@ -16,12 +16,14 @@ export const query = {
 const implicit = new Map([['page_view', 'view'], ['ax_desktop_start', 'start'], ['ax_need_open', 'need_open'],
     ['ax_need_cancel', 'need_cancel'], ['ax_need_submit', 'need_submit']]);
 const blank = new Set(['', '(not set)', '(未設定)', '(未設置)', '(未指定)']);
-function readRows(head, rows) {
+function readRows(head, rows, exploration = false) {
     const compact = !head.includes('ax_pain') && !head.includes('ax_need') && head.includes('ax_step');
     if (compact) head = [...head, 'ax_pain', 'ax_need'];
     const positions = [...fields, 'eventCount'].map(field => head.indexOf(field));
     if (positions.includes(-1) || new Set(head).size !== head.length) throw new Error('請確認匯出檔的欄位名稱與順序。');
     const result = { rows: [], excluded: 0, thresholded: false };
+    let total;
+    let observed = 0;
     for (let row of rows) {
         if (compact) {
             const code = row[positions[4]] ?? '';
@@ -29,20 +31,29 @@ function readRows(head, rows) {
             row = [...row, pain ?? '', need ?? ''];
         }
         const [name, surface, page, lang, step, pain, need, count] = positions.map(i => blank.has(row[i]) ? '' : row[i]);
-        if (!name && !surface && !page && !lang && !step && !pain && !need) continue; // Totals
+        const n = Number(count?.replaceAll(',', ''));
+        const valid = /^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(count) && Number.isSafeInteger(n);
+        if (!name && !surface && !page && !lang && !step && !pain && !need) {
+            if (valid) total = n;
+            continue;
+        }
+        // Compare the export's own total before removing unrecognized events.
+        // A capped table can otherwise make a common failure look rare.
+        if (valid) observed += n;
         const code = implicit.get(name) ?? step;
         const expected = surface === 'desktop' ? desktopSignal(lang, code, pain, need)
             : signal({ page, lang }, code, { pain, need });
-        const n = Number(count?.replaceAll(',', ''));
         if (row.length !== head.length || !expected || expected.params.ax_surface !== surface
             || expected.params.ax_page !== page || expected.name !== name
             || (expected.params.ax_step ?? '') !== step || (expected.params.ax_pain ?? '') !== pain
-            || (expected.params.ax_need ?? '') !== need || !/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(count)
-            || !Number.isSafeInteger(n) || n < 1) {
+            || (expected.params.ax_need ?? '') !== need || !valid || n < 1) {
             result.excluded++;
             continue;
         }
         result.rows.push({ name, surface, page, lang, step, pain, need, n });
+    }
+    if (exploration && (total === undefined ? result.rows.length + result.excluded >= 500 : observed !== total)) {
+        result.partial = true;
     }
     return result;
 }
@@ -84,7 +95,7 @@ export function fromExport(text) {
         if (/^(Event count|事件計數|事件次數|事件數量|事件數)$/i.test(label)) return 'eventCount';
         return label.replace(/^customEvent:/, '');
     });
-    return readRows(head, lines.map(line => parseLine(line, sep)));
+    return readRows(head, lines.map(line => parseLine(line, sep)), true);
 }
 
 const tasks = [['copy', 'copy_manual', 'copy_recovered'], ['repo', 'repo_invalid', 'repo_recovered'],
@@ -119,4 +130,14 @@ export function summarize(data, lang = '', page = '', surface = 'site') {
         actions: desktop ? rank(row => row.name === 'ax_success', row => row.step.slice(0, -5))
             : rank(row => ['ax_interest', 'ax_try', 'ax_android_link', 'ax_install'].includes(row.name), row => row.step),
     };
+}
+
+// Only a confirmed reply contains both choices. Never join to a separate
+// operation, even when it shares the same language, page and date.
+export function pairedNeeds(report, pain) {
+    const rows = report.pairs.flatMap(([key, count]) => {
+        const [problem, need] = key.split('/');
+        return problem === pain ? [[need, count]] : [];
+    });
+    return { total: rows.reduce((sum, [, count]) => sum + count, 0), rows };
 }

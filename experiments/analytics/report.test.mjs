@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { fromExport, summarize, query, fromApi } from './report.mjs';
+import { fromExport, summarize, query, fromApi, pairedNeeds } from './report.mjs';
 import { exportWeek } from './export.mjs';
 import { measurement } from '../../cloud/desktop-usage/worker.mjs';
 import { desktopTasks, desktopPains, desktopNeeds } from '../../crates/aixlarity-cli/ui/usage-codes.js';
@@ -21,6 +21,36 @@ const rows = [
     'ax_need_submit,site,home,en,need.quota.progress,quota,progress,1',
 ];
 const fixture = [header, ...rows].join('\r\n');
+
+test('follow a reported problem to the needs in the same replies, independently of action counts', () => {
+    const data = fromExport([fixture,
+        'ax_need_submit,site,home,en,need.waiting.alerts,waiting,alerts,2',
+        'ax_need_submit,site,home,en,need.waiting.none,waiting,none,1',
+        'ax_need_submit,desktop,workspace,en,need.waiting.review,waiting,review,3',
+        'ax_need_submit,site,home,zh_tw,need.waiting.progress,waiting,progress,1',
+    ].join('\n'));
+    const site = summarize(data, 'en');
+    assert.equal(site.answers, 8);
+    assert.deepEqual(pairedNeeds(site, 'waiting'), {
+        total: 7, rows: [['progress', 4], ['alerts', 2], ['none', 1]],
+    });
+    assert.deepEqual(pairedNeeds(site, 'mobile'), { total: 0, rows: [] });
+    assert.equal(pairedNeeds(summarize(data), 'waiting').total, 8);
+    assert.deepEqual(pairedNeeds(summarize(data, '', '', 'desktop'), 'waiting'),
+        { total: 3, rows: [['review', 3]] });
+});
+
+test('flag possible truncated CSV when the total or the exploration row limit suggests missing events', () => {
+    const h = '事件名稱,ax_surface,ax_page,ax_lang,ax_step,事件計數';
+    const row = 'page_view,site,home,zh_tw,(未設定),2';
+    const read = (total, n) => fromExport([h, ',,,,,' + total, ...Array(n).fill(row)].join('\r\n'));
+    assert.equal(!!read('2', 1).partial, false);
+    assert.equal(read('3', 1).partial, true);
+    assert.equal(read('1', 1).partial, true);
+    assert.equal(!!read('0', 0).partial, false);
+    assert.equal(fromExport([h, ...Array(500).fill(row)].join('\n')).partial, true);
+    assert.equal(!!read('"1,000"', 500).partial, false);
+});
 
 test('relay events round trip through a combined export without mixing denominators', () => {
     const actions = [{ kind: 'start' }, { kind: 'need_open' }, { kind: 'need_cancel' },
