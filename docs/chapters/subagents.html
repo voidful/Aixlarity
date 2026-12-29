@@ -1,11 +1,11 @@
 <div class="chapter-header">
     <span class="chapter-number">工具使用</span>
-    <h1><span>另一種做法：</span><span>由代理呼叫子代理</span></h1>
-    <p class="chapter-desc">Aixlarity 也有一個自己寫的代理迴圈，它可以用工具呼叫子代理。適合小規模，也適合用來了解原理。</p>
+    <h1>何時使用子代理？</h1>
+    <p class="chapter-desc">如果只想把一小部分工作分出去，主代理可以透過工具呼叫子代理。這一章比較這種做法和目標模式的分工方式。</p>
 </div>
 
 <div class="content-body">
-    <h2>兩種分工方式</h2>
+    <h2>目標模式和子代理怎麼選？</h2>
     <div class="comparison-table" data-plain>
         <table>
             <thead>
@@ -42,7 +42,7 @@
     </div>
     <p>主代理自己派工，好處是可以邊看結果邊調整，壞處是所有結果都要讀進它的對話，代理一多就塞滿了。一項研究發現，主代理帶超過 4 個實作的子代理就沒有好處，負責查資料的子代理則到 16 個都還有幫助（<a href="https://arxiv.org/abs/2610.17471">2610.17471</a>）。</p>
 
-    <h2><code>spawn_agent</code> 怎麼用</h2>
+    <h2>如何使用 <code>spawn_agent</code>？</h2>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">主代理送出的工具呼叫</span></div>
         <div class="window-body"><pre><code class="language-json">{
@@ -104,7 +104,7 @@ allowed_tools: [read_file, search_files, list_dir, fetch_url, spawn_agent]</code
     </div>
     <p>權限有三種模式。<code>suggest</code> 遇到寫檔和指令都會問；<code>auto-edit</code> 讓 <code>write_file</code> 直接執行，<code>apply_patch</code> 和指令照問；<code>full-auto</code> 只問高風險的事。任何模式下，高風險的動作都會問。</p>
 
-    <h2>加上自己的規則</h2>
+    <h2>如何加入自訂規則？</h2>
     <div class="comparison-table" data-plain>
         <table>
             <thead>

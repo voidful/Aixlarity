@@ -305,6 +305,31 @@ def reading(page, base, prefix, other):
         expect(paper.locator('.topic-body a[href="' + prefix + 'faq/#pro"]')).to_be_visible()
 
 
+def earlier_links(page, base):
+    """The original README still circulates with chapter links on the homepage."""
+    page.goto(base + "/#dual-harness")
+    expect(page).to_have_url(base + "/steering/")
+    expect(page.locator(".chapter h1")).to_contain_text("協作進度")
+    page.goto(base + "/")
+    # A bookmark may be opened with the homepage already on screen.
+    page.evaluate("location.hash = 'many-agents'")
+    expect(page).to_have_url(base + "/many-agents/")
+    expect(page.locator(".first-try")).to_be_visible()
+    page.goto(base + "/#web-version")
+    expect(page).to_have_url(base + "/web-version/")
+    for prefix in ("/", "/en/"):
+        # The initial anchor can move when the ten screenshots collapse.
+        page.goto(base + prefix + "#install")
+        expect(page.locator("#install-title")).to_be_in_viewport()
+        page.goto(base + prefix + "#shot-report")
+        expect(page.locator(".showcase figure:visible")).to_have_id("shot-report")
+        expect(page.locator("#shot-report")).to_be_in_viewport()
+        page.goto(base + prefix + "#tested")
+        expect(page.locator("#tested")).to_be_in_viewport()
+        assert page.locator("#tested").evaluate("""el => el.getBoundingClientRect().top >=
+            document.querySelector('.site-bar').getBoundingClientRect().bottom - 1""")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--browser", choices=("chromium", "firefox", "webkit"), default="chromium")
@@ -331,10 +356,11 @@ def main():
         invitation(page, base, "en", "/en/", "/")
         android_test(page, base, "zh-TW", "/", "/en/")
         android_test(page, base, "en", "/en/", "/")
+        earlier_links(page, base)
         assert not failures, failures
         print(f"{args.browser} {browser.version} · {len(pages)} pages × {len(WIDTHS)} widths · "
               "8 study downloads, 2 offline sheets, 2 Android QR codes, 2 Android PDFs, keyboard, clipboard, "
-              "10 gallery views, first exercise, topic links, print, language switching and offline disclosures passed")
+              "10 gallery views, first exercise, topic links, print, language switching, offline disclosures and older links passed")
 
 
 if __name__ == "__main__":

@@ -178,8 +178,17 @@ function head(page, body, day) {
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
     <link rel="stylesheet" href="${asset('try.css')}">` : ''}${page.address === '/' ? `
     <script>
-        // Links from before every page had its own address, such as /#tools
-        { const [, old] = location.hash.match(/^#([\\w-]+)$/) ?? []; if (${chapter}.test(old)) location.replace(\`/\${old}/\`); }
+        // Old README links used /#tools. The chapter on human oversight moved
+        // to /steering/. Keep in-page links such as #install on the homepage.
+        {
+            const openChapter = () => {
+                const id = location.hash.slice(1);
+                const target = id === 'dual-harness' ? 'steering' : id;
+                if (${chapter}.test(target)) location.replace('/' + target + '/');
+            };
+            addEventListener('hashchange', openChapter);
+            openChapter();
+        }
     </script>` : ''}
     <script type="application/ld+json">
 ${JSON.stringify({ '@context': 'https://schema.org', '@graph': facts(page, body, day) }, null, 2).replaceAll('<', '\\u003c')}

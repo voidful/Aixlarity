@@ -98,4 +98,16 @@
         for (const button of answers) button.hidden = false;
         answers[0].focus({ preventScroll: true });
     });
+
+    // The browser may have scrolled while all ten screenshots still took
+    // up space. Resolve bookmarks against the final gallery layout.
+    function revealSection() {
+        const target = document.getElementById(location.hash.slice(1));
+        if (!target?.matches('.home section, .home h2, .showcase figure')) return;
+        const selected = views.find(button => button.getAttribute('aria-controls') === target.id);
+        if (selected) show(selected);
+        target.scrollIntoView({ block: 'start' });
+    }
+    if (location.hash) requestAnimationFrame(revealSection);
+    window.addEventListener('hashchange', revealSection);
 })();

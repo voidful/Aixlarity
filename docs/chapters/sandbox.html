@@ -1,11 +1,11 @@
 <div class="chapter-header">
     <span class="chapter-number">工具使用</span>
-    <h1><span>沙箱：</span><span>閘門看不到的，</span><span>由它擋</span></h1>
-    <p class="chapter-desc">閘門只看得到指令的文字。指令執行之後做了什麼，要靠作業系統限制。</p>
+    <h1>沙箱限制哪些操作？</h1>
+    <p class="chapter-desc">權限閘門先檢查指令。執行指令時，沙箱再透過作業系統限制程式能讀寫的檔案和可用的網路連線。</p>
 </div>
 
 <div class="content-body">
-    <h2>為什麼要兩層</h2>
+    <h2>為什麼需要兩層檢查？</h2>
     <p><code>npm test</code> 看起來無害，但它執行的是代理剛寫好的程式。那段程式可以讀檔、連網、刪資料夾，閘門完全看不到。反過來，沙箱不知道哪些檔案屬於哪張工單，也不會解釋為什麼被擋。</p>
     <div class="comparison-table" data-plain>
         <table>
@@ -37,7 +37,7 @@
         </table>
     </div>
 
-    <h2>指令能碰到什麼</h2>
+    <h2>程式能存取哪些資源？</h2>
     <div class="comparison-table" data-plain>
         <table>
             <thead>
@@ -79,7 +79,7 @@
         <li><strong>macOS</strong> 只有一個共用的網路，所以開始檢查前先列出已經被占用的連接埠，一個一個擋下。測試寫錯位址，也不會清空你正在用的資料庫。列不出來時就不執行。</li>
     </ul>
 
-    <h2>不相信設定，直接測試</h2>
+    <h2>如何確認沙箱有生效？</h2>
     <p>廠商的沙箱寫得很好，但設定可能改名，更新可能改掉預設值，電腦也可能少裝一個元件。所以第一次讓代理在沒人看的情況下工作之前，先請它試著逃出去：</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">讓代理測試自己的沙箱</span></div>
@@ -113,7 +113,7 @@
     </div>
     <p>偵測的方式是真的用一次，不是看程式在不在。在容器或另一個沙箱裡，程式常常找得到卻不能用。</p>
 
-    <h2>同一個連結，兩種錯法</h2>
+    <h2>符號連結如何影響檔案權限？</h2>
     <p>第一次在真正的 GitHub Codespace 執行時，每張工單都停在同一個錯誤：「這台電腦沒有 <code>grep</code>」。那裡當然有 <code>grep</code>。原因是 <code>~/.docker</code> 在 Codespace 裡是一個連結，指到別的地方。</p>
     <ul>
         <li><strong>Linux 無法建立沙箱。</strong> <code>bwrap</code> 不允許把檔案掛載到符號連結上，導致所有檢查都無法執行。</li>
@@ -121,13 +121,13 @@
     </ul>
     <p>建不起來會被發現，沒擋到不會有任何訊息。修正以後，兩邊都先找出真正的位置再隱藏，測試也故意用連結。我們另外改了兩件事：開始前的測試改用正式的設定，不再用比較簡單的版本；沙箱自己失敗時，也不再當成缺少程式。</p>
 
-    <h2>它不保證什麼</h2>
+    <h2>沙箱有哪些限制？</h2>
     <ul>
         <li><strong>其他檔案讀得到。</strong> 代理可以讀你家目錄裡的一般文件，而它讀過的內容會送給模型廠商。</li>
         <li><strong>共用同一個作業系統核心。</strong> 擋得住意外和一般的誤用，擋不住懂核心漏洞的攻擊者。</li>
         <li><strong>不能判斷對錯。</strong> 代理在自己的範圍裡寫了有問題的程式，要靠驗收和你看差異。</li>
     </ul>
-    <p>專案裡有不能外流的資料時，請用另一台電腦或<a href="/web-version/">網頁版</a>，那裡只有這個專案。</p>
+    <p>隔離電腦或<a href="/web-version/">網頁版</a>能減少代理接觸其他檔案的機會。傳給模型的專案資料仍受所選服務的處理方式影響。請先移除不能提供給該服務的資料。</p>
     <div class="callout callout-info">
         <div class="callout-title">對應的程式碼</div>
         <p>規則和隱藏清單在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/sandbox.rs"><code>goals/sandbox.rs</code></a>，逃脫測試在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/probe.rs"><code>goals/probe.rs</code></a>。</p>

@@ -1,13 +1,13 @@
 <div class="chapter-header">
     <span class="chapter-number">做一個多代理 harness</span>
-    <h1><span>代理怎麼合作：</span><span>不聊天，</span><span>靠檔案和系統</span></h1>
-    <p class="chapter-desc">代理之間沒有對話。它們共用的是已經整合的程式碼，其他訊息由系統轉達。</p>
+    <h1>代理如何交接工作？</h1>
+    <p class="chapter-desc">每個代理都在自己的目錄工作。系統會轉交相依工單的摘要、介面約定和你的指示，讓下一位代理接著做。</p>
 </div>
 
 <div class="content-body">
-    <h2>為什麼不讓它們互相傳訊息</h2>
-    <p>訊息要花錢、會過時，也沒有人驗證。一個代理說「API 已經改好了」，另一個照著寫，結果可能兩邊都錯。程式碼不一樣：它通過檢查、已經整合，大家看到的是同一份。</p>
-    <p>所以這裡只有幾條固定的管道，每一條都有明確的來源：</p>
+    <h2>為什麼透過系統交接？</h2>
+    <p>代理說「API 已經改好了」，其他代理該依哪個版本開發？對話可能過時，也要消耗額度。工單以通過檢查並完成整合的程式碼為準。</p>
+    <p>每種交接資料都有明確的來源和傳遞時機。</p>
     <div class="comparison-table" data-plain>
         <table>
             <thead>
@@ -48,7 +48,7 @@
         </table>
     </div>
 
-    <h2>開始時，代理被告知什麼</h2>
+    <h2>接手工單時，代理會收到什麼？</h2>
     <p>每個代理都從零開始，沒看過計畫，也不知道別人在做什麼。這段文字由程式組成，格式每次都一樣：</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">開場的內容（節錄，以 receipt 為例）</span></div>
@@ -102,7 +102,7 @@ it were there, exactly as promised: …</code></pre></div>
     <p><strong>約定改變時，受影響的代理會收到通知。</strong> 負責的代理發現做不到時，在摘要最後寫一行 <code>Promise:</code>，說明實際變成什麼。系統會通知所有依照舊約定執行的代理，已完成的相關工單也會重新開啟。</p>
     <p>一項實驗在程式介面改變時主動通知受影響的代理，救回了 82% 原本會失敗的執行（<a href="https://arxiv.org/abs/2609.25396">2609.25396</a>）。只有用到這個介面的工單會收到通知，以免其他代理分心。</p>
 
-    <h2>一個人踩過的坑，別人不必再踩</h2>
+    <h2>如何把發現轉告其他代理？</h2>
     <p>代理做完時可以多寫幾行，每張工單最多三條：</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">代理寫在摘要最後的發現</span></div>
@@ -168,7 +168,7 @@ Tried [package.json]: fake timers, but the runner ignores them</code></pre></div
     </div>
     <p>不交接對話有兩個理由：舊對話裡有很多走錯的路，而且不同廠商的代理讀不懂彼此的對話。</p>
 
-    <h2>同一個檔案，同一時間只有一個人</h2>
+    <h2>如何避免同時修改同一個檔案？</h2>
     <p>一項比較中，每個檔案只由一個代理寫，成功率是 92.1%；大家都能寫時是 44.3%（<a href="https://arxiv.org/abs/2603.21489">2603.21489</a>）。所以兩張工單的範圍重疊時，預設不會同時執行。</p>
     <p>確定沒問題時，可以在目標裡設 <code>allow_overlap</code>。衝突仍然會在整合時被抓到，只是要重做的機會變多。</p>
     <div class="callout callout-info">

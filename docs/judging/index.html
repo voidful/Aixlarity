@@ -4,16 +4,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI 代理回報完成後，如何驗收與自動整合？ | Aixlarity</title>
-    <meta name="description" content="檢查由系統自己跑，在代理沒碰過的目錄裡。四種「完成」、退回重做、一次整合一張，以及檢查本身壞掉時怎麼辦。">
+    <title>AI 代理回報完成後，如何驗收與整合？ | Aixlarity</title>
+    <meta name="description" content="從代理回報到套用成果，逐步檢查修改範圍、驗收指令與整合結果。了解哪一步可以退回修改，哪一步會變更原專案。">
     <meta name="robots" content="index,follow,max-image-preview:large">
     <meta name="theme-color" content="#131924">
     <link rel="canonical" href="https://aixlarity.com/judging/">
     <meta property="og:type" content="article">
     <meta property="og:locale" content="zh_TW">
     <meta property="og:site_name" content="Aixlarity">
-    <meta property="og:title" content="AI 代理回報完成後，如何驗收與自動整合？">
-    <meta property="og:description" content="檢查由系統自己跑，在代理沒碰過的目錄裡。四種「完成」、退回重做、一次整合一張，以及檢查本身壞掉時怎麼辦。">
+    <meta property="og:title" content="AI 代理回報完成後，如何驗收與整合？">
+    <meta property="og:description" content="從代理回報到套用成果，逐步檢查修改範圍、驗收指令與整合結果。了解哪一步可以退回修改，哪一步會變更原專案。">
     <meta property="og:url" content="https://aixlarity.com/judging/">
     <meta property="og:image" content="https://aixlarity.com/assets/aixlarity-card.png?v=bd96bf236694">
     <meta property="og:image:type" content="image/png">
@@ -27,7 +27,7 @@
     <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <link rel="stylesheet" href="/style.css?v=63d784703b1d">
+    <link rel="stylesheet" href="/style.css?v=e8b306f3c533">
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -36,16 +36,16 @@
       "@type": "TechArticle",
       "@id": "https://aixlarity.com/judging/",
       "url": "https://aixlarity.com/judging/",
-      "headline": "AI 代理回報完成後，如何驗收與自動整合？",
+      "headline": "AI 代理回報完成後，如何驗收與整合？",
       "author": {
         "@type": "Person",
         "name": "voidful",
         "url": "https://github.com/voidful"
       },
       "image": "https://aixlarity.com/assets/aixlarity-card.png?v=bd96bf236694",
-      "description": "檢查由系統自己跑，在代理沒碰過的目錄裡。四種「完成」、退回重做、一次整合一張，以及檢查本身壞掉時怎麼辦。",
+      "description": "從代理回報到套用成果，逐步檢查修改範圍、驗收指令與整合結果。了解哪一步可以退回修改，哪一步會變更原專案。",
       "inLanguage": "zh-Hant",
-      "dateModified": "2026-12-26",
+      "dateModified": "2026-12-29",
       "isPartOf": {
         "@type": "WebSite",
         "@id": "https://aixlarity.com/#site",
@@ -133,32 +133,32 @@
             <div class="nav-group" data-tab="learn">
                 <div class="nav-group-title">做一個多代理 harness</div>
                 <a href="/harness/" class="nav-item"><span class="nav-icon">H1</span><span>多代理架構概覽</span></a>
-                <a href="/tickets/" class="nav-item"><span class="nav-icon">H2</span><span>切工單</span></a>
+                <a href="/tickets/" class="nav-item"><span class="nav-icon">H2</span><span>拆分工單</span></a>
                 <a href="/scheduling/" class="nav-item"><span class="nav-icon">H3</span><span>派工</span></a>
                 <a href="/judging/" class="nav-item active" aria-current="page"><span class="nav-icon">H4</span><span>驗收與整合</span></a>
-                <a href="/teamwork/" class="nav-item"><span class="nav-icon">H5</span><span>代理怎麼合作</span></a>
+                <a href="/teamwork/" class="nav-item"><span class="nav-icon">H5</span><span>代理如何交接</span></a>
                 <a href="/recovery/" class="nav-item"><span class="nav-icon">H6</span><span>中斷與接續</span></a>
-                <a href="/steering/" class="nav-item"><span class="nav-icon">H7</span><span>人怎麼管</span></a>
-                <a href="/scale/" class="nav-item"><span class="nav-icon">H8</span><span>會比較快嗎</span></a>
+                <a href="/steering/" class="nav-item"><span class="nav-icon">H7</span><span>掌握協作進度</span></a>
+                <a href="/scale/" class="nav-item"><span class="nav-icon">H8</span><span>速度與費用</span></a>
             </div>
             <div class="nav-group" data-tab="learn">
                 <div class="nav-group-title">工具使用</div>
-                <a href="/tools/" class="nav-item"><span class="nav-icon">T1</span><span>工具與閘門</span></a>
+                <a href="/tools/" class="nav-item"><span class="nav-icon">T1</span><span>工具與權限</span></a>
                 <a href="/sandbox/" class="nav-item"><span class="nav-icon">T2</span><span>沙箱</span></a>
-                <a href="/executors/" class="nav-item"><span class="nav-icon">T3</span><span>接上一家代理</span></a>
-                <a href="/subagents/" class="nav-item"><span class="nav-icon">T4</span><span>由代理呼叫子代理</span></a>
+                <a href="/executors/" class="nav-item"><span class="nav-icon">T3</span><span>接上外部代理</span></a>
+                <a href="/subagents/" class="nav-item"><span class="nav-icon">T4</span><span>使用子代理</span></a>
             </div>
             <div class="nav-group" data-tab="learn">
                 <div class="nav-group-title">參考</div>
                 <a href="/refs/" class="nav-item"><span class="nav-icon">R</span><span>參考來源與原始碼</span></a>
             </div>
         </nav>
-        <script type="application/json" id="sectionIndex">{"/many-agents/":[["practice","第一次用，先試一筆茶飲訂單"],["first-goal","用自己的專案"],["section-1","安裝、啟動與內建示範"],["download","下載安裝檔"],["terminal","在終端機安裝"],["launch","在瀏覽器開啟"],["section-2","在背景執行"],["section-3","試用內建示範"],["language","切換語言與外觀"],["section-4","連接 AI 工具、分配額度與互審"],["section-5","設定並行協作"],["allocation","目標模式與各家額度","分配額度"],["section-6","開啟模型互審"],["section-7","規劃工單與設定驗收條件"],["import","貼上工單後，要怎麼修正錯誤？"],["section-8","縮小大型專案的工作範圍"],["section-9","團隊的規則"],["section-10","驗收需要資料庫或伺服器"],["section-11","追蹤多個專案的進度"],["overview","同時跑好幾個專案，先看哪一個？"],["activity","哪張工單最久沒更新？"],["unread","離開一陣子，哪些專案有新進度？"],["corrections","哪個專案的修正可以核對了？"],["waits","找出卡住的工單與待辦事項"],["dispatch","為什麼工單還沒開始？"],["wait-overview","哪些工作在等同一張工單？"],["trace","工單在等誰？","工單在等誰"],["requests","同一組有很多待辦，怎麼只處理一張？"],["section-13","先看哪張工單？"],["instructions","補充指示與追蹤修正"],["deliveries","我剛補充的指示，哪些代理收到了？"],["check-instruction","怎麼核對代理有沒有照做？"],["follow-up","工單已整合，怎麼請代理修正？"],["recap","查閱分工、檔案與驗收紀錄"],["team-report","哪位代理改了檔案？最後有通過檢查嗎？","查看分工紀錄"],["section-12","離開後，怎麼知道代理做了什麼？"],["recap-search","搜尋工單，查看交接攔截紀錄"],["section-17","調整進行中的工作"],["section-16","切換清單檢視"],["result-review","檢視與套用成果"],["section-18","用指令核對要套用的版本"],["connect","配對手機與分享進度"],["mobile","配對 iOS 或 Android 手機版","配對手機"],["section-15","透過瀏覽器操作，或讓同事查看"],["section-14","設定通知"],["feedback","分享實際使用經驗"],["section-19","排除問題與使用限制"],["section-20","頁面顯示「這一頁需要新的連結」怎麼辦？"],["section-21","顯示「這台電腦沒有可用的沙箱」怎麼辦？"],["section-22","關掉瀏覽器會怎樣？"],["section-23","一次開幾個代理好？"],["section-24","資料放在哪裡？"],["section-25","可以只用終端機嗎？"],["section-26","代理在遠端機器上跑，可以從自己的電腦看嗎？"],["section-27","更新以後，做到一半的目標還在嗎？"],["section-28","怎麼移除？"],["section-29","還沒做到的事"]],"/supervision/":[["demo","試著找回三筆訂單"],["handoff","交接防護會攔下什麼？"],["section-1","執行任務時，哪些步驟會停下來？"],["section-2","用命令列檢查一份回覆"],["section-3","選用本機模型檢查語意"],["tickets","讓不同服務商互審工單"],["audit","在本機找出可能遺漏的變更"],["model","核對模型名稱與答題表現"],["privacy","哪些內容會送出去？"],["reports","保存證據與自動檢查"]],"/web-version/":[["section-1","三步開始"],["section-2","開啟你的儲存庫"],["section-3","貼上這一行"],["section-4","輸入 API 金鑰"],["section-5","設定自動啟動"],["section-6","費用、權限與使用限制"],["section-7","為什麼不做成一般的網站？"],["section-8","只想看看畫面"]],"/compare/":[["section-1","你想完成什麼？"],["section-2","用同一個任務比較協作流程"],["muse-grok","Muse Code、Grok Build 和 Aixlarity 怎麼分工？"],["section-3","做法差在哪裡？"],["section-4","什麼時候先不要選 Aixlarity？"],["section-5","其他工具的基本資料"],["section-6","不確定的話"]],"/faq/":[["section-1","認識 Aixlarity"],["section-2","Aixlarity 是什麼？"],["section-3","跟同時開啟多個 Claude Code 工作階段有什麼不同？"],["section-4","會比只用一個代理快嗎？"],["section-5","介面有中文嗎？"],["section-6","費用"],["section-7","要付費嗎？"],["pro","手機版 Aixlarity Pro 怎麼計費？","手機版價格"],["section-8","換手機或刪除帳號時，訂閱怎麼辦？"],["section-9","一個目標大概要花多少錢？"],["section-10","不花錢可以試用嗎？"],["section-11","代理和系統"],["section-12","可以用哪些代理和模型？"],["section-13","可以用 Muse Code 或 Grok Build 嗎？"],["section-14","測試通過了，修改卻不符合需求，怎麼辦？"],["section-15","兩個模型都同意，資料卻少了，怎麼辦？"],["section-16","可以沿用自己的 Claude 訂閱嗎？"],["section-17","支援哪些作業系統？"],["section-18","可以用手機看嗎？同事呢？"],["section-19","看過「進度回顧」，代理就會繼續執行嗎？"],["section-20","測試需要資料庫怎麼辦？"],["section-21","專案一定要放在 GitHub 嗎？"],["section-22","安全和隱私"],["analytics","網站使用分析會記錄什麼？"],["section-23","填寫回饋時，會自動送出我的資料嗎？"],["section-24","我的程式碼和金鑰會傳到哪裡？"],["section-25","代理會弄壞我的專案嗎？"],["section-26","代理想執行危險的指令怎麼辦？"],["section-27","兩個代理改到同一個檔案會怎樣？"],["section-28","電腦當掉或程式被關掉怎麼辦？"]],"/roadmap/":[["section-1","多代理如何分工與互審"],["section-2","五個階段"],["section-3","修正權限與對話接續問題"],["section-4","大量派工與持續整合"],["section-5","協作與實測，約 20 個代理"],["section-6","跨模型分工與互審"],["section-7","批次模式，約 100 個代理"],["section-8","第 1 階段的驗收結果"],["section-9","還沒驗證的部分"],["section-10","還沒決定的事"],["section-11","目前未排入開發時程的功能"],["section-12","上千個代理同時執行"],["section-13","代管專案與模型金鑰"],["section-14","略過高風險指令的確認步驟"],["section-15","自動建立目標"]],"/participate/":[["section-1","挑一件原本就要做的事"],["compare","想比較不同工具？"],["section-2","你決定要不要分享"],["match","主辦人如何核對回覆？"],["invite","轉傳邀請"]],"/android/":[["join","三步加入，全程用同一個 Google 帳號"],["try","暫停和收尾差在哪裡？"],["feedback","試用期間與回饋"],["invite","轉傳測試邀請"]],"/learn/":[["section-1","做一個多代理 harness"],["section-2","工具使用"],["section-3","動手做"]],"/harness/":[["section-1","先看一個目標怎麼跑完"],["section-2","誰負責什麼"],["section-3","兩條貫穿全部的規則"],["section-4","九個零件"],["section-5","自己做一個，從哪裡開始"]],"/tickets/":[["section-1","一張工單長什麼樣"],["section-2","切工單的七條規則"],["section-3","我們怎麼學到「不要轉述」"],["section-4","同一件事，切成四種樣子"],["section-5","開始前就能算出上限"],["section-6","授權：這張工單可以做到哪裡"],["section-7","計畫由一個只能讀的代理來寫"],["section-8","切壞了會看到什麼"]],"/scheduling/":[["section-1","哪些工單可以開始"],["section-2","為什麼不讓代理自己搶工作"],["section-3","期限，以及晚到的結果"],["section-4","錢怎麼分"],["section-5","代理和測試要分開算名額"],["section-6","準備工作要排隊"],["section-7","開幾個，由結果決定"],["section-8","多開有沒有用"]],"/judging/":[["section-1","四種「完成」要分開"],["section-2","驗收的步驟"],["section-3","改了不該改的檔案"],["section-4","退回時代理看到什麼"],["section-5","檢查通過，還可能做錯事"],["section-6","整合一次一張"],["section-7","沒通過的，交給誰"],["section-8","檢查本身也會壞"],["section-9","檢查擋不住的事"],["section-10","放進專案，以及拿出來"]],"/teamwork/":[["section-1","為什麼不讓它們互相傳訊息"],["section-2","開始時，代理被告知什麼"],["section-3","代理怎麼收到你的指示？"],["section-4","先約定介面，讓工單平行執行"],["section-5","一個人踩過的坑，別人不必再踩"],["section-6","工作交接時留下什麼"],["section-7","同一個檔案，同一時間只有一個人"]],"/recovery/":[["section-1","只有一份事實"],["section-2","先寫再做"],["section-3","強制結束之後"],["section-4","只有一個程式能寫"],["section-5","停止有三種"],["section-6","你的專案不受影響"]],"/steering/":[["section-1","對話視窗撐不住"],["section-2","四個原則"],["section-3","三種介入，成本不同"],["section-4","該打斷人的時候才打斷"],["section-5","拒絕時說清楚要怎麼做"],["section-6","畫面和指令做同樣的事"]],"/scale/":[["section-1","依工作選規模"],["section-2","三個條件都符合，才加代理"],["section-3","瓶頸會換地方"],["section-4","混用不同廠商的模型"],["section-5","怎麼量才誠實"],["section-6","先量 harness 自己多花的時間"],["measured","正式比較：24 次，兩種工作"],["section-7","真實的代理教我們的事"]],"/tools/":[["section-1","只給四個工具"],["section-2","一次工具呼叫的路線"],["section-3","閘門實際怎麼回答"],["section-4","三種結果怎麼選"],["section-5","哪些指令算高風險"],["section-6","等你回答時不占名額"]],"/sandbox/":[["section-1","為什麼要兩層"],["section-2","指令能碰到什麼"],["section-3","測試要啟動伺服器時"],["section-4","不相信設定，直接測試"],["section-5","找不到沙箱時"],["section-6","同一個連結，兩種錯法"],["section-7","它不保證什麼"]],"/executors/":[["section-1","執行者，不是模型"],["section-2","介面很小"],["section-3","Claude Code 怎麼接"],["section-4","先寫假的執行者"],["section-5","接下一家之前要查的事"],["section-6","替身測不出來的事"]],"/subagents/":[["section-1","兩種分工方式"],["section-2","spawn_agent 怎麼用"],["section-3","依角色限制可用工具"],["section-4","內建的工具"],["section-5","加上自己的規則"]],"/refs/":[["section-1","想看原始碼，從這裡開始"],["section-2","協作與規模"],["section-3","驗收與整合"],["section-4","工具、權限與人"]]}</script>
+        <script type="application/json" id="sectionIndex">{"/many-agents/":[["practice","第一次用，先試一筆茶飲訂單"],["first-goal","用自己的專案"],["section-1","安裝、啟動與內建示範"],["download","下載安裝檔"],["terminal","在終端機安裝"],["launch","在瀏覽器開啟"],["section-2","在背景執行"],["section-3","試用內建示範"],["language","切換語言與外觀"],["section-4","連接 AI 工具、分配額度與互審"],["section-5","設定並行協作"],["allocation","目標模式與各家額度","分配額度"],["section-6","開啟模型互審"],["section-7","規劃工單與設定驗收條件"],["import","貼上工單後，要怎麼修正錯誤？"],["section-8","縮小大型專案的工作範圍"],["section-9","團隊的規則"],["section-10","驗收需要資料庫或伺服器"],["section-11","追蹤多個專案的進度"],["overview","同時跑好幾個專案，先看哪一個？"],["activity","哪張工單最久沒更新？"],["unread","離開一陣子，哪些專案有新進度？"],["corrections","哪個專案的修正可以核對了？"],["waits","找出卡住的工單與待辦事項"],["dispatch","為什麼工單還沒開始？"],["wait-overview","哪些工作在等同一張工單？"],["trace","工單在等誰？","工單在等誰"],["requests","同一組有很多待辦，怎麼只處理一張？"],["section-13","先看哪張工單？"],["instructions","補充指示與追蹤修正"],["deliveries","我剛補充的指示，哪些代理收到了？"],["check-instruction","怎麼核對代理有沒有照做？"],["follow-up","工單已整合，怎麼請代理修正？"],["recap","查閱分工、檔案與驗收紀錄"],["team-report","哪位代理改了檔案？最後有通過檢查嗎？","查看分工紀錄"],["section-12","離開後，怎麼知道代理做了什麼？"],["recap-search","搜尋工單，查看交接攔截紀錄"],["section-17","調整進行中的工作"],["section-16","切換清單檢視"],["result-review","檢視與套用成果"],["section-18","用指令核對要套用的版本"],["connect","配對手機與分享進度"],["mobile","配對 iOS 或 Android 手機版","配對手機"],["section-15","透過瀏覽器操作，或讓同事查看"],["section-14","設定通知"],["feedback","分享實際使用經驗"],["section-19","排除問題與使用限制"],["section-20","頁面顯示「這一頁需要新的連結」怎麼辦？"],["section-21","顯示「這台電腦沒有可用的沙箱」怎麼辦？"],["section-22","關掉瀏覽器會怎樣？"],["section-23","一次開幾個代理好？"],["section-24","資料放在哪裡？"],["section-25","可以只用終端機嗎？"],["section-26","代理在遠端機器上跑，可以從自己的電腦看嗎？"],["section-27","更新以後，做到一半的目標還在嗎？"],["section-28","怎麼移除？"],["section-29","還沒做到的事"]],"/supervision/":[["demo","試著找回三筆訂單"],["handoff","交接防護會攔下什麼？"],["section-1","執行任務時，哪些步驟會停下來？"],["section-2","用命令列檢查一份回覆"],["section-3","選用本機模型檢查語意"],["tickets","讓不同服務商互審工單"],["audit","在本機找出可能遺漏的變更"],["model","核對模型名稱與答題表現"],["privacy","哪些內容會送出去？"],["reports","保存證據與自動檢查"]],"/web-version/":[["section-1","三步開始"],["section-2","開啟你的儲存庫"],["section-3","貼上這一行"],["section-4","輸入 API 金鑰"],["section-5","設定自動啟動"],["section-6","費用、權限與使用限制"],["section-7","為什麼不做成一般的網站？"],["section-8","只想看看畫面"]],"/compare/":[["section-1","你想完成什麼？"],["section-2","用同一個任務比較協作流程"],["muse-grok","Muse Code、Grok Build 和 Aixlarity 怎麼分工？"],["section-3","做法差在哪裡？"],["section-4","什麼時候先不要選 Aixlarity？"],["section-5","其他工具的基本資料"],["section-6","不確定的話"]],"/faq/":[["section-1","認識 Aixlarity"],["section-2","Aixlarity 是什麼？"],["section-3","跟同時開啟多個 Claude Code 工作階段有什麼不同？"],["section-4","會比只用一個代理快嗎？"],["section-5","介面有中文嗎？"],["section-6","費用"],["section-7","要付費嗎？"],["pro","手機版 Aixlarity Pro 怎麼計費？","手機版價格"],["section-8","換手機或刪除帳號時，訂閱怎麼辦？"],["section-9","一個目標大概要花多少錢？"],["section-10","不花錢可以試用嗎？"],["section-11","代理和系統"],["section-12","可以用哪些代理和模型？"],["section-13","可以用 Muse Code 或 Grok Build 嗎？"],["section-14","測試通過了，修改卻不符合需求，怎麼辦？"],["section-15","兩個模型都同意，資料卻少了，怎麼辦？"],["section-16","可以沿用自己的 Claude 訂閱嗎？"],["section-17","支援哪些作業系統？"],["section-18","可以用手機看嗎？同事呢？"],["section-19","看過「進度回顧」，代理就會繼續執行嗎？"],["section-20","測試需要資料庫怎麼辦？"],["section-21","專案一定要放在 GitHub 嗎？"],["section-22","安全和隱私"],["analytics","網站使用分析會記錄什麼？"],["section-23","填寫回饋時，會自動送出我的資料嗎？"],["section-24","我的程式碼和金鑰會傳到哪裡？"],["section-25","代理會弄壞我的專案嗎？"],["section-26","代理想執行危險的指令怎麼辦？"],["section-27","兩個代理改到同一個檔案會怎樣？"],["section-28","電腦當掉或程式被關掉怎麼辦？"]],"/roadmap/":[["section-1","多代理如何分工與互審"],["section-2","五個階段"],["section-3","修正權限與對話接續問題"],["section-4","大量派工與持續整合"],["section-5","協作與實測，約 20 個代理"],["section-6","跨模型分工與互審"],["section-7","批次模式，約 100 個代理"],["section-8","第 1 階段的驗收結果"],["section-9","還沒驗證的部分"],["section-10","還沒決定的事"],["section-11","目前未排入開發時程的功能"],["section-12","上千個代理同時執行"],["section-13","代管專案與模型金鑰"],["section-14","略過高風險指令的確認步驟"],["section-15","自動建立目標"]],"/participate/":[["section-1","挑一件原本就要做的事"],["compare","想比較不同工具？"],["section-2","你決定要不要分享"],["match","主辦人如何核對回覆？"],["invite","轉傳邀請"]],"/android/":[["join","三步加入，全程用同一個 Google 帳號"],["try","暫停和收尾差在哪裡？"],["feedback","試用期間與回饋"],["invite","轉傳測試邀請"]],"/learn/":[["section-1","做一個多代理 harness"],["section-2","工具使用"],["section-3","動手做"]],"/harness/":[["section-1","先看一個目標怎麼跑完"],["section-2","誰負責什麼"],["section-3","兩條貫穿全部的規則"],["section-4","九個零件"],["section-5","自己做一個，從哪裡開始"]],"/tickets/":[["section-1","讀懂一張工單"],["section-2","拆分工單的七個原則"],["section-3","轉述規格時，漏掉了哪個細節？"],["section-4","同一項任務的四種分工方式"],["section-5","開始前就能算出上限"],["section-6","工單能改哪些檔案？"],["section-7","計畫由一個只能讀的代理來寫"],["section-8","怎麼看出分工需要調整？"]],"/scheduling/":[["section-1","哪些工單可以開始"],["section-2","為什麼不讓代理自己搶工作"],["section-3","期限，以及晚到的結果"],["section-4","如何預留預算？"],["section-5","代理和測試各有多少名額？"],["section-6","準備工作要排隊"],["section-7","依執行結果調整代理數量"],["section-8","如何判斷增加代理是否有效？"]],"/judging/":[["section-1","從回報到套用的四個階段"],["section-2","驗收的步驟"],["section-3","改了不該改的檔案"],["section-4","退回時代理看到什麼"],["section-5","檢查通過，還可能做錯事"],["section-6","整合一次一張"],["section-7","沒通過的，交給誰"],["section-8","檢查本身也會壞"],["section-9","檢查擋不住的事"],["section-10","套用成果與復原"]],"/teamwork/":[["section-1","為什麼透過系統交接？"],["section-2","接手工單時，代理會收到什麼？"],["section-3","代理怎麼收到你的指示？"],["section-4","先約定介面，讓工單平行執行"],["section-5","如何把發現轉告其他代理？"],["section-6","工作交接時留下什麼"],["section-7","如何避免同時修改同一個檔案？"]],"/recovery/":[["section-1","根據事件紀錄還原進度"],["section-2","先記錄，再執行"],["section-3","強制結束之後"],["section-4","多個視窗如何共用一份紀錄？"],["section-5","暫停、收尾或立刻停止？"],["section-6","成果在套用前存放在哪裡？"]],"/steering/":[["section-1","先找出哪張工單在等你"],["section-2","協作畫面要回答的四個問題"],["section-3","什麼時候調整方向？"],["section-4","哪些待辦需要優先處理？"],["section-5","拒絕時說清楚要怎麼做"],["section-6","桌面版操作與終端機指令對照"]],"/scale/":[["section-1","怎麼估算代理數量？"],["section-2","增加代理前，先檢查三件事"],["section-3","哪一步限制了整體速度？"],["section-4","不同模型可以接手哪些工作？"],["section-5","如何公平比較？"],["section-6","派工、驗收和整合需要多久？"],["measured","兩種任務的 24 次實測"],["section-7","實測後如何調整規劃？"]],"/tools/":[["section-1","工單使用的四種工具"],["section-2","系統如何判斷工具請求？"],["section-3","同一張工單的權限判斷範例"],["section-4","哪些操作需要你核准？"],["section-5","哪些指令算高風險"],["section-6","等待核准時如何釋出名額？"]],"/sandbox/":[["section-1","為什麼需要兩層檢查？"],["section-2","程式能存取哪些資源？"],["section-3","測試要啟動伺服器時"],["section-4","如何確認沙箱有生效？"],["section-5","找不到沙箱時"],["section-6","符號連結如何影響檔案權限？"],["section-7","沙箱有哪些限制？"]],"/executors/":[["section-1","串接模型和委派工單有什麼差別？"],["section-2","執行者需要回報什麼？"],["section-3","如何連接 Claude Code？"],["section-4","先用模擬代理測試"],["section-5","連接其他代理前要確認什麼？"],["section-6","實際執行才發現的問題"]],"/subagents/":[["section-1","目標模式和子代理怎麼選？"],["section-2","如何使用 spawn_agent？"],["section-3","依角色限制可用工具"],["section-4","內建的工具"],["section-5","如何加入自訂規則？"]],"/refs/":[["section-1","從一張工單讀懂原始碼"],["section-2","協作與規模"],["section-3","驗收與整合"],["section-4","工具、權限與人"]]}</script>
     </aside>
     <aside class="chapter-rail" aria-label="本章內容">
         <div class="rail-label">本章內容</div>
         <nav class="chapter-toc" id="chapterToc">
-            <a class="toc-item toc-h2" href="#section-1">四種「完成」要分開</a>
+            <a class="toc-item toc-h2" href="#section-1">從回報到套用的四個階段</a>
             <a class="toc-item toc-h2" href="#section-2">驗收的步驟</a>
             <a class="toc-item toc-h2" href="#section-3">改了不該改的檔案</a>
             <a class="toc-item toc-h2" href="#section-4">退回時代理看到什麼</a>
@@ -167,54 +167,54 @@
             <a class="toc-item toc-h2" href="#section-7">沒通過的，交給誰</a>
             <a class="toc-item toc-h2" href="#section-8">檢查本身也會壞</a>
             <a class="toc-item toc-h2" href="#section-9">檢查擋不住的事</a>
-            <a class="toc-item toc-h2" href="#section-10">放進專案，以及拿出來</a>
+            <a class="toc-item toc-h2" href="#section-10">套用成果與復原</a>
         </nav>
-        <p class="rail-meta">約 5 分鐘讀完<br>更新於 <time datetime="2026-12-26">2026-12-26</time></p>
+        <p class="rail-meta">約 5 分鐘讀完<br>更新於 <time datetime="2026-12-29">2026-12-29</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
 <div class="chapter-header">
     <span class="chapter-number">做一個多代理 harness</span>
-    <h1><span>驗收與整合：</span><span>代理說完成不算</span></h1>
-    <p class="chapter-desc">代理可能跑了別的測試、跑完又改了程式，或改了測試本身。所以檢查由系統自己跑，在代理沒碰過的目錄裡。</p>
+    <h1>如何驗收與整合？</h1>
+    <p class="chapter-desc">代理回報完成後，系統會在乾淨的複本裡重新檢查。即使已經整合，也要等你確認套用，原專案才會變更。</p>
 </div>
 
 <div class="content-body">
-    <h2 id="section-1">四種「完成」要分開</h2>
+    <h2 id="section-1">從回報到套用的四個階段</h2>
     <div class="comparison-table" data-plain>
         <table>
             <thead>
-                <tr><th>狀態</th><th>誰說的</th><th>代表什麼</th></tr>
+                <tr><th>狀態</th><th>誰確認</th><th>代表什麼</th></tr>
             </thead>
             <tbody>
                 <tr>
-                    <td><strong>代理說完成</strong></td>
+                    <td><strong>代理回報完成</strong></td>
                     <td>代理</td>
-                    <td>它停下來了，附上一段說明</td>
+                    <td>代理交回修改，等待系統檢查</td>
                 </tr>
                 <tr>
-                    <td><strong>單獨通過</strong></td>
+                    <td><strong>單獨檢查通過</strong></td>
                     <td>系統</td>
-                    <td>只套用這份修改時，檢查會過</td>
+                    <td>在獨立複本中通過檢查</td>
                 </tr>
                 <tr>
                     <td><strong>已整合</strong></td>
                     <td>系統</td>
-                    <td>和目前全部的成果放在一起，檢查還是會過</td>
+                    <td>與其他成果合併後也通過檢查</td>
                 </tr>
                 <tr>
-                    <td><strong>放進專案</strong></td>
+                    <td><strong>已套用到專案</strong></td>
                     <td>你</td>
-                    <td>你看過，接受了</td>
+                    <td>你已確認套用，原專案已更新</td>
                 </tr>
             </tbody>
         </table>
     </div>
-    <p>多數工具只顯示第一種。畫面把四種分開，你才知道「30 張完成」到底是哪一種完成。</p>
+    <p>試試<a href="/try/#shop">茶飲訂單</a>。先重試驗收失敗的工單，再回覆核准請求。打開「協作說明」，查看哪些檢查需要重跑。</p>
 
     <h2 id="section-2">驗收的步驟</h2>
     <ol>
-        <li><strong>收集差異。</strong> 從代理的目錄取出它改了哪些檔案。它有沒有 commit 都沒關係。</li>
+        <li><strong>收集差異。</strong> 從代理的目錄取得所有修改，包括還沒提交的部分。</li>
         <li><strong>檢查範圍。</strong> 改到工單以外的檔案，整份退回。</li>
         <li><strong>還原受保護的檔案。</strong> 換回原版，再繼續。</li>
         <li><strong>套用到乾淨的複本。</strong> 這個目錄代理從來沒進去過。</li>
@@ -248,7 +248,8 @@
             </tbody>
         </table>
     </div>
-    <p>有些檔案即使沒有人開啟也會生效，系統預設會保護這些檔案，包括給代理的指示（<code>AGENTS.md</code>、<code>CLAUDE.md</code>、<code>.claude/</code>）、CI 設定、git hooks 和編輯器的工作設定。目標可以再加上自己的，例如 <code>tests/**</code>。工單真的需要改其中一個時，要在 <code>unlock</code> 寫明。</p>
+    <p>有些設定會自動生效。系統預設保護 <code>AGENTS.md</code>、<code>CLAUDE.md</code>、<code>.claude/</code>、CI 設定、Git hooks 和編輯器的工作設定。</p>
+    <p>你也可以在目標中保護其他檔案，例如 <code>tests/**</code>。工單需要修改受保護的檔案時，請在 <code>unlock</code> 列出範圍。</p>
 
     <h2 id="section-4">退回時代理看到什麼</h2>
     <div class="code-window slim">
@@ -274,7 +275,8 @@ Your files are as you left them. Fix the cause and finish again.</code></pre></d
 
     <h2 id="section-5">檢查通過，還可能做錯事</h2>
     <p>檔案存在，內容卻可能不符合要求。開啟模型互審後，修改通過檢查才會交給另一個模型審查。審查模型會另開對話，在獨立的目錄中核對修改。它沒有寫入權限，系統也只會採用審查結果。即使互審通過，仍須執行整合檢查。</p>
-    <p>在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/engine/review.rs" rel="noreferrer"><code>engine/review.rs</code></a> 看審查者收到什麼，在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/board.rs" rel="noreferrer"><code>board.rs</code></a> 看系統怎麼核對工單、執行回合和 Git 提交紀錄。只有明確通過的版本能排隊整合。使用者在審查中補充要求，原代理要先讀過再交件。代理想轉告其他工單的發現和新約定，也要等整合後才送出。</p>
+    <p>啟用互審時，只有審查通過的版本能排隊整合。審查期間若有新要求，原代理要先讀過再交件。其他工單會在整合後才收到新發現和約定。</p>
+    <p><a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/engine/review.rs" rel="noreferrer"><code>engine/review.rs</code></a> 列出審查者收到的資料。<a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/board.rs" rel="noreferrer"><code>board.rs</code></a> 負責核對工單、執行回合和 Git 提交紀錄。</p>
 
     <h2 id="section-6">整合一次一張</h2>
     <p>通過驗收的修改還不能直接用，因為驗收之後，別人的修改可能已經進來了。</p>
@@ -351,11 +353,13 @@ Needs you: cannot be judged, because its checks need a program that is not here
         <li><strong>沒有指令能判斷的事，列出來給人看。</strong> 例如頁面好不好看、文字順不順，接受前會再提醒一次。</li>
     </ul>
 
-    <h2 id="section-10">放進專案，以及拿出來</h2>
-    <p>接受時，結果會和你這段期間的修改合併，寫進專案但不 commit。反悔時執行 <code>aixlarity goal undo</code>，只復原這個目標造成的變更。你也可以用 <code>aixlarity goal push</code> 把結果送成 GitHub 上的新分支，專案完全不動。</p>
+    <h2 id="section-10">套用成果與復原</h2>
+    <p>按「查看成果」核對差異，再按「套用到專案」。系統會合併你這段期間的修改，寫入專案，保留給你自行提交。</p>
+    <p>按「復原套用」或執行 <code>aixlarity goal undo</code>，只會復原這個目標造成的變更。也可以先用 <code>aixlarity goal push</code> 將成果推送到 GitHub 新分支，保留本機專案原狀。</p>
     <div class="callout callout-info">
         <div class="callout-title">對應的程式碼</div>
-        <p><a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/scope.rs" rel="noreferrer"><code>goals/scope.rs</code></a> 判斷範圍，<a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/checks.rs" rel="noreferrer"><code>goals/checks.rs</code></a> 執行檢查，<a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/checks/needs.rs" rel="noreferrer"><code>goals/checks/needs.rs</code></a> 看檢查需要哪個程式，合併在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/repo.rs" rel="noreferrer"><code>goals/repo.rs</code></a> 的 <code>merge</code>，代理收到的每一句話都在 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/prompts.rs" rel="noreferrer"><code>goals/prompts.rs</code></a>。</p>
+        <p><a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/scope.rs" rel="noreferrer"><code>goals/scope.rs</code></a> 判斷修改範圍。<a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/checks.rs" rel="noreferrer"><code>goals/checks.rs</code></a> 執行檢查，需要哪些程式則由 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/checks/needs.rs" rel="noreferrer"><code>goals/checks/needs.rs</code></a> 判斷。</p>
+        <p>合併流程見 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/repo.rs" rel="noreferrer"><code>goals/repo.rs</code></a> 的 <code>merge</code>。代理收到的提示詞見 <a class="external-link" href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/prompts.rs" rel="noreferrer"><code>goals/prompts.rs</code></a>。</p>
     </div>
 </div>
 
@@ -423,7 +427,7 @@ Needs you: cannot be judged, because its checks need a program that is not here
     </section>
         <nav class="chapter-nav">
             <a class="btn btn-outline" rel="prev" href="/scheduling/">← 派工</a>
-            <a class="btn btn-primary" rel="next" href="/teamwork/">下一頁：代理怎麼合作 →</a>
+            <a class="btn btn-primary" rel="next" href="/teamwork/">下一頁：代理如何交接 →</a>
         </nav>
         </article>
     </main>

@@ -1494,6 +1494,9 @@ body[data-tab="product"] .back-to-top {
     padding-block: var(--space);
     scroll-margin-top: var(--bar-h);
 }
+.band :is(figure, h2)[id], .phone-preview h2[id], .score[id] {
+    scroll-margin-top: calc(var(--bar-h) + 1rem);
+}
 .band h2 {
     line-height: 1.28;
     font-size: clamp(1.92rem, 3.25vw, 2.9rem);

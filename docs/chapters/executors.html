@@ -1,11 +1,11 @@
 <div class="chapter-header">
     <span class="chapter-number">工具使用</span>
-    <h1><span>接上一家代理：</span><span>把它當執行者</span></h1>
-    <p class="chapter-desc">Claude Code 自己就有迴圈、工具和沙箱。我們不把它拆成模型來用，而是整個請來做一張工單。</p>
+    <h1>如何接上外部代理？</h1>
+    <p class="chapter-desc">Claude Code 自己管理工具和沙箱。Aixlarity 把一張工單交給它執行，限定工作目錄和權限，再驗收它交回的成果。</p>
 </div>
 
 <div class="content-body">
-    <h2>執行者，不是模型</h2>
+    <h2>串接模型和委派工單有什麼差別？</h2>
     <div class="comparison-table" data-plain>
         <table>
             <thead>
@@ -35,11 +35,11 @@
             </tbody>
         </table>
     </div>
-    <p>Aixlarity 早期的版本把 <code>claude</code> 當成模型塞進自己的迴圈，結果權限檢查全部失效。改成執行者之後，原廠的工具、沙箱和登入都原樣保留。</p>
-    <p>這也是條款允許的方式：執行你自己安裝、沒有修改過的原廠程式，由它自己登入和計費。Aixlarity 不提供 Claude 的登入，也不經手登入的憑證。你也可以輸入 API 金鑰，它只放在記憶體裡交給 <code>claude</code>。</p>
+    <p>早期版本曾把 <code>claude</code> 當成模型呼叫，導致系統無法檢查工具權限。改用執行者介面後，Claude Code 可以沿用自己的工具、沙箱與登入方式。</p>
+    <p>請使用自行安裝的原廠程式登入，並確認使用方案和費用。Aixlarity 不經手 Claude 的登入憑證。若你另外輸入 API 金鑰，系統只在記憶體裡將它傳給 <code>claude</code>。</p>
 
-    <h2>介面很小</h2>
-    <p>接上一家代理，只要回答這幾個問題：</p>
+    <h2>執行者需要回報什麼？</h2>
+    <p>接入新的代理時，先確認下列操作如何進行。</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">節錄自 goals/executor.rs</span></div>
         <div class="window-body"><pre><code class="language-rust">pub trait Executor: Send + Sync {
@@ -95,7 +95,7 @@
     </div>
     <p>最後兩種不是工單的錯。把它們和「失敗」分開，才不會在額度用完時，把所有工單的重試次數都燒光。</p>
 
-    <h2>Claude Code 怎麼接</h2>
+    <h2>如何連接 Claude Code？</h2>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">啟動參數（節錄，路徑已簡化）</span></div>
         <div class="window-body"><pre><code class="language-bash">claude -p --session-id &lt;id&gt; \
@@ -138,7 +138,7 @@
         </table>
     </div>
 
-    <h2>先寫假的執行者</h2>
+    <h2>先用模擬代理測試</h2>
     <p>模擬執行工具照著工單裡的腳本做事，不需要模型。它讓系統可以在幾秒內測試一千張工單，也可以準時犯錯：</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">工單的 instructions 就是腳本</span></div>
@@ -150,9 +150,9 @@ claim All prices are in the list.
 [2] claim Bread was missing. Now both have a price.</code></pre></div>
     </div>
     <p>開頭有 <code>[2]</code> 的行，只在第二次嘗試時執行。這張工單第一次一定會說謊，第二次才做對。其他指令還有 <code>cost</code>、<code>run</code>、<code>ask</code>、<code>hang</code> 和 <code>crash</code>。</p>
-    <p>真實的代理很難在你需要的時候說謊或當掉，假的可以。這個專案的多代理測試幾乎都靠它，畫面上的示範也是。</p>
+    <p>模擬代理能在指定時機回報錯誤或中斷執行，方便重現問題。專案裡的多代理測試和畫面示範都會用到它。</p>
 
-    <h2>接下一家之前要查的事</h2>
+    <h2>連接其他代理前要確認什麼？</h2>
     <ul>
         <li>能不能在每次使用工具前攔下來？不能的話，只能靠沙箱，而且無法問你。</li>
         <li>能不能指定對話的編號，並在行程結束後接續對話？</li>
@@ -160,9 +160,14 @@ claim All prices are in the list.
         <li>條款允不允許由別的程式啟動，用訂閱帳號還是 API 金鑰？</li>
         <li>額度用完時，看得出來什麼時候恢復嗎？</li>
     </ul>
-    <p>Codex、Gemini CLI、Antigravity 和 Copilot CLI 都用同一個介面接上了，一個目標可以混用好幾家。Codex 走自己的 app-server，另外三家共用 ACP（Agent Client Protocol）。macOS 實測用已登入的 Claude、Codex 和 Antigravity 平行工作。Antigravity 的登入程式會使用空目錄，工單工具另在工單沙箱中執行，避免把鑰匙圈權限交給工單指令。Gemini CLI 和 Copilot CLI 只用替身測過。各家條款的整理在<a href="https://github.com/voidful/Aixlarity/blob/main/docs/project-definition.md">專案定義</a>。</p>
+    <p>同一個目標可以混用多種工具。Codex 使用 app-server，Gemini CLI、Antigravity 和 Copilot CLI 則透過 ACP（Agent Client Protocol）連接。</p>
+    <ul>
+        <li><strong>實際登入測試。</strong> 在 macOS 上用 Claude Code、Codex 和 Antigravity 同時執行工單。</li>
+        <li><strong>替身程式測試。</strong> Gemini CLI 和 Copilot CLI 尚未用實際帳號測試。</li>
+    </ul>
+    <p>Antigravity 在空目錄執行登入程式，工單工具則在各自的沙箱裡執行，避免把鑰匙圈權限交給工單指令。各家條款的整理見<a href="https://github.com/voidful/Aixlarity/blob/main/docs/project-definition.md">專案定義</a>。</p>
 
-    <h2>替身測不出來的事</h2>
+    <h2>實際執行才發現的問題</h2>
     <p>Codex 先用替身程式接好，測試全部通過。第一次換成真正的 Codex 和 OpenAI 的模型，就找到這些問題：</p>
     <div class="comparison-table" data-plain>
         <table>

@@ -30,10 +30,19 @@
     <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <link rel="stylesheet" href="/style.css?v=63d784703b1d">
+    <link rel="stylesheet" href="/style.css?v=e8b306f3c533">
     <script>
-        // Links from before every page had its own address, such as /#tools
-        { const [, old] = location.hash.match(/^#([\w-]+)$/) ?? []; if (/^(try|many-agents|supervision|web-version|compare|faq|roadmap|participate|android|learn|harness|tickets|scheduling|judging|teamwork|recovery|steering|scale|tools|sandbox|executors|subagents|refs)$/.test(old)) location.replace(`/${old}/`); }
+        // Old README links used /#tools. The chapter on human oversight moved
+        // to /steering/. Keep in-page links such as #install on the homepage.
+        {
+            const openChapter = () => {
+                const id = location.hash.slice(1);
+                const target = id === 'dual-harness' ? 'steering' : id;
+                if (/^(try|many-agents|supervision|web-version|compare|faq|roadmap|participate|android|learn|harness|tickets|scheduling|judging|teamwork|recovery|steering|scale|tools|sandbox|executors|subagents|refs)$/.test(target)) location.replace('/' + target + '/');
+            };
+            addEventListener('hashchange', openChapter);
+            openChapter();
+        }
     </script>
     <script type="application/ld+json">
 {
@@ -479,7 +488,7 @@
 </footer>
         </div>
     </main>
-    <script defer src="/score.js?v=76e0c8af3bb7"></script>
+    <script defer src="/score.js?v=568a49061969"></script>
     <script defer src="/script.js?v=d1619408bd9f"></script>
     <script type="module" src="/usage-site.mjs?v=f01c63e0f7f2"></script>
 </body>
