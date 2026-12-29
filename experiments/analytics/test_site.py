@@ -112,7 +112,8 @@ class Fixture:
                 assert p["page_referrer"] == "" and p["send_page_view"] is False
                 assert not p["allow_google_signals"] and not p["allow_ad_personalization_signals"]
                 assert p["cookie_domain"] == "usage.aixlarity.com" and p["cookie_expires"] == 0
-                assert re.fullmatch("[0-9a-f]{32}", p["client_id"])
+                assert re.fullmatch(r"\d{1,10}\.\d{1,10}", p["client_id"])
+                assert int(p["client_id"].split(".")[0]) < 0x80000000
                 assert re.fullmatch(r"https://aixlarity.com/([a-z-]+/)*", p["page_location"])
             if e["type"] == "consent":
                 for field in ("ad_storage", "ad_user_data", "ad_personalization"):
@@ -336,6 +337,7 @@ def verify_tag(browser, tag_path):
     assert sorted(e.get("en", "") for e in f.sent) == ["ax_need_open", "ax_need_submit", "page_view"]
     for e in f.sent:
         assert e["tid"] == "G-TESTONLY00" and e["dl"] == SITE + "/en/" and not e.get("dr")
+        assert re.fullmatch(r"\d{1,10}\.\d{1,10}", e["cid"]) and int(e["cid"].split(".")[0]) < 0x80000000
         assert e.get("npa") == "1" and e["ep.ax_page"] == "home" and e["ep.ax_surface"] == "site"
         if e["en"] == "ax_need_submit":
             assert e["ep.ax_pain"] == "waiting" and e["ep.ax_need"] == "progress"

@@ -12,6 +12,11 @@
             || !/^G-[A-Z0-9]{8,15}$/.test(id) || !/^[a-f0-9]{32}$/.test(client)
             || !/^[a-z-]{1,24}$/.test(page) || !['en', 'zh_tw'].includes(lang)) return;
 
+        // Only this tab knows the random input. Use the numeric format GA
+        // expects, keeping the upper half of the first number for desktop.
+        const left = (Number.parseInt(client.slice(0, 8), 16) >>> 1) || 1;
+        const right = Number.parseInt(client.slice(18, 26), 16) || 1;
+        const tabId = left + '.' + right;
         const path = (lang === 'en' ? '/en/' : '/') + (page === 'home' ? '' : page + '/');
         window.dataLayer = [];
         function tag() { window.dataLayer.push(arguments); }
@@ -22,7 +27,7 @@
         tag('set', 'ads_data_redaction', true);
         tag('js', new Date());
         tag('config', id, {
-            send_page_view: false, client_id: client,
+            send_page_view: false, client_id: tabId,
             page_location: site + path, page_referrer: '', page_title: 'Aixlarity / ' + page,
             allow_google_signals: false, allow_ad_personalization_signals: false,
             cookie_domain: location.hostname, cookie_expires: 0, cookie_update: false,
@@ -48,7 +53,7 @@
             // fire "load". Ask the runtime to confirm the tab code locally
             // before enabling the questionnaire. Return only the outcome.
             tag('get', id, 'client_id', value => {
-                port.postMessage(value === client ? 'ready' : 'unavailable');
+                port.postMessage(value === tabId ? 'ready' : 'unavailable');
             });
         };
         script.onerror = () => port.postMessage('unavailable');

@@ -29,7 +29,7 @@ const exercises = practice(scenarios, recording('runs.json'), recording('quotas.
 const DATES = path.join(chapters, 'dates.json');
 export const SITE = 'https://aixlarity.com';
 // The public stream ID is the only Google setting shipped to a browser.
-const MEASUREMENT = '';
+const MEASUREMENT = 'G-NN2WB5NKG9';
 const REPOSITORY = 'https://github.com/voidful/Aixlarity';
 const LICENSE = 'https://www.apache.org/licenses/LICENSE-2.0';
 
@@ -347,7 +347,7 @@ function usagePanel(page) {
 	return `<section id="site-usage" class="usage-panel${page.id === 'home' ? ' wrap' : ''}" data-usage="${MEASUREMENT}" aria-label="${say('網站使用分析', 'Site analytics')}" hidden>
         <div class="usage-line">
             <div class="usage-copy">
-                <p data-prompt>${say('<strong>願意分享網站使用情形嗎？</strong> 同意後，Google Analytics 會統計你瀏覽的頁面、操作和卡住的步驟。你也可以回答兩個問題，告訴我們想改善的地方。', '<strong>Share how you use this site?</strong> With your permission, Google Analytics measures page views, actions and obstacles. You can also answer two optional questions about what to improve.')}</p>
+                <p data-prompt>${say('<strong>願意分享網站使用情形嗎？</strong> 同意後，Google Analytics 會統計你看過的頁面、操作和卡關步驟。另有兩題可自由填答。', '<strong>Share how you use this site?</strong> If you agree, Google Analytics counts page views, actions and obstacles. Two optional questions let you suggest improvements.')}</p>
                 <span role="status" tabindex="-1" data-status></span>
                 <a href="${en ? '/en' : ''}/faq/#analytics">${say('資料如何使用', 'How we use this data')}</a>
             </div>
