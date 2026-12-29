@@ -10,7 +10,7 @@
 在 `cloud/` 執行以下離線檢查。
 
 ```sh
-node --test desktop-usage/worker.test.mjs
+node --test desktop-usage/*.test.mjs
 ./node_modules/.bin/wrangler deploy --dry-run -c desktop-usage/wrangler.jsonc
 ```
 

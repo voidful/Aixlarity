@@ -34,7 +34,7 @@ test('the only outgoing request uses a fixed destination and rebuilt fields', as
     const build = readFileSync(new URL('../../docs/build.mjs', import.meta.url), 'utf8');
     assert.equal(target.searchParams.get('measurement_id'), build.match(/const MEASUREMENT = '(G-\w+)'/)[1]);
     assert.equal(target.searchParams.get('api_secret'), secret);
-    assert.equal(options.redirect, 'error');
+    assert.equal(options.redirect, 'manual');
     assert.doesNotMatch(JSON.stringify(options), /192\.0\.2|private|test-only/);
     const payload = JSON.parse(options.body);
     assert.deepEqual(payload.consent, { ad_user_data: 'DENIED', ad_personalization: 'DENIED' });

@@ -87,7 +87,9 @@ export async function collect(request, env, send = fetch) {
         endpoint.searchParams.set('measurement_id', stream);
         endpoint.searchParams.set('api_secret', env.GA_API_SECRET);
         const answer = await send(endpoint, {
-            method: 'POST', redirect: 'error',
+            // Never forward the stream secret to a redirect target. This
+            // workerd version supports manual redirects. A 3xx fails ok.
+            method: 'POST', redirect: 'manual',
             headers: {
                 'Content-Type': 'application/json',
                 'CF-Connecting-IP': '0.0.0.0',
