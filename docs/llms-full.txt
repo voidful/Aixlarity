@@ -1508,7 +1508,7 @@ https://aixlarity.com/participate/
 
 Source: https://aixlarity.com/android/
 
-Android 封閉測試 · 1.0.0 第 5 版
+Android 封閉測試 · 1.0.0
 
 ## 用手機掌握代理進度
 
@@ -1549,7 +1549,7 @@ Android 封閉測試 · 1.0.0 第 5 版
 ### 先試一次暫停
 - 點「離線試用，不用登入」。展開 Studio Mac 的「派工預覽」，找出兩張工單各自在等什麼。
 - 點「暫停」，確認裝置名稱後再按一次。畫面應顯示「暫停 · 已執行」，進行中的工單降為 0，已整合的 8 張工單保持不變。
-- 按「重設」重新練習。想試實際連線時，再依[配對說明](https://aixlarity.com/many-agents/#mobile)連結電腦。第 6 版免費提供一個連線和簡要進度。詳細狀態與遠端操作需要 Pro，請在離線示範中試用。
+- 點「重設」重新練習。想查看自己的目標，請先更新到第 6 版，再依[配對說明](https://aixlarity.com/many-agents/#mobile)連結電腦。免費版可保留一個連線，查看簡要進度。詳細狀態與遠端操作需要 Pro，請在離線示範中試用。
 
 **請勿下單。**這次測試無須訂閱。看到 Pro 月繳或年繳價格時，請停在價格頁。[封閉測試也可能實際扣款](https://developer.android.com/google/play/billing/test?hl=zh-tw)。
 
@@ -1569,6 +1569,8 @@ Android 封閉測試 · 1.0.0 第 5 版
 請用同一個 Google 帳號加入群組，再到 Google Play 確認參加。若方便，請連續保留測試資格 14 天，實際用幾次，隨時可退出。
 https://aixlarity.com/android/
 ```
+
+下載單頁邀請函（PDF）
 
 下載 QR Code
 
@@ -4095,7 +4097,7 @@ https://aixlarity.com/en/participate/
 
 Source: https://aixlarity.com/en/android/
 
-Android closed test · 1.0.0 build 5
+Android closed test · 1.0.0
 
 ## Follow your agents from your phone
 
@@ -4136,7 +4138,7 @@ Access to group conversations is restricted. You can still sign in on the About 
 ### Try pausing a goal
 - Choose “Try demo without signing in”. Expand “Dispatch preview” under Studio Mac. See why two tickets are waiting.
 - Tap “Pause”, check the device name and confirm. Look for “Pause · Applied”. The number of working tickets should drop to zero, with eight still integrated.
-- Tap Reset to try again. For a live project, follow the [pairing guide](https://aixlarity.com/en/many-agents/#mobile). Build 6 includes one free link and basic progress. Detailed status and remote controls require Pro. Try these in the offline demo.
+- Tap Reset to try again. For a live project, update to build 6 and follow the [pairing guide](https://aixlarity.com/en/many-agents/#mobile). Free includes one link and basic progress. Detailed status and remote controls require Pro. Try these in the offline demo.
 
 **Please don’t buy anything.** This test requires no subscription. If you see monthly or annual Pro pricing, stop at the price screen. [Closed tests can incur real charges](https://developer.android.com/google/play/billing/test).
 
@@ -4156,6 +4158,8 @@ Want to track several AI agents from your phone? Join the Aixlarity Android clos
 Join the group and opt in on Google Play with the same Google account. If you can, stay opted in for 14 consecutive days and try the app several times. You can leave at any time.
 https://aixlarity.com/en/android/
 ```
+
+Download one-page invitation (PDF)
 
 Download QR code
 

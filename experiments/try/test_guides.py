@@ -107,12 +107,13 @@ def android_test(page, base, language, prefix, other):
         assert "noreferrer" in step.get_attribute("rel")
         step.focus()
         expect(step).to_be_focused()
-    qr = "android-test-" + language + ".png"
-    with page.expect_download() as pending:
-        page.locator(".invite-actions a[download]").click()
-    download = pending.value
-    assert download.suggested_filename == qr
-    assert download.path().read_bytes() == (DOCS / "assets" / qr).read_bytes()
+    for suffix in ("png", "pdf"):
+        filename = f"android-test-{language}.{suffix}"
+        with page.expect_download() as pending:
+            page.locator(f'.invite-actions a[download][href="/assets/{filename}"]').press("Enter")
+        download = pending.value
+        assert download.suggested_filename == filename
+        assert download.path().read_bytes() == (DOCS / "assets" / filename).read_bytes()
     message = page.locator(".invite-message code").text_content()
     assert "14" in message and message.endswith("https://aixlarity.com" + path)
     page.evaluate("""Object.defineProperty(navigator, 'clipboard', {value: {
@@ -154,7 +155,7 @@ def main():
         android_test(page, base, "en", "/en/", "/")
         assert not failures, failures
         print(f"{args.browser} {browser.version} · {len(pages)} pages × {len(WIDTHS)} widths · "
-              "8 invitation downloads, 2 offline sheets, 2 Android QR downloads, keyboard, clipboard, "
+              "8 study downloads, 2 offline sheets, 2 Android QR codes, 2 Android PDFs, keyboard, clipboard, "
               "language links and Android pages without JavaScript passed")
 
 

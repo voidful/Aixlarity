@@ -8,7 +8,7 @@
 2. 用同一個帳號開啟 [Google Play 測試頁](https://play.google.com/apps/testing/ai.aixlarity.mobile)，確認參加。看到已加入測試的訊息，才算完成。若看不到「Become a tester」，請先確認帳號，等 Google 同步群組資格後再試。
 3. 在 Android 手機上從 [Google Play 安裝](https://play.google.com/store/apps/details?id=ai.aixlarity.mobile)。若方便，請連續保留測試資格至少 14 天並實際試用。可隨時回到測試頁退出，再離開群組。
 
-本指南適用於 **1.0.0 第 6 版**。若 Play 只提供第 5 版，請先用離線示範試用。看到 Pro 方案時，請核對月繳與年繳的當地價格，看到價格就停下來。[封閉測試也可能實際扣款](https://developer.android.com/google/play/billing/test)，請勿下單。
+本指南適用於 **1.0.0 第 6 版**。第 5 版無法顯示免費版的簡要進度，請先更新或使用離線示範。看到 Pro 方案時，請核對月繳與年繳的當地價格，看到價格就停下來。[封閉測試也可能實際扣款](https://developer.android.com/google/play/billing/test)，請勿下單。
 
 1. **先試離線示範。** 點「離線試用，不用登入」，展開「派工預覽」。試著找出哪些工單在等候、下一步需要誰處理。要求暫停，查看結果，再重設示範。
 2. **配對電腦（選用）。** 依[連線說明](https://mobile.aixlarity.com/)建立免費帳號，妥善保存復原碼。請用下方的食譜示範試看同步進度，不會消耗模型額度。
@@ -29,7 +29,7 @@
 2. Use the same account to [opt in on Google Play](https://play.google.com/apps/testing/ai.aixlarity.mobile). Check that Play confirms your enrollment. If “Become a tester” is missing, check your account and allow time for Google to sync group access.
 3. [Install from Google Play](https://play.google.com/store/apps/details?id=ai.aixlarity.mobile). If possible, stay opted in for at least 14 consecutive days and try the app several times. To leave, opt out on the Play test page and leave the Google Group.
 
-This guide covers **1.0.0 build 6**. If Play still offers build 5, use the offline demo until the update is available. If Pro appears, check the local monthly and annual prices and stop there. [Closed tests can incur real charges](https://developer.android.com/google/play/billing/test). Please do not place an order.
+This guide covers **1.0.0 build 6**. Build 5 cannot display the free progress summary. Update or start with the offline demo. If Pro appears, check the local monthly and annual prices and stop there. [Closed tests can incur real charges](https://developer.android.com/google/play/billing/test). Please do not place an order.
 
 1. **Start offline.** Choose **Try demo without signing in** and expand **Dispatch preview**. Find out what is waiting and who needs to act next. Request a pause, check the result and reset the demo.
 2. **Pair a desktop (optional).** Follow the [setup guide](https://mobile.aixlarity.com/) and keep your recovery code private. Try the recipe demo below to watch progress without using model credits.

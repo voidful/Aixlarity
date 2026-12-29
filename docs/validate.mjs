@@ -376,10 +376,13 @@ const homepageChecks = [
       const join = 'https://play.google.com/apps/testing/ai.aixlarity.mobile';
       const store = 'https://play.google.com/store/apps/details?id=ai.aixlarity.mobile';
       const qr = '/assets/android-test-' + lang + '.png';
+      const pdf = '/assets/android-test-' + lang + '.pdf';
       const guide = read('mobile/store/closed-test.md');
       return ['', 'many-agents/', 'participate/'].every(section =>
         built.get(prefix + section + 'index.html').includes('href="/' + prefix + 'android/"'))
         && page.includes('href="' + qr + '" download') && page.includes('src="' + qr + '"')
+        && page.includes('href="' + pdf + '" download')
+        && fs.existsSync(path.join(docsDir, pdf))
         && page.includes(SITE + '/' + prefix + 'android/</code>')
         && page.includes(`href="/feedback/index.html?lang=${lang}#surface=android&amp;build=${latest}"`)
         && [group, join, store].every(action => guide.includes(action) && page.includes('href="' + action + '"'))

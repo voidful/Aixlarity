@@ -4,7 +4,7 @@
 
 iOS 與 Android 共用的 Flutter 用戶端。手機會顯示已連結目標的工單數量、執行狀態、待處理要求、代理上限與預算。手機連線指令不會傳送程式碼、檔案路徑或提示詞。需要授權、檢查修改或驗收成果時，請回到電腦。
 
-**1.0.0 第 6 版**　以下功能以第 6 版為準。若商店尚未提供更新，可先用離線示範試用。Google Play 已開放 Android Alpha 封閉測試，涵蓋 178 個國家與地區。請先[加入 Android 測試群組](https://aixlarity.com/android/)，再依[封閉測試指南](store/closed-test.md)用同一個 Google 帳號確認參加。測試不需購買訂閱。兩家商店均未確認正式開賣。
+**1.0.0 第 6 版**　以下功能以第 6 版為準。第 5 版無法顯示新版的免費進度摘要。若商店尚未提供更新，可先用離線示範試用。Google Play 已開放 Android Alpha 封閉測試，涵蓋 178 個國家與地區。請先[加入 Android 測試群組](https://aixlarity.com/android/)，再依[封閉測試指南](store/closed-test.md)用同一個 Google 帳號確認參加。測試不需購買訂閱。兩家商店均未確認正式開賣。
 
 [連線說明](https://mobile.aixlarity.com/) · [支援與隱私詢問](mailto:support@eric-lam.com) · [正式簽署](#signing) · [送審資料](store/README.md)
 
@@ -41,7 +41,7 @@ aixlarity mobile FULL_GOAL_ID
 
 This Flutter companion displays desktop goal counts, agent limits, requests, progress and spending in English or Traditional Chinese. Approvals and code review stay on the desktop.
 
-**1.0.0 build 6** The features below describe build 6. If the update is pending, start with the offline demo. Android is available to Alpha testers in 178 countries and regions. Join the [Android test group](https://aixlarity.com/en/android/) and use the same Google account to [opt in on Play](store/closed-test.md#english). Testing requires no purchase. Public sales remain unconfirmed on both stores.
+**1.0.0 build 6** The features below describe build 6. Build 5 cannot display the new free progress summary. If the update is pending, start with the offline demo. Android is available to Alpha testers in 178 countries and regions. Join the [Android test group](https://aixlarity.com/en/android/) and use the same Google account to [opt in on Play](store/closed-test.md#english). Testing requires no purchase. Public sales remain unconfirmed on both stores.
 
 [Setup guide](https://mobile.aixlarity.com/) · [Support and privacy inquiries](mailto:support@eric-lam.com) · [Signing](#signing) · [Store review packet](store/README.md)
 
@@ -70,6 +70,15 @@ AIXLARITY_PREVIEW_APK=1 flutter build apk --release
 The preview flag opts into a development-signed APK for testing. The unsigned iOS app requires signing and provisioning before installation on a device. The simulator build uses the native host architecture.
 
 To exercise the iOS URLSession transport and Keychain, start a disposable [local relay](../cloud/README.md) on port 8787. On a fresh iOS simulator run `flutter run -d <simulator-id> -t integration/ios_transport.dart`. Look for `Aixlarity iOS transport passed` in the log. This checks registration, sign-in, sign-out, recovery, deletion and refusal to follow a redirect. Production builds use HTTPS. The test uses loopback only.
+
+若 Xcode 選錯執行目標，請先指定模擬器版本，再執行同一份程式。將 `SIMULATOR_ID` 設為測試用模擬器的識別碼。測完請切回 `lib/main.dart`。
+
+If Xcode picks a different target, build for the simulator first. Set `SIMULATOR_ID` to the test simulator and switch back to `lib/main.dart` afterwards.
+
+```sh
+flutter build ios --simulator --debug -t integration/ios_transport.dart
+flutter run -d "$SIMULATOR_ID" --no-pub --use-application-binary=build/ios/iphonesimulator/Runner.app -t integration/ios_transport.dart
+```
 
 ## Signing
 
