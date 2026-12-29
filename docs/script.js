@@ -6,6 +6,9 @@
     const isChinese = document.documentElement.lang.startsWith('zh');
     const say = (chinese, english) => isChinese ? chinese : english;
     const find = (selector) => document.querySelector(selector);
+    // Only an opted-in public page can record an outcome. Keep the command,
+    // search text and repository name out of this notification entirely.
+    const result = step => document.dispatchEvent(new CustomEvent('aixlarity-step', { detail: step }));
 
     // While a reader stays scrolled to a picture, WebKit can keep the old
     // source until the next scroll. Ask it to reselect on a breakpoint
@@ -32,9 +35,11 @@
         button.textContent = say('複製', 'Copy');
         button.addEventListener('click', async () => {
             const before = button.textContent;
+            const install = box.closest('#install');
             try {
                 await navigator.clipboard.writeText(code.textContent);
                 button.textContent = say('已複製', 'Copied');
+                if (install) result('copy_install');
             } catch {
                 const range = document.createRange();
                 range.selectNodeContents(code);
@@ -42,6 +47,7 @@
                 selection?.removeAllRanges();
                 selection?.addRange(range);
                 button.textContent = say('請手動複製', 'Copy manually');
+                if (install) result('copy_manual');
             }
             button.disabled = true;
             setTimeout(() => {
@@ -78,6 +84,7 @@
             const repository = repositoryName(input.value);
             if (!repository) {
                 event.preventDefault();
+                result('repo_invalid');
                 show(say(
                     '請輸入「擁有者/名稱」，例如 octocat/hello-world，或貼上 GitHub 網址。',
                     'Write owner/name, such as octocat/hello-world, or paste an address of GitHub.'
@@ -87,6 +94,7 @@
             }
             show('');
             form.action = start + repository;
+            result('repo_valid');
         });
     }
 
@@ -105,6 +113,10 @@
     if (!sidebar) return;
 
     const search = find('#searchInput');
+    const empty = document.createElement('p');
+    empty.className = 'search-empty';
+    empty.setAttribute('role', 'status');
+    search.parentElement.appendChild(empty);
     const menu = find('#mobileMenuBtn');
     const backToTop = find('#backToTop');
     const entries = all('.nav-item', sidebar);
@@ -119,9 +131,20 @@
         entries.forEach((entry) => {
             entry.classList.toggle('search-hidden', query !== '' && !entry.textContent.toLowerCase().includes(query));
         });
+        empty.textContent = query && entries.every(entry => entry.classList.contains('search-hidden'))
+            ? say('找不到符合的章節，請換個關鍵字。', 'No matching chapters. Try a shorter search.') : '';
     });
+    // Count deliberate searches, never intermediate keystrokes or IME composition.
     search.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter') entries.find((entry) => !entry.classList.contains('search-hidden'))?.click();
+        if (event.key !== 'Enter' || event.isComposing || event.keyCode === 229) return;
+        if (empty.textContent) result('search_miss');
+        else entries.find((entry) => !entry.classList.contains('search-hidden'))?.click();
+    });
+    search.addEventListener('blur', () => {
+        if (empty.textContent) result('search_miss');
+    });
+    sidebar.addEventListener('click', event => {
+        if (event.target.closest('.is-searching .nav-item:not(.search-hidden)')) result('search_pick');
     });
 
     function openMenu(open) {
@@ -164,7 +187,7 @@
             openMenu(false);
             return;
         }
-        if (/^(INPUT|TEXTAREA)$/.test(event.target.tagName)) return;
+        if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
         // With another key, they belong to the browser: Command and left goes back.
         if (event.altKey || event.ctrlKey || event.metaKey) return;
 

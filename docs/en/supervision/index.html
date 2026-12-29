@@ -30,7 +30,7 @@
     <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <link rel="stylesheet" href="/style.css?v=9eaec959c7e3">
+    <link rel="stylesheet" href="/style.css?v=f078025087db">
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -156,6 +156,69 @@
     <h1>Mutual supervision</h1>
     <p class="chapter-desc">The agent says the tests passed, yet three orders have disappeared. Which lines changed? Would the tests still catch a mistake? Ask an agent from a second provider to review the work and inspect the evidence before merging.</p>
 </div>
+
+<section id="site-usage" class="usage-panel" data-usage="" aria-label="Site analytics" hidden>
+        <div class="usage-line">
+            <div class="usage-copy">
+                <p data-prompt><strong>Share how you use this site?</strong> With your permission, Google Analytics measures page views, actions and obstacles. You can also answer two optional questions about what to improve.</p>
+                <span role="status" tabindex="-1" data-status></span>
+                <a href="/en/faq/#analytics">How we use this data</a>
+            </div>
+            <div class="usage-actions">
+                <button type="button" data-open hidden>Share a problem or request</button>
+                <button type="button" data-decline>Decline</button>
+                <button type="button" data-allow>Allow</button>
+            </div>
+        </div>
+        <form data-questions hidden autocomplete="off">
+            <label>Where did you get stuck?
+                <select required data-pain>
+                    <option value="">Choose one</option>
+                    <option value="setup">Downloading or installing</option>
+                    <option value="copy">Copying an install command</option>
+                    <option value="repo">Entering a repository address</option>
+                    <option value="search">Finding the right instructions</option>
+                    <option value="login">Signing in or connecting an agent</option>
+                    <option value="plan">Setting a goal or reading the plan</option>
+                    <option value="quota">Allocating usage limits</option>
+                    <option value="waiting">Knowing what is holding up the work</option>
+                    <option value="approval">Deciding whether to approve an action</option>
+                    <option value="review">Checking whether the result meets my needs</option>
+                    <option value="testing">Joining the Android closed test</option>
+                    <option value="mobile">Pairing a phone or checking progress</option>
+                    <option value="price">Understanding Free and Pro</option>
+                    <option value="other">Another step</option>
+                    <option value="new">I have not started yet</option>
+                    <option value="none">Nothing so far</option>
+                </select>
+            </label>
+            <label>What should we improve first?
+                <select required data-need>
+                    <option value="">Choose one</option>
+                    <option value="setup">Simpler setup</option>
+                    <option value="providers">Support for more AI tools</option>
+                    <option value="examples">Step-by-step examples</option>
+                    <option value="quota">Clearer usage and cost estimates</option>
+                    <option value="progress">Progress and blockers at a glance</option>
+                    <option value="oversight">Earlier warnings when an agent goes off track</option>
+                    <option value="handoff">Clearer assignments and handoffs</option>
+                    <option value="review">Easier review of changes and tests</option>
+                    <option value="recovery">Resuming interrupted work</option>
+                    <option value="alerts">Alerts when I need to act</option>
+                    <option value="testing">Easier access to Android testing</option>
+                    <option value="mobile">Better controls on a phone</option>
+                    <option value="price">Plans that better fit my usage</option>
+                    <option value="other">Something else</option>
+                    <option value="none">Nothing right now</option>
+                </select>
+            </label>
+            <p>Only Confirm and send shares both choices with Google Analytics. Individual answers cannot be withdrawn.</p>
+            <div class="usage-actions">
+                <button type="button" data-cancel>Cancel</button>
+                <button type="submit">Confirm and send</button>
+            </div>
+        </form>
+    </section>
 
 <div class="content-body">
     <h2 id="demo">Try it without an account</h2>
@@ -301,6 +364,7 @@ aixlarity canary --scenario guardrail-paranoia-spike --suite refusal --report re
         </article>
     </main>
     <button class="back-to-top" id="backToTop" aria-label="Back to the top">↑</button>
-    <script defer src="/script.js?v=cd68865f23d8"></script>
+    <script defer src="/script.js?v=105596d6d1d9"></script>
+    <script type="module" src="/usage-site.mjs?v=9123d79701a2"></script>
 </body>
 </html>

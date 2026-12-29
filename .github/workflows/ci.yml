@@ -179,6 +179,9 @@ jobs:
       - name: Check opt-in feedback and participant counts
         run: node --test experiments/feedback/analyze.test.mjs
 
+      - name: Check analytics consent, public event vocabulary and reporting
+        run: node --test experiments/analytics/*.test.mjs
+
       - name: Check candidate ACP greetings with local stand-ins
         run: node --test experiments/acp/check.test.mjs
 

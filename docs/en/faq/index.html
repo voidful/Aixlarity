@@ -30,7 +30,7 @@
     <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <link rel="stylesheet" href="/style.css?v=9eaec959c7e3">
+    <link rel="stylesheet" href="/style.css?v=f078025087db">
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -158,7 +158,7 @@
           "name": "Can I watch from my phone, or with colleagues?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Use the mobile app to inspect progress, counts by scheduling reason and budget or request a pause. Approvals stay on the desktop. For full browser control or a read-only link for colleagues, provide your own encrypted tunnel such as Tailscale."
+            "text": "The free mobile app links one computer and shows basic progress. Pro adds dispatch details, budgets and remote actions such as Pause. Approvals stay on the desktop. For full browser control or a read-only link for colleagues, provide your own encrypted tunnel such as Tailscale."
           }
         },
         {
@@ -183,6 +183,14 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "No, any git repository will do. Results go into your local project, or as a branch to GitHub, GitLab, or another remote. You can also begin from an issue on GitHub or GitLab."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What does site analytics record?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Analytics is off by default. Only after you select Allow in site analytics settings does this website load Google Analytics 4. It measures pages, languages and selected actions such as opening the usage guide, finding no matching chapter or successfully retrying a failed copy of an install command. You can also say where you got stuck and what to improve first. Both choices stay on the page until you select Confirm and send. Your browser remembers your choice. With permission, the site creates a random code for this tab. Analytics uses session cookies on the separate usage.aixlarity.com domain. Google receives network information including your IP address and basic browser and device data. Events exclude search terms, project names, code, URL parameters and accounts. Ad personalization is disabled. The offline practice and study feedback form do not load analytics. How Google uses data Turn off analytics to stop future events and clear the tab code. Individual answers already sent cannot be withdrawn. Do Not Track or Global Privacy Control keeps analytics off. You can still use the entire site and the independent study feedback form."
           }
         },
         {
@@ -346,6 +354,7 @@
             <a class="toc-item toc-h3" href="#section-19">What if my tests need a database?</a>
             <a class="toc-item toc-h3" href="#section-20">Does my project have to be on GitHub?</a>
             <a class="toc-item toc-h2" href="#section-21">Safety and privacy</a>
+            <a class="toc-item toc-h3" href="#analytics">What does site analytics record?</a>
             <a class="toc-item toc-h3" href="#section-22">Does the feedback form automatically send my answers?</a>
             <a class="toc-item toc-h3" href="#section-23">Where do my code and my key go?</a>
             <a class="toc-item toc-h3" href="#section-24">Can agents break my project?</a>
@@ -353,7 +362,7 @@
             <a class="toc-item toc-h3" href="#section-26">What if two agents change the same file?</a>
             <a class="toc-item toc-h3" href="#section-27">What happens after a crash?</a>
         </nav>
-        <p class="rail-meta">6 min to read<br>Updated <time datetime="2026-12-29">2026-12-29</time></p>
+        <p class="rail-meta">7 min to read<br>Updated <time datetime="2026-12-29">2026-12-29</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -362,6 +371,69 @@
     <h1>Questions and answers</h1>
     <p class="chapter-desc">Cost, privacy, systems, and agents: what people want to know before they begin.</p>
 </div>
+
+<section id="site-usage" class="usage-panel" data-usage="" aria-label="Site analytics" hidden>
+        <div class="usage-line">
+            <div class="usage-copy">
+                <p data-prompt><strong>Share how you use this site?</strong> With your permission, Google Analytics measures page views, actions and obstacles. You can also answer two optional questions about what to improve.</p>
+                <span role="status" tabindex="-1" data-status></span>
+                <a href="/en/faq/#analytics">How we use this data</a>
+            </div>
+            <div class="usage-actions">
+                <button type="button" data-open hidden>Share a problem or request</button>
+                <button type="button" data-decline>Decline</button>
+                <button type="button" data-allow>Allow</button>
+            </div>
+        </div>
+        <form data-questions hidden autocomplete="off">
+            <label>Where did you get stuck?
+                <select required data-pain>
+                    <option value="">Choose one</option>
+                    <option value="setup">Downloading or installing</option>
+                    <option value="copy">Copying an install command</option>
+                    <option value="repo">Entering a repository address</option>
+                    <option value="search">Finding the right instructions</option>
+                    <option value="login">Signing in or connecting an agent</option>
+                    <option value="plan">Setting a goal or reading the plan</option>
+                    <option value="quota">Allocating usage limits</option>
+                    <option value="waiting">Knowing what is holding up the work</option>
+                    <option value="approval">Deciding whether to approve an action</option>
+                    <option value="review">Checking whether the result meets my needs</option>
+                    <option value="testing">Joining the Android closed test</option>
+                    <option value="mobile">Pairing a phone or checking progress</option>
+                    <option value="price">Understanding Free and Pro</option>
+                    <option value="other">Another step</option>
+                    <option value="new">I have not started yet</option>
+                    <option value="none">Nothing so far</option>
+                </select>
+            </label>
+            <label>What should we improve first?
+                <select required data-need>
+                    <option value="">Choose one</option>
+                    <option value="setup">Simpler setup</option>
+                    <option value="providers">Support for more AI tools</option>
+                    <option value="examples">Step-by-step examples</option>
+                    <option value="quota">Clearer usage and cost estimates</option>
+                    <option value="progress">Progress and blockers at a glance</option>
+                    <option value="oversight">Earlier warnings when an agent goes off track</option>
+                    <option value="handoff">Clearer assignments and handoffs</option>
+                    <option value="review">Easier review of changes and tests</option>
+                    <option value="recovery">Resuming interrupted work</option>
+                    <option value="alerts">Alerts when I need to act</option>
+                    <option value="testing">Easier access to Android testing</option>
+                    <option value="mobile">Better controls on a phone</option>
+                    <option value="price">Plans that better fit my usage</option>
+                    <option value="other">Something else</option>
+                    <option value="none">Nothing right now</option>
+                </select>
+            </label>
+            <p>Only Confirm and send shares both choices with Google Analytics. Individual answers cannot be withdrawn.</p>
+            <div class="usage-actions">
+                <button type="button" data-cancel>Cancel</button>
+                <button type="submit">Confirm and send</button>
+            </div>
+        </form>
+    </section>
 
 <div class="content-body">
     <h2 id="section-1">What it is</h2>
@@ -400,7 +472,7 @@
     <h3 id="section-16">Does it run on Windows, macOS, and Linux?</h3>
     <p>You can <a href="/en/#install">download a macOS app</a> for Apple silicon or Intel. On Linux it was installed on GitHub's machines and opened from the menu of a desktop. Windows has an install line of its own. It uses the Linux that comes with Windows (WSL2), because Windows has no sandbox that we can use. This was tried on Windows Server 2025.</p>
     <h3 id="section-17">Can I watch from my phone, or with colleagues?</h3>
-    <p>Use the <a href="/en/many-agents/#mobile">mobile app</a> to inspect progress, counts by scheduling reason and budget or request a pause. Approvals stay on the desktop. For full browser control or a read-only link for colleagues, provide your own encrypted tunnel such as Tailscale.</p>
+    <p>The free <a href="/en/many-agents/#mobile">mobile app</a> links one computer and shows basic progress. Pro adds dispatch details, budgets and remote actions such as Pause. Approvals stay on the desktop. For full browser control or a read-only link for colleagues, provide your own encrypted tunnel such as Tailscale.</p>
     <h3 id="section-18">Does reading a recap let an agent proceed?</h3>
     <p>No. The <strong>Mark as read</strong> button in Catch up only saves a position for this goal. A pending command still waits for a separate answer. Owner devices share this position, while read-only guests have no access to it.</p>
     <h3 id="section-19">What if my tests need a database?</h3>
@@ -409,6 +481,10 @@
     <p>No, any git repository will do. Results go into your local project, or as a branch to GitHub, GitLab, or another remote. You can also begin from an issue on GitHub or GitLab.</p>
 
     <h2 id="section-21">Safety and privacy</h2>
+    <h3 id="analytics">What does site analytics record?</h3>
+    <p>Analytics is off by default. Only after you select Allow in <a href="#site-usage">site analytics settings</a> does this website load Google Analytics 4. It measures pages, languages and selected actions such as opening the usage guide, finding no matching chapter or successfully retrying a failed copy of an install command. You can also say where you got stuck and what to improve first. Both choices stay on the page until you select Confirm and send.</p>
+    <p>Your browser remembers your choice. With permission, the site creates a random code for this tab. Analytics uses session cookies on the separate usage.aixlarity.com domain. Google receives network information including your IP address and basic browser and device data. Events exclude search terms, project names, code, URL parameters and accounts. Ad personalization is disabled. The offline practice and study feedback form do not load analytics. <a class="external-link" href="https://policies.google.com/technologies/partner-sites" rel="noreferrer">How Google uses data</a></p>
+    <p>Turn off analytics to stop future events and clear the tab code. Individual answers already sent cannot be withdrawn. Do Not Track or Global Privacy Control keeps analytics off. You can still use the entire site and the independent <a href="/en/participate/">study feedback form</a>.</p>
     <h3 id="section-22">Does the feedback form automatically send my answers?</h3>
     <p>Filling in, previewing, copying and downloading a response all happen locally. In the <a href="/en/participate/">voluntary study</a>, a separate private submission step sends fixed choices and a random response ID. Feedback is separate from mobile accounts. Response records contain no IP address, email, project or code. Save your private code to <a href="/feedback/index.html?lang=en#withdraw">withdraw within 90 days</a>. Expired responses are excluded and automatically deleted. Database recovery history may retain copies for up to 7 more days. You can also choose email or a public GitHub issue.</p>
     <h3 id="section-23">Where do my code and my key go?</h3>
@@ -429,6 +505,7 @@
         </article>
     </main>
     <button class="back-to-top" id="backToTop" aria-label="Back to the top">↑</button>
-    <script defer src="/script.js?v=cd68865f23d8"></script>
+    <script defer src="/script.js?v=105596d6d1d9"></script>
+    <script type="module" src="/usage-site.mjs?v=9123d79701a2"></script>
 </body>
 </html>

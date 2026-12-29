@@ -30,7 +30,7 @@
     <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <link rel="stylesheet" href="/style.css?v=9eaec959c7e3">
+    <link rel="stylesheet" href="/style.css?v=f078025087db">
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -176,6 +176,69 @@
     <p class="chapter-desc">包在模型外面的程式叫做 harness。只有一個代理時，它管工具和權限；代理變多以後，它還要分工、驗收、整合，並且記得每件事做到哪裡。</p>
 </div>
 
+<section id="site-usage" class="usage-panel" data-usage="" aria-label="網站使用分析" hidden>
+        <div class="usage-line">
+            <div class="usage-copy">
+                <p data-prompt><strong>願意分享網站使用情形嗎？</strong> 同意後，Google Analytics 會統計你瀏覽的頁面、操作和卡住的步驟。你也可以回答兩個問題，告訴我們想改善的地方。</p>
+                <span role="status" tabindex="-1" data-status></span>
+                <a href="/faq/#analytics">資料如何使用</a>
+            </div>
+            <div class="usage-actions">
+                <button type="button" data-open hidden>分享遇到的問題或需求</button>
+                <button type="button" data-decline>不同意</button>
+                <button type="button" data-allow>同意</button>
+            </div>
+        </div>
+        <form data-questions hidden autocomplete="off">
+            <label>哪一步讓你卡住？
+                <select required data-pain>
+                    <option value="">請選擇一項</option>
+                    <option value="setup">下載或安裝</option>
+                    <option value="copy">複製安裝指令</option>
+                    <option value="repo">輸入儲存庫網址</option>
+                    <option value="search">找不到需要的說明</option>
+                    <option value="login">登入或連結代理</option>
+                    <option value="plan">設定目標或看懂計畫</option>
+                    <option value="quota">分配額度</option>
+                    <option value="waiting">不知道卡在哪一步</option>
+                    <option value="approval">不知道該不該允許操作</option>
+                    <option value="review">確認成果是否符合需求</option>
+                    <option value="testing">加入 Android 封閉測試</option>
+                    <option value="mobile">手機配對或查看進度</option>
+                    <option value="price">看不懂免費版與 Pro 的差別</option>
+                    <option value="other">其他步驟</option>
+                    <option value="new">還沒開始使用</option>
+                    <option value="none">目前都很順利</option>
+                </select>
+            </label>
+            <label>最希望我們先改善什麼？
+                <select required data-need>
+                    <option value="">請選擇一項</option>
+                    <option value="setup">更簡單的安裝與設定</option>
+                    <option value="providers">支援更多 AI 工具</option>
+                    <option value="examples">可直接照做的範例</option>
+                    <option value="quota">更清楚的額度與費用估算</option>
+                    <option value="progress">一眼看出進度與卡住的原因</option>
+                    <option value="oversight">及早發現代理偏離目標</option>
+                    <option value="handoff">看懂分工與交接過程</option>
+                    <option value="review">更容易核對成果與測試結果</option>
+                    <option value="recovery">中斷後能接著做</option>
+                    <option value="alerts">需要我處理時再通知</option>
+                    <option value="testing">更容易加入 Android 測試</option>
+                    <option value="mobile">更方便的手機操作</option>
+                    <option value="price">更符合用量的方案</option>
+                    <option value="other">其他改善</option>
+                    <option value="none">目前沒有想改善的項目</option>
+                </select>
+            </label>
+            <p>按「確認送出」才會把兩項選擇交給 Google Analytics 統計。送出後無法單獨撤回。</p>
+            <div class="usage-actions">
+                <button type="button" data-cancel>取消</button>
+                <button type="submit">確認送出</button>
+            </div>
+        </form>
+    </section>
+
 <div class="content-body">
     <h2 id="section-1">先看一個目標怎麼跑完</h2>
     <p>目標是幫一家店寫價目表和折扣，切成四張工單：先說好價格怎麼寫，再同時寫兩份清單，最後用兩份清單印出收據。執行的是照腳本走的模擬代理，其中兩個故意出錯。</p>
@@ -320,6 +383,7 @@
         </article>
     </main>
     <button class="back-to-top" id="backToTop" aria-label="回到頂端">↑</button>
-    <script defer src="/script.js?v=cd68865f23d8"></script>
+    <script defer src="/script.js?v=105596d6d1d9"></script>
+    <script type="module" src="/usage-site.mjs?v=9123d79701a2"></script>
 </body>
 </html>

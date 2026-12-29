@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>使用障礙與改善需求 · Aixlarity</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f8f9;color:#131924;font:1rem/1.65 system-ui,"PingFang TC",sans-serif}
+main,header>div{width:min(70rem,92%);margin:auto}
+header{background:#102439;color:white;padding:2.3rem 0}
+header b{color:#73e2d4;letter-spacing:.06em}
+h1{font-size:clamp(1.6rem,5vw,2.5rem);line-height:1.3;margin:.5rem 0}
+h2{font-size:1.18rem;margin:0 0 .45rem}
+p{margin:.35rem 0}
+header p{color:#e0e9ee}
+main{padding:1.4rem 0 4rem}
+.controls,.pair,.totals{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))}
+.pair{grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr))}
+label{display:grid;gap:.3rem;font-weight:600;min-width:0}
+input,select{min-width:0;max-width:100%;font:inherit;background:white;border:1px solid #6d818c;border-radius:.5rem;min-height:2.8rem;padding:.5rem}
+input::file-selector-button{min-height:1.7rem;color:#005455;background:#ecf7f5;border:0;border-radius:.3rem;margin-right:.7rem}
+section,article{background:white;border-radius:.85rem;border:1px solid #d1dfe1;padding:clamp(1rem,3vw,1.45rem);margin-top:1rem;min-width:0}
+section p,article p,details{color:#475868}
+.totals article{padding:1rem 1.35rem}
+.totals b{display:block;font-size:1.95rem;line-height:1.3;font-variant-numeric:tabular-nums;color:#006e6b}
+#notice{padding:.9rem 0 0;margin:0;overflow-wrap:anywhere}
+#notice.warn{color:#8a3500}
+.rank{display:grid;grid-template-columns:1fr auto;gap:.2rem 1rem;padding-top:.85rem}
+.rank strong{text-align:right;font-variant-numeric:tabular-nums}
+.rank i{display:block;grid-column:1/-1;background:#edf4f4;border-radius:.5rem;overflow:hidden}
+.rank i::after{display:block;content:"";height:.42rem;width:var(--part);background:#068381}
+.issue{border-top:1px solid #d8e2e4;padding:.85rem 0 .25rem;margin-top:.8rem}
+.issue strong{font-variant-numeric:tabular-nums}
+details{margin-top:.85rem}
+summary{cursor:pointer;color:#005e5d;font-weight:600}
+code{overflow-wrap:anywhere}
+@media print{.controls,details{display:none}article,section{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><div>
+<b>AIXLARITY　/　官網分析</b>
+<h1>使用者在哪裡卡住？</h1>
+<p>先看操作有沒有成功，再看使用者親自選了哪些需求。資料只在這台電腦處理。</p>
+</div></header>
+<main>
+<div class="controls">
+    <label>匯入 GA4 彙整報表<input id="source" type="file" accept=".csv,.tsv,.json"></label>
+    <label>頁面語言<select id="lang" disabled><option value="">全部語言</option><option value="zh_tw">繁體中文</option><option value="en">英文</option></select></label>
+    <label>官網頁面<select id="page" disabled><option value="">所有頁面</option></select></label>
+</div>
+<p role="status" id="notice">尚未匯入資料。請選擇 GA4 探索匯出的 CSV，或 Google Analytics Data API 的彙整 JSON。</p>
+<details><summary>如何準備報表？</summary>
+<p>在 GA4「探索」建立任意形式的表格。在「列」加入「事件名稱」、<code>ax_surface</code>、<code>ax_page</code>、<code>ax_lang</code>、<code>ax_step</code>，指標選「事件計數」。以 <code>ax_surface = site</code> 篩選，保留未設定的欄位。匯出前請確認日期範圍和列數涵蓋所需的資料。</p>
+<p>每次只讀取一份檔案。請勿匯入個人明細、試用回饋或尚未彙整的資料。</p>
+</details>
+<div id="results" hidden>
+<div class="totals">
+    <article>納入分析的頁面瀏覽次數<b id="views"></b></article>
+    <article>開啟需求表單次數<b id="opens"></b></article>
+    <article>確認送出的回覆數<b id="answers"></b></article>
+</div>
+<p id="coverage"></p>
+<section>
+    <h2>哪些操作需要協助？</h2>
+    <p>同一次頁面瀏覽，每個步驟的嘗試、卡關、重試成功各計一次。沒有觀察到重試成功時，無法判斷使用者是否放棄。</p>
+    <div id="problems"></div>
+</section>
+<div class="pair">
+    <article><h2>使用者說哪一步卡住？</h2><div id="pains"></div></article>
+    <article><h2>最想先改善什麼？</h2><div id="needs"></div></article>
+</div>
+<section>
+    <h2>同一份回覆的問題與需求</h2>
+    <p>先選擇頁面或語言，查看哪些問題常和同一項需求一起出現。</p>
+    <div id="pairs"></div>
+</section>
+<section>
+    <h2>使用者看過的功能說明與點過的連結</h2>
+    <p>開啟說明與點選連結只能表示興趣。無法據此確認下載完成、加入測試或訂閱。</p>
+    <div id="actions"></div>
+</section>
+<section><h2>如何解讀這份報表？</h2>
+<p>只涵蓋同意分析且成功傳送的瀏覽。同一人可以瀏覽多次。頁面瀏覽、事件與需求回覆都無法核對真人身分，請與全球試用研究和商店人數分開看。比較不同期間時，請留意同意比例、來源和樣本大小可能不同。</p></section>
+</div>
+</main>
+<script type="module">
+/* offline */
+</script>
+</body>
+</html>

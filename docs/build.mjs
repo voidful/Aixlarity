@@ -20,6 +20,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { worksheet } from '../experiments/feedback/worksheet.mjs';
 import { scenarios } from '../experiments/try/scenarios.mjs';
 import { practice } from './practice.mjs';
+import { pains, needs } from './usage.mjs';
 
 const docs = path.dirname(fileURLToPath(import.meta.url));
 const chapters = path.join(docs, 'chapters');
@@ -27,6 +28,8 @@ const recording = name => JSON.parse(fs.readFileSync(path.join(docs, '../experim
 const exercises = practice(scenarios, recording('runs.json'), recording('quotas.json'));
 const DATES = path.join(chapters, 'dates.json');
 export const SITE = 'https://aixlarity.com';
+// The public stream ID is the only Google setting shipped to a browser.
+const MEASUREMENT = '';
 const REPOSITORY = 'https://github.com/voidful/Aixlarity';
 const LICENSE = 'https://www.apache.org/licenses/LICENSE-2.0';
 
@@ -66,7 +69,7 @@ const file = address => `${address.slice(1)}index.html`;
 
 /** A new name for a new content, so that nobody sees new pages with an old style. */
 const versions = Object.fromEntries([
-	'style.css', 'script.js', 'score.js', 'try.js', 'try.css',
+	'style.css', 'script.js', 'score.js', 'try.js', 'try.css', 'usage-site.mjs',
 	...Object.values(WORDS).map(({ card }) => `assets/${card}`),
 ].map(name => [name, hash(fs.readFileSync(path.join(docs, name)))]));
 const asset = name => `/${name}?v=${versions[name]}`;
@@ -272,12 +275,55 @@ function steps(page) {
         </nav>`;
 }
 
+function usagePanel(page) {
+	const en = page.language === 'en';
+	const say = (zh, english) => en ? english : zh;
+	const question = (attr, title, choices) => `<label>${title}
+                <select required data-${attr}>
+                    <option value="">${say('請選擇一項', 'Choose one')}</option>
+                    ${Object.entries(choices).map(([id, names]) => `<option value="${id}">${escape(say(...names))}</option>`).join('\n                    ')}
+                </select>
+            </label>`;
+	return `<section id="site-usage" class="usage-panel${page.id === 'home' ? ' wrap' : ''}" data-usage="${MEASUREMENT}" aria-label="${say('網站使用分析', 'Site analytics')}" hidden>
+        <div class="usage-line">
+            <div class="usage-copy">
+                <p data-prompt>${say('<strong>願意分享網站使用情形嗎？</strong> 同意後，Google Analytics 會統計你瀏覽的頁面、操作和卡住的步驟。你也可以回答兩個問題，告訴我們想改善的地方。', '<strong>Share how you use this site?</strong> With your permission, Google Analytics measures page views, actions and obstacles. You can also answer two optional questions about what to improve.')}</p>
+                <span role="status" tabindex="-1" data-status></span>
+                <a href="${en ? '/en' : ''}/faq/#analytics">${say('資料如何使用', 'How we use this data')}</a>
+            </div>
+            <div class="usage-actions">
+                <button type="button" data-open hidden>${say('分享遇到的問題或需求', 'Share a problem or request')}</button>
+                <button type="button" data-decline>${say('不同意', 'Decline')}</button>
+                <button type="button" data-allow>${say('同意', 'Allow')}</button>
+            </div>
+        </div>
+        <form data-questions hidden autocomplete="off">
+            ${question('pain', say('哪一步讓你卡住？', 'Where did you get stuck?'), pains)}
+            ${question('need', say('最希望我們先改善什麼？', 'What should we improve first?'), needs)}
+            <p>${say('按「確認送出」才會把兩項選擇交給 Google Analytics 統計。送出後無法單獨撤回。', 'Only Confirm and send shares both choices with Google Analytics. Individual answers cannot be withdrawn.')}</p>
+            <div class="usage-actions">
+                <button type="button" data-cancel>${say('取消', 'Cancel')}</button>
+                <button type="submit">${say('確認送出', 'Confirm and send')}</button>
+            </div>
+        </form>
+    </section>`;
+}
+
 function whole(page, day) {
 	const words = WORDS[page.language];
 	const body = finished(fs.readFileSync(path.join(docs, page.source), 'utf8').trim())
 		.replace('<!--goals-->', () => exercises.fallback(page.language));
 	const product = page.tab === 'product';
 	const isPractice = page.id === 'try';
+	// Keep the choice away from the study invitation and the Play enrollment
+	// steps. Agreeing to analytics never constitutes consent to either program.
+	let content = body;
+	if (!isPractice) {
+		const panel = usagePanel(page);
+		if (product) content = body.replace('<!--usage-->', () => panel);
+		else if (['participate', 'android'].includes(page.id)) content += '\n\n' + panel;
+		else content = body.replace('<div class="content-body">', () => panel + '\n\n<div class="content-body">');
+	}
 	return `<!DOCTYPE html>
 <!-- Made by docs/build.mjs from docs/${page.source}. Change that file, not this one. -->
 <html lang="${page.language}">
@@ -292,11 +338,12 @@ function whole(page, day) {
     ${rail(page, body, day)}
     `}<main class="main-content" id="mainContent" tabindex="-1">
         <${product ? 'div' : 'article'} class="chapter${product ? ' home' : ''}">
-${isLikeAnEmail.test(body) ? `<!--email_off-->\n${body}\n<!--/email_off-->` : body}
+${isLikeAnEmail.test(content) ? `<!--email_off-->\n${content}\n<!--/email_off-->` : content}
 ${product ? '' : `        ${steps(page)}\n`}        </${product ? 'div' : 'article'}>
     </main>
     ${isPractice ? exercises.markup(page.language) + '\n    ' : ''}${product ? `<script defer src="${asset(isPractice ? 'try.js' : 'score.js')}"></script>` : `<button class="back-to-top" id="backToTop" aria-label="${words.top}">↑</button>`}
-    <script defer src="${asset('script.js')}"></script>
+    <script defer src="${asset('script.js')}"></script>${isPractice ? '' : `
+    <script type="module" src="${asset('usage-site.mjs')}"></script>`}
 </body>
 </html>
 `;
