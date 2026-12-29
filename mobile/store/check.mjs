@@ -57,6 +57,11 @@ for (const [locale, language] of [['zh-Hant', 'zh-TW'], ['en-US', 'en-US']]) {
         assert.ok(description.includes('aixlarity 0.7.0'));
         assert.ok(description.includes(locale === 'zh-Hant' ? '離線試用，不用登入' : 'Try demo without signing in'));
         const zh = locale === 'zh-Hant';
+        const free = description.split(zh ? '免費版\n' : 'Free plan\n')[1]?.split('\n\n')[0];
+        assert.ok(free?.includes(zh ? '簡要進度' : 'basic progress'));
+        assert.doesNotMatch(free, /暫停|預算|pause|budget/i);
+        assert.ok(description.includes(zh ? '需要詳細狀態或遠端操作時，請訂閱 Pro' :
+            'Detailed status and remote controls require Pro'));
         for (const part of ['Aixlarity Pro', site + 'privacy',
             ...(zh ? ['月繳', '年繳', '自動續訂', '回復購買項目', '取消', '五台'] :
                 ['monthly', 'annual', 'renew automatically', 'Restore purchases', 'Cancel', 'five computers'])]) {

@@ -132,13 +132,15 @@ def exercise(page, lang):
         ("ios", 4, "mobile-1.0.0-4"),
         ("android", 5, "mobile-1.0.0-5"),
         ("ios", 5, "mobile-1.0.0-5"),
+        ("android", 6, "mobile-1.0.0-6"),
+        ("ios", 6, "mobile-1.0.0-6"),
     ):
         page.goto(url + f"#surface={surface}&build=mobile-1.0.0-{number}&connection=linked")
         page.reload()
         assert page.locator("select[name=surface]").input_value() == surface
         assert build.input_value() == expected
     page.locator("#language").click()
-    assert build.input_value() == "mobile-1.0.0-5"
+    assert build.input_value() == "mobile-1.0.0-6"
     page.locator("#language").click()
 
     # A user can change a suggested build. A phone browser is not the companion.
@@ -146,7 +148,7 @@ def exercise(page, lang):
     assert page.locator("#mobileHelp").is_visible()
     assert page.locator("select[name=surface]").input_value() == "ios"
     assert page.locator("select[name=build]").input_value() == "mobile-1.0.0-1"
-    for number in (1, 2, 3, 4, 5):
+    for number in (1, 2, 3, 4, 5, 6):
         option = page.locator(f"select[name=build] option[value='mobile-1.0.0-{number}']")
         assert option.text_content() == (f"預覽版 1.0.0（{number}）" if lang == "zh-TW" else f"Preview 1.0.0 ({number})")
     assert page.locator("select[name=connection]").is_disabled()
@@ -164,7 +166,7 @@ def exercise(page, lang):
     assert page.locator("select[name=connection]").input_value() == ""
     assert not page.locator("select[name=build] option[value^='app-v']").count()
     assert not page.locator("select[name=build] option[value='mobile-1.0.0-4']").count()
-    phone = dict(build="mobile-1.0.0-5", domain="web", task="monitor", progress="na", action="no",
+    phone = dict(build="mobile-1.0.0-6", domain="web", task="monitor", progress="na", action="no",
                  blocker="pairing", outcome="blocked", satisfaction="1", alternative="none")
     for key, value in phone.items():
         page.locator(f"select[name='{key}']").select_option(value)

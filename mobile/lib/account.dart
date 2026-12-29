@@ -43,8 +43,8 @@ class AccountPage extends StatelessWidget {
                 const SizedBox(height: 6),
                 Text(
                   c.t(
-                    '已連結 ${s.devices.length} / ${a.limit} 台電腦',
-                    '${s.devices.length} of ${a.limit} desktops linked',
+                    '已連結 ${s.devices.length} 台電腦，目前方案可查看 ${a.limit} 台。',
+                    '${s.devices.length} linked · Your plan covers ${a.limit}',
                   ),
                 ),
                 if (a.entitled)
@@ -61,8 +61,8 @@ class AccountPage extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     c.t(
-                      '免費版可連結一台電腦，查看進度並暫停工作。Pro 最多可連結五台，能讓代理做完手邊的工作再停，也能在電腦授權後遠端繼續。',
-                      'Free lets you monitor and pause one desktop. Pro supports five, lets agents finish current work before stopping, and can resume goals with desktop permission.',
+                      '免費版可連結一台電腦，查看連線狀態和整合進度。Pro 最多可連結五台，查看工單狀態、派工預覽與預算，並可遠端暫停、收尾，或在電腦授權後繼續執行。',
+                      'Free shows connectivity and progress on one desktop. Pro supports up to five, adds ticket status, dispatch and budgets, and lets you pause, finish current work or resume with desktop permission.',
                     ),
                   ),
                   const SizedBox(height: 10),

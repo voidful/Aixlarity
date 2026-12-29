@@ -341,7 +341,11 @@ void main() {
           await tester.pumpAndSettle();
         }
 
-        await tapLabel(zh ? '帳號' : 'Account');
+        // Opening plans from the free dashboard must never start checkout.
+        await tapLabel(zh ? '查看 Pro 方案' : 'View Pro plans');
+        expect(find.text(zh ? '免費方案' : 'Free plan'), findsOneWidget);
+        expect(shop.checkouts, isEmpty);
+        expect(shop.restores, isEmpty);
         await tapLabel(zh ? '查看商店價格' : 'See store prices');
         expect(find.textContaining(apple ? r'NT$150' : '€4,59'), findsOneWidget);
         expect(find.textContaining(apple ? r'NT$1,290' : '€39,99'), findsOneWidget);

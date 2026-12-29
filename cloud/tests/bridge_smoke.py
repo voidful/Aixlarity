@@ -33,7 +33,7 @@ class Worker:
         self.host, self.port = match[1].strip("[]"), int(match[2])
         self.token = None
 
-    def api(self, method, path, body=None):
+    def api(self, method, path, body=None, *, expected=200):
         # No proxies, redirects, external hosts, raw errors or response logging.
         conn = http.client.HTTPConnection(self.host, self.port, timeout=5)
         headers = {"Content-Type": "application/json"}
@@ -42,7 +42,7 @@ class Worker:
         try:
             conn.request(method, path, json.dumps(body) if body is not None else None, headers)
             reply = conn.getresponse()
-            require(200 <= reply.status < 300, f"Worker rejected {method} request (HTTP {reply.status})")
+            require(reply.status == expected, f"Unexpected {method} result (HTTP {reply.status})")
             return json.loads(reply.read(65536))
         finally:
             conn.close()
@@ -86,7 +86,7 @@ def confirm(process, code, owner):
     require(code.encode() not in prompt, "The CLI printed the pairing code")
 
 
-def exercise(binary, worker, owner, root, *, change_budget):
+def exercise(binary, worker, owner, root, *, change_budget, paid):
     home, repo = root / "home", root / "repo"
     home.mkdir()
     repo.mkdir()
@@ -150,21 +150,32 @@ def exercise(binary, worker, owner, root, *, change_budget):
                 require("private-" not in json.dumps(data), "Private goal data reached the phone")
                 return data["devices"]
 
-            require(not any(d.get("status") for d in devices()), "Status shared before local confirmation")
+            require(not any(d.get("status") or d.get("progress") for d in devices()),
+                    "Status shared before local confirmation")
             bridge.stdin.write(b"yes\n")
             bridge.stdin.flush()
 
             def progress():
                 require(bridge.poll() is None, "CLI stopped before syncing")
-                return next((d for d in devices() if d["online"] and d.get("status")), None)
+                return next((d for d in devices() if d["online"] and d.get("progress")), None)
 
             device = until(progress, "Phone never received a status")
             require(device["label"] == "Aixlarity" and device["allowResume"] is False, "Unsafe defaults")
+            path = "/v1/devices/" + str(uuid.UUID(device["id"]))
+            if not paid:
+                require(device["status"] is None and device["command"] is None, "Free exposed details")
+                require(device["progress"] == {"integrated": 0, "total": 3}, "Unexpected free summary")
+                for action in ("pause", "resume", "drain"):
+                    result = worker.api("POST", path + "/command", {"action": action, "sequence": 1}, expected=403)
+                    require(result == {"error": "pro_required"}, "Free command was not rejected")
+                require(status()["state"] == "running", "Desktop should still be running")
+                require(worker.api("DELETE", path)["ok"], "Device revocation failed")
+                require(bridge.wait(timeout=22) == 0 and not devices(), "CLI did not stop on revocation")
+                return
             view = device["status"]
             require(view["state"] == "running" and view["working"] == 2 and view["integrated"] == 0,
                     "Both agents must still be working on the first heartbeat")
             require(view["dispatch"] == {"prerequisite": 1}, "Wrong dispatch counts")
-            path = "/v1/devices/" + str(uuid.UUID(device["id"]))
             result = worker.api("POST", path + "/command", {"action": "pause", "sequence": view["sequence"]})
             require(result["ok"], "Pause was refused")
             # The same progress happens in both runs. A local decision in
@@ -201,20 +212,22 @@ def exercise(binary, worker, owner, root, *, change_budget):
 
 
 def main():
-    require(len(sys.argv) == 3, "Usage: bridge_smoke.py <aixlarity> http://127.0.0.1:<port>")
+    paid = sys.argv[3:] == ["--pro-fixture"]
+    require(len(sys.argv) == 3 or paid, "Usage: bridge_smoke.py <aixlarity> http://127.0.0.1:<port> [--pro-fixture]")
     worker = Worker(sys.argv[2])
     binary = Path(sys.argv[1]).resolve(strict=True)
     require(binary.is_file() and os.access(binary, os.X_OK), "Expected an executable")
     auth = worker.api("POST", "/v1/auth/register", {})
     worker.token = auth["token"]
     try:
-        for change_budget in (False, True):
+        for change_budget in ((False, True) if paid else (False,)):
             with tempfile.TemporaryDirectory(prefix="aixlarity-mobile-") as folder:
-                exercise(binary, worker, auth["account"]["id"], Path(folder), change_budget=change_budget)
+                exercise(binary, worker, auth["account"]["id"], Path(folder), change_budget=change_budget, paid=paid)
     finally:
         removed = worker.api("DELETE", "/v1/account", {"recovery": auth["recovery"]})
         require(removed["ok"], "Temporary account deletion failed")
-    print("PASS · pause applied during progress, stale after a local budget change, both links revoked and account deleted")
+    print("PASS · pause applied during progress, stale after a local budget change, both links revoked and account deleted"
+          if paid else "PASS · one summary, commands blocked, link revoked and account deleted")
 
 
 if __name__ == "__main__":

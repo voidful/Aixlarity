@@ -58,7 +58,7 @@ When a ticket stops moving, [Trace wait](https://aixlarity.com/en/many-agents/#t
 
 ## Follow a goal on your phone
 
-Try the [iOS and Android preview](mobile/README.md) offline or link one computer for free. Check progress, spending and pending requests, or ask agents to pause. Pair with `aixlarity mobile` in CLI 0.7.0 or later to see ticket counts by scheduling reason. Use 0.9.0 or later for both the runner and the mobile link so that a ticket finishing in the same run does not invalidate a pause. Reviews and approvals stay on the computer.
+Try the [iOS and Android preview](mobile/README.md) offline. Free covers one desktop link for one goal. See connectivity and basic progress, including integrated tickets, total tickets and the percentage complete. With Pro and `aixlarity mobile` in CLI 0.7.0 or later, check ticket counts by scheduling reason, spending and pending requests, or ask agents to pause. Use 0.9.0 or later for both the runner and the mobile link so that a ticket finishing in the same run does not invalidate a pause. Reviews and approvals stay on the computer.
 
 In supported builds, open Account to see [Aixlarity Pro](https://aixlarity.com/en/faq/#pro). Link up to five desktops, let agents finish their current tickets before stopping, or resume work with prior desktop authorization. Monthly and yearly plans renew automatically. Your store shows availability and local prices. AI plans and model usage are billed separately. [Store submission and testing status](mobile/store/README.md)
 

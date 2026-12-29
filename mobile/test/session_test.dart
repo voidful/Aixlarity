@@ -61,7 +61,9 @@ void main() {
   test('Long-running work and local permissions bound all controls', () {
     for (final state in ['running', 'finishing', 'needs_you']) {
       final d = Device.parse(machine(state: state));
-      expect(d.allows('pause', account), true);
+      expect(d.allows('pause', account), false);
+      expect(d.allows('pause', Account('test', null, true, now - 1)), false);
+      expect(d.allows('pause', pro), true);
       expect(d.allows('drain', account), false);
       expect(d.allows('drain', pro), state == 'running');
       expect(d.allows('resume', pro), false);
@@ -75,15 +77,7 @@ void main() {
       machine(state: 'paused', running: false, allow: false),
       machine(state: 'paused', running: false, limit: 2),
       machine(state: 'paused', running: false, workers: 0),
-      for (final state in [
-        'draft',
-        'planning',
-        'stopping',
-        'interrupted',
-        'stopped',
-        'finished',
-        'accepted',
-      ])
+      for (final state in ['draft', 'planning', 'stopping', 'interrupted', 'stopped', 'finished', 'accepted'])
         machine(state: state),
     ]) {
       for (final action in ['pause', 'resume', 'drain', 'approve']) {
@@ -102,7 +96,7 @@ void main() {
         '/v1/config' => {'email': false, 'billing': false, 'recovery': true},
         '/v1/auth/register' => {'account': user, 'token': 'session', 'recovery': 'one-time'},
         '/v1/me' => {
-          'account': user,
+          'account': {...user, 'pro': true, 'expiresAt': now + 3600},
           'devices': [machine(sequence: seq)],
         },
         _ => {'ok': true},

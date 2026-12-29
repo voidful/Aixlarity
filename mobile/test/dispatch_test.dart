@@ -100,7 +100,7 @@ void main() {
       data['status']['dispatch'] = malformed;
       final device = Device.parse(data);
       expect(device.goal!.dispatch, isEmpty);
-      expect(device.allows('pause', account), isTrue);
+      expect(device.allows('pause', account), isFalse);
       expect(device.allows('drain', account), isFalse);
     }
     expect(DispatchReason.parse({'held': 0, 'ready': 1, 'prerequisite': 2}, 3), {
@@ -163,7 +163,66 @@ void main() {
       }
     });
 
-    testWidgets('$language preview on a free account, narrow screen and large text', (t) async {
+    testWidgets('$language free progress stays available when details and controls expire', (t) async {
+      final zh = language == 'zh';
+      final device = machine();
+      device['status']['needs'] = 7;
+      device['status']['dispatch'] = {'held': 1};
+      Json member = {...user, 'pro': true, 'expiresAt': now + 600};
+      final devices = [
+        device,
+        {...machine(), 'label': 'Extra', 'id': 'other'},
+      ];
+      final s = Session(
+        Relay(
+          client: MockClient((r) async {
+            expect(r.method, 'GET');
+            final data = switch (r.url.path) {
+              '/v1/config' => {'recovery': true, 'email': false, 'billing': false},
+              '/v1/me' => {'account': member, 'devices': devices},
+              _ => fail('No remote command or purchase should be sent'),
+            };
+            return http.Response.bytes(utf8.encode(jsonEncode(data)), 200);
+          }),
+        ),
+        MemoryVault()..token = 'mock-session',
+      );
+      await t.pumpWidget(Aixlarity(s, initialLocale: Locale(language)));
+      await t.pumpAndSettle();
+      final old = s.devices.first;
+      final toggle = zh ? '派工預覽' : 'Dispatch preview';
+      final pause = zh ? '暫停' : 'Pause';
+      expect(find.text(toggle), findsOneWidget);
+      member = {...member, 'expiresAt': now - 1};
+      await s.refresh();
+      await t.pumpAndSettle();
+      await expectLater(s.act(old, 'pause'), throwsA(isA<Failure>()));
+      void summaryOnly() {
+        expect(find.text('25%'), findsOneWidget);
+        expect(find.text(zh ? '已整合 1 / 4 張工單' : '1 / 4 tickets integrated'), findsOneWidget);
+        for (final text in [toggle, pause, 'Extra', zh ? '做完手邊工作再停' : 'Finish current work']) {
+          expect(find.text(text), findsNothing);
+        }
+        expect(find.textContaining('USD'), findsNothing);
+        expect(find.textContaining(zh ? '7 項要求' : '7 requests'), findsNothing);
+        expect(s.devices.first.goal, isNull);
+      }
+
+      summaryOnly();
+      member = {...user};
+      device['progress'] = {'integrated': 1, 'total': 4};
+      device['status'] = null;
+      await s.refresh();
+      await t.pumpAndSettle();
+      summaryOnly();
+      await press(t, zh ? '裝置' : 'Devices');
+      expect(find.text('Extra'), findsOneWidget);
+      expect(find.text(zh ? '解除連結' : 'Unlink'), findsNWidgets(2));
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('$language preview on Pro, narrow screen and large text', (t) async {
       final zh = language == 'zh';
       t.view.devicePixelRatio = 1;
       t.view.physicalSize = const Size(320, 660);
@@ -188,7 +247,7 @@ void main() {
             final data = switch (r.url.path) {
               '/v1/config' => {'recovery': true, 'email': false, 'billing': false},
               '/v1/me' => {
-                'account': user,
+                'account': {...user, 'pro': true, 'expiresAt': now + 600},
                 'devices': [device],
               },
               _ => fail('No command should be sent'),
@@ -213,7 +272,7 @@ void main() {
       );
       expect(find.textContaining(zh ? '實際派工時間由電腦決定' : 'desktop decides when work starts'), findsOneWidget);
       expect(find.text(zh ? '暫停' : 'Pause'), findsOneWidget);
-      expect(find.text(zh ? '做完手邊工作再停' : 'Finish current work'), findsNothing);
+      expect(find.text(zh ? '做完手邊工作再停' : 'Finish current work'), findsOneWidget);
 
       // Polling should update the counts in place, not collapse the preview.
       status['dispatch'] = {'quota': 3};

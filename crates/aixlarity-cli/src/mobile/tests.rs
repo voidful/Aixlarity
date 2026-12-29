@@ -204,7 +204,7 @@ fn three_controls_only_and_no_untyped_command_fields() {
                     let mode = |action| request(action).mode(&view, pro, opt_in);
                     assert_eq!(
                         mode("pause"),
-                        (running
+                        (pro && running
                             && matches!(
                                 state,
                                 State::Running | State::Finishing | State::NeedsYou

@@ -249,11 +249,6 @@ class _AccessPageState extends State<AccessPage> {
                   onPressed: saving ? null : () => _step(_Step.email),
                   child: Text(c.t('返回信箱設定，重新申請驗證碼', 'Return to email to request a new code')),
                 ),
-              if (otp)
-                TextButton(
-                  onPressed: saving ? null : () => _step(_Step.email),
-                  child: Text(c.t('重新寄送或修改信箱', 'Resend or edit email')),
-                ),
             ],
             if (save) ...[
               Notice(

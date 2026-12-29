@@ -122,6 +122,9 @@ fn uuid(id: &str) -> Result<Uuid> {
 
 impl Request {
     fn mode(&self, view: &GoalView, pro: bool, allow_resume: bool) -> Option<Mode> {
+        if !pro {
+            return None;
+        }
         match self.action.as_str() {
             "pause"
                 if view.running
@@ -132,8 +135,8 @@ impl Request {
             {
                 Some(Mode::Paused)
             }
-            "drain" if pro && view.running && view.state == State::Running => Some(Mode::Draining),
-            "resume" if pro && allow_resume && !view.running && view.state == State::Paused => {
+            "drain" if view.running && view.state == State::Running => Some(Mode::Draining),
+            "resume" if allow_resume && !view.running && view.state == State::Paused => {
                 Some(Mode::Running)
             }
             _ => None,
@@ -464,7 +467,7 @@ fn pairing_code(line: &str) -> Result<String> {
 async fn confirm(target: &Target, app: &App, relay: &Relay, link: &Link) -> Result<()> {
     link.validate()?;
     eprintln!("{}{}", text("帳號：", "Account: "), link.owner);
-    eprintln!("{}", text("將分享目前狀態、各階段和各種排程原因的工單數、代理數上限、支出和預算。此帳號可暫停工作，Pro 也可要求收尾。", "Share status, ticket counts by stage and scheduling reason, worker limit, spending and budget. This account can pause work and, with Pro, finish work in progress."));
+    eprintln!("{}", text("電腦會將目標狀態、各階段與等待原因的工單數、代理上限、支出和預算送到轉送服務。免費版可查看一個連線的上線狀態與整合進度。Pro 可看詳細資料、要求暫停或收尾。", "The relay receives status, ticket counts by stage and waiting reason, agent limit, spending and budget. Free shows connectivity and integration progress for one link. Pro adds details, pause and finish current work."));
     if target.allow_resume {
         eprintln!(
             "{}",

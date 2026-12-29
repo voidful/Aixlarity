@@ -4,7 +4,13 @@
 
 The public support and privacy contact is [support@eric-lam.com](mailto:support@eric-lam.com). The packet contains listing copy and an engineering inventory. It contains no credentials or completed legal declarations.
 
-## 1.0.0 第 5 版 · Build 5
+## 1.0.0 第 6 版 · Build 6
+
+免費版可連結一台電腦，查看連線狀態和一個目標的簡要進度，包括已整合的工單數、總張數與百分比。詳細狀態、預算、派工預覽與所有遠端操作需要 Pro。離線示範可體驗 Pro。Pro 到期後，免費版會顯示最早連結的一台電腦。其他連線仍可解除，恢復訂閱後就能再次查看。
+
+Free covers one desktop link for one goal. See connectivity and basic progress, including integrated tickets, total tickets and the percentage complete. Detailed status, budgets, dispatch and all remote actions require Pro. The offline demo includes Pro features. After Pro expires, Free shows the first linked desktop. You can still unlink other computers or restore Pro to see them again.
+
+### 前一版 · Previous build
 
 2026-12-26 回查時，App Store Connect 的 iOS 1.0.0（5）、Pro 群組與月繳、年繳訂閱已一同送審，狀態為等待審查。Google Play 的兩種基本方案已啟用，Alpha 封閉測試管道已更新至第 5 版。後端已為兩家商店開啟驗單，實際購買、還原與續訂仍待商店測試。這些狀態不代表一般使用者已可購買。
 
@@ -17,8 +23,8 @@ Neither store has launched paid sales. Both use `ai.aixlarity.mobile.pro.monthly
 | 版本 · Build | 服務設定 · Config | 預期結果 · Expected |
 | --- | --- | --- |
 | 先前版本 · Legacy | [GET /v1/config](https://mobile.aixlarity.com/v1/config) | `billing=false`，不顯示購買選項 · no paywall |
-| iOS 5 | [GET /v1/config?store=apple](https://mobile.aixlarity.com/v1/config?store=apple) | 只看 Apple 設定 · Apple gate only |
-| Android 5 | [GET /v1/config?store=google](https://mobile.aixlarity.com/v1/config?store=google) | 只看 Google Play 設定 · Google Play gate only |
+| iOS 6 | [GET /v1/config?store=apple](https://mobile.aixlarity.com/v1/config?store=apple) | 只看 Apple 設定 · Apple gate only |
+| Android 6 | [GET /v1/config?store=google](https://mobile.aixlarity.com/v1/config?store=google) | 只看 Google Play 設定 · Google Play gate only |
 
 **測試購買**　僅限提供給該商店的專用 Aixlarity 審查帳號。復原碼只填在各商店的私密欄位，請勿填入公開文案。Apple 測試交易與 Google Play 測試交易各自綁定一個不同的帳號。免費自助註冊和離線示範可試用其他功能。請另外建立可刪除的帳號來檢查刪除流程。
 
@@ -72,7 +78,7 @@ Match Apple attributes by locale. On creation, supply the corresponding parent r
 
 - Check the public support contact, privacy inquiry channel, Play support email and private Apple review contact. Confirm the developer identity, rights, ratings, territories, price, ads, export status, screenshots and signed builds in each console.
 - An offline walkthrough and free self-registration are useful review paths. Neither alone establishes complete review access. Follow the linked Apple and Google access rules. If needed, provide reusable credentials through private console fields for a dedicated test account with a safe, running goal. Never use a personal recovery code, paid workload or live customer project.
-- Recheck the service flags above before distributing build 5. An older relay that rejects store queries will block registration. Test pairing with an awake, connected desktop running the mobile bridge in aixlarity 0.7.0 or later. Verify that free users can pause, Pro users can finish current work, and Resume requires explicit desktop permission. Approvals stay on the desktop.
+- Recheck the service flags above before distributing build 6. An older relay that rejects store queries will block registration. Test pairing with an awake, connected desktop running the mobile bridge in aixlarity 0.7.0 or later. Verify that free users can pause, Pro users can finish current work, and Resume requires explicit desktop permission. Approvals stay on the desktop.
 - In `privacy.json`, each flow records its origin, data, retention, account linkage and possible labels. Reconcile desktop-originated fields with the two stores’ collection definitions. Check all regions and active versions. Inspect the release SDKs, merged Android permissions and iOS privacy report. Verify Cloudflare’s actual role, logs, use of IP addresses and backup retention. Transport uses HTTPS and the relay can read payloads.
 - Include account-linked transaction identifiers and purchase history when reviewing [Apple privacy details](https://developer.apple.com/app-store/app-privacy-details/) and [Google Play Data safety](https://support.google.com/googleplay/android-developer/answer/10787469?hl=en). The client can check unfinished orders after sign-in or resume. The server stores encrypted purchase references and rechecks store status. Confirm all SDK behavior, automatic queries, provider retention and sharing.
 - Test deletion in the app and on the web with disposable accounts. Account deletion removes relay entitlements and cannot cancel store billing. Cancel in the original store first. Leave owner declarations unset here and confirm each answer against the actual release.

@@ -26,15 +26,15 @@ npm run migrate
 npm run dev -- --ip 127.0.0.1 --port 8787
 ```
 
-讓 Worker 保持執行。在另一個終端機切到專案根目錄，執行下列整合測試。兩次都在手機送出暫停後讓一個模擬代理先交件。第一次應暫停另一個代理。第二次在電腦修改預算，原本的暫停要求應失效。測試只信任自行建立的暫存專案，檢查手機收到的狀態有沒有夾帶私密內容，最後解除配對並刪除測試帳號。
+讓 Worker 保持執行。在另一個終端機切到專案根目錄，用免費帳號檢查配對、簡要進度、拒絕遠端操作及解除連線。測試只信任自行建立的暫存專案，最後會刪除測試帳號。
 
-From another shell at the repository root, run the end-to-end test. In both runs one simulated agent finishes a ticket while a phone pause is pending. The other should pause in the first run. In the second run, a local budget change should invalidate the request. The test trusts only its temporary projects, checks the mobile status for private test data, revokes both links and removes the test account.
+From another shell at the repository root, verify pairing, summary-only progress, rejection of remote commands and unlinking on the free plan. The test trusts only its temporary projects and deletes the test account.
 
 ```sh
 python3 cloud/tests/bridge_smoke.py target/debug/aixlarity http://127.0.0.1:8787
 ```
 
-以下測試使用同一個本機 Worker 與實際的 Flutter 連線程式。第一項模擬電腦端，憑證只留在記憶體。第二項會啟動本機 CLI，在隔離的家目錄與 Git 專案配對、檢查工單統計與暫停回報，再解除配對。可將 `AIXLARITY_TEST_BINARY` 設成要驗證的執行檔絕對路徑。
+以下測試使用同一個本機 Worker 與實際的 Flutter 連線程式。第一項模擬電腦端，第二項在獨立的家目錄和 Git 專案中啟動本機 CLI。可將 `AIXLARITY_TEST_BINARY` 設成要驗證的執行檔絕對路徑。
 
 With the same local Worker running, exercise the real Flutter session and HTTP client against it. The first test uses a simulated desktop and an in-memory credential store.
 
@@ -45,7 +45,11 @@ flutter test integration/relay_test.dart
 flutter test integration/desktop_test.dart
 ```
 
-The second test starts a real local CLI, pairs with it through the Flutter session, verifies the counts and pause receipt against the running goal and unlinks. It creates an isolated home and Git project and uses a fake executor. By default it runs `../target/debug/aixlarity`. To check a release, set `AIXLARITY_TEST_BINARY` to the absolute path of the packaged CLI.
+The second test launches a real CLI in an isolated home and Git project with a fake executor. Set `AIXLARITY_TEST_BINARY` to test a packaged CLI.
+
+若要一次測試兩種方案，請先停止本機 Worker，在專案根目錄執行 `cargo build -p aixlarity` 和 `(cd cloud && node tests/mobile.mjs)`。測試自行占用本機連接埠 8787，僅在暫存的 D1 資料庫設定 Pro 權益。會檢查同一輪工作中的暫停要求，以及電腦變更預算後失效的要求。無須商店帳號，也不會連線到付款服務。
+
+To test both plans, stop the development Worker, then run `cargo build -p aixlarity` and `(cd cloud && node tests/mobile.mjs)` from the repository root. The suite uses loopback port 8787, blocks outbound Worker requests and sets up Pro only in a disposable D1 database. It checks pauses within a run and invalidation after a desktop budget change. No store credentials are needed.
 
 ## 連線與資料範圍 · What crosses the boundary
 
@@ -53,7 +57,7 @@ The second test starts a real local CLI, pairs with it through the Flutter sessi
 - 連線採 HTTPS，未提供端對端加密。服務看得到裝置別名、最近一次進度、依階段與派工原因統計的工單數、預算、支出及最近一次指令與結果。專案名稱、程式碼、路徑、提示詞和授權決定留在電腦上。別名請避開機密資料。
 - 電腦約每 10 秒更新一次，手機只在前景輪詢。超過 35 秒未更新就會禁止遠端操作。電腦會重新檢查信任狀態、進度序號和權限，觀察到狀態改變才回報成功。逾時或解除連線不會撤銷已交給引擎的要求。緊急停止請在電腦上確認。
 - 電腦端 0.9.0 起，請同時更新執行目標與連線用的程式。連線的 `sequence` 表示控制指令適用的範圍。代理在同一輪交件、驗收和整合時，工單統計照常更新，暫停和收尾要求仍有效。電腦接手、下達其他指令或變更預算後，舊要求會失效。引擎讀取指令時會再次核對期限與執行狀態。繼續執行仍須核對完整進度序號。
-- 免費版可連結一台電腦查看一個目標並要求暫停。Pro 最多可同時連結五台，並能要求「做完手邊工作再停」。若要遠端繼續執行，必須事先加上 `--allow-resume`，且目標曾執行、由使用者手動暫停、預算足夠並通過安全檢查。授權與審查留在電腦上。到期後仍能查看現有連線與要求暫停，不能新增超出免費上限的連線。
+- 免費版可連結一台電腦，查看連線狀態和一個目標的簡要進度，包括已整合的工單數、總張數與百分比。Pro 最多可同時連結五台，提供工單狀態、派工與預算，也能要求「暫停」及「做完手邊工作再停」。若要遠端繼續執行，必須事先加上 `--allow-resume`，且目標曾執行、由使用者手動暫停、預算足夠並通過安全檢查。授權與審查留在電腦上。Pro 到期後，免費版會顯示最早連結的一台電腦。其他連線仍可解除，恢復訂閱後就能再次查看。
 - 未完成配對的連線在 5 分鐘後失效，離線滿一天的裝置由排程清除。刪除帳號會移除所有登入連線、配對和訂閱權益資料。電腦端工作與商店自動續訂須分別處理。
 
 - A 32-byte random recovery credential is displayed once. Anyone with it can sign in again or delete the account. Save it in a password manager. There is no recovery service for lost codes. The phone stores its 30-day bearer token securely. D1 stores hashes of high-entropy credentials. Optional six-digit email codes are HMAC protected, short-lived and attempt-limited.
@@ -61,7 +65,7 @@ The second test starts a real local CLI, pairs with it through the Flutter sessi
 - The relay can read the latest status, counts by stage and scheduling reason, spending, budget, optional alias, and latest command and result. Transport uses HTTPS. There is no end-to-end encryption. No terminal, tool calls, project name, goal text, file path, permission decisions or source files travel through this protocol. Avoid confidential aliases.
 - About every 10 seconds the desktop reports status. The phone polls only in the foreground. A 35-second freshness window blocks offline control. Each action carries a sequence and a short deadline. A pending command cannot be overwritten. The desktop rechecks trust, version and local state, and deduplicates retries. Acknowledgement requires an observed mode change. The engine inbox is asynchronous. A timeout or unlink cannot cancel a command already delivered to the engine. Confirm urgent stops locally.
 - Update both the runner and bridge to 0.9.0 or later. The bridge's `sequence` is a control revision. Counts still advance during turns, checks and merges. A pause or drain stays valid during that progress, but expires on takeover, budget changes or other local decisions. The runner checks the revision and deadline when it reads the inbox. Resume still requires the exact journal sequence. Older runners cannot process the new guarded stop command.
-- Free accounts may link one goal and request pause. Verified subscribers may link up to five and request drain. Resume also requires local `--allow-resume`, an eligible manual pause, prior execution, remaining budget and desktop safety checks. Review and approval remain local. Expiry disables new paid actions and extra pairing. Existing links remain available for observation and pause until disconnected.
+- Free covers one desktop link for one goal. See connectivity and basic progress, including integrated tickets, total tickets and the percentage complete. Verified subscribers may link up to five, see status, dispatch and budgets, and request pause or drain. Resume also requires local `--allow-resume`, an eligible manual pause, prior execution, remaining budget and desktop safety checks. Review and approval remain local. Expiry disables new paid actions and extra pairing. After Pro expires, Free shows the first linked desktop. You can still unlink other computers or restore Pro to see them again.
 - Sessions, codes and rate buckets expire. Scheduled cleanup removes unused links after five minutes and disconnected records after a day. Deleting an account removes sessions, links and entitlement records together. The relay cannot cancel store renewal or halt an independent desktop session.
 
 ## 自行架設 · Operating a separate deployment

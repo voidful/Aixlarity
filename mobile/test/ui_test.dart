@@ -59,6 +59,10 @@ void main() {
       expect(find.textContaining('驗證碼無效'), recovery ? findsNothing : findsOneWidget);
       const again = '返回信箱設定，重新申請驗證碼';
       expect(find.text(again), recovery ? findsNothing : findsOneWidget);
+      expect(
+        find.descendant(of: find.byType(TextButton), matching: find.textContaining('信箱')),
+        recovery ? findsNothing : findsOneWidget,
+      );
       if (!recovery) {
         await press(t, again);
         expect(find.text('寄送驗證碼'), findsOneWidget);

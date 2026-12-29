@@ -76,7 +76,11 @@ function status(value: unknown) {
   }
   amount(s.spentUsd);
   if (s.budgetUsd !== null) amount(s.budgetUsd);
-  return { sequence: integer(s.sequence), payload: JSON.stringify(s) };
+  return {
+    sequence: integer(s.sequence),
+    payload: JSON.stringify(s),
+    progress: JSON.stringify({ total: s.total, integrated: s.integrated }),
+  };
 }
 
 export async function pair(env: Env, m: Member, body: Body) {
@@ -137,9 +141,16 @@ type Device = {
   result: string | null;
 };
 
+// Bind the same store-specific review accounts as identity(). A command can
+// sit in the queue across expiry, a refund or a change in review access.
+const proOwner = `EXISTS (
+  SELECT 1 FROM (SELECT ${memberColumns} FROM accounts a WHERE a.id=devices.owner)
+  WHERE expiresAt IS NOT NULL
+)`;
+
 export async function sync(env: Env, tokenHash: string, body: Body) {
   fields(body, 'status', 'ack');
-  const { sequence, payload } = status(body.status);
+  const { sequence, payload, progress } = status(body.status);
   const ack = body.ack === undefined ? null : object(body.ack);
   if (ack) {
     fields(ack, 'id', 'result');
@@ -152,14 +163,16 @@ export async function sync(env: Env, tokenHash: string, body: Body) {
   // itself advances the sequence. An old receipt cannot clear a new task.
   const [updated, owner] = await env.DB.batch([
     env.DB.prepare(
-      `UPDATE devices SET snapshot=?,seq=?,last_seen=unixepoch(),
+      `UPDATE devices SET snapshot=CASE WHEN ${proOwner} THEN ? ELSE ? END,seq=?,last_seen=unixepoch(),
       result=CASE WHEN result='pending' THEN CASE
         WHEN command_id=? THEN ? WHEN deadline<=unixepoch() THEN 'expired'
+        WHEN NOT ${proOwner} THEN 'denied'
         WHEN expected<>? THEN 'stale' ELSE result END ELSE result END
       WHERE token_hash=? AND (seq IS NULL OR seq<=?)
         AND (last_seen>unixepoch()-86400 OR (last_seen IS NULL AND linked>unixepoch()-300))
       RETURNING command_id,action,expected,deadline,result`,
-    ).bind(payload, sequence, ack?.id ?? null, ack?.result ?? null, sequence, tokenHash, sequence),
+    ).bind(...reviewAccounts(env), payload, progress, sequence, ack?.id ?? null, ack?.result ?? null,
+      ...reviewAccounts(env), sequence, tokenHash, sequence),
     env.DB.prepare(
       `SELECT ${memberColumns} FROM accounts a JOIN devices d ON a.id=d.owner WHERE d.token_hash=?`,
     ).bind(...reviewAccounts(env), tokenHash),
@@ -170,7 +183,7 @@ export async function sync(env: Env, tokenHash: string, body: Body) {
   return {
     pro,
     command:
-      d.result === 'pending'
+      pro && d.result === 'pending'
         ? { id: d.command_id, action: d.action, sequence: d.expected, expiresAt: d.deadline }
         : null,
   };
@@ -183,19 +196,28 @@ export async function me(env: Env, m: Member) {
     .bind(m.id)
     .all<Device>();
   const t = now();
+  const pro = m.expiresAt !== null && m.expiresAt > t;
   return {
-    account: account(m),
-    devices: rows.results.map((d) => ({
-      id: d.id,
-      label: d.label,
-      allowResume: !!d.allow_resume,
-      online: d.last_seen !== null && d.last_seen > t - ONLINE,
-      lastSeen: d.last_seen,
-      status: d.snapshot === null ? null : JSON.parse(d.snapshot),
-      command: !d.action
-        ? null
-        : { action: d.action, result: d.result === 'pending' && d.deadline! <= t ? 'expired' : d.result },
-    })),
+    account: account(pro ? m : { ...m, expiresAt: null }),
+    devices: rows.results.map((d, index) => {
+      // Preserve unlinking after a downgrade. A previous Pro snapshot may
+      // still be on disk. Project to an allowlist on every read, even then.
+      const included = pro || index === 0;
+      const snapshot = included && d.snapshot !== null ? JSON.parse(d.snapshot) : null;
+      return {
+        id: d.id,
+        label: d.label,
+        included,
+        allowResume: pro && !!d.allow_resume,
+        online: included && d.last_seen !== null && d.last_seen > t - ONLINE,
+        lastSeen: included ? d.last_seen : null,
+        progress: snapshot ? { total: snapshot.total, integrated: snapshot.integrated } : null,
+        status: pro && snapshot?.sequence !== undefined ? snapshot : null,
+        command: !pro || !d.action
+          ? null
+          : { action: d.action, result: d.result === 'pending' && d.deadline! <= t ? 'expired' : d.result },
+      };
+    }),
   };
 }
 
@@ -208,7 +230,7 @@ export async function command(env: Env, m: Member, id: string, body: Body) {
     .bind(m.id, id)
     .first<Device>();
   check(d, 'not_found', 404);
-  check(action === 'pause' || account(m).pro, 'pro_required', 403);
+  check(account(m).pro, 'pro_required', 403);
   check(d.last_seen && d.last_seen > now() - ONLINE && d.snapshot, 'offline', 409);
   const s = JSON.parse(d.snapshot);
   check(s.sequence === sequence, 'stale', 409);
@@ -228,9 +250,10 @@ export async function command(env: Env, m: Member, id: string, body: Body) {
   const changed = await env.DB.prepare(
     `UPDATE devices SET command_id=?,action=?,expected=?,deadline=unixepoch()+35,result='pending'
     WHERE owner=? AND id=? AND seq=? AND snapshot=? AND last_seen>unixepoch()-?
+    AND ${proOwner}
     AND (result IS NULL OR result<>'pending' OR deadline<=unixepoch()) RETURNING id`,
   )
-    .bind(crypto.randomUUID(), action, sequence, m.id, id, sequence, d.snapshot, ONLINE)
+    .bind(crypto.randomUUID(), action, sequence, m.id, id, sequence, d.snapshot, ONLINE, ...reviewAccounts(env))
     .first();
   check(changed, 'stale', 409);
   return { ok: true };

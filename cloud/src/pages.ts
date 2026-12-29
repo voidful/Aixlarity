@@ -4,10 +4,12 @@ import { check, randomToken } from './common.ts';
 // The app always obtains the current offer and checkout price from the store.
 const plans = `<section class="plans" id="plans">
     <h2>免費版與 Aixlarity Pro<small lang="en">Free and Aixlarity Pro</small></h2>
-    <p><strong>免費版</strong>可連結一台電腦，查看一個目標的進度、預算和等待原因，並要求暫停。免訂閱，也能試用離線示範。</p>
-    <p lang="en"><strong>Free</strong> covers one desktop link for one goal. See progress, budget and reasons for waiting, request a pause or try the offline demo. No subscription is required.</p>
-    <p><strong>Pro</strong> 最多可同時連結五台電腦，每個連線對應一個目標。你可以選「做完手邊工作再停」。電腦端事先開放並通過安全檢查後，也能讓手動暫停的目標「繼續執行」。</p>
-    <p lang="en"><strong>Pro</strong> supports up to five desktop links at once, one goal per link. Choose Finish current work to stop after the current tickets. Resume is available for manually paused goals with prior desktop permission and local safety checks.</p>
+    <p><strong>免費版</strong>可連結一台電腦，查看連線狀態和一個目標的簡要進度，包括已整合的工單數、總張數與百分比。也能用離線示範體驗 Pro 功能。</p>
+    <p lang="en"><strong>Free</strong> covers one desktop link for one goal. See connectivity and basic progress, including integrated tickets, total tickets and the percentage complete. No subscription is required to try Pro features in the offline demo.</p>
+    <p><strong>Pro</strong> 最多可同時連結五台電腦，每個連線對應一個目標。詳細狀態與遠端操作需要 Pro。你可以查看工單狀態、等待原因、代理上限和預算，要求「暫停」或「做完手邊工作再停」。電腦事先授權並通過安全檢查後，也能讓手動暫停的目標「繼續執行」。</p>
+    <p lang="en"><strong>Pro</strong> supports up to five desktop links at once, one goal per link. Detailed status and remote controls require Pro. See ticket status, reasons for waiting, agent limits and budgets. Choose Pause or Finish current work. Resume requires a manual pause, prior desktop permission and local safety checks.</p>
+    <p>Pro 到期後，免費版會顯示最早連結的一台電腦。你仍可解除任一連結、管理帳號或回復購買項目。解除連結不會停止電腦上的工作。若使用較舊的手機版看不到簡要進度，請更新至 1.0.0 第 6 版或更新版本。</p>
+    <p lang="en">After Pro expires, Free shows the first linked computer. You can still unlink any computer, manage your account or restore purchases. Unlinking leaves desktop work running. If an older app cannot show basic progress, update to 1.0.0 build 6 or later.</p>
     <table><caption>自動續訂參考價 · <span lang="en">Example auto-renewal prices</span></caption>
       <thead><tr><th scope="col">地區<br><span lang="en">Region</span></th><th scope="col">每月<br><span lang="en">Monthly</span></th><th scope="col">每年<br><span lang="en">Yearly</span></th></tr></thead>
       <tbody><tr><th scope="row">台灣<br><span lang="en">Taiwan</span></th><td>NT$150</td><td>NT$1,290</td></tr>
@@ -33,8 +35,8 @@ const pages: Record<string, [string, string, string]> = {
   '/': [
     '手機遠端控制',
     'Mobile companion',
-    `<p>在手機上查看多個 AI 的工作進度、等候原因、待處理事項和預算。離開電腦時，也能傳送暫停要求。</p>
-    <p lang="en">Track progress, scheduling delays, attention requests and budget from your phone. Ask agents to pause while you are away.</p>
+    `<p>用手機免費查看一個目標的整合進度。想知道工單卡在哪裡，或需要遠端暫停時，請使用 Pro。</p>
+    <p lang="en">Track integration progress for one goal for free. With Pro, see why tickets are waiting and request a pause from your phone.</p>
     <h2>開始配對 · Pair your computer</h2>
     <ol><li>在手機 App 建立帳號，將復原碼存入密碼管理工具，點選配對。<br>Create an account in the app, keep the recovery code in your password manager and start pairing.</li>
     <li>在電腦開啟專案，使用 0.7.0 以上的指令列工具。將第二行的 FULL_GOAL_ID 換成第一行列出的完整目標 ID。<br>Open the project with CLI version 0.7.0 or later. Replace FULL_GOAL_ID with the complete ID from the first command.<code>aixlarity goal list</code><code>aixlarity mobile FULL_GOAL_ID</code></li>

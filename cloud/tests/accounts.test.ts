@@ -74,9 +74,19 @@ test('500 simulated owners cannot see or control each other’s work', async () 
     const own = await get();
     assert.equal(own.length, 1);
     assert.equal(own[0].id, u.bridge.id);
-    assert.deepEqual(own[0].status, u.status);
+    assert.deepEqual(own[0].progress, { integrated: i, total: 500 });
+    assert.equal(own[0].status, null);
     const cmd = { action: 'pause', sequence: i };
     const target = (id: string) => 'devices/' + id + '/command';
+    await call(i, target(next.bridge.id), u.token, { ...cmd, sequence: next.status.sequence }, 404);
+    await call(i, target(u.bridge.id), u.token, cmd, 403);
+    // Grant a test entitlement in this isolated SQLite database only.
+    await env.DB.prepare(`INSERT INTO subscriptions VALUES (?,?,'google','test','test',
+      unixepoch()+3600,1,'active',unixepoch(),unixepoch()+300,0)`)
+      .bind('sub-' + i, u.account.id)
+      .run();
+    await call(i, 'bridge/sync', u.bridge.token, { status: u.status });
+    assert.deepEqual((await get())[0].status, u.status);
     await call(i, target(next.bridge.id), u.token, { ...cmd, sequence: next.status.sequence }, 404);
     await call(i, target(u.bridge.id), u.token, cmd, u.status.running ? 200 : 409);
     const { command } = await call(i, 'bridge/sync', u.bridge.token, { status: u.status });

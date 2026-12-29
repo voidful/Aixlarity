@@ -22,6 +22,8 @@ class Session extends ChangeNotifier {
   Billing? billing;
   Demo? _demo;
   Timer? _timer;
+  Timer? _expiry;
+  int? _expires;
   int _generation = 0, _balanceRevision = 0, _configuredAt = 0;
 
   bool get demo => _demo != null;
@@ -29,7 +31,23 @@ class Session extends ChangeNotifier {
   bool get fresh => demo || (connected && updated != null && now - updated! < 30);
 
   void _draw() {
-    if (!_closed) notifyListeners();
+    if (_closed) return;
+    // Do not leave details and controls on screen until a successful poll
+    // if a subscription ends while the phone has lost connectivity.
+    final until = !demo && account?.entitled == true ? account?.expiresAt : null;
+    if (until != _expires) {
+      _expiry?.cancel();
+      _expires = until;
+      if (until != null) {
+        final wait = until * 1000 - DateTime.now().millisecondsSinceEpoch;
+        _expiry = Timer(Duration(milliseconds: wait), () {
+          _expires = null;
+          _draw();
+          unawaited(refresh());
+        });
+      }
+    }
+    notifyListeners();
   }
 
   String get _auth => _token ?? (throw const Failure('unauthorized'));
@@ -224,6 +242,7 @@ class Session extends ChangeNotifier {
     final current = devices.where((d) => d.id == shown.id).firstOrNull;
     if (current == null) throw const Failure('stale');
     final unlink = action == 'unlink';
+    if (!unlink && !account!.entitled) throw const Failure('pro_required');
     if (!unlink &&
         (!fresh || shown.goal?.sequence != current.goal?.sequence || !current.allows(action, account!))) {
       throw const Failure('stale');
@@ -306,6 +325,7 @@ class Session extends ChangeNotifier {
   void dispose() {
     _closed = true;
     _timer?.cancel();
+    _expiry?.cancel();
     billing?.dispose();
     relay.close();
     super.dispose();

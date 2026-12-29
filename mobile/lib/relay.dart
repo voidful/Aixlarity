@@ -99,9 +99,16 @@ class Relay {
 
   Future<Snapshot> me(String token) async {
     final data = await call('GET', 'me', token: token);
+    final owner = Account.parse(data['account'] as Json);
+    // During rollout an older relay can still send a full snapshot. Keep
+    // only the fields this plan can display, even if the response has more.
+    final detailed = owner.entitled;
     return (
-      account: Account.parse(data['account'] as Json),
-      devices: (data['devices'] as List).map((row) => Device.parse(row as Json)).toList(),
+      account: owner,
+      devices: [
+        for (final (index, row) in (data['devices'] as List).indexed)
+          Device.parse(row as Json, details: detailed, visible: detailed || index == 0),
+      ],
     );
   }
 

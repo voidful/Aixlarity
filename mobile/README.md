@@ -4,7 +4,7 @@
 
 iOS 與 Android 共用的 Flutter 用戶端。手機會顯示已連結目標的工單數量、執行狀態、待處理要求、代理上限與預算。手機連線指令不會傳送程式碼、檔案路徑或提示詞。需要授權、檢查修改或驗收成果時，請回到電腦。
 
-**1.0.0 第 5 版**　2026 年 12 月 29 日查核時，iOS 與 Pro 月繳、年繳訂閱正等候 Apple 審查。Google Play 已開放 Android Alpha 封閉測試，涵蓋 178 個國家與地區。請先[加入 Android 測試群組](https://aixlarity.com/android/)，再依[封閉測試指南](store/closed-test.md)用同一個 Google 帳號確認參加。測試不需購買訂閱。兩家商店均未確認正式開賣。
+**1.0.0 第 6 版**　以下功能以第 6 版為準。若商店尚未提供更新，可先用離線示範試用。Google Play 已開放 Android Alpha 封閉測試，涵蓋 178 個國家與地區。請先[加入 Android 測試群組](https://aixlarity.com/android/)，再依[封閉測試指南](store/closed-test.md)用同一個 Google 帳號確認參加。測試不需購買訂閱。兩家商店均未確認正式開賣。
 
 [連線說明](https://mobile.aixlarity.com/) · [支援與隱私詢問](mailto:support@eric-lam.com) · [正式簽署](#signing) · [送審資料](store/README.md)
 
@@ -12,7 +12,7 @@ iOS 與 Android 共用的 Flutter 用戶端。手機會顯示已連結目標的�
 
 在首頁選「離線試用，不用登入」。可以暫停、繼續、讓代理做完手邊的工作再停，也可以新增或移除示範裝置。示範只更新記憶體中的資料，不會連接桌面、商店或模型。選「重設」就能重新開始。
 
-在總覽展開「派工預覽」，就能看到下一批可派工的數量，以及因前置工單、檔案範圍重疊、服務額度等原因而等候的工單數。免費版也能查看。預覽只顯示各類工單數，實際派工時間由電腦決定。舊版電腦未提供預覽或沒有待派工單時，這一區會自動隱藏。
+在總覽展開「派工預覽」，就能看到下一批可派工的數量，以及因前置工單、檔案範圍重疊、服務額度等原因而等候的工單數。在自己的電腦上查看派工預覽需要 Pro。預覽只顯示各類工單數，實際派工時間由電腦決定。舊版電腦未提供預覽或沒有待派工單時，這一區會自動隱藏。
 
 ## 連結自己的目標
 
@@ -29,7 +29,7 @@ aixlarity goal list
 aixlarity mobile FULL_GOAL_ID
 ```
 
-免費方案可連結一台電腦，查看一個目標並要求暫停。請等候電腦確認結果，期間仍可能消耗模型額度。Pro 最多可連結五台，可選「做完手邊工作再停」。若要允許手機要求繼續執行，配對時須在電腦執行 `aixlarity mobile FULL_GOAL_ID --allow-resume`。只在能接受遠端繼續執行與額外模型費用時才開啟。兩種方案都不含 AI 服務費。
+免費版可連結一台電腦，查看連線狀態和一個目標的簡要進度，包括已整合的工單數、總張數與百分比。Pro 到期後，免費版會顯示最早連結的一台電腦。其他連線仍可解除，恢復訂閱後就能再次查看。Pro 最多可連結五台，查看工單狀態、待處理要求、派工與預算，並可要求「暫停」或「做完手邊工作再停」。請等候電腦確認結果，期間仍可能消耗模型額度。若要允許手機要求繼續執行，配對時須在電腦執行 `aixlarity mobile FULL_GOAL_ID --allow-resume`。只在能接受遠端繼續執行與額外模型費用時才開啟。兩種方案都不含 AI 服務費。
 
 ## 訂閱、回復與取消
 
@@ -41,16 +41,16 @@ aixlarity mobile FULL_GOAL_ID
 
 This Flutter companion displays desktop goal counts, agent limits, requests, progress and spending in English or Traditional Chinese. Approvals and code review stay on the desktop.
 
-**1.0.0 build 5** On December 29, 2026, iOS and both Pro subscriptions were waiting for Apple review. Android build 5 is available to Alpha testers in 178 countries and regions. Join the [Android test group](https://aixlarity.com/en/android/) and use the same Google account to [opt in on Play](store/closed-test.md#english). Testing requires no purchase. Public sales remain unconfirmed on both stores.
+**1.0.0 build 6** The features below describe build 6. If the update is pending, start with the offline demo. Android is available to Alpha testers in 178 countries and regions. Join the [Android test group](https://aixlarity.com/en/android/) and use the same Google account to [opt in on Play](store/closed-test.md#english). Testing requires no purchase. Public sales remain unconfirmed on both stores.
 
 [Setup guide](https://mobile.aixlarity.com/) · [Support and privacy inquiries](mailto:support@eric-lam.com) · [Signing](#signing) · [Store review packet](store/README.md)
 
 - Choose **Try demo without signing in** to exercise controls locally. Use **Reset** to start over. Demo changes are held in memory and do not contact a model, store or desktop.
-- Expand **Dispatch preview** in **Overview** to see how many tickets are ready and how many are waiting for prerequisites, overlapping files, service quota or other constraints. This free preview shows counts only. The desktop decides when work starts. The preview stays hidden when no counts are available, including with older desktops.
+- Expand **Dispatch preview** in **Overview** to see how many tickets are ready and how many are waiting for prerequisites, overlapping files, service quota or other constraints. For a linked computer the preview requires Pro. It shows counts only. The desktop decides when work starts. The preview stays hidden when no counts are available, including with older desktops.
 - Choose **Sign up free or sign in → Create a free account**. No email is required. Save the recovery code shown only once in your password manager. Anyone holding it can access or delete your account. Never send recovery codes, pairing codes or project data to support.
 - Open **Devices → Link desktop**. Use aixlarity 0.7.0 or later. We recommend 0.9.0 or later for both the runner and the mobile link. Run the two commands above from the project folder, substituting the full goal ID. Type the pairing code at the desktop prompt and compare the complete account ID before typing yes. Keep the computer awake, online and running the bridge.
 - With 0.9.0, a ticket completing between updates no longer cancels a pending pause or finish request in the same run. Refresh after a restart, budget change or local command. Work can continue while confirmation is pending.
-- The free plan monitors one goal on one computer and can request a pause. Wait for the reply. Model charges can continue while a request is pending. Pro supports up to five computers and **Finish current work**. Only enable **Resume** by running `aixlarity mobile FULL_GOAL_ID --allow-resume` on the desktop if you accept remote restarts and their possible costs. AI plans and usage are separate.
+- Free covers one desktop link for one goal. See connectivity and basic progress, including integrated tickets, total tickets and the percentage complete. After Pro expires, Free shows the first linked desktop. You can still unlink other computers or restore Pro to see them again. Pro supports up to five computers, ticket status, pending requests, budgets, dispatch, **Pause** and **Finish current work**. Wait for the desktop’s reply. Model charges can continue while a request is pending. Only enable **Resume** by running `aixlarity mobile FULL_GOAL_ID --allow-resume` on the desktop if you accept remote restarts and their possible costs. AI plans and usage are separate.
 - Where available, open **Account → See store prices**. Monthly and annual plans renew automatically at the local store price. Cancel in the original store at least 24 hours before the period ends on Apple, or before the next billing date on Google Play. If payment has not activated Pro, sign in with the original Aixlarity and store accounts and select **Restore purchases** before attempting any further purchase.
 - Unlinking leaves desktop work running. Deleting an account removes its relay entitlement records. It neither transfers purchases to another account nor cancels store billing. Cancel renewal in the original store first. Then use **Account → Delete account** or the [deletion page](https://mobile.aixlarity.com/delete) with your recovery code.
 
@@ -90,7 +90,7 @@ flutter build appbundle --release
 python3 android/play_bundle.py sign
 ```
 
-腳本核對套件名稱、版本和簽章，再用 bundletool 驗證上傳檔。1.0.0+5 的產出為 `../dist/store-1.0.0/Aixlarity-1.0.0-5.aab`。後續上傳請使用新的版本代碼，同步更新 `pubspec.yaml` 與兩份商店 JSON。
+腳本核對套件名稱、版本和簽章，再用 bundletool 驗證上傳檔。1.0.0+6 的產出為 `../dist/store-1.0.0/Aixlarity-1.0.0-6.aab`。後續上傳請使用新的版本代碼，同步更新 `pubspec.yaml` 與兩份商店 JSON。
 
 The script checks the package and version, signs and verifies the AAB, validates it with bundletool and prints the output path. Use a [new version code](https://developer.android.com/studio/publish/versioning) for subsequent uploads and keep the two store JSON files aligned with `pubspec.yaml`. [Play App Signing](https://developer.android.com/studio/publish/app-signing) handles the APK signing key used for distribution.
 
@@ -102,7 +102,7 @@ On macOS, open `ios/Runner.xcworkspace` in Xcode. Under Runner → Signing & Cap
 
 ```sh
 node store/check.mjs
-flutter build ipa --release --build-number=5
+flutter build ipa --release --build-number=6
 ```
 
 [Flutter 的 iOS 發行流程](https://docs.flutter.dev/deployment/ios)會在成功簽署與匯出後產生 `build/ios/archive/` 中的封存檔與 `build/ios/ipa/` 中的 IPA。簽署成功不代表已上傳或通過審查。
@@ -113,7 +113,7 @@ After a successful export, inspect the archive in `build/ios/archive/` and IPA i
 
 The API defaults to `https://mobile.aixlarity.com`. Set `--dart-define=AIXLARITY_API=https://your-relay.example` for a trusted alternative. Only debug builds permit HTTP on loopback. The app polls every ten seconds while in the foreground. Commands carry the exact displayed sequence. Acknowledgments come from the linked desktop. Only the session token is persisted in secure storage.
 
-Build 5 reads `/v1/config?store=apple` on iOS and `/v1/config?store=google` on Android. The legacy `/v1/config` route always reports `billing=false`. A store-specific flag only allows the client to query the native store. A free signup or a positive flag alone grants no paid access.
+Build 6 reads `/v1/config?store=apple` on iOS and `/v1/config?store=google` on Android. The legacy `/v1/config` route always reports `billing=false`. A store-specific flag only allows the client to query the native store. A free signup or a positive flag alone grants no paid access.
 
 For app ID `ai.aixlarity.mobile`, the two product IDs are `ai.aixlarity.mobile.pro.monthly` and `ai.aixlarity.mobile.pro.yearly`. The client checks the store’s renewal period, local price, current orders and fresh account status before checkout. The opaque account UUID is sent to [StoreKit](https://developer.apple.com/documentation/storekit/product/purchaseoption/appaccounttoken(_:)) or [Google Play](https://developer.android.com/reference/com/android/billingclient/api/BillingFlowParams.Builder). A restore and an unfinished payment use the same authenticated server verification. The server acknowledges Google Play after recording the entitlement. The client finishes verified StoreKit orders. Each store accepts test payments only for its own designated Aixlarity review account.
 

@@ -38,17 +38,24 @@ Future<void> operate(BuildContext c, Session s, Device d, String action) async {
 class Dashboard extends StatelessWidget {
   final Session session;
   final bool links;
-  final VoidCallback openLinks;
-  const Dashboard(this.session, {super.key, required this.links, required this.openLinks});
+  final VoidCallback openLinks, openPlans;
+  const Dashboard(
+    this.session, {
+    super.key,
+    required this.links,
+    required this.openLinks,
+    required this.openPlans,
+  });
 
   @override
   Widget build(BuildContext c) {
     final s = session;
     final count = s.devices.length;
     final limit = s.account?.limit ?? 1;
-    final devices = s.devices;
+    final pro = s.demo || s.account?.entitled == true;
+    final devices = links ? s.devices : s.devices.take(limit).where((d) => d.included).toList();
     final online = devices.where((d) => d.online).length;
-    final requests = devices.fold(0, (total, d) => total + (d.goal?.needs ?? 0));
+    final requests = pro ? devices.fold(0, (total, d) => total + (d.goal?.needs ?? 0)) : 0;
     return PageBody(
       refresh: s.refresh,
       children: [
@@ -93,10 +100,15 @@ class Dashboard extends StatelessWidget {
           if (s.error == null) const Center(child: CircularProgressIndicator.adaptive()),
         ] else if (links) ...[
           Text(
-            c.t(
-              '已連結 $count 台，最多 $limit 台。每個連結只對應電腦上的一個目標。',
-              'Linked $count of $limit. Each connection follows one goal on a desktop.',
-            ),
+            count > limit
+                ? c.t(
+                    '免費版顯示最早連結的一台電腦。其餘連結仍可解除，恢復 Pro 後就能繼續查看。',
+                    'Free shows the first linked desktop. You can unlink the others or restore Pro to see them again.',
+                  )
+                : c.t(
+                    '已連結 $count 台，最多 $limit 台。每個連結只對應電腦上的一個目標。',
+                    'Linked $count of $limit. Each connection follows one goal on a desktop.',
+                  ),
           ),
           const SizedBox(height: 18),
           FilledButton.icon(
@@ -106,18 +118,18 @@ class Dashboard extends StatelessWidget {
           ),
           if (count >= limit) Notice(c.message('device_limit')),
           const SizedBox(height: 12),
-          for (final d in devices) ...[
+          for (final (i, d) in devices.indexed) ...[
             Panel(
               children: [
-                DeviceHeading(d),
+                DeviceHeading(d, included: d.included && i < limit),
                 const SizedBox(height: 14),
-                if (s.demo || s.billingEnabled || s.account!.entitled)
+                if (pro)
                   Text(
                     d.allowResume
                         ? c.t('電腦允許遠端繼續，需使用 Pro。', 'Remote resume allowed with Pro.')
                         : c.t('電腦未開放遠端繼續。', 'Remote resume is disabled on this desktop.'),
                   ),
-                if (d.lastSeen != null)
+                if (i < limit && d.lastSeen != null)
                   Text(
                     c.t('上次連線  ${_when(c, d.lastSeen!)}', 'Last seen  ${_when(c, d.lastSeen!)}'),
                     style: c.text.bodySmall,
@@ -147,10 +159,15 @@ class Dashboard extends StatelessWidget {
               Text(c.t('把工作帶在身邊', 'Keep your goals in view'), style: c.text.titleLarge),
               const SizedBox(height: 8),
               Text(
-                c.t(
-                  '連結電腦上的一個目標，就能查看工單、代理狀態與用量。',
-                  'Link a desktop goal to see tickets, agent activity and spending.',
-                ),
+                pro
+                    ? c.t(
+                        '連結電腦上的一個目標，就能查看工單、代理狀態與用量。',
+                        'Link a desktop goal to see tickets, agent activity and spending.',
+                      )
+                    : c.t(
+                        '免費連結一台電腦，查看是否已連線，以及已整合幾張工單。',
+                        'Link one desktop for free to see connectivity and how many tickets are integrated.',
+                      ),
               ),
               const SizedBox(height: 20),
               FilledButton(onPressed: openLinks, child: Text(c.t('連結電腦', 'Link a desktop'))),
@@ -185,6 +202,21 @@ class Dashboard extends StatelessWidget {
           const SizedBox(height: 8),
           for (final d in devices) ...[GoalCard(d, session: s), const SizedBox(height: 18)],
         ],
+        if (!pro && s.account != null && s.billingEnabled && (!links || count >= limit))
+          Panel(
+            children: [
+              Text(c.t('用 Pro 查看詳細進度', 'See more with Pro'), style: c.text.titleMedium),
+              const SizedBox(height: 6),
+              Text(
+                c.t(
+                  '最多連結五台電腦，查看受阻原因、派工與預算。可遠端暫停、收尾，並依電腦授權繼續執行。',
+                  'Follow up to five desktops. See delays, dispatch and spending. Pause, finish current work or resume with desktop permission.',
+                ),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton(onPressed: openPlans, child: Text(c.t('查看 Pro 方案', 'View Pro plans'))),
+            ],
+          ),
       ],
     );
   }
@@ -207,8 +239,8 @@ String _when(BuildContext c, int seconds) {
 
 class DeviceHeading extends StatelessWidget {
   final Device device;
-  final bool dark;
-  const DeviceHeading(this.device, {super.key, this.dark = false});
+  final bool dark, included;
+  const DeviceHeading(this.device, {super.key, this.dark = false, this.included = true});
   @override
   Widget build(BuildContext c) => Row(
     children: [
@@ -229,9 +261,13 @@ class DeviceHeading extends StatelessWidget {
       ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 112),
         child: Tag(
-          device.online ? c.t('已連線', 'Online') : c.t('離線', 'Offline'),
-          shade: device.online ? const Color(0x2138ceab) : const Color(0x279399aa),
-          fg: dark ? (device.online ? mint : Colors.white) : c.colors.onSurface,
+          !included
+              ? c.t('僅供管理', 'Manage only')
+              : device.online
+              ? c.t('已連線', 'Online')
+              : c.t('離線', 'Offline'),
+          shade: included && device.online ? const Color(0x2138ceab) : const Color(0x279399aa),
+          fg: dark ? (included && device.online ? mint : Colors.white) : c.colors.onSurface,
         ),
       ),
     ],
@@ -245,9 +281,17 @@ class GoalCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext c) {
-    final d = device, g = d.goal, s = session;
-    final title = g == null ? c.t('等待電腦同步', 'Waiting for first update') : c.state(g.state);
-    final ratio = g == null ? 0 : (g.fraction * 100).round();
+    final d = device, s = session;
+    final g = s == null || s.demo || s.account?.entitled == true ? d.goal : null;
+    final progress = g ?? d.progress;
+    final title = g != null
+        ? c.state(g.state)
+        : progress == null
+        ? c.t('等待電腦同步', 'Waiting for first update')
+        : d.online
+        ? c.t('整合進度', 'Integration progress')
+        : c.t('上次進度', 'Last progress');
+    final ratio = progress == null ? 0 : (progress.fraction * 100).round();
     return DecoratedBox(
       decoration: BoxDecoration(
         color: c.colors.surface,
@@ -287,12 +331,12 @@ class GoalCard extends StatelessWidget {
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          if (g != null) ...[
+                          if (progress != null) ...[
                             const SizedBox(height: 7),
                             Text(
                               c.t(
-                                '已整合 ${g.integrated} / ${g.total} 張工單',
-                                '${g.integrated} / ${g.total} tickets integrated',
+                                '已整合 ${progress.integrated} / ${progress.total} 張工單',
+                                '${progress.integrated} / ${progress.total} tickets integrated',
                               ),
                               style: const TextStyle(color: Color(0xffc0d6e0), height: 1.4),
                             ),
@@ -300,7 +344,7 @@ class GoalCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    if (g != null) ...[
+                    if (progress != null) ...[
                       const SizedBox(width: 10),
                       SizedBox.square(
                         dimension: 80,
@@ -309,7 +353,7 @@ class GoalCard extends StatelessWidget {
                           fit: StackFit.expand,
                           children: [
                             CircularProgressIndicator(
-                              value: g.fraction,
+                              value: progress.fraction,
                               backgroundColor: const Color(0xff2e4350),
                               color: mint,
                               strokeCap: StrokeCap.round,
@@ -519,7 +563,7 @@ class _PairPageState extends State<PairPage> {
     ticker = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) return;
       if (!widget.session.signedIn ||
-          widget.session.devices.any((d) => !existing.contains(d.id) && d.online && d.goal != null)) {
+          widget.session.devices.any((d) => !existing.contains(d.id) && d.online && d.progress != null)) {
         timer.cancel();
         if (ModalRoute.of(context)?.isCurrent == true) Navigator.pop(context);
         return;

@@ -8,7 +8,7 @@ import '../test/session_test.dart' show MemoryVault, machine;
 
 void main() {
   test(
-    'Flutter and local Worker agree on pairing, versioned pause and revocation',
+    'Flutter and local Worker agree on pairing, plan limits and revocation',
     () async {
       final relay = Relay(origin: 'http://127.0.0.1:8787');
       final vault = MemoryVault();
@@ -47,6 +47,19 @@ void main() {
         );
         await heartbeat();
         await phone.refresh();
+        expect(phone.devices.single.progress?.total, 4);
+        expect(phone.devices.single.progress?.integrated, 1);
+        const paid = bool.fromEnvironment('AIXLARITY_TEST_PRO');
+        expect(phone.account!.entitled, paid);
+        if (!paid) {
+          expect(phone.devices.single.goal, isNull);
+          expect(phone.devices.single.command, isNull);
+          await expectLater(phone.act(phone.devices.single, 'pause'), throwsA(isA<Failure>()));
+          expect((await heartbeat())['command'], isNull);
+          await phone.act(phone.devices.single, 'unlink');
+          expect(phone.devices, isEmpty);
+          return;
+        }
         expect(phone.devices.single.goal!.sequence, 3);
         expect(phone.devices.single.goal!.dispatch, {
           DispatchReason.ready: 1,

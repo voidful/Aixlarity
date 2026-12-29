@@ -60,20 +60,27 @@ enum DispatchReason {
   }
 }
 
-class Goal {
+/// The only work information a free connection receives. A progress update
+/// has no command sequence and cannot be used to construct a remote action.
+class Progress {
+  final int total, integrated;
+  Progress.parse(Json data) : total = data['total'] as int, integrated = data['integrated'] as int;
+
+  double get fraction => total > 0 ? (integrated / total).clamp(0, 1) : 0;
+}
+
+class Goal extends Progress {
   final String state;
   final bool running;
-  final int sequence, total, integrated, working, waiting, blocked, needs, workers;
+  final int sequence, working, waiting, blocked, needs, workers;
   final double spentUsd;
   final double? budgetUsd;
   final Map<DispatchReason, int> dispatch;
 
-  Goal.parse(Json data)
+  Goal.parse(super.data)
     : state = data['state'] as String,
       running = data['running'] as bool,
       sequence = data['sequence'] as int,
-      total = data['total'] as int,
-      integrated = data['integrated'] as int,
       working = data['working'] as int,
       waiting = data['waiting'] as int,
       blocked = data['blocked'] as int,
@@ -81,27 +88,36 @@ class Goal {
       workers = data['workers'] as int,
       spentUsd = (data['spentUsd'] as num).toDouble(),
       budgetUsd = (data['budgetUsd'] as num?)?.toDouble(),
-      dispatch = DispatchReason.parse(data['dispatch'], (data['total'] as int) - (data['integrated'] as int));
+      dispatch = DispatchReason.parse(data['dispatch'], (data['total'] as int) - (data['integrated'] as int)),
+      super.parse();
 
-  double get fraction => total > 0 ? (integrated / total).clamp(0, 1) : 0;
   bool get atBudget => budgetUsd != null && spentUsd >= budgetUsd!;
 }
 
 class Device {
   final String id, label;
-  final bool online, allowResume;
+  final bool online, allowResume, included;
   final int? lastSeen;
+  final Progress? progress;
   final Goal? goal;
   final Receipt? command;
 
-  Device.parse(Json d)
+  factory Device.parse(Json d, {bool details = true, bool visible = true}) {
+    final included = visible && d['included'] != false;
+    return Device._(d, included, included && details);
+  }
+
+  Device._(Json d, this.included, bool details)
     : id = d['id'] as String,
       label = d['label'] as String,
-      online = d['online'] as bool,
-      allowResume = d['allowResume'] as bool,
-      lastSeen = d['lastSeen'] as int?,
-      goal = d['status'] == null ? null : Goal.parse(d['status'] as Json),
-      command = d['command'] == null
+      online = included && d['online'] == true,
+      allowResume = details && d['allowResume'] == true,
+      lastSeen = included ? d['lastSeen'] as int? : null,
+      progress = included && (d['progress'] ?? d['status']) != null
+          ? Progress.parse((d['progress'] ?? d['status']) as Json)
+          : null,
+      goal = !details || d['status'] == null ? null : Goal.parse(d['status'] as Json),
+      command = !details || d['command'] == null
           ? null
           : (action: d['command']['action'] as String, result: d['command']['result'] as String);
 
@@ -109,12 +125,11 @@ class Device {
   // must check the current sequence and eligibility again before acting.
   bool allows(String action, Account owner) {
     final g = goal;
-    if (!online || g == null || command?.result == 'pending') return false;
+    if (!owner.entitled || !online || g == null || command?.result == 'pending') return false;
     return switch (action) {
       'pause' => g.running && {'running', 'finishing', 'needs_you'}.contains(g.state),
-      'drain' => owner.entitled && g.running && g.state == 'running',
-      'resume' =>
-        owner.entitled && allowResume && !g.running && g.state == 'paused' && !g.atBudget && g.workers > 0,
+      'drain' => g.running && g.state == 'running',
+      'resume' => allowResume && !g.running && g.state == 'paused' && !g.atBudget && g.workers > 0,
       _ => false,
     };
   }

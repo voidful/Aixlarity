@@ -1,5 +1,5 @@
 // Opt-in end-to-end test. Use a disposable loopback Worker and the real
-// packaged CLI. The only simulated components are the agent and secure vault.
+// packaged CLI. The agent, secure vault and Pro subscription are simulated.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -24,7 +24,7 @@ Future<void> until(Future<bool> Function() ready, String failure) async {
 
 void main() {
   test(
-    'The Flutter session can pause a paired CLI and observe its receipt',
+    'The Flutter session receives progress and only Pro can pause the paired CLI',
     () async {
       final cli = File(
         Platform.environment['AIXLARITY_TEST_BINARY'] ?? '../target/debug/aixlarity',
@@ -150,18 +150,28 @@ void main() {
       bridge.stdin.writeln('yes');
       await until(() async {
         await phone.refresh();
-        return phone.devices.single.goal?.working == 1;
+        return phone.devices.single.progress != null;
       }, 'Missing first heartbeat');
       final before = phone.devices.single;
-      expect(before.goal!.dispatch, {DispatchReason.prerequisite: 1});
+      const paid = bool.fromEnvironment('AIXLARITY_TEST_PRO');
+      expect(phone.account!.entitled, paid);
       expect(before.allows('resume', phone.account!), isFalse);
-      await phone.act(before, 'pause');
-      await until(() async {
-        await phone.refresh();
-        final after = phone.devices.single;
-        return after.command?.result == 'applied' && after.goal?.state == 'paused';
-      }, 'No confirmed pause');
-      expect((await current())['state'], 'paused');
+      if (paid) {
+        expect(before.goal!.working, 1);
+        expect(before.goal!.dispatch, {DispatchReason.prerequisite: 1});
+        await phone.act(before, 'pause');
+        await until(() async {
+          await phone.refresh();
+          final after = phone.devices.single;
+          return after.command?.result == 'applied' && after.goal?.state == 'paused';
+        }, 'No confirmed pause');
+        expect((await current())['state'], 'paused');
+      } else {
+        expect(before.goal, isNull);
+        expect(before.progress!.integrated, 0);
+        await expectLater(phone.act(before, 'pause'), throwsA(isA<Failure>()));
+        expect((await current())['state'], 'running');
+      }
       expect(phone.devices.single.allows('resume', phone.account!), isFalse);
       await phone.act(phone.devices.single, 'unlink');
       expect(phone.devices, isEmpty);

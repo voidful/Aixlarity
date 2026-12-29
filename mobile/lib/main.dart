@@ -152,10 +152,7 @@ class _HomeState extends State<_Home> {
               const Flexible(
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(
-                    'Aixlarity',
-                    style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -.7),
-                  ),
+                  child: Text('Aixlarity', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -.7)),
                 ),
               ),
             ],
@@ -182,10 +179,7 @@ class _HomeState extends State<_Home> {
                     selectedIcon: const Icon(Icons.space_dashboard),
                     label: c.t('總覽', 'Overview'),
                   ),
-                  NavigationDestination(
-                    icon: const Icon(Icons.devices_rounded),
-                    label: c.t('裝置', 'Devices'),
-                  ),
+                  NavigationDestination(icon: const Icon(Icons.devices_rounded), label: c.t('裝置', 'Devices')),
                   NavigationDestination(
                     icon: const Icon(Icons.person_outline_rounded),
                     selectedIcon: const Icon(Icons.person),
@@ -203,6 +197,7 @@ class _HomeState extends State<_Home> {
                       key: ValueKey(tab),
                       links: tab == 1,
                       openLinks: () => setState(() => tab = 1),
+                      openPlans: () => setState(() => tab = 2),
                     )
             : PageBody(
                 children: [
@@ -211,14 +206,14 @@ class _HomeState extends State<_Home> {
                   const SizedBox(height: 8),
                   Text(
                     c.t(
-                      '查看哪些工作已完成、哪些在等你。離開電腦，也能暫停執行。',
-                      'See what’s done and what needs you. Pause work even when you’re away from your desk.',
+                      '免費連結一台電腦，查看連線狀態和整合進度。詳細狀態與遠端操作需訂閱 Pro。',
+                      'Check connectivity and progress on one desktop for free. Details and remote controls require Pro.',
                     ),
                     style: c.text.bodyLarge,
                   ),
                   const SizedBox(height: 20),
                   Text(
-                    c.t('離線示範', 'Offline preview'),
+                    c.t('離線示範 · 可試用 Pro 功能', 'Offline demo · Includes Pro features'),
                     style: c.text.labelLarge?.copyWith(color: c.colors.primary),
                   ),
                   const SizedBox(height: 8),

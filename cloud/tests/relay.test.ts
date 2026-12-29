@@ -45,7 +45,14 @@ function fixture(vars: Partial<Env> = {}) {
     const path = 'devices/' + device.id + '/command';
     return { user, device, path, args };
   }
-  return { call, get, post, register, linked, env, db: env.DB };
+  async function paid(allowResume = false) {
+    const pair = await linked(allowResume);
+    await env.DB.prepare("INSERT INTO subscriptions VALUES ('paid',?,'google','test','test',?,1,'active',?,?,0)")
+      .bind(pair.user.account.id, now() + 86400, now(), now() + 3600)
+      .run();
+    return pair;
+  }
+  return { call, get, post, register, linked, paid, env, db: env.DB };
 }
 
 test('secrets stay out of storage, existing sessions end on account deletion', async () => {
@@ -90,9 +97,64 @@ test('single-use pairing, token separation, account isolation and revocation', a
   await post('bridge/sync', { status }, device.token, 401);
 });
 
+test('free accounts get one summary, never the raw snapshots, budget, dispatch, requests or controls', async () => {
+  const { post, linked, get, db } = fixture();
+  const { user, device, path } = await linked(true);
+  const full = { ...status, dispatch: { workers: 2 } };
+  const sync = await post('bridge/sync', { status: full }, device.token);
+  assert.deepEqual(sync, { pro: false, command: null });
+  const report = (await get(user.token)).devices[0];
+  assert.deepEqual(report, {
+    id: device.id, label: '工作站 A', online: true, lastSeen: report.lastSeen, allowResume: false,
+    included: true, progress: { total: 14, integrated: 6 }, status: null, command: null,
+  });
+  assert.equal(typeof report.lastSeen, 'number');
+  const stored = await db.prepare('SELECT snapshot FROM devices WHERE id=?').bind(device.id).first<string>('snapshot');
+  assert.deepEqual(JSON.parse(stored!), report.progress);
+  for (const action of ['pause', 'resume', 'drain']) {
+    assert.deepEqual(await post(path, { action, sequence: 9 }, user.token, 403), { error: 'pro_required' });
+  }
+  assert.equal(await db.prepare('SELECT COUNT(*) FROM devices WHERE command_id IS NOT NULL').first('COUNT(*)'), 0);
+});
+
+test('expiry hides previous paid data, invalidates queued actions and keeps extra links removable', async () => {
+  const { post, paid, get, db, call } = fixture();
+  const { user, device, path } = await paid(true);
+  const { code } = await post('pair', {}, user.token);
+  const second = await post('bridge/link', { code, label: 'Other', allowResume: false });
+  await db.prepare('UPDATE devices SET linked=linked-1 WHERE id=?').bind(device.id).run();
+  const sync = () => post('bridge/sync', { status }, device.token);
+  await sync();
+  await post('bridge/sync', { status: { ...status, integrated: 3 } }, second.token);
+  await post(path, { action: 'pause', sequence: 9 }, user.token);
+  await db.prepare('UPDATE subscriptions SET expires=unixepoch()').run();
+  const rows = (await get(user.token)).devices;
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].id, device.id);
+  assert.deepEqual(rows[0].progress, { total: 14, integrated: 6 });
+  assert.equal(rows[0].status, null);
+  assert.equal(rows[0].command, null);
+  assert.equal(rows[0].allowResume, false);
+  assert.deepEqual(rows[1], { id: second.id, label: 'Other', included: false,
+    online: false, lastSeen: null, status: null, progress: null, command: null, allowResume: false });
+  assert.deepEqual(await sync(), { pro: false, command: null });
+  await db.prepare('UPDATE subscriptions SET expires=unixepoch()+3600').run();
+  const restored = (await get(user.token)).devices[0];
+  assert.equal(restored.status, null, 'a stored summary is not a control snapshot');
+  assert.equal(restored.command.result, 'denied');
+  await post(path, { action: 'pause', sequence: 9 }, user.token, 409);
+  assert.deepEqual(await sync(), { pro: true, command: null });
+  assert.deepEqual((await get(user.token)).devices[0].status, status);
+  await db.prepare('UPDATE subscriptions SET active=0').run();
+  await call('DELETE', 'devices/' + device.id, undefined, user.token);
+  assert.deepEqual((await get(user.token)).devices[0].progress, { total: 14, integrated: 3 });
+  await call('DELETE', 'devices/' + second.id, undefined, user.token);
+  assert.deepEqual((await get(user.token)).devices, []);
+});
+
 test('dispatch can be absent, sparse or complete, and each snapshot replaces the last', async () => {
-  const { post, linked, get, register } = fixture();
-  const { user, device } = await linked();
+  const { post, paid, get, register } = fixture();
+  const { user, device } = await paid();
   const other = await register();
   const dispatch = {
     ready: 1, prerequisite: 1, check_dependency: 1, held: 1, draining: 1, planning: 1,
@@ -112,8 +174,8 @@ test('dispatch can be absent, sparse or complete, and each snapshot replaces the
 });
 
 test('invalid dispatch counts or private fields cannot update a snapshot or acknowledge a command', async () => {
-  const { post, linked, get, db } = fixture();
-  const { user, device, path } = await linked();
+  const { post, paid, get, db } = fixture();
+  const { user, device, path } = await paid();
   const snapshot = { ...status, dispatch: { ready: 1, workers: 7 } };
   await post('bridge/sync', { status: snapshot }, device.token);
   await post(path, { action: 'pause', sequence: status.sequence }, user.token);
@@ -140,14 +202,13 @@ test('invalid dispatch counts or private fields cannot update a snapshot or ackn
 });
 
 test('pending actions are immutable, bound to the displayed version and acknowledged once', async () => {
-  const { post, linked, get } = fixture();
-  const { user, device, path } = await linked(true);
+  const { post, paid, get } = fixture();
+  const { user, device, path } = await paid(true);
   const sync = (s: unknown, ack?: unknown) => post('bridge/sync', { status: s, ack }, device.token);
   await post(path, { action: 'pause', sequence: 9 }, user.token, 409);
   await sync(status);
   await post(path, { action: 'pause', sequence: 8 }, user.token, 409);
   await post(path, { action: 'accept', sequence: 9 }, user.token, 400);
-  await post(path, { action: 'drain', sequence: 9 }, user.token, 403);
   await post(path, { action: 'pause', sequence: 9 }, user.token);
   await post(path, { action: 'pause', sequence: 9 }, user.token, 409);
   const { command } = await sync(status);
@@ -160,13 +221,13 @@ test('pending actions are immutable, bound to the displayed version and acknowle
   const d = (await get(user.token)).devices[0];
   assert.equal(d.command.result, 'applied');
   assert.deepEqual(d.status, paused);
-  await post(path, { action: 'resume', sequence: 10 }, user.token, 403);
+  await post(path, { action: 'resume', sequence: 10 }, user.token);
   await post('bridge/sync', { status }, device.token, 401);
 });
 
 test('rejects arbitrary upload fields and stale, expired or offline commands', async () => {
-  const { post, linked, get, db } = fixture();
-  const { user, device, path } = await linked();
+  const { post, paid, get, db } = fixture();
+  const { user, device, path } = await paid();
   const pause = (sequence: number, expect = 200) =>
     post(path, { action: 'pause', sequence }, user.token, expect);
   for (const change of [
@@ -206,6 +267,8 @@ test('server requires both a current entitlement and local permission to resume'
     .prepare("INSERT INTO subscriptions VALUES ('test',?,'apple','test','test',?,1,'active',?,?,0)")
     .bind(user.account.id, now() + 86400, now(), now() + 3600)
     .run();
+  await post(path, cmd, user.token, 409);
+  await send();
   await post(path, cmd, user.token, 409);
   await db.prepare('UPDATE devices SET allow_resume=1').run();
   await post(path, cmd, user.token);
@@ -354,11 +417,16 @@ test('plan descriptions are bilingual and keep free features separate from examp
     const html = await (await worker.fetch(new Request('https://relay.test' + path), env)).text();
     for (const phrase of [
       '免費版', 'No subscription is required', 'Aixlarity Pro', '五台電腦', 'five desktop links',
+      '簡要進度', 'basic progress', '詳細狀態與遠端操作需要 Pro', 'Detailed status and remote controls require Pro',
+      '最早連結的一台電腦', 'first linked computer', '要求「暫停」', 'Choose Pause',
       '做完手邊工作再停', 'Finish current work', '自動續訂參考價', 'Example auto-renewal prices',
       'NT$150', 'NT$1,290', 'US$4.99', 'US$39.99', '查看商店價格', 'See store prices',
       '以 App Store 或 Google Play 顯示為準', 'Availability, local prices and currency',
       '不含 AI 方案或模型額度', 'AI plans and model usage are separate',
     ]) assert.ok(html.includes(phrase), path + ' ' + phrase);
+    for (const line of html.split('\n').filter(line => /<strong>(?:免費版|Free)<\/strong>/.test(line))) {
+      assert.doesNotMatch(line, /預算|暫停|budget|pause/i);
+    }
     assert.doesNotMatch(html, /If subscriptions become available|extra controls are available in the offline demo only/);
     if (path === '/') {
       assert.ok(html.includes('href="/terms#renewal"'));

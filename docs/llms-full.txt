@@ -185,9 +185,9 @@ iOS · Android / 手機版
 
 ### 離開電腦，也能掌握進度
 
-還有幾張工單在等前置工作？有幾張因額度不足而停下來？在手機上就能查看各類工單數量和剩餘預算。你可以要求暫停，再查看電腦回報的結果。審查程式碼與授權仍在電腦上完成。
+免費連結一台電腦，就能在手機上確認連線狀態，看到一個目標已整合幾張工單、還剩多少。離線示範可體驗多台裝置和遠端操作。
 
-免費版可連結一台電腦，也能在離線示範中試用多台裝置。支援訂閱的版本另有 [Aixlarity Pro](https://aixlarity.com/faq/#pro)，最多可同時連結五台，還能讓代理做完手邊的工作再停。
+想知道工單在等什麼？[Aixlarity Pro](https://aixlarity.com/faq/#pro) 最多可連結五台電腦，提供詳細狀態、派工原因與預算，並可遠端暫停、收尾，或在電腦授權後繼續執行。審查與授權仍在電腦上完成。
 
 參加 Android 封閉測試 →
 
@@ -798,15 +798,15 @@ aixlarity goal list
 aixlarity mobile FULL_GOAL_ID
 ```
 
-在終端機輸入配對碼，確認兩端帳號完全相同，再輸入 yes。保持終端機開啟，免費帳號即可透過 Cloudflare 查看進度與預算、要求暫停。手機版總覽可展開 **派工預覽**，查看各種等待原因的工單數。工單標題與檔案路徑會留在電腦上。暫停可能需要時間，請確認執行結果。按 Ctrl-C 會解除連線，電腦上的工作仍會繼續。[隱私權說明](https://mobile.aixlarity.com/privacy)
+在終端機輸入配對碼，確認兩端帳號完全相同，再輸入 yes。請保持終端機開啟，讓手機透過 Cloudflare 接收更新。免費版可連結一台電腦，查看連線狀態和一個目標的簡要進度，包括已整合的工單數、總張數與百分比。訂閱 Pro 後，可在手機上查看詳細狀態與預算、要求暫停，或從「總覽」展開 **派工預覽**，查看各種等待原因的工單數。工單標題與檔案路徑會留在電腦上。暫停可能需要時間，請確認執行結果。按 Ctrl-C 會解除連線，電腦上的工作仍會繼續。[隱私權說明](https://mobile.aixlarity.com/privacy)
 
-免費版可同時連結一台電腦。每個連線只分享一個目標。支援訂閱的版本可在「帳號」查看 [Aixlarity Pro 方案與價格](https://aixlarity.com/faq/#pro)。Pro 最多可同時連結五台電腦，選「做完手邊工作再停」後，代理會完成手上的工單，暫時不接新工單。
+每個連線只分享一個目標。支援訂閱的版本可在「帳號」查看 [Aixlarity Pro 方案與價格](https://aixlarity.com/faq/#pro)。Pro 最多可同時連結五台電腦，選「做完手邊工作再停」後，代理會完成手上的工單，暫時不接新工單。Pro 到期後，免費版會顯示最早連結的一台電腦。其他連線仍可解除，恢復訂閱後就能再次查看。
 
 建議將電腦上的執行程式和連線指令都更新到 0.9.0 以上。送出暫停或收尾要求後，即使有代理先完成工單，同一輪工作仍可收到要求。如果電腦已重新啟動工作或調整額度，舊要求就會失效。看到「等待確認」時，工作可能還在進行，請核對回報與目標狀態。遠端繼續執行仍須符合暫停時的進度。
 
 若要用 Pro 從手機「繼續執行」，請在配對時於第二行指令末尾加上 `--allow-resume`。只有手動暫停且通過電腦端安全檢查的目標才能繼續，可能耗用 AI 額度。授權與審查仍須回到電腦處理。
 
-即使配對失敗，也歡迎分享實際操作經驗。請選擇 [iOS](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=ios&build=mobile-1.0.0-5) 或 [Android](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=android&build=mobile-1.0.0-5)，再確認表單預填的版本是否與你使用的版本相同。請勿填入帳號、配對碼、復原碼或收據。
+即使配對失敗，也歡迎分享實際操作經驗。請選擇 [iOS](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=ios&build=mobile-1.0.0-6) 或 [Android](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=android&build=mobile-1.0.0-6)，再確認表單預填的版本是否與你使用的版本相同。請勿填入帳號、配對碼、復原碼或收據。
 
 #### 用手機看，或分享給同事
 
@@ -1254,13 +1254,13 @@ Aixlarity 會分配工作、避免檔案衝突、執行測試並整合成果。�
 
 #### 要付費嗎？
 
-桌面版免費，原始碼採用 Apache-2.0 授權。代理使用你自己的方案或 API 金鑰，模型費用由各家供應商收取。手機免費版可連結一台電腦查看一個目標、確認預算和要求暫停，無須訂閱。
+桌面版免費，原始碼採用 Apache-2.0 授權。代理使用你自己的方案或 API 金鑰，模型費用由各家供應商收取。手機免費版可連結一台電腦，查看連線狀態和一個目標的簡要進度，包括已整合的工單數、總張數與百分比。
 
 #### 手機版 Aixlarity Pro 怎麼計費？
 
-Pro 最多可同時連結五台電腦，每個連線對應一個目標。你可以讓代理做完手邊工作再停，或在電腦預先允許後，從手機繼續執行符合條件的目標。訂閱不含 AI 方案或模型額度。
+詳細狀態與遠端操作需要 Pro。最多可同時連結五台電腦，每個連線對應一個目標。你可以查看工單狀態、派工預覽、代理上限和預算，要求暫停、做完手邊工作再停，或在電腦預先允許後，從手機繼續執行符合條件的目標。訂閱不含 AI 方案或模型額度。
 
-Pro 按月或按年自動續訂。台灣參考價為每月 NT$150 或每年 NT$1,290，美國為每月 US$4.99 或每年 US$39.99。支援訂閱的版本可在「帳號」選「查看商店價格」。是否開放購買、幣別與實際價格以 App Store 或 Google Play 顯示為準。沒有訂閱選項時仍可使用免費版。
+Pro 按月或按年自動續訂。台灣參考價為每月 NT$150 或每年 NT$1,290，美國為每月 US$4.99 或每年 US$39.99。支援訂閱的版本可在「帳號」選「查看商店價格」。是否開放購買、幣別與實際價格以 App Store 或 Google Play 顯示為準。沒有訂閱選項時仍可使用免費版。Pro 到期後，免費版會顯示最早連結的一台電腦。其他連線仍可解除，恢復訂閱後就能再次查看。
 
 #### 換手機或刪除帳號時，訂閱怎麼辦？
 
@@ -1549,7 +1549,7 @@ Android 封閉測試 · 1.0.0 第 5 版
 ### 先試一次暫停
 - 點「離線試用，不用登入」。展開 Studio Mac 的「派工預覽」，找出兩張工單各自在等什麼。
 - 點「暫停」，確認裝置名稱後再按一次。畫面應顯示「暫停 · 已執行」，進行中的工單降為 0，已整合的 8 張工單保持不變。
-- 按「重設」重新練習。想試實際連線時，再依[配對說明](https://aixlarity.com/many-agents/#mobile)連結電腦。真正的工作要等電腦回覆，核准指令與驗收成果也在電腦上進行。
+- 按「重設」重新練習。想試實際連線時，再依[配對說明](https://aixlarity.com/many-agents/#mobile)連結電腦。第 6 版免費提供一個連線和簡要進度。詳細狀態與遠端操作需要 Pro，請在離線示範中試用。
 
 **請勿下單。**這次測試無須訂閱。看到 Pro 月繳或年繳價格時，請停在價格頁。[封閉測試也可能實際扣款](https://developer.android.com/google/play/billing/test?hl=zh-tw)。
 
@@ -1557,7 +1557,7 @@ Android 封閉測試 · 1.0.0 第 5 版
 
 如果方便，請在 Google Play 連續保留測試資格至少 14 天，期間實際使用幾次。歡迎告訴我們哪個狀態最難懂，或哪一步跟預期不同。參加完全自願，可隨時從第 2 步的測試頁退出，再從 Google 群組離開。
 
-加入或安裝遇到問題，請來信 [support@eric-lam.com](mailto:support@eric-lam.com)。請勿附上帳號、復原碼、配對碼或專案內容。也歡迎[分享 Android 使用經驗](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=android&build=mobile-1.0.0-5)。只試過示範請選「示範或教學練習」，回覆留在本機。參加封測不會自動加入[實際專案試用研究](https://aixlarity.com/participate/)。
+加入或安裝遇到問題，請來信 [support@eric-lam.com](mailto:support@eric-lam.com)。請勿附上帳號、復原碼、配對碼或專案內容。也歡迎[分享 Android 使用經驗](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=android&build=mobile-1.0.0-6)。只試過示範請選「示範或教學練習」，回覆留在本機。參加封測不會自動加入[實際專案試用研究](https://aixlarity.com/participate/)。
 
 [隱私權政策](https://mobile.aixlarity.com/privacy) · [解除連結](https://mobile.aixlarity.com/unlink) · [刪除手機帳號](https://mobile.aixlarity.com/delete) · [Google Play 測試規定](https://support.google.com/googleplay/android-developer/answer/14151465?hl=zh-Hant)
 
@@ -3029,9 +3029,9 @@ iOS · Android / Mobile
 
 ### Check progress while you’re away
 
-See how many tickets have landed, why others are waiting and how much budget remains. Request a pause and check the desktop’s response. Review code and grant permissions back at your computer.
+Link one computer for free. Check whether it’s online and how many tickets have landed for one goal. Try multiple desktops and remote actions in the offline demo.
 
-Link one desktop for free or try several in the offline demo. Where subscriptions are available, [Aixlarity Pro](https://aixlarity.com/en/faq/#pro) supports up to five links and lets you stop after agents finish their current work.
+What’s holding up the next ticket? [Aixlarity Pro](https://aixlarity.com/en/faq/#pro) shows detailed status, dispatch reasons and budgets for up to five linked computers. Pause, finish current work or resume with prior desktop permission. Review and approve work on your computer.
 
 Join the Android closed test →
 
@@ -3626,15 +3626,15 @@ aixlarity goal list
 aixlarity mobile FULL_GOAL_ID
 ```
 
-Enter the code in the terminal. Type yes only when the account IDs match. Keep the terminal open. A free link shares progress and spending through Cloudflare and accepts pause requests. In the mobile overview, expand **Dispatch preview** to see counts by reason. Ticket titles and file paths stay on your computer. A pause may take time. Check its result. Ctrl-C disconnects the phone and leaves the goal on the computer. [Privacy](https://mobile.aixlarity.com/privacy)
+Enter the code in the terminal. Type yes only when the account IDs match. Keep the terminal open. The phone receives updates through Cloudflare. Free covers one desktop link for one goal. See connectivity and basic progress, including integrated tickets, total tickets and the percentage complete. With Pro, check detailed status and spending, request a pause or expand **Dispatch preview** to see counts by reason. Ticket titles and file paths stay on your computer. A pause may take time. Check its result. Ctrl-C disconnects the phone and leaves the goal on the computer. [Privacy](https://mobile.aixlarity.com/privacy)
 
-Free accounts can link one desktop at a time. Each link shares one goal. Where subscriptions are available, open Account for [Aixlarity Pro plans and pricing](https://aixlarity.com/en/faq/#pro). Pro supports up to five links at once. Choose **Finish current work** to let active tickets finish without starting new ones.
+Each link shares one goal. Where subscriptions are available, open Account for [Aixlarity Pro plans and pricing](https://aixlarity.com/en/faq/#pro). Pro supports up to five links at once. Choose **Finish current work** to let active tickets finish without starting new ones. After Pro expires, Free shows the first linked desktop. You can still unlink other computers or restore Pro to see them again.
 
 Use 0.9.0 or later for both the runner and the mobile command. A pause or finish request can reach the same run even if another agent completes a ticket first. Restarting work or changing its budget invalidates a pending request. While the request is pending, work may continue. Check both the receipt and the current state. Remote resume still requires an exact match with the paused revision.
 
 To use **Resume** with Pro, add `--allow-resume` to the second command when pairing. Only manually paused goals that pass local safety checks can resume. This may use your AI allowance. Reviews and approvals stay on the desktop.
 
-Even if pairing failed, you can share feedback for [iOS](https://aixlarity.com/feedback/index.html?lang=en#surface=ios&build=mobile-1.0.0-5) or [Android](https://aixlarity.com/feedback/index.html?lang=en#surface=android&build=mobile-1.0.0-5). Check that the suggested build matches the one you used. Leave out account details, pairing codes, recovery codes and receipts.
+Even if pairing failed, you can share feedback for [iOS](https://aixlarity.com/feedback/index.html?lang=en#surface=ios&build=mobile-1.0.0-6) or [Android](https://aixlarity.com/feedback/index.html?lang=en#surface=android&build=mobile-1.0.0-6). Check that the suggested build matches the one you used. Leave out account details, pairing codes, recovery codes and receipts.
 
 #### From your phone, or together with colleagues
 
@@ -3941,13 +3941,13 @@ It depends on the work. We ran two tasks three times each with OpenAI’s cheape
 
 #### What does Aixlarity cost?
 
-The desktop app is free and open source under Apache-2.0. Agents use your plans or API keys, and model providers bill you directly. On mobile you can link one desktop, monitor one goal and its budget, and request a pause for free.
+The desktop app is free and open source under Apache-2.0. Agents use your plans or API keys, and model providers bill you directly. On mobile, Free covers one desktop link for one goal. See connectivity and basic progress, including integrated tickets, total tickets and the percentage complete.
 
 #### What does Aixlarity Pro cost on mobile?
 
-Pro supports up to five simultaneous desktop links, one goal per link. You can ask agents to finish their current work before stopping, or resume eligible goals with prior desktop permission. AI plans and model usage are separate.
+Detailed status and remote controls require Pro. Link up to five computers, one goal per link. See ticket status, dispatch, agent limits and budgets. Ask agents to pause, finish current work before stopping, or resume eligible goals with prior desktop permission. AI plans and model usage are separate.
 
-Pro renews automatically each month or year. Example prices in the US are US$4.99 per month or US$39.99 per year. In Taiwan they are NT$150 per month or NT$1,290 per year. In supported versions, open Account and select See store prices. The App Store or Google Play shows availability, currency and the actual price. Free features remain available even if you see no offer.
+Pro renews automatically each month or year. Example prices in the US are US$4.99 per month or US$39.99 per year. In Taiwan they are NT$150 per month or NT$1,290 per year. In supported versions, open Account and select See store prices. The App Store or Google Play shows availability, currency and the actual price. Free features remain available even if you see no offer. After Pro expires, Free shows the first linked desktop. You can still unlink other computers or restore Pro to see them again.
 
 #### What happens if I change phones or delete my account?
 
@@ -4136,7 +4136,7 @@ Access to group conversations is restricted. You can still sign in on the About 
 ### Try pausing a goal
 - Choose “Try demo without signing in”. Expand “Dispatch preview” under Studio Mac. See why two tickets are waiting.
 - Tap “Pause”, check the device name and confirm. Look for “Pause · Applied”. The number of working tickets should drop to zero, with eight still integrated.
-- Tap “Reset” to try again. To try a real connection, [pair a desktop](https://aixlarity.com/en/many-agents/#mobile). Real commands wait for a reply from your desktop. Approvals and acceptance stay on the desktop.
+- Tap Reset to try again. For a live project, follow the [pairing guide](https://aixlarity.com/en/many-agents/#mobile). Build 6 includes one free link and basic progress. Detailed status and remote controls require Pro. Try these in the offline demo.
 
 **Please don’t buy anything.** This test requires no subscription. If you see monthly or annual Pro pricing, stop at the price screen. [Closed tests can incur real charges](https://developer.android.com/google/play/billing/test).
 
@@ -4144,7 +4144,7 @@ Access to group conversations is restricted. You can still sign in on the About 
 
 If you can, stay opted in on Google Play for at least 14 consecutive days and try the app several times. Tell us where you lost track of a task or what surprised you. Participation is voluntary. Leave at any time via the Play test page in step 2, then leave the Google Group.
 
-For help joining or installing, email [support@eric-lam.com](mailto:support@eric-lam.com). Omit account IDs, recovery codes, pairing codes and project details. You can also [share Android feedback](https://aixlarity.com/feedback/index.html?lang=en#surface=android&build=mobile-1.0.0-5). If you only tried the demo, select the demo or tutorial option to keep your answers local. Joining this test does not enroll you in our [real project study](https://aixlarity.com/en/participate/).
+For help joining or installing, email [support@eric-lam.com](mailto:support@eric-lam.com). Omit account IDs, recovery codes, pairing codes and project details. You can also [share Android feedback](https://aixlarity.com/feedback/index.html?lang=en#surface=android&build=mobile-1.0.0-6). If you only tried the demo, select the demo or tutorial option to keep your answers local. Joining this test does not enroll you in our [real project study](https://aixlarity.com/en/participate/).
 
 [Privacy](https://mobile.aixlarity.com/privacy) · [Unlink a device](https://mobile.aixlarity.com/unlink) · [Delete a mobile account](https://mobile.aixlarity.com/delete) · [Play testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)
 
