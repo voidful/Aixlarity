@@ -34,9 +34,16 @@ Neither store has launched paid sales. Both use `ai.aixlarity.mobile.pro.monthly
 
 [公開招募](https://aixlarity.com/android/) · [English invitation](https://aixlarity.com/en/android/) · [測試者操作指南 · Instructions for testers](closed-test.md)
 
-2026 年 12 月 29 日上午 9 時 23 分（台灣時間），Google Play 已將第 6 版發布到 Alpha，供 178 個國家與地區的合格測試者安裝。專用群組 Aixlarity Android Test 已生效，具備資格的帳號可在測試頁看到「Become a tester」。請以 Play 管理中心的實際加入人數和測試天數為準。加入群組、瀏覽網頁、安裝測試 APK 或完成離線示範都不能用來推算人數。依 [Google Play 測試規定](https://support.google.com/googleplay/android-developer/answer/14151465?hl=zh-Hant)，至少 12 位測試者須連續加入滿 14 天，才能申請正式發行。請記錄實際意見與改善結果，信箱和個別回覆不放進儲存庫。
+2026 年 12 月 29 日上午 11 時 35 分（台灣時間），Google Play 已將第 7 版發布到 Alpha，供 178 個國家與地區的合格測試者安裝。專用群組 Aixlarity Android Test 已生效，具備資格的帳號可在測試頁看到「Become a tester」。請以 Play 管理中心的實際加入人數和測試天數為準。加入群組、瀏覽網頁、安裝測試 APK 或完成離線示範都不能用來推算人數。依 [Google Play 測試規定](https://support.google.com/googleplay/android-developer/answer/14151465?hl=zh-Hant)，至少 12 位測試者須連續加入滿 14 天，才能申請正式發行。請記錄實際意見與改善結果，信箱和個別回覆不放進儲存庫。
 
-Google Play released build 6 to Alpha on December 29, 2026 at 09:23 Taiwan time. The track is available to eligible testers in 178 countries and regions through Aixlarity Android Test. An eligible account could see “Become a tester” on the Play test page. Check the count and elapsed days in Play Console. Group size, web traffic, APK installs and demo runs cannot establish participation. Under [Google Play’s requirements](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en), at least 12 testers must stay opted in for 14 consecutive days before applying for production access. Record actual feedback and fixes. Keep addresses and individual responses outside the repository.
+Google Play released build 7 to Alpha on December 29, 2026 at 11:35 Taiwan time. The track is available to eligible testers in 178 countries and regions through Aixlarity Android Test. An eligible account could see “Become a tester” on the Play test page. Check the count and elapsed days in Play Console. Group size, web traffic, APK installs and demo runs cannot establish participation. Under [Google Play’s requirements](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en), at least 12 testers must stay opted in for 14 consecutive days before applying for production access. Record actual feedback and fixes. Keep addresses and individual responses outside the repository.
+
+### 第 7 版實測範圍 · Build 7 checks
+
+- 在 iPhone、iPad 與 Android 模擬器核對繁中和英文的首頁、註冊、復原碼登入入口與離線操作。打包前執行 `flutter test`，確認窄螢幕與放大字體下，首頁和註冊頁都會說明哪些功能需要 Pro。
+- 用 Android 模擬器從第 6 版更新到第 7 版，連上正式轉送服務與桌面版 0.24.0。免費帳號依序顯示 20%、40%、100%，無法建立第二個連線或遠端操作。測完即解除連結並刪除測試帳號。未用實體裝置或真實交易測試。
+- Checked the welcome screen, signup, recovery sign-in entry and offline controls in both languages on iPhone, iPad and Android simulators or emulators. Before packaging, run `flutter test` to check the free and Pro descriptions on both screens with narrow layouts and larger text.
+- Updated a locally signed test APK from build 6 to 7 on an Android emulator. With the production relay and desktop 0.24.0, a free account showed 20%, 40% and 100% progress. The relay refused a second link and all remote controls. The test desktop was unlinked and the account deleted. Physical devices and real purchases remain unverified.
 
 ### 核對方式 · Validation
 

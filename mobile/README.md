@@ -2,9 +2,9 @@
 
 [English](#english)
 
-iOS 與 Android 共用的 Flutter 用戶端。手機會顯示已連結目標的工單數量、執行狀態、待處理要求、代理上限與預算。手機連線指令不會傳送程式碼、檔案路徑或提示詞。需要授權、檢查修改或驗收成果時，請回到電腦。
+iOS 與 Android 共用的 Flutter 用戶端。免費版可連結一台電腦，查看連線狀態和一個目標的整合進度。訂閱 Pro 後可查看工單狀態、待處理要求、代理上限與預算，並使用遠端操作。手機連線指令不會傳送程式碼、檔案路徑或提示詞。需要授權、檢查修改或驗收成果時，請回到電腦。
 
-**1.0.0 第 7 版**　首頁和註冊頁都會說明免費版能查看的進度。第 6 版註冊頁誤寫可免費暫停，實際上所有遠端操作都需要 Pro。第 5 版無法顯示新版的免費進度摘要。Google Play 已將第 6 版發布到 Android Alpha 封閉測試管道，涵蓋 178 個國家與地區。請先[加入 Android 測試群組](https://aixlarity.com/android/)，再依[封閉測試指南](store/closed-test.md)用同一個 Google 帳號確認參加。測試不需購買訂閱。兩家商店均未確認正式開賣。
+**1.0.0 第 7 版**　首頁和註冊頁都會說明免費版能查看的進度。第 6 版註冊頁誤寫可免費暫停，實際上所有遠端操作都需要 Pro。第 5 版無法顯示新版的免費進度摘要。Google Play 已將第 7 版發布到 Android Alpha 封閉測試管道，涵蓋 178 個國家與地區。請先[加入 Android 測試群組](https://aixlarity.com/android/)，再依[封閉測試指南](store/closed-test.md)用同一個 Google 帳號確認參加。測試不需購買訂閱。兩家商店均未確認正式開賣。
 
 [連線說明](https://mobile.aixlarity.com/) · [支援與隱私詢問](mailto:support@eric-lam.com) · [正式簽署](#signing) · [送審資料](store/README.md)
 
@@ -39,9 +39,9 @@ aixlarity mobile FULL_GOAL_ID
 
 ## English
 
-This Flutter companion displays desktop goal counts, agent limits, requests, progress and spending in English or Traditional Chinese. Approvals and code review stay on the desktop.
+The Flutter companion for iOS and Android shows connectivity and progress for one goal on one desktop for free. Pro adds ticket status, pending requests, agent limits, spending and remote controls. The app supports English and Traditional Chinese. Approvals and code review stay on the desktop.
 
-**1.0.0 build 7** The welcome and signup screens describe the same free plan. Build 6 mistakenly listed pause as free on the signup screen. All remote controls require Pro. Build 5 cannot display the new free progress summary. Android build 6 is available to Alpha testers in 178 countries and regions. Join the [Android test group](https://aixlarity.com/en/android/) and use the same Google account to [opt in on Play](store/closed-test.md#english). Testing requires no purchase. Public sales remain unconfirmed on both stores.
+**1.0.0 build 7** The welcome and signup screens describe the same free plan. Build 6 mistakenly listed pause as free on the signup screen. All remote controls require Pro. Build 5 cannot display the new free progress summary. Android build 7 is available to Alpha testers in 178 countries and regions. Join the [Android test group](https://aixlarity.com/en/android/) and use the same Google account to [opt in on Play](store/closed-test.md#english). Testing requires no purchase. Public sales remain unconfirmed on both stores.
 
 [Setup guide](https://mobile.aixlarity.com/) · [Support and privacy inquiries](mailto:support@eric-lam.com) · [Signing](#signing) · [Store review packet](store/README.md)
 
@@ -95,6 +95,7 @@ Use the original upload key. Restore its private directory from an encrypted bac
 ```sh
 unset AIXLARITY_PREVIEW_APK
 node store/check.mjs
+flutter test
 flutter build appbundle --release
 python3 android/play_bundle.py sign
 ```
@@ -111,6 +112,7 @@ On macOS, open `ios/Runner.xcworkspace` in Xcode. Under Runner → Signing & Cap
 
 ```sh
 node store/check.mjs
+flutter test
 flutter build ipa --release --build-number=7
 ```
 
