@@ -38,7 +38,15 @@ pub enum Entrance {
 #[derive(Debug)]
 pub struct Door {
     folder: PathBuf,
-    _lock: File,
+    lock: File,
+}
+
+impl Drop for Door {
+    fn drop(&mut self) {
+        // Closing this handle alone can leave the lock in a child between
+        // fork and exec. A new launcher must see that the server has ended.
+        let _ = self.lock.unlock();
+    }
 }
 
 pub fn random() -> String {
@@ -128,7 +136,7 @@ impl Door {
                 let _ = fs::remove_file(folder.join(END));
                 Ok(Some(Self {
                     folder: folder.to_path_buf(),
-                    _lock: lock,
+                    lock,
                 }))
             }
             Err(TryLockError::WouldBlock) => Ok(None),
@@ -179,6 +187,22 @@ pub fn make_private(folder: &Path) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[test]
+    fn a_child_inheriting_the_file_does_not_keep_the_door_locked() {
+        let folder = std::env::temp_dir().join(format!("aixlarity-door-{}", random()));
+        let first = Door::take(&folder).unwrap().unwrap();
+        // Simulate the shared file description between fork and exec in a
+        // concurrent launcher, without forking a multithreaded test process.
+        let inherited = first.lock.try_clone().unwrap();
+        drop(first);
+        let next = Door::take(&folder).unwrap();
+        drop(inherited);
+        assert!(next.is_some());
+        drop(next);
+        fs::remove_dir_all(folder).unwrap();
+    }
 
     #[tokio::test]
     async fn the_second_start_gets_a_link_into_the_first() {
