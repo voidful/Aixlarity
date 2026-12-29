@@ -15,6 +15,8 @@
   ·
   <a href="https://aixlarity.com/en/try/">Try in browser</a>
   ·
+  <a href="https://aixlarity.com/en/android/">Android closed test</a>
+  ·
   <a href="https://aixlarity.com/en/many-agents/">Guide</a>
   ·
   <a href="https://aixlarity.com/en/compare/">Compared with other tools</a>
@@ -64,11 +66,13 @@ Open Team report in the [tea order](https://aixlarity.com/en/try/#shop). Retry t
 
 ## Follow a goal on your phone
 
+Open a goal on desktop 0.24.1 or later and choose **Share → Copy pairing command**. Run the command in a terminal in the project folder. Follow the [mobile pairing guide](https://aixlarity.com/en/many-agents/#mobile) to enter the code and compare the account IDs. In a browser, use a **Full control link** only on your own device because it can approve commands. Use a **Read-only link** to let a colleague see the goal and its code.
+
 Try the [iOS and Android preview](mobile/README.md) offline. Free covers one desktop link for one goal. See connectivity and basic progress, including integrated tickets, total tickets and the percentage complete. With Pro and `aixlarity mobile` in CLI 0.7.0 or later, check ticket counts by scheduling reason, spending and pending requests, or ask agents to pause. Use 0.9.0 or later for both the runner and the mobile link so that a ticket finishing in the same run does not invalidate a pause. Reviews and approvals stay on the computer.
 
 In supported builds, open Account to see [Aixlarity Pro](https://aixlarity.com/en/faq/#pro). Link up to five desktops, let agents finish their current tickets before stopping, or resume work with prior desktop authorization. Monthly and yearly plans renew automatically. Your store shows availability and local prices. AI plans and model usage are billed separately. [Store submission and testing status](mobile/store/README.md)
 
-[Join the Android closed test](https://aixlarity.com/en/android/) · [Pairing guide](https://mobile.aixlarity.com/) · [Cloudflare relay and tests](cloud/README.md)
+[Join the Android closed test](https://aixlarity.com/en/android/) · [Copy an invitation](https://aixlarity.com/en/android/#invite) · [Mobile support](https://mobile.aixlarity.com/) · [Cloudflare relay and tests](cloud/README.md)
 
 ## Quick Start
 
