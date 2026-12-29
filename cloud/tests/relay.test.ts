@@ -21,7 +21,7 @@ const status = {
 };
 function fixture(vars: Partial<Env> = {}) {
   const env: Env = { DB: database(), ALLOW_RECOVERY: 'true', ...vars };
-  async function call(method: string, path: string, body?: unknown, token?: string, expected = 200) {
+  async function request(method: string, path: string, body?: unknown, token?: string) {
     const headers = new Headers({ 'Content-Type': 'application/json' });
     if (token) headers.set('Authorization', 'Bearer ' + token);
     const response = await worker.fetch(
@@ -30,7 +30,11 @@ function fixture(vars: Partial<Env> = {}) {
     );
     assert.equal(response.headers.get('Cache-Control'), 'no-store');
     const result = await response.json<Record<string, any>>();
-    assert.equal(response.status, expected, path + ' ' + (result.error ?? ''));
+    return { status: response.status, result };
+  }
+  async function call(method: string, path: string, body?: unknown, token?: string, expected = 200) {
+    const { status, result } = await request(method, path, body, token);
+    assert.equal(status, expected, path + ' ' + (result.error ?? ''));
     return result;
   }
   const post = (path: string, body: unknown, token?: string, expected?: number) =>
@@ -52,7 +56,7 @@ function fixture(vars: Partial<Env> = {}) {
       .run();
     return pair;
   }
-  return { call, get, post, register, linked, paid, env, db: env.DB };
+  return { request, call, get, post, register, linked, paid, env, db: env.DB };
 }
 
 test('secrets stay out of storage, existing sessions end on account deletion', async () => {
@@ -308,18 +312,25 @@ test('removing review access takes effect on account, pairing and bridge sync im
 });
 
 test('replaced and expired codes fail, and only one concurrent redemption wins', async () => {
-  const { post, register, db } = fixture();
+  const { request, post, register, db } = fixture();
   const user = await register();
   const make = async () => (await post('pair', {}, user.token)).code;
-  const redeem = (code: string, expected = 400) =>
-    post('bridge/link', { code, label: 'Demo', allowResume: false }, undefined, expected);
+  const redeem = (code: string) => request('POST', 'bridge/link', { code, label: 'Demo', allowResume: false });
+  const invalid = { status: 400, result: { error: 'invalid_code' } };
   const first = await make(),
     second = await make();
-  await redeem(first);
+  assert.deepEqual(await redeem(first), invalid);
   await db.prepare('UPDATE pairs SET expires=unixepoch()').run();
-  await redeem(second);
+  assert.deepEqual(await redeem(second), invalid);
   const last = await make();
-  await Promise.all([redeem(last, 200), redeem(last)]);
+  // Either request can reach the transaction first. Check both replies and the committed device.
+  const replies = await Promise.all([redeem(last), redeem(last)]);
+  const [winner, other] = replies.sort((a, b) => a.status - b.status);
+  assert.equal(winner.status, 200);
+  assert.deepEqual(other, invalid);
+  const devices = await db.prepare('SELECT id FROM devices WHERE owner=?').bind(user.account.id).all();
+  assert.deepEqual(devices.results.map((row) => row.id), [winner.result.id]);
+  assert.deepEqual(await redeem(last), invalid);
   await db.prepare('UPDATE devices SET linked=unixepoch()-301').run();
   await worker.scheduled({} as ScheduledController, { DB: db });
   assert.equal(await db.prepare('SELECT COUNT(*) AS n FROM devices').first('n'), 0);
