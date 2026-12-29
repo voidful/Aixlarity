@@ -72,23 +72,23 @@ function draw() {
         ? '包括後來重試成功的操作。送出規劃或派工要求成功，仍需另外確認代理是否完成任務。'
         : '開啟說明與點選連結只能表示興趣。無法據此確認下載完成、加入測試或訂閱。';
     for (const id of ['views', 'opens', 'answers']) byId(id).textContent = format(r[id]);
-    const partial = r.answers > r.opens || r.cancels > r.opens || r.opens > r.views;
-    byId('coverage').textContent = partial
+    const missingOpens = r.answers > r.opens || r.cancels > r.opens || r.opens > r.views;
+    byId('coverage').textContent = missingOpens
         ? '分析、開啟或送出的次數無法對上。請先檢查篩選條件、匯出列數和日期範圍。'
-        : r.opens ? `曾取消填寫 ${format(r.cancels)} 次。取消後仍可重新開啟並送出。` : '';
+        : r.cancels ? `曾取消填寫 ${format(r.cancels)} 次。取消後仍可重新開啟並送出。` : '';
     const problems = byId('problems');
     problems.replaceChildren();
-    for (const { key, attempts, blocked, recovered } of r.problems.sort((a, b) => b.blocked - a.blocked || b.attempts - a.attempts)) {
-        if (desktop && !attempts && !blocked && !recovered) continue;
+    const showRates = !data.partial && !data.thresholded;
+    const ratio = (n, total) => total && showRates ? '（' + (100 * n / total).toFixed(1) + '%）' : '';
+    for (const { key, attempts, blocked, recovered, consistent } of r.problems.sort((a, b) => b.blocked - a.blocked || b.attempts - a.attempts)) {
+        if (desktop && !attempts && consistent) continue;
         const issue = element('div', '', 'issue');
         const [title, action] = issues[key];
-        const ratio = (n, total) => total && !data.partial ? '（' + (100 * n / total).toFixed(1) + '%）' : '';
-        const consistent = recovered <= blocked && blocked <= attempts;
         issue.append(element('strong', title));
         if (consistent && attempts) {
             issue.append(element('p', `嘗試 ${format(attempts)} 次，遇到問題 ${format(blocked)} 次${ratio(blocked, attempts)}，其中重試成功 ${format(recovered)} 次${ratio(recovered, blocked)}。`));
-            if (blocked && !data.partial) issue.append(element('p', action));
-        } else issue.append(element('p', consistent ? '尚未觀察到嘗試。' : '事件數量不一致，請檢查日期、篩選條件與匯出列數。'));
+            if (blocked && showRates) issue.append(element('p', action));
+        } else issue.append(element('p', consistent ? '尚未觀察到嘗試。' : '事件數量不一致，這個步驟暫不顯示比率。請檢查日期、篩選條件與匯出列數。'));
         problems.append(issue);
     }
     if (!problems.childElementCount) problems.append(element('p', '尚未觀察到操作。'));
@@ -145,7 +145,7 @@ byId('source').onchange = async event => {
         }
         status.textContent = `納入 ${format(data.rows.length)} 列彙整資料。`;
         if (data.excluded) status.textContent += ` 已排除 ${format(data.excluded)} 列不符格式或範圍的資料。`;
-        if (data.thresholded) status.textContent += ' Google 可能已隱藏未達門檻的資料。';
+        if (data.thresholded) status.textContent += ' Google 可能已隱藏未達門檻的資料，暫不顯示比率。';
         if (data.partial) status.textContent += ' 匯出資料可能不完整，暫不顯示比率。請縮短日期範圍後重新匯出，或改用彙整 API。';
         if (data.excluded || data.thresholded || data.partial) status.className = 'warn';
         if (!data.rows.length) {

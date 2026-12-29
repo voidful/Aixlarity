@@ -52,6 +52,27 @@ test('flag possible truncated CSV when the total or the exploration row limit su
     assert.equal(!!read('"1,000"', 500).partial, false);
 });
 
+test('desktop attempts, successes and recoveries must balance for each operation', () => {
+    const counts = (success, recovery = 2, blocked = 4) => {
+        const values = [
+            ['ax_attempt', 'plan', 9], ['ax_obstacle', 'plan_blocked', blocked],
+            ['ax_recovery', 'plan_recovered', recovery], ['ax_success', 'plan_done', success],
+            ['ax_success', 'project_done', 7],
+        ];
+        const csv = [header, ...values.filter(([, , n]) => n).map(([name, step, n]) =>
+            [name, 'desktop', 'workspace', 'en', step, '', '', n].join(','))].join('\n');
+        return summarize(fromExport(csv), 'en', '', 'desktop').problems.find(p => p.key === 'plan');
+    };
+    assert.equal(counts(7).consistent, true);
+    assert.equal(counts(0, 0, 9).consistent, true);
+    assert.equal(counts(9, 0, 0).consistent, true);
+    assert.equal(counts(0).consistent, false);
+    assert.equal(counts(6).consistent, false);
+    assert.equal(counts(8).consistent, false);
+    assert.equal(counts(10, 5).consistent, false);
+    assert.equal(counts(0, 1, 10).consistent, false);
+});
+
 test('relay events round trip through a combined export without mixing denominators', () => {
     const actions = [{ kind: 'start' }, { kind: 'need_open' }, { kind: 'need_cancel' },
         { kind: 'need_submit', pain: 'repo', need: 'handoff' }];
@@ -72,7 +93,8 @@ test('relay events round trip through a combined export without mixing denominat
     assert.equal(desktop.actions.length, desktopTasks.length);
     assert.equal(summarize(data, 'en', '', 'desktop').views, 0);
     for (const key of desktopTasks) {
-        assert.deepEqual(desktop.problems.find(p => p.key === key), { key, attempts: 1, blocked: 1, recovered: 1 });
+        assert.deepEqual(desktop.problems.find(p => p.key === key),
+            { key, attempts: 1, blocked: 1, recovered: 1, consistent: true });
     }
     for (const f of ['page_view,desktop,workspace,en,,,,1', 'ax_desktop_start,site,home,en,,,,1',
         'ax_success,desktop,workspace,en,copy_done,,,1', 'ax_need_submit,desktop,workspace,en,need.repo.price,repo,price,1']) {
@@ -107,7 +129,7 @@ test('denominators, observed failures and requested improvements stay distinct',
     const report = summarize(data);
     assert.equal(report.views, 100);
     assert.deepEqual(report.problems.find(s => s.key === 'copy'),
-        { key: 'copy', attempts: 24, blocked: 7, recovered: 3 });
+        { key: 'copy', attempts: 24, blocked: 7, recovered: 3, consistent: true });
     assert.equal(report.answers, 8);
     assert.deepEqual(report.needs, [['progress', 5], ['price', 3]]);
     assert.deepEqual(report.pairs[0], ['waiting/progress', 4]);

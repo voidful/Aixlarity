@@ -121,10 +121,17 @@ export function summarize(data, lang = '', page = '', surface = 'site') {
     return {
         views: count(desktop ? 'ax_desktop_start' : 'page_view'), opens: count('ax_need_open'), answers: count('ax_need_submit'),
         cancels: count('ax_need_cancel'),
-        problems: (desktop ? appTasks : tasks).map(([key, obstacle, success]) => ({
-            key, attempts: count('ax_attempt', key), blocked: count('ax_obstacle', obstacle),
-            recovered: count('ax_recovery', success),
-        })),
+        problems: (desktop ? appTasks : tasks).map(([key, obstacle, recovery]) => {
+            const attempts = count('ax_attempt', key);
+            const blocked = count('ax_obstacle', obstacle);
+            const recovered = count('ax_recovery', recovery);
+            // A desktop window reports one initial outcome, and a recovery
+            // always includes a success. Website actions can fail after an
+            // earlier success in the same page, so this equality is app-only.
+            const consistent = recovered <= blocked && blocked <= attempts
+                && (!desktop || count('ax_success', key + '_done') === attempts - blocked + recovered);
+            return { key, attempts, blocked, recovered, consistent };
+        }),
         pains: rank(answer, row => row.pain), needs: rank(answer, row => row.need),
         pairs: rank(answer, row => row.pain + '/' + row.need),
         actions: desktop ? rank(row => row.name === 'ax_success', row => row.step.slice(0, -5))

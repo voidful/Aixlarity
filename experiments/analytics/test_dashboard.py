@@ -1,6 +1,7 @@
 """Build the offline report, then try mixed, partial and invalid local exports."""
 
 import argparse
+import json
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -25,6 +26,8 @@ DESKTOP = """ax_desktop_start,desktop,workspace,zh_tw,,13
 ax_attempt,desktop,workspace,zh_tw,plan,9
 ax_obstacle,desktop,workspace,zh_tw,plan_blocked,4
 ax_recovery,desktop,workspace,zh_tw,plan_recovered,2
+ax_success,desktop,workspace,zh_tw,plan_done,7
+ax_attempt,desktop,workspace,zh_tw,report,10
 ax_success,desktop,workspace,zh_tw,report_done,10
 ax_need_open,desktop,workspace,zh_tw,,5
 ax_need_submit,desktop,workspace,zh_tw,need.repo.handoff,3
@@ -93,6 +96,21 @@ def check(page, url):
     expect(field("notice")).to_contain_text("匯出資料可能不完整")
     expect(field("problems")).not_to_contain_text("%")
     expect(field("problems")).to_contain_text("重試成功 2 次")
+    load(HEADER + DESKTOP.replace("plan_done,7", "plan_done,5"))
+    expect(field("problems")).to_contain_text("事件數量不一致")
+    expect(field("problems").locator(".issue").filter(has_text="送出規劃要求")).not_to_contain_text("%")
+    expect(field("problems").locator(".issue").filter(has_text="查看協作說明")).to_contain_text("0.0%")
+    load(json.dumps({
+        "dimensionHeaders": [{"name": k} for k in ("eventName", "ax_surface", "ax_page", "ax_lang", "ax_step")],
+        "metricHeaders": [{"name": "eventCount"}],
+        "rowCount": 1,
+        "rows": [{"dimensionValues": [{"value": v} for v in ("ax_attempt", "site", "home", "en", "copy")],
+                  "metricValues": [{"value": "12"}]}],
+        "metadata": {"subjectToThresholding": True},
+    }))
+    expect(field("notice")).to_contain_text("Google 可能已隱藏")
+    expect(field("problems")).to_contain_text("嘗試 12 次")
+    expect(field("problems")).not_to_contain_text("%")
     load("private,raw\ntext,</script>")
     expect(field("notice")).to_contain_text("無法讀取")
     expect(field("results")).to_be_hidden()
