@@ -48,3 +48,10 @@ Save the plan as markdown. If using Aixlarity's command system:
 description = "Plan for implementing feature X"
 prompt = """Study @{docs/architecture.md} and create an implementation plan for {{args}}."""
 ```
+
+## Decision List
+
+End with the choices you made that the user did not specify. Put the one with the most effect on the result first. Number each decision, letter the alternatives, and mark the one you used. Include scope, definitions, and edge cases you filled in. A reply such as `1b, 2a` changes only those items. Skip the list if you decided nothing for the user. Put the list at the top of the plan, so that it is settled before implementation starts.
+
+- `1. Storage: a. extend the existing JSON file (used) / b. add a database`
+- `2. Old sessions: a. out of scope (used) / b. migrated`

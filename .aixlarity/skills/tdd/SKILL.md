@@ -51,3 +51,10 @@ cargo test -- --nocapture
 - Throwaway prototypes that will be deleted within the session.
 - Generated code (e.g., provider adapter boilerplate).
 - Configuration files.
+
+## Decision List
+
+End with the choices you made that the user did not specify. Put the one with the most effect on the result first. Number each decision, letter the alternatives, and mark the one you used. Include scope, definitions, and edge cases you filled in. A reply such as `1b, 2a` changes only those items. Skip the list if you decided nothing for the user. Include behavior that the spec left open.
+
+- `1. Empty input: a. return an error (used) / b. return an empty list`
+- `2. Test level: a. unit (used) / b. integration`

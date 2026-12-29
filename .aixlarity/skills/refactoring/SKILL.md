@@ -44,3 +44,10 @@ Do NOT combine multiple refactoring steps in one commit.
 - During a feature implementation. Finish the feature first, then refactor.
 - When tests are failing. Fix the tests first.
 - When you do not understand what the code does. Read it first, add comments, then refactor.
+
+## Decision List
+
+End with the choices you made that the user did not specify. Put the one with the most effect on the result first. Number each decision, letter the alternatives, and mark the one you used. Include scope, definitions, and edge cases you filled in. A reply such as `1b, 2a` changes only those items. Skip the list if you decided nothing for the user.
+
+- `1. Boundary: a. extract a submodule (used) / b. split the crate`
+- `2. Public API: a. unchanged (used) / b. renamed, old name kept for one release`

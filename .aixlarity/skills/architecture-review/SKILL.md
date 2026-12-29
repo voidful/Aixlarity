@@ -54,3 +54,10 @@ For any proposed change, ask:
 - Before any PR that adds a new module or significantly changes existing module boundaries.
 - When a refactoring plan proposes moving code between crates.
 - When adding a new tool that might need special permissions.
+
+## Decision List
+
+End with the choices you made that the user did not specify. Put the one with the most effect on the result first. Number each decision, letter the alternatives, and mark the one you used. Include scope, definitions, and edge cases you filled in. A reply such as `1b, 2a` changes only those items. Skip the list if you decided nothing for the user.
+
+- `1. Scope: a. this crate only (used) / b. every crate that calls it`
+- `2. New dependency: a. a violation (used) / b. accepted with a justification`
