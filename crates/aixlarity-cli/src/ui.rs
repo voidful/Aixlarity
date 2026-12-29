@@ -381,10 +381,18 @@ impl Site {
             _ => return Err(io::Error::other("method not found")),
         }
         let settings = self.settings.lock().unwrap().clone();
+        let mac_app = if cfg!(target_os = "macos") {
+            std::env::current_exe().ok().and_then(|path| {
+                mac_installation(&path, std::env::var_os("HOME").as_deref().map(Path::new))
+            })
+        } else {
+            None
+        };
         Ok(json!({
             "link": made,
             "address": self.outside(),
             "is_codespace": self.codespace.is_some(),
+            "mac_app": mac_app,
             "messages": settings.messages().map(|address| address.host().to_string()),
             "guests": self.guests.lock().unwrap().len(),
         }))
@@ -908,9 +916,36 @@ pub fn open_in_browser(link: &str) {
     }
 }
 
+// A Mac installation can lack a PATH entry. Only report known bundle
+// locations to the pairing UI. Arbitrary paths must never become shell text.
+fn mac_installation(exe: &Path, home: Option<&Path>) -> Option<&'static str> {
+    let helper = "Applications/Aixlarity.app/Contents/Helpers/aixlarity";
+    if exe == Path::new("/").join(helper) {
+        Some("system")
+    } else if home.is_some_and(|home| home.is_absolute() && exe == home.join(helper)) {
+        Some("home")
+    } else {
+        None
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pairing_recognizes_only_the_two_standard_installations() {
+        let helper = Path::new("/Applications/Aixlarity.app/Contents/Helpers/aixlarity");
+        let home = Path::new("/Users/A Person");
+        assert_eq!(mac_installation(helper, None), Some("system"));
+        let user = home.join(helper.strip_prefix("/").unwrap());
+        assert_eq!(mac_installation(&user, Some(home)), Some("home"));
+        assert_eq!(mac_installation(&user, Some(Path::new("/Users/B"))), None);
+        assert_eq!(
+            mac_installation(&home.join("bin/aixlarity"), Some(home)),
+            None
+        );
+    }
 
     async fn site() -> Arc<Site> {
         site_in(None).await

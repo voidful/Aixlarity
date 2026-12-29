@@ -8,16 +8,25 @@ import { fromProgram, language, t } from './i18n.js';
 import { qr } from './qr.js';
 import { count } from './words.js';
 
-export function share(app) {
-	const { sharing } = app;
-	const ask = async (method, params, more) => {
-		app.sharing = { ...app.sharing, busy: true, problem: undefined };
+export function share(app, rpc = call) {
+	if (app.guest) return;
+	const { sharing, project, id } = app;
+	const current = request => !app.guest && app.project === project && app.id === id && app.sharing === request;
+	const ask = async (method, params = {}) => {
+		if (!current(sharing) || sharing?.busy) return;
+		// Never leave the previous code next to the choice of a different level of access.
+		const pending = app.sharing = { ...sharing, busy: true, problem: undefined, notice: undefined };
+		if (method !== 'share/messages') pending.link = undefined;
 		app.schedule();
 		try {
-			const answer = await call(method, params);
-			app.sharing = { ...app.sharing, ...more, ...(answer.link && { link: answer.link }), state: answer, busy: false };
+			const { link, ...state } = await rpc(method, params, project);
+			// A new route gets a new object even if we returned to the same goal.
+			if (!current(pending)) return;
+			app.sharing = { ...pending, state, busy: false };
+			if (method === 'share/link') Object.assign(app.sharing, { link, isGuest: params.guest });
 		} catch (error) {
-			app.sharing = { ...app.sharing, busy: false, problem: error.message };
+			if (!current(pending)) return;
+			app.sharing = { ...pending, busy: false, problem: error.message };
 		}
 		app.schedule();
 	};
@@ -29,9 +38,31 @@ export function share(app) {
 		h('h2', {}, t`On another device`),
 		problem && h('p.warn', { key: 'problem', role: 'alert' }, fromProgram(problem)),
 		!state ? !problem && h('p.dim', {}, t`Reading…`) : [
+			pairing(app, state),
+			h('h3', {}, t`Share in a browser`),
 			state.address ? links(app, ask) : way(app, ask),
 			messages(app, ask)],
 	];
+}
+
+/** Only the foreground CLI can pair. Never interpolate a folder, a title or a URL fragment
+ * into a command. Use a complete, server-confirmed ID in the format of engine::new_id. */
+function pairing(app, state) {
+	const id = app.goal?.id;
+	const known = typeof id === 'string' && id === app.id && /^[a-z0-9][a-z0-9-]{0,31}-[a-f0-9]{4}$/.test(id);
+	const helper = '/Applications/Aixlarity.app/Contents/Helpers/aixlarity';
+	const program = state.mac_app === 'system' ? helper : state.mac_app === 'home' ? '~' + helper : 'aixlarity';
+	const guide = language === 'zh-Hant' ? '/many-agents/#mobile' : '/en/many-agents/#mobile';
+	const command = known && `${program} mobile ${id}`;
+	return h('section.mobile-pair', {},
+		h('h3', {}, t`Mobile app · this goal only`),
+		h('p', {}, t`Free shows basic progress for one desktop. Pro adds details and remote controls.`),
+		command && [
+			h('p', {}, t`Run this in a terminal in the project folder.`),
+			h('div.pair-actions', {}, copy(app, 'pair', command, t`Copy pairing command`))],
+		!command && h('p.dim', {}, t`Run aixlarity goal list in the project folder to check the full goal ID.`),
+		h('p.dim', {}, t`In the app, choose Devices → Link desktop. Enter the pairing code in the terminal. Type yes only if both accounts match.`, ' ',
+			h('a', { href: 'https://aixlarity.com' + guide, target: '_blank', rel: 'noopener noreferrer' }, t`Pairing guide ↗`)));
 }
 
 const send = (ask, method, name) => event => {
@@ -43,8 +74,8 @@ const send = (ask, method, name) => event => {
 function way(app, ask) {
 	const command = `tailscale serve --bg ${location.port || 4767}`;
 	return [
-		h('p', {}, t`This screen is only for this computer. Another device needs an encrypted way here that only your own people can use. With Tailscale it is this command:`),
-		h('p', {}, h('code', {}, command), ' ', copy(app, command)),
+		h('p', {}, t`Use a private, encrypted connection to open this screen on another device. If you use Tailscale, run this command.`),
+		h('p', {}, copy(app, 'tunnel', command)),
 		h('form.limit', { onsubmit: send(ask, 'share/address', 'address') },
 			h('label', {}, t`Its address `, h('input', { name: 'address', type: 'url', required: true, placeholder: 'https://…', spellcheck: 'false' })),
 			h('button', { type: 'submit', disabled: app.sharing.busy }, t`Set`)),
@@ -53,23 +84,25 @@ function way(app, ask) {
 
 function links(app, ask) {
 	const { state, link, isGuest, busy } = app.sharing;
-	const make = isGuest => () => ask('share/link', { goal: app.id, guest: isGuest }, { isGuest });
+	const make = guest => () => ask('share/link', { goal: app.id, guest });
 	return [
 		h('p.dim', {}, state.address, ' ', !state.is_codespace && h('button.link', {
-			type: 'button', onclick: () => ask('share/address', { address: '' }, { link: undefined }),
+			type: 'button', disabled: busy, onclick: () => ask('share/address', { address: '' }),
 		}, t`Another address`)),
+		h('p', {}, t`Use full control only on your own device. It can approve commands. Read-only access includes this goal’s code.`),
 		h('div.buttons', {},
-			h('button', { type: 'button', disabled: busy, onclick: make(false) }, t`Link for my phone`),
-			h('button', { type: 'button', disabled: busy, onclick: make(true) }, t`Link to look on`)),
-		link && h('div.link', { key: link },
+			h('button', { type: 'button', disabled: busy, onclick: make(false) }, t`Full control link`),
+			h('button', { type: 'button', disabled: busy, onclick: make(true) }, t`Read-only link`)),
+		link && h('div.link', { key: link, ref: reveal },
+			h('strong', {}, isGuest ? t`Read-only link` : t`Full control link`),
 			picture(link),
-			h('p.copied', {}, h('code', {}, link), copy(app, link)),
+			h('p.copied', {}, copy(app, 'link', link)),
 			h('p.dim', {}, isGuest
 				? t`Whoever has this link sees this goal and the code in it, and can change nothing. It works until you end it, or Aixlarity ends.`
 				: t`It works once, for ten minutes. That device can then do everything that you can do here, until Aixlarity ends.`)),
 		state.guests > 0 && h('p', {}, h('button', {
-			type: 'button', disabled: busy, onclick: () => ask('share/end', {}, { link: undefined }),
-		}, t`End all links to look on`)),
+			type: 'button', disabled: busy, onclick: () => ask('share/end'),
+		}, t`Revoke all read-only links`)),
 	];
 }
 
@@ -101,10 +134,46 @@ function messages(app, ask) {
 	];
 }
 
-function copy(app, text) {
-	const take = () => navigator.clipboard.writeText(text)
-		.then(() => app.report(t`Copied.`), () => app.report(t`Select it and copy it yourself.`));
-	return h('button', { type: 'button', onclick: take }, t`Copy`);
+// A new QR or a copy error may be below both the popover and the page fold.
+// Wait for the view to attach the element. Do not move the keyboard focus.
+function reveal(element) {
+	queueMicrotask(() => {
+		if (!element.isConnected) return;
+		const qr = element.querySelector('img.qr');
+		(qr ?? element).scrollIntoView({ block: qr ? 'center' : 'nearest' });
+	});
+}
+
+function copy(app, key, text, label = t`Copy`) {
+	const { sharing } = app;
+	const take = async event => {
+		const button = event.currentTarget;
+		let message;
+		try {
+			await navigator.clipboard.writeText(text);
+			message = t`Copied.`;
+		} catch {
+			const selection = window.getSelection();
+			if (!button.isConnected || app.sharing !== sharing) return;
+			// Embedded browsers can lack a clipboard API. Select only the intended
+			// code so the person can still use their browser's Copy command.
+			selection?.selectAllChildren(button.parentElement.querySelector('code'));
+			message = selection?.toString() === text ? t`Selected. Use Copy to finish.` : t`Select it and copy it yourself.`;
+		}
+		if (!button.isConnected || app.sharing !== sharing) return;
+		const notice = sharing.notice = { key, message };
+		app.schedule();
+		setTimeout(() => {
+			if (app.sharing === sharing && sharing.notice === notice) {
+				sharing.notice = undefined;
+				app.schedule();
+			}
+		}, 6000);
+	};
+	return [
+		h('code', {}, text), ' ', h('button', { type: 'button', onclick: take }, label),
+		sharing.notice?.key === key && h('span.copy-status', { role: 'status', ref: reveal }, sharing.notice.message),
+	];
 }
 
 // ---- what a guest sees instead of the decisions ----

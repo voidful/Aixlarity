@@ -1186,11 +1186,19 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .dial.share strong { font-size: 13px; }
 .dial.share .popover { width: 380px; max-height: calc(100vh - 110px); overflow-y: auto; }
 .dial.share h3 { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; }
+.dial.share .mobile-pair { padding: 13px; margin-top: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; }
+.dial.share .mobile-pair h3 { margin: 0; padding: 0; border: 0; color: var(--work); }
+.mobile-pair code { display: block; padding: 9px; border-radius: 5px; background: var(--sunk); }
+.mobile-pair .pair-actions button { width: 100%; margin-top: 8px; min-height: 44px; color: var(--work); font-weight: 600; }
+.mobile-pair .dim { margin-bottom: 0; font-size: 13px; }
+.mobile-pair a { color: var(--work); white-space: nowrap; }
+.dial.share .link > strong { margin-top: 16px; }
 .dial.share code { overflow-wrap: anywhere; user-select: all; }
 .dial.share input { width: 100%; }
 .dial.share label { flex: 1 1 100%; }
 .dial.share .limit { flex-wrap: wrap; }
-.dial.share .copied { display: flex; align-items: center; gap: 8px; }
+.dial.share .copied { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; }
+.dial.share .copy-status { display: block; grid-column: 1 / -1; margin-top: 6px; font-size: 13px; color: var(--work); }
 .dial.share .copied code { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 /* White around it is part of the picture: a camera needs it. */
 .qr { display: block; width: 200px; margin: 14px auto; image-rendering: pixelated; }

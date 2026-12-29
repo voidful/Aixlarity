@@ -18,7 +18,7 @@
 ### 用食譜示範連結手機
 
 1. 在電腦的專案清單選「試試示範」，先別開始執行。若只從 DMG 安裝 Mac App，可將下列指令開頭的 `aixlarity` 換成 `"/Applications/Aixlarity.app/Contents/Helpers/aixlarity"`，路徑依實際安裝位置調整。
-2. 在 Mac 或 Linux 的終端機執行 `cd "$HOME/Aixlarity/example" && aixlarity goal list`。找到剛建立的食譜網站示範，將 `aixlarity mobile FULL_GOAL_ID` 的 `FULL_GOAL_ID` 換成該目標的完整 ID 後執行。若找不到示範，請停在這一步。
+2. 在食譜網站示範選「分享」→「複製配對指令」（桌面版 0.24.1 以上）。在 Mac 或 Linux 的終端機執行 `cd "$HOME/Aixlarity/example"`，進入資料夾後再貼上指令並執行。舊版可先執行 `aixlarity goal list`，找到食譜網站示範的完整 ID，替換 `aixlarity mobile FULL_GOAL_ID` 裡的 `FULL_GOAL_ID` 後執行。若找不到示範，請停在這一步。
 3. 在手機選「裝置」→「連結電腦」。在電腦輸入配對碼，核對兩邊的完整帳號相同才輸入 `yes`。保持終端機開啟，從電腦啟動示範。試完按 `Ctrl+C` 並確認連結已從手機移除。解除連結不會停止電腦上的工作。
 
 ## English
@@ -39,5 +39,5 @@ This guide covers **1.0.0 build 7**. The corrected signup screen explains that F
 ### Pair the recipe demo
 
 1. In the desktop project list, choose **Try the demo**. Wait to start it until after pairing. If you installed just the Mac app from a DMG, replace the `aixlarity` command below with `"/Applications/Aixlarity.app/Contents/Helpers/aixlarity"`, adjusting for your installation path.
-2. In a macOS or Linux terminal, run `cd "$HOME/Aixlarity/example" && aixlarity goal list`. Locate the new recipe site demo and run `aixlarity mobile FULL_GOAL_ID` with its full goal ID. Stop if you cannot find the demo.
+2. In the recipe demo on desktop 0.24.1 or later, choose **Share → Copy pairing command**. In a macOS or Linux terminal, run `cd "$HOME/Aixlarity/example"`. Once in the folder, paste and run the command. On older versions, run `aixlarity goal list` in the folder, then run `aixlarity mobile FULL_GOAL_ID` with the recipe demo’s full goal ID. Stop if you cannot find the demo.
 3. Select **Devices** → **Link desktop** on the phone. Enter the pairing code on the desktop. Type `yes` only if the full account IDs match. Keep the terminal open and start the demo from the desktop. When done, press `Ctrl+C` and check that the link disappears from the phone. Unlinking leaves desktop work running.

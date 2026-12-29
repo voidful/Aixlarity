@@ -166,13 +166,13 @@
             <a class="toc-item toc-h3" href="#section-13">Which ticket needs attention first?</a>
             <a class="toc-item toc-h3" href="#feedback">Share feedback about a task</a>
             <a class="toc-item toc-h3" href="#mobile">Pair the iOS or Android app</a>
-            <a class="toc-item toc-h3" href="#section-14">From your phone, or together with colleagues</a>
+            <a class="toc-item toc-h3" href="#section-14">Control the desktop in a browser or share a read-only view</a>
             <a class="toc-item toc-h2" href="#result-review">Review and apply changes</a>
             <a class="toc-item toc-h3" href="#section-15">Apply a specific version from the terminal</a>
             <a class="toc-item toc-h2" href="#section-16">Only the terminal</a>
             <a class="toc-item toc-h2" href="#section-17">Agents on another machine</a>
         </nav>
-        <p class="rail-meta">32 min to read<br>Updated <time datetime="2026-12-29">2026-12-29</time></p>
+        <p class="rail-meta">33 min to read<br>Updated <time datetime="2026-12-29">2026-12-29</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -605,7 +605,9 @@ aixlarity goal explain GOAL_ID --require-checks --json</code></pre></div>
 
     <h3 id="mobile">Pair the iOS or Android app</h3>
     <p>On Android, <a href="/en/android/">join the Google Play closed test</a>. After installation you can try the offline demo without subscribing or pairing a desktop.</p>
-    <p>Have the <a class="external-link" href="https://github.com/voidful/Aixlarity/tree/main/mobile" rel="noreferrer">mobile app and build guide</a> handy and install desktop CLI 0.7.0 or later. Create an account in the app, save the recovery code, then select <strong>Devices → Link desktop</strong>. Replace FULL_GOAL_ID below with the full ID printed by the first command.</p>
+    <p>Create an account in the <a class="external-link" href="https://github.com/voidful/Aixlarity/tree/main/mobile" rel="noreferrer">mobile app</a> and save your recovery code. Choose <strong>Devices → Link desktop</strong> to get a pairing code.</p>
+    <p>On desktop 0.24.1 or later, open the goal you want to follow and choose <strong>Share</strong> → <strong>Copy pairing command</strong>. Paste and run it in a terminal in the project folder. The command includes this goal’s full ID. It omits the pairing code and leaves remote resume off.</p>
+    <p>To pair manually with CLI 0.7.0 or later, run the first command below in your project folder. Replace <code>FULL_GOAL_ID</code> in the second command with the full ID from the list and run it.</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">macOS / Linux</span></div>
         <div class="window-body"><pre><code class="language-bash">aixlarity goal list
@@ -614,20 +616,20 @@ aixlarity mobile FULL_GOAL_ID</code></pre></div>
     <p>Enter the code in the terminal. Type yes only when the account IDs match. Keep the terminal open. The phone receives updates through Cloudflare. Free covers one desktop link for one goal. See connectivity and basic progress, including integrated tickets, total tickets and the percentage complete. With Pro, check detailed status and spending, request a pause or expand <strong>Dispatch preview</strong> to see counts by reason. Ticket titles and file paths stay on your computer. A pause may take time. Check its result. Ctrl-C disconnects the phone and leaves the goal on the computer. <a class="external-link" href="https://mobile.aixlarity.com/privacy" rel="noreferrer">Privacy</a></p>
     <p>Each link shares one goal. Where subscriptions are available, open Account for <a href="/en/faq/#pro">Aixlarity Pro plans and pricing</a>. Pro supports up to five links at once. Choose <strong>Finish current work</strong> to let active tickets finish without starting new ones. After Pro expires, Free shows the first linked desktop. You can still unlink other computers or restore Pro to see them again.</p>
     <p>Use 0.9.0 or later for both the runner and the mobile command. A pause or finish request can reach the same run even if another agent completes a ticket first. Restarting work or changing its budget invalidates a pending request. While the request is pending, work may continue. Check both the receipt and the current state. Remote resume still requires an exact match with the paused revision.</p>
-    <p>To use <strong>Resume</strong> with Pro, add <code>--allow-resume</code> to the second command when pairing. Only manually paused goals that pass local safety checks can resume. This may use your AI allowance. Reviews and approvals stay on the desktop.</p>
+    <p>To use <strong>Resume</strong> with Pro, add <code>--allow-resume</code> to the end of the pairing command before you run it. Only manually paused goals that pass local safety checks can resume. This may use your AI allowance. Reviews and approvals stay on the desktop.</p>
     <p>Even if pairing failed, you can share feedback for <a href="/feedback/index.html?lang=en#surface=ios&amp;build=mobile-1.0.0-7">iOS</a> or <a href="/feedback/index.html?lang=en#surface=android&amp;build=mobile-1.0.0-7">Android</a>. Check that the suggested build matches the one you used. Leave out account details, pairing codes, recovery codes and receipts.</p>
 
-    <h3 id="section-14">From your phone, or together with colleagues</h3>
+    <h3 id="section-14">Control the desktop in a browser or share a read-only view</h3>
     <p>Only this computer can reach the page. To see it from elsewhere, you need an encrypted way here that only your own people can use, for example <a class="external-link" href="https://tailscale.com/docs/features/tailscale-serve" rel="noreferrer">Tailscale</a>:</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">Let your other devices in</span></div>
         <div class="window-body"><pre><code class="language-bash">tailscale serve --bg 4767</code></pre></div>
     </div>
-    <p>Press <strong>Share</strong> at the top right of a goal, enter the address that this gives you, and choose:</p>
+    <p>Open <strong>Share</strong> at the top right of a goal. Enter the private address under <strong>Share in a browser</strong>. These QR codes open the web interface. For the mobile app, use the pairing command above.</p>
     <ul>
-        <li><strong>Link for my phone</strong>: scan the QR code with your phone. The link works once within 10 minutes. Once connected, the phone has full control, including permission to approve commands, until you quit Aixlarity.</li>
-        <li><strong>Link to look on</strong>: shows this goal and the code in it, and can change nothing. You can end it at any time.</li>
-        <li><strong>A message when I am needed</strong>: sends a notification through ntfy, Slack, Teams, Mattermost, or Discord when a decision has waited for a minute or all work is done. The notification omits task details.</li>
+        <li>Use a <strong>Full control link</strong> only on your own device. It works once within 10 minutes. The connected browser can approve commands and has full control until you quit Aixlarity.</li>
+        <li>Anyone with a <strong>Read-only link</strong> can see this goal and its code without editing them. Switching goals hides the old QR code. Links you already shared still open the original goal. Choose <strong>Revoke all read-only links</strong> to end all guest access.</li>
+        <li>Turn on <strong>A message when I am needed</strong> for a notification through ntfy, Slack, Teams, Mattermost, or Discord when a decision has waited for a minute or all work is done. The notification omits task details.</li>
     </ul>
     <p>We tried to come in over the internet through a tunnel, and to answer an agent on a simulated iPhone, but not yet a real phone. Messages were only sent to stand-ins.</p>
 

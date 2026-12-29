@@ -6,6 +6,22 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.24.1] — 2026-12-29
+
+### 手機配對與瀏覽器分享
+
+- 切換目標後，分享視窗會收起上一個目標的唯讀連結和 QR Code。已送出的連結仍指向原本的目標，可隨時撤銷。
+- 在目標選「分享」→「複製配對指令」，到專案資料夾的終端機執行。指令會帶入完整目標 ID，不含配對碼，也不會開啟遠端繼續執行的權限。[查看手機配對步驟](https://aixlarity.com/many-agents/#mobile)
+- 瀏覽器的「完整操作連結」與「唯讀分享連結」會標示權限。完整操作連結可以核准指令，只限自己的裝置使用。
+- 手機版 1.0.0 第 7 版修正註冊頁的方案說明。免費版可連結一台電腦，查看簡要進度。詳細狀態及所有遠端操作（含暫停）都需要 Pro。Android 已開放[封閉測試](https://aixlarity.com/android/)，iOS 已送審。
+
+### Phone pairing and browser links
+
+- Switching goals clears the previous goal’s read-only link and QR code from the share panel. Existing links still open the original goal until revoked or the server exits.
+- Choose **Share → Copy pairing command** and run it in a terminal in the project folder. The command includes the full goal ID, omits the pairing code and leaves remote resume disabled. [Pair a phone](https://aixlarity.com/en/many-agents/#mobile)
+- Browser links now show their access level next to the QR code. Keep full control links on your own devices because they can approve commands.
+- Mobile 1.0.0 build 7 corrects the signup text. Free shows basic progress for one linked desktop. Detailed status and all remote controls, including pause, require Pro. Android is in [closed testing](https://aixlarity.com/en/android/). The iOS build was submitted for review.
+
 ## [0.24.0] — 2026-12-29
 
 ### 協作說明與待辦搜尋

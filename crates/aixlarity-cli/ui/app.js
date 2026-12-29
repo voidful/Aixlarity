@@ -53,8 +53,6 @@ const app = {
 	issues: undefined,
 	/** The parts of the project, once somebody wants to give agents only some of them. */
 	parts: undefined,
-	/** For the page about other devices, once it was opened. */
-	sharing: undefined,
 	/** What each goal takes from the disk. */
 	sizes: {},
 	size: undefined,
@@ -91,6 +89,8 @@ const app = {
 function nothingOpen() {
 	return {
 		id: undefined, goal: undefined, info: undefined, overview: undefined, inspection: undefined, busyWith: undefined,
+		// The host address is shared, but a QR code takes its recipient to one particular goal.
+		sharing: undefined,
 		/** The key for an agent that somebody is typing. */
 		keying: undefined,
 		/** By the position of the ticket: what it is, and where it goes in the picture. */

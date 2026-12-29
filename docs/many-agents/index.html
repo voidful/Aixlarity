@@ -191,7 +191,7 @@
             <a class="toc-item toc-h3" href="#section-14">設定通知</a>
             <a class="toc-item toc-h3" href="#feedback">分享實際使用經驗</a>
             <a class="toc-item toc-h3" href="#mobile">配對 iOS 或 Android 手機版</a>
-            <a class="toc-item toc-h3" href="#section-15">用手機看，或分享給同事</a>
+            <a class="toc-item toc-h3" href="#section-15">透過瀏覽器操作，或讓同事查看</a>
             <a class="toc-item toc-h3" href="#section-16">切換清單檢視</a>
             <a class="toc-item toc-h2" href="#section-17">調整進行中的工作</a>
             <a class="toc-item toc-h2" href="#result-review">檢視與套用成果</a>
@@ -669,7 +669,9 @@ aixlarity goal explain GOAL_ID --require-checks --json</code></pre></div>
 
     <h3 id="mobile">配對 iOS 或 Android 手機版</h3>
     <p>想用 Android 試試看？先<a href="/android/">參加 Google Play 封閉測試</a>。安裝後可以直接開啟離線示範，不用訂閱或連結電腦。</p>
-    <p>準備<a class="external-link" href="https://github.com/voidful/Aixlarity/tree/main/mobile" rel="noreferrer">手機 App（原始碼與建置說明）</a>及電腦端 0.7.0 以上的指令列工具。在手機註冊後妥善保存復原碼，選「裝置」裡的「連結電腦」。在專案資料夾執行第一行，將第二行的 FULL_GOAL_ID 換成列出的完整目標 ID。</p>
+    <p>在<a class="external-link" href="https://github.com/voidful/Aixlarity/tree/main/mobile" rel="noreferrer">手機 App</a> 註冊後，請妥善保存復原碼。選「裝置」→「連結電腦」，取得配對碼。</p>
+    <p>在桌面版 0.24.1 以上開啟要連結的目標，選 <strong>分享</strong> → <strong>複製配對指令</strong>。在這個專案的資料夾開啟終端機，貼上指令並執行。指令已包含這個目標的完整 ID，不含配對碼，也不會開啟遠端繼續執行的權限。</p>
+    <p>如果使用指令列工具（0.7.0 以上），也可以在專案資料夾執行第一行，再把第二行的 <code>FULL_GOAL_ID</code> 換成目標的完整 ID 後執行。</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">macOS / Linux</span></div>
         <div class="window-body"><pre><code class="language-bash">aixlarity goal list
@@ -678,20 +680,20 @@ aixlarity mobile FULL_GOAL_ID</code></pre></div>
     <p>在終端機輸入配對碼，確認兩端帳號完全相同，再輸入 yes。請保持終端機開啟，讓手機透過 Cloudflare 接收更新。免費版可連結一台電腦，查看連線狀態和一個目標的簡要進度，包括已整合的工單數、總張數與百分比。訂閱 Pro 後，可在手機上查看詳細狀態與預算、要求暫停，或從「總覽」展開 <strong>派工預覽</strong>，查看各種等待原因的工單數。工單標題與檔案路徑會留在電腦上。暫停可能需要時間，請確認執行結果。按 Ctrl-C 會解除連線，電腦上的工作仍會繼續。<a class="external-link" href="https://mobile.aixlarity.com/privacy" rel="noreferrer">隱私權說明</a></p>
     <p>每個連線只分享一個目標。支援訂閱的版本可在「帳號」查看 <a href="/faq/#pro">Aixlarity Pro 方案與價格</a>。Pro 最多可同時連結五台電腦，選「做完手邊工作再停」後，代理會完成手上的工單，暫時不接新工單。Pro 到期後，免費版會顯示最早連結的一台電腦。其他連線仍可解除，恢復訂閱後就能再次查看。</p>
     <p>建議將電腦上的執行程式和連線指令都更新到 0.9.0 以上。送出暫停或收尾要求後，即使有代理先完成工單，同一輪工作仍可收到要求。如果電腦已重新啟動工作或調整額度，舊要求就會失效。看到「等待確認」時，工作可能還在進行，請核對回報與目標狀態。遠端繼續執行仍須符合暫停時的進度。</p>
-    <p>若要用 Pro 從手機「繼續執行」，請在配對時於第二行指令末尾加上 <code>--allow-resume</code>。只有手動暫停且通過電腦端安全檢查的目標才能繼續，可能耗用 AI 額度。授權與審查仍須回到電腦處理。</p>
+    <p>若要用 Pro 從手機「繼續執行」，請在執行配對指令前，於指令末尾加上 <code>--allow-resume</code>。只有手動暫停且通過電腦端安全檢查的目標才能繼續，可能耗用 AI 額度。授權與審查仍須回到電腦處理。</p>
     <p>即使配對失敗，也歡迎分享實際操作經驗。請選擇 <a href="/feedback/index.html?lang=zh-TW#surface=ios&amp;build=mobile-1.0.0-7">iOS</a> 或 <a href="/feedback/index.html?lang=zh-TW#surface=android&amp;build=mobile-1.0.0-7">Android</a>，再確認表單預填的版本是否與你使用的版本相同。請勿填入帳號、配對碼、復原碼或收據。</p>
 
-    <h3 id="section-15">用手機看，或分享給同事</h3>
+    <h3 id="section-15">透過瀏覽器操作，或讓同事查看</h3>
     <p>這個畫面平常只有這台電腦連得到。要從外面看，得先有一條加密、只有自己人能用的通道，例如 <a class="external-link" href="https://tailscale.com/docs/features/tailscale-serve" rel="noreferrer">Tailscale</a>：</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">讓自己的其他裝置連得到</span></div>
         <div class="window-body"><pre><code class="language-bash">tailscale serve --bg 4767</code></pre></div>
     </div>
-    <p>再按目標右上方的 <strong>分享</strong>，填上它給你的網址，接著選一種：</p>
+    <p>按目標右上方的 <strong>分享</strong>，在 <strong>瀏覽器分享</strong> 填入加密通道的網址。這裡的 QR Code 用來開啟網頁。若要連結手機 App，請用上方的配對指令。</p>
     <ul>
-        <li><strong>手機操作連結</strong>：用手機相機掃描 QR Code。連結在 10 分鐘內有效，限用一次。連線後，手機會取得完整操作權限，包括核准代理的指令，直到你結束 Aixlarity。</li>
-        <li><strong>唯讀分享連結</strong>：任何取得連結的人都能查看這個目標及相關程式碼，無法修改內容。你可以隨時撤銷連結。</li>
-        <li><strong>需要我處理時傳送通知</strong>：有項目等你處理滿 1 分鐘，或所有工作完成時，系統會透過 ntfy、Slack、Teams、Mattermost 或 Discord 傳送通知。通知不含工作內容。</li>
+        <li><strong>完整操作連結</strong> 只限自己的裝置使用。連結在 10 分鐘內有效，限用一次。連線後，瀏覽器會取得完整操作權限，包括核准代理的指令，直到你結束 Aixlarity。</li>
+        <li>取得 <strong>唯讀分享連結</strong> 的人可以查看這個目標和相關程式碼，無法修改內容。切換目標後，舊的 QR Code 會收起來，已送出的連結仍指向原本的目標。要停止所有唯讀分享，請按 <strong>撤銷所有唯讀連結</strong>。</li>
+        <li>開啟 <strong>需要我處理時傳送通知</strong> 後，若有項目等你處理滿 1 分鐘，或所有工作已完成，系統會透過 ntfy、Slack、Teams、Mattermost 或 Discord 傳送通知。通知不含工作內容。</li>
     </ul>
     <p>我們測過透過加密通道從外網連線，也在模擬的 iPhone 上回覆過代理。這條連線方式尚未用實體手機測試。通知功能只測過模擬服務。</p>
 

@@ -4,11 +4,12 @@
 
 Facts, as of the date in the sitemap:
 
-- Runs on the user's own computer or in their own GitHub Codespace. Desktop goals run locally. The optional [iOS and Android source preview](https://aixlarity.com/en/many-agents/#mobile) pairs one goal with a Cloudflare relay for status and pause. Pair with CLI 0.7.0 or later to see counts by scheduling reason. [Pro subscriptions](https://aixlarity.com/en/faq/#pro) require a supported store build and store availability. The service verifies purchases for both stores. Public sales have not been verified.
+- Runs on the user's own computer or in their own GitHub Codespace. Desktop goals run locally. The optional [iOS and Android app](https://aixlarity.com/en/many-agents/#mobile) uses a Cloudflare relay. Free shows basic progress for one linked goal. Pro covers up to five links, detailed status and remote controls including pause. [Pro subscriptions](https://aixlarity.com/en/faq/#pro) require a supported store build and store availability. The service verifies purchases for both stores. Public sales have not been verified.
 - Release checks cover installation on macOS (Apple silicon and Intel) and Linux (arm64 and x64). On Windows it runs in WSL 2, tested on Windows Server 2025.
 - [Android closed test](https://aixlarity.com/en/android/) for the companion app. Use the same Google account for the group, Google Play opt-in and installation. Test the offline demo without a purchase. Google Play participation is separate from product feedback.
 - [Voluntary study](https://aixlarity.com/en/participate/) recruiting 500 developers worldwide. Official-site submission requires explicit confirmation and supports withdrawal. Self-reports and automated scenarios are counted separately from verified participants.
 - [Browser exercise](https://aixlarity.com/en/try/) with six downloadable practice projects. Replays recorded outcomes from the built-in scripted executor. The page runs no commands and calls no AI.
+- In 0.24.1, choose [Share → Copy pairing command](https://aixlarity.com/en/many-agents/#mobile) in the current desktop goal. Browser links have separate permissions. Switching goals clears the displayed QR code. Existing read-only links still point to the original goal until revoked or the server exits.
 - In 0.24.0, the [Team report](https://aixlarity.com/en/many-agents/#team-report) and `aixlarity goal explain` link each ticket to its authors, reviewers, prerequisites, changed files and check records. [Find a request](https://aixlarity.com/en/many-agents/#requests) in a group or compare edits from two windows before saving.
 - In 0.23.0, [review new changes](https://aixlarity.com/en/many-agents/#result-review) while other agents continue. The app checks the displayed version before applying or sending work. Use `aixlarity goal diff --json` to obtain a goal ID and revision, `diff --since` to compare and `accept --revision` or `push --revision` with the full goal ID to require an exact match.
 - In 0.22.1, [waiting times across projects](https://aixlarity.com/en/many-agents/#activity), planning durations, the finish estimate and the supervision window use the host clock. Unread changes can remain after a ticket stops reporting.
@@ -44,7 +45,7 @@ Facts, as of the date in the sitemap:
 
 Source: https://aixlarity.com/
 
-v0.24.0協作說明與待辦搜尋
+v0.24.1手機配對與瀏覽器分享
 
 ## 多個 AI 分工， 彼此把關。
 
@@ -832,7 +833,11 @@ aixlarity goal explain GOAL_ID --require-checks --json
 
 想用 Android 試試看？先[參加 Google Play 封閉測試](https://aixlarity.com/android/)。安裝後可以直接開啟離線示範，不用訂閱或連結電腦。
 
-準備[手機 App（原始碼與建置說明）](https://github.com/voidful/Aixlarity/tree/main/mobile)及電腦端 0.7.0 以上的指令列工具。在手機註冊後妥善保存復原碼，選「裝置」裡的「連結電腦」。在專案資料夾執行第一行，將第二行的 FULL_GOAL_ID 換成列出的完整目標 ID。
+在[手機 App](https://github.com/voidful/Aixlarity/tree/main/mobile) 註冊後，請妥善保存復原碼。選「裝置」→「連結電腦」，取得配對碼。
+
+在桌面版 0.24.1 以上開啟要連結的目標，選 **分享** → **複製配對指令**。在這個專案的資料夾開啟終端機，貼上指令並執行。指令已包含這個目標的完整 ID，不含配對碼，也不會開啟遠端繼續執行的權限。
+
+如果使用指令列工具（0.7.0 以上），也可以在專案資料夾執行第一行，再把第二行的 `FULL_GOAL_ID` 換成目標的完整 ID 後執行。
 
 ```
 aixlarity goal list
@@ -845,11 +850,11 @@ aixlarity mobile FULL_GOAL_ID
 
 建議將電腦上的執行程式和連線指令都更新到 0.9.0 以上。送出暫停或收尾要求後，即使有代理先完成工單，同一輪工作仍可收到要求。如果電腦已重新啟動工作或調整額度，舊要求就會失效。看到「等待確認」時，工作可能還在進行，請核對回報與目標狀態。遠端繼續執行仍須符合暫停時的進度。
 
-若要用 Pro 從手機「繼續執行」，請在配對時於第二行指令末尾加上 `--allow-resume`。只有手動暫停且通過電腦端安全檢查的目標才能繼續，可能耗用 AI 額度。授權與審查仍須回到電腦處理。
+若要用 Pro 從手機「繼續執行」，請在執行配對指令前，於指令末尾加上 `--allow-resume`。只有手動暫停且通過電腦端安全檢查的目標才能繼續，可能耗用 AI 額度。授權與審查仍須回到電腦處理。
 
 即使配對失敗，也歡迎分享實際操作經驗。請選擇 [iOS](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=ios&build=mobile-1.0.0-7) 或 [Android](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=android&build=mobile-1.0.0-7)，再確認表單預填的版本是否與你使用的版本相同。請勿填入帳號、配對碼、復原碼或收據。
 
-#### 用手機看，或分享給同事
+#### 透過瀏覽器操作，或讓同事查看
 
 這個畫面平常只有這台電腦連得到。要從外面看，得先有一條加密、只有自己人能用的通道，例如 [Tailscale](https://tailscale.com/docs/features/tailscale-serve)：
 
@@ -857,10 +862,10 @@ aixlarity mobile FULL_GOAL_ID
 tailscale serve --bg 4767
 ```
 
-再按目標右上方的 **分享**，填上它給你的網址，接著選一種：
-- **手機操作連結**：用手機相機掃描 QR Code。連結在 10 分鐘內有效，限用一次。連線後，手機會取得完整操作權限，包括核准代理的指令，直到你結束 Aixlarity。
-- **唯讀分享連結**：任何取得連結的人都能查看這個目標及相關程式碼，無法修改內容。你可以隨時撤銷連結。
-- **需要我處理時傳送通知**：有項目等你處理滿 1 分鐘，或所有工作完成時，系統會透過 ntfy、Slack、Teams、Mattermost 或 Discord 傳送通知。通知不含工作內容。
+按目標右上方的 **分享**，在 **瀏覽器分享** 填入加密通道的網址。這裡的 QR Code 用來開啟網頁。若要連結手機 App，請用上方的配對指令。
+- **完整操作連結** 只限自己的裝置使用。連結在 10 分鐘內有效，限用一次。連線後，瀏覽器會取得完整操作權限，包括核准代理的指令，直到你結束 Aixlarity。
+- 取得 **唯讀分享連結** 的人可以查看這個目標和相關程式碼，無法修改內容。切換目標後，舊的 QR Code 會收起來，已送出的連結仍指向原本的目標。要停止所有唯讀分享，請按 **撤銷所有唯讀連結**。
+- 開啟 **需要我處理時傳送通知** 後，若有項目等你處理滿 1 分鐘，或所有工作已完成，系統會透過 ntfy、Slack、Teams、Mattermost 或 Discord 傳送通知。通知不含工作內容。
 
 我們測過透過加密通道從外網連線，也在模擬的 iPhone 上回覆過代理。這條連線方式尚未用實體手機測試。通知功能只測過模擬服務。
 
@@ -1553,7 +1558,7 @@ Android 封閉測試 · 1.0.0
 
 ## 用手機掌握代理進度
 
-邀請你參加 14 天的免費測試，看看哪些工單在等你。離線示範不用登入 Aixlarity，也不會用到 AI 額度。
+邀請你參加 14 天的免費測試。免費版可連結一台電腦，查看簡要進度。想試試 Pro 的詳細狀態和遠端操作，開啟離線示範就好，不用登入或消耗 AI 額度。
 
 查看加入步驟 ↓轉傳邀請
 
@@ -1587,7 +1592,7 @@ Android 封閉測試 · 1.0.0
 
 若群組顯示你沒有權限閱讀討論，這是正常的。請到「關於」登入，查看自己是否已加入群組。找不到入口時，可參閱 [Google 群組說明](https://support.google.com/groups/answer/1067205?hl=zh-Hant)。
 
-### 先試一次暫停
+### 在離線示範試一次暫停
 - 點「離線試用，不用登入」。展開 Studio Mac 的「派工預覽」，找出兩張工單各自在等什麼。
 - 點「暫停」，確認裝置名稱後再按一次。畫面應顯示「暫停 · 已執行」，進行中的工單降為 0，已整合的 8 張工單保持不變。
 - 點「重設」重新練習。想查看自己的目標，請先更新到最新版，再依[配對說明](https://aixlarity.com/many-agents/#mobile)連結電腦。免費版可連結一台電腦，查看簡要進度。詳細狀態和所有遠端操作（含暫停）都需要 Pro，可在離線示範中試用。
@@ -2930,7 +2935,7 @@ Source: https://aixlarity.com/refs/
 
 Source: https://aixlarity.com/en/
 
-v0.24.0Team report and request search
+v0.24.1Phone pairing and browser links
 
 ## One project. One AI team.
 
@@ -3702,7 +3707,11 @@ Unfinished tasks are welcome in the [voluntary study](https://aixlarity.com/en/p
 
 On Android, [join the Google Play closed test](https://aixlarity.com/en/android/). After installation you can try the offline demo without subscribing or pairing a desktop.
 
-Have the [mobile app and build guide](https://github.com/voidful/Aixlarity/tree/main/mobile) handy and install desktop CLI 0.7.0 or later. Create an account in the app, save the recovery code, then select **Devices → Link desktop**. Replace FULL_GOAL_ID below with the full ID printed by the first command.
+Create an account in the [mobile app](https://github.com/voidful/Aixlarity/tree/main/mobile) and save your recovery code. Choose **Devices → Link desktop** to get a pairing code.
+
+On desktop 0.24.1 or later, open the goal you want to follow and choose **Share** → **Copy pairing command**. Paste and run it in a terminal in the project folder. The command includes this goal’s full ID. It omits the pairing code and leaves remote resume off.
+
+To pair manually with CLI 0.7.0 or later, run the first command below in your project folder. Replace `FULL_GOAL_ID` in the second command with the full ID from the list and run it.
 
 ```
 aixlarity goal list
@@ -3715,11 +3724,11 @@ Each link shares one goal. Where subscriptions are available, open Account for [
 
 Use 0.9.0 or later for both the runner and the mobile command. A pause or finish request can reach the same run even if another agent completes a ticket first. Restarting work or changing its budget invalidates a pending request. While the request is pending, work may continue. Check both the receipt and the current state. Remote resume still requires an exact match with the paused revision.
 
-To use **Resume** with Pro, add `--allow-resume` to the second command when pairing. Only manually paused goals that pass local safety checks can resume. This may use your AI allowance. Reviews and approvals stay on the desktop.
+To use **Resume** with Pro, add `--allow-resume` to the end of the pairing command before you run it. Only manually paused goals that pass local safety checks can resume. This may use your AI allowance. Reviews and approvals stay on the desktop.
 
 Even if pairing failed, you can share feedback for [iOS](https://aixlarity.com/feedback/index.html?lang=en#surface=ios&build=mobile-1.0.0-7) or [Android](https://aixlarity.com/feedback/index.html?lang=en#surface=android&build=mobile-1.0.0-7). Check that the suggested build matches the one you used. Leave out account details, pairing codes, recovery codes and receipts.
 
-#### From your phone, or together with colleagues
+#### Control the desktop in a browser or share a read-only view
 
 Only this computer can reach the page. To see it from elsewhere, you need an encrypted way here that only your own people can use, for example [Tailscale](https://tailscale.com/docs/features/tailscale-serve):
 
@@ -3727,10 +3736,10 @@ Only this computer can reach the page. To see it from elsewhere, you need an enc
 tailscale serve --bg 4767
 ```
 
-Press **Share** at the top right of a goal, enter the address that this gives you, and choose:
-- **Link for my phone**: scan the QR code with your phone. The link works once within 10 minutes. Once connected, the phone has full control, including permission to approve commands, until you quit Aixlarity.
-- **Link to look on**: shows this goal and the code in it, and can change nothing. You can end it at any time.
-- **A message when I am needed**: sends a notification through ntfy, Slack, Teams, Mattermost, or Discord when a decision has waited for a minute or all work is done. The notification omits task details.
+Open **Share** at the top right of a goal. Enter the private address under **Share in a browser**. These QR codes open the web interface. For the mobile app, use the pairing command above.
+- Use a **Full control link** only on your own device. It works once within 10 minutes. The connected browser can approve commands and has full control until you quit Aixlarity.
+- Anyone with a **Read-only link** can see this goal and its code without editing them. Switching goals hides the old QR code. Links you already shared still open the original goal. Choose **Revoke all read-only links** to end all guest access.
+- Turn on **A message when I am needed** for a notification through ntfy, Slack, Teams, Mattermost, or Discord when a decision has waited for a minute or all work is done. The notification omits task details.
 
 We tried to come in over the internet through a tunnel, and to answer an agent on a simulated iPhone, but not yet a real phone. Messages were only sent to stand-ins.
 
@@ -4182,7 +4191,7 @@ Android closed test · 1.0.0
 
 ## Follow your agents from your phone
 
-See which tickets need you. Join the 14-day test for free. The offline demo needs no Aixlarity account or AI credits.
+Join the free 14-day test. Follow basic progress on one linked desktop. Try Pro details and controls in the offline demo without an account or AI credits.
 
 How to join ↓Share an invite
 
@@ -4216,7 +4225,7 @@ Open Play Store ↗
 
 Access to group conversations is restricted. You can still sign in on the About page and check your membership. See [Google Groups Help](https://support.google.com/groups/answer/1067205?hl=en) if you can’t find the join button.
 
-### Try pausing a goal
+### Try pausing a goal in the offline demo
 - Choose “Try demo without signing in”. Expand “Dispatch preview” under Studio Mac. See why two tickets are waiting.
 - Tap “Pause”, check the device name and confirm. Look for “Pause · Applied”. The number of working tickets should drop to zero, with eight still integrated.
 - Tap Reset to try again. For a live project, update to the latest build and follow the [pairing guide](https://aixlarity.com/en/many-agents/#mobile). Free includes one desktop link and basic progress. Detailed status and all remote controls, including pause, require Pro. Try these in the offline demo.

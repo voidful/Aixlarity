@@ -244,7 +244,8 @@ const guideControls = [
   'Next batch preview', 'Keep my edits and compare', 'Load current limits', 'Refresh preview',
   'Resolve TODOs', 'Write docs', 'Who does it', 'At most US$', 'Review model', 'Plan it',
   'Put into my project', 'Take it out again', 'Check again', 'Give agents only some folders',
-  'Link for my phone', 'Link to look on', 'A message when I am needed', 'Use an API key',
+  'Copy pairing command', 'Share in a browser', 'Full control link', 'Read-only link',
+  'Revoke all read-only links', 'A message when I am needed', 'Use an API key',
 ];
 const supervisionControls = [
   'Mutual supervision', 'Simulate an incident', 'Model checks', 'Project audit', 'Scan locally',
