@@ -1306,6 +1306,7 @@ body[data-tab="product"] .back-to-top {
 }
 @media (max-width: 620px) {
     #shot-trace > a, #shot-overview > a { max-width: 372px; margin-inline: auto; }
+    #shot-report > a { max-width: 390px; margin-inline: auto; }
 }
 .showcase img {
     display: block;
@@ -1767,11 +1768,14 @@ body[data-tab="product"] .back-to-top {
     }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1150px) {
     .view-picker:not([hidden]) {
         width: 100%;
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(5, minmax(0, 1fr));
     }
     .view-picker button { padding-inline: .22rem; min-height: 2.8rem; line-height: 1.24; overflow-wrap: anywhere; text-wrap: balance; }
+}
+@media (max-width: 619px) {
+    .view-picker:not([hidden]) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

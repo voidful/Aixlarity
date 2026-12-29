@@ -1,5 +1,15 @@
 # Team view across 25 sample products
 
+## Team reports, drafts and requests in 0.24.0
+
+On December 29, 2026 we used a local macOS build to create 20 goals in each of 25 sample projects. All 500 [team reports](explain_500.py) matched the plan and the CLI. Of 1,350 tickets, 250 were integrated, including 50 that had failed a check before a successful retry. The reports withheld the contents of 100 blocked handoffs. All required checks passed for 100 goals. The other 400 returned exit code 3 with `--require-checks`. No results were accepted and the original projects stayed unchanged.
+
+We opened 250 reports each in Traditional Chinese and English. From clicking Team report to seeing the correct journal revision, the median was 116 ms, the 95th percentile 171 ms and the maximum 374 ms. These timings include automation overhead and apply to this Chromium run only. The [record](explain-500-0.24.0.json) includes the browser version and binary digest.
+
+Across Chromium, Firefox and WebKit, 24 [two-window report](explain.py) cases, 12 [concurrent edit](revisions.py) cases and 21 [request selection](pending_requests.py) cases passed. Each browser covered selecting exactly one of 100 requests. These tests are separate from the 500 journeys below. All used scripted agents and cannot establish user preference.
+
+We also reran the [original 500 journeys](collaboration_500.py) in Chromium. Every product and case matched the [previous records](collaboration-500-recap.json). Another 200 [desktop cases](panel.py) and 200 [budget allocation cases](goal_mode.py) passed. Each suite covered 20 roles with 100 cases in each language.
+
 ## Reviewing the same result in two windows on 0.23.0
 
 We reviewed one integrated ticket in a temporary project, let another ticket finish, then returned to the earlier view. On 0.22.1, both applying and pushing included the later work in separate trials. The same actions on a locally packaged 0.23.0 stopped for a fresh review. All pushes used local Git repositories. Switching between two destinations with the same display name also stopped a push from the earlier view. After reopening, only the intended branch changed.

@@ -1,5 +1,5 @@
 {
-  "version": "0.23.0",
+  "version": "0.24.0",
   "runs": [
     {
       "recap": {
@@ -56,6 +56,19 @@
           2
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "permission",
+          "join",
+          "check",
+          "finish"
+        ],
+        "reran": [
+          "permission",
+          "check"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -119,6 +132,19 @@
           2
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "permission",
+          "join",
+          "check",
+          "finish"
+        ],
+        "reran": [
+          "permission",
+          "check"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -182,6 +208,18 @@
           3
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "check",
+          "permission",
+          "join",
+          "finish"
+        ],
+        "reran": [
+          "permission"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -246,6 +284,18 @@
           3
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "check",
+          "permission",
+          "join",
+          "finish"
+        ],
+        "reran": [
+          "permission"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -320,6 +370,19 @@
           2
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "permission",
+          "join",
+          "check",
+          "finish"
+        ],
+        "reran": [
+          "permission",
+          "check"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -383,6 +446,19 @@
           2
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "permission",
+          "join",
+          "check",
+          "finish"
+        ],
+        "reran": [
+          "permission",
+          "check"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -446,6 +522,18 @@
           3
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "check",
+          "permission",
+          "join",
+          "finish"
+        ],
+        "reran": [
+          "permission"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -510,6 +598,18 @@
           3
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "check",
+          "permission",
+          "join",
+          "finish"
+        ],
+        "reran": [
+          "permission"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -574,6 +674,19 @@
           2
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "permission",
+          "join",
+          "check",
+          "finish"
+        ],
+        "reran": [
+          "permission",
+          "check"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -637,6 +750,19 @@
           2
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "permission",
+          "join",
+          "check",
+          "finish"
+        ],
+        "reran": [
+          "permission",
+          "check"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -710,6 +836,18 @@
           3
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "check",
+          "permission",
+          "join",
+          "finish"
+        ],
+        "reran": [
+          "permission"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -774,6 +912,18 @@
           3
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "check",
+          "permission",
+          "join",
+          "finish"
+        ],
+        "reran": [
+          "permission"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -838,6 +988,19 @@
           2
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "permission",
+          "join",
+          "check",
+          "finish"
+        ],
+        "reran": [
+          "permission",
+          "check"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -901,6 +1064,19 @@
           2
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "permission",
+          "join",
+          "check",
+          "finish"
+        ],
+        "reran": [
+          "permission",
+          "check"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -974,6 +1150,18 @@
           3
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "check",
+          "permission",
+          "join",
+          "finish"
+        ],
+        "reran": [
+          "permission"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -1038,6 +1226,18 @@
           3
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "check",
+          "permission",
+          "join",
+          "finish"
+        ],
+        "reran": [
+          "permission"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -1102,6 +1302,19 @@
           2
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "permission",
+          "join",
+          "check",
+          "finish"
+        ],
+        "reran": [
+          "permission",
+          "check"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -1175,6 +1388,19 @@
           2
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "permission",
+          "join",
+          "check",
+          "finish"
+        ],
+        "reran": [
+          "permission",
+          "check"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -1238,6 +1464,18 @@
           3
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "check",
+          "permission",
+          "join",
+          "finish"
+        ],
+        "reran": [
+          "permission"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -1302,6 +1540,18 @@
           3
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "check",
+          "permission",
+          "join",
+          "finish"
+        ],
+        "reran": [
+          "permission"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -1366,6 +1616,19 @@
           2
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "permission",
+          "join",
+          "check",
+          "finish"
+        ],
+        "reran": [
+          "permission",
+          "check"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -1439,6 +1702,19 @@
           2
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "permission",
+          "join",
+          "check",
+          "finish"
+        ],
+        "reran": [
+          "permission",
+          "check"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -1502,6 +1778,18 @@
           3
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "check",
+          "permission",
+          "join",
+          "finish"
+        ],
+        "reran": [
+          "permission"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -1566,6 +1854,18 @@
           3
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "check",
+          "permission",
+          "join",
+          "finish"
+        ],
+        "reran": [
+          "permission"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -1630,6 +1930,19 @@
           2
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "permission",
+          "join",
+          "check",
+          "finish"
+        ],
+        "reran": [
+          "permission",
+          "check"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -1693,6 +2006,19 @@
           2
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "permission",
+          "join",
+          "check",
+          "finish"
+        ],
+        "reran": [
+          "permission",
+          "check"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -1756,6 +2082,18 @@
           3
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "check",
+          "permission",
+          "join",
+          "finish"
+        ],
+        "reran": [
+          "permission"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -1820,6 +2158,18 @@
           3
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "check",
+          "permission",
+          "join",
+          "finish"
+        ],
+        "reran": [
+          "permission"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -1884,6 +2234,19 @@
           2
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "permission",
+          "join",
+          "check",
+          "finish"
+        ],
+        "reran": [
+          "permission",
+          "check"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -1947,6 +2310,19 @@
           2
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "permission",
+          "join",
+          "check",
+          "finish"
+        ],
+        "reran": [
+          "permission",
+          "check"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -2010,6 +2386,18 @@
           3
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "check",
+          "permission",
+          "join",
+          "finish"
+        ],
+        "reran": [
+          "permission"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -2074,6 +2462,18 @@
           3
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "check",
+          "permission",
+          "join",
+          "finish"
+        ],
+        "reran": [
+          "permission"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -2138,6 +2538,19 @@
           2
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "permission",
+          "join",
+          "check",
+          "finish"
+        ],
+        "reran": [
+          "permission",
+          "check"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -2201,6 +2614,19 @@
           2
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "permission",
+          "join",
+          "check",
+          "finish"
+        ],
+        "reran": [
+          "permission",
+          "check"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -2264,6 +2690,18 @@
           3
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "check",
+          "permission",
+          "join",
+          "finish"
+        ],
+        "reran": [
+          "permission"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -2328,6 +2766,18 @@
           3
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "check",
+          "permission",
+          "join",
+          "finish"
+        ],
+        "reran": [
+          "permission"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -2392,6 +2842,19 @@
           2
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "permission",
+          "join",
+          "check",
+          "finish"
+        ],
+        "reran": [
+          "permission",
+          "check"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -2455,6 +2918,19 @@
           2
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "permission",
+          "join",
+          "check",
+          "finish"
+        ],
+        "reran": [
+          "permission",
+          "check"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -2518,6 +2994,18 @@
           3
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "check",
+          "permission",
+          "join",
+          "finish"
+        ],
+        "reran": [
+          "permission"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -2582,6 +3070,18 @@
           3
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "check",
+          "permission",
+          "join",
+          "finish"
+        ],
+        "reran": [
+          "permission"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -2646,6 +3146,19 @@
           2
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "permission",
+          "join",
+          "check",
+          "finish"
+        ],
+        "reran": [
+          "permission",
+          "check"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -2709,6 +3222,19 @@
           2
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "permission",
+          "join",
+          "check",
+          "finish"
+        ],
+        "reran": [
+          "permission",
+          "check"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -2772,6 +3298,18 @@
           3
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "check",
+          "permission",
+          "join",
+          "finish"
+        ],
+        "reran": [
+          "permission"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -2836,6 +3374,18 @@
           3
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "check",
+          "permission",
+          "join",
+          "finish"
+        ],
+        "reran": [
+          "permission"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -2900,6 +3450,19 @@
           2
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "permission",
+          "join",
+          "check",
+          "finish"
+        ],
+        "reran": [
+          "permission",
+          "check"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -2963,6 +3526,19 @@
           2
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "permission",
+          "join",
+          "check",
+          "finish"
+        ],
+        "reran": [
+          "permission",
+          "check"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -3026,6 +3602,18 @@
           3
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "check",
+          "permission",
+          "join",
+          "finish"
+        ],
+        "reran": [
+          "permission"
+        ]
+      },
       "waits": [
         {
           "permission": {
@@ -3090,6 +3678,18 @@
           3
         ]
       ],
+      "teamReport": {
+        "order": [
+          "source",
+          "check",
+          "permission",
+          "join",
+          "finish"
+        ],
+        "reran": [
+          "permission"
+        ]
+      },
       "waits": [
         {
           "permission": {

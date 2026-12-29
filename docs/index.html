@@ -30,7 +30,7 @@
     <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <link rel="stylesheet" href="/style.css?v=058e4187ac98">
+    <link rel="stylesheet" href="/style.css?v=9eaec959c7e3">
     <script>
         // Links from before every page had its own address, such as /#tools
         { const [, old] = location.hash.match(/^#([\w-]+)$/) ?? []; if (/^(try|many-agents|supervision|web-version|compare|faq|roadmap|participate|android|learn|harness|tickets|scheduling|judging|teamwork|recovery|steering|scale|tools|sandbox|executors|subagents|refs)$/.test(old)) location.replace(`/${old}/`); }
@@ -74,6 +74,7 @@
       "image": "https://aixlarity.com/assets/aixlarity-icon-512.png",
       "screenshot": [
         "https://aixlarity.com/assets/aixlarity-ui-zh-trace.png",
+        "https://aixlarity.com/assets/aixlarity-ui-zh-report.png",
         "https://aixlarity.com/assets/aixlarity-ui-zh-overview.png",
         "https://aixlarity.com/assets/aixlarity-ui-zh-dispatch.png",
         "https://aixlarity.com/assets/aixlarity-ui-zh-coordination.png",
@@ -134,7 +135,7 @@
 <div class="hero">
     <div class="wrap intro">
         <div class="hero-copy">
-            <a class="release-link" href="https://github.com/voidful/Aixlarity/releases/tag/app-v0.23.0"><b>v0.23.0</b>查看新增變更<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+            <a class="release-link" href="https://github.com/voidful/Aixlarity/releases/tag/app-v0.24.0"><b>v0.24.0</b>協作說明與待辦搜尋<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
             <h1>多個 AI 分工， <span>彼此把關。</span></h1>
             <p class="hero-pitch">寫下目標，讓 Claude、Codex 和 Antigravity 分工。Aixlarity 依各家額度派工，也能讓模型互相審查。最後由你決定是否套用。</p>
             <div class="hero-actions">
@@ -214,6 +215,7 @@
             </div>
             <div class="view-picker" role="group" aria-label="切換畫面" hidden>
                 <button type="button" aria-controls="shot-trace" aria-pressed="true">等待原因</button>
+                <button type="button" aria-controls="shot-report" aria-pressed="false">協作說明</button>
                 <button type="button" aria-controls="shot-overview" aria-pressed="false">跨專案進度</button>
                 <button type="button" aria-controls="shot-dispatch" aria-pressed="false">派工預覽</button>
                 <button type="button" aria-controls="shot-coordination" aria-pressed="false">協作概況</button>
@@ -232,6 +234,15 @@
                 </picture>
             </a>
             <figcaption>收據為什麼還沒產生？模擬代理的小計檢查沒通過，另一張工單則在等你核准。展開路徑，就能看出各自影響哪些工作。 <a href="/many-agents/#trace">追查單張工單</a> · <a href="/many-agents/#wait-overview">查看等待總覽</a></figcaption>
+        </figure>
+        <figure id="shot-report">
+            <a href="/assets/aixlarity-ui-zh-report.png">
+                <picture>
+                    <source media="(max-width: 620px)" srcset="/assets/aixlarity-ui-zh-report-compact.png" width="390" height="820">
+                    <img src="/assets/aixlarity-ui-zh-report.png" alt="小計工單先前未通過單獨檢查，第二輪通過，成為第 2 張整合的工單。" width="1280" height="820" loading="lazy" decoding="async">
+                </picture>
+            </a>
+            <figcaption>小計檢查曾經失敗。模擬代理修正後，5 張工單都已整合。核對每一步，再決定是否套用。 <a href="/many-agents/#team-report">查看協作說明</a> · <a href="/many-agents/#requests">找待辦</a></figcaption>
         </figure>
         <figure id="shot-overview">
             <a href="/assets/aixlarity-ui-zh-overview.png">
@@ -405,6 +416,6 @@
         </div>
     </main>
     <script defer src="/score.js?v=76e0c8af3bb7"></script>
-    <script defer src="/script.js?v=1fb0aea1ff4a"></script>
+    <script defer src="/script.js?v=cd68865f23d8"></script>
 </body>
 </html>

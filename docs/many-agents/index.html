@@ -30,7 +30,7 @@
     <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <link rel="stylesheet" href="/style.css?v=058e4187ac98">
+    <link rel="stylesheet" href="/style.css?v=9eaec959c7e3">
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -183,8 +183,10 @@
             <a class="toc-item toc-h3" href="#deliveries">我剛補充的指示，哪些代理收到了？</a>
             <a class="toc-item toc-h3" href="#check-instruction">怎麼核對代理有沒有照做？</a>
             <a class="toc-item toc-h3" href="#follow-up">工單已整合，怎麼請代理修正？</a>
+            <a class="toc-item toc-h3" href="#team-report">哪位代理改了檔案？最後有通過檢查嗎？</a>
             <a class="toc-item toc-h3" href="#section-12">離開後，怎麼知道代理做了什麼？</a>
             <a class="toc-item toc-h3" href="#recap-search">搜尋工單，查看交接攔截紀錄</a>
+            <a class="toc-item toc-h3" href="#requests">同一組有很多待辦，怎麼只處理一張？</a>
             <a class="toc-item toc-h3" href="#section-13">先看哪張工單？</a>
             <a class="toc-item toc-h3" href="#section-14">設定通知</a>
             <a class="toc-item toc-h3" href="#feedback">分享實際使用經驗</a>
@@ -206,7 +208,7 @@
             <a class="toc-item toc-h3" href="#section-28">怎麼移除？</a>
             <a class="toc-item toc-h2" href="#section-29">還沒做到的事</a>
         </nav>
-        <p class="rail-meta">約 32 分鐘讀完<br>更新於 <time datetime="2026-12-29">2026-12-29</time></p>
+        <p class="rail-meta">約 34 分鐘讀完<br>更新於 <time datetime="2026-12-29">2026-12-29</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -581,6 +583,29 @@ aixlarity goal release FIX_ID --goal GOAL_ID</code></pre></div>
         <div class="window-body"><pre><code class="language-bash">aixlarity goal deliveries --goal GOAL_ID --note 15 --patch check
 aixlarity goal check-instruction check resolved --goal GOAL_ID --note 15 --commit COMMIT --previous REVISION --follow-up FIX_ID --follow-up-commit FIX_COMMIT</code></pre></div>
     </div>
+    <h3 id="team-report">哪位代理改了檔案？最後有通過檢查嗎？</h3>
+    <p>切到<strong>協作</strong>，按<strong>協作說明</strong>。如果已經開啟一張工單，可以直接從工單查看。以<a href="/try/#shop">茶飲訂單</a>為例，收據上的金額有疑問時，先搜尋「小計」，再沿著<strong>後續工單</strong>查看「產生收據」。點檔名可找出改過同一路徑的工單。</p>
+    <figure class="screen-picture wait-picture">
+        <a href="/assets/aixlarity-ui-zh-report.png">
+            <picture>
+                <source media="(max-width: 620px)" srcset="/assets/aixlarity-ui-zh-report-compact.png" width="390" height="820">
+                <img src="/assets/aixlarity-ui-zh-report.png" alt="小計工單先前未通過單獨檢查，第二輪通過，成為第 2 張整合的工單。" width="1280" height="820" loading="lazy" decoding="async">
+            </picture>
+        </a>
+        <figcaption>這次由模擬代理處理 5 張工單。選「曾失敗，已整合」可找出小計工單。單獨檢查通過後，整合檢查沿用同一份結果。原專案仍未變更。</figcaption>
+    </figure>
+    <ul>
+        <li><strong>誰接手了？</strong>「上次啟動」是當時執行工單的代理。改派後，另外列出目前指派的代理。開啟互相監督時，可比對指定的模型與工具回報的名稱。</li>
+        <li><strong>哪些工作能先做？</strong>「須先整合」列出動工前要完成的工單。「可依約定先開始」的工作能同時進行，驗收時還是要等前置成果。點工單名稱可以往前或往後追查。</li>
+        <li><strong>驗收到了哪一步？</strong>依序核對代理回報、單獨檢查、模型互審與整合檢查。使用者確認有疑慮的變更會單獨列出，不列入互審通過。舊紀錄若缺少驗證資料，仍會顯示已整合，並標示缺少的紀錄。另有人工檢視項目時，請開啟工單逐項確認。</li>
+    </ul>
+    <p>閱讀時畫面會保留當下的紀錄。其他視窗有新進度時，按<strong>載入新動態</strong>更新。這份說明只供操作者查看，不會把動態標示為已讀，也不會轉交代理的回覆或檢查日誌。</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">查一張工單，再核對整個目標</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity goal explain GOAL_ID --ticket TICKET_ID
+aixlarity goal explain GOAL_ID --require-checks --json</code></pre></div>
+    </div>
+    <p>用 <code>aixlarity goal list</code> 找到目標 ID，將指令中的 <code>GOAL_ID</code> 和 <code>TICKET_ID</code> 換成實際的 ID。加上 <code>--require-checks</code> 會核對既有紀錄。若仍有工單尚未整合，或缺少必要的檢查與審查紀錄，結束碼為 <code>3</code>。搭配 <code>--ticket</code> 只核對指定的工單。這個指令不會重跑測試或套用成果。</p>
     <h3 id="section-12">離開後，怎麼知道代理做了什麼？</h3>
     <p>目標開始執行後，在「等你處理」旁開啟 <strong>進度回顧</strong>。第一次會從目標建立時看起，之後從上次標示已讀的位置接續。選 <strong>曾失敗或中斷</strong>，就能找出重試後才成功的工單。上方數字以工單為單位，同一張可能同時列在「曾失敗或中斷」和「已整合」。</p>
     <p>點工單查看完整紀錄。「目前」這一行會顯示負責的代理或審查者、現在的狀態和受影響的後續工單數。按 <strong>前往處理</strong>，就能跳到第一件等你決定的事。閱讀期間如果有新進度，按 <strong>載入新動態</strong> 就能更新。</p>
@@ -597,6 +622,9 @@ aixlarity goal check-instruction check resolved --goal GOAL_ID --note 15 --commi
     </figure>
     <p>這次回顧超過 12 張工單時，可以輸入工單名稱、ID 或目前負責的代理，也能用空格組合搜尋，例如 <code>退款 Codex</code>。搜尋包含還沒展開的工單。遇到同名工單，請核對名稱旁的 ID。若目前分類找不到，但其他分類有符合的工單，按<strong>查看全部符合的工單</strong>就能保留搜尋文字並切換分類。按 <kbd>Enter</kbd> 移到搜尋結果，再按一次才會開啟工單。在搜尋欄按 <kbd>Esc</kbd> 清除文字，再按一次關閉回顧。</p>
     <p>按 <strong>標示為已讀</strong> 會把整批動態標成已讀，包含篩選後沒顯示的工單。後來才發生的事會留到下次。已讀位置儲存在執行目標的電腦上，連到同一個目標的操作裝置共用這個位置。唯讀訪客無法查看或更改。標示已讀不會核准指令。</p>
+    <h3 id="requests">同一組有很多待辦，怎麼只處理一張？</h3>
+    <p>在「等你處理」按<strong>找待辦</strong>，依影響的工單數或等待時間排序。輸入工單名稱、ID、代理或原因，點選一筆待辦查看。原先勾選的工單會保留。若只想回答這一筆，按<strong>只勾選這張</strong>，核對指令和工單後再決定。如果另一個視窗已處理或換了請求，先按<strong>重新整理待辦</strong>，再核對一次。</p>
+    <p>兩個視窗同時修改一張工單時，較晚儲存的視窗會保留草稿。按<strong>比對版本</strong>，逐項選擇<strong>我的草稿</strong>或<strong>最新版</strong>，按<strong>更新草稿</strong>。確認內容和目前的進度，再按<strong>儲存</strong>。需要從頭執行時才選<strong>儲存並重新開始</strong>。</p>
     <h3 id="section-13">先看哪張工單？</h3>
     <p>在右上角切換到 <strong>協作</strong>。選 <strong>影響範圍</strong>，先看需要你處理的工單，再看哪些工單牽動最多後續工作。點影響的工單數可展開清單，再點標題查看負責的代理、檔案和執行紀錄。同一張工單經由多條路徑相依時，只會算一次。</p>
     <p>有些工單在等前置工作完成，有些已經可以動工，只要等約定的成果到位再驗收。上方分開統計這兩種等待和正在互審的工單。搜尋會篩選卡片，統計仍涵蓋整個目標。回來接手時，選 <strong>最新動態</strong> 看最近的狀態變更和代理回報。</p>
@@ -776,6 +804,6 @@ aixlarity mobile FULL_GOAL_ID</code></pre></div>
         </article>
     </main>
     <button class="back-to-top" id="backToTop" aria-label="回到頂端">↑</button>
-    <script defer src="/script.js?v=1fb0aea1ff4a"></script>
+    <script defer src="/script.js?v=cd68865f23d8"></script>
 </body>
 </html>

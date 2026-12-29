@@ -9,6 +9,7 @@ Facts, as of the date in the sitemap:
 - [Android closed test](https://aixlarity.com/en/android/) for the companion app. Use the same Google account for the group, Google Play opt-in and installation. Test the offline demo without a purchase. Google Play participation is separate from product feedback.
 - [Voluntary study](https://aixlarity.com/en/participate/) recruiting 500 developers worldwide. Official-site submission requires explicit confirmation and supports withdrawal. Self-reports and automated scenarios are counted separately from verified participants.
 - [Browser exercise](https://aixlarity.com/en/try/) with six downloadable practice projects. Replays recorded outcomes from the built-in scripted executor. The page runs no commands and calls no AI.
+- In 0.24.0, the [Team report](https://aixlarity.com/en/many-agents/#team-report) and `aixlarity goal explain` link each ticket to its authors, reviewers, prerequisites, changed files and check records. [Find a request](https://aixlarity.com/en/many-agents/#requests) in a group or compare edits from two windows before saving.
 - In 0.23.0, [review new changes](https://aixlarity.com/en/many-agents/#result-review) while other agents continue. The app checks the displayed version before applying or sending work. Use `aixlarity goal diff --json` to obtain a goal ID and revision, `diff --since` to compare and `accept --revision` or `push --revision` with the full goal ID to require an exact match.
 - In 0.22.1, [waiting times across projects](https://aixlarity.com/en/many-agents/#activity), planning durations, the finish estimate and the supervision window use the host clock. Unread changes can remain after a ticket stops reporting.
 - In 0.22.0, [find active tickets with a gap in activity](https://aixlarity.com/en/many-agents/#activity). Press G for other goals or choose Team → Longest gap. Run `aixlarity goal list --quiet-agents` in a project and `aixlarity goal status GOAL_ID --activity` for the current tickets. Over three minutes without an update is informational. It does not trigger a retry, approval or stop.
@@ -43,7 +44,7 @@ Facts, as of the date in the sitemap:
 
 Source: https://aixlarity.com/
 
-v0.23.0查看新增變更
+v0.24.0協作說明與待辦搜尋
 
 ## 多個 AI 分工， 彼此把關。
 
@@ -105,6 +106,8 @@ rm -rf .cache/search-index
 
 等待原因
 
+協作說明
+
 跨專案進度
 
 派工預覽
@@ -124,6 +127,10 @@ rm -rf .cache/search-index
 (「產生收據」有兩項工作還沒完成。小計檢查失敗，折抵金額則要等你核准「整理優惠說明」的指令。)
 
 收據為什麼還沒產生？模擬代理的小計檢查沒通過，另一張工單則在等你核准。展開路徑，就能看出各自影響哪些工作。 [追查單張工單](https://aixlarity.com/many-agents/#trace) · [查看等待總覽](https://aixlarity.com/many-agents/#wait-overview)
+
+(小計工單先前未通過單獨檢查，第二輪通過，成為第 2 張整合的工單。)
+
+小計檢查曾經失敗。模擬代理修正後，5 張工單都已整合。核對每一步，再決定是否套用。 [查看協作說明](https://aixlarity.com/many-agents/#team-report) · [找待辦](https://aixlarity.com/many-agents/#requests)
 
 (近期專案進度依等待時間排序。離線筆記的檢查未通過，排在影響兩張後續工單的公車提醒之前。)
 
@@ -288,7 +295,7 @@ Source: https://aixlarity.com/try/
 
 ## 哪張工單在等你？
 
-選一個專案，先展開「查看已整合的成果」。再處理「等你核准」或「驗收失敗」的工單，看看多了哪些變更。
+選一個專案，先展開「查看已整合的成果」。處理「等你核准」或「驗收失敗」的工單後，到「協作說明」看看哪張先整合、哪項檢查重跑了。
 
 試看三個專案的新進度 ↓
 
@@ -297,6 +304,14 @@ Source: https://aixlarity.com/try/
 等待總覽
 
 看桌面版怎麼操作 →
+
+協作說明
+
+這五張工單都由模擬代理處理，未設定互審。點工單名稱可查看內容。改成先重試再處理授權，看看整合順序有什麼不同。
+
+只有專案檔案和檢查指令都相同時，才能沿用通過的結果。期間若整合了別張工單，檔案內容改變，就得重跑檢查。
+
+在桌面版追查代理和檔案 →
 
 查看已整合的成果
 
@@ -741,6 +756,26 @@ aixlarity goal deliveries --goal GOAL_ID --note 15 --patch check
 aixlarity goal check-instruction check resolved --goal GOAL_ID --note 15 --commit COMMIT --previous REVISION --follow-up FIX_ID --follow-up-commit FIX_COMMIT
 ```
 
+#### 哪位代理改了檔案？最後有通過檢查嗎？
+
+切到**協作**，按**協作說明**。如果已經開啟一張工單，可以直接從工單查看。以[茶飲訂單](https://aixlarity.com/try/#shop)為例，收據上的金額有疑問時，先搜尋「小計」，再沿著**後續工單**查看「產生收據」。點檔名可找出改過同一路徑的工單。
+
+(小計工單先前未通過單獨檢查，第二輪通過，成為第 2 張整合的工單。)
+
+這次由模擬代理處理 5 張工單。選「曾失敗，已整合」可找出小計工單。單獨檢查通過後，整合檢查沿用同一份結果。原專案仍未變更。
+- **誰接手了？**「上次啟動」是當時執行工單的代理。改派後，另外列出目前指派的代理。開啟互相監督時，可比對指定的模型與工具回報的名稱。
+- **哪些工作能先做？**「須先整合」列出動工前要完成的工單。「可依約定先開始」的工作能同時進行，驗收時還是要等前置成果。點工單名稱可以往前或往後追查。
+- **驗收到了哪一步？**依序核對代理回報、單獨檢查、模型互審與整合檢查。使用者確認有疑慮的變更會單獨列出，不列入互審通過。舊紀錄若缺少驗證資料，仍會顯示已整合，並標示缺少的紀錄。另有人工檢視項目時，請開啟工單逐項確認。
+
+閱讀時畫面會保留當下的紀錄。其他視窗有新進度時，按**載入新動態**更新。這份說明只供操作者查看，不會把動態標示為已讀，也不會轉交代理的回覆或檢查日誌。
+
+```
+aixlarity goal explain GOAL_ID --ticket TICKET_ID
+aixlarity goal explain GOAL_ID --require-checks --json
+```
+
+用 `aixlarity goal list` 找到目標 ID，將指令中的 `GOAL_ID` 和 `TICKET_ID` 換成實際的 ID。加上 `--require-checks` 會核對既有紀錄。若仍有工單尚未整合，或缺少必要的檢查與審查紀錄，結束碼為 `3`。搭配 `--ticket` 只核對指定的工單。這個指令不會重跑測試或套用成果。
+
 #### 離開後，怎麼知道代理做了什麼？
 
 目標開始執行後，在「等你處理」旁開啟 **進度回顧**。第一次會從目標建立時看起，之後從上次標示已讀的位置接續。選 **曾失敗或中斷**，就能找出重試後才成功的工單。上方數字以工單為單位，同一張可能同時列在「曾失敗或中斷」和「已整合」。
@@ -758,6 +793,12 @@ aixlarity goal check-instruction check resolved --goal GOAL_ID --note 15 --commi
 這次回顧超過 12 張工單時，可以輸入工單名稱、ID 或目前負責的代理，也能用空格組合搜尋，例如 `退款 Codex`。搜尋包含還沒展開的工單。遇到同名工單，請核對名稱旁的 ID。若目前分類找不到，但其他分類有符合的工單，按**查看全部符合的工單**就能保留搜尋文字並切換分類。按 `Enter` 移到搜尋結果，再按一次才會開啟工單。在搜尋欄按 `Esc` 清除文字，再按一次關閉回顧。
 
 按 **標示為已讀** 會把整批動態標成已讀，包含篩選後沒顯示的工單。後來才發生的事會留到下次。已讀位置儲存在執行目標的電腦上，連到同一個目標的操作裝置共用這個位置。唯讀訪客無法查看或更改。標示已讀不會核准指令。
+
+#### 同一組有很多待辦，怎麼只處理一張？
+
+在「等你處理」按**找待辦**，依影響的工單數或等待時間排序。輸入工單名稱、ID、代理或原因，點選一筆待辦查看。原先勾選的工單會保留。若只想回答這一筆，按**只勾選這張**，核對指令和工單後再決定。如果另一個視窗已處理或換了請求，先按**重新整理待辦**，再核對一次。
+
+兩個視窗同時修改一張工單時，較晚儲存的視窗會保留草稿。按**比對版本**，逐項選擇**我的草稿**或**最新版**，按**更新草稿**。確認內容和目前的進度，再按**儲存**。需要從頭執行時才選**儲存並重新開始**。
 
 #### 先看哪張工單？
 
@@ -2889,7 +2930,7 @@ Source: https://aixlarity.com/refs/
 
 Source: https://aixlarity.com/en/
 
-v0.23.0Review new changes
+v0.24.0Team report and request search
 
 ## One project. One AI team.
 
@@ -2951,6 +2992,8 @@ Inside the app
 
 Trace wait
 
+Team report
+
 Other goals
 
 Dispatch preview
@@ -2970,6 +3013,10 @@ Three agents
 (Two tasks hold up the merge summary. One check failed. Naming the drafts needs your permission before the originals can be labeled.)
 
 What’s holding up the summary? In this simulated run, a check failed and a separate ticket needs your approval. Expand a path to see how the work is connected. [Trace one ticket](https://aixlarity.com/en/many-agents/#trace) · [See the wait overview](https://aixlarity.com/en/many-agents/#wait-overview)
+
+(The subtotal failed an isolated check, passed on the second turn and was the second ticket integrated.)
+
+The subtotal failed a check. After a scripted agent fixed it, all five tickets were integrated. Follow each step before applying the result. [Read the team report](https://aixlarity.com/en/many-agents/#team-report) · [Find a request](https://aixlarity.com/en/many-agents/#requests)
 
 (Across recent projects, the older failed check now appears above the permission request holding up two tickets.)
 
@@ -3128,7 +3175,7 @@ Try in your browser
 
 ## Which ticket needs you?
 
-Pick a project and open “Preview integrated work”. Handle a ticket marked “Your approval” or “Check failed”, then see what changed.
+Pick a project and open “Preview integrated work”. Respond to a request or retry a failed check. Open “Team report” to see what landed first and which checks ran again.
 
 Catch up on three projects ↓
 
@@ -3137,6 +3184,14 @@ Try changing the budgets ↓
 Wait overview
 
 Open the desktop guide →
+
+Team report
+
+A scripted agent handles all five tickets without peer review. Choose a title to inspect it. Retry the failed ticket before answering the request and see how the order changes.
+
+A passing check can be reused only when the project files and command match. If another ticket changes the files before integration, the check runs again.
+
+Trace agents and files on desktop →
 
 Preview integrated work
 
@@ -3572,6 +3627,26 @@ aixlarity goal deliveries --goal GOAL_ID --note 15 --patch check
 aixlarity goal check-instruction check resolved --goal GOAL_ID --note 15 --commit COMMIT --previous REVISION --follow-up FIX_ID --follow-up-commit FIX_COMMIT
 ```
 
+#### Who changed a file, and did the checks pass?
+
+Open **Team** and choose **Team report**. The same button on a ticket takes you straight to its record. In the [tea order](https://aixlarity.com/en/try/#shop), look up “subtotal” and follow **Next tickets** to the receipt. Choose a file to see which tickets changed that exact path.
+
+(The subtotal failed an isolated check, passed on the second turn and was the second ticket integrated.)
+
+Scripted agents worked on five tickets. Choose Recovered to find the subtotal. The integration check reused the successful isolated check. The original project is still unchanged.
+- **Who took over?** Last start names the agent that began the latest turn. After a reassignment, the new assignee appears separately. With supervision enabled, compare the requested model with the name the tool reported.
+- **What could start early?** Wait for integration lists work that had to finish first. A ticket that can start on a promise still needs the prerequisite before its checks run. Follow links in either direction.
+- **What passed?** Follow the agent’s claim, isolated checks, peer review and integration checks. Owner confirmation of a flagged change is counted separately from peer approval. Older integrations can have missing evidence. Open each ticket with manual checks to review those items separately.
+
+The report stays on the same record while you read. Choose **Show newer activity** when another window makes progress. Only the operator can open it. Reading leaves unread activity alone. Agent replies and check logs stay out of the report.
+
+```
+aixlarity goal explain GOAL_ID --ticket TICKET_ID
+aixlarity goal explain GOAL_ID --require-checks --json
+```
+
+Find the goal ID with `aixlarity goal list`. Substitute your IDs for `GOAL_ID` and `TICKET_ID`. With `--require-checks` the command exits with code `3` when work remains or required check or review records are missing. Add `--ticket` to limit the check to one ticket. Reading the records neither reruns tests nor applies changes.
+
 #### What changed while I was away?
 
 Once work has started, open **Catch up** next to **Needs you**. The first recap starts at the beginning of the goal. Later recaps start where you last marked the goal as read. Select **Had setbacks** to see failures and interruptions, even if a later attempt succeeded. The counts are tickets, so a ticket can appear under both setbacks and integrations.
@@ -3589,6 +3664,12 @@ Three tickets ran into trouble. “Had blocked handoffs” finds the two summari
 If a recap has more than 12 tickets, search by title, ID or current agent. Combine terms with spaces, such as `refund Codex`. Search includes tickets you have yet to expand. Use the ID beside the title to distinguish namesakes. If only other categories match, choose **Show matches in all updated tickets** to keep the query and switch categories. Press `Enter` to focus a result, then again to open it. In the search box, `Esc` clears the query first and closes the recap when empty.
 
 **Mark as read** covers this entire snapshot, including tickets hidden by a filter. Later activity stays unread. This saves a position on the computer running the goal and never approves a command. All your owner connections to this goal share that position. Read-only guests cannot access it.
+
+#### How do I answer one request in a group?
+
+Under Needs you, choose **Find a request**. Sort by the number of tickets waiting or the longest wait. Search by title, ID, agent or reason. Opening a request preserves the current selection. To answer just that one, choose **Select only this ticket** and check the command and ticket before answering. If another window handled or replaced a request, choose **Refresh requests** and check the new list.
+
+When two windows change a ticket, the second window keeps its draft. Choose **Compare versions**. Resolve each conflict using **My draft** or **Latest version**, then choose **Update draft**. Review the ticket and its current state before you **Save**. Choose **Save and start over** only if you want to restart the work.
 
 #### Which ticket needs attention first?
 

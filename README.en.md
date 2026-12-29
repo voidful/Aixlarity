@@ -56,6 +56,12 @@ When a ticket stops moving, [Trace wait](https://aixlarity.com/en/many-agents/#t
 
 [Preview integrated work](https://aixlarity.com/en/many-agents/#result-review) while other agents continue. Choose **Review new changes** to see which files changed since you opened the result and which tickets edited them. The app checks the displayed version before applying or sending it. In the CLI, get the revision with `aixlarity goal diff --json` and pass it to `accept` or `push` with `--revision`.
 
+Who changed a file? Choose its path in the [**Team report**](https://aixlarity.com/en/many-agents/#team-report). Follow links to related tickets and check the author, earlier setbacks, peer review and integration. Run `aixlarity goal explain GOAL_ID` from a terminal. With `--require-checks --json` it exits with code 3 for unfinished work or missing evidence. See the [example skill](.aixlarity/skills/explain-team/SKILL.md).
+
+Open Team report in the [tea order](https://aixlarity.com/en/try/#shop). Retry the subtotal first, then restart and answer the permission request first. Both paths finish the order, but different checks run again during integration. The browser replays recorded runs with scripted agents. No installation or model credits required.
+
+[**Find a request**](https://aixlarity.com/en/many-agents/#requests) lets you select a single ticket inside a group. If another window changes the same ticket, compare the edits and resolve conflicts before saving your draft.
+
 ## Follow a goal on your phone
 
 Try the [iOS and Android preview](mobile/README.md) offline. Free covers one desktop link for one goal. See connectivity and basic progress, including integrated tickets, total tickets and the percentage complete. With Pro and `aixlarity mobile` in CLI 0.7.0 or later, check ticket counts by scheduling reason, spending and pending requests, or ask agents to pause. Use 0.9.0 or later for both the runner and the mobile link so that a ticket finishing in the same run does not invalidate a pause. Reviews and approvals stay on the computer.
@@ -261,6 +267,8 @@ packaging/              # Installers, macOS app, Linux package, Windows, GitHub 
 - The [mobile companion](mobile/README.md) shows progress on a paired goal and allows limited remote actions.
 
 ## Where the Design Comes From
+
+[How](https://github.com/poteto/how) inspired the route from an outcome to the files behind it. [Noodle’s scheduler](https://github.com/poteto/noodle/blob/main/docs/concepts/scheduling.md) informed how we explain dependencies and integration order. [pstack](https://github.com/backnotprop/pstack/tree/main/skills/show-me-your-work) and [Superpowers](https://github.com/obra/superpowers/tree/main/skills/verification-before-completion) informed the distinction between an agent’s claim and the evidence. Our [local journal reader](crates/aixlarity-core/src/goals/explain.rs) works independently of these tools.
 
 Keeping tickets, mandates, and dispatch apart comes from [DeepSeek's dsh-superagent](https://github.com/deepseek-ai/dsh-superagent-prototype); asking before a tool is used, from the hooks of [Claude Code](https://code.claude.com/docs/en/hooks); keeping sandbox and approval apart, from [OpenAI Codex](https://github.com/openai/codex); the format of skills, from [Hermes Agent](https://github.com/NousResearch/hermes-agent); and limiting personas by taking tools away, from [agent-skills](https://github.com/addyosmani/agent-skills). Papers and other sources are on the [reference page](https://aixlarity.com/refs/).
 

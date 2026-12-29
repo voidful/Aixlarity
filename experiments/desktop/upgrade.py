@@ -78,6 +78,27 @@ def round_trip(root, browser, previous, current, locale):
         require(all(text not in raw for text in (SAMPLE, "report.csv", "support.csv")), "Private text in recap")
         return json.loads(raw)
 
+    def explain(view):
+        if after < (0, 24, 0):
+            return
+        raw = run(current, "goal", "explain", goal, "--json")
+        require(all(text not in raw for text in (SAMPLE, "report.csv", "support.csv", '"output"', '"instructions"')),
+                "An old command or handoff entered a report")
+        data = json.loads(raw)
+        require(data["sequence"] == view["sequence"] and not data["accepted"] and not data["complete"],
+                "Wrong review point for an unfinished goal")
+        require(data["totals"]["integrated"] == view["counts"]["integrated"], "Wrong integration history")
+        require({t["id"] for t in data["tickets"] if t["stage"] == "asking"} == set(approvals(view)),
+                "Wrong pending requests after upgrade")
+        require({t["id"] for t in data["tickets"] if t["cause"] == "context_blocked"} == blocked,
+                "Lost a blocked handoff during upgrade")
+        for ticket in data["tickets"]:
+            if ticket["id"] in blocked:
+                require(not ticket["files"] and not ticket["proven"], "A blocked proposal gained credit")
+            if ticket["proven"]:
+                require(ticket["order"] and ticket["alone"]["passed"] and ticket["merged"]["passed"],
+                        "An old commit has no corresponding check records")
+
     original = status(previous)
     end = original["sequence"]
     pending = approvals(original)
@@ -87,6 +108,7 @@ def round_trip(root, browser, previous, current, locale):
             "Unexpected integration count")
     saved = journals()
     require(saved, "Missing goal journal")
+    explain(original)
 
     def unchanged(binary):
         view = status(binary)
@@ -138,6 +160,7 @@ def round_trip(root, browser, previous, current, locale):
     run(current, "goal", "approve", "export", "--goal", goal)
     run(current, "goal", "resume", goal, "--yes", "--json", allow_wait=True)
     result = status(current)
+    explain(result)
     require(approvals(result) == {"mail": pending["mail"]}, "The second request must still be pending")
     require(result["counts"]["integrated"] == original["counts"]["integrated"] + 1, "Wrong integration count")
     require({item["ticket"] for need in result["needs"] for item in need.get("items", [])

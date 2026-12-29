@@ -2,6 +2,23 @@
 
 2026-12-26 在 Apple Silicon 上分三部分驗證。真實模型只接觸臨時的算術專案。桌面操作模擬使用獨立測試專案，不會讓 200 次操作消耗模型額度。
 
+## 核對協作說明、保留草稿與指定待辦
+
+用 0.24.0 的執行檔開啟兩個視窗，執行[茶飲訂單範例](explain.py)。一邊查看小計工單由誰處理、哪次檢查沒過，另一邊繼續執行。確認舊畫面保留原本的內容，更新後才顯示新進度。將同一份紀錄交給 `aixlarity goal explain --require-checks`，核對退出狀態、工單順序與檔案。另用[雙視窗修改測試](revisions.py)確認舊版草稿不會蓋掉另一邊剛改好的時間上限，用[待辦測試](pending_requests.py)從 100 筆請求挑出一筆，確認其他工單仍在等候。
+
+先安裝 Python Playwright 和三款瀏覽器，將 `BINARY_0_24_0` 換成執行檔的路徑。測試使用模擬代理，只在暫存專案內執行。
+
+```sh
+for browser in chromium firefox webkit; do
+  python3 -B experiments/desktop/explain.py --binary BINARY_0_24_0 --browser "$browser" --all-sizes
+  python3 -B experiments/desktop/revisions.py --binary BINARY_0_24_0 --browser "$browser"
+  python3 -B experiments/desktop/pending_requests.py --binary BINARY_0_24_0 --browser "$browser" --all-sizes --large
+done
+python3 -B experiments/desktop/explain_500.py --binary BINARY_0_24_0 --output /tmp/explain-500.json
+```
+
+最後一道測試會在 25 個暫存專案各建立 20 個目標，比對桌面版、命令列和原訂計畫。可加 `--projects 1` 先測一個專案。詳見[測試結果與限制](collaboration-500.md)和[本機打包版的測量紀錄](explain-500-0.24.0.json)。
+
 ## 在兩個視窗核對同一份成果
 
 [成果比較測試](result_review.py)用兩個視窗開啟同一個暫存專案。一邊查看發票規則，另一邊允許下一張工單繼續。該工單會改寫同一個檔案、新增檔案，並將另一個檔案改回原狀。最後一項只會出現在「新增變更」，可用來確認程式比較了兩版的實際內容。測試刻意中斷一次讀取，核對重試、選取檔案與鍵盤焦點，再套用完整成果並復原。全程使用模擬代理，不會推送到遠端。

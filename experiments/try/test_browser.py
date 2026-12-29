@@ -214,7 +214,7 @@ class Visit:
         if record:
             record.mkdir(parents=True, exist_ok=True)
             lang = "zh-TW" if self.zh else "en"
-            self.lab.locator(".wait-lab").screenshot(path=record / f"wait-{lang}-{self.width}.png")
+            self.capture(".wait-lab", record / f"wait-{lang}-{self.width}.png")
         # Change what is inspected without making any decision.
         self.activate('[data-inspect-source="check"]')
         expect(self.lab.locator('[data-detail="check"]')).to_be_focused()
@@ -222,6 +222,25 @@ class Visit:
         self.activate('[data-inspect-source="permission"]')
         expect(self.lab.locator('[data-detail="permission"]')).to_be_focused()
         self.board()
+
+    def capture(self, selector, path):
+        # A tall locator screenshot can splice the sticky navigation into
+        # the middle of the example. Preserve the width and leave the whole
+        # panel in view below the header, then restore the test viewport.
+        view = self.page.viewport_size
+        panel = self.page.locator(selector)
+        height = panel.evaluate("el => Math.ceil(el.getBoundingClientRect().height)")
+        try:
+            self.page.set_viewport_size({**view, "height": max(view["height"], height + 180)})
+            panel.evaluate("el => el.scrollIntoView({block:'center', behavior:'instant'})")
+            self.page.wait_for_function("""selector => {
+                const r = document.querySelector(selector).getBoundingClientRect();
+                return r.top >= document.querySelector('.site-bar').getBoundingClientRect().bottom &&
+                    r.bottom <= innerHeight + 1;
+            }""", arg=selector)
+            panel.screenshot(path=path)
+        finally:
+            self.page.set_viewport_size(view)
 
     def check(self):
         viewport, content = self.page.evaluate("() => [innerWidth, document.documentElement.scrollWidth]")
@@ -279,6 +298,50 @@ class Visit:
                 assert (high + .05) / (low + .05) >= 4.5, (tag, self.scheme, foreground, background)
         self.check()
 
+    def report(self, product, actions=()):
+        # Reconstruct the expected order independently of the page recording.
+        merged, repeated = ["source"], set()
+        for key in actions:
+            if key == "permission":
+                merged += ["permission", "join"]
+                repeated.add(key)
+            else:
+                if "join" in merged:
+                    repeated.add(key)
+                merged.append("check")
+        if len(actions) == 2:
+            merged.append("finish")
+        rerun, reused = len(repeated), len(merged) - len(repeated)
+        lab = self.lab.locator(".report-lab")
+        expect(lab.locator("[data-check-count]")).to_have_text(
+            f"整合時重跑 {rerun} 項，沿用 {reused} 項" if self.zh else
+            f"Integration checks · {rerun} rerun, {reused} reused")
+        expect(lab.locator("li")).to_have_count(5)
+        expect(lab.locator("li").first).to_be_visible()
+        rows = lab.locator("li").evaluate_all("""items => items.map(row => [
+            row.querySelector('button').dataset.reportTicket, row.querySelector('button').textContent,
+            row.querySelector('strong').textContent, row.querySelector('span').textContent,
+            [...row.children].every(child => child.scrollWidth <= child.clientWidth + 1 &&
+                child.getBoundingClientRect().right <= row.getBoundingClientRect().right + 1)])""")
+        assert [r[0] for r in rows[:len(merged)]] == merged
+        titles = {t["id"]: t["title"] for t in self.goals[product]["tickets"]}
+        assert {r[0]: r[1] for r in rows} == titles
+        for i, (key, title, label, result, fits) in enumerate(rows, 1):
+            assert fits, (self.width, title, label, result)
+            if key in merged:
+                assert label == (f"第 {i} 張整合" if self.zh else f"Integrated #{i}")
+                if key == "check":
+                    assert ("重試後通過" if self.zh else "Passed on retry") in result
+                if key in repeated:
+                    assert ("重跑後通過" if self.zh else "Reran and passed") in result
+                else:
+                    assert ("沿用通過的結果" if self.zh else "Reused passing check") in result
+            elif key == "check":
+                assert ("單獨檢查未通過" if self.zh else "Failed in isolation") in result
+            else:
+                assert result == ("尚未檢查" if self.zh else "No checks yet")
+        self.check()
+
     def run(self, product, decision, record=None):
         self.activate(f'#lab [data-case="{product}"]')
         self.selected(product)
@@ -286,6 +349,11 @@ class Visit:
         self.board()
         lab = self.lab.locator(".result-lab")
         expect(lab.locator("li")).to_have_count(0)
+        self.activate(".report-lab summary")
+        self.report(product)
+        self.activate('[data-report-ticket="check"]')
+        expect(self.lab.locator('[data-detail="check"]')).to_be_focused()
+        self.board()
         self.activate(".result-lab summary")
         reviewed = shown = {"source"}
         self.files(product, shown)
@@ -311,6 +379,7 @@ class Visit:
             self.activate(f'#lab [data-action="{action}"]')
             processed.add(ticket)
             self.board(permission="permission" in processed, retried="check" in processed)
+            self.report(product, order[:len(processed)])
             # Keep reading the chosen scope even if more tickets finish.
             self.files(product, shown, changed=True)
             # Cover both comparing at each step and reviewing two decisions at once.
@@ -327,7 +396,7 @@ class Visit:
             self.files(product, shown)
             if record and product == "shop" and decision == "deny":
                 lang = "zh-TW" if self.zh else "en"
-                lab.screenshot(path=record / f"result-{lang}-{self.width}.png")
+                self.capture(".result-lab", record / f"result-{lang}-{self.width}.png")
             self.activate('[data-result="all"]')
             expect(recent).to_have_attribute("aria-pressed", "false")
             self.files(product, latest)
@@ -341,6 +410,9 @@ class Visit:
         expect(trail).to_contain_text(words[decision])
         expect(trail).not_to_contain_text(words["allow" if decision == "deny" else "deny"])
         if product == "shop" and decision == "allow":
+            if record:
+                lang = "zh-TW" if self.zh else "en"
+                self.capture(".report-lab", record / f"report-{lang}-{self.width}.png")
             self.activate("#lab [data-adapt]")
             expect(self.page.locator("textarea[data-draft]")).to_be_focused()
             self.activate("details#adapt summary")
@@ -348,10 +420,12 @@ class Visit:
         self.example(product)
         self.activate("#lab [data-back]")
         self.board(permission=order[0] == "permission", retried=order[0] == "check")
+        self.report(product, order[:1])
         self.files(product, {"source", "permission", "join"} if order[0] == "permission"
                    else {"source", "check"})
         expect(lab.locator(".result-scopes")).to_be_hidden()
         self.activate("#lab [data-reset]")
+        expect(self.lab.locator(".report-lab ul")).to_be_hidden()
         expect(lab.locator("li")).to_have_count(0)
         self.selected(product)
         self.board()
@@ -473,7 +547,7 @@ class Visit:
                 if record:
                     record.mkdir(parents=True, exist_ok=True)
                     name = ("zh-TW" if self.zh else "en") + f"-{self.width}.png"
-                    self.page.locator("#allocation").screenshot(path=record / name)
+                    self.capture("#allocation", record / name)
             self.check()
         assert self.draft().input_value() == before
 
@@ -530,7 +604,7 @@ def main():
                 finally:
                     visit.context.close()
     if not args.allocation_only:
-        print("48 browser paths with recorded waits and comparisons, 4 private drafts and 16 allocation previews passed. Only icons and explicit goal or worksheet downloads allowed after load.")
+        print("48 browser paths with recorded waits, team reports and comparisons, 4 private drafts and 16 allocation previews passed. Only icons and explicit goal or worksheet downloads allowed after load.")
 
 
 if __name__ == "__main__":

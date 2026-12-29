@@ -313,6 +313,12 @@ const homepageChecks = [
         && data.batches.length === 4 && html.includes('id="allocation"')
         && front.includes('href="/' + prefix + 'try/#allocation"')
         && front.includes('href="/' + prefix + 'try/#catch-up"') && html.includes('id="catch-up"')
+        && html.includes('class="report-lab"') && html.includes('href="/' + prefix + 'many-agents/#team-report"')
+        && data.cases.every(c => Object.keys(c.reports).length === 8 &&
+          c.reports[''].order.join() === 'source' && c.reports[''].reran.length === 0 &&
+          ['allow', 'deny'].every(choice =>
+            c.reports['retry,' + choice].reran.join() === 'permission' &&
+            c.reports[choice + ',retry'].reran.join() === 'permission,check'))
         && data.cases.filter(c => c.recap).length === 3
         && data.cases.every(c => !c.recap || c.steps[c.recap.at])
         && data.cases.every(({ id, goal, url, steps }) => url === '/' + prefix + 'try/goals/' + id + '.json'
@@ -408,8 +414,8 @@ const homepageChecks = [
   ['everybody is told the same lines to install it', [readmeZh, readmeEn, ...pages.filter(({ id }) => id === 'home' || id === 'many-agents').map(({ address }) => read(`docs${address}index.html`))].every((text) => text.includes('curl -fsSL https://aixlarity.com/install.sh | sh') && text.includes('irm https://aixlarity.com/install.ps1 | iex'))],
   ['both homepages and READMEs link to the two Mac installers', [indexHtml, englishHtml, readmeZh, readmeEn].every(text =>
     ['arm64', 'x64'].every(arch => text.includes(`https://github.com/voidful/Aixlarity/releases/latest/download/Aixlarity-app-mac-${arch}.dmg`)))],
-  ['the screenshot controls point to the nine app views in both languages', [indexHtml, englishHtml].every(html =>
-    ['trace', 'overview', 'dispatch', 'coordination', 'recap', 'goal', 'timeline', 'list', 'team'].every(view => html.includes(`aria-controls="shot-${view}"`) && html.includes(`id="shot-${view}"`)))],
+  ['the screenshot controls point to all ten app views in both languages', [indexHtml, englishHtml].every(html =>
+    ['trace', 'report', 'overview', 'dispatch', 'coordination', 'recap', 'goal', 'timeline', 'list', 'team'].every(view => html.includes(`aria-controls="shot-${view}"`) && html.includes(`id="shot-${view}"`)))],
   ['the installer finds the files that a release has', ['aixlarity-cli-', 'Aixlarity-app-mac-', 'SHASUMS256.txt'].every((name) => read('docs/install.sh').includes(name) && releaseWorkflow.concat(macBuild).includes(name))],
   ['the course overview links to every chapter about the harness and about tools', chinese.filter(({ icon }) => /^[HT]\d/.test(icon)).every(({ address }) => learnHtml.includes(`href="${address}"`))],
   ['home links to the guide and to the web version', homeHtml.includes('href="/many-agents/"') && homeHtml.includes('href="/web-version/"')],

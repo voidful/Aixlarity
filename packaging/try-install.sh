@@ -52,11 +52,12 @@ grep -q Aixlarity "$place/page"
 # Debug builds can read the source tree. Check the installed release itself
 # so that a missing collaboration view cannot pass as a working home page.
 echo "--- the installed program contains the collaboration screens"
-for view in dispatch allocation quota-preview team deliveries oversight integrity recap; do
+for view in dispatch allocation quota-preview team deliveries oversight integrity recap explain requests revision; do
 	curl -fs "http://127.0.0.1:4768/$view.js" -o "$place/$view.js"
 	cmp "$here/../crates/aixlarity-cli/ui/$view.js" "$place/$view.js"
 done
 "$program" goal deliveries --help >/dev/null
+"$program" goal explain --help | grep -q -- '--require-checks'
 "$program" mobile --help >/dev/null
 
 echo "--- handoff checks run offline and stop an unsafe return"

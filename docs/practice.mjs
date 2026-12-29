@@ -44,14 +44,20 @@ export function practice(scenarios, { version, runs }, allocation) {
         const digest = createHash('sha256').update(JSON.stringify(goal)).digest('hex');
         const recorded = runs.filter(run => run.lang === lang && run.id === id);
         assert.deepEqual(recorded.map(run => run.actions.join(',')).sort(), paths, file);
-        const steps = {}, waits = {};
+        const steps = {}, waits = {}, reports = {};
         let recap;
-        for (const { actions, states, resultCounts, sha256, waits: pathsAtStep, recap: sample } of recorded) {
+        for (const { actions, states, resultCounts, teamReport, sha256, waits: pathsAtStep, recap: sample } of recorded) {
             if (sample) assert.ok(Number.isInteger(sample.step) && sample.step >= 0 && sample.step < states.length);
             assert.equal(sha256, digest, 'Re-run experiments/try/verify.py for ' + file);
             assert.equal(states.length, actions.length + 1);
             assert.equal(pathsAtStep.length, states.length);
             assert.equal(resultCounts.length, states.length);
+            const { order, reran } = teamReport;
+            assert.deepEqual(order.toSorted(), Object.keys(graph).sort(), 'Missing integration for ' + file);
+            assert.ok(reran.every(key => order.includes(key)) && new Set(reran).size === reran.length);
+            for (const [i, key] of order.entries()) {
+                assert.ok(graph[key].every(dep => order.indexOf(dep) < i), 'Integrated before a dependency');
+            }
             for (const [step, state] of states.entries()) {
                 const prefix = actions.slice(0, step);
                 // Let either intervention go first. A later choice must never
@@ -66,6 +72,14 @@ export function practice(scenarios, { version, runs }, allocation) {
                 // The samples only add files. Require a CLI comparison with every
                 // earlier point the reader can have open on this particular path.
                 const integrated = Object.keys(state).filter(id => state[id] === 'integrated');
+                // Rehearsing a different choice must not change the history
+                // shown before that choice, even when the final files match.
+                const sequence = order.slice(0, integrated.length);
+                assert.deepEqual(sequence.toSorted(), integrated.toSorted());
+                const proof = { order: sequence, reran: reran.filter(key => sequence.includes(key)) };
+                const at = prefix.join(',');
+                if (Object.hasOwn(reports, at)) assert.deepEqual(proof, reports[at], 'Inconsistent report for ' + file);
+                reports[at] = proof;
                 const changes = states.slice(0, step).map(then =>
                     integrated.filter(id => then[id] !== 'integrated').length);
                 assert.deepEqual(resultCounts[step], [integrated.length, ...changes],
@@ -93,7 +107,7 @@ export function practice(scenarios, { version, runs }, allocation) {
         const source = JSON.stringify(goal, null, 2) + '\n';
         downloads.set(file, source);
         if (!cases.has(lang)) cases.set(lang, []);
-        cases.get(lang).push({ id, ...text, goal, steps, waits, recap, url: '/' + file });
+        cases.get(lang).push({ id, ...text, goal, steps, waits, reports, recap, url: '/' + file });
     }
     function markup(lang) {
         const list = cases.get(lang);

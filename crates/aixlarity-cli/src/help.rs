@@ -86,6 +86,7 @@ fn about(parent: &str, name: &str) -> Option<&'static str> {
         ("goal", "status") => "查看進度和等你處理的事項",
         ("goal", "list") => "列出這個專案的目標",
         ("goal", "recap") => "查看上次標示已讀後的工單動態",
+        ("goal", "explain") => "查看協作說明，核對分工、交接、檢查、互審與變更的檔案",
         ("goal", "waits") => "查看等待總覽，找出哪些工單在等同一件事",
         ("goal", "ticket") => "查看單張工單的內容、進度和等待原因",
         ("goal", "approve") => "核准指定工單正在等候的指令",
@@ -184,6 +185,10 @@ fn argument(command: &str, id: &str) -> Option<&'static str> {
         ("recap", "goal") => "完整的目標 ID，可用 goal list --unread 查看",
         ("recap", "through") => "讀到指定的紀錄序號，包含該筆紀錄",
         ("recap", "mark_read") => "將 --through 指定的紀錄和更早的紀錄標示為已讀，不會核准請求",
+        ("explain", "ticket") => "只列出並核對指定的工單",
+        ("explain", "require_checks") => {
+            "若有工單尚未整合，或缺少單獨檢查、整合檢查或必要的審查紀錄，結束碼為 3"
+        }
         ("list", "oldest_first") => "搭配 --needs-you，先列出已等候最久的請求",
         ("plan", "goal") => "在現有目標追加工作",
         ("plan", "budget") => "以 API 牌價估算的預算上限，單位為美元",

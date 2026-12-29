@@ -6,6 +6,26 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.24.0] — 2026-12-29
+
+### 協作說明與待辦搜尋
+
+- 在[茶飲訂單](https://aixlarity.com/try/#shop)展開「協作說明」。先重試小計，再試一次先處理授權，比較兩次的整合順序，看看哪些檢查可以沿用。
+- 在[協作說明](https://aixlarity.com/many-agents/#team-report)點選檔案，追查哪些代理改過它、哪一步曾經失敗、誰做了互審，以及哪些檢查沿用先前結果。使用者確認和互審通過分開計算。
+- 用 `aixlarity goal explain GOAL_ID` 查看相同紀錄。加上 `--ticket TICKET_ID` 可查單張工單。加上 `--require-checks` 後，只要還有工單尚未整合或缺少必要紀錄，結束碼就是 3。查詢不會重跑測試或修改專案。
+- 從[找待辦](https://aixlarity.com/many-agents/#requests)搜尋、排序，挑出同一組中要處理的工單。若待辦已變動，先重新整理再確認。
+- 兩個視窗編輯同一張工單時，保留未儲存的草稿，逐項比對衝突。儲存並重新開始、批次移除或重試前，會核對工單和待處理的紀錄。
+- 手機版 1.0.0 第 6 版可免費連結一個目標，查看簡要進度。[Pro](https://aixlarity.com/faq/#pro) 最多同時連結五個目標，可查看詳細狀態及遠端操作。Android 第 6 版已開放[封閉測試](https://aixlarity.com/android/)。手機訂閱不含模型用量。
+
+### Team report and request search
+
+- Open Team report in the [tea order](https://aixlarity.com/en/try/#shop). Retry the subtotal first, then start over and answer the request first. Compare the integration order and which checks ran again.
+- Open the [Team report](https://aixlarity.com/en/many-agents/#team-report) to follow a file through tickets, past failures, review and integration. Separate fresh checks from reused results, and owner confirmation from peer approval.
+- Run `aixlarity goal explain GOAL_ID` to inspect the same records. Use `--ticket TICKET_ID` for one ticket. With `--require-checks`, unfinished work or missing required evidence produces exit code 3. This read-only command leaves the project and tests alone.
+- [Find a request](https://aixlarity.com/en/many-agents/#requests) within a group, sort the list and select just one ticket. Refresh changed requests before you answer.
+- Keep drafts when two windows edit the same ticket. Resolve conflicts field by field. Saving with a restart, bulk removal and retries now check the versions or failures you reviewed.
+- Mobile 1.0.0 build 6 includes one free connection with basic progress. [Pro](https://aixlarity.com/en/faq/#pro) adds detailed status and remote controls for up to five connections. Android build 6 is in [closed testing](https://aixlarity.com/en/android/). Model use is separate.
+
 ## [0.23.0] — 2026-12-28
 
 ### 查看新增變更

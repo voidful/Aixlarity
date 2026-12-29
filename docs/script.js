@@ -6,6 +6,14 @@
     const isChinese = document.documentElement.lang.startsWith('zh');
     const say = (chinese, english) => isChinese ? chinese : english;
     const find = (selector) => document.querySelector(selector);
+
+    // While a reader stays scrolled to a picture, WebKit can keep the old
+    // source until the next scroll. Ask it to reselect on a breakpoint
+    // change. Keep the HTML media condition as the only sizing rule.
+    for (const source of document.querySelectorAll('picture > source[media]')) {
+        const query = source.media;
+        window.matchMedia(query).addEventListener?.('change', () => { source.media = query; });
+    }
     const all = (selector, inside = document) => Array.from(inside.querySelectorAll(selector));
 
     all('.code-window').forEach(addCopyButton);

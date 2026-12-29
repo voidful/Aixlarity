@@ -78,6 +78,7 @@
     const back = $('[data-back]');
     const reset = $('[data-reset]');
     const resultLab = $('.result-lab');
+    const reportLab = $('.report-lab');
     let review;
 
     // Plain-language input for the real planner. Keep the simulated scripts,
@@ -126,6 +127,7 @@
         // would accidentally compare different projects with the same graph.
         review = undefined;
         resultLab.open = false;
+        reportLab.open = false;
         resultLab.querySelector('ul').replaceChildren();
         current = project;
         ({ actions = [], selected = 'permission' } = progress.get(project.id) ?? {});
@@ -203,8 +205,40 @@
         }
         const paths = current.waits[actions.join(',')];
         showWaits(paths);
+        showReport(state, current.reports[actions.join(',')]);
         showResult();
         renderDetails(state, paths);
+    }
+
+    // Use the order recorded on this branch. Two paths can finish with the
+    // same files but different checks rerun against the integrated tree.
+    function showReport(state, { order, reran }) {
+        const reused = order.length - reran.length;
+        reportLab.querySelector('[data-check-count]').textContent = say(
+            '整合時重跑 ' + reran.length + ' 項，沿用 ' + reused + ' 項',
+            'Integration checks · ' + reran.length + ' rerun, ' + reused + ' reused');
+        const pending = [...tickets.keys()].filter(key => state[key] !== 'integrated');
+        const rows = [...order, ...pending].map((id, index) => {
+            const row = el('li');
+            const merged = index < order.length;
+            const number = merged ? say('第 ' + (index + 1) + ' 張整合', 'Integrated #' + (index + 1)) : labels[state[id]];
+            const link = button('reportTicket', id, item(id).title, () => inspect(id, true));
+            link.setAttribute('aria-controls', 'ticket-detail');
+            row.append(el('strong', number), link);
+            let result;
+            if (merged) {
+                const isolated = id === 'check' ? say('重試後通過', 'Passed on retry') : say('單獨檢查通過', 'Passed in isolation');
+                const integration = reran.includes(id) ? say('重跑後通過', 'Reran and passed') : say('沿用通過的結果', 'Reused passing check');
+                result = isolated + ' → ' + integration;
+            } else if (state[id] === 'parked') {
+                result = say('單獨檢查未通過，尚未整合', 'Failed in isolation. Awaiting a retry.');
+            } else {
+                result = say('尚未檢查', 'No checks yet');
+            }
+            row.append(el('span', result));
+            return row;
+        });
+        reportLab.querySelector('ul').replaceChildren(...rows);
     }
 
     // Each recorded exercise adds exactly one file per integrated ticket.

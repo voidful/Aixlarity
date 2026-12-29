@@ -1188,6 +1188,9 @@ fn work_is_sent_managed_and_tuned_from_the_page() {
     // The user changes it, adds something, and keeps one ticket back.
     let hello = rows[&0]["id"].as_str().unwrap();
     let mut specs = page.call("goals/specs", json!({"goal": goal, "tickets": [hello]}));
+    let versions = specs["versions"].clone();
+    assert_eq!(versions[0]["ticket"], hello);
+    assert!(versions[0]["seq"].is_u64());
     let spec = &mut specs["specs"][0];
     let file = spec["mandate"]["write"][0].as_str().unwrap().to_string();
     spec["instructions"] = json!(format!("ask rm -rf old\nwrite {file} Good morning"));
@@ -1196,10 +1199,15 @@ fn work_is_sent_managed_and_tuned_from_the_page() {
         "depends_on": [hello], "mandate": {"write": ["notes/last.md"]},
         "checks": [{"name": "greeting", "run": format!("grep -q morning {file}")}],
     });
-    page.tell(
-        goal,
-        json!({"do": "edit", "edit": {"change": [spec], "add": [last]}}),
-    );
+    // An older window cannot smuggle in a blind overwrite with an addition.
+    let old = json!({"do":"edit", "edit":{"change":[spec], "add":[last]}});
+    let refused = page.try_call("goals/command", &json!({"goal":goal,"command":old}));
+    assert!(refused["error"].is_string());
+    let revise = json!({"do":"revise", "versions":versions, "changes":[spec], "restart":false});
+    page.tell(goal, revise.clone());
+    let stale = page.try_call("goals/command", &json!({"goal":goal,"command":revise}));
+    assert!(stale["error"].is_string());
+    page.tell(goal, json!({"do":"edit", "edit":{"add":[last]}}));
     page.tell(goal, json!({"do": "hold", "tickets": ["last"], "on": true}));
     page.tell(goal, json!({"do": "say", "text": "Keep it short."}));
     page.tell(goal, json!({"do": "workers", "count": 2}));

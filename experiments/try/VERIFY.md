@@ -4,7 +4,7 @@
 
 ## 重現結果
 
-在專案根目錄執行下列指令。需要 Node.js、Python 3.9 以上版本、Git、grep、Aixlarity 支援的檢查沙箱，以及已打包的 0.23.0 執行檔。Python 只用標準函式庫。預設使用 `dist/app-v0.23.0/Aixlarity.app/Contents/Helpers/aixlarity`。其他安裝位置可加上 `--binary /path/to/aixlarity`，請指定可信任的執行檔。
+在專案根目錄執行下列指令。需要 Node.js、Python 3.9 以上版本、Git、grep、Aixlarity 支援的檢查沙箱，以及已打包的 0.24.0 執行檔。Python 只用標準函式庫。預設使用 `dist/app-v0.24.0/Aixlarity.app/Contents/Helpers/aixlarity`。其他安裝位置可加上 `--binary /path/to/aixlarity`，請指定可信任的執行檔。
 
 ```sh
 node experiments/try/scenarios.mjs | python3 experiments/try/verify.py --check
@@ -26,7 +26,10 @@ node docs/validate.mjs
 - 每個時間點會核對事件紀錄、CLI 顯示的待處理事項、整合分支的檔案與完整內容，以及原始專案的 HEAD、索引與工作目錄。拒絕和允許都必須對應到同一個待答請求，後續工單必須等相依工單整合後才能開始。
 - 每個時間點也會執行 `goal waits --json`。針對每個來源，再加上 `--source 工單ID` 比對直接等待、間接等待與同時等多個來源的工單。剛開始有兩張工單在等，其中一張同時等兩個來源。若先重試失敗的檢查，兩張工單仍在等，來源則只剩一個。
 - 每張範例工單只會新增一個檔案。驗證器會用 `goal diff --json` 核對完整成果，再用 `--since` 逐一比對所有先前版本的檔名與內容。與目前版本比較時，差異應為空。每個先前版本也都用 `goal accept --partial --revision` 試一次，共 144 次，必須因版本已變更而停止。事後檢查事件序號、待處理事項與原始專案都沒變。
-- `runs.json` 僅含版本、情境代號、語言、目標 JSON 的 SHA-256、操作順序、各工單的狀態、變更檔案數、等待路徑，以及下方回顧所用的步驟和統計數字。`resultCounts` 每列先記錄全部檔案數，再依序列出相較於各先前版本新增的檔案數，不含 Git 版本識別碼。`waits` 只記錄範例裡的工單 ID，從來源查到等待中的工單和下一張要等的工單。雜湊輸入為 `JSON.stringify(goal)` 的 UTF-8 位元組，不含結尾換行。官網建置時會核對每份下載檔的目標內容。
+- 每個時間點也用 `goal explain --require-checks --json` 核對工單狀態、檔案與單獨檢查，並逐筆比對整合順序和事件紀錄裡的檢查結果。前兩個時間點的結束碼必須是 3，最後一次是 0。`teamReport` 只收錄整合順序和整合時重跑檢查的範例工單 ID。官網建置時會檢查後續選擇不影響先前的畫面。
+- `runs.json` 另含版本、情境代號、語言、目標 JSON 的 SHA-256、操作順序、各工單的狀態、變更檔案數、等待路徑，以及下方回顧所用的步驟和統計數字。`resultCounts` 每列先記錄全部檔案數，再依序列出相較於各先前版本新增的檔案數，不含 Git 版本識別碼。`waits` 只記錄範例裡的工單 ID，從來源查到等待中的工單和下一張要等的工單。雜湊輸入為 `JSON.stringify(goal)` 的 UTF-8 位元組，不含結尾換行。官網建置時會核對每份下載檔的目標內容。
+
+在[茶飲訂單](https://aixlarity.com/try/#shop)展開「協作說明」。先重試，小計是第 2 張整合的工單，整合檢查可沿用通過的結果。先處理授權，小計則是第 4 張。這時專案多了兩張工單的變更，需要重跑小計的檢查。這次測試的 24 條先重試路徑各重跑一項整合檢查，另外 24 條各重跑兩項。實際專案是否能沿用檢查結果，取決於檔案內容與檢查指令。
 
 [跨專案回顧](https://aixlarity.com/try/#catch-up)挑選三個不同時點，中英文各驗證一次。網路商店先允許再重試，五張工單都已整合，尚未套用。公車提醒只重試驗收失敗的工單，另一張還在等核准。離線筆記已拒絕一次權限請求，驗收失敗的工單仍待重試。
 
@@ -36,13 +39,15 @@ node docs/validate.mjs
 
 ## Reproducing the website exercises
 
-Run the first command above from the repository root to verify the checked-in data. Use a trusted packaged 0.23.0 CLI, Node.js, Python 3.9 or newer, Git, grep and a supported check sandbox. Pass `--binary /path/to/aixlarity` to select a different installation. The second command block regenerates the data and rebuilds the site.
+Run the first command above from the repository root to verify the checked-in data. Use a trusted packaged 0.24.0 CLI, Node.js, Python 3.9 or newer, Git, grep and a supported check sandbox. Pass `--binary /path/to/aixlarity` to select a different installation. The second command block regenerates the data and rebuilds the site.
 
 Each of 12 bilingual fixtures has four independent runs. Answer the permission question before or after retrying the failed check, choosing either allow or deny. At all three checkpoints the verifier compares the event history, the CLI view, the integrated files and the unchanged original Git project. The versioned report contains the fixture digest, public identifiers, decisions, ticket states, changed file counts, wait paths and the selected recap counters.
 
 Each sample ticket adds one file. The verifier checks paths and contents with `goal diff --json`, then uses `--since` for every earlier revision and for the current one, which must produce an empty diff. Each `resultCounts` row contains the total followed by counts since each earlier step. Git revisions stay local. All 144 attempts to apply earlier versions with `goal accept --partial --revision` must fail due to the changed result. The verifier checks the event sequence, pending decisions and original project again. It never pushes.
 
 At each checkpoint, the verifier also runs `goal waits --json` and queries each source with `--source TICKET_ID`. It checks direct and shared counts against the event history. The public `waits` map contains only the sample ticket IDs, keyed by source and then by waiting ticket. Each value is the next ID toward the source.
+
+The verifier compares all 144 `goal explain --require-checks --json` reports against the journal. The first two checkpoints on each path must exit with code 3 and the last with 0. The public `teamReport` stores only integration order and the IDs of tickets whose checks ran again on integration. Open Team report in the [tea order](https://aixlarity.com/en/try/#shop). Retrying first puts the subtotal second and reuses the passing check. Answering the request first puts it fourth, after the files have changed. Each of the 24 retry-first paths reran one integration check. Each of the other 24 reran two. Reuse depends on the files and command in the actual project.
 
 [Catch up across projects](https://aixlarity.com/en/try/#catch-up) uses three checkpoints in each language. The shop integrated all five tickets without applying them. Bus alerts passed the retry with permission still pending. Offline notes denied the request and still needs a retry. The verifier checks `goal list --unread` and `goal recap` against individual tickets. Marking each recap as read through its last recorded event must clear that inbox entry while preserving the sequence number, goal state, ticket counts, pending decisions and acceptance state.
 

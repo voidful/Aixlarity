@@ -131,6 +131,55 @@ def android_test(page, base, language, prefix, other):
         assert paper.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
 
 
+def team_report(page, base, lang, prefix):
+    """Check the actual gallery and guide on both sides of the compact image switch."""
+    page.goto(base + prefix)
+    picker = page.locator(".view-picker")
+    controls = picker.get_by_role("button")
+    expect(controls).to_have_count(10)
+    for i in range(10):
+        control = controls.nth(i)
+        control.press("Enter")
+        expect(control).to_have_attribute("aria-pressed", "true")
+        expect(page.locator(".showcase figure:visible")).to_have_id(control.get_attribute("aria-controls"))
+    picker.locator('[aria-controls="shot-report"]').click()
+    report = page.locator("#shot-report")
+    for width in (320, 390, 619, 620, 621, 768, 960, 1150, 1151, 1280, 1440, 621, 620, 390):
+        page.set_viewport_size({"width": width, "height": 820})
+        assert picker.evaluate("""bar => [...bar.querySelectorAll("button")].every(btn => {
+            const rect = btn.getBoundingClientRect();
+            return rect.left >= 0 && rect.right <= innerWidth + .5 &&
+                btn.scrollWidth <= btn.clientWidth + 1 && btn.scrollHeight <= btn.clientHeight + 1;
+        })"""), (lang, width, "gallery control clipped")
+        img = report.locator("img")
+        img.scroll_into_view_if_needed()
+        # Force a real paint at the new size. A headless WebKit viewport can
+        # report a new innerWidth but still have the old picture until paint.
+        file = f"aixlarity-ui-{lang}-report{'-compact' if width <= 620 else ''}.png"
+        for _ in range(6):
+            page.screenshot()
+            painted = img.evaluate("""async image => {
+                await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+                return image.complete && image.naturalWidth && image.currentSrc.split('/').at(-1);
+            }""")
+            if painted == file:
+                break
+        assert painted == file, (lang, width, painted, file)
+        assert img.evaluate("""image => {
+            const rect = image.getBoundingClientRect();
+            return rect.width > 0 && rect.height > 0 && rect.left >= -.5 &&
+              rect.right <= innerWidth + .5 &&
+              Math.abs(rect.height - rect.width * image.naturalHeight / image.naturalWidth) < 2;
+        }"""), (lang, width, "report image cropped or distorted")
+    for anchor in ("team-report", "requests"):
+        link = report.locator(f'figcaption a[href="{prefix}many-agents/#{anchor}"]')
+        expect(link).to_be_visible()
+    report.locator('figcaption a').first.click()
+    expect(page.locator("#team-report")).to_be_visible()
+    expect(page.locator("#requests")).to_have_count(1)
+    expect(page.locator('.code-window').filter(has_text="aixlarity goal explain")).to_have_count(1)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--browser", choices=("chromium", "firefox", "webkit"), default="chromium")
@@ -149,6 +198,8 @@ def main():
             page.evaluate("document.fonts.ready.then(() => true)")
             for width in WIDTHS:
                 check_layout(page, width)
+        team_report(page, base, "zh", "/")
+        team_report(page, base, "en", "/en/")
         invitation(page, base, "zh-TW", "/", "/en/")
         invitation(page, base, "en", "/en/", "/")
         android_test(page, base, "zh-TW", "/", "/en/")
@@ -156,7 +207,7 @@ def main():
         assert not failures, failures
         print(f"{args.browser} {browser.version} · {len(pages)} pages × {len(WIDTHS)} widths · "
               "8 study downloads, 2 offline sheets, 2 Android QR codes, 2 Android PDFs, keyboard, clipboard, "
-              "language links and Android pages without JavaScript passed")
+              "10 gallery views, responsive team report, language links and Android pages without JavaScript passed")
 
 
 if __name__ == "__main__":

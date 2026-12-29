@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-VERSION = "0.23.0"
+VERSION = "0.24.0"
 PACKAGE = HERE.parents[1] / "dist" / f"app-v{VERSION}" / "Aixlarity.app/Contents/Helpers/aixlarity"
 OUTPUT = HERE / "runs.json"
 CASES = {"shop", "transit", "notes", "audio", "archive", "access"}
@@ -271,7 +271,7 @@ def snapshot(view, root, case, actions, run, initial):
         and not run("git", "status", "--porcelain", "--ignored", "--untracked-files=all"),
         "Original project changed",
     )
-    return stages
+    return stages, [event for event in events if event["type"] == "merged"]
 
 
 def review_result(binary, run, case, view, stages, earlier, initial):
@@ -311,6 +311,66 @@ def review_result(binary, run, case, view, stages, earlier, initial):
             "Review or stale acceptance changed the original project or goal")
     earlier[revision] = files
     return counts
+
+
+def team_report(binary, run, view, stages, case, earlier, merges):
+    """Expose only integration order and fresh checks, never command output."""
+    count = list(stages.values()).count("integrated")
+    done = count == len(GRAPH)
+    data = json.loads(run(binary, "goal", "explain", view["id"], "--require-checks", "--json",
+                          expected=0 if done else 3))
+    require(data["goal"] == view["id"] and data["sequence"] == view["sequence"]
+            and data["result_revision"] == view["result_revision"]
+            and data["complete"] is done and not data["accepted"], "Wrong report checkpoint")
+    rows = {row["id"]: row for row in data["tickets"]}
+    require(len(data["tickets"]) == len(rows) and rows.keys() == stages.keys(), "Wrong report tickets")
+    order, reran = [None] * count, []
+    for key, row in rows.items():
+        stage = stages[key]
+        integrated = stage == "integrated"
+        checked = integrated or stage == "parked"
+        author = row["author"]
+        require(row["stage"] == stage and row["proven"] is integrated and row["depends_on"] == GRAPH[key]
+                and not row["review"] and not row["reviewer"], "Wrong evidence or unexpected review")
+        if stage == "waiting":
+            require(not author, "Unstarted ticket credited")
+        else:
+            require(author and author["by"]["executor"] == "fake", "Unexpected ticket author")
+        require(bool(row["claim"]) == checked, "Unexpected claim")
+        require(row["history"]["failures"] == int(key == "check") and
+                row["history"]["asked"] == int(key == "permission"), "Missing ticket history")
+        require(row["files"] == ([file_for(case, key)] if checked else []), "Wrong report path")
+        alone, merged = row["alone"], row["merged"]
+        if checked:
+            require(alone["expected"] == alone["executed"] == 1 and not alone["cached"]
+                    and alone["passed"] is integrated and alone["failed"] == int(not integrated),
+                    "Unexpected isolated check")
+        else:
+            require(not alone, "Unstarted check shown as finished")
+        if not integrated:
+            require(not row["order"] and not merged, "Unfinished ticket shown as integrated")
+            continue
+        position = row["order"]
+        require(1 <= position <= count and order[position - 1] is None
+                and all(rows[dep]["order"] < position for dep in GRAPH[key]), "Unexpected integration order")
+        order[position - 1] = key
+        require(merged["passed"] and not merged["failed"] and merged["expected"] == 1
+                and merged["executed"] + merged["cached"] == 1, "Missing integration check")
+        if merged["executed"]:
+            reran.append(key)
+    require(order == [event["step"]["ticket"] for event in merges], "Order disagrees with journal")
+    for event in merges:
+        checks = event["checks"]
+        require(len(checks) == 1 and checks[0]["passed"]
+                and checks[0].get("known", False) == (event["step"]["ticket"] not in reran),
+                "Reused check disagrees with journal")
+    # Each branch only appends integrations. Keep one compact record and
+    # prove each earlier screen is its exact prefix before publishing it.
+    if earlier:
+        prefix = earlier["order"]
+        require(order[:len(prefix)] == prefix and [k for k in reran if k in prefix] == earlier["reran"],
+                "Report rewrote an earlier check")
+    return {"order": order, "reran": reran}
 
 
 def wait_paths(binary, run, view, stages):
@@ -429,7 +489,7 @@ def exercise(binary, case, actions):
         fixture = root / "goal.json"
         fixture.write_bytes(payload)
         states, waits, extras = [], [], {}
-        earlier, results = {}, []
+        earlier, results, report = {}, [], None
         for step in range(3):
             if step == 0:
                 command = ("run", fixture)
@@ -442,7 +502,9 @@ def exercise(binary, case, actions):
                 command = ("resume",)
             raw = run(binary, "goal", *command, "--yes", "--json", expected=0 if step == 2 else 3)
             view = json.loads(raw)
-            states.append(snapshot(view, root, case, actions[:step], run, initial))
+            stage, merges = snapshot(view, root, case, actions[:step], run, initial)
+            states.append(stage)
+            report = team_report(binary, run, view, stage, case["id"], report, merges)
             results.append(review_result(binary, run, case, view, states[-1], earlier, initial))
             waits.append(wait_paths(binary, run, view, states[-1]))
             if RECAP_STEPS.get(case["id"]) == (actions, step):
@@ -455,6 +517,7 @@ def exercise(binary, case, actions):
         "actions": list(actions),
         "states": states,
         "resultCounts": results,
+        "teamReport": report,
         "waits": waits,
     }
 
@@ -482,7 +545,8 @@ def main():
     print(
         f"Aixlarity {VERSION}: {len(runs)} paths, {sum(len(r['states']) for r in runs)} snapshots, "
         f"{sum(len(row) - 1 for r in runs for row in r['resultCounts'])} earlier results "
-        f"compared and rejected for application, {2 * len(RECAP_STEPS)} unread recaps verified"
+        f"compared and rejected for application, {2 * len(RECAP_STEPS)} unread recaps verified, "
+        f"{sum(len(r['states']) for r in runs)} team reports verified"
     )
 
 

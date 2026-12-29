@@ -88,6 +88,7 @@ class Replay(Visit):
         self.number = product
         self.label, _, self.title, self.left, self.right = PRODUCTS[product]
         self.commands = []
+        self.reviewed_versions = None
         self.scripted = case >= 12
         self.lost = False
         self.baseline = baseline
@@ -103,8 +104,13 @@ class Replay(Visit):
     def receive_plan(self, response):
         # Timings belong in the test log only. No payloads, local paths, goal
         # IDs or authorisation headers are needed to diagnose a delayed plan.
-        if response.url.endswith("/api/call") and response.request.post_data_json.get("method") == "goals/create":
+        if not response.url.endswith("/api/call"):
+            return
+        method = response.request.post_data_json.get("method")
+        if method == "goals/create":
             self.mark("response")
+        elif method == "goals/specs" and self.journey == 8:
+            self.reviewed_versions = response
 
     def path(self, key):
         return f"{key}/{self.label}.txt"
@@ -180,6 +186,9 @@ class Replay(Visit):
             if verb == "hold" and self.journey == 11 and not self.lost:
                 self.lost = True
                 return route.abort()
+            if (self.journey == 8 and not self.scripted and verb == "selected"
+                    and cmd.get("action") == "remove" and cmd.get("versions")):
+                return route.continue_()
             if verb in (
                 {"answer", "retry", "resolve_failures", "mode", "forget"}
                 if self.scripted
@@ -198,6 +207,7 @@ class Replay(Visit):
             "goals/preview_quotas",
             "goals/agents",
             "goals/specs",
+            "goals/change_recorded",
             "goals/dossier",
             "goals/ticket_diff",
             "goals/accept",
@@ -387,7 +397,18 @@ class Replay(Visit):
             expect(toolbar.locator(".popover button.primary")).to_contain_text(str(len(expected)))
             toolbar.locator(".popover button.primary").click()
             expect(rows).to_have_count(len(tickets) - len(expected))
-            require(set(self.commands[-1]["edit"]["remove"]) == expected, "wrong cascade")
+            removed = self.commands[-1]
+            if removed["do"] == "selected":
+                versions = removed["versions"]
+                # An untouched draft starts at revision zero. Compare the
+                # exact versions with the last read from the local service.
+                require(self.reviewed_versions is not None, "Missing removal preview")
+                seen = self.reviewed_versions.json()["result"]["versions"]
+                require(removed["action"] == "remove" and len(versions) == len(expected)
+                        and versions == seen
+                        and {v["ticket"] for v in versions} == expected, "wrong versioned removal")
+            else:
+                require(set(removed["edit"]["remove"]) == expected, "wrong cascade on an older version")
             p.click(".toast button:not(.close)")
             expect(rows).to_have_count(len(tickets))
             p.locator(".what button").filter(has_text=tickets[2]["title"]).click()

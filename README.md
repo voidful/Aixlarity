@@ -58,6 +58,12 @@ Aixlarity 是開放原始碼的多代理協作平台。你可以讓 **Claude Cod
 
 其他代理還在工作時，可先[查看已整合的成果](https://aixlarity.com/many-agents/#result-review)。有新的工單完成整合後，按**查看新增變更**就能知道哪些檔案又改了、由哪張工單負責。套用或推送前會核對畫面上的版本。終端機可用 `aixlarity goal diff --json` 取得版本，再用 `--revision` 指定要套用或推送的版本。
 
+想知道某個檔案是誰改的？在[**協作說明**](https://aixlarity.com/many-agents/#team-report)點檔名，沿著前後工單核對代理分工、曾經失敗的步驟、互審與整合結果。在終端機執行 `aixlarity goal explain GOAL_ID` 也能查看。加上 `--require-checks --json` 可核對交付紀錄。未整合或缺少必要紀錄時，結束碼為 3。另有[查核技能範例](.aixlarity/skills/explain-team/SKILL.md)。
+
+想先試試看？打開[茶飲訂單](https://aixlarity.com/try/#shop)，展開「協作說明」。先重試小計，再從頭來一次，改成先處理授權。兩條路徑都能完成訂單，整合時重跑的檢查卻不同。練習使用模擬代理的實際執行紀錄，免安裝也不花模型額度。
+
+在[**找待辦**](https://aixlarity.com/many-agents/#requests)搜尋工單，核對並只勾選要處理的那一張。若有人在另一個視窗修改同一張工單，你的草稿會保留，可先比對衝突再儲存。
+
 ## 用手機查看工作進度
 
 [iOS 與 Android 預覽版](mobile/README.md)可先離線試用。免費版可連結一台電腦，查看連線狀態和一個目標的簡要進度，包括已整合的工單數、總張數與百分比。若要查看工單狀態、待處理要求、派工原因與預算，或從手機要求暫停，請使用 Pro，並搭配電腦端 0.7.0 以上的 `aixlarity mobile`。電腦端與連線指令都更新到 0.9.0 以上後，其他工單先完成也不會讓同一輪的暫停要求失效。審查與授權仍在電腦上完成。
@@ -263,6 +269,8 @@ packaging/              # 安裝程式、macOS 應用程式、Linux 安裝套件
 - [手機版](mobile/README.md)可查看已配對目標的進度，並在電腦允許的範圍內操作。
 
 ## 設計從哪裡來
+
+協作說明參考 [How](https://github.com/poteto/how) 從成果往回追查的方式。前置工單與整合順序參考 [Noodle 的排程設計](https://github.com/poteto/noodle/blob/main/docs/concepts/scheduling.md)。查核時區分代理回報與實際證據，參考 [pstack](https://github.com/backnotprop/pstack/tree/main/skills/show-me-your-work) 和 [Superpowers](https://github.com/obra/superpowers/tree/main/skills/verification-before-completion)。查詢由本機的[協作紀錄](crates/aixlarity-core/src/goals/explain.rs)產生，不需安裝這些工具。
 
 工單、授權和派工分開的概念來自 [DeepSeek 的 dsh-superagent](https://github.com/deepseek-ai/dsh-superagent-prototype)；使用工具前先問的 hook 來自 [Claude Code](https://code.claude.com/docs/en/hooks)；沙箱與核准分開來自 [OpenAI Codex](https://github.com/openai/codex)；技能的格式來自 [Hermes Agent](https://github.com/NousResearch/hermes-agent)；依角色限制可用工具，來自 [agent-skills](https://github.com/addyosmani/agent-skills)。研究論文和其他來源列在[參考來源](https://aixlarity.com/refs/)。
 

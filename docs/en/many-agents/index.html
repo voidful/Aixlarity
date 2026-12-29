@@ -30,7 +30,7 @@
     <link rel="icon" href="/assets/aixlarity-icon.png" type="image/png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
-    <link rel="stylesheet" href="/style.css?v=058e4187ac98">
+    <link rel="stylesheet" href="/style.css?v=9eaec959c7e3">
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -159,8 +159,10 @@
             <a class="toc-item toc-h3" href="#deliveries">Who received my latest instruction?</a>
             <a class="toc-item toc-h3" href="#check-instruction">Did the agent follow the instruction?</a>
             <a class="toc-item toc-h3" href="#follow-up">How do I correct an integrated ticket?</a>
+            <a class="toc-item toc-h3" href="#team-report">Who changed a file, and did the checks pass?</a>
             <a class="toc-item toc-h3" href="#section-12">What changed while I was away?</a>
             <a class="toc-item toc-h3" href="#recap-search">Search tickets and find blocked handoffs</a>
+            <a class="toc-item toc-h3" href="#requests">How do I answer one request in a group?</a>
             <a class="toc-item toc-h3" href="#section-13">Which ticket needs attention first?</a>
             <a class="toc-item toc-h3" href="#feedback">Share feedback about a task</a>
             <a class="toc-item toc-h3" href="#mobile">Pair the iOS or Android app</a>
@@ -170,7 +172,7 @@
             <a class="toc-item toc-h2" href="#section-16">Only the terminal</a>
             <a class="toc-item toc-h2" href="#section-17">Agents on another machine</a>
         </nav>
-        <p class="rail-meta">30 min to read<br>Updated <time datetime="2026-12-29">2026-12-29</time></p>
+        <p class="rail-meta">32 min to read<br>Updated <time datetime="2026-12-29">2026-12-29</time></p>
     </aside>
     <main class="main-content" id="mainContent" tabindex="-1">
         <article class="chapter">
@@ -532,6 +534,29 @@ aixlarity goal release FIX_ID --goal GOAL_ID</code></pre></div>
         <div class="window-body"><pre><code class="language-bash">aixlarity goal deliveries --goal GOAL_ID --note 15 --patch check
 aixlarity goal check-instruction check resolved --goal GOAL_ID --note 15 --commit COMMIT --previous REVISION --follow-up FIX_ID --follow-up-commit FIX_COMMIT</code></pre></div>
     </div>
+    <h3 id="team-report">Who changed a file, and did the checks pass?</h3>
+    <p>Open <strong>Team</strong> and choose <strong>Team report</strong>. The same button on a ticket takes you straight to its record. In the <a href="/en/try/#shop">tea order</a>, look up “subtotal” and follow <strong>Next tickets</strong> to the receipt. Choose a file to see which tickets changed that exact path.</p>
+    <figure class="screen-picture wait-picture">
+        <a href="/assets/aixlarity-ui-en-report.png">
+            <picture>
+                <source media="(max-width: 620px)" srcset="/assets/aixlarity-ui-en-report-compact.png" width="390" height="820">
+                <img src="/assets/aixlarity-ui-en-report.png" alt="The subtotal failed an isolated check, passed on the second turn and was the second ticket integrated." width="1280" height="820" loading="lazy" decoding="async">
+            </picture>
+        </a>
+        <figcaption>Scripted agents worked on five tickets. Choose Recovered to find the subtotal. The integration check reused the successful isolated check. The original project is still unchanged.</figcaption>
+    </figure>
+    <ul>
+        <li><strong>Who took over?</strong> Last start names the agent that began the latest turn. After a reassignment, the new assignee appears separately. With supervision enabled, compare the requested model with the name the tool reported.</li>
+        <li><strong>What could start early?</strong> Wait for integration lists work that had to finish first. A ticket that can start on a promise still needs the prerequisite before its checks run. Follow links in either direction.</li>
+        <li><strong>What passed?</strong> Follow the agent’s claim, isolated checks, peer review and integration checks. Owner confirmation of a flagged change is counted separately from peer approval. Older integrations can have missing evidence. Open each ticket with manual checks to review those items separately.</li>
+    </ul>
+    <p>The report stays on the same record while you read. Choose <strong>Show newer activity</strong> when another window makes progress. Only the operator can open it. Reading leaves unread activity alone. Agent replies and check logs stay out of the report.</p>
+    <div class="code-window slim">
+        <div class="window-header"><span class="window-title">Inspect a ticket, then check the whole goal</span></div>
+        <div class="window-body"><pre><code class="language-bash">aixlarity goal explain GOAL_ID --ticket TICKET_ID
+aixlarity goal explain GOAL_ID --require-checks --json</code></pre></div>
+    </div>
+    <p>Find the goal ID with <code>aixlarity goal list</code>. Substitute your IDs for <code>GOAL_ID</code> and <code>TICKET_ID</code>. With <code>--require-checks</code> the command exits with code <code>3</code> when work remains or required check or review records are missing. Add <code>--ticket</code> to limit the check to one ticket. Reading the records neither reruns tests nor applies changes.</p>
     <h3 id="section-12">What changed while I was away?</h3>
     <p>Once work has started, open <strong>Catch up</strong> next to <strong>Needs you</strong>. The first recap starts at the beginning of the goal. Later recaps start where you last marked the goal as read. Select <strong>Had setbacks</strong> to see failures and interruptions, even if a later attempt succeeded. The counts are tickets, so a ticket can appear under both setbacks and integrations.</p>
     <p>Open a ticket for its history. The line starting with <strong>Now</strong> shows the current agent or reviewer, status and downstream impact. <strong>View requests</strong> takes you to the first decision. If work continues while you read, choose <strong>Show newer activity</strong> to refresh.</p>
@@ -548,6 +573,9 @@ aixlarity goal check-instruction check resolved --goal GOAL_ID --note 15 --commi
     </figure>
     <p>If a recap has more than 12 tickets, search by title, ID or current agent. Combine terms with spaces, such as <code>refund Codex</code>. Search includes tickets you have yet to expand. Use the ID beside the title to distinguish namesakes. If only other categories match, choose <strong>Show matches in all updated tickets</strong> to keep the query and switch categories. Press <kbd>Enter</kbd> to focus a result, then again to open it. In the search box, <kbd>Esc</kbd> clears the query first and closes the recap when empty.</p>
     <p><strong>Mark as read</strong> covers this entire snapshot, including tickets hidden by a filter. Later activity stays unread. This saves a position on the computer running the goal and never approves a command. All your owner connections to this goal share that position. Read-only guests cannot access it.</p>
+    <h3 id="requests">How do I answer one request in a group?</h3>
+    <p>Under Needs you, choose <strong>Find a request</strong>. Sort by the number of tickets waiting or the longest wait. Search by title, ID, agent or reason. Opening a request preserves the current selection. To answer just that one, choose <strong>Select only this ticket</strong> and check the command and ticket before answering. If another window handled or replaced a request, choose <strong>Refresh requests</strong> and check the new list.</p>
+    <p>When two windows change a ticket, the second window keeps its draft. Choose <strong>Compare versions</strong>. Resolve each conflict using <strong>My draft</strong> or <strong>Latest version</strong>, then choose <strong>Update draft</strong>. Review the ticket and its current state before you <strong>Save</strong>. Choose <strong>Save and start over</strong> only if you want to restart the work.</p>
     <h3 id="section-13">Which ticket needs attention first?</h3>
     <p>Open <strong>Team</strong> and choose <strong>Impact</strong>. Decisions come first, followed by tickets with the most unfinished work downstream. Expand the downstream count and click a title to see the agent, files and activity. Each affected ticket counts once, even if two paths lead to it.</p>
     <p>A prerequisite can delay the start of work. A promise lets the agent start and defers checks until the promised work lands. The three totals show these two waits and active peer reviews across the whole goal, even while searching. Choose <strong>Latest activity</strong> to catch up on stage changes and agent reports.</p>
@@ -639,6 +667,6 @@ aixlarity goal plan "$(aixlarity goal issue https://github.com/owner/name/issues
         </article>
     </main>
     <button class="back-to-top" id="backToTop" aria-label="Back to the top">↑</button>
-    <script defer src="/script.js?v=1fb0aea1ff4a"></script>
+    <script defer src="/script.js?v=cd68865f23d8"></script>
 </body>
 </html>
