@@ -158,6 +158,9 @@ def team_report(page, base, lang, prefix):
         file = f"aixlarity-ui-{lang}-report{'-compact' if width <= 620 else ''}.png"
         for _ in range(6):
             page.screenshot()
+            # A cold CDN fetch can take longer than six repaints. Wait for the
+            # transfer separately, then still require the right decoded image.
+            expect(img).to_have_js_property("complete", True, timeout=10_000)
             painted = img.evaluate("""async image => {
                 await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
                 return image.complete && image.naturalWidth && image.currentSrc.split('/').at(-1);
