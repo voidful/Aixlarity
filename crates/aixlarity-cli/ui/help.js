@@ -6,6 +6,7 @@ import { feedbackUrl } from './api.js';
 import { h } from './dom.js';
 import { language, LANGUAGES, speakIn, t } from './i18n.js';
 import { callMe, canCall, willCall } from './notify.js';
+import { usageButton } from './usage-settings.js';
 
 const command = /mac|iphone|ipad/i.test(globalThis.navigator?.platform ?? '') ? '⌘' : 'Ctrl ';
 
@@ -29,7 +30,7 @@ export function help(app) {
 			h('dt', {}, keys.map(key => h('kbd', {}, key))), h('dd', {}, does)])),
 		h('p.dim', {}, t`With the mouse: drag over tickets or Shift-click them to select several.`),
 		calling(app),
-		h('div.preferences', {}, appearance(), languages()),
+		h('div.preferences', {}, appearance(), languages(), usageButton(app)),
 		feedback(app),
 	];
 }
@@ -63,6 +64,6 @@ export function languages() {
 		h('button.link', { key: id, type: 'button', lang: id, 'aria-pressed': String(id === language), disabled: id === language, onclick: () => speakIn(id) }, name)));
 }
 
-export function masthead(action) {
-	return h('header.masthead', {}, wordmark(), h('div.preferences', {}, action, appearance(), languages()));
+export function masthead(action, app) {
+	return h('header.masthead', {}, wordmark(), h('div.preferences', {}, action, usageButton(app), appearance(), languages()));
 }

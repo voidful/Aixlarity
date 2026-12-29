@@ -64,6 +64,8 @@ Open Team report in the [tea order](https://aixlarity.com/en/try/#shop). Retry t
 
 [**Find a request**](https://aixlarity.com/en/many-agents/#requests) lets you select a single ticket inside a group. If another window changes the same ticket, compare the edits and resolve conflicts before saving your draft.
 
+Where did you get stuck? [Desktop analytics](https://aixlarity.com/en/faq/#desktop-analytics) is off by default. If you opt in, choose **Share a problem or request**. Only **Confirm and send** shares your answers.
+
 ## Follow a goal on your phone
 
 Open a goal on desktop 0.24.1 or later and choose **Share → Copy pairing command**. Run the command in a terminal in the project folder. Follow the [mobile pairing guide](https://aixlarity.com/en/many-agents/#mobile) to enter the code and compare the account IDs. In a browser, use a **Full control link** only on your own device because it can approve commands. Use a **Read-only link** to let a colleague see the goal and its code.

@@ -34,7 +34,7 @@ export function projects(app) {
 	}
 	const { projects: known } = hall.known;
 	return h('main.start.welcome', {},
-		masthead(launchOversight(app)), strip(app),
+		masthead(launchOversight(app), app), strip(app),
 		h('div.launch', {},
 			h('section.local', {},
 				h('p.kicker', {}, icon('folder'), t`From this computer`),

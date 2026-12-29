@@ -6,7 +6,9 @@ const read = file => readFileSync(new URL(file, import.meta.url), 'utf8');
 const pageLabels = Object.fromEntries(pages.filter(p => p.language === 'zh-Hant').map(p => [p.id, p.label]));
 const script = [
     read('../../docs/usage.mjs'),
-    read('report.mjs').replace("import { signal } from '../../docs/usage.mjs';", ''),
+    read('../../crates/aixlarity-cli/ui/usage-codes.js'),
+    read('report.mjs').replace("import { signal } from '../../docs/usage.mjs';", '')
+        .replace("import { desktopSignal, desktopTasks } from '../../crates/aixlarity-cli/ui/usage-codes.js';", ''),
     'const pageLabels = ' + JSON.stringify(pageLabels) + ';',
     read('dashboard.mjs'),
 ].join('\n');

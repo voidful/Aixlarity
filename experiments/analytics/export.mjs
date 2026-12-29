@@ -23,8 +23,8 @@ export async function exportWeek(property, token, send = fetch) {
     return {
         dimensionHeaders: query.dimensions, metricHeaders: query.metrics,
         rowCount: checked.rows.length, metadata: { subjectToThresholding: checked.thresholded },
-        rows: checked.rows.map(({ name, page, lang, step, pain, need, n }) => ({
-            dimensionValues: [name, 'site', page, lang, step, pain, need].map(value => ({ value })),
+        rows: checked.rows.map(({ name, surface, page, lang, step, pain, need, n }) => ({
+            dimensionValues: [name, surface, page, lang, step, pain, need].map(value => ({ value })),
             metricValues: [{ value: String(n) }],
         })),
     };

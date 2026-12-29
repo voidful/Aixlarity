@@ -61,7 +61,7 @@ pub async fn run(shell: bool) -> anyhow::Result<()> {
             }
         },
     };
-    let (site, listener) = Site::open(None, None).await?;
+    let (site, listener) = Site::open(None, None, Some(crate::usage::Usage::default())).await?;
     site.remember(Settings::read());
     tokio::spawn(site.clone().call_the_user());
     tokio::spawn(site.clone().listen(listener));

@@ -1,17 +1,19 @@
 // Read only aggregate GA4 reports. Reuse the emitter's allowlist so a renamed
 // event, a test label or an extra spreadsheet column cannot become a user need.
 import { signal } from '../../docs/usage.mjs';
+import { desktopSignal, desktopTasks } from '../../crates/aixlarity-cli/ui/usage-codes.js';
 
 const fields = ['eventName', 'ax_surface', 'ax_page', 'ax_lang', 'ax_step', 'ax_pain', 'ax_need'];
 export const query = {
     dimensions: fields.map(field => ({ name: field === 'eventName' ? field : 'customEvent:' + field })),
     metrics: [{ name: 'eventCount' }],
     dateRanges: [{ startDate: '7daysAgo', endDate: 'yesterday' }],
-    dimensionFilter: { filter: { fieldName: 'customEvent:ax_surface', stringFilter: { value: 'site', matchType: 'EXACT' } } },
+    dimensionFilter: { filter: { fieldName: 'customEvent:ax_surface',
+        inListFilter: { values: ['site', 'desktop'], caseSensitive: true } } },
     limit: '100000',
 };
 
-const implicit = new Map([['page_view', 'view'], ['ax_need_open', 'need_open'],
+const implicit = new Map([['page_view', 'view'], ['ax_desktop_start', 'start'], ['ax_need_open', 'need_open'],
     ['ax_need_cancel', 'need_cancel'], ['ax_need_submit', 'need_submit']]);
 const blank = new Set(['', '(not set)', '(未設定)', '(未設置)', '(未指定)']);
 function readRows(head, rows) {
@@ -28,16 +30,19 @@ function readRows(head, rows) {
         }
         const [name, surface, page, lang, step, pain, need, count] = positions.map(i => blank.has(row[i]) ? '' : row[i]);
         if (!name && !surface && !page && !lang && !step && !pain && !need) continue; // Totals
-        const expected = signal({ page, lang }, implicit.get(name) ?? step, { pain, need });
+        const code = implicit.get(name) ?? step;
+        const expected = surface === 'desktop' ? desktopSignal(lang, code, pain, need)
+            : signal({ page, lang }, code, { pain, need });
         const n = Number(count?.replaceAll(',', ''));
-        if (row.length !== head.length || !expected || surface !== 'site' || expected.name !== name
+        if (row.length !== head.length || !expected || expected.params.ax_surface !== surface
+            || expected.params.ax_page !== page || expected.name !== name
             || (expected.params.ax_step ?? '') !== step || (expected.params.ax_pain ?? '') !== pain
             || (expected.params.ax_need ?? '') !== need || !/^(?:\d+|\d{1,3}(?:,\d{3})+)$/.test(count)
             || !Number.isSafeInteger(n) || n < 1) {
             result.excluded++;
             continue;
         }
-        result.rows.push({ name, page, lang, step, pain, need, n });
+        result.rows.push({ name, surface, page, lang, step, pain, need, n });
     }
     return result;
 }
@@ -84,8 +89,13 @@ export function fromExport(text) {
 
 const tasks = [['copy', 'copy_manual', 'copy_recovered'], ['repo', 'repo_invalid', 'repo_recovered'],
     ['search', 'search_miss', 'search_recovered']];
-export function summarize(data, lang = '', page = '') {
-    const events = data.rows.filter(row => (!lang || lang === row.lang) && (!page || page === row.page));
+const appTasks = desktopTasks.map(key => [key, key + '_blocked', key + '_recovered']);
+// A website visit and a desktop opt-in window are different denominators.
+// The caller must choose a surface, even for a combined export.
+export function summarize(data, lang = '', page = '', surface = 'site') {
+    const desktop = surface === 'desktop';
+    const events = data.rows.filter(row => row.surface === surface && (!lang || lang === row.lang)
+        && (!page || page === row.page));
     const count = (name, step) => events.reduce((n, row) =>
         n + (row.name === name && (!step || step === row.step) ? row.n : 0), 0);
     const rank = (filter, label) => {
@@ -98,14 +108,15 @@ export function summarize(data, lang = '', page = '') {
     };
     const answer = row => row.name === 'ax_need_submit';
     return {
-        views: count('page_view'), opens: count('ax_need_open'), answers: count('ax_need_submit'),
+        views: count(desktop ? 'ax_desktop_start' : 'page_view'), opens: count('ax_need_open'), answers: count('ax_need_submit'),
         cancels: count('ax_need_cancel'),
-        problems: tasks.map(([key, obstacle, success]) => ({
+        problems: (desktop ? appTasks : tasks).map(([key, obstacle, success]) => ({
             key, attempts: count('ax_attempt', key), blocked: count('ax_obstacle', obstacle),
             recovered: count('ax_recovery', success),
         })),
         pains: rank(answer, row => row.pain), needs: rank(answer, row => row.need),
         pairs: rank(answer, row => row.pain + '/' + row.need),
-        actions: rank(row => ['ax_interest', 'ax_try', 'ax_android_link', 'ax_install'].includes(row.name), row => row.step),
+        actions: desktop ? rank(row => row.name === 'ax_success', row => row.step.slice(0, -5))
+            : rank(row => ['ax_interest', 'ax_try', 'ax_android_link', 'ax_install'].includes(row.name), row => row.step),
     };
 }

@@ -1,10 +1,10 @@
-# 官網使用障礙與改善需求
+# 官網與桌面版的使用障礙和改善需求
 
-這份報表用來決定下一輪要檢查哪個步驟，以及找哪一類使用者了解原因。分析對象是同意分享且瀏覽器成功傳送事件的官網訪客。一次瀏覽、一筆需求回覆和一名可核對的試用者是三種不同的計數單位。[實際任務比較](../feedback/README.md)另行處理。
+這份報表用來決定下一輪要檢查哪個步驟，以及找哪一類使用者了解原因。官網與桌面版各自取得同意，分開統計。每個數字都只涵蓋成功傳送的事件。一次瀏覽、一個同意分享的視窗、一筆需求回覆和一名可核對的試用者各有不同意義。[實際任務比較](../feedback/README.md)另行處理。
 
 ## 每週怎麼看
 
-1. 先看**哪一步卡住**。對每種操作，第一次出現可判斷的結果就計一次嘗試。卡關率是曾遇到問題的瀏覽次數除以嘗試次數。重試成功率是同頁遇到問題後又成功的次數除以卡關次數。沒有下一筆事件時，無法判斷對方是否放棄。
+1. 先看**哪一步卡住**。官網以單次瀏覽為單位，桌面版以單次同意的視窗為單位。每種操作第一次有可判斷的結果就計一次嘗試。卡關率是首次失敗次數除以嘗試次數，重試成功率是之後同類操作成功的次數除以卡關次數。沒有下一筆事件時，無法判斷對方是否放棄。
 2. 再看**使用者想先改善什麼**。只統計按下「確認送出」的兩個選項。用組合表確認同一份回覆提到的問題和需求。例如，卡在等待階段的人可能想知道下一步，也可能只想在需要核准時收到通知。先分開看再決定改哪一項。
 3. 最後看**有哪些線索可以驗證**。查看配對說明或開啟 Google Play 只代表有興趣。實際加入封測的人數以 Play 管理中心為準。向商店核對購買結果，向自願參與的人了解實際專案經驗。這三種來源不串接個人資料。
 
@@ -19,14 +19,14 @@ mkdir -p dist/analytics
 node experiments/analytics/build.mjs > dist/analytics/Aixlarity-GA4.html
 ```
 
-在 GA4 依序選擇「探索」和「任意形式」。選擇七個完整日，關閉巢狀資料列，將下列五個維度拖到「列」。在「值」加入「事件計數」，篩選 `ax_surface` 完全符合 `site`。保留「未設定」的資料列，因為頁面瀏覽與開啟問卷沒有步驟代碼。確認列數足夠，再匯出 CSV。若觸及顯示上限，請縮短期間或改用彙整 API。
+在 GA4 依序選擇「探索」和「任意形式」。選擇七個完整日，關閉巢狀資料列，將下列五個維度拖到「列」。在「值」加入「事件計數」，篩選 `ax_surface` 與規則運算式 `^(site|desktop)$` 相符。保留「未設定」的資料列，因為頁面瀏覽與開啟問卷沒有步驟代碼。確認列數足夠，再匯出 CSV。若觸及顯示上限，請縮短期間或改用彙整 API。
 
 | 列 | 用途 |
 | --- | --- |
 | 事件名稱 | 區分瀏覽、操作、卡關、重試和主動回覆 |
-| `ax_surface` | `site` 代表官網 |
-| `ax_page` | 固定頁面代號，兩種語言共用 |
-| `ax_lang` | `zh_tw` 或 `en`，表示頁面語言 |
+| `ax_surface` | `site` 代表官網，`desktop` 代表桌面版 |
+| `ax_page` | 固定頁面代號，兩種語言共用。桌面版一律為 `workspace` |
+| `ax_lang` | `zh_tw` 或 `en`，表示介面語言 |
 | `ax_step` | 固定步驟代號。需要同時呈現問題和需求時使用 `need.問題代號.需求代號` |
 
 [任意形式探索](https://support.google.com/analytics/answer/9327972?hl=zh-Hant)的列最多有五個維度。因此確認送出時也會將兩個選項組合成一個步驟代號。想直接看交叉表時，把 `ax_pain` 放到列、`ax_need` 放到欄，在值選事件計數，篩選事件名稱完全符合 `ax_need_submit`。
@@ -37,7 +37,21 @@ node experiments/analytics/build.mjs > dist/analytics/Aixlarity-GA4.html
 node experiments/analytics/export.mjs "$GA4_PROPERTY_ID" > dist/analytics/week.json
 ```
 
-## 如何判讀事件
+## 如何判讀桌面版事件
+
+| 事件 | 何時記錄 |
+| --- | --- |
+| `ax_desktop_start` | 本機使用者選「只同意這個視窗」並成功連線 |
+| `ax_attempt` | 同意後某一類操作首次收到可判斷的回覆 |
+| `ax_obstacle` | 第一次回覆是錯誤，或所選資料夾無法當作 Git 專案 |
+| `ax_success` | 同類操作第一次成功，包含重試成功 |
+| `ax_recovery` | 第一次失敗後，同一視窗的同類操作後來成功 |
+| `ax_need_open`、`ax_need_cancel` | 首次開啟或關閉未送出的回覆表單，沒有選項內容 |
+| `ax_need_submit` | 使用者按「確認送出」後的兩個選項，每次同意最多一筆 |
+
+同類操作可能發生在不同專案。以「查看變更」為例，兩次開啟的可能是不同工單。這些數字無法確認同一個問題是否解決，也無法判斷代理是否完成任務。分析不記錄自動更新、核准或拒絕指令的決定。請參閱[操作分類](../../crates/aixlarity-cli/ui/usage.js)和[固定代號](../../crates/aixlarity-cli/ui/usage-codes.js)。
+
+## 如何判讀官網事件
 
 | 事件 | 條件與限制 |
 | --- | --- |
@@ -58,7 +72,9 @@ node experiments/analytics/export.mjs "$GA4_PROPERTY_ID" > dist/analytics/week.j
 - `docs/usage.mjs` 定義可用的頁面、事件和選項。`docs/usage-site.mjs` 等到官網訪客明確同意才載入獨立的 `usage.aixlarity.com` 頁框。不同意和開啟瀏覽器隱私訊號時都不載入。頁框只接受官網父頁傳來的專用訊息通道。直接造訪頁框不會載入 Google 標籤。
 - `cloud/usage` 僅提供靜態檔案，沒有手機與回饋服務的儲存空間、憑證或權限。初始化時拒絕廣告相關用途，Google 標籤僅可使用分析子網域的工作階段 Cookie。頁面不傳送來源網址、搜尋字詞、儲存庫、提示詞、帳號、原始網址參數或自由輸入內容。Google 可取得一般網路連線和瀏覽器資訊。
 - 測試與正式環境分開。只有 `https://aixlarity.com` 的頂層公開頁面會啟用設定。`/try/`、`/en/try/` 和 `/feedback/` 維持獨立。關閉時停止後續分析，清除分頁代碼，並通知同來源的其他分頁。已送出的統計資料無法逐筆撤回。
-- 部署時使用獨立的 GA4 網站串流，關閉加強型評估，避免自動收集搜尋、表單、網址與連結點選紀錄。將 `ax_surface`、`ax_page`、`ax_lang`、`ax_step`、`ax_pain`、`ax_need` 建為同名的[事件範圍自訂維度](https://support.google.com/analytics/answer/14239696?hl=zh-Hant)。在 `docs/build.mjs` 的 `MEASUREMENT` 設定公開評估 ID，再建置官網。ID 留白時不會收集資料。無須建立 Measurement Protocol 金鑰。
+- 部署時使用獨立的 GA4 網站串流，關閉加強型評估，避免自動收集搜尋、表單、網址與連結點選紀錄。將 `ax_surface`、`ax_page`、`ax_lang`、`ax_step`、`ax_pain`、`ax_need` 建為同名的[事件範圍自訂維度](https://support.google.com/analytics/answer/14239696?hl=zh-Hant)。在 `docs/build.mjs` 的 `MEASUREMENT` 設定公開評估 ID，再建置官網。ID 留白時不會收集資料。官網頁框無須使用 Measurement Protocol 金鑰。
+- 桌面版僅在本機擁有者的 `aixlarity app` 視窗提供選項。重新載入、關閉視窗、超過 24 小時或無法確認傳送時，都會停止後續分享。瀏覽器版、訪客、遠端分享、Codespaces 和手機 App 不會啟用這項桌面分析。
+- [桌面版轉送服務](../../cloud/desktop-usage/README.md)獨立部署。專用 Measurement Protocol 金鑰只放在 Cloudflare 加密 Secret。連線時 Cloudflare 會處理網路資訊。Worker 以固定欄位重建事件，不複製來自桌面程式的網址或連線標頭。
 
 ## 驗證
 
@@ -67,10 +83,12 @@ node docs/build.mjs
 node docs/validate.mjs
 node --test experiments/analytics/*.test.mjs
 node experiments/locale/taiwan.mjs
-(cd cloud && ./node_modules/.bin/wrangler deploy --dry-run -c usage/wrangler.jsonc)
+(cd cloud && npm run check && npm test)
+(cd crates/aixlarity-cli/ui && npm test)
+cargo test -p aixlarity usage
 ```
 
-使用與 `experiments/try` 相同的 Python Playwright 環境。三種引擎均在全新的測試環境中執行，所有網站、頁框和標籤請求都在本機攔截。若要另外檢查 Google 標籤實際產生的請求，可將使用測試 ID `G-TESTONLY00` 的公開標籤檔存放在儲存庫外，傳入 `--tag-script`。這項測試無法證明正式 GA4 資源已收到事件。
+[桌面操作模擬](../desktop/README.md)與下列官網測試都使用 `experiments/try` 的 Python Playwright 環境。三種引擎均在全新的測試環境中執行，所有網站、頁框和標籤請求都在本機攔截。若要另外檢查 Google 標籤實際產生的請求，可將使用測試 ID `G-TESTONLY00` 的公開標籤檔存放在儲存庫外，傳入 `--tag-script`。這項測試無法證明正式 GA4 資源已收到事件。
 
 ```sh
 python3 -B experiments/analytics/test_site.py chromium

@@ -495,7 +495,7 @@ export function oversight(app) {
 		tab(s, key);
 	};
 	return h('main.start.watch-center', { key: 'watch' },
-		masthead(h('button.launch-watch', { type: 'button', onclick: () => leaveOversight(app) }, icon('back'), t`Back`)),
+		masthead(h('button.launch-watch', { type: 'button', onclick: () => leaveOversight(app) }, icon('back'), t`Back`), app),
 		h('div.watch-title', {},
 			h('div', {}, h('p.kicker', {}, icon('shield'), name || t`Offline demo`),
 				h('h1', { tabindex: -1 }, t`Mutual supervision`),

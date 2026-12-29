@@ -1,4 +1,5 @@
 // Talking to the program that serves this page.
+import { usage } from './usage.js';
 
 /** The link was used already, or the program was started again. */
 export class Locked extends Error { }
@@ -19,6 +20,8 @@ export const isAtGitHub = () => location.hostname.endsWith('.github.dev');
 const GUEST = 'aixlarity-guest';
 const BUILD = 'aixlarity-build';
 const DESKTOP = 'aixlarity-desktop';
+// Capability only. Consent and the per-window permission are never stored.
+const OFFERS_USAGE = 'aixlarity-offers-usage';
 /** A tab of its own, or a phone that is meant to keep its key. */
 const kept = name => sessionStorage.getItem(name) ?? localStorage.getItem(name);
 
@@ -57,17 +60,30 @@ export async function enter() {
 	const link = new URLSearchParams(location.hash.slice(1) || location.search);
 	const code = link.get('enter');
 	if (!code) {
+		if (!usage.post && sessionStorage.getItem(OFFERS_USAGE) === 'yes' && !isAway() && !isGuest()) {
+			usage.configure(sendUsage);
+		}
 		return;
 	}
+	// A new entrance can be for a guest. Drop the old permission with
+	// the old authorization header, before any work on the next link.
+	usage.configure(undefined);
+	sessionStorage.removeItem(OFFERS_USAGE);
 	history.replaceState(null, '', `/${address(link.get('project'), link.get('goal'))}`);
 	const response = await ask('/api/enter', { method: 'POST', body: code });
 	if (response.ok) {
-		const { key, guest, build } = await response.json();
+		const { key, guest, build, usage: offered } = await response.json();
 		const place = link.get('keep') === 'yes' && isAway() ? localStorage : sessionStorage;
 		[sessionStorage, localStorage].forEach(place => [KEY, GUEST, BUILD].forEach(name => place.removeItem(name)));
 		sessionStorage.removeItem(DESKTOP);
 		if (!guest && build) place.setItem(BUILD, build);
-		if (!guest && link.get('desktop') === 'yes' && !isAway()) sessionStorage.setItem(DESKTOP, 'yes');
+		if (!guest && link.get('desktop') === 'yes' && !isAway()) {
+			sessionStorage.setItem(DESKTOP, 'yes');
+			if (offered === true) {
+				sessionStorage.setItem(OFFERS_USAGE, 'yes');
+				usage.configure(sendUsage);
+			}
+		}
 		place.setItem(KEY, key);
 		place.setItem(GUEST, guest ? 'yes' : 'no');
 	} else if (!kept(KEY)) {
@@ -94,6 +110,14 @@ async function send(path, options) {
 	return response;
 }
 
+// This request never contains the location, project or a regular RPC body.
+async function sendUsage(message) {
+	const response = await send('/api/usage', {
+		method: 'POST', body: JSON.stringify(message), keepalive: message.kind === 'stop',
+	});
+	return response.json();
+}
+
 /** `project`: the folder that this is about. */
 export async function call(method, params = {}, project = whereabouts().project) {
 	// Only these object snapshots contain times that must be compared with
@@ -101,12 +125,15 @@ export async function call(method, params = {}, project = whereabouts().project)
 	const clock = method === 'projects/list' || method === 'projects/forget' || method === 'goals/list'
 		|| ['oversight/open', 'oversight/demo', 'oversight/canary', 'oversight/audit', 'oversight/review'].includes(method);
 	const body = JSON.stringify({ project, method, params, clock: clock || undefined });
+	const observe = usage.begin(method, params?.command);
 	const answer = await (await send('/api/call', { method: 'POST', body })).json().catch(() => {
 		throw new Lost();
 	});
 	if (answer.error !== undefined) {
+		observe?.(false);
 		throw new Error(answer.error);
 	}
+	observe?.(answer.result?.repository !== false);
 	return clock && Number.isSafeInteger(answer.at) ? { ...answer.result, at: answer.at } : answer.result;
 }
 

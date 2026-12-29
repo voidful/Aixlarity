@@ -13,6 +13,7 @@ mod overview;
 mod project_service;
 mod share;
 mod ui;
+mod usage;
 
 use std::env;
 use std::io::{self, Write};

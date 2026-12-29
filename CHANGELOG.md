@@ -6,6 +6,20 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.25.0] — 2026-12-29
+
+### 在桌面版分享遇到的問題
+
+- 從首頁或「快速鍵與設定」開啟「使用分析」，可以告訴我們哪一步遇到問題、希望先改善什麼。按「確認送出」才會傳送答案。
+- [桌面版使用分析](https://aixlarity.com/faq/#desktop-analytics)預設關閉。同意只對目前的視窗有效，最長 24 小時，隨時可以關閉。開啟後會統計操作類別和結果，不含專案名稱、指令或錯誤訊息。官網另行徵求同意，手機版維持原狀。
+- [離線報表](https://github.com/voidful/Aixlarity/tree/app-v0.25.0/experiments/analytics)分開呈現官網與桌面版的操作、卡關、重試成功和主動回覆。
+
+### Share a problem from the desktop app
+
+- Open **Usage analytics** on the home screen or under **Keys and settings** to tell us where you got stuck and what to improve first. Only **Confirm and send** shares your choices.
+- [Desktop analytics](https://aixlarity.com/en/faq/#desktop-analytics) is off by default. Allow it for one window for up to 24 hours and turn it off at any time. It counts action categories and outcomes without project names, commands or error messages. The website asks separately. The mobile app is unchanged.
+- The [offline report](https://github.com/voidful/Aixlarity/tree/app-v0.25.0/experiments/analytics) separates website and desktop attempts, obstacles, recoveries and voluntary answers.
+
 ## [0.24.1] — 2026-12-29
 
 ### 手機配對與瀏覽器分享

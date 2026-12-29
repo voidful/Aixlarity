@@ -852,6 +852,31 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .appearance option { color: var(--ink); background: var(--side); }
 .help .popover a { color: var(--work); }
 .help .preferences { margin-top: 18px; }
+button.usage-choice { display: inline-flex; align-items: center; color: var(--dim); text-decoration: none; min-height: 34px; }
+button.usage-choice[data-active=true], .usage-settings summary { color: var(--work); font-weight: 600; }
+.usage-choice[data-active=true]::before {
+	content: ''; display: inline-block; width: .55em; height: .55em; border-radius: 50%;
+	background: var(--work); margin-inline-end: 6px; vertical-align: .08em;
+}
+dialog.usage-settings {
+	width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); overflow: auto;
+	color: var(--ink); background: var(--side); border: 1px solid var(--edge); border-radius: 16px;
+	padding: clamp(16px, 3vw, 26px); font-size: 14px; line-height: 1.6;
+	box-shadow: 0 18px 68px #03172938;
+}
+.usage-settings::backdrop { background: #051a3080; }
+.usage-settings header, .usage-buttons { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.usage-settings h2 { color: var(--ink); font-size: 19px; margin: 0; }
+.usage-settings p { margin: 14px 0; }
+.usage-settings :is(.usage-status, .received) {
+	background: var(--sunk); border-radius: 8px; font-weight: 600; padding: 10px 13px;
+}
+.usage-settings :is(.usage-status[data-active=true], .received) { color: var(--work); background: var(--work-ahead); }
+.usage-buttons { flex-wrap: wrap; margin-top: 18px; }
+.usage-buttons button { flex: 1 1 auto; min-height: 40px; }
+.usage-settings form { border-top: 1px solid var(--line); margin-top: 20px; }
+.usage-settings label { display: grid; gap: 5px; margin-top: 14px; font-weight: 600; }
+.usage-settings select { width: 100%; min-width: 0; height: 42px; font-weight: 400; }
 .task-feedback { display: grid; gap: 5px; margin-top: 18px; line-height: 1.55; overflow-wrap: anywhere; }
 .task-feedback .dim { font-size: 13px; }
 .side .task-feedback { border-top: 1px solid var(--line); padding-top: 14px; }

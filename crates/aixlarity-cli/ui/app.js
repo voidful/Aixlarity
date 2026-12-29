@@ -30,11 +30,24 @@ import { before, blank, locked, start } from './start.js';
 import { ticket } from './ticket.js';
 import { waits } from './waits.js';
 import { agents, fold, standing } from './words.js';
+import { usage } from './usage.js';
+import { usageSettings } from './usage-settings.js';
 
 const root = document.getElementById('app');
 document.documentElement.lang = language;
 initAppearance();
 const VIEW = 'aixlarity-view';
+usage.notify = () => {
+	if (!usage.post) app.usageDialog = undefined;
+	schedule();
+};
+document.addEventListener('visibilitychange', () => {
+	if (!document.hidden) usage.active();
+});
+window.addEventListener('pagehide', () => {
+	app.usageDialog = undefined;
+	usage.stop();
+});
 
 const app = {
 	// For labels only. The server enforces the guest's access in share.rs.
@@ -334,6 +347,7 @@ function entitle(goal = app.goal) {
 
 function fail(error) {
 	if (error instanceof Locked) {
+		usage.configure(undefined);
 		app.locked = true;
 	} else if (error instanceof Lost) {
 		app.lost ??= serverNow(app);
@@ -542,7 +556,7 @@ function draw() {
 			width: app.size.width - GUTTER - 40, height: app.size.height - TOP - 12,
 		});
 	}
-	render(root, screen());
+	render(root, screen(), usageSettings(app));
 	pointed(app);
 	settle();
 	const drawn = root.querySelector('.did ol');
@@ -633,7 +647,7 @@ function toast() {
 }
 
 function closePopover(event) {
-	if (app.popover && !event.target.closest('.popover, .opens')) {
+	if (app.popover && !event.target.closest('.popover, .opens, .usage-settings')) {
 		app.popover = undefined;
 		schedule();
 	}
@@ -701,6 +715,7 @@ function reveal() {
 
 document.onkeydown = event => {
 	// Leave Escape and Tab to the modal. In particular, no approval shortcuts.
+	if (app.usageDialog) return;
 	if (app.inspection) {
 		if (event.key === 'Escape' && !event.target.closest('textarea, input, select')) leaveOversight(app);
 		return;

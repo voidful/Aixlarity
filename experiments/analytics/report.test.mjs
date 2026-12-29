@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { fromExport, summarize, query, fromApi } from './report.mjs';
 import { exportWeek } from './export.mjs';
+import { measurement } from '../../cloud/desktop-usage/worker.mjs';
+import { desktopTasks, desktopPains, desktopNeeds } from '../../crates/aixlarity-cli/ui/usage-codes.js';
 
 const header = 'eventName,ax_surface,ax_page,ax_lang,ax_step,ax_pain,ax_need,eventCount';
 const rows = [
@@ -19,6 +21,49 @@ const rows = [
     'ax_need_submit,site,home,en,need.quota.progress,quota,progress,1',
 ];
 const fixture = [header, ...rows].join('\r\n');
+
+test('relay events round trip through a combined export without mixing denominators', () => {
+    const actions = [{ kind: 'start' }, { kind: 'need_open' }, { kind: 'need_cancel' },
+        { kind: 'need_submit', pain: 'repo', need: 'handoff' }];
+    for (const task of desktopTasks) for (const outcome of ['blocked', 'recovered']) {
+        actions.push({ kind: 'operation', task, outcome });
+    }
+    const desktopRows = actions.flatMap(event => measurement({ consent: 'desktop-v1',
+        client: '73cef04a74bf4694a634409baa02f418', lang: 'zh_tw', event }).events.map(({ name, params }) =>
+        [name, params.ax_surface, params.ax_page, params.ax_lang, params.ax_step, params.ax_pain, params.ax_need, 1].join(',')));
+    const data = fromExport([fixture, ...desktopRows].join('\n'));
+    const compact = desktopRows.map(r => r.split(',').filter((_, i) => i < 5 || i === 7).join(','));
+    assert.equal(data.excluded, 0);
+    assert.deepEqual(summarize(data), summarize(fromExport(fixture)));
+    const desktop = summarize(data, '', '', 'desktop');
+    assert.deepEqual(desktop, summarize(fromExport([header.replace('ax_pain,ax_need,', ''), ...compact].join('\n')), '', '', 'desktop'));
+    assert.deepEqual([desktop.views, desktop.opens, desktop.answers, desktop.cancels], [1, 1, 1, 1]);
+    assert.deepEqual(desktop.pairs, [['repo/handoff', 1]]);
+    assert.equal(desktop.actions.length, desktopTasks.length);
+    assert.equal(summarize(data, 'en', '', 'desktop').views, 0);
+    for (const key of desktopTasks) {
+        assert.deepEqual(desktop.problems.find(p => p.key === key), { key, attempts: 1, blocked: 1, recovered: 1 });
+    }
+    for (const f of ['page_view,desktop,workspace,en,,,,1', 'ax_desktop_start,site,home,en,,,,1',
+        'ax_success,desktop,workspace,en,copy_done,,,1', 'ax_need_submit,desktop,workspace,en,need.repo.price,repo,price,1']) {
+        assert.equal(fromExport(header + '\n' + f).excluded, 1);
+    }
+});
+
+test('the weekly reader accepts only the fixed desktop choices and preserves the surface', async () => {
+    const answers = desktopPains.flatMap(pain => desktopNeeds.map(need => ({
+        dimensionValues: ['ax_need_submit', 'desktop', 'workspace', 'en', 'need.' + pain + '.' + need, pain, need].map(value => ({ value })),
+        metricValues: [{ value: '1' }],
+    })));
+    assert.deepEqual(query.dimensionFilter.filter.inListFilter.values, ['site', 'desktop']);
+    const result = await exportWeek('123456789', 'temporary', async () => Response.json({
+        dimensionHeaders: query.dimensions, metricHeaders: query.metrics, rowCount: answers.length, rows: answers,
+    }));
+    const data = fromApi(result);
+    assert.equal(summarize(data, '', '', 'desktop').answers, answers.length);
+    assert.equal(summarize(data).answers, 0);
+    assert.equal(data.excluded, 0);
+});
 
 test('five dimensions in one GA4 free-form CSV give the same result as the API', () => {
     const compact = [header, ...rows].map(line => line.split(',').filter((_, i) => i < 5 || i === 7).join(',')).join('\n');

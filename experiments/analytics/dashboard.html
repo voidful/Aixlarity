@@ -41,31 +41,32 @@ code{overflow-wrap:anywhere}
 </head>
 <body>
 <header><div>
-<b>AIXLARITY　/　官網分析</b>
+<b>AIXLARITY　/　官網與桌面版</b>
 <h1>使用者在哪裡卡住？</h1>
 <p>先看操作有沒有成功，再看使用者親自選了哪些需求。資料只在這台電腦處理。</p>
 </div></header>
 <main>
 <div class="controls">
     <label>匯入 GA4 彙整報表<input id="source" type="file" accept=".csv,.tsv,.json"></label>
-    <label>頁面語言<select id="lang" disabled><option value="">全部語言</option><option value="zh_tw">繁體中文</option><option value="en">英文</option></select></label>
+    <label>使用介面<select id="surface" disabled><option value="site">官網</option><option value="desktop">桌面版</option></select></label>
+    <label>介面語言<select id="lang" disabled><option value="">全部語言</option><option value="zh_tw">繁體中文</option><option value="en">英文</option></select></label>
     <label>官網頁面<select id="page" disabled><option value="">所有頁面</option></select></label>
 </div>
 <p role="status" id="notice">尚未匯入資料。請選擇 GA4 探索匯出的 CSV，或 Google Analytics Data API 的彙整 JSON。</p>
 <details><summary>如何準備報表？</summary>
-<p>在 GA4「探索」建立任意形式的表格。在「列」加入「事件名稱」、<code>ax_surface</code>、<code>ax_page</code>、<code>ax_lang</code>、<code>ax_step</code>，指標選「事件計數」。以 <code>ax_surface = site</code> 篩選，保留未設定的欄位。匯出前請確認日期範圍和列數涵蓋所需的資料。</p>
+<p>在 GA4「探索」建立任意形式的表格。在「列」加入「事件名稱」、<code>ax_surface</code>、<code>ax_page</code>、<code>ax_lang</code>、<code>ax_step</code>，指標選「事件計數」。將 <code>ax_surface</code> 限於 <code>site</code> 或 <code>desktop</code>。保留其他欄位中未設定的值。匯出前請確認日期範圍和列數。</p>
 <p>每次只讀取一份檔案。請勿匯入個人明細、試用回饋或尚未彙整的資料。</p>
 </details>
 <div id="results" hidden>
 <div class="totals">
-    <article>納入分析的頁面瀏覽次數<b id="views"></b></article>
+    <article><span id="unit">納入分析的頁面瀏覽次數</span><b id="views"></b></article>
     <article>開啟需求表單次數<b id="opens"></b></article>
     <article>確認送出的回覆數<b id="answers"></b></article>
 </div>
 <p id="coverage"></p>
 <section>
     <h2>哪些操作需要協助？</h2>
-    <p>同一次頁面瀏覽，每個步驟的嘗試、卡關、重試成功各計一次。沒有觀察到重試成功時，無法判斷使用者是否放棄。</p>
+    <p id="basis"></p>
     <div id="problems"></div>
 </section>
 <div class="pair">
@@ -78,12 +79,12 @@ code{overflow-wrap:anywhere}
     <div id="pairs"></div>
 </section>
 <section>
-    <h2>使用者看過的功能說明與點過的連結</h2>
-    <p>開啟說明與點選連結只能表示興趣。無法據此確認下載完成、加入測試或訂閱。</p>
+    <h2 id="action-title"></h2>
+    <p id="action-info"></p>
     <div id="actions"></div>
 </section>
 <section><h2>如何解讀這份報表？</h2>
-<p>只涵蓋同意分析且成功傳送的瀏覽。同一人可以瀏覽多次。頁面瀏覽、事件與需求回覆都無法核對真人身分，請與全球試用研究和商店人數分開看。比較不同期間時，請留意同意比例、來源和樣本大小可能不同。</p></section>
+<p>只涵蓋同意分析且成功傳送的紀錄。同一人可以瀏覽多次，或在多個視窗開啟分析。官網和桌面版分開計算。無法用這份資料核對真人身分，請與全球試用研究和商店人數分開看。</p></section>
 </div>
 </main>
 <script type="module">

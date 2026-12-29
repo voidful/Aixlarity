@@ -9,6 +9,7 @@ Facts, as of the date in the sitemap:
 - [Android closed test](https://aixlarity.com/en/android/) for the companion app. Use the same Google account for the group, Google Play opt-in and installation. Test the offline demo without a purchase. Google Play participation is separate from product feedback.
 - [Voluntary study](https://aixlarity.com/en/participate/) recruiting 500 developers worldwide. Official-site submission requires explicit confirmation and supports withdrawal. Self-reports and automated scenarios are counted separately from verified participants.
 - [Browser exercise](https://aixlarity.com/en/try/) with six downloadable practice projects. Replays recorded outcomes from the built-in scripted executor. The page runs no commands and calls no AI.
+- In 0.25.0, [desktop analytics](https://aixlarity.com/en/faq/#desktop-analytics) is off by default and separate from site analytics. Opt in for one window for up to 24 hours. An optional two-choice form sends answers only on confirmation.
 - In 0.24.1, choose [Share → Copy pairing command](https://aixlarity.com/en/many-agents/#mobile) in the current desktop goal. Browser links have separate permissions. Switching goals clears the displayed QR code. Existing read-only links still point to the original goal until revoked or the server exits.
 - In 0.24.0, the [Team report](https://aixlarity.com/en/many-agents/#team-report) and `aixlarity goal explain` link each ticket to its authors, reviewers, prerequisites, changed files and check records. [Find a request](https://aixlarity.com/en/many-agents/#requests) in a group or compare edits from two windows before saving.
 - In 0.23.0, [review new changes](https://aixlarity.com/en/many-agents/#result-review) while other agents continue. The app checks the displayed version before applying or sending work. Use `aixlarity goal diff --json` to obtain a goal ID and revision, `diff --since` to compare and `accept --revision` or `push --revision` with the full goal ID to require an exact match.
@@ -1474,6 +1475,12 @@ Claude Code、Codex、Gemini CLI、Antigravity 和 Copilot CLI。同一個專案
 瀏覽器會記住你的決定，並在同意後為這個分頁產生隨機代碼。分析程式會在獨立的 usage.aixlarity.com 使用工作階段 Cookie。Google 會收到連線時的 IP 位址、瀏覽器和裝置等基本資訊。分析事件不包含搜尋字詞、專案名稱、程式碼、網址參數或帳號。我們關閉廣告個人化功能。離線練習和試用回饋表不載入這項分析。[Google 如何處理資料](https://policies.google.com/technologies/partner-sites?hl=zh-TW)
 
 按「關閉分析」即可停止之後的傳送，並清除這個分頁的隨機代碼。已送出的統計資料無法逐筆撤回。瀏覽器若啟用「請勿追蹤」或「全球隱私控制」，網站會維持關閉。拒絕分析不影響使用，也可以改用獨立的[試用回饋表](https://aixlarity.com/participate/)。
+
+#### 桌面版也會分享使用情形嗎？
+
+預設關閉。從桌面版首頁或「快速鍵與設定」開啟「使用分析」，按「只同意這個視窗」後才會開始。按「關閉使用分析」、重新載入或關閉視窗就會停止，最長 24 小時。官網要另外同意，手機版沒有這項分析。
+
+Cloudflare 會將這個視窗的臨時隨機代碼、介面語言、操作類別和結果轉送給 Google Analytics 4，讓我們找出容易卡住的步驟。資料不含帳號、專案名稱、程式碼、提示詞或錯誤訊息。你也可以選擇問題與需求，按「確認送出」才會傳送答案。已送出的資料無法逐筆撤回。
 
 #### 填寫回饋時，會自動送出我的資料嗎？
 
@@ -4373,6 +4380,12 @@ Analytics is off by default. Only after you select Allow in [site analytics sett
 Your browser remembers your choice. With permission, the site creates a random code for this tab. Analytics uses session cookies on the separate usage.aixlarity.com domain. Google receives network information including your IP address and basic browser and device data. Events exclude search terms, project names, code, URL parameters and accounts. Ad personalization is disabled. The offline practice and study feedback form do not load analytics. [How Google uses data](https://policies.google.com/technologies/partner-sites)
 
 Turn off analytics to stop future events and clear the tab code. Individual answers already sent cannot be withdrawn. Do Not Track or Global Privacy Control keeps analytics off. You can still use the entire site and the independent [study feedback form](https://aixlarity.com/en/participate/).
+
+#### Does the desktop app share usage data?
+
+Analytics is off by default. Open **Usage analytics** on the desktop home screen or in **Keys and settings**, then select **Allow for this window**. Sharing stops when you turn it off, reload or close the window, or after 24 hours. The website asks separately. The mobile app has no such analytics.
+
+Cloudflare relays a temporary random window code, interface language, action categories and outcomes to Google Analytics 4 to help us find difficult steps. These events exclude accounts, project names, code, prompts and error messages. You can also pick a problem and a request. Only **Confirm and send** shares your answers. Individual events cannot be withdrawn.
 
 #### Does the feedback form automatically send my answers?
 

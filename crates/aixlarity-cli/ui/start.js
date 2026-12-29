@@ -52,7 +52,7 @@ export function start(app) {
 	const { goals } = workspace;
 	const name = workspace.workspace.split(/[\\/]/).filter(Boolean).at(-1);
 	return h('main.start.setup', {},
-		masthead(launchOversight(app)), strip(app),
+		masthead(launchOversight(app), app), strip(app),
 		h('div.where', {},
 			h('button.link', { type: 'button', onclick: () => app.go(), title: t`All projects` }, icon('back'), t`Projects`),
 			name && h('b.project-name', { title: workspace.workspace }, name),

@@ -81,6 +81,9 @@ const ASSETS: &[(&str, &str, &str, &str)] = assets![
     "/style.css", "text/css; charset=utf-8", "style.css";
     "/icon.svg", "image/svg+xml", "icon.svg";
     "/api.js", JS, "api.js";
+    "/usage.js", JS, "usage.js";
+    "/usage-codes.js", JS, "usage-codes.js";
+    "/usage-settings.js", JS, "usage-settings.js";
     "/app.js", JS, "app.js";
     "/appearance.js", JS, "appearance.js";
     "/choice.js", JS, "choice.js";
@@ -148,6 +151,8 @@ pub struct Site {
     goals: GoalService,
     projects: ProjectService,
     scrutiny: crate::oversight::panel::Panel,
+    /// Only an app process offers local windows an analytics choice.
+    usage: Option<crate::usage::Usage>,
     address: SocketAddr,
     codespace: Option<Codespace>,
     key: String,
@@ -212,6 +217,7 @@ impl Site {
     pub async fn open(
         port: Option<u16>,
         codespace: Option<Codespace>,
+        usage: Option<crate::usage::Usage>,
     ) -> io::Result<(Arc<Self>, TcpListener)> {
         let bind = |port| TcpListener::bind((Ipv4Addr::LOCALHOST, port));
         let listener = match port {
@@ -225,6 +231,7 @@ impl Site {
         let site = Arc::new(Self {
             projects: ProjectService::new(goals.clone()),
             scrutiny: Default::default(),
+            usage,
             goals,
             address: listener.local_addr()?,
             codespace,
@@ -466,8 +473,12 @@ impl Site {
             ("POST", "/api/enter") => {
                 let code = String::from_utf8_lossy(&request.body);
                 if self.take(code.trim()) {
-                    let answer =
-                        json!({"key": self.key, "build": crate::feedback::build()}).to_string();
+                    let answer = json!({
+                        "key": self.key,
+                        "build": crate::feedback::build(),
+                        "usage": self.local_usage(request).is_some(),
+                    })
+                    .to_string();
                     return http::respond(stream, 200, JSON, answer.as_bytes()).await;
                 }
                 let guests = self.guests.lock().unwrap().clone();
@@ -480,6 +491,14 @@ impl Site {
             }
             (_, path) if path.starts_with("/api/") && visitor.is_none() => {
                 http::respond(stream, 401, JSON, b"{}").await
+            }
+            ("POST", "/api/usage") => {
+                let (Some(Visitor::Owner), Some(usage)) = (visitor, self.local_usage(request))
+                else {
+                    return http::respond(stream, 403, JSON, b"{}").await;
+                };
+                let answer = usage.handle(&request.body).await.to_string();
+                http::respond(stream, 200, JSON, answer.as_bytes()).await
             }
             ("POST", "/api/call") => {
                 let call: Value = serde_json::from_slice(&request.body).unwrap_or_default();
@@ -517,6 +536,20 @@ impl Site {
             },
             _ => http::respond(stream, 404, "text/plain", b"Not found.").await,
         }
+    }
+
+    // The shared page also serves tunnels, guests and Codespaces. None of
+    // those can opt a window into analytics, even with a valid entrance code.
+    fn local_usage(&self, request: &Request) -> Option<&crate::usage::Usage> {
+        if self.codespace.is_some()
+            || request.header("host")? != self.address.to_string()
+            || request.header("origin")? != self.origin()
+            || matches!(request.header("dnt"), Some("1" | "yes"))
+            || request.header("sec-gpc") == Some("1")
+        {
+            return None;
+        }
+        self.usage.as_ref()
     }
 
     fn is_for_us(&self, request: &Request) -> bool {
@@ -797,7 +830,7 @@ pub async fn run(folder: &Path, options: Options) -> anyhow::Result<()> {
     };
     let codespace = Codespace::here();
     let in_codespace = codespace.is_some();
-    let (site, listener) = Site::open(port, codespace).await?;
+    let (site, listener) = Site::open(port, codespace, None).await?;
     site.remember(Settings::read());
     tokio::spawn(site.clone().call_the_user());
     tokio::spawn(site.clone().listen(listener));
@@ -952,7 +985,7 @@ mod tests {
     }
 
     async fn site_in(codespace: Option<Codespace>) -> Arc<Site> {
-        let (site, listener) = Site::open(Some(0), codespace).await.unwrap();
+        let (site, listener) = Site::open(Some(0), codespace, None).await.unwrap();
         tokio::spawn(site.clone().listen(listener));
         site
     }
@@ -982,6 +1015,56 @@ mod tests {
 
     fn code(site: &Site) -> String {
         site.link(None).split_once("enter=").unwrap().1.to_string()
+    }
+
+    #[tokio::test]
+    async fn usage_is_only_offered_to_the_local_app_owner() {
+        let browser = site().await;
+        let here = |site: &Site| format!("Host: {}\r\nOrigin: {}", site.address, site.origin());
+        let auth = |site: &Site| format!("{}\r\nAuthorization: Bearer {}", here(site), site.key);
+        let endpoint = "POST /api/usage";
+        let stop = r#"{"kind":"stop","permit":"gone"}"#;
+        let enter = "POST /api/enter";
+        let offered = |body: String| serde_json::from_str::<Value>(&body).unwrap()["usage"].clone();
+        assert_eq!(
+            offered(
+                ask(&browser, enter, &here(&browser), &code(&browser))
+                    .await
+                    .1
+            ),
+            false
+        );
+        assert_eq!(ask(&browser, endpoint, &auth(&browser), stop).await.0, 403);
+        let (app, listener) = Site::open(Some(0), None, Some(crate::usage::Usage::default()))
+            .await
+            .unwrap();
+        tokio::spawn(app.clone().listen(listener));
+        assert_eq!(
+            offered(ask(&app, enter, &here(&app), &code(&app)).await.1),
+            true
+        );
+        assert_eq!(ask(&app, endpoint, &here(&app), stop).await.0, 401);
+        assert_eq!(ask(&app, endpoint, &auth(&app), stop).await.0, 200);
+        let guest = Guest {
+            project: "private".into(),
+            goal: "one".into(),
+        };
+        app.guests
+            .lock()
+            .unwrap()
+            .push(("invite".into(), "guest".into(), guest));
+        for header in [
+            format!("{}\r\nAuthorization: Bearer guest", here(&app)),
+            format!("{}\r\nDNT: 1", auth(&app)),
+            format!("{}\r\nSec-GPC: 1", auth(&app)),
+            format!("Host: {}\r\nAuthorization: Bearer {}", app.address, app.key),
+            format!(
+                "Host: localhost:4800\r\nOrigin: http://localhost:4800\r\nAuthorization: Bearer {}",
+                app.key
+            ),
+        ] {
+            assert_eq!(ask(&app, endpoint, &header, stop).await.0, 403);
+        }
     }
 
     #[tokio::test]
