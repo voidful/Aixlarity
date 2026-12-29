@@ -68,6 +68,10 @@ test('only a configured tag receives events and revocation stops the client', ()
     assert.equal(script.referrerPolicy, 'no-referrer');
     assert.equal(script.src, 'https://www.googletagmanager.com/gtag/js?id=' + id);
     const config = frame.window.dataLayer.find(call => call[0] === 'config')[2];
+    const bootstrap = frame.window.dataLayer.findIndex(call => call[0] === 'js');
+    const preset = frame.window.dataLayer.findIndex(call => call[0] === 'set' && call[1]?.client_id);
+    assert.ok(preset >= 0 && preset < bootstrap, 'a real stream can initialize as soon as js runs');
+    assert.deepEqual(frame.window.dataLayer[preset][1], config);
     assert.match(config.client_id, /^\d{1,10}\.\d{1,10}$/);
     assert.ok(Number(config.client_id.split('.')[0]) < 0x80000000);
     frame.respond(config.client_id);

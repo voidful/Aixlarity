@@ -25,14 +25,19 @@
             ad_personalization: 'denied', personalization_storage: 'denied',
         });
         tag('set', 'ads_data_redaction', true);
-        tag('js', new Date());
-        tag('config', id, {
+        const options = {
             send_page_view: false, client_id: tabId,
             page_location: site + path, page_referrer: '', page_title: 'Aixlarity / ' + page,
             allow_google_signals: false, allow_ad_personalization_signals: false,
             cookie_domain: location.hostname, cookie_expires: 0, cookie_update: false,
             cookie_flags: 'SameSite=Strict;Secure',
-        });
+        };
+        // A provisioned stream can auto-configure on "js", before "config".
+        // Set the same restrictions first so even that initial page view
+        // stays off, and the tab code and cookie scope never use defaults.
+        tag('set', options);
+        tag('js', new Date());
+        tag('config', id, options);
         const script = document.createElement('script');
         script.src = 'https://www.googletagmanager.com/gtag/js?id=' + id;
         script.referrerPolicy = 'no-referrer';

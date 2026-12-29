@@ -38,6 +38,8 @@ window.dataLayer.push = send;
 
 
 class Fixture:
+    stream = "G-TESTONLY00"
+
     def __init__(self, browser, dnt=False, unavailable=False):
         self.context = browser.new_context(service_workers="block", reduced_motion="reduce")
         self.context.route("**/*", self.intercept)
@@ -64,7 +66,7 @@ class Fixture:
             if not path.is_file() or ROOT not in path.resolve().parents:
                 return route.fulfill(status=404)
             if path.suffix == ".html":
-                html = re.sub('data-usage="[^"]*"', 'data-usage="G-TESTONLY00"', path.read_text())
+                html = re.sub('data-usage="[^"]*"', f'data-usage="{self.stream}"', path.read_text())
                 return route.fulfill(body=html, content_type="text/html; charset=utf-8")
             if path.suffix in {".mjs", ".js"}:
                 return route.fulfill(path=path, content_type="text/javascript")
@@ -299,9 +301,11 @@ def phone(browser):
     f.check()
 
 
-def verify_tag(browser, tag_path):
+def verify_tag(browser, tag_path, stream_id="G-TESTONLY00"):
     """Replay a downloaded public tag. Never forward a request to the network."""
     class Replay(Fixture):
+        stream = stream_id
+
         def intercept(self, route):
             request = route.request
             url = urlsplit(request.url)
@@ -309,7 +313,7 @@ def verify_tag(browser, tag_path):
                 return super().intercept(route)
             if SECRET in request.url + str(request.headers) + (request.post_data or "") or "referer" in request.headers:
                 self.errors.append("unexpected page data in tag traffic")
-            if request.url == "https://www.googletagmanager.com/gtag/js?id=G-TESTONLY00":
+            if request.url == "https://www.googletagmanager.com/gtag/js?id=" + self.stream:
                 return route.fulfill(path=tag_path, content_type="text/javascript")
             if url.netloc.endswith(".google-analytics.com") and url.path == "/g/collect":
                 query = dict(parse_qsl(url.query))
@@ -330,13 +334,17 @@ def verify_tag(browser, tag_path):
         if len(f.sent) >= 3:
             break
         page.wait_for_timeout(100)
+    for cookie in f.context.cookies():
+        if cookie["name"].startswith("_ga"):
+            assert cookie["domain"].lstrip(".") == "usage.aixlarity.com" and cookie["expires"] <= 0
     page.locator("[data-decline]").click()
     expect(page.locator("#site-usage iframe")).to_have_count(0)
+    assert not any(c["name"].startswith("_ga") for c in f.context.cookies())
     f.context.close()
     assert not f.errors, f.errors
     assert sorted(e.get("en", "") for e in f.sent) == ["ax_need_open", "ax_need_submit", "page_view"]
     for e in f.sent:
-        assert e["tid"] == "G-TESTONLY00" and e["dl"] == SITE + "/en/" and not e.get("dr")
+        assert e["tid"] == stream_id and e["dl"] == SITE + "/en/" and not e.get("dr")
         assert re.fullmatch(r"\d{1,10}\.\d{1,10}", e["cid"]) and int(e["cid"].split(".")[0]) < 0x80000000
         assert e.get("npa") == "1" and e["ep.ax_page"] == "home" and e["ep.ax_surface"] == "site"
         if e["en"] == "ax_need_submit":
@@ -349,8 +357,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("engine", choices=["chromium", "webkit", "firefox"])
     parser.add_argument("--output", type=Path)
-    parser.add_argument("--tag-script", type=Path, help="Local gtag.js for G-TESTONLY00. No requests leave this fixture.")
+    parser.add_argument("--tag-script", type=Path, help="Local gtag.js. No requests leave this fixture.")
+    parser.add_argument("--tag-id", default="G-TESTONLY00", help="Public ID matching the local script")
     args = parser.parse_args()
+    if not re.fullmatch(r"G-[A-Z0-9]{8,15}", args.tag_id):
+        parser.error("Invalid measurement ID")
     if args.output:
         args.output.mkdir(parents=True, exist_ok=True)
     with sync_playwright() as pw:
@@ -371,7 +382,7 @@ def main():
         assert not down.sent
         down.check()
         if args.tag_script:
-            verify_tag(browser, args.tag_script)
+            verify_tag(browser, args.tag_script, args.tag_id)
             print(args.engine, "verified locally intercepted Google tag requests")
         browser.close()
     print(args.engine, "passed consent, sandbox, survey, problems, recovery, revocation and blocked tag")
