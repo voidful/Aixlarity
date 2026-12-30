@@ -289,3 +289,5 @@ Apache-2.0
 <p align="center">
   <sub>由 <a href="https://github.com/voidful">@voidful</a> 開發，讓多個代理一起完成同一個專案。</sub>
 </p>
+
+[文件](docs) · [Rust 工作區](Cargo.toml) · [練習](exercises) · [版本紀錄](CHANGELOG.md)
