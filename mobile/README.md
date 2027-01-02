@@ -2,9 +2,9 @@
 
 [English](#english)
 
-iOS 與 Android 共用的 Flutter 用戶端。免費版可連結一台電腦，查看連線狀態和一個目標的整合進度。訂閱 Pro 後可查看工單狀態、待處理要求、代理上限與預算，並使用遠端操作。第 7 版的單一目標連線不會傳送程式碼、檔案路徑或提示詞。需要授權、檢查修改或驗收成果時，請回到電腦。
+iOS 與 Android 共用的 Flutter 用戶端。免費版可連結一台電腦，查看連線狀態和一個目標的整合進度。訂閱 Pro 後可查看工單狀態、待處理要求、代理上限與預算，並使用遠端操作。商店版的單一目標連線不會傳送程式碼、檔案路徑或提示詞。需要授權、檢查修改或驗收成果時，請回到電腦。
 
-**1.0.0 第 7 版**　首頁和註冊頁都會說明免費版能查看的進度。第 6 版註冊頁誤寫可免費暫停，實際上所有遠端操作都需要 Pro。第 5 版無法顯示新版的免費進度摘要。Google Play 已將第 7 版發布到 Android Alpha 封閉測試管道，涵蓋 178 個國家與地區。請先[加入 Android 測試群組](https://aixlarity.com/android/)，再依[封閉測試指南](store/closed-test.md)用同一個 Google 帳號確認參加。測試不需購買訂閱。兩家商店均未確認正式開賣。
+**1.0.0 第 8 版**　首頁可直接輸入需求並離線預覽分工，進度總覽也會提醒哪些目標需要回電腦確認。Android 透過 Alpha 封閉測試發行。請先[加入 Android 測試群組](https://aixlarity.com/android/)，再依[封閉測試指南](store/closed-test.md)用同一個 Google 帳號確認參加。測試不需購買訂閱。兩家商店均未確認正式開賣。
 
 [連線說明](https://mobile.aixlarity.com/) · [支援與隱私詢問](mailto:support@eric-lam.com) · [正式簽署](#signing) · [送審資料](store/README.md)
 
@@ -108,7 +108,7 @@ flutter build appbundle --release
 python3 android/play_bundle.py sign
 ```
 
-腳本核對套件名稱、版本和簽章，再用 bundletool 驗證上傳檔。1.0.0+7 的產出為 `../dist/store-1.0.0/Aixlarity-1.0.0-7.aab`。後續上傳請使用新的版本代碼，同步更新 `pubspec.yaml` 與兩份商店 JSON。
+腳本核對套件名稱、版本和簽章，再用 bundletool 驗證上傳檔。1.0.0+8 的產出為 `../dist/store-1.0.0/Aixlarity-1.0.0-8.aab`。後續上傳請使用新的版本代碼，同步更新 `pubspec.yaml` 與兩份商店 JSON。
 
 The script checks the package and version, signs and verifies the AAB, validates it with bundletool and prints the output path. Use a [new version code](https://developer.android.com/studio/publish/versioning) for subsequent uploads and keep the two store JSON files aligned with `pubspec.yaml`. [Play App Signing](https://developer.android.com/studio/publish/app-signing) handles the APK signing key used for distribution.
 
@@ -121,7 +121,7 @@ On macOS, open `ios/Runner.xcworkspace` in Xcode. Under Runner → Signing & Cap
 ```sh
 node store/check.mjs
 flutter test
-flutter build ipa --release --build-number=7
+flutter build ipa --release --build-number=8
 ```
 
 [Flutter 的 iOS 發行流程](https://docs.flutter.dev/deployment/ios)會在成功簽署與匯出後產生 `build/ios/archive/` 中的封存檔與 `build/ios/ipa/` 中的 IPA。簽署成功不代表已上傳或通過審查。

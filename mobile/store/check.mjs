@@ -97,13 +97,16 @@ for (const [notes, platform] of [[apple.reviewNotes, 'Apple'], [google.reviewNot
     for (const label of ['Only the Aixlarity review account supplied to ' + platform, 'test purchases',
         'See store prices', 'Restore purchases', 'monthly', 'yearly']) assert.ok(notes.includes(label), label);
 }
-const ui = ['main', 'access', 'dashboard', 'common', 'dispatch', 'account']
+const ui = ['main', 'welcome', 'compose', 'access', 'dashboard', 'common', 'dispatch', 'account']
     .map(name => read('../lib/' + name + '.dart')).join('\n');
 for (const label of ['Try demo without signing in', 'Sign up free or sign in', 'Create a free account', 'Sign in with a recovery code',
     'Dispatch preview', 'Link desktop', 'Review deletion', 'Delete permanently', '離線試用，不用登入', '派工預覽',
     'See store prices', '查看商店價格', 'Restore purchases', '回復購買項目', eula]) {
     assert.ok(ui.includes(label), 'Check app label ' + label);
     assert.ok(JSON.stringify(data).includes(label), 'Review instructions missing ' + label);
+}
+for (const language of ['zh-TW', 'en-US']) {
+    bounded('Play release notes (' + language + ')', google.releaseNotes[language], 500);
 }
 assert.equal(privacy.scope.app, packageName);
 assert.equal(privacy.scope.version, version);

@@ -54,6 +54,8 @@ class Session extends ChangeNotifier {
   }
 
   Future<void> _restoreProjects(int generation) async {
+    // Store builds must not load project keys, even if a relay sends inbox data.
+    if (!kDebugMode) return;
     if (_vault case ProjectVault store) {
       if (!_keysLoaded && account?.entitled == true) {
         final saved = await store.readProjects();
@@ -294,7 +296,7 @@ class Session extends ChangeNotifier {
   Future<Pairing?> pair({bool requests = false}) async {
     if (busy) throw const Failure('stale');
     if (requests && (account?.entitled != true || demo)) throw const Failure('pro_required');
-    if (requests && !requestsEnabled) throw const Failure('unavailable');
+    if (requests && (!kDebugMode || !requestsEnabled)) throw const Failure('unavailable');
     // Saving a new pairing replaces the whole key list. Wait until the
     // existing list has been read successfully, including after unlock.
     if (requests && _vault is ProjectVault && !_keysLoaded) throw const Failure('storage');
@@ -322,7 +324,7 @@ class Session extends ChangeNotifier {
       final result = await relay.call('POST', 'pair', token: _auth, body: {});
       final expires = result['expiresAt'] as int;
       final code = result['code'] as String;
-      if (!requests) return (code: code, expiresAt: expires);
+      if (!kDebugMode || !requests) return (code: code, expiresAt: expires);
       if (!RegExp(r'^[A-Z2-9]{10}$').hasMatch(code) || expires <= now) throw const Failure('unavailable');
       final key = await RequestKey.generate();
       if (_closed || generation != _generation || account?.id != owner || account?.entitled != true) {
@@ -349,7 +351,7 @@ class Session extends ChangeNotifier {
     void Function(String, int)? sending,
   }) async {
     if (demo || account?.entitled != true) throw const Failure('pro_required');
-    if (!requestsEnabled) throw const Failure('unavailable');
+    if (!kDebugMode || !requestsEnabled) throw const Failure('unavailable');
     if (busy || !_foreground || !fresh) throw const Failure('stale');
     final current = devices.where((d) => d.id == shown.id).firstOrNull;
     if (current == null ||
