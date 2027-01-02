@@ -6,6 +6,18 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.27.0] — 2027-01-02
+
+### 規劃決策與驗收
+
+- 在確認計畫或驗收成果時，按「檢視規劃決策」，查看採用的做法、考慮過的選項、選擇理由、影響範圍和復原難度。
+- 從協作說明對照每項任務的規劃決策、檢查與互審紀錄。終端機的 `aixlarity goal explain` 也能查閱。
+
+### Planning decisions and verification
+
+- Open **Review planning decisions** while reviewing a plan or result to see the chosen approach, an alternative, the rationale, the impact and the reversibility.
+- Follow each task from its planning decision to its checks and peer review in the team report or with `aixlarity goal explain`.
+
 ## [0.26.3] — 2027-01-02
 
 ### 台灣繁體中文介面

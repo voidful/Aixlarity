@@ -10,7 +10,7 @@ import { spotlight } from './coordination.js';
 import { h } from './dom.js';
 import { assignments } from './team.js';
 import { editor } from './editor.js';
-import { openExplanation } from './explain.js';
+import { decisionsButton, openExplanation } from './explain.js';
 import { edit } from './form.js';
 import { limit } from './header.js';
 import { calling, feedback } from './help.js';
@@ -464,6 +464,7 @@ function suggestion(app, need) {
 		h('p.cause.lines', {}, t`For “`, readable(request.text), t`”`),
 		costs && h('p', {}, costs[0].toUpperCase() + costs.slice(1), t`.`),
 		request.note && h('div.says', {}, prose(request.note)),
+		decisionsButton(app, true),
 		tickets(app, need, item => what[item.detail] && h('span.dim', {}, what[item.detail])),
 		request.why && h('p.warn', {}, t`It does not fit any more: ${fromProgram(request.why)}.`),
 		h('div.buttons', {},
@@ -557,6 +558,7 @@ function accept(app, need) {
 				: t`Your project has not changed yet. Look at the result, then put it in. Nothing will be committed.`),
 		app.view !== 'result' && instructionIssues(app),
 		app.view !== 'result' && resultNotice(app),
+		!outdated(app) && !app.resultFailed && decisionsButton(app),
 		app.goal.weak_checks && h('p.warn', { role: 'status', 'data-weak-checks': 'true' },
 			t`Some checks cannot verify the result. Review the evidence before applying.`, ' ',
 			!app.guest && !app.form && h('button.link', { type: 'button', 'aria-haspopup': 'dialog',

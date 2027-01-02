@@ -1907,6 +1907,11 @@ impl Board {
         }
         let change = self.change_to(index, new);
         let old = std::mem::replace(&mut self.spec.tickets[index], new.clone());
+        if old.decision == new.decision && (change.task || old.depends_on != new.depends_on) {
+            // An edit can carry the previous form's note. The earlier plan
+            // stays in the journal when its instructions or scope change.
+            self.spec.tickets[index].decision = None;
+        }
         self.scopes[index] = self.spec.scope(new)?;
         if old.promise != new.promise {
             self.tickets[index].pending_remarks.promise = None;

@@ -239,7 +239,7 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
         <li><strong>Say that you trust it.</strong> Agents load its settings, and the checks run its code.</li>
         <li><strong>Describe the work</strong> and how to verify it. The <strong>Add tests</strong>, <strong>Resolve TODOs</strong> and <strong>Write docs</strong> buttons append examples to your draft. For example: “Add a search to the recipe pages. It should find ingredients too, and work without JavaScript.” You can also begin with an issue: choose one of your project, or paste its address on GitHub or GitLab, and read it before you send it. Paste pictures, or drop them into the box.</li>
         <li><strong>Decide when to start.</strong> Check “Plan first” and select “Plan it” to review before running. The app also pauses for explicit phrases such as “plan only”. It recognizes some phrasings, so check the button before sending. “Run goal” proceeds automatically after checks.</li>
-        <li><strong>Read the plan.</strong> Click a ticket to see which files it may change and how it will be checked. Leave remarks, and press <strong>Plan again</strong>.</li>
+        <li><strong>Read the plan.</strong> Click a ticket to see which files it may change and how it will be checked. You can also <a href="#planning-decisions">review planning decisions</a>. Leave remarks and press <strong>Plan again</strong> if needed.</li>
         <li><strong>Start after review.</strong> If you asked to review the plan, press “Start” when ready. Work runs in copies. You approve high-impact operations individually and decide which changes to apply.</li>
     </ol>
 
@@ -481,6 +481,16 @@ aixlarity goal check-instruction check resolved --goal GOAL_ID --note 15 --commi
     </div>
 
     <h2 id="recap">Work history and check results</h2>
+
+    <h3 id="planning-decisions">Review decisions and check results</h3>
+    <p>When the planner records a significant choice, select <strong>Review planning decisions</strong> from the plan. Each entry shows the approach, an alternative, the reasoning, the impact and how hard it would be to undo.</p>
+    <p>Use the same button when reviewing a result. Choose a ticket in the <strong>Team report</strong> to see its isolated checks, peer review and integration checks.</p>
+    <figure class="screen-picture wait-picture">
+        <a href="/assets/aixlarity-ui-en-decisions.png">
+            <img src="/assets/aixlarity-ui-en-decisions.png" alt="The team report explains the choice to add a standalone guide and shows a passing isolated check that was reused at integration." width="1000" height="810" loading="lazy" decoding="async">
+        </a>
+        <figcaption>Offline example. Select a ticket to see its planning decision alongside its checks.</figcaption>
+    </figure>
 
     <h3 id="team-report">Who changed a file, and did the checks pass?</h3>
     <p>Open <strong>Team</strong> and choose <strong>Team report</strong>. The same button on a ticket takes you straight to its record. In the <a href="/en/try/#shop">tea order</a>, look up “subtotal” and follow <strong>Next tickets</strong> to the receipt. Choose a file to see which tickets changed that exact path.</p>

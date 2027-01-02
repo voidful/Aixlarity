@@ -23,7 +23,7 @@ use super::journal::{Cause, CheckResult, Evidence, Mode};
 use super::launch;
 use super::repo::opening;
 use super::scheduler::plan;
-use super::spec::{Edit, Reviewer, MAX_WORKERS};
+use super::spec::{Edit, Reviewer, TicketSpec, MAX_WORKERS};
 use super::store::Store;
 use super::throttle::{room, Brake, Room};
 
@@ -40,6 +40,10 @@ pub struct GoalView {
     /// exact gaps in the report without putting commands in the live view.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub weak_checks: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub has_decisions: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub has_plan_decisions: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub requested_workers: Option<usize>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -184,6 +188,26 @@ pub fn findings(board: &Board) -> Vec<FindingView> {
             holds: known.holds(board),
         })
         .collect()
+}
+
+/// The next plan is either a proposal on a running goal or the draft before
+/// the first start. Earlier proposals belong to the journal.
+pub(super) fn plan_tickets(board: &Board) -> impl Iterator<Item = &TicketSpec> {
+    let edit = match board.request.as_ref().map(|request| &request.state) {
+        Some(Planning::Ready { edit, .. }) => Some(edit),
+        _ => None,
+    };
+    let drafted = edit.is_none() && board.mode == Mode::Draft;
+    edit.into_iter()
+        .flat_map(|edit| edit.add.iter().chain(&edit.change))
+        .chain(
+            board
+                .tickets
+                .iter()
+                .zip(&board.spec.tickets)
+                .filter(move |(ticket, _)| drafted && ticket.is_wanted())
+                .map(|(_, spec)| spec),
+        )
 }
 
 /// Words on their way to become tickets.
@@ -417,6 +441,12 @@ pub fn goal(board: &Board, running: bool, now: u64) -> GoalView {
         sequence: board.sequence,
         result_revision: board.head.clone(),
         weak_checks: board.accepted.is_none() && board.is_done() && weak_checks(board),
+        has_decisions: board
+            .tickets
+            .iter()
+            .zip(&board.spec.tickets)
+            .any(|(ticket, spec)| ticket.is_wanted() && spec.decision.is_some()),
+        has_plan_decisions: plan_tickets(board).any(|ticket| ticket.decision.is_some()),
         requested_workers: (!quotas.is_empty()).then_some(board.workers),
         quotas,
         id: board.goal.clone(),

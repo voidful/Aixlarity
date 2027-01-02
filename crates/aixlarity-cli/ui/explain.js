@@ -12,6 +12,16 @@ const PAGE = 24;
 const labels = {
 	all: t`All tickets`, unfinished: t`Not integrated`, missing: t`Missing evidence`,
 	manual: t`Manual checks`, changed: t`Edited again`, withheld: t`Had blocked handoffs`, recovered: t`Recovered`,
+	decisions: t`Planning decisions`,
+};
+const reversal = {
+	irreversible: t`Irreversible`, hard_to_reverse: t`Hard to reverse`,
+	unknown: t`Reversibility uncertain`, reversible: t`Reversible`,
+};
+const reversalOrder = Object.keys(reversal);
+const risk = decision => {
+	const rank = reversalOrder.indexOf(decision.reversibility);
+	return rank < 0 ? 2 : rank;
 };
 
 export function buildReport(data) {
@@ -24,7 +34,7 @@ export function buildReport(data) {
 			next.get(id).push(item.id);
 		}
 		const roles = [item.assigned, item.author?.by, item.reviewer, item.review?.by].filter(Boolean);
-		search.set(item.id, fold([item.id, item.title, ...item.files,
+		search.set(item.id, fold([item.id, item.title, item.decision?.choice, item.decision?.alternative, ...item.files,
 			...(item.author?.model_check?.reported ?? []), ...(item.review?.model_check?.reported ?? []),
 			...roles.flatMap(role => [role.executor, agents(role.executor), role.model])].join('\n')));
 		groups.all.push(item.id);
@@ -34,6 +44,7 @@ export function buildReport(data) {
 		if (item.manual) groups.manual.push(item.id);
 		if (item.changed_again?.length) groups.changed.push(item.id);
 		if (item.history.withheld) groups.withheld.push(item.id);
+		if (item.decision) groups.decisions.push(item.id);
 	}
 	// Decisions first, then incomplete proof, then live work. Preserve the
 	// order of integration for delivered changes touching the same file.
@@ -44,6 +55,7 @@ export function buildReport(data) {
 		return item.order ?? -1;
 	};
 	for (const ids of Object.values(groups)) ids.sort((a, b) => priority(a) - priority(b));
+	groups.decisions.sort((a, b) => risk(byId.get(a).decision) - risk(byId.get(b).decision));
 	return { data, byId, next, search, groups };
 }
 
@@ -75,12 +87,30 @@ export function explainButton(app, ticket) {
 		[4, 10, 16].map(cy => h('circle', { cx: 3.5, cy, r: 1.9 }))), t`Team report`);
 }
 
+export function decisionsButton(app, plan = false) {
+	const { id, project } = app;
+	const available = () => app.id === id && app.project === project && !app.guest && !app.form
+		&& (plan ? app.goal.has_plan_decisions : app.goal.has_decisions);
+	if (!available()) return;
+	return h('button.link', {
+		type: 'button', 'aria-haspopup': 'dialog', 'data-decision-notes': plan ? 'plan' : 'result',
+		onclick: event => {
+			if (!available()) return;
+			const preview = app.view === 'result' ? app.preview : undefined;
+			if (app.view === 'result' && (!preview || app.readingResult || app.resultFailed || preview.stale || preview.comparing
+				|| preview.revision !== app.goal.result_revision)) return;
+			return openExplanation(app, undefined, call, event.currentTarget, { filter: 'decisions', plan, preview });
+		},
+	}, t`Review planning decisions`);
+}
+
 export async function openExplanation(app, ticket, request = call, trigger, previous) {
 	if (app.guest || app.form) return;
 	const { project, id } = app;
 	const state = app.explanation = {
 		loading: true, filter: previous?.filter ?? 'all', query: previous?.query ?? '',
 		exactFile: previous?.exactFile, selected: ticket, preview: previous?.preview,
+		plan: previous?.plan ?? false,
 		limit: PAGE, detail: previous?.detail ?? Boolean(ticket), trigger,
 	};
 	const here = () => app.explanation === state && app.id === id && app.project === project && !app.guest;
@@ -189,6 +219,32 @@ function evidence(label, checks) {
 		t`${checks.executed} executed · ${checks.cached} cached · ${checks.failed} failed · ${checks.expected} expected`,
 		checks.commit && h('code', { title: checks.commit }, checks.commit.slice(0, 12)),
 	]);
+}
+
+function designDecision(decision) {
+	const fields = [
+		[t`Alternative considered`, decision.alternative],
+		[t`Why this choice`, decision.reason],
+		[t`Who or what it affects`, decision.impact],
+		[t`Reversibility`, reversal[decision.reversibility] ?? reversal.unknown],
+	];
+	return h('div.design-decision', {},
+		h('strong', { dir: 'auto' }, decision.choice),
+		h('dl', {}, fields.map(([title, value]) => [h('dt', {}, title), h('dd', { dir: 'auto' }, value)])));
+}
+
+function planDecisions(app, state) {
+	const entries = (state.report.data.plan_decisions ?? []).toSorted((a, b) => risk(a.decision) - risk(b.decision));
+	const limit = state.limit;
+	return h('section.report-planning', {},
+		!entries.length && h('p.dim', { role: 'status' }, t`No decisions recorded for this plan.`),
+		entries.slice(0, limit).map(({ ticket, title, decision }) => h('article', { key: ticket },
+			h('h3', { dir: 'auto', tabindex: -1 }, title, ' · ', h('code', {}, ticket)), designDecision(decision))),
+		entries.length > limit && h('button.more', { type: 'button', onclick: () => {
+			state.limit += PAGE;
+			app.afterDraw = () => document.querySelector(`#team-report .report-planning article:nth-of-type(${limit + 1}) h3`)?.focus();
+			app.schedule();
+		} }, t`Show more`));
 }
 
 function step(label, seq, value, detail) {
@@ -309,6 +365,8 @@ function detail(app, state) {
 			evidence(t`Isolated checks`, item.alone),
 			review(item),
 			evidence(t`Integration checks`, item.merged)),
+		item.decision && h('section.report-decision', {},
+			h('h4', {}, t`Planning decision`), designDecision(item.decision)),
 		item.files.length > 0 && h('section.report-files', {},
 			h('h4', {}, item.order ? t`Integrated files` : t`Proposed files`, ' · ', digits(item.files.length)),
 			item.files.slice(0, fileLimit).map(path => h('button.link', { key: path, type: 'button', title: t`Find this path in the team report`,
@@ -362,7 +420,7 @@ export function explanation(app) {
 		ref: el => queueMicrotask(() => { if (el.isConnected) el.showModal(); }),
 	},
 	h('header', {},
-		h('div', {}, h('h2', { id: 'report-title' }, t`Team report`,
+		h('div', {}, h('h2', { id: 'report-title' }, state.plan ? t`Planning decisions` : t`Team report`,
 			data && h('span', { title: data.title }, data.title)),
 			data && h('p.dim', {}, STATES[data.state], ' · ', t`Record ${data.sequence}`,
 				' · ', data.accepted ? t`In your project` : t`Not applied to project`)),
@@ -370,10 +428,11 @@ export function explanation(app) {
 	loading && h('p.report-info', { role: 'status' }, t`Reading…`),
 	error && h('p.report-info.bad', { role: 'alert' }, error),
 	state.mismatch && h('p.report-info.warn', { role: 'alert' },
-		t`The result changed. Refresh the result before checking this file.`),
+		state.exactFile ? t`The result changed. Refresh the result before checking this file.`
+			: t`This preview and the current result are different.`),
 	state.removed && h('p.report-info', { role: 'status' }, t`This ticket is no longer on the list.`),
-	data && overview(report),
-	data && h('div.report-grid', {}, directory(app, state), detail(app, state)),
+	data && !state.plan && overview(report),
+	data && (state.plan ? planDecisions(app, state) : h('div.report-grid', {}, directory(app, state), detail(app, state))),
 	(fresh || error) && h('footer', {},
 		fresh && h('span', { role: 'status' }, t`The goal has changed.`),
 		h('button', { type: 'button', onclick: () => openExplanation(app, state.selected, call, state.trigger, state) },

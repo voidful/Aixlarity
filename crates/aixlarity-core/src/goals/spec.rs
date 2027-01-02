@@ -214,10 +214,51 @@ pub struct TicketSpec {
     /// look less closely, also at what the checks say nothing about.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub look_at: Vec<String>,
+    /// A consequential choice made during planning, for whoever reviews the goal.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decision: Option<DesignDecision>,
     /// Accept a proposal that changes no file. Off by default, because an empty
     /// proposal usually means the agent gave up politely.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub allow_no_changes: bool,
+}
+
+/// Inspired by mattpocock/skills#1622. Keeping the choice on its ticket lets
+/// the owner find the plan and its execution evidence at the same time.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DesignDecision {
+    pub choice: String,
+    pub alternative: String,
+    pub reason: String,
+    pub impact: String,
+    pub reversibility: Reversibility,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Reversibility {
+    Reversible,
+    HardToReverse,
+    Irreversible,
+    Unknown,
+}
+
+impl DesignDecision {
+    fn validate(&self) -> Result<(), &'static str> {
+        for text in [&self.choice, &self.alternative, &self.reason, &self.impact] {
+            if text.trim().is_empty()
+                || text.chars().count() > 280
+                || text.chars().any(char::is_control)
+            {
+                return Err("decision needs a choice, alternative, reason and impact, each on one line of up to 280 characters");
+            }
+        }
+        if self.choice.trim() == self.alternative.trim() {
+            return Err("the choice and its alternative in a decision must differ");
+        }
+        Ok(())
+    }
 }
 
 /// How far one ticket may go. Only the user can change it, never an agent, and an
@@ -624,6 +665,11 @@ impl GoalSpec {
         if ticket.look_at.iter().any(|text| text.trim().is_empty()) {
             return fail("look_at must not have empty lines");
         }
+        if let Some(decision) = &ticket.decision {
+            decision
+                .validate()
+                .map_err(|why| format!("ticket '{id}': {why}"))?;
+        }
         if ticket.mandate.write.is_empty() {
             return fail("mandate.write must list what it may change");
         }
@@ -841,6 +887,39 @@ mod tests {
         let error = links(&spec.tickets, |index| index != 0).unwrap_err();
         assert!(error.contains("was removed"), "{error}");
         assert_eq!(spec.merged_checks(&spec.tickets[0])[0].name, "ok");
+    }
+
+    #[test]
+    fn a_decision_never_takes_the_place_of_a_check() {
+        let mut raw = ticket("a", &[]);
+        let legacy = goal(json!([raw.clone()])).unwrap();
+        assert!(serde_json::to_value(&legacy.tickets[0])
+            .unwrap()
+            .get("decision")
+            .is_none());
+
+        raw["decision"] = json!({
+            "choice": "Store reservations separately",
+            "alternative": "Overwrite the existing seat status",
+            "reason": "The previous reservations remain available",
+            "impact": "Existing reports read the same seat status",
+            "reversibility": "reversible",
+        });
+        for reversibility in ["reversible", "hard_to_reverse", "irreversible", "unknown"] {
+            raw["decision"]["reversibility"] = json!(reversibility);
+            assert!(goal(json!([raw.clone()])).is_ok());
+            let mut missing_check = raw.clone();
+            missing_check["checks"] = json!([]);
+            assert!(goal(json!([missing_check]))
+                .unwrap_err()
+                .contains("needs at least one check"));
+        }
+        raw["decision"]["alternative"] = raw["decision"]["choice"].clone();
+        assert!(goal(json!([raw.clone()]))
+            .unwrap_err()
+            .contains("must differ"));
+        raw["decision"]["alternative"] = json!("one line\nwith a second line");
+        assert!(goal(json!([raw])).unwrap_err().contains("each on one line"));
     }
 
     #[test]

@@ -740,7 +740,12 @@ impl GoalService {
                 })
                 .await??
             }
-            "goals/dossier" => json!(goals.dossier(&store, text("ticket")?)?),
+            "goals/dossier" => {
+                let mut dossier = goals.dossier(&store, text("ticket")?)?;
+                // Guests may open a ticket. Decision notes are served by the owner's report.
+                dossier.spec.decision = None;
+                json!(dossier)
+            }
             "goals/findings" => json!(findings(&goals.board(&store)?)),
             "goals/specs" => {
                 let tickets: Vec<String> = serde_json::from_value(params["tickets"].clone())?;

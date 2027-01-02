@@ -5,6 +5,7 @@ import { allocation, dashboard, goalMode, limitInput } from './allocation.js';
 import { icon, wordmark } from './appearance.js';
 import { isPlanning, plannerDoes, stopPlanning } from './desk.js';
 import { h } from './dom.js';
+import { decisionsButton } from './explain.js';
 import { limit, moreAgents, strip } from './header.js';
 import { preferences } from './help.js';
 import { fromProgram, jsonLocation, language, place, t } from './i18n.js';
@@ -664,6 +665,7 @@ export function before(app) {
 		!info.trusted && trust(app),
 		decisions,
 		note && h('div.says', {}, prose(note)),
+		goal.request?.stage !== 'ready' && decisionsButton(app, true),
 		dashboard(app),
 		assignments(app),
 		h('h3', {}, t`Agents at the same time`),

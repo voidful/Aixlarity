@@ -335,6 +335,8 @@ export const program = Object.fromEntries([
 	["'{}': every check needs a name, a command and a timeout","「{0}」的每項驗收條件都要有名稱、指令和逾時秒數。"],
 	["a promise must say something","請在 promise 寫下約定內容。沒有約定時，請移除這個欄位。"],
 	["look_at must not have empty lines","請移除 look_at 裡的空白項目。"],
+	["decision needs a choice, alternative, reason and impact, each on one line of up to 280 characters","請在 decision 填寫選擇、備選做法、理由和影響範圍，每欄限一行，最多 280 個字元。"],
+	["the choice and its alternative in a decision must differ","請在 decision 提供另一種做法，與採用的做法有所區別。"],
 	["mandate.write must list what it may change","請在 mandate.write 列出允許修改的檔案或資料夾。"],
 	["'{}' must be a path inside the project, with forward slashes","請將「{0}」改為專案內的相對路徑，並以斜線 / 分隔資料夾。"],
 	["'{}' must not leave the project","「{0}」含有回到上層資料夾的「..」。請改用專案內的相對路徑。"],

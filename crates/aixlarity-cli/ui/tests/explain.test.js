@@ -37,6 +37,28 @@ test('follow a promise separately from a prerequisite and keep missing checks di
 	assert.deepEqual(matching(report, '', 'unfinished').sort(), ['c', 'd']);
 });
 
+test('decision review shows the proposal apart from the work already checked', async () => {
+	const fixture = data();
+	const adopted = { choice: 'Retain current accounts', reversibility: 'reversible' };
+	const proposal = { ...adopted, choice: 'Migrate to a new account format', reversibility: 'hard_to_reverse' };
+	fixture.tickets[0].decision = adopted;
+	fixture.plan_decisions = [{ ticket: 'future', title: 'Account migration', decision: proposal }];
+	const state = app();
+	const methods = [];
+	const request = method => {
+		methods.push(method);
+		return fixture;
+	};
+	await openExplanation(state, undefined, request, undefined, { filter: 'decisions', plan: true });
+	assert.match(text(explanation(state)), /Migrate to a new account format/);
+	assert.doesNotMatch(text(explanation(state)), /Retain current accounts/);
+	await openExplanation(state, undefined, request, undefined, { filter: 'decisions', detail: true });
+	assert.equal(state.explanation.selected, 'a');
+	assert.match(text(explanation(state)), /Retain current accounts/);
+	assert.doesNotMatch(text(explanation(state)), /Migrate to a new account format/);
+	assert.deepEqual(methods, ['goals/explain', 'goals/explain']);
+});
+
 test('a reopened goal or another project ignores a slow response and cannot acknowledge a recap', async () => {
 	const page = app(), calls = [];
 	let reply;

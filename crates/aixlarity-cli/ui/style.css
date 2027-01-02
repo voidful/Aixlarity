@@ -1614,6 +1614,15 @@ dialog.usage-settings {
 .report-steps li > span { font-size: 14px; }
 .report-steps b { font-weight: 600; }
 .report-steps code { display: block; font-family: var(--mono); font-size: 12px; letter-spacing: .03em; }
+.report-planning { min-height: 0; overflow: auto; padding: 0 var(--pad) 16px; }
+.report-planning article, .report-decision { border-top: 1px solid var(--line); padding-block: 12px; }
+.report-planning article h3 { font-size: 14px; font-weight: 600; color: var(--dim); }
+.design-decision { overflow-wrap: anywhere; line-height: 1.5; }
+.design-decision dl { display: grid; grid-template-columns: minmax(4em, max-content) minmax(0, 1fr); gap: 4px 12px; margin: 8px 0 0; }
+.design-decision dt { color: var(--dim); font-size: 13px; }
+.design-decision dd { margin: 0; }
+[data-decision-notes] { min-height: 32px; }
+@media (pointer: coarse) { [data-decision-notes] { min-height: 44px; } }
 .report-files { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; margin-bottom: 10px; }
 .report-files button.link { font-family: var(--mono); font-size: 13px; }
 .report-ticket { margin-top: 12px; }

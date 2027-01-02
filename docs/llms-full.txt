@@ -46,7 +46,7 @@ Facts, as of the date in the sitemap:
 
 Source: https://aixlarity.com/
 
-v0.26.3台灣用語更新
+v0.27.0決策審查
 
 ## 寫下需求，AI 自動分工。
 
@@ -110,7 +110,7 @@ rm -rf .cache/search-index
 
 ### 確認成果
 
-你可以查看測試結果，需要修改時就[新增修正任務](https://aixlarity.com/many-agents/#follow-up)，確認後再套用。
+先[檢視規劃決策](https://aixlarity.com/many-agents/#planning-decisions)和驗證結果，需要調整就[新增修正任務](https://aixlarity.com/many-agents/#follow-up)。
 
 桌面版介面
 
@@ -636,7 +636,7 @@ aixlarity goal plan "讓食譜也能用食材搜尋" --executor claude --reviewe
 - **確認你信任它。**代理會載入專案的設定，驗收會執行專案的程式碼。知道來源才按 **我信任這個專案**。
 - **寫下工作目標。**可以按「補上測試」、「處理 TODO」或「撰寫文件」將範例附加到草稿。請說明驗收條件，例如「在食譜頁加上搜尋，要能找食材，沒有 JavaScript 也能用」。專案來自 GitHub 的話，可以直接挑一則 issue；也可以貼上 GitHub 或 GitLab 的 issue 網址。都要先讀過再送出。設計稿或截圖可以直接貼上，或拖進輸入框。
 - **決定何時開始。**只想先規劃，勾選「先看計畫」再按「開始規劃」。需求寫了「先看計畫」等明確指示時，也會停在規劃階段。系統只能辨識部分說法，務必核對按鈕。若按「開始執行」，通過檢查後就會派工。
-- **看計畫。**實線的任務可以馬上開始，虛線的在等別人。點開一項，可以看到它能改哪些檔案、怎樣算通過。
+- **看計畫。**實線的任務可以馬上開始，虛線的在等別人。點開一項，可以看到它能改哪些檔案、怎樣算通過。也可以[檢視規劃決策](#planning-decisions)。
 - **不滿意就寫意見。**點選任務、寫一句話、按 **加入意見**。累積幾則後按 **重新規劃**，一次改好。
 - **確認後執行。**如果先看計畫，確認後按「開始」。代理在副本工作，高風險操作仍須逐次核准，完成後由你套用到專案。
 
@@ -888,6 +888,16 @@ aixlarity goal check-instruction check resolved --goal GOAL_ID --note 15 --commi
 ```
 
 ### 查閱分工、檔案與驗收紀錄
+
+#### 查看規劃取捨與驗證結果
+
+如果規劃代理記下重要選擇，確認計畫時可按**檢視規劃決策**。每筆紀錄會列出採用的做法、考慮過的方案、理由、影響範圍和復原難度。
+
+驗收成果時，按同一個按鈕開啟**協作說明**，選擇任務，對照單獨檢查、互審和整合檢查。
+
+(協作說明列出新增獨立使用說明的選擇理由，並顯示單獨檢查通過、整合檢查沿用結果。)
+
+離線示範。選取任務即可對照規劃取捨和驗證紀錄。
 
 #### 哪位代理改了檔案？最後有通過檢查嗎？
 
@@ -3157,7 +3167,7 @@ Source: https://aixlarity.com/refs/
 
 Source: https://aixlarity.com/en/
 
-v0.26.3Traditional Chinese wording update
+v0.27.0Planning decisions
 
 ## One project. One AI team.
 
@@ -3221,7 +3231,7 @@ The [handoff guard](https://aixlarity.com/en/supervision/#handoff) checks replie
 
 ### Review the result
 
-Ask another model to check the work. Open a [follow-up ticket](https://aixlarity.com/en/many-agents/#follow-up) before applying a fix.
+Review [planning decisions](https://aixlarity.com/en/many-agents/#planning-decisions) and check results. Open a [follow-up ticket](https://aixlarity.com/en/many-agents/#follow-up) if something needs to change.
 
 Inside the app
 
@@ -3734,7 +3744,7 @@ For an additional check, choose **Mutual supervision across providers**. A separ
 - **Say that you trust it.** Agents load its settings, and the checks run its code.
 - **Describe the work** and how to verify it. The **Add tests**, **Resolve TODOs** and **Write docs** buttons append examples to your draft. For example: “Add a search to the recipe pages. It should find ingredients too, and work without JavaScript.” You can also begin with an issue: choose one of your project, or paste its address on GitHub or GitLab, and read it before you send it. Paste pictures, or drop them into the box.
 - **Decide when to start.** Check “Plan first” and select “Plan it” to review before running. The app also pauses for explicit phrases such as “plan only”. It recognizes some phrasings, so check the button before sending. “Run goal” proceeds automatically after checks.
-- **Read the plan.** Click a ticket to see which files it may change and how it will be checked. Leave remarks, and press **Plan again**.
+- **Read the plan.** Click a ticket to see which files it may change and how it will be checked. You can also [review planning decisions](#planning-decisions). Leave remarks and press **Plan again** if needed.
 - **Start after review.** If you asked to review the plan, press “Start” when ready. Work runs in copies. You approve high-impact operations individually and decide which changes to apply.
 
 #### How do I fix a pasted plan?
@@ -3988,6 +3998,16 @@ aixlarity goal check-instruction check resolved --goal GOAL_ID --note 15 --commi
 ```
 
 ### Work history and check results
+
+#### Review decisions and check results
+
+When the planner records a significant choice, select **Review planning decisions** from the plan. Each entry shows the approach, an alternative, the reasoning, the impact and how hard it would be to undo.
+
+Use the same button when reviewing a result. Choose a ticket in the **Team report** to see its isolated checks, peer review and integration checks.
+
+(The team report explains the choice to add a standalone guide and shows a passing isolated check that was reused at integration.)
+
+Offline example. Select a ticket to see its planning decision alongside its checks.
 
 #### Who changed a file, and did the checks pass?
 

@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "aixlarity"
-version = "0.26.3"
+version = "0.27.0"
 dependencies = [
  "aixlarity-core",
  "anyhow",
@@ -24,7 +24,7 @@ dependencies = [
 
 [[package]]
 name = "aixlarity-core"
-version = "0.26.3"
+version = "0.27.0"
 dependencies = [
  "anyhow",
  "async-trait",

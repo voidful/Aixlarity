@@ -41,7 +41,7 @@ use super::remarks;
 use super::repo::{headline, shorten, Hub};
 use super::scope::{Scope, Verdict};
 use super::services::FILE;
-use super::spec::{Check, Edit, HighRisk, Mandate, TicketSpec};
+use super::spec::{Check, DesignDecision, Edit, HighRisk, Mandate, TicketSpec};
 use super::store::Store;
 use areas::Area;
 
@@ -450,6 +450,8 @@ struct Draft {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     look_at: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    decision: Option<DesignDecision>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     model: Option<String>,
 }
 
@@ -491,6 +493,18 @@ pub(super) fn schema(whole: bool) -> Value {
                 },
             }},
             "look_at": texts,
+            "decision": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["choice", "alternative", "reason", "impact", "reversibility"],
+                "properties": {
+                    "choice": {"type": "string"},
+                    "alternative": {"type": "string"},
+                    "reason": {"type": "string"},
+                    "impact": {"type": "string"},
+                    "reversibility": {"type": "string", "enum": ["reversible", "hard_to_reverse", "irreversible", "unknown"]},
+                },
+            },
             "model": {"type": "string"},
         },
     });
@@ -751,6 +765,7 @@ fn new_ticket(draft: Draft) -> TicketSpec {
         },
         checks: draft.checks,
         look_at: draft.look_at,
+        decision: draft.decision,
         allow_no_changes: false,
     }
 }
@@ -1012,7 +1027,9 @@ const HOW_TO_CUT: &str = "\n# How to cut the work\n\
          Start with the outcome the user should observe. For a bug, describe the failing path \
          and how to reproduce it. Check the outcome and a relevant failure case. Never count \
          a success message, a build alone or an ignored failure as proof of behavior. List \
-         subjective or unavailable checks in `look_at` with steps and the expected result.\n\
+         subjective or unavailable checks in `look_at` with steps and the expected result. For a \
+         rule that must hold across several actions, exercise different reproducible operation \
+         sequences against the implementation and assert the rule after each action.\n\
          1. If tickets have to agree on something, such as an interface, a data format or a file \
          layout, decide it now. Write it into the `promise` of the one ticket that makes it, exact \
          enough to write code against without seeing it. The others name that ticket in \
@@ -1071,6 +1088,11 @@ const FIELDS: &str = "\u{20}   - `id`: short, lower case, says what it is about,
          \u{20}   - `look_at`: what no command can judge and the user has to see for themselves, such \
          as how a page looks or whether a text sounds right. One short sentence each. Most tickets \
          need none.\n\
+         \u{20}   - `decision`: optional. Use only for a real choice that changes user behavior, a \
+         public interface, persistent data or a dependency. Give the chosen approach, one plausible \
+         alternative, why the choice fits, who or what it affects, and the difficulty of reversing \
+         it. Use one short line in the user's language for each text field. Leave it out for routine \
+         implementation.\n\
          \u{20}   - `model`: only if the user asked for one.\n";
 
 /// A ticket that can still be changed, as it would stand in an answer.
@@ -1096,6 +1118,8 @@ fn draft_of(spec: &TicketSpec) -> Draft {
         write: spec.mandate.write,
         checks: spec.checks,
         look_at: spec.look_at,
+        // The narrative is for people. Other planners get the task and its contract.
+        decision: None,
         model: spec.model,
     }
 }

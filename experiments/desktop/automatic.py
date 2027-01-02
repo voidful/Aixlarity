@@ -18,6 +18,13 @@ from uuid import uuid4
 
 MODEL = "qwen-test"
 TEXT = "新增一份說明，保留這行原文。📋"
+DECISION = {
+    "choice": "新增獨立的使用說明",
+    "alternative": "把操作步驟加到 README",
+    "reason": "讓新讀者可直接開啟操作說明",
+    "impact": "讀者可以單獨開啟 guide.md",
+    "reversibility": "reversible",
+}
 TICKET = {
     "id": "note",
     "title": "Add a note",
@@ -27,6 +34,7 @@ TICKET = {
     "promise": "",
     "write": ["guide.md"],
     "checks": [{"name": "Read the note", "run": "grep -q hello guide.md"}],
+    "decision": DECISION,
 }
 
 
@@ -65,6 +73,8 @@ class Model(BaseHTTPRequestHandler):
             }
         else:
             self.server.events.append("work")
+            assert DECISION["alternative"] not in json.dumps(packet["messages"], ensure_ascii=False)
+            assert DECISION["reason"] not in json.dumps(packet["messages"], ensure_ascii=False)
             answer = {
                 "summary": "Wrote the guide",
                 "files": [{"path": "guide.md", "content": "hello\n"}],
@@ -237,6 +247,13 @@ def trial(binary, root, host, mode):
         assert goal["funding"] == "client"
         assert app.call("goals/plan", **plan)["goal"]["id"] == goal["id"]
         assert len(app.call("goals/list")["goals"]) == 1
+        report = app.call("goals/explain", goal=goal["id"])
+        if mode != "refuse":
+            decision, = report["tickets"]
+            assert decision["decision"] == DECISION
+            assert decision["proven"] == (mode == "run")
+            dossier = app.call("goals/dossier", goal=goal["id"], ticket="note")
+            assert "decision" not in dossier["spec"], "A guest can open this ticket view"
         if mode == "run":
             assert (
                 host.events == ["plan", "work"] and goal["counts"]["integrated"] == 1
@@ -248,8 +265,11 @@ def trial(binary, root, host, mode):
                 and goal["counts"]["total"] == 1
                 and goal["mode"] == "draft"
             ), goal
+            pending, = report["plan_decisions"]
+            assert goal["has_plan_decisions"] and pending["decision"] == DECISION
         elif mode == "refuse":
             assert host.events == ["plan"] and goal["counts"]["total"] == 0, goal
+            assert not report["tickets"] and not report.get("plan_decisions")
         elif mode == "scope":
             assert "work" in host.events and goal["counts"]["integrated"] == 0, goal
         return dict(calls=list(host.events), state=goal["state"], integrated=goal["counts"]["integrated"],

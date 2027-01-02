@@ -247,7 +247,7 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
         <li><strong>確認你信任它。</strong>代理會載入專案的設定，驗收會執行專案的程式碼。知道來源才按 <strong>我信任這個專案</strong>。</li>
         <li><strong>寫下工作目標。</strong>可以按「補上測試」、「處理 TODO」或「撰寫文件」將範例附加到草稿。請說明驗收條件，例如「在食譜頁加上搜尋，要能找食材，沒有 JavaScript 也能用」。專案來自 GitHub 的話，可以直接挑一則 issue；也可以貼上 GitHub 或 GitLab 的 issue 網址。都要先讀過再送出。設計稿或截圖可以直接貼上，或拖進輸入框。</li>
         <li><strong>決定何時開始。</strong>只想先規劃，勾選「先看計畫」再按「開始規劃」。需求寫了「先看計畫」等明確指示時，也會停在規劃階段。系統只能辨識部分說法，務必核對按鈕。若按「開始執行」，通過檢查後就會派工。</li>
-        <li><strong>看計畫。</strong>實線的任務可以馬上開始，虛線的在等別人。點開一項，可以看到它能改哪些檔案、怎樣算通過。</li>
+        <li><strong>看計畫。</strong>實線的任務可以馬上開始，虛線的在等別人。點開一項，可以看到它能改哪些檔案、怎樣算通過。也可以<a href="#planning-decisions">檢視規劃決策</a>。</li>
         <li><strong>不滿意就寫意見。</strong>點選任務、寫一句話、按 <strong>加入意見</strong>。累積幾則後按 <strong>重新規劃</strong>，一次改好。</li>
         <li><strong>確認後執行。</strong>如果先看計畫，確認後按「開始」。代理在副本工作，高風險操作仍須逐次核准，完成後由你套用到專案。</li>
     </ol>
@@ -502,6 +502,16 @@ aixlarity goal check-instruction check resolved --goal GOAL_ID --note 15 --commi
     </div>
 
     <h2 id="recap">查閱分工、檔案與驗收紀錄</h2>
+
+    <h3 id="planning-decisions">查看規劃取捨與驗證結果</h3>
+    <p>如果規劃代理記下重要選擇，確認計畫時可按<strong>檢視規劃決策</strong>。每筆紀錄會列出採用的做法、考慮過的方案、理由、影響範圍和復原難度。</p>
+    <p>驗收成果時，按同一個按鈕開啟<strong>協作說明</strong>，選擇任務，對照單獨檢查、互審和整合檢查。</p>
+    <figure class="screen-picture wait-picture">
+        <a href="/assets/aixlarity-ui-zh-decisions.png">
+            <img src="/assets/aixlarity-ui-zh-decisions.png" alt="協作說明列出新增獨立使用說明的選擇理由，並顯示單獨檢查通過、整合檢查沿用結果。" width="1000" height="810" loading="lazy" decoding="async">
+        </a>
+        <figcaption>離線示範。選取任務即可對照規劃取捨和驗證紀錄。</figcaption>
+    </figure>
 
     <h3 id="team-report">哪位代理改了檔案？最後有通過檢查嗎？</h3>
     <p>切到<strong>協作</strong>，按<strong>協作說明</strong>。如果已經開啟一項任務，可以直接從任務查看。以<a href="/try/#shop">茶飲訂單</a>為例，收據上的金額有疑問時，先搜尋「小計」，再沿著<strong>後續任務</strong>查看「產生收據」。點檔名可找出改過同一路徑的任務。</p>

@@ -2353,6 +2353,8 @@ mod tests {
             sequence: 1,
             result_revision: "sample".into(),
             weak_checks: false,
+            has_decisions: false,
+            has_plan_decisions: false,
             requested_workers: None,
             quotas: Vec::new(),
             id: "g-1".into(),

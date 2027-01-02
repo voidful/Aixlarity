@@ -644,6 +644,7 @@ impl Lab {
                     },
                     checks: vec![task.check.clone()],
                     look_at: Vec::new(),
+                    decision: None,
                     allow_no_changes: false,
                 };
                 (1, vec![ticket])

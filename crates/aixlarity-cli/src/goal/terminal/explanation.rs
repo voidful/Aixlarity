@@ -4,7 +4,7 @@ use super::{dispatch_reason, goal_state, notice, ticket_state, tr};
 use aixlarity_core::goals::checks::quality::Gap;
 use aixlarity_core::goals::explain::{Checkpoint, Checks, Report, Ticket, Verdict};
 use aixlarity_core::goals::models::ModelCheck;
-use aixlarity_core::goals::spec::Reviewer;
+use aixlarity_core::goals::spec::{DesignDecision, Reversibility, Reviewer};
 use aixlarity_core::local_format;
 
 fn line(raw: &str) -> String {
@@ -67,8 +67,35 @@ fn actor(role: &Reviewer, check: Option<&ModelCheck>) -> String {
     value
 }
 
+fn describe_decision(decision: &DesignDecision, mut add: impl FnMut(String)) {
+    let reversal = match decision.reversibility {
+        Reversibility::Reversible => tr("可復原", "reversible"),
+        Reversibility::HardToReverse => tr("復原成本較高", "hard to reverse"),
+        Reversibility::Irreversible => tr("無法復原", "irreversible"),
+        Reversibility::Unknown => tr("能否復原待確認", "reversibility uncertain"),
+    };
+    for (label, text) in [
+        (
+            tr("規劃決策", "Planning decision"),
+            decision.choice.as_str(),
+        ),
+        (
+            tr("考慮過的做法", "Alternative considered"),
+            &decision.alternative,
+        ),
+        (tr("選擇理由", "Why this choice"), &decision.reason),
+        (tr("影響範圍", "Who or what it affects"), &decision.impact),
+        (tr("能否復原", "Reversibility"), reversal),
+    ] {
+        add(format!("{label} · {}", line(text)));
+    }
+}
+
 fn describe(ticket: &Ticket, lines: &mut Vec<String>) {
     let mut add = |text: String| lines.push(format!("  {text}"));
+    if let Some(decision) = &ticket.decision {
+        describe_decision(decision, &mut add);
+    }
     if let Some(author) = &ticket.author {
         add(local_format!(
             "上次啟動 #{} · {} · 第 {} 次嘗試，第 {} 輪",
@@ -302,6 +329,20 @@ pub(in crate::goal) fn explain(report: &Report) -> String {
             line(&report.result_revision)
         ),
     ];
+    for proposed in &report.plan_decisions {
+        if report.tickets.iter().any(|ticket| {
+            ticket.id == proposed.ticket && ticket.decision.as_ref() == Some(&proposed.decision)
+        }) {
+            continue;
+        }
+        lines.push(local_format!(
+            "\n待確認的計畫 · {} · {}",
+            "\nProposed plan · {} · {}",
+            line(&proposed.ticket),
+            line(&proposed.title)
+        ));
+        describe_decision(&proposed.decision, |text| lines.push(format!("  {text}")));
+    }
     for ticket in &report.tickets {
         lines.push(format!(
             "\n{} · {} · {}",

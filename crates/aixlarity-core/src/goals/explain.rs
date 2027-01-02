@@ -12,7 +12,7 @@ use super::journal::{
 };
 use super::models::ModelCheck;
 use super::recap::{self, TicketRecap};
-use super::spec::{Check, Reviewer};
+use super::spec::{Check, DesignDecision, Reviewer};
 use super::view::{self, State, TicketDispatch};
 use super::{scheduler, throttle};
 use serde::Serialize;
@@ -31,7 +31,16 @@ pub struct Report {
     /// still decides whether to take the result into the original project.
     pub complete: bool,
     pub totals: Totals,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub plan_decisions: Vec<PlanDecision>,
     pub tickets: Vec<Ticket>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct PlanDecision {
+    pub ticket: String,
+    pub title: String,
+    pub decision: DesignDecision,
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -55,6 +64,8 @@ pub struct Totals {
 pub struct Ticket {
     pub id: String,
     pub title: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub decision: Option<DesignDecision>,
     pub stage: Stage,
     pub state: &'static str,
     pub held: bool,
@@ -452,6 +463,7 @@ impl Replay {
         Ok(Ticket {
             id: id.clone(),
             title: spec.title.clone(),
+            decision: spec.decision.clone(),
             stage: ticket.phase.stage(),
             state: view::state(ticket),
             held: ticket.held,
@@ -532,6 +544,16 @@ pub fn report(
     if let Some(id) = only.filter(|_| tickets.is_empty()) {
         return Err(super::unknown(id));
     }
+    let plan_decisions = view::plan_tickets(&board)
+        .filter(|ticket| only.is_none_or(|id| id == ticket.id))
+        .filter_map(|ticket| {
+            Some(PlanDecision {
+                ticket: ticket.id.clone(),
+                title: ticket.title.clone(),
+                decision: ticket.decision.clone()?,
+            })
+        })
+        .collect();
     let complete = !tickets.is_empty() && tickets.iter().all(|t| t.proven);
     Ok(Report {
         state: view::current_state(&board, running),
@@ -542,6 +564,7 @@ pub fn report(
         result_revision: board.head,
         complete,
         totals,
+        plan_decisions,
         tickets,
     })
 }
