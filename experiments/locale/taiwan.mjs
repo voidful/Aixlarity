@@ -14,8 +14,8 @@ export function original(path) {
 	return /\.(?:md|m?js|ts|css|html|rs|py|sh|ps1|desktop|strings|jsonc?|toml|txt|ya?ml|dart|swift|kt|plist|storyboard|xml|svg|webmanifest|sql|conf)$/i.test(path);
 }
 
-// Michelin's Taiwan suggestions need context. Only block wording specific to
-// software. In particular, a withdrawal code, mass, and passing a check do not
+// Localization Taiwan's suggestions need context. In particular, a
+// withdrawal code, mass, and passing a check do not
 // mean source code, quality, and a method of doing something.
 const terms = [
 	[/軟件|软件/gu, '軟體'],
@@ -32,6 +32,11 @@ const terms = [
 	[/網絡|网络/gu, '網路'],
 	[/在線(?!性|上|路|條|圖)|在线(?!性|上|路|条|图)/gu, '線上、已連線'],
 	[/視頻|视频/gu, '影片、影音'],
+	[/音頻|音频/gu, '音訊'],
+	[/教程/gu, '教學'],
+	[/私隱/gu, '隱私權'],
+	[/質素/gu, '品質'],
+	[/(?<!連)線程|线程/gu, '執行緒'],
 	[/信息/gu, '資訊、訊息'],
 	[/打印/gu, '列印'],
 	[/移動端|移动端/gu, '行動版、行動裝置'],

@@ -46,7 +46,7 @@ const pages: Record<string, [string, string, string]> = {
     ${plans}
     <p><a href="/terms#renewal">自動續訂、取消與回復購買項目 · <span lang="en">Renewal, cancellation and restore</span></a></p>
     <h2>沒收到更新？<small lang="en">Missing an update?</small></h2>
-    <p>先確認電腦沒有進入睡眠，且終端機內的連線程式仍在執行，再到手機「總覽」點選「重新整理」。若已要求暫停，請以電腦回覆的結果為準。</p>
+    <p>先確認電腦未進入睡眠，終端機的手機連線指令也仍在執行。接著在手機的「總覽」點一下「重新整理」。如果你已要求暫停，請查看電腦是否回覆已暫停。</p>
     <p lang="en">Check that the computer is awake and the connection command is still running, then tap Refresh in Overview. After requesting a pause, look for the computer’s reply to confirm it took effect.</p>
     <p><a href="https://github.com/voidful/Aixlarity/tree/main/mobile">手機版原始碼與建置說明 · Source and build guide ↗</a></p>`,
   ],

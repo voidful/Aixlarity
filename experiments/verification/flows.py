@@ -69,8 +69,8 @@ FLOWS = {
         DESKTOP+"verification.py", BINARY+RESULT),
     "history": Flow(
         "核對同一個檔案的多次修改",
-        "從成果預覽按「查看檔案驗證紀錄」，點開最後修改的工單。另查一張只有空泛檢查的舊工單。",
-        "只列出真正整合到該路徑的工單。舊工單缺少證據，整組核對回傳結束碼 3。原專案與操作紀錄維持原樣。",
+        "從成果預覽按「查看檔案驗證紀錄」，開啟最後修改檔案的任務。再查一項只有空泛檢查的舊任務。",
+        "只列出真正整合到該路徑的任務。舊任務缺少證據，整組核對回傳結束碼 3。原專案與操作紀錄維持原樣。",
         "確認預覽和協作說明指向同一版本。檢查先後順序和最後修改，不把舊結果當作重新驗證。",
         (GOALS+"explain.rs", GOALS+"view.rs", GOALS+"checks/quality.rs", CLI+"goal/terminal/explanation.rs",
          UI+"result.js", UI+"explain.js", UI+"needs.js", UI+"style.css"),
@@ -78,14 +78,14 @@ FLOWS = {
     "compare": Flow(
         "兩個視窗比對新舊成果",
         "在第一個視窗看完整檔案。第二個視窗同意下一步後，回到第一個視窗比較差異，再看完整成果。模擬讀取失敗與重試。",
-        "版本過期、只看差異或讀取失敗時，不能開啟該檔案的完整驗證紀錄。回到最新版可查到正確工單。只套用確認過的版本，並能復原。",
-        "分開核對工單名稱和檔案驗證按鈕，確認重新讀取後選到正確版本。另測大型差異中間的小檔案。",
+        "版本過期、只看差異或讀取失敗時，不能開啟該檔案的完整驗證紀錄。回到最新版可查到正確任務。只套用確認過的版本，並能復原。",
+        "分開核對任務名稱和檔案驗證按鈕，確認重新讀取後選到正確版本。另測大型差異中間的小檔案。",
         (UI+"result.js", UI+"needs.js", UI+"explain.js", UI+"app.js", GOALS+"accept.rs",
          DESKTOP+"panel.py", DESKTOP+"recap.py"),
         DESKTOP+"result_review.py", BINARY+("--browser", "all", "--all-sizes", "--large"), BROWSER),
     "handoff": Flow(
         "阻擋不適合交接的回覆",
-        "分別從工具、子代理和執行工單交回一般內容、拒絕、越權指示及不符格式的資料。",
+        "分別從工具、子代理和執行任務交回一般內容、拒絕、越權指示及不符格式的資料。",
         "核對結構化狀態與原因。回覆中的測試標記不會進入交接內容，不呼叫語意模型。",
         "先查來源與阻擋原因。保留拒絕，切勿將被擋的全文重新交給其他代理。",
         (CORE+"oversight/context.rs", GOALS+"engine/handoff.rs", CORE+"tools/coordinator.rs"),

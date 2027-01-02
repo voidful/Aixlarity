@@ -585,7 +585,7 @@ export const words = {
 	'Saved for {} · {}': '已記錄 {0} 的核對結果 · {1}',
 	'Check the saved result before trying again.': '請先確認核對結果是否已儲存，再試一次。',
 	'The saved result changed. Refresh before checking it again.': '核對結果已變更。請先更新交付狀態，再核對一次。',
-	'Back to tickets': '返回任務清單',
+	'Back to tickets': '回到任務清單',
 	'Integrated commit': '整合版本',
 	'Ticket checks passed · {}/{}': '任務檢查通過 · {0}/{1}',
 	'Reused results · {}': '沿用先前結果 · {0}',

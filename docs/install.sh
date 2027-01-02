@@ -106,7 +106,7 @@ from_source() {
 		PATH=${CARGO_HOME:-$HOME/.cargo}/bin:$PATH
 	fi
 	if ! have cargo; then
-		ask "Building needs Rust. Install it from rustup.rs into your home folder?" "編譯需要 Rust。要從 rustup.rs 下載並安裝到您的家目錄嗎？" ||
+		ask "Building needs Rust. Install it from rustup.rs into your home folder?" "編譯需要 Rust。要從 rustup.rs 下載 Rust，並安裝到你的家目錄嗎？" ||
 			fail "Install Rust from https://rustup.rs first, then run this once more." "請先從 https://rustup.rs 安裝 Rust，再重新執行安裝程式。"
 		curl -fsSL https://sh.rustup.rs | sh -s -- -y --quiet --profile minimal
 		PATH=${CARGO_HOME:-$HOME/.cargo}/bin:$PATH
@@ -206,9 +206,9 @@ PROFILE
 linux_cages() {
 	cage_works || allow_cages
 	cage_works && return
-	say "It is installed, but no cage can be made here, and real agents need one. The demo works without." "Aixlarity 已安裝，但目前無法建立沙箱。您仍可試用示範，實際執行代理則需要沙箱。"
+	say "It is installed, but no cage can be made here, and real agents need one. The demo works without." "Aixlarity 已安裝。這裡目前無法建立代理需要的沙箱，你仍可使用內建示範。"
 	case $(uname -r) in
-	*-Microsoft) say "This is WSL1. In PowerShell: wsl --set-version ${WSL_DISTRO_NAME:-Ubuntu} 2" "您目前使用 WSL1。請在 PowerShell 執行 wsl --set-version ${WSL_DISTRO_NAME:-Ubuntu} 2" ;;
+	*-Microsoft) say "This is WSL1. In PowerShell: wsl --set-version ${WSL_DISTRO_NAME:-Ubuntu} 2" "你目前使用 WSL 1。請在 PowerShell 執行 wsl --set-version ${WSL_DISTRO_NAME:-Ubuntu} 2" ;;
 	*) say "In a container it needs more rights: $repository/blob/main/packaging/codespaces/devcontainer.json" "在容器中執行需要額外權限，請參考 $repository/blob/main/packaging/codespaces/devcontainer.json" ;;
 	esac
 }

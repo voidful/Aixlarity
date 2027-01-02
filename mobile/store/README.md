@@ -4,15 +4,21 @@
 
 The public support and privacy contact is [support@eric-lam.com](mailto:support@eric-lam.com). The packet contains listing copy and an engineering inventory. It contains no credentials or completed legal declarations.
 
+## 1.0.0 第 10 版 · Build 10
+
+派工預覽會顯示多少項任務可開始、多少項仍在等候。配對與遠端操作畫面也統一使用相同的等候提示。
+
+Dispatch preview shows how many tasks are ready and how many are waiting. Pairing and remote controls use consistent Traditional Chinese (Taiwan) wording for pending actions.
+
 ## 1.0.0 第 9 版 · Build 9
 
 總覽、派工預覽和離線示範的繁體中文用詞已與桌面版和官網對齊。任務數量以「項」計數，商店說明也採用相同用詞。
 
 Traditional Chinese (Taiwan) wording for task counts and progress matches the desktop app and website in Overview, Dispatch preview, the offline demo and the store listings.
 
-2027 年 1 月 2 日，Apple 已收到第 9 版，以及 Aixlarity Pro 的訂閱群組、月繳和年繳方案。這四項等候審查。
+2027 年 1 月 2 日，Apple 收到第 9 版，以及 Aixlarity Pro 的訂閱群組、月繳和年繳方案。當時這四項均進入等候審查。
 
-On January 2, 2027, Apple received build 9, the Pro subscription group and both the monthly and annual subscriptions. All four items are awaiting review.
+On January 2, 2027, Apple received build 9, the Pro subscription group and both the monthly and annual subscriptions. All four entered the review queue.
 
 ## 1.0.0 第 8 版 · Build 8
 
@@ -20,9 +26,9 @@ On January 2, 2027, Apple received build 9, the Pro subscription group and both 
 
 Draft a request on the home screen and tap **Preview** to see how planning, delegation and review work. Overview highlights goals that need attention on the desktop. Store builds pair to one goal per link. The offline demo uses sample tickets.
 
-第 8 版的商店說明、審查步驟與 Play 發行說明收錄在 [metadata.json](metadata.json)。以下第 7 版紀錄保留先前送審與測試時間。
+最新版的商店說明、審查步驟與 Play 發行說明收錄在 [metadata.json](metadata.json)。以下第 7 版紀錄保留先前送審與測試時間。
 
-Build 8 listing text, review steps and Play release notes are in [metadata.json](metadata.json). The build 7 record below keeps the earlier submission and test dates.
+Current listing text, review steps and Play release notes are in [metadata.json](metadata.json). The build 7 record below keeps the earlier submission and test dates.
 
 ## 1.0.0 第 7 版 · Build 7
 

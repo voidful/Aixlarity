@@ -4,7 +4,7 @@ import 'model.dart';
 
 extension on DispatchReason {
   String label(BuildContext c) => switch (this) {
-    DispatchReason.ready => c.t('下一批可派工', 'Ready for the next batch'),
+    DispatchReason.ready => c.t('下一批可開始', 'Ready for the next batch'),
     DispatchReason.prerequisite => c.t('等前置任務整合', 'Waiting for prerequisites'),
     DispatchReason.checkDependency => c.t('等其他任務完成才能驗收', 'Checks need another ticket’s work'),
     DispatchReason.overlap => c.t('檔案範圍重疊', 'Overlapping files'),
@@ -47,7 +47,7 @@ class _DispatchPreviewState extends State<DispatchPreview> {
     final ready = counts[DispatchReason.ready] ?? 0;
     final waiting = counts.values.fold(0, (sum, n) => sum + n) - ready;
     final title = c.t('派工預覽', 'Dispatch preview');
-    final summary = c.t('可派工 $ready 項 · 等候 $waiting 項', '$ready ready · $waiting waiting');
+    final summary = c.t('$ready 項可開始 · $waiting 項等候中', '$ready ready · $waiting waiting');
     final tint = Color.alphaBlend(c.colors.primary.withValues(alpha: .07), c.colors.surface);
     return Material(
       borderRadius: BorderRadius.circular(14),

@@ -6,6 +6,16 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.26.3] — 2027-01-02
+
+### 台灣繁體中文介面
+
+- 依台灣用語指南重新校對官網、桌面版、終端機與安裝流程，統一任務狀態、操作提示與服務商用詞。Mac 原生視窗使用「檔案夾」等系統用語。
+
+### Traditional Chinese (Taiwan)
+
+- Reviewed the website, desktop app, CLI, and installers for consistent task status, action labels, and provider descriptions. The native Mac window uses macOS terminology.
+
 ## [0.26.2] — 2027-01-02
 
 ### 台灣繁體中文介面

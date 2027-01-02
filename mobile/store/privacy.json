@@ -4,8 +4,8 @@
   "scope": {
     "app": "ai.aixlarity.mobile",
     "version": "1.0.0",
-    "buildNumber": 9,
-    "iosBuildNumber": 9,
+    "buildNumber": 10,
+    "iosBuildNumber": 10,
     "privacyContact": "support@eric-lam.com",
     "configUrl": "https://mobile.aixlarity.com/v1/config",
     "flags": {

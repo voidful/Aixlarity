@@ -25,7 +25,7 @@ python3 -B experiments/verification/verify.py --all --release --run
 
 | 操作路徑 | 需要的工具 | 如何判斷 |
 | --- | --- | --- |
-| `start`、`keys`、`proof`、`handoff`、`oversight` | Python 3.10 以上、Git、Rust，事先備妥 Cargo 相依套件。執行工單需要可用的沙箱 | 用臨時專案、模擬代理或固定輸入驗證真實的執行程式。這組不需要付費帳號。 |
+| `start`、`keys`、`proof`、`handoff`、`oversight` | Python 3.10 以上、Git、Rust，事先備妥 Cargo 相依套件。執行任務需要可用的沙箱 | 用臨時專案、模擬代理或固定輸入驗證真實的執行程式。這組不需要付費帳號。 |
 | `consent`、`history`、`compare`、`apply` | 上述工具及 Python Playwright 的 Chromium、WebKit、Firefox | 同時核對瀏覽器、執行程式和檔案狀態。`compare` 逐項核對 24 種雙視窗或大檔案操作，`apply` 另記錄過早送出時的請求數與提示。只在臨時專案套用與復原。 |
 | `quota` | Python Playwright 和三種瀏覽器 | 使用實際介面和模擬額度。只檢查選擇與送出的參數。用 `keys` 另測伺服器。 |
 | `site` | 上述瀏覽器。先執行 `node docs/build.mjs` 與 `node docs/validate.mjs` | 檢查兩種語言、四頁、三種寬度和三種引擎。測試時禁止對外傳送草稿。 |

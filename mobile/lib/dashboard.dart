@@ -328,11 +328,11 @@ class GoalCard extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             !d.online
-                ? c.t('等待電腦上線', 'Waiting for desktop')
+                ? c.t('等候電腦上線', 'Waiting for desktop')
                 : d.inbox?.result == 'pending'
-                ? c.t('等待電腦接收', 'Waiting for receipt')
+                ? c.t('等候電腦接收', 'Waiting for receipt')
                 : !d.available
-                ? c.t('等待電腦確認', 'Awaiting confirmation')
+                ? c.t('等候電腦確認', 'Awaiting confirmation')
                 : s?.hasKey(d) == true
                 ? c.t('可以交辦新需求', 'Ready for your request')
                 : c.message('project_pair'),
@@ -354,7 +354,7 @@ class GoalCard extends StatelessWidget {
         : g != null
         ? c.state(g.state)
         : progress == null
-        ? c.t('等待電腦同步', 'Waiting for first update')
+        ? c.t('等候電腦同步', 'Waiting for first update')
         : d.online
         ? c.t('整合進度', 'Integration progress')
         : c.t('上次進度', 'Last progress');

@@ -34,7 +34,7 @@ From another shell at the repository root, verify pairing, summary-only progress
 python3 cloud/tests/bridge_smoke.py target/debug/aixlarity http://127.0.0.1:8787
 ```
 
-以下測試使用同一個本機 Worker 與實際的 Flutter 連線程式。第一項模擬電腦端，第二項在獨立的家目錄和 Git 專案中啟動本機 CLI。可將 `AIXLARITY_TEST_BINARY` 設成要驗證的執行檔絕對路徑。
+以下測試共用同一個本機 Worker，並使用 Flutter App 的連線功能。第一項模擬電腦端，第二項在獨立的家目錄和 Git 專案中啟動本機 CLI。可將 `AIXLARITY_TEST_BINARY` 設成要驗證的執行檔絕對路徑。
 
 With the same local Worker running, exercise the real Flutter session and HTTP client against it. The first test uses a simulated desktop and an in-memory credential store.
 

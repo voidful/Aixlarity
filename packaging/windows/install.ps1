@@ -47,7 +47,7 @@ function Install-Aixlarity {
 		return
 	}
 	if (-not $linux) {
-		$answer = if ($env:AIXLARITY_YES) { 'y' } else { Read-Host (Get-AixlarityText 'This needs a Linux inside of Windows (WSL2). Install Ubuntu? Windows asks for your permission, and you choose a name and a password for it [y/N]' 'Aixlarity 需要在 Windows 內執行 Linux（WSL2）。要安裝 Ubuntu 嗎？Windows 會請您授權，接著由您設定使用者名稱和密碼 [y/N]') }
+		$answer = if ($env:AIXLARITY_YES) { 'y' } else { Read-Host (Get-AixlarityText 'This needs a Linux inside of Windows (WSL2). Install Ubuntu? Windows asks for your permission, and you choose a name and a password for it [y/N]' 'Aixlarity 需要透過 WSL 2 在 Windows 上執行。要安裝 Ubuntu 嗎？Windows 會請你核准安裝，再設定 Ubuntu 的使用者名稱與密碼 [y/N]') }
 		if ($answer -notmatch '^[yY]') {
 			return
 		}

@@ -62,7 +62,7 @@ Aixlarity 是開放原始碼的多代理協作平台。你可以讓 **Claude Cod
 
 想知道某個檔案是誰改的？在[**協作說明**](https://aixlarity.com/many-agents/#team-report)點檔名，沿著前後任務核對代理分工、曾經失敗的步驟、互審與整合結果。在終端機執行 `aixlarity goal explain GOAL_ID` 也能查看。加上 `--require-checks --json` 可核對交付紀錄。未整合或缺少必要紀錄時，結束碼為 3。另有[查核技能範例](.aixlarity/skills/explain-team/SKILL.md)。
 
-想先試試看？打開[茶飲訂單](https://aixlarity.com/try/#shop)，展開「協作說明」。先重試小計，再從頭來一次，改成先處理授權。兩條路徑都能完成訂單，整合時重跑的檢查卻不同。練習使用模擬代理的實際執行紀錄，免安裝也不花模型額度。
+想先試試看？開啟[茶飲訂單示範](https://aixlarity.com/try/#shop)，展開「協作說明」。先重試小計，再從頭來一次，這次先處理授權。兩種順序都能完成訂單。比較整合時各重跑了哪些檢查。練習使用模擬代理的實際執行紀錄，免安裝也不花模型額度。
 
 在[**找待辦**](https://aixlarity.com/many-agents/#requests)搜尋任務，核對並只勾選要處理的那一項。若有人在另一個視窗修改同一項任務，你的草稿會保留，可先比對衝突再儲存。
 

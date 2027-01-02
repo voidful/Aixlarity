@@ -12,14 +12,14 @@
 | --- | --- | --- | --- |
 | [deepcoding](https://x.com/poteto/status/2014257661035094246) | 先提供少量、足以改變決策的背景，減少代理進場後四處搜尋和反覆修補。 | 第一輪先確認可用工具和額度。交接只帶必要資訊，遇到拒絕就停下來。 | [準備工作](../../crates/aixlarity-core/src/goals/readiness.rs)與[交接檢查](../../crates/aixlarity-core/src/oversight/context.rs) · `start`、`handoff` |
 | [Coding is Dead, Long Live Engineering](https://x.com/poteto/status/2014823103239749881) | 模型能快速寫程式後，周邊工具、規則和取得資料的方式會影響整體產能。 | 把常見的無效驗收寫進程式。只印文字、直接回傳成功或掩蓋失敗時，先要求修正。 | [驗收規則](../../crates/aixlarity-core/src/goals/checks/quality.rs) · `proof` |
-| [How I Use Cursor](https://x.com/poteto/status/2058975157503570132) | 讓多個代理深入調查同一個問題，提出不同解釋，再用觀察到的現象排除假設。 | 遇到「驗證通過但結果變了」，先查檔案後來有沒有再被修改。分開核對工單順序、檔案路徑與預覽版本。 | [檔案追查](../../sims/scripts/file_history.py)與[雙視窗驗收](../desktop/result_review.py) · `history`、`compare` |
+| [How I Use Cursor](https://x.com/poteto/status/2058975157503570132) | 讓多個代理深入調查同一個問題，提出不同解釋，再用觀察到的現象排除假設。 | 遇到「驗證通過但結果變了」，先查檔案後來有沒有再被修改。分開核對任務順序、檔案路徑與預覽版本。 | [檔案追查](../../sims/scripts/file_history.py)與[雙視窗驗收](../desktop/result_review.py) · `history`、`compare` |
 | [Loops You Can Trust](https://x.com/poteto/status/2069824386283319343) | 她分享一次大型樣式移轉。截圖看似一致，實際使用才發現堆疊順序和其他畫面的問題。後續改以小元件逐一重測，每個階段都能停下來。 | 先重現一個故障，再用相同操作跨瀏覽器重測。缺少畫面、紀錄或登錄的原始碼有變動，就不能沿用舊結果。 | [驗證程式](verify.py)、[失敗案例](test_verify.py) · `--audit` |
 | [The Complete Guide to pstack Pt. 1](https://x.com/poteto/status/2094457600259842065) | 用功能地圖和命令列，讓第一次接手的代理能找到實際入口，操作產品並自行驗證。 | 用使用者的動作找原始碼、測試、預期結果與復原方法。先預覽，加上 `--run` 才會執行。 | [操作對照表](flows.py)、[專案技能](../../.aixlarity/skills/verify-aixlarity/SKILL.md) · `--path` |
 | [The Complete Guide to pstack Pt. 2](https://x.com/poteto/status/2097732320606507506) | 先用自己的話說明問題，從使用教學倒推介面。設計還有分歧時，做小型原型來驗證。 | 在預覽直接點代理數就能調整。想知道分配原因時，再展開機器、額度、工作量和預算估算。 | [預覽](../../crates/aixlarity-cli/ui/brief.js)與[分工說明](../../crates/aixlarity-cli/ui/inspector.js) · `quota` |
-| [Coding is dead, long live Coding](https://x.com/poteto/status/2103571281014861957) | 她談到自己學寫程式的樂趣、前人的貢獻，以及讓更多人實現想法的機會。 | 讓初學者能從一句需求開始，也讓想深入了解的人查閱每張工單的變更與證據。套用前由使用者驗收。 | [協作說明](../../crates/aixlarity-core/src/goals/explain.rs)、[驗收與復原](../../sims/scripts/journey.py) · `apply` |
+| [Coding is dead, long live Coding](https://x.com/poteto/status/2103571281014861957) | 她談到自己學寫程式的樂趣、前人的貢獻，以及讓更多人實現想法的機會。 | 讓初學者能從一句需求開始，也讓想深入了解的人查閱每項任務的變更與證據。套用前由使用者驗收。 | [協作說明](../../crates/aixlarity-core/src/goals/explain.rs)、[驗收與復原](../../sims/scripts/journey.py) · `apply` |
 | [Automate Anything with Grok Bot](https://x.com/poteto/status/2123159537016533493) | 整理平常靠經驗做的判斷，說清楚什麼會觸發工作、如何核對成果，以及從哪裡取得回饋。 | 把「何時動工、何時要等」寫成正反例。手機只能交辦電腦已授權的專案，測試使用本機中繼服務。 | [需求範例](../../crates/aixlarity-core/src/goals/readiness/review.tsv)、[手機交辦](../mobile/README.md) · `consent`、`phone` |
 
-**一次實際修正。** 雙視窗測試原先用「這一列有幾個按鈕」推算改過檔案的工單數。加入查閱驗證紀錄的按鈕後，兩張工單變成三個按鈕。現在測試逐一比對工單名稱，另查驗證入口是否只在完整且有效的版本出現。查閱舊版、比較差異或重新讀取失敗時，都不能用這個入口誤認為已驗證最新版。
+**一次實際修正。** 雙視窗測試原先用「這一列有幾個按鈕」推算改過檔案的任務數。加入查閱驗證紀錄的按鈕後，兩項任務變成三個按鈕。現在測試逐一比對任務名稱，另查驗證入口是否只在完整且有效的版本出現。查閱舊版、比較差異或重新讀取失敗時，都不能用這個入口誤認為已驗證最新版。
 
 另外幾篇短文讓我們保留了三個容易省略的步驟。先把[使用者真的會走的路徑](https://x.com/poteto/status/2082874054483255805)標出來，再[核對實際產物](https://x.com/poteto/status/2109436202554372476)。遇到反覆出現的錯誤，回到[資料與狀態的源頭](https://x.com/poteto/status/2139142978375463208)，把[重複的修正](https://x.com/poteto/status/2106542593656111276)放進[程式結構或測試](https://x.com/poteto/status/2111133080526495985)。例如舊視窗還記得舊金鑰，光在畫面上加提醒仍可能誤用新金鑰。現在執行程式在接受指令前會比對版本，使用 `keys` 可以檢查兩個視窗的先後順序。
 
@@ -32,7 +32,7 @@
 | 第一次送出需求要填多少東西 | 優先考慮體驗、從需求重新設計、探索可行方案 | 平常只輸入需求。調整上限與說明分開，鍵盤和觸控都能開啟。用既有畫面與修改後的畫面重播，沒有做真人偏好實驗。 |
 | 要請使用者確認什麼 | 先做能安全推進的工作、先刪再加、用最小改動解決問題 | 先檢查可用工具，預設沿用用戶端額度或已設定的本機服務。要求等待、切換 API、授予權限與套用變更仍要尊重當事人的決定。 |
 | 三端如何判斷同一句話 | 先決定資料結構、用資料描述規則、在邊界檢查 | [同一份規則](../../crates/aixlarity-core/src/goals/readiness/review.json)供 Rust 和產生前端程式碼的[腳本](../desktop/review_rules.mjs)使用。執行程式再判讀一次。語句比對仍可能誤判。 |
-| 舊資料怎麼辦 | 用型別區分狀態、先移轉呼叫端再移除舊介面、減輕讀者負擔 | 驗收缺口有明確種類。舊工單仍能讀取，協作說明標出不足。未確認所有呼叫端都能移轉前保留相容性。 |
+| 舊資料怎麼辦 | 用型別區分狀態、先移轉呼叫端再移除舊介面、減輕讀者負擔 | 驗收缺口有明確種類。舊任務仍能讀取，協作說明標出不足。未確認所有呼叫端都能移轉前保留相容性。 |
 | 如何避免重複送出與跨視窗誤用 | 重試得到相同結果、先隔離再協調共用狀態、守住上下文範圍 | 重送同一需求只建立一個目標。各次測試隔離。金鑰用途只留在執行程式的記憶體，交接不帶金鑰或受阻擋的回覆全文。 |
 | 看到成功時還要查什麼 | 質疑共同假設、從根源修正、以成果為準 | 程式結束碼為零，仍要看檢查是否真的能失敗。修正一次仍空泛就停止。簡單規則無法證明任意指令都能驗收需求。 |
 | 下一次如何重測 | 先做可重用的工具、拆成能驗證的小步驟、把教訓放進結構 | 每個案例有明確入口、失敗條件和復原步驟。從舊版重現到新版重測都用同一組輸入，保留誤判反例。 |
@@ -40,6 +40,6 @@
 
 ## 保留 Aixlarity 的權限界線
 
-[Noodle 的排程設計](https://github.com/poteto/noodle/blob/45adcbd6c15daa5dac1b07f2b78346b24a56d38c/docs/concepts/scheduling.md)讓我們把「目前能做什麼」「工作交給誰」「怎麼知道可以交付」分開看。Aixlarity 仍由本機程式核對資源和權限，規劃代理不會因為額度未知就自動改用付費 API。[how](https://github.com/poteto/how) 提醒我們從讀者真的在問的事開始回答。協作說明會指出哪張工單改過檔案，後續工單修改同一個檔案時，舊的檢查結果保留原本適用的範圍。查閱說明不會觸發重新執行或套用。
+[Noodle 的排程設計](https://github.com/poteto/noodle/blob/45adcbd6c15daa5dac1b07f2b78346b24a56d38c/docs/concepts/scheduling.md)讓我們把「目前能做什麼」「工作交給誰」「怎麼知道可以交付」分開看。Aixlarity 仍由本機程式核對資源和權限，規劃代理不會因為額度未知就自動改用付費 API。[how](https://github.com/poteto/how) 提醒我們從讀者真的在問的事開始回答。協作說明會指出哪項任務改過檔案，後續任務修改同一個檔案時，舊的檢查結果保留原本適用的範圍。查閱說明不會觸發重新執行或套用。
 
 [查看 12 條本機操作的執行方法](README.md) · [查看原始碼對照表](flows.py)

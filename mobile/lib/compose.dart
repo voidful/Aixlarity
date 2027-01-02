@@ -224,7 +224,7 @@ class GoalComposer extends StatelessWidget {
           : draft.sending && !draft.pending
           ? c.t('正在加密…', 'Encrypting…')
           : busy
-          ? c.t('已加密，等待電腦接收…', 'Encrypted. Waiting for desktop…')
+          ? c.t('已加密，等候電腦接收…', 'Encrypted. Waiting for desktop…')
           : draft.message == 'created'
           ? c.t('電腦已建立目標，可查看進度。', 'Goal created. Follow progress above.')
           : draft.message != null
@@ -240,7 +240,7 @@ class GoalComposer extends StatelessWidget {
           : !s.fresh || !device.online
           ? c.t('電腦離線。草稿留在這裡。', 'Offline. Your draft stays here.')
           : device.inbox?.result == 'pending'
-          ? c.t('等待電腦接收上一筆需求。', 'Waiting for the previous request.')
+          ? c.t('等候電腦接收上一筆需求。', 'Waiting for the previous request.')
           : !device.available
           ? c.t('請先在電腦處理目前的目標。', 'Finish the current goal on the desktop first.')
           : c.t('只用用戶端額度或本機模型，由你套用。', 'Client quota or local model. You apply changes.');

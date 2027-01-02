@@ -108,7 +108,7 @@ flutter build appbundle --release
 python3 android/play_bundle.py sign
 ```
 
-腳本核對套件名稱、版本和簽章，再用 bundletool 驗證上傳檔。1.0.0+9 的產出為 `../dist/store-1.0.0/Aixlarity-1.0.0-9.aab`。後續上傳請使用新的版本代碼，同步更新 `pubspec.yaml` 與兩份商店 JSON。
+腳本核對套件名稱、版本和簽章，再用 bundletool 驗證上傳檔。1.0.0+10 的產出為 `../dist/store-1.0.0/Aixlarity-1.0.0-10.aab`。後續上傳請使用新的版本代碼，同步更新 `pubspec.yaml` 與兩份商店 JSON。
 
 The script checks the package and version, signs and verifies the AAB, validates it with bundletool and prints the output path. Use a [new version code](https://developer.android.com/studio/publish/versioning) for subsequent uploads and keep the two store JSON files aligned with `pubspec.yaml`. [Play App Signing](https://developer.android.com/studio/publish/app-signing) handles the APK signing key used for distribution.
 
@@ -121,7 +121,7 @@ On macOS, open `ios/Runner.xcworkspace` in Xcode. Under Runner → Signing & Cap
 ```sh
 node store/check.mjs
 flutter test
-flutter build ipa --release --build-number=9
+flutter build ipa --release --build-number=10
 ```
 
 [Flutter 的 iOS 發行流程](https://docs.flutter.dev/deployment/ios)會在成功簽署與匯出後產生 `build/ios/archive/` 中的封存檔與 `build/ios/ipa/` 中的 IPA。簽署成功不代表已上傳或通過審查。

@@ -64,7 +64,7 @@ fn about(parent: &str, name: &str) -> Option<&'static str> {
         ("aixlarity", "mobile") => "與手機分享一個目標的進度，或授權手機交辦這個專案的工作。按 Ctrl-C 結束連線",
         ("aixlarity", "ui") => "在瀏覽器開啟協作畫面",
         ("aixlarity", "app") => "在獨立視窗開啟桌面版",
-        ("providers", "list") => "列出已登錄及可用的服務商",
+        ("providers", "list") => "列出服務商與可用狀態",
         ("providers", "current") => "查看目前使用的服務商",
         ("providers", "show") => "查看指定服務商的詳細資料",
         ("providers", "use") => "切換服務商",
@@ -339,7 +339,7 @@ fn render(error: &clap::Error) -> String {
     let mut message = format!("錯誤：{description}\n");
     for key in [C::SuggestedSubcommand, C::SuggestedArg, C::SuggestedValue] {
         if let Some(hint) = error.get(key) {
-            message.push_str(&format!("您可能想用「{hint}」。\n"));
+            message.push_str(&format!("你可能想用「{hint}」。\n"));
         }
     }
     if let Some(usage) = error.get(C::Usage) {

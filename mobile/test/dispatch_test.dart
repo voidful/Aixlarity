@@ -17,7 +17,7 @@ import 'session_test.dart' show MemoryVault, account, machine, user;
 import 'ui_test.dart' show press;
 
 const labels = {
-  'ready': ('下一批可派工', 'Ready for the next batch'),
+  'ready': ('下一批可開始', 'Ready for the next batch'),
   'prerequisite': ('等前置任務整合', 'Waiting for prerequisites'),
   'check_dependency': ('等其他任務完成才能驗收', 'Checks need another ticket’s work'),
   'held': ('已暫緩', 'On hold'),
@@ -261,14 +261,14 @@ void main() {
       await t.pumpWidget(Aixlarity(s, initialLocale: Locale(language)));
       await t.pumpAndSettle();
       final title = zh ? '派工預覽' : 'Dispatch preview';
-      expect(find.text(zh ? '可派工 2 項 · 等候 11 項' : '2 ready · 11 waiting'), findsOneWidget);
+      expect(find.text(zh ? '2 項可開始 · 11 項等候中' : '2 ready · 11 waiting'), findsOneWidget);
       expect(find.text(zh ? '服務額度不足' : 'Low service quota'), findsNothing);
       await press(t, title);
       for (final value in labels.values) {
         expect(find.text(zh ? value.$1 : value.$2), findsOneWidget);
       }
       expect(
-        find.bySemanticsLabel(zh ? '下一批可派工，2 項任務' : 'Ready for the next batch, 2 tickets'),
+        find.bySemanticsLabel(zh ? '下一批可開始，2 項任務' : 'Ready for the next batch, 2 tickets'),
         findsOneWidget,
       );
       expect(find.textContaining(zh ? '實際派工時間由電腦決定' : 'desktop decides when work starts'), findsOneWidget);
@@ -281,7 +281,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text(zh ? '服務額度不足' : 'Low service quota'), findsOneWidget);
       expect(find.text(zh ? '檔案範圍重疊' : 'Overlapping files'), findsNothing);
-      expect(find.text(zh ? '可派工 0 項 · 等候 3 項' : '0 ready · 3 waiting'), findsOneWidget);
+      expect(find.text(zh ? '0 項可開始 · 3 項等候中' : '0 ready · 3 waiting'), findsOneWidget);
       status.remove('dispatch');
       await s.refresh();
       await t.pumpAndSettle();

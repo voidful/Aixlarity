@@ -121,7 +121,7 @@ impl App {
                 fixed(self.preferences.default_sandbox.as_str())
             ),
             local_format!(
-                "已登錄的服務商：{}",
+                "已載入的服務商設定：{} 組",
                 "Registered providers: {}",
                 providers.profiles().len()
             ),

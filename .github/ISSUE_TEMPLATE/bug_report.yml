@@ -13,7 +13,7 @@ body:
     id: summary
     attributes:
       label: 問題摘要 / Summary
-      placeholder: 例如，暫停目標後，其中一張工單仍顯示執行中。
+      placeholder: 例如，暫停目標後，其中一項任務仍顯示執行中。
     validations:
       required: true
   - type: textarea
@@ -23,7 +23,7 @@ body:
       description: 請列出使用的按鈕或指令，以及哪些代理正在工作。Include the controls or commands and which agents were running.
       placeholder: |
         1. 開啟桌面版的範例專案。
-        2. 同時執行兩張工單。
+        2. 同時執行兩項任務。
         3. 按下「暫停」。
     validations:
       required: true
