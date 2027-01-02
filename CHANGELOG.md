@@ -6,7 +6,7 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [Unreleased]
 
-## [0.26.1] — 2027-01-02
+## [0.26.2] — 2027-01-02
 
 ### 台灣繁體中文介面
 

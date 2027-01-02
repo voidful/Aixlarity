@@ -4,6 +4,12 @@
 
 The public support and privacy contact is [support@eric-lam.com](mailto:support@eric-lam.com). The packet contains listing copy and an engineering inventory. It contains no credentials or completed legal declarations.
 
+## 1.0.0 第 9 版 · Build 9
+
+總覽、派工預覽和離線示範的繁體中文用詞已與桌面版和官網對齊。任務數量以「項」計數，商店說明也採用相同用詞。
+
+Traditional Chinese (Taiwan) wording for task counts and progress matches the desktop app and website in Overview, Dispatch preview, the offline demo and the store listings.
+
 ## 1.0.0 第 8 版 · Build 8
 
 首頁可先輸入需求，按「預覽」查看規劃、分工與驗收方式。進度總覽會標示需要回電腦確認的目標。手機商店版透過單一目標連線查看狀態，離線示範使用範例任務。

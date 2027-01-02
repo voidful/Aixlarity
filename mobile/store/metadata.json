@@ -3,8 +3,8 @@
   "bundleId": "ai.aixlarity.mobile",
   "packageName": "ai.aixlarity.mobile",
   "version": "1.0.0",
-  "buildNumber": 8,
-  "iosBuildNumber": 8,
+  "buildNumber": 9,
+  "iosBuildNumber": 9,
   "apple": {
     "appInfoLocalizations": [
       {
@@ -62,8 +62,8 @@
     "supportEmail": "support@eric-lam.com",
     "reviewNotes": "Tap Sign up free or sign in > Sign in with a recovery code. Enter the supplied password as the recovery code, then Sign in. No username or OTP. Only the Aixlarity review account supplied to Google Play can redeem Play test purchases. Use Play test payments only. Open Account > See store prices. Choose monthly or yearly, confirm, then check Pro or use Restore purchases. If already active, checkout is hidden. For sample goals, sign out and tap Try demo without signing in.",
     "releaseNotes": {
-      "zh-TW": "新版首頁可先輸入需求，離線預覽規劃、分工與驗收。進度總覽更容易看到哪些目標需要回電腦確認，並改善小螢幕與放大字體的閱讀體驗。",
-      "en-US": "Draft a request on the home screen and preview planning, delegation and review offline. Overview makes it easier to spot goals that need desktop attention. Layouts are easier to read on small screens and at larger text sizes."
+      "zh-TW": "繁體中文介面統一使用「任務」，並以「項」計數。進度總覽、派工預覽和離線示範採用和桌面版一致的用詞。",
+      "en-US": "Updated Traditional Chinese (Taiwan) task and progress wording across Overview, Dispatch preview and the offline demo to match the desktop app."
     }
   }
 }
