@@ -40,3 +40,10 @@ Key areas prone to doc-code drift:
 - `docs/chapters/tools.html` — answers of the gate; ask it with `aixlarity goal gate --policy <file>`
 - `docs/chapters/harness.html` and `exercises/02-own-goal/` — a run that `crates/aixlarity-cli/tests/goals.rs` repeats
 - `docs/chapters/scale.html`, `roadmap.html` — what was measured and what was not
+
+## Decision List
+
+End with the choices you made that the user did not specify. Put the one with the most effect on the result first. Number each decision, letter the alternatives, and mark the one you used. Include scope, definitions, and edge cases you filled in. A reply such as `1b, 2a` changes only those items. Skip the list if you decided nothing for the user.
+
+- `1. Source of truth: a. the code (used) / b. the published docs`
+- `2. Planned features: a. flagged as drift (used) / b. accepted when labeled Planned`

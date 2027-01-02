@@ -38,3 +38,10 @@ Key security boundaries:
 - `agent/permissions.rs` — Permission prompt logic
 - `tools/memory_tool.rs` — Memory safety scanning
 - `tools/container.rs` — Container sandbox
+
+## Decision List
+
+End with the choices you made that the user did not specify. Put the one with the most effect on the result first. Number each decision, letter the alternatives, and mark the one you used. Include scope, definitions, and edge cases you filled in. A reply such as `1b, 2a` changes only those items. Skip the list if you decided nothing for the user.
+
+- `1. Trust boundary: a. all tool input is untrusted (used) / b. local files are trusted`
+- `2. Scope: a. changed files (used) / b. every caller`
