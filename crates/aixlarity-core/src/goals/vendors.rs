@@ -18,6 +18,7 @@
 pub(super) mod acp;
 mod agy;
 mod bill;
+pub(super) mod chat;
 pub(super) mod codex;
 mod gateway;
 mod rpc;

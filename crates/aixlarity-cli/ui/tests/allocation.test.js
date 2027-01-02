@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { othersHere } from '../words.js';
+import { clientSource, othersHere, workload } from '../words.js';
 import { allocation, dashboard } from '../allocation.js';
 import { moreAgents } from '../header.js';
 
@@ -65,4 +65,36 @@ test('an explicit lead is listed only once and idle partners are visible', () =>
 	const goal = { executor: 'claude', team: ['codex', 'antigravity'] };
 	assert.deepEqual(othersHere({ goal, rows: [{ executor: 'claude' }, { executor: 'codex' }] }),
 		['codex', 'antigravity']);
+});
+
+test('source and workload summaries cover all participants, including the reviewer', () => {
+	const goal = { executor: 'ollama', team: ['llamacpp'] };
+	assert.equal(clientSource(goal), undefined);
+	goal.funding = 'client';
+	assert.equal(clientSource(goal), 'Local model');
+	goal.reviewer = { executor: 'codex' };
+	assert.equal(clientSource(goal), 'Client or local');
+	assert.equal(clientSource({ executor: 'codex', funding: 'client' }), 'Client quota');
+	assert.equal(workload(0.005, 5), '<1%');
+	assert.equal(workload(2.999, 3), '99%');
+	assert.equal(workload(0, 0), '0%');
+});
+
+test('client and local capacity are distinct from billable API amounts', () => {
+	const q = { executor: 'ollama', usd: 3, remaining_usd: 3, capacity: 1, active: 0, spent_usd: 0, reserved_usd: 0 };
+	const goal = { id: 'g', budget_usd: 3, executor: 'ollama', funding: 'client', quotas: [q] };
+	const card = () => allText(find(dashboard({ rows: [], goal }), node => node.props?.class === 'quota-card'));
+	assert.match(card(), /Local model/);
+	assert.doesNotMatch(card(), /\$|Plan usage unavailable/);
+	q.reserved_usd = 3;
+	q.remaining_usd = 0;
+	q.active = 1;
+	assert.match(card(), /0% used · 100% reserved/);
+	q.reserved_usd = 0;
+	q.remaining_usd = 3;
+	q.executor = goal.executor = 'codex';
+	assert.match(card(), /Plan usage unavailable/);
+	assert.doesNotMatch(card(), /\$/);
+	goal.funding = 'api';
+	assert.match(card(), /\$3.00/);
 });

@@ -13,11 +13,43 @@ abstract interface class Vault {
   Future<void> save(String? value);
 }
 
-class SecureVault implements Vault {
+// Keeping this separate protects the old sign-in format. Account recovery
+// alone must never confer a different phone's project authorization.
+abstract interface class ProjectVault {
+  Future<String?> readProjects();
+  Future<void> saveProjects(String? value);
+}
+
+class SecureVault implements Vault, ProjectVault {
   static const _storage = FlutterSecureStorage(
     iOptions: IOSOptions(accessibility: KeychainAccessibility.unlocked_this_device),
   );
+  // A language override belongs to this installation, never the account
+  // or the relay. A locked vault must not stop the offline preview.
+  static const _language = 'app.language.v1';
+  Future<String?> language() async {
+    try {
+      return await _storage.read(key: _language);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> setLanguage(String tag) async {
+    try {
+      await _storage.write(key: _language, value: tag);
+    } catch (_) {
+      // Keep the user's selection in this session if storage is unavailable.
+    }
+  }
+
   static const _key = 'app.session.v1';
+  static const _projects = 'app.projects.v1';
+  @override
+  Future<String?> readProjects() => _storage.read(key: _projects);
+  @override
+  Future<void> saveProjects(String? value) =>
+      value == null ? _storage.delete(key: _projects) : _storage.write(key: _projects, value: value);
 
   @override
   Future<String?> load() => _storage.read(key: _key);
@@ -53,6 +85,22 @@ class Relay {
       throw const Failure('configuration');
     }
     _client = client ?? _platformClient();
+  }
+
+  // The development app must never direct a local pairing code to the
+  // production relay. Only print canonical, shell-safe origins chosen at
+  // build time. Never interpolate a label, a project path or server data.
+  bool get projectPreview =>
+      kDebugMode && {'127.0.0.1', '::1'}.contains(_base.host) && _base.hasPort && _base.port >= 1024;
+
+  String? pairingCommand({required bool requests}) {
+    if (requests && !projectPreview) return null;
+    final command = requests
+        ? 'aixlarity mobile --allow-goals'
+        : 'aixlarity goal list\naixlarity mobile FULL_GOAL_ID';
+    if (_base.origin == 'https://mobile.aixlarity.com') return command;
+    if (!RegExp(r'^[a-zA-Z0-9.-]+$').hasMatch(_base.host) && _base.host != '::1') return null;
+    return '$command --server "${_base.origin}"';
   }
 
   void close() => _client.close();

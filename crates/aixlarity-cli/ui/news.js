@@ -37,6 +37,13 @@ export function take(app, news) {
 	keepChoice(app, news.rows);
 }
 
+// Slow dossier reads may span many live progress ticks. Only a change
+// to this ticket's identity or evidence invalidates an in-flight read.
+export function sameEvidence(a, b) {
+	return !!a && !!b && a.id === b.id && a.version === b.version && a.stage === b.stage &&
+		a.suggested === b.suggested && a.held === b.held;
+}
+
 function takeRows(app, { rows, clips, length }) {
 	if (rows.length || length !== app.rows.length) {
 		app.handoffs = undefined;
@@ -45,6 +52,11 @@ function takeRows(app, { rows, clips, length }) {
 		}
 	}
 	for (const [index, row] of rows) {
+		// Keep the drawer open, but never put evidence from an earlier
+		// stage under a newer heading. Progress ticks keep their snapshot.
+		if (app.dossier?.index === index && !sameEvidence(app.rows[index], row)) {
+			app.dossier = undefined;
+		}
 		app.rows[index] = row;
 		app.places.set(row.id, index);
 		if (app.clips[index]) {

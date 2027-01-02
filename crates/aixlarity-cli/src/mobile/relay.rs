@@ -10,7 +10,10 @@ use serde::de::DeserializeOwned;
 use serde::Deserialize;
 use serde_json::json;
 
-use super::{uuid, Ack, Request, Status};
+use super::{
+    envelope::{Envelope, Receipt},
+    uuid, Ack, Request, Status,
+};
 
 // Never persisted, logged, cloned or formatted. Clear the session's own buffer
 // on every exit. HTTP and TLS can still make transient copies in process memory.
@@ -27,12 +30,22 @@ impl Drop for Token {
 
 #[derive(Deserialize)]
 pub(super) struct Link {
-    id: String,
+    pub(super) id: String,
     token: Token,
     pub owner: String,
 }
 
 impl Link {
+    /// Different projects can share a desktop label. Both ends already
+    /// know this random public ID. Never use the display hint to authorize.
+    pub fn reference(&self) -> String {
+        self.id
+            .chars()
+            .take(6)
+            .collect::<String>()
+            .to_ascii_uppercase()
+    }
+
     pub fn validate(&self) -> Result<()> {
         uuid(&self.id)?;
         // The account is untrusted terminal input. Never display control
@@ -81,6 +94,7 @@ impl Link {
 #[derive(Deserialize)]
 pub(super) struct Reply {
     pub command: Option<Request>,
+    pub goal: Option<Envelope>,
     pub pro: bool,
 }
 
@@ -161,8 +175,19 @@ async fn decode<T: DeserializeOwned>(mut response: Response) -> Result<Option<T>
 }
 
 impl Relay {
-    pub fn new(server: &str) -> Result<Self> {
+    pub fn new(server: &str, project: bool) -> Result<Self> {
         let origin = origin(server)?;
+        // A production URL remains the default for existing status links.
+        // A project grant is a local preview. Never send a pairing code to
+        // the production service, even if someone omits --server.
+        ensure!(
+            !project || (matches!(origin.host_str(), Some("127.0.0.1" | "[::1]"))
+                && origin.port().is_some_and(|port| port >= 1024)),
+            text(
+                "手機交辦僅供本機測試。請加上手機顯示的 --server 和本機位址。",
+                "Phone requests are local preview only. Use --server with the loopback address shown on the phone."
+            )
+        );
         let client = Client::builder()
             .https_only(origin.scheme() == "https")
             .redirect(reqwest::redirect::Policy::none())
@@ -179,10 +204,20 @@ impl Relay {
         self.client.post(url)
     }
 
-    pub async fn link(&self, code: &str, label: &str, allow_resume: bool) -> Result<Link> {
+    pub async fn link(
+        &self,
+        code: &str,
+        label: &str,
+        allow_resume: bool,
+        tag: Option<&str>,
+    ) -> Result<Link> {
+        let mut message = json!({"code":code,"label":label,"allowResume":allow_resume});
+        if let Some(tag) = tag {
+            message["goalTag"] = json!(tag);
+        }
         let response = self
             .post("/v1/bridge/link")
-            .json(&json!({"code": code, "label": label, "allowResume": allow_resume}))
+            .json(&message)
             .send()
             .await
             .map_err(|_| anyhow::anyhow!(text("無法連上轉送服務", "Could not reach the relay")))?;
@@ -203,8 +238,21 @@ impl Relay {
         Ok(link)
     }
 
-    pub async fn sync(&self, link: &Link, status: &Status, ack: Option<&Ack>) -> Result<Sync> {
+    pub async fn sync(
+        &self,
+        link: &Link,
+        status: &Status,
+        ack: Option<&Ack>,
+        can_receive: Option<bool>,
+        receipt: Option<&Receipt>,
+    ) -> Result<Sync> {
         let mut message = json!({"status": status});
+        if let Some(ready) = can_receive {
+            message["canReceive"] = json!(ready);
+        }
+        if let Some(value) = receipt {
+            message["goalAck"] = json!(value);
+        }
         if let Some(ack) = ack {
             message["ack"] = json!(ack);
         }
@@ -277,6 +325,23 @@ mod tests {
             "abc\u{202e}@example.org",
         ] {
             assert!(!valid(bad));
+        }
+    }
+
+    #[test]
+    fn project_pairing_never_defaults_to_the_live_service() {
+        let live = "https://mobile.aixlarity.com";
+        assert!(Relay::new(live, false).is_ok());
+        for addr in [
+            live,
+            "https://relay.example:61979",
+            "http://127.0.0.1",
+            "http://127.0.0.1:80",
+        ] {
+            assert!(Relay::new(addr, true).is_err());
+        }
+        for local in ["http://127.0.0.1:61979", "http://[::1]:61979"] {
+            assert!(Relay::new(local, true).is_ok());
         }
     }
 

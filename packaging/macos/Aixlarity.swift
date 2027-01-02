@@ -27,6 +27,11 @@ final class Engine {
 		// Not beside this program: to the file system, "aixlarity" is the same name.
 		process.executableURL = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/aixlarity")
 		process.arguments = ["app", "--shell"]
+		#if AIXLARITY_LOCAL_PREVIEW
+		var env = ProcessInfo.processInfo.environment
+		env["AIXLARITY_PHONE_PREVIEW_PORT"] = "61979"
+		process.environment = env
+		#endif
 		process.standardInput = questions
 		process.standardOutput = answers
 		process.terminationHandler = { _ in
@@ -55,6 +60,16 @@ final class Engine {
 		try? questions.fileHandleForWriting.close()
 	}
 
+	#if AIXLARITY_LOCAL_PREVIEW
+	var phoneEvent: (([String: Any]) -> Void)?
+	func sendPhone(_ request: [String: String]) throws {
+		var data = try JSONSerialization.data(withJSONObject: request)
+		data.append(10)
+		defer { data.resetBytes(in: 0..<data.count) }
+		try questions.fileHandleForWriting.write(contentsOf: data)
+	}
+	#endif
+
 	private func hear(_ data: Data) {
 		heard += data
 		while let end = heard.firstIndex(of: UInt8(ascii: "\n")) {
@@ -64,6 +79,9 @@ final class Engine {
 			if let link = (news?["link"] as? String).flatMap(URL.init), !waiting.isEmpty {
 				waiting.removeFirst()(link)
 			}
+			#if AIXLARITY_LOCAL_PREVIEW
+			if let news, news["phone"] != nil { phoneEvent?(news) }
+			#endif
 			isBusy = news?["busy"] as? Bool ?? isBusy
 		}
 	}
@@ -111,6 +129,9 @@ final class Screen: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDelega
 		window.contentMinSize = NSSize(width: 480, height: 400)
 		window.isReleasedWhenClosed = false
 		window.delegate = self
+		#if AIXLARITY_LOCAL_PREVIEW
+		app.phone.install(on: self)
+		#endif
 		title = page.observe(\.title) { [unowned self] page, _ in
 			let title = page.title ?? ""
 			needsUser = title.hasPrefix("● ")
@@ -205,11 +226,26 @@ final class Screen: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDelega
 	/// what notices that somebody waits for the user.
 	func windowShouldClose(_: NSWindow) -> Bool {
 		guard app.isLast(self), app.engine?.isBusy == true else { return true }
+		#if AIXLARITY_LOCAL_PREVIEW
+		// Closing the last window while work continues still ends the grant.
+		app.phone.closing(self)
+		#endif
 		window.orderOut(nil)
 		return false
 	}
 
+	#if AIXLARITY_LOCAL_PREVIEW
+	var phoneProject: String? {
+		guard let url = page.url, url.host == "127.0.0.1", url.scheme == "http",
+			let helperPort, url.port == helperPort else { return nil }
+		return PhonePreview.project(in: url)
+	}
+	#endif
+
 	func windowWillClose(_: Notification) {
+		#if AIXLARITY_LOCAL_PREVIEW
+		app.phone.closing(self)
+		#endif
 		page.configuration.userContentController.removeAllScriptMessageHandlers()
 		app.forget(self)
 	}
@@ -218,6 +254,12 @@ final class Screen: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDelega
 final class Aixlarity: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 	private(set) var engine: Engine?
 	private var screens: [Screen] = []
+	#if AIXLARITY_LOCAL_PREVIEW
+	lazy var phone = PhonePreview { [weak self] message in
+		guard let engine = self?.engine else { return false }
+		do { try engine.sendPhone(message); return true } catch { return false }
+	}
+	#endif
 
 	/// Folders that somebody drops on the icon come before "did finish".
 	func applicationWillFinishLaunching(_: Notification) {
@@ -238,6 +280,9 @@ final class Aixlarity: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 	private func start() {
 		do {
 			engine = try Engine { [unowned self] in stopped(NSLocalizedString("The program behind this window has ended.", comment: "")) }
+			#if AIXLARITY_LOCAL_PREVIEW
+			engine?.phoneEvent = { [weak self] event in self?.phone.receive(event) }
+			#endif
 		} catch {
 			stopped(error.localizedDescription)
 		}
@@ -245,6 +290,9 @@ final class Aixlarity: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
 	private func stopped(_ why: String) {
 		engine = nil
+		#if AIXLARITY_LOCAL_PREVIEW
+		phone.reset()
+		#endif
 		if Trial.picture != nil {
 			Trial.end(why)
 		}

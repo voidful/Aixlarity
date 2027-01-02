@@ -25,7 +25,14 @@ function focus(app, selector) {
 
 export function leaveOversight(app, peer = false) {
 	app.inspection = undefined;
-	focus(app, peer ? '.wish [data-reviewer]' : '.launch-watch');
+	if (peer) {
+		app.panel = 'compose';
+		app.afterDraw = () => {
+			const panel = document.querySelector('.wish .advanced');
+			if (panel) panel.open = true;
+			panel?.querySelector('[data-reviewer]')?.focus();
+		};
+	} else focus(app, '.launch-watch');
 	app.schedule();
 }
 

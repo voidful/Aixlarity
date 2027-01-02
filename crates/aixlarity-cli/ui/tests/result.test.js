@@ -200,3 +200,26 @@ test('a second file cannot inherit a click or response from the previous file be
 	assert.doesNotMatch(content(result(app)), /wrong document/);
 	assert.equal(nodes(result(app)).find(n => n.props?.['aria-current']).children[0].children[0].text, 'other.txt');
 });
+
+test('file evidence only opens on the current full preview for its owner', async () => {
+	const app = open();
+	await readResult(app);
+	const evidence = () => control(result(app), 'evidence');
+	const button = evidence();
+	assert.ok(button);
+	for (const field of ['guest', 'form', 'readingResult', 'resultFailed']) {
+		app[field] = true;
+		assert.equal(evidence(), undefined, field);
+		app[field] = false;
+	}
+	next(app);
+	assert.equal(evidence(), undefined);
+	await button.onclick({});
+	assert.equal(app.explanation, undefined);
+	await control(result(app), 'compare').onclick();
+	assert.equal(evidence(), undefined);
+	control(result(app), 'all').onclick();
+	assert.ok(evidence());
+	await button.onclick({});
+	assert.equal(app.explanation, undefined);
+});

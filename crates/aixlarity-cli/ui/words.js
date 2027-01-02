@@ -1,6 +1,30 @@
 // How numbers and states are said.
 
 import { place, t, unit } from './i18n.js';
+import { service } from './planning.js';
+
+// The scheduler uses the same units for every source. Keep the estimate
+// available with the limits, without presenting client work as a charge.
+export function clientSource(goal) {
+	if (goal.funding !== 'client') return;
+	const ids = [goal.executor, ...(goal.team ?? []), goal.reviewer?.executor,
+		...(goal.quotas ?? []).map(q => q.executor)].filter(Boolean);
+	const local = ids.map(id => service(id) === 'local');
+	if (!local.includes(true)) return t`Client quota`;
+	return local.includes(false) ? t`Client or local` : t`Local model`;
+}
+
+// Counts are estimates, rounded down so a partly available quota
+// never appears exhausted. Keep small, nonzero shares visible.
+export function workload(amount, total) {
+	if (!total || !amount) return '0%';
+	const pct = Math.floor(100 * amount / total);
+	return pct ? pct + '%' : '<1%';
+}
+
+export function workEstimate(goal) {
+	return t`Work limit ${'US' + money(goal.budget_usd)} at API rates. This estimate controls workload and does not trigger API billing.`;
+}
 
 export const STAGES = {
 	waiting: t`Waiting`,
@@ -230,6 +254,8 @@ export function reviewerName({ executor, model }) {
 export function agents(executor) {
 	return {
 		claude: 'Claude', codex: 'Codex', gemini: 'Gemini CLI', antigravity: 'Antigravity', copilot: 'Copilot CLI',
+		ollama: 'Ollama', lmstudio: 'LM Studio', vllm: 'vLLM', llamacpp: 'llama.cpp',
+		openai: 'OpenAI API', grok: 'Grok API', deepseek: 'DeepSeek', mistral: 'Mistral AI', groq: 'Groq', openrouter: 'OpenRouter',
 		fake: t`pretend agents`,
 	}[executor] ?? executor;
 }

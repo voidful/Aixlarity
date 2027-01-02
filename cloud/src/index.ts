@@ -1,7 +1,7 @@
 import { bearer, check, Fault, fields, identity, limit } from './common.ts';
 import type { Body, Env } from './common.ts';
 import { emailEnabled, enter, removeAccount, sendCode } from './auth.ts';
-import { command, link, me, pair, sync } from './relay.ts';
+import { command, link, me, pair, sync, submitGoal } from './relay.ts';
 import { BillingError } from './billing.ts';
 import type { Store } from './billing.ts';
 import { billingReady, renew, verify } from './subscriptions.ts';
@@ -36,6 +36,9 @@ async function api(req: Request, path: string, env: Env, store?: Store) {
   if (method === 'GET' && path === '/v1/config') {
     // Existing free builds do not specify a store. Keep their paywall off.
     return {
+      // Older clients keep their existing configuration shape. No
+      // capability is advertised until the relay is explicitly enabled.
+      ...(store && env.ENABLE_PROJECT_REQUESTS === 'true' ? { projectRequests: true } : {}),
       recovery: env.ALLOW_RECOVERY === 'true',
       email: emailEnabled(env),
       billing: store !== undefined && billingReady(env, store),
@@ -79,6 +82,8 @@ async function api(req: Request, path: string, env: Env, store?: Store) {
       await limit(env, 'verify:' + user.id, 300, 10);
       return verify(env, user, data);
     }
+    const inbox = /^\/v1\/devices\/([0-9a-f-]{36})\/goals$/.exec(path);
+    if (inbox) return submitGoal(env, user, inbox[1], data);
     const target = /^\/v1\/devices\/([0-9a-f-]{36})\/command$/.exec(path);
     if (target) return command(env, user, target[1], data);
   }
@@ -144,6 +149,8 @@ export default {
       ...['sessions', 'attempts', 'otp', 'pairs'].map((table) =>
         db.prepare('DELETE FROM ' + table + ' WHERE expires<=unixepoch()'),
       ),
+      db.prepare(`UPDATE devices SET goal_box=NULL,goal_result='expired'
+        WHERE goal_box IS NOT NULL AND goal_deadline<=unixepoch()`),
       db.prepare(`DELETE FROM devices WHERE last_seen<=unixepoch()-86400
         OR (last_seen IS NULL AND linked<=unixepoch()-300)`),
     ]);

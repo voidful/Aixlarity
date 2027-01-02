@@ -124,3 +124,53 @@ test('distinguish requested models from the tool metadata for each role', async 
 	assert.match(rendered, /Requested model · reader · Reported model · Not reported/);
 	assert.deepEqual(matching(page.explanation.report, 'writer-beta', 'all'), ['a']);
 });
+
+test('file evidence follows integration order and distinguishes subsequent edits and weak checks', async () => {
+	const page = app(), snap = data();
+	const file = 'lib/api.ts';
+	Object.assign(snap.tickets[1], {
+		check_gap: 'constant', changed_again: [{ file, ticket: 'a', order: 2 }],
+	});
+	snap.tickets[2].files = [file]; // a proposal, not a contributor
+	const pin = { query: file, exactFile: 'integrated', preview: { revision: snap.result_revision }, detail: true };
+	page.preview = pin.preview;
+	page.goal.result_revision = pin.preview.revision;
+	await openExplanation(page, undefined, async () => snap, null, pin);
+	assert.equal(page.explanation.detail, true);
+	assert.equal(page.explanation.selected, 'b');
+	const { report } = page.explanation;
+	assert.deepEqual(matching(report, file, 'all', 'integrated'), ['b', 'a']);
+	assert.deepEqual(matching(report, '', 'changed'), ['b']);
+	const panel = explanation(page);
+	const words = text(panel);
+	assert.match(words, /A check always succeeds/);
+	assert.match(words, /lib\/api\.ts → a · #2/);
+	const find = node => node.props?.['data-later'] === 'a' ? node : node.children?.map(find).find(Boolean);
+	find(panel).props.onclick();
+	assert.equal(page.explanation.selected, 'a');
+	assert.deepEqual(page.explanation.back, ['b']);
+	assert.doesNotMatch(text(explanation(page)), /A check always succeeds/);
+});
+
+test('file evidence is bound to the visible result, even across refreshes and short paths', async () => {
+	const page = app(), snap = data();
+	const preview = page.preview = { revision: snap.result_revision };
+	page.goal.result_revision = preview.revision;
+	const pin = { preview, query: 'api.ts', exactFile: 'integrated', detail: true };
+	await openExplanation(page, undefined, async () => snap, null, pin);
+	assert.equal(page.explanation.selected, undefined);
+	assert.match(text(explanation(page)), /No integrated ticket/);
+	for (const update of [
+		() => ({ ...snap, result_revision: 'b' }),
+		() => { page.preview = { ...preview }; return snap; },
+		() => { preview.comparing = true; return snap; },
+		() => { page.goal.result_revision = 'c'; return snap; },
+	]) {
+		page.preview = preview;
+		preview.comparing = false;
+		await openExplanation(page, undefined, async () => update(), null, pin);
+		assert.equal(page.explanation.report, undefined);
+		assert.match(text(explanation(page)), /Refresh the result/);
+		assert.doesNotMatch(text(explanation(page)), /Try again|Compute/);
+	}
+});

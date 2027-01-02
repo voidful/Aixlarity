@@ -49,6 +49,12 @@ extension Words on BuildContext {
       'Enter the complete recovery code saved at registration. It is case-sensitive and cannot be reissued.',
     ),
     'invalid_email' => t('請填寫有效的電子郵件地址。', 'Enter a valid email address.'),
+    'unknown_delivery' => t(
+      '沒有收到回覆。先到電腦確認，以免重複交辦。',
+      'No receipt yet. Check the desktop before sending again.',
+    ),
+    'request_size' => t('請輸入需求，最多 4,095 個 UTF-8 位元組。', 'Enter a request up to 4,095 UTF-8 bytes.'),
+    'project_pair' => t('請在這支手機重新配對，並允許交辦。', 'Pair again on this phone with Allow requests.'),
     'pro_required' => t('這項操作需要有效的 Pro 訂閱。', 'An active Pro subscription is required.'),
     'device_limit' => t('已達連結上限，請先解除其他連結。', 'Unlink another desktop to make room.'),
     'offline' => t('裝置離線，請先檢查連線。', 'This device is offline. Check its connection.'),
@@ -199,7 +205,11 @@ class PageBody extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
       physics: const AlwaysScrollableScrollPhysics(),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      children: children,
+      // The dashboard is bounded to five links. Keep the device controls
+      // and the expanded dispatch details alive while the composer grows.
+      children: refresh == null
+          ? children
+          : [Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children)],
     );
     return SafeArea(
       top: false,

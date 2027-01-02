@@ -11,7 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../test/session_test.dart' show MemoryVault;
 
-const server = 'http://127.0.0.1:8787';
+const server = String.fromEnvironment('AIXLARITY_TEST_ORIGIN', defaultValue: 'http://127.0.0.1:8787');
 
 Future<void> until(Future<bool> Function() ready, String failure) async {
   final clock = Stopwatch()..start();

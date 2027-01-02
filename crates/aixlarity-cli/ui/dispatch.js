@@ -38,7 +38,7 @@ export function dispatchText(app, row) {
 			: t`All agent slots are taken for this batch.`;
 		case 'provider_capacity': return service ? t`All slots for ${service} are taken.` : reasons.provider_capacity;
 		case 'quota': return service ? t`Not enough ${service} quota for this ticket.` : t`No eligible service has enough quota.`;
-		case 'budget': return t`The remaining budget cannot cover this ticket.`;
+		case 'budget': return app.goal.funding === 'client' ? t`Workload limit reached` : t`The remaining budget cannot cover this ticket.`;
 		case 'overlap': return t`Another ticket needs the same files.`;
 		case 'cooldown': {
 			if (!until || !service) return reasons.cooldown;
@@ -76,6 +76,6 @@ export function dispatchFilters(app, order) {
 					app.teamLimit = undefined;
 					app.schedule();
 				},
-			}, reasons[key], h('b', {}, digits(counts.get(key) ?? 0)), active && h('span', { 'aria-hidden': 'true' }, '×'));
+			}, key === 'budget' && app.goal.funding === 'client' ? t`Workload limit` : reasons[key], h('b', {}, digits(counts.get(key) ?? 0)), active && h('span', { 'aria-hidden': 'true' }, '×'));
 		}));
 }

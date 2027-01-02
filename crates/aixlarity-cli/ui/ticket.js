@@ -28,7 +28,7 @@ export function ticket(app) {
 	const known = app.dossier?.index === app.selected ? app.dossier : undefined;
 	const facts = known && [
 		known.data.ticket.attempt > 0 && t`try ${known.data.ticket.failures + 1} of ${known.data.ticket.tries}`,
-		app.goal.budget_usd !== null && t`${money(row.spent_usd)} of ${money(known.data.ticket.budget_usd)}`,
+		app.goal.funding !== 'client' && app.goal.budget_usd !== null && t`${money(row.spent_usd)} of ${money(known.data.ticket.budget_usd)}`,
 		(app.goal.team?.length || row.executor) && agents(row.executor || app.goal.executor),
 		row.model,
 		row.id,

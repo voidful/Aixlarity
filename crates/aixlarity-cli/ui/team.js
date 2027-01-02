@@ -1,6 +1,7 @@
 // The user chooses which local programs get the project. The planner can
 // split work but cannot recruit another provider by writing a name in a ticket.
 import { icon } from './appearance.js';
+import { unavailableReason } from './planning.js';
 import { choose } from './choice.js';
 import { h } from './dom.js';
 import { t } from './i18n.js';
@@ -18,25 +19,33 @@ export function teamPicker(app) {
 	const extra = trio.filter(id => id !== lead);
 	const all = trio.includes(lead) && extra.every(id => chosen.includes(id));
 	const pick = names => {
+		wish.automatic = false;
 		wish.team = names;
 		app.schedule();
 	};
-	const group = [...new Set([lead, ...trio, ...executors.map(agent => agent.id), ...chosen])].filter(id => id !== 'fake');
+	const group = [...new Set([lead, ...trio.filter(id => executors.find(a => a.id === id)?.compatible !== false),
+		...executors.filter(a => a.compatible !== false).map(a => a.id), ...chosen])]
+		.filter(id => id !== 'fake');
+	const on = id => lead === id || chosen.includes(id);
+	const offer = id => executors.find(a => a.id === id);
+	const visible = group.filter(id => on(id) || !offer(id)?.problem);
+	const more = group.filter(id => !visible.includes(id));
+	const members = ids => h('div.members', {}, ids.map(id => {
+		const tool = offer(id);
+		const reason = unavailableReason(app, tool);
+		return h('label.member', { key: id, class: on(id) && 'joined', title: tool?.version ?? '' },
+			h('input', { type: 'checkbox', value: id, checked: on(id), disabled: lead === id || (!on(id) && reason === 'spent'),
+				'aria-label': agents(id), onchange: event => pick(event.target.checked ? [...chosen, id] : chosen.filter(one => one !== id)) }),
+			h('b', {}, agents(id)),
+			h('small', { class: !reason ? 'available' : on(id) ? 'warn' : 'dim' },
+				reason === 'spent' ? t`Quota used up` : reason === 'pictures' ? t`Text only` : reason ? t`Setup needed` : lead === id ? t`Plans the work` : t`Ready`));
+	}));
 	return h('fieldset.local-team', { key: 'team' },
 		h('legend', {}, icon('team'), t`Parallel team`),
-		h('div.members', {}, group.map(id => {
-			const offer = executors.find(one => one.id === id);
-			const ready = offer && !offer.problem;
-			const on = lead === id || chosen.includes(id);
-			return h('label.member', { key: id, class: on && 'joined', title: offer?.version ?? '' },
-				h('input', { type: 'checkbox', value: id, checked: on, disabled: lead === id,
-					'aria-label': agents(id), onchange: event => pick(event.target.checked ? [...chosen, id] : chosen.filter(one => one !== id)) }),
-				h('b', {}, agents(id)),
-				h('small', { class: ready ? 'available' : on ? 'warn' : 'dim' },
-					!ready ? t`Setup needed` : lead === id ? t`Plans the work` : t`Ready`));
-		})),
+		members(visible),
+		more.length > 0 && h('details', { key: 'add-tools' }, h('summary', {}, t`Set up more tools`), members(more)),
 		h('div.team-summary', {},
-			trio.includes(lead) && h('button.link', { type: 'button', onclick: () => pick(all
+			trio.includes(lead) && extra.every(id => group.includes(id) && (all || unavailableReason(app, executors.find(a => a.id === id)) !== 'spent')) && h('button.link', { type: 'button', onclick: () => pick(all
 				? chosen.filter(id => !extra.includes(id)) : [...new Set([...chosen, ...extra])]) },
 				all ? t`Remove the two partners` : t`Use Claude, Codex and Antigravity`),
 			h('span.dim', { role: 'status' }, wish.goalMode ? t`All selected programs can see the project. Limits apply to each program and the whole goal.` : chosen.length

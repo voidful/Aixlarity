@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'envelope.dart';
 import 'package:flutter/foundation.dart';
 
 import 'billing.dart';
@@ -26,6 +28,65 @@ class Session extends ChangeNotifier {
   int? _expires;
   int _generation = 0, _balanceRevision = 0, _configuredAt = 0;
 
+  // Keys survive an app restart in device-only secure storage. A pending
+  // pairing gets a short grace period until the next device heartbeat.
+  final _projects = <String, ({RequestKey key, int until})>{};
+  // The relay allows 12 codes per five-minute window. Keep room for
+  // active links while the phone is waiting for recent redemptions.
+  static const _projectLimit = 40;
+  bool _keysLoaded = false;
+  bool get hasProjectKeys => _projects.isNotEmpty;
+  bool hasKey(Device device) => device.inbox != null && _projects.containsKey(device.inbox!.tag);
+
+  Future<void> _saveProjects() async {
+    if (_vault case ProjectVault store) {
+      await store.saveProjects(
+        _projects.isEmpty
+            ? null
+            : jsonEncode({
+                'owner': account?.id,
+                'projects': [
+                  for (final record in _projects.values) {'key': record.key.forVault, 'until': record.until},
+                ],
+              }),
+      );
+    }
+  }
+
+  Future<void> _restoreProjects(int generation) async {
+    if (_vault case ProjectVault store) {
+      if (!_keysLoaded && account?.entitled == true) {
+        final saved = await store.readProjects();
+        if (_closed || generation != _generation) return;
+        if (saved != null) {
+          final map = jsonDecode(saved) as Json;
+          if (map['owner'] == account?.id) {
+            for (final item in (map['projects'] as List).take(_projectLimit)) {
+              final key = await RequestKey.restore(item['key'] as String);
+              if (_closed || generation != _generation) return;
+              _projects[key.tag] = (key: key, until: item['until'] as int);
+            }
+          }
+        }
+        _keysLoaded = true;
+      }
+    }
+    // A relay can temporarily omit project inboxes even for paid accounts.
+    // A partial snapshot cannot establish that a project was unlinked.
+    // Mixed lists can still reclaim unused slots when creating a new code.
+    if (account?.entitled != true || !requestsEnabled || devices.any((d) => d.inbox == null)) return;
+    await _pruneProjects();
+  }
+
+  Future<void> _pruneProjects() async {
+    if (!_keysLoaded && _vault is ProjectVault) return;
+    final tags = {for (final device in devices) device.inbox?.tag};
+    final previous = _projects.length;
+    _projects.removeWhere((tag, record) => !tags.contains(tag) && record.until <= now);
+    if (previous != _projects.length) await _saveProjects();
+  }
+
+  bool requestsEnabled = false;
   bool get demo => _demo != null;
   bool get signedIn => account != null || _token != null;
   bool get fresh => demo || (connected && updated != null && now - updated! < 30);
@@ -66,6 +127,8 @@ class Session extends ChangeNotifier {
   Future<void> config() async {
     final flags = await relay.call('GET', 'config', query: {'store': storefront.apple ? 'apple' : 'google'});
     if (_closed) return;
+    // A remote flag alone cannot enable the local project preview.
+    requestsEnabled = relay.projectPreview && flags['projectRequests'] == true;
     emailEnabled = flags['email'] == true;
     recoveryEnabled = flags['recovery'] == true;
     billingEnabled = flags['billing'] == true;
@@ -205,6 +268,12 @@ class Session extends ChangeNotifier {
       connected = true;
       error = null;
       try {
+        await _restoreProjects(generation);
+      } catch (_) {
+        if (_generation == generation) error = 'storage';
+      }
+      if (_closed || _generation != generation) return;
+      try {
         if (now - _configuredAt >= 300) await config();
         if (!_closed && generation == _generation) _initStore();
       } catch (_) {
@@ -222,7 +291,13 @@ class Session extends ChangeNotifier {
     }
   }
 
-  Future<Pairing?> pair() async {
+  Future<Pairing?> pair({bool requests = false}) async {
+    if (busy) throw const Failure('stale');
+    if (requests && (account?.entitled != true || demo)) throw const Failure('pro_required');
+    if (requests && !requestsEnabled) throw const Failure('unavailable');
+    // Saving a new pairing replaces the whole key list. Wait until the
+    // existing list has been read successfully, including after unlock.
+    if (requests && _vault is ProjectVault && !_keysLoaded) throw const Failure('storage');
     if (account == null || devices.length >= account!.limit) throw const Failure('device_limit');
     if (demo) {
       _demo!.add();
@@ -231,8 +306,80 @@ class Session extends ChangeNotifier {
       return null;
     }
     if (!fresh) throw const Failure('offline');
-    final result = await relay.call('POST', 'pair', token: _auth, body: {});
-    return (code: result['code'] as String, expiresAt: result['expiresAt'] as int);
+    final owner = account!.id;
+    final generation = ++_generation;
+    syncing = false;
+    busy = true;
+    _draw();
+    try {
+      if (requests) {
+        // Creating a new code invalidates unredeemed codes. A previous
+        // code may already have been redeemed between two polls.
+        await _pruneProjects();
+        if (_closed || generation != _generation) throw const Failure('stale');
+        if (_projects.length >= _projectLimit) throw const Failure('rate_limited');
+      }
+      final result = await relay.call('POST', 'pair', token: _auth, body: {});
+      final expires = result['expiresAt'] as int;
+      final code = result['code'] as String;
+      if (!requests) return (code: code, expiresAt: expires);
+      if (!RegExp(r'^[A-Z2-9]{10}$').hasMatch(code) || expires <= now) throw const Failure('unavailable');
+      final key = await RequestKey.generate();
+      if (_closed || generation != _generation || account?.id != owner || account?.entitled != true) {
+        throw const Failure('stale');
+      }
+      _projects[key.tag] = (key: key, until: expires + 300);
+      try {
+        await _saveProjects();
+      } catch (_) {
+        _projects.remove(key.tag);
+        throw const Failure('storage');
+      }
+      return (code: key.localCode(code), expiresAt: expires);
+    } finally {
+      busy = false;
+      _draw();
+    }
+  }
+
+  Future<String> sendGoal(
+    Device shown,
+    String request, {
+    bool review = false,
+    void Function(String, int)? sending,
+  }) async {
+    if (demo || account?.entitled != true) throw const Failure('pro_required');
+    if (!requestsEnabled) throw const Failure('unavailable');
+    if (busy || !_foreground || !fresh) throw const Failure('stale');
+    final current = devices.where((d) => d.id == shown.id).firstOrNull;
+    if (current == null ||
+        !shown.available ||
+        !current.available ||
+        shown.goal?.sequence != current.goal?.sequence ||
+        shown.inbox?.tag != current.inbox?.tag ||
+        shown.inbox?.nonce != current.inbox?.nonce) {
+      throw const Failure('stale');
+    }
+    final key = _projects[current.inbox!.tag]?.key;
+    if (key == null) throw const Failure('project_pair');
+    final generation = ++_generation;
+    syncing = false;
+    busy = true;
+    _draw();
+    try {
+      final route = Relay.deviceRoute(current.id);
+      final envelope = await key.seal(current.id, current.goal!.sequence, request, review);
+      if (_closed || _generation != generation || !fresh || !_foreground || account?.entitled != true) {
+        throw const Failure('stale');
+      }
+      sending?.call(envelope['nonce'] as String, envelope['expiresAt'] as int);
+      await relay.ok('POST', '$route/goals', token: _auth, body: envelope);
+      return envelope['nonce'] as String;
+    } finally {
+      busy = false;
+      await refresh();
+      _draw();
+    }
   }
 
   // Commands refer to the exact snapshot shown before the confirmation.
@@ -261,6 +408,13 @@ class Session extends ChangeNotifier {
       final path = Relay.deviceRoute(current.id);
       if (unlink) {
         await relay.ok('DELETE', path, token: _auth);
+        if (_projects.remove(current.inbox?.tag) != null) {
+          try {
+            await _saveProjects();
+          } catch (_) {
+            throw const Failure('storage');
+          }
+        }
       } else {
         await relay.ok(
           'POST',
@@ -277,25 +431,36 @@ class Session extends ChangeNotifier {
 
   Future<void> end({String? confirm}) async {
     if (busy) throw const Failure('stale');
+    // A poll can see the revoked token before logout returns. Quiesce it
+    // now so a late response cannot sign out the next account.
+    _generation++;
+    syncing = false;
+    busy = true;
     error = null;
-    if (!demo && _token != null) {
-      if (confirm != null) {
-        await relay.ok(
-          'DELETE',
-          'account',
-          token: _auth,
-          body: {account?.email == null ? 'recovery' : 'code': confirm},
-        );
-      } else {
-        try {
-          await relay.ok('POST', 'logout', token: _auth, body: {});
-        } catch (_) {
-          // A lost connection must not lock the user into this phone.
-          error = 'local_logout';
+    _draw();
+    try {
+      if (!demo && _token != null) {
+        if (confirm != null) {
+          await relay.ok(
+            'DELETE',
+            'account',
+            token: _auth,
+            body: {account?.email == null ? 'recovery' : 'code': confirm},
+          );
+        } else {
+          try {
+            await relay.ok('POST', 'logout', token: _auth, body: {});
+          } catch (_) {
+            // A lost connection must not lock the user into this phone.
+            error = 'local_logout';
+          }
         }
       }
+      await _forget();
+    } finally {
+      busy = false;
+      _draw();
     }
-    await _forget();
   }
 
   Future<void> _forget() async {
@@ -306,6 +471,9 @@ class Session extends ChangeNotifier {
     billing = null;
     _demo = null;
     _token = null;
+    _configuredAt = 0;
+    _keysLoaded = requestsEnabled = false;
+    _projects.clear();
     account = null;
     devices = [];
     syncing = false;
@@ -314,6 +482,7 @@ class Session extends ChangeNotifier {
     if (persisted) {
       try {
         await _vault.save(null);
+        await _saveProjects();
       } catch (_) {
         error = 'storage';
       }
@@ -324,6 +493,7 @@ class Session extends ChangeNotifier {
   @override
   void dispose() {
     _closed = true;
+    _projects.clear();
     _timer?.cancel();
     _expiry?.cancel();
     billing?.dispose();

@@ -1,6 +1,7 @@
 //! A report for the owner. Escape terminal control codes in file names
 //! and titles without modifying the machine-readable records.
 use super::{dispatch_reason, goal_state, notice, ticket_state, tr};
+use aixlarity_core::goals::checks::quality::Gap;
 use aixlarity_core::goals::explain::{Checkpoint, Checks, Report, Ticket, Verdict};
 use aixlarity_core::goals::models::ModelCheck;
 use aixlarity_core::goals::spec::Reviewer;
@@ -165,6 +166,26 @@ fn describe(ticket: &Ticket, lines: &mut Vec<String>) {
             )
             .into());
         }
+    }
+    if let Some(gap) = ticket.check_gap {
+        add(match gap {
+            Gap::Constant => tr("有一項檢查永遠會成功。", "A check always succeeds."),
+            Gap::OutputOnly => tr(
+                "有一項檢查只顯示文字，未核對成果。",
+                "A check only prints text.",
+            ),
+            Gap::MaskedFailure => tr("有一項檢查會忽略失敗。", "A check ignores failures."),
+        }
+        .into());
+    }
+    for changed in &ticket.changed_again {
+        add(local_format!(
+            "檢查後又有變更 · {} · 最後由 {} 修改（第 {} 張整合）",
+            "Edited after this check · {} · last changed by {} (integration {})",
+            line(&changed.file),
+            line(&changed.ticket),
+            changed.order
+        ));
     }
     if !ticket.files.is_empty() {
         let label = if ticket.order.is_some() {

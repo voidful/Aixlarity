@@ -113,8 +113,14 @@ function set(element, before, props) {
 		if (name === 'value' && props.oninput) {
 			// The user types into it between two drawings, so what was drawn last
 			// says nothing about what it shows now.
-			if (element.value !== props.value) {
+			if (!element.editingLimit && element.value !== props.value) {
 				element.value = props.value;
+				// Replacing a suggested amount moves the caret to the end. If
+				// a team change redraws $5 after focus but before "8", preserve
+				// the selection or the next input silently becomes $58.
+				if (props.class === 'auto-limit' && element.ownerDocument?.activeElement === element) {
+					element.select();
+				}
 			}
 		} else if (name === 'checked') {
 			// A check and a change of provider may happen before the next

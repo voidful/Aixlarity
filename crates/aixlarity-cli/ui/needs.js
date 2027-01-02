@@ -10,6 +10,7 @@ import { spotlight } from './coordination.js';
 import { h } from './dom.js';
 import { assignments } from './team.js';
 import { editor } from './editor.js';
+import { openExplanation } from './explain.js';
 import { edit } from './form.js';
 import { limit } from './header.js';
 import { calling, feedback } from './help.js';
@@ -19,11 +20,12 @@ import { willCall } from './notify.js';
 import { readable } from './pictures.js';
 import { prose } from './prose.js';
 import { deliveriesButton, instructionIssues } from './deliveries.js';
+import { goalGroup } from './overview.js';
 import { serverNow } from './news.js';
 import { recapButton } from './recap.js';
 import { currentRequest, inGoal, requestButton, returnToRequests, sameRequest } from './requests.js';
 import { chosenRevision, outdated, resultNotice } from './result.js';
-import { CAUSES, count, digits, duration, money } from './words.js';
+import { CAUSES, count, digits, duration, money, workEstimate, workload } from './words.js';
 
 /** More of the same kind are only listed when the user wants to see them. */
 const LONGEST = 6;
@@ -101,9 +103,12 @@ export function needs(app) {
 	const urgent = app.needs.filter(isUrgent);
 	const others = app.needs.filter(need => !isUrgent(need));
 	const reminder = !goal.accepted && instructionIssues(app);
-	return h('aside.side', { key: 'needs', 'aria-label': t`Needs you` },
+	// Keep the same category on both sides of the navigation. A result
+	// awaiting review does not count as a blocked goal in the overview.
+	const heading = goalGroup(goal) === 'review' && !reminder ? t`Ready to review` : t`Needs you`;
+	return h('aside.side', { key: 'needs', 'aria-label': heading },
 		h('div.needs-title', {},
-			h('h2', { tabindex: -1 }, t`Needs you`, app.needs.length > 0 && h('b.number', {},
+			h('h2', { tabindex: -1 }, heading, app.needs.length > 0 && h('b.number', {},
 				app.needs.length === 1 ? t`1 decision` : t`${digits(app.needs.length)} decisions`)),
 			h('div.needs-tools', {}, deliveriesButton(app), recapButton(app))),
 		requestButton(app),
@@ -450,7 +455,8 @@ function suggestion(app, need) {
 		? undefined : forecast.finish - forecast.without;
 	const costs = [
 		longer !== undefined && (longer > 1000 ? t`about ${duration(longer)} longer` : t`no longer than now`),
-		budget_usd !== null && request.most_usd > 0 && t`at most ${money(request.most_usd)} more`,
+		budget_usd !== null && request.most_usd > 0 && (app.goal.funding === 'client'
+			? t`up to ${workload(request.most_usd, budget_usd)} of the workload limit` : t`at most ${money(request.most_usd)} more`),
 	].filter(Boolean).join(t`, `);
 	const what = { new: undefined, changed: t`would change`, removed: t`would be removed` };
 	return [
@@ -525,6 +531,9 @@ function quotas(app, need) {
 }
 
 function budget(app, need) {
+	if (app.goal.funding === 'client') return [
+		h('h3', {}, t`Workload limit reached`), h('p', {}, workEstimate(app.goal)), limit(app),
+	];
 	return [h('h3', {}, t`The spending limit is reached`), h('p', {}, fromProgram(need.title)), limit(app)];
 }
 
@@ -548,6 +557,11 @@ function accept(app, need) {
 				: t`Your project has not changed yet. Look at the result, then put it in. Nothing will be committed.`),
 		app.view !== 'result' && instructionIssues(app),
 		app.view !== 'result' && resultNotice(app),
+		app.goal.weak_checks && h('p.warn', { role: 'status', 'data-weak-checks': 'true' },
+			t`Some checks cannot verify the result. Review the evidence before applying.`, ' ',
+			!app.guest && !app.form && h('button.link', { type: 'button', 'aria-haspopup': 'dialog',
+				onclick: event => openExplanation(app, undefined, undefined, event.currentTarget, { filter: 'missing' }),
+			}, t`Missing evidence`)),
 		// Passed checks make people look less closely, also at what no check covers.
 		toLookAt.length > 0 && [
 			h('p.cause', {}, t`No check can judge this, only you:`),

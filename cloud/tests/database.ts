@@ -6,6 +6,7 @@ import { DatabaseSync } from 'node:sqlite';
 export function database(): D1Database {
   const db = new DatabaseSync(':memory:');
   db.exec(readFileSync(new URL('../migrations/0001_mobile.sql', import.meta.url), 'utf8'));
+  db.exec(readFileSync(new URL('../migrations/0002_goal_inbox.sql', import.meta.url), 'utf8'));
   function prepare(sql: string) {
     const stmt = db.prepare(sql);
     function bound(...args: (number | string | null)[]) {

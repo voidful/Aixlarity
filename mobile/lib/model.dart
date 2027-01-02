@@ -94,6 +94,31 @@ class Goal extends Progress {
   bool get atBudget => budgetUsd != null && spentUsd >= budgetUsd!;
 }
 
+class GoalInbox {
+  final String tag;
+  final bool ready;
+  final String? nonce, result;
+  const GoalInbox._(this.tag, this.ready, this.nonce, this.result);
+
+  static GoalInbox? parse(Object? raw) {
+    if (raw is! Json ||
+        raw['tag'] is! String ||
+        raw['ready'] is! bool ||
+        !RegExp(r'^[A-Za-z0-9_-]{22}$').hasMatch(raw['tag'])) {
+      return null;
+    }
+    final nonce = raw['nonce'], result = raw['result'];
+    if ((nonce == null) != (result == null)) return null;
+    if (nonce != null &&
+        (nonce is! String ||
+            !RegExp(r'^[A-Za-z0-9_-]{16}$').hasMatch(nonce) ||
+            !{'pending', 'expired', 'applied', 'denied', 'stale', 'failed'}.contains(result))) {
+      return null;
+    }
+    return GoalInbox._(raw['tag'], raw['ready'], nonce, result);
+  }
+}
+
 class Device {
   final String id, label;
   final bool online, allowResume, included;
@@ -101,6 +126,35 @@ class Device {
   final Progress? progress;
   final Goal? goal;
   final Receipt? command;
+  final GoalInbox? inbox;
+
+  // A desktop can authorize several projects under the same alias. Show
+  // a short public link reference without sharing the project path.
+  String get reference => id.length >= 6 ? id.substring(0, 6).toUpperCase() : id;
+  String get linkName => inbox == null ? label : '$reference · $label';
+
+  // A completed plan is a decision on the desktop, even when the
+  // scheduler has no individual permission requests. Keep the original
+  // counters and all remote command checks unchanged.
+  bool get awaitingPlanReview {
+    final g = goal;
+    return inbox != null && g != null && g.state == 'draft' && g.total > 0 && !g.running && g.needs == 0;
+  }
+
+  int get decisions => awaitingPlanReview ? 1 : goal?.needs ?? 0;
+
+  bool get available {
+    final g = goal;
+    return included &&
+        online &&
+        g != null &&
+        !g.running &&
+        inbox?.ready == true &&
+        inbox?.result != 'pending' &&
+        command?.result != 'pending' &&
+        ({'finished', 'accepted', 'stopped'}.contains(g.state) ||
+            (g.state == 'draft' && g.total == 0 && g.workers == 0));
+  }
 
   factory Device.parse(Json d, {bool details = true, bool visible = true}) {
     final included = visible && d['included'] != false;
@@ -117,6 +171,7 @@ class Device {
           ? Progress.parse((d['progress'] ?? d['status']) as Json)
           : null,
       goal = !details || d['status'] == null ? null : Goal.parse(d['status'] as Json),
+      inbox = details ? GoalInbox.parse(d['inbox']) : null,
       command = !details || d['command'] == null
           ? null
           : (action: d['command']['action'] as String, result: d['command']['result'] as String);
@@ -125,7 +180,13 @@ class Device {
   // must check the current sequence and eligibility again before acting.
   bool allows(String action, Account owner) {
     final g = goal;
-    if (!owner.entitled || !online || g == null || command?.result == 'pending') return false;
+    if (!owner.entitled ||
+        !online ||
+        g == null ||
+        command?.result == 'pending' ||
+        inbox?.result == 'pending') {
+      return false;
+    }
     return switch (action) {
       'pause' => g.running && {'running', 'finishing', 'needs_you'}.contains(g.state),
       'drain' => g.running && g.state == 'running',

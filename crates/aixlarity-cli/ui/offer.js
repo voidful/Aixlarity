@@ -5,6 +5,33 @@ import { call } from './api.js';
 import { h } from './dom.js';
 import { fromProgram, t } from './i18n.js';
 import { agents } from './words.js';
+import { sourceFor } from './planning.js';
+
+// Authentication checks can finish in a different order than people switch
+// projects or billing sources. A stale response must never choose a payer.
+export async function refresh(app, method = 'goals/executors', args = {}) {
+	const check = app.checking = {};
+	const funding = sourceFor(app);
+	const { project, id } = app;
+	app.schedule();
+	try {
+		const answer = await app.act(method, { ...args, funding });
+		if (!answer || app.checking !== check || sourceFor(app) !== funding ||
+			project !== app.project || id !== app.id || (answer.funding && answer.funding !== funding)) return false;
+		Object.assign(app, {
+			executors: answer.executors, keyRevision: answer.key_revision, keyUses: answer.key_uses,
+			machine: answer.machine, inventory: answer.inventory,
+			checkedAt: performance.now(), checkedWall: Date.now(), source: funding,
+			// A readiness refresh cannot submit or discard an unsaved key.
+			keying: method === 'goals/key' ? undefined : app.keying,
+		});
+		return true;
+	} finally {
+		if (app.checking === check) app.checking = undefined;
+		app.schedule();
+	}
+}
+
 
 /** Often enough that nobody wonders whether it still does something. */
 const LOOK = 1000;
@@ -18,13 +45,10 @@ async function help(app, id, what) {
 		Object.assign(mine, news);
 		app.schedule();
 	}, LOOK);
-	const answer = await app.act('goals/help', { executor: id });
+	await refresh(app, 'goals/help', { executor: id });
 	clearInterval(looking);
 	if (app.helping === mine) {
 		app.helping = undefined;
-	}
-	if (answer) {
-		app.executors = answer.executors;
 	}
 	app.schedule();
 }
@@ -43,13 +67,7 @@ function underWay(app, { what, line, address }) {
 export function obstacle(app, { id, problem: { says, command, page, help: what } }, more) {
 	const copy = () => navigator.clipboard.writeText(command)
 		.then(() => app.report(t`Copied. Paste it into a terminal.`), () => app.report(t`Select the command and copy it yourself.`));
-	const again = async () => {
-		const answer = await app.act('goals/executors');
-		if (answer) {
-			app.executors = answer.executors;
-			app.schedule();
-		}
-	};
+	const again = () => refresh(app);
 	return h('div.obstacle', { key: 'problem' },
 		h('p.warn', {}, fromProgram(says)),
 		app.helping?.id === id ? underWay(app, app.helping) : [
@@ -63,48 +81,120 @@ export function obstacle(app, { id, problem: { says, command, page, help: what }
 		more);
 }
 
-/**
- * Who has no login for an agent, or does not want to use it here, can give it a key.
- * No `<form>`: this stands inside of one.
- */
+// Show an unverified reminder only beside the session key it belongs to.
+// Keep labels out of the goal, local storage, agent context and analytics.
+function reminder(app, id) {
+	const use = app.keyUses?.[id];
+	return use === 'work' ? t`Marked for work` : use === 'personal' ? t`Marked personal` : '';
+}
+
+function beginKey(app, id) {
+	if (app.keying && app.keying.id !== id && app.keying.value) return;
+	if (app.keying?.id !== id) app.keying = { id, value: '' };
+	app.afterDraw = () => {
+		const field = document.querySelector(`.key[data-agent="${id}"] input`);
+		const panel = field?.closest('details.advanced');
+		if (panel) panel.open = true;
+		field?.focus({ preventScroll: true });
+		field?.scrollIntoView({ block: 'center' });
+	};
+	app.schedule();
+}
+
+export function editingKey(app) {
+	// A teammate may have been deselected. Keep Cancel reachable even
+	// when its password field is no longer visible.
+	return Boolean(app.keying);
+}
+
+export function billing(app, ids, edit = false) {
+	if (app.guest) return;
+	const { executors } = app;
+	if (!executors) return h('p.dim', {}, t`Check the available tools again.`);
+	const sources = [...new Set(ids.filter(Boolean))].map(id => {
+		const offer = executors.find(a => a.id === id);
+		const source = !offer || offer.problem ? t`Setup needed` :
+			offer.has_key ? t`Entered for this session` : t`Configured in ${agents(id)}`;
+		const label = offer?.key_from || (offer?.has_key || offer?.problem ? agents(id) : '');
+		const text = [label, source, offer?.has_key && reminder(app, id)].filter(Boolean).join(' · ');
+		return edit && offer?.key_from && !offer.problem
+			? h('button.link', { type: 'button', 'data-key-for': id, disabled: app.checking || app.wish.submitting,
+				title: t`Change the key for ${agents(id)}`, onclick: () => beginKey(app, id) }, text)
+			: text;
+	});
+	return h('p.dim.billing-info', { id: 'billing-sources' },
+		h('b', {}, t`Key source`), ' ', sources.map((source, i) => [i > 0 && ' / ', source]), ' · ',
+		t`Check the billing account with your provider. Aixlarity cannot see it.`);
+}
+
+export function goalBilling(app) {
+	const { goal } = app;
+	if (goal.funding !== 'api' || app.guest) return;
+	return billing(app, [goal.executor, ...goal.team ?? [], goal.reviewer?.executor, ...goal.quotas?.map(q => q.executor) ?? []]);
+}
+
+/** Nested in the request form. Enter in this field may only save a key. */
 export function key(app, offer) {
 	const { id, key_from: from, has_key: has } = offer;
-	const send = async key => {
-		const answer = await app.act('goals/key', { executor: id, key });
-		if (answer) {
-			app.executors = answer.executors;
-			app.keying = undefined;
-			app.schedule();
-		}
+	const paid = sourceFor(app) === 'api';
+	const active = app.keying?.id === id;
+	const pending = !active && !!app.keying?.value;
+	const busy = !!app.checking || !!app.wish?.submitting;
+	const { project, keyRevision } = app;
+	const current = () => app.project === project && app.keyRevision === keyRevision &&
+		!app.checking && !app.wish?.submitting && (!app.keying?.value || app.keying.id === id);
+	const send = (key, use) => {
+		if (!current()) return;
+		return refresh(app, 'goals/key', {
+			executor: id, key, key_revision: app.keyRevision, key_use: paid && key && use || undefined,
+		});
 	};
-	const forget = has && h('button.link', { type: 'button', onclick: () => send(null) }, t`Forget the key`);
-	if (has && !offer.problem) {
-		return h('p.dim', { key: 'key' }, t`${agents(id)} works with the API key that you gave. Only this program has it, and only until it ends. `, forget);
+	const forget = has && h('button.link', { type: 'button', disabled: busy || pending, onclick: () => send(null) }, t`Forget the key`);
+	if (!active && !offer.problem) {
+		const edit = h('button.link', { type: 'button', disabled: busy || pending, onclick: () => beginKey(app, id) },
+			has ? t`Change the key for ${agents(id)}` : t`Use an API key`);
+		return h('p.dim', { key: 'key' }, has ? [
+			t`${agents(id)} works with the API key that you gave. Only this program has it, and only until it ends. `,
+			paid && reminder(app, id), ' ', edit, ' · ', forget,
+		] : [edit, !paid && t` instead of the login on this computer`]);
 	}
-	// A goal can have two key fields at once. Never copy a key between agents.
-	if (app.keying?.id !== id && !offer.problem) {
-		return h('p.dim', { key: 'key' }, h('button.link', { type: 'button', onclick: () => {
-			app.keying = { id, value: '' };
-			app.schedule();
-			app.afterDraw = () => document.querySelector(`.key[data-agent=${id}] input`)?.focus();
-		} }, t`Use an API key`), t` instead of the login on this computer`);
-	}
-	const value = app.keying?.id === id ? app.keying.value : '';
-	const use = () => value.trim() && send(value.trim());
+	const value = active ? app.keying.value : '';
+	const use = active ? app.keying.use : '';
+	const update = fields => {
+		if (!current()) return;
+		const draft = app.keying?.id === id ? app.keying : { id, value: '' };
+		app.keying = { ...draft, ...fields };
+		app.schedule();
+	};
+	const cancel = () => {
+		if (app.keying?.id !== id || !current()) return;
+		app.keying = undefined;
+		app.schedule();
+	};
+	const save = () => {
+		const draft = app.keying;
+		if (draft?.id === id && draft.value.trim()) return send(draft.value.trim(), draft.use);
+	};
 	return h('div.key', { key: 'key', 'data-agent': id },
 		h('label', {}, h('span', {}, t`API key from ${from}`), h('input', {
-			type: 'password', value, autocomplete: 'off', spellcheck: 'false',
-			oninput: event => {
-				app.keying = { id, value: event.target.value };
-				app.schedule();
-			},
+			type: 'password', value, autocomplete: 'off', spellcheck: 'false', disabled: busy || pending,
+			oninput: event => update({ value: event.target.value }),
 			onkeydown: event => {
+				if (event.isComposing || event.keyCode === 229) return;
 				if (event.key === 'Enter') {
 					event.preventDefault();
-					use();
+					if (!event.repeat) save();
+				} else if (event.key === 'Escape' && active) {
+					event.preventDefault();
+					cancel();
 				}
 			},
 		})),
-		h('button', { type: 'button', disabled: !value.trim(), onclick: use }, t`Use this key`),
+		paid && h('label', {}, h('span', {}, t`Key label (optional)`),
+			h('select', { disabled: busy || pending, value: use || '',
+				onchange: event => update({ use: event.target.value }) }, h('option', { value: '' }, t`No label`),
+			h('option', { value: 'work' }, t`Work`), h('option', { value: 'personal' }, t`Personal`))),
+		h('button', { type: 'button', disabled: busy || !value.trim(), onclick: save }, t`Use this key`),
+		active && h('button', { type: 'button', disabled: busy, onclick: cancel }, t`Cancel`),
 		h('p.dim', {}, t`It is kept in memory until Aixlarity ends, is written nowhere, and goes only to ${from}. What the agents use is charged to the account of this key. `, forget));
 }

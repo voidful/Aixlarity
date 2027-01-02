@@ -4,6 +4,9 @@
 import { address, call, enter, follow, here, isGuest, Locked, Lost, whereabouts } from './api.js';
 import { reviewLimits } from './allocation.js';
 import { initAppearance } from './appearance.js';
+import { refresh } from './offer.js';
+import { newWish } from './planning.js';
+import { preparingPictures } from './pictures.js';
 import { choose, chooseOpen, toggle } from './choice.js';
 import { coordination, openActivity } from './coordination.js';
 import { desk } from './desk.js';
@@ -15,7 +18,7 @@ import { isWanted, neighbour, place } from './layout.js';
 import { besides, list, showLine } from './list.js';
 import { arrange, needs } from './needs.js';
 import { requests } from './requests.js';
-import { serverNow, take } from './news.js';
+import { sameEvidence, serverNow, take } from './news.js';
 import { callAbout } from './notify.js';
 import { destination, openSwitcher, switcher, watchOverview } from './overview.js';
 import { hearHall, nothingChosen, openFolder, projects } from './projects.js';
@@ -34,6 +37,12 @@ import { usage } from './usage.js';
 import { usageSettings } from './usage-settings.js';
 
 const root = document.getElementById('app');
+// invalid does not bubble. Reveal a hidden user override before the
+// browser tries to focus it and explain what needs correcting.
+root.addEventListener('invalid', event => {
+	const panel = event.target.closest('.advanced');
+	if (panel) panel.open = true;
+}, true);
 document.documentElement.lang = language;
 initAppearance();
 const VIEW = 'aixlarity-view';
@@ -72,7 +81,7 @@ const app = {
 	/** For the page where a project is chosen. */
 	hall: nothingChosen(),
 	/** What the user is about to ask for, on the first page. */
-	wish: { text: '', executor: 'claude', team: [], model: '', planning_model: '', reviewer: '', reviewer_model: '', supervise: false, usd: '', folders: [] },
+	wish: newWish(),
 	...nothingOpen(),
 
 	schedule, go, open, close, select, closeTicket, focusDesk, tell, act, load, look, read, report, show, see,
@@ -167,10 +176,10 @@ async function load() {
 			if (route !== watching) {
 				return;
 			}
-			Object.assign(app, { workspace, files });
+			Object.assign(app, { workspace, files, loadingHistory: false });
 			// Counting many files takes a while, and nobody has to wait for it.
 			workspace.goals.length > 0 && call('goals/sizes').then(({ sizes }) => {
-				Object.assign(app, project === app.project && { sizes });
+				Object.assign(app, project === app.project && { sizes: sizes ?? {} });
 				schedule();
 			}, () => {});
 		}
@@ -190,10 +199,46 @@ async function load() {
 
 /** To a goal, to a project, or to the list of projects. */
 let navigating;
+const drafts = new Map();
+let landingDraft;
+const DRAFT = 'aixlarity-local-draft';
+// Attachments, keys and account choices never go to draft storage.
+// A same-tab reload can recover plain text once. A reload never resumes
+// billing or starts work. A new sign-in discards even that copy.
+window.addEventListener('pagehide', () => {
+	if (app.guest || app.locked || app.id || !app.wish.text.trim() || app.wish.submitting) return;
+	try {
+		sessionStorage.setItem(DRAFT, JSON.stringify({ project: app.project, text: app.wish.text }));
+	} catch { /* Private browsing can disallow tab storage. */ }
+});
+let firstArrival = true;
+function recoverDraft() {
+	if (!firstArrival) return;
+	firstArrival = false;
+	try {
+		const raw = sessionStorage.getItem(DRAFT);
+		sessionStorage.removeItem(DRAFT);
+		if (!raw || app.guest || app.id || performance.getEntriesByType('navigation')[0]?.type !== 'reload') return;
+		const draft = JSON.parse(raw);
+		if (draft.project === app.project && typeof draft.text === 'string') {
+			app.wish.text = draft.text;
+			app.wish.reviewFirst = true;
+			app.routeWarning = t`Draft restored. Check attachments and settings before planning.`;
+		}
+	} catch { /* Never block the composer on a stale draft. */ }
+}
 function go(project, goal, request) {
 	// A local navigation hint lasts one route. It never becomes part of a
 	// link, history entry, guest view or request to the program.
-	navigating = request && !isGuest() ? { project, goal, request } : undefined;
+	if (!app.project && project && !goal && preparingPictures(app)) {
+		app.routeWarning = t`Wait for your pictures to finish loading.`;
+		app.schedule();
+		return;
+	}
+	const carry = !isGuest() && !app.project && project && !goal && (app.wish.text || app.pictures.wish?.length) ? {
+		text: app.wish.text, pictures: app.pictures.wish ?? [], review: app.wish.reviewFirst,
+	} : undefined;
+	navigating = (request || carry) && !isGuest() ? { project, goal, request, carry } : undefined;
 	location.hash = address(project, goal);
 }
 
@@ -202,34 +247,93 @@ function open(id) {
 }
 
 function close() {
+	app.panel = 'history';
 	go(app.project);
 }
 
 /** A new link may be opened in a page that is already here. */
 async function arrive() {
 	try {
+		if (new URLSearchParams(location.hash.slice(1) || location.search).has('enter')) {
+			drafts.clear();
+			landingDraft = app.draftChoice = navigating = undefined;
+			app.wish = newWish();
+			app.pictures = {};
+			sessionStorage.removeItem(DRAFT);
+		}
 		await enter();
 		app.locked = false;
 	} catch (error) {
 		return fail(error);
 	}
 	route();
-	if (isGuest()) {
-		return;
-	}
-	call('goals/executors').then(({ executors }) => {
-		app.executors = executors;
-		schedule();
-	}, fail);
 }
 
 function route() {
 	const { project, id } = whereabouts();
 	watching?.abort();
+	const leaving = app.project;
+	app.focusHistory = !id && project && project === leaving && app.panel === 'history' && app.id;
+	const pictures = app.pictures.wish ?? [];
 	if (project !== app.project) {
-		Object.assign(app, { workspace: undefined, files: undefined, issues: undefined, sizes: {}, hall: nothingChosen() });
+		if (app.guest) {
+			drafts.clear();
+			landingDraft = undefined;
+		} else if (!leaving) {
+			landingDraft = app.wish.text || pictures?.length ? { wish: app.wish, pictures } : undefined;
+		} else if (!app.wish.submitting) {
+			if (app.wish.text || pictures?.length) drafts.set(leaving, { wish: app.wish, pictures });
+			else drafts.delete(leaving);
+		}
+		// Never carry a pasted project draft, selected folders or a billing
+		// override from one project into another.
+		Object.assign(app, { wish: newWish(), parts: undefined, pictures: {}, panel: undefined, keying: undefined, draftChoice: undefined,
+			workspace: undefined, files: undefined, issues: undefined, sizes: {}, hall: nothingChosen(), routeWarning: undefined });
 	}
-	Object.assign(app, nothingOpen(), { project, id });
+	Object.assign(app, nothingOpen(), { project, id, executors: undefined, machine: undefined, checking: undefined, inventory: undefined,
+		checkedAt: undefined, keyUses: undefined, keyRevision: undefined, keying: undefined });
+	if (!app.guest && !project && landingDraft) {
+		app.wish = landingDraft.wish;
+		app.pictures.wish = landingDraft.pictures;
+		landingDraft = undefined;
+	}
+	if (!app.guest && project && project === leaving) app.pictures.wish = pictures;
+	if (!app.guest && project && project !== leaving && drafts.has(project)) {
+		const saved = drafts.get(project);
+		app.wish = saved.wish;
+		app.pictures.wish = saved.pictures;
+		drafts.delete(project);
+	}
+	if (!isGuest() && !id && project && navigating?.project === project && navigating.carry) {
+		const incoming = navigating.carry;
+		const useIncoming = () => {
+			// An existing project can have a different payer or reviewer.
+			// Start over with client quota when adopting a new brief.
+			app.wish = { ...newWish(), text: incoming.text,
+				reviewFirst: !!incoming.review };
+			app.pictures = { wish: incoming.pictures };
+			landingDraft = app.parts = app.keying = app.routeWarning = undefined;
+		};
+		if (app.wish.text || app.pictures.wish?.length) {
+			app.draftChoice = replace => {
+				if (isGuest() || app.project !== project || app.id) return;
+				app.draftChoice = undefined;
+				if (replace) {
+					const switched = app.wish.funding !== 'client';
+					useIncoming();
+					if (switched) {
+						app.executors = app.machine = app.inventory = undefined;
+						refresh(app);
+					}
+				}
+				app.focusBrief = true;
+				app.schedule();
+			};
+		} else {
+			useIncoming();
+		}
+	}
+	recoverDraft();
 	app.requested = !isGuest() && navigating?.goal === id && navigating?.project === project
 		? navigating?.request : undefined;
 	navigating = undefined;
@@ -238,15 +342,22 @@ function route() {
 	const { signal } = watching;
 	if (!isGuest()) watchOverview(app, signal, () => refreshIssues(app, true));
 	watch({ project, id }, signal);
+	if (!isGuest() && !id) {
+		app.tabbed = false;
+		app.focusBrief = !app.panel || app.panel === 'compose';
+		app.loadingHistory = !!app.focusHistory;
+	}
 	if (id) {
 		call('goals/view', { goal: id, with_position: !isGuest() }).then(info => {
 			if (signal.aborted) return;
 			app.info = info;
+			if (!isGuest()) refresh(app);
 			if (Number.isSafeInteger(info.seen_through)) app.seenThrough ??= info.seen_through;
 			schedule();
 		}, error => { if (!signal.aborted) fail(error); });
 	} else if (!isGuest()) {
 		load();
+		if (project) refresh(app);
 	}
 	app.afterRoute?.();
 	app.afterRoute = undefined;
@@ -367,6 +478,9 @@ async function act(method, params = {}, project = app.project, onProblem) {
 	app.unheard = false;
 	app.busyWith = method;
 	try {
+		if (method === 'goals/command' && app.goal?.funding === 'api') {
+			params = { ...params, key_revision: app.keyRevision };
+		}
 		const result = await call(method, { goal: app.id, ...params }, project);
 		if (route !== watching) return;
 		app.lost = undefined;
@@ -484,11 +598,12 @@ function read() {
 		if (mine !== reading || signal.aborted || index === undefined || !app.rows[index]) {
 			return;
 		}
-		const params = { goal: app.id, ticket: app.rows[index].id };
+		const row = app.rows[index];
+		const params = { goal: app.id, ticket: row.id };
 		const isNew = app.rows[index].suggested === 'add';
 		// An old request can finish after switching to a different project
 		// whose ticket happens to occupy the exact same position.
-		const current = () => !signal.aborted && index === app.selected && app.rows[index]?.id === params.ticket;
+		const current = () => !signal.aborted && index === app.selected && sameEvidence(app.rows[index], row);
 		try {
 			const [data, { diff, binding, file_index }] = await Promise.all([
 				call('goals/dossier', params),
@@ -557,6 +672,28 @@ function draw() {
 		});
 	}
 	render(root, screen(), usageSettings(app));
+	if (app.focusHistory && app.workspace && !app.id) {
+		// Return to this goal even when it is outside the ten most recent.
+		const goal = [...root.querySelectorAll('.history .goals [data-goal]')]
+			.find(button => button.dataset.goal === app.focusHistory);
+		if (goal || !app.loadingHistory) {
+			app.focusHistory = undefined;
+			if (document.activeElement === document.body) (goal ?? root.querySelector('.nav-row[aria-current]'))?.focus();
+		}
+	}
+	const input = app.focusBrief && root.querySelector('.draft-choice button, .draft textarea');
+	// Never raise a touch keyboard on arrival or steal focus during a
+	// slow preflight. Tabbing from an empty window goes straight to work.
+	if (input) {
+		app.focusBrief = false;
+		// A small window can scroll the document itself, including the
+		// project name and billing mode. Don't inherit the project list's
+		// scroll offset when bringing a draft into a different workspace.
+		window.scrollTo(0, 0);
+		input.closest('.writing, .browser-pane')?.scrollTo(0, 0);
+		if (document.activeElement === document.body && matchMedia('(pointer: fine)').matches)
+			input.focus({ preventScroll: true });
+	}
 	pointed(app);
 	settle();
 	const drawn = root.querySelector('.did ol');
@@ -715,15 +852,47 @@ function reveal() {
 
 document.onkeydown = event => {
 	// Leave Escape and Tab to the modal. In particular, no approval shortcuts.
-	if (app.usageDialog) return;
+	if (app.usageDialog || root.querySelector('.jump-list[open]')) return;
 	if (app.inspection) {
 		if (event.key === 'Escape' && !event.target.closest('textarea, input, select')) leaveOversight(app);
 		return;
 	}
 	if (app.requests || app.deliveries || app.recap || app.explanation || app.overview?.open || app.waits) return;
+	if (!app.goal && !app.tabbed && event.target === document.body && event.key === 'Tab' &&
+		!event.altKey && !event.metaKey && !event.ctrlKey && !event.isComposing) {
+		// A touch device can have an external keyboard. Give Shift+Tab
+		// the same destination as on desktop without raising a software
+		// keyboard on load. Focus alone must never change billing.
+		const first = root.querySelector(event.shiftKey ? '.workspace-bar .funding button:last-child:enabled' : '.draft textarea');
+		if (first?.getClientRects().length && (!event.shiftKey || root.querySelector('.wish textarea')?.getClientRects().length)) {
+			app.tabbed = true;
+			event.preventDefault();
+			first.focus();
+			return;
+		}
+	}
 	const field = event.target.closest('input:not([type=checkbox]), textarea, select');
 	const withKey = event.metaKey || event.ctrlKey;
-	if (event.key === 'Escape') {
+	if (withKey && event.key.toLowerCase() === 'k' && !event.isComposing && !event.repeat &&
+		!event.shiftKey && !event.altKey && event.keyCode !== 229 && !isGuest() && !app.goal) {
+		const trigger = root.querySelector('.workspace-bar .jumps');
+		if (trigger) { event.preventDefault(); trigger.click(); }
+	} else if (withKey && event.key === 'Enter' && !event.isComposing && !event.repeat && !event.shiftKey &&
+		event.keyCode !== 229 && event.target.closest('.wish') && !event.target.closest('textarea, .key')) {
+		event.preventDefault();
+		event.target.closest('.wish').requestSubmit();
+	} else if (withKey && event.key === ',' && !app.goal) {
+		const prefs = root.querySelector('details.preferences-menu');
+		if (prefs && app.project && !app.navExpanded) { app.navExpanded = true; schedule(); }
+		if (prefs) {
+			event.preventDefault();
+			prefs.open = !prefs.open;
+			prefs.querySelector('summary')?.focus();
+		}
+	} else if (event.key === 'Escape') {
+		const menu = root.querySelector('.preferences-menu[open]');
+		if (menu) { menu.open = false; menu.querySelector('summary')?.focus(); return; }
+		if (app.navExpanded && !app.goal && !field) { app.navExpanded = false; schedule(); root.querySelector('.nav-more')?.focus(); return; }
 		escape(field);
 	} else if (withKey && event.key === 'a' && !field && app.goal && app.view !== 'result') {
 		event.preventDefault();
@@ -777,6 +946,8 @@ function escape(field) {
 		return app.unselect();
 	} else if (app.view === 'result') {
 		back();
+		// Return to a read-only action. Never focus Apply on dismissal.
+		app.afterDraw = () => root.querySelector('[data-result="look"], [data-result="preview"]')?.focus();
 	} else {
 		app.dispatchFilter = undefined;
 		app.only = undefined;

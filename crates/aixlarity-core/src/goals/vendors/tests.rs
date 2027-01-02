@@ -396,6 +396,7 @@ impl Lab {
         if let Some(lab) = Self::new("acp", "") {
             let gemini = AcpExecutor {
                 maker: &GEMINI,
+                funding: None,
                 program: lab.program.clone(),
                 key: Some(ApiKey::parse("pretend-key-0123456789").unwrap()),
             };
@@ -408,6 +409,7 @@ impl Lab {
         CodexExecutor {
             program: self.program.clone(),
             user_home: Some(self.root.join("login")),
+            funding: None,
         }
     }
 

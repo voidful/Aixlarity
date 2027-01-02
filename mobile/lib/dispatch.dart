@@ -24,7 +24,8 @@ extension on DispatchReason {
 class DispatchPreview extends StatefulWidget {
   final String deviceId;
   final Map<DispatchReason, int> counts;
-  DispatchPreview({required this.deviceId, required this.counts})
+  final bool project;
+  DispatchPreview({required this.deviceId, required this.counts, this.project = false})
     : super(key: PageStorageKey('dispatch-$deviceId'));
 
   @override
@@ -126,7 +127,9 @@ class _DispatchPreviewState extends State<DispatchPreview> {
   }
 
   Widget _line(BuildContext c, DispatchReason reason, int count) {
-    final label = reason.label(c);
+    final label = widget.project && reason == DispatchReason.budget
+        ? c.t('剩餘工作量不足', 'Insufficient workload remaining')
+        : reason.label(c);
     final color = reason == DispatchReason.ready ? c.colors.primary : c.colors.onSurface;
     return Semantics(
       container: true,

@@ -30,6 +30,9 @@ function selection(app) {
 	const { rows } = app;
 	const all = [...app.chosen];
 	if (all.length === 0) {
+		if (app.goal.needs.some(need => need.kind === 'accept')) {
+			return h('p.acts.dim', { key: 'hint' }, t`The result is ready to review. Your project is unchanged.`);
+		}
 		return h('p.acts.dim', { key: 'hint' }, !rows.some(isOpen)
 			? rows.length > 0 && t`Nothing is left to do. New tickets start from what is integrated.`
 			: app.goal.mode === 'draft'

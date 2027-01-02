@@ -477,3 +477,124 @@ test('before account deletion, describe purchase data, loss of access and separa
     }
   }
 });
+
+// The ciphertext is intentionally opaque here. Mobile and desktop have
+// separate known-answer tests plus an end-to-end loopback exercise.
+const tag = 'vkXLJgW_Nr695oSEGijw_Q';
+const idle = { ...status, state: 'finished', running: false, working: 0, integrated: 14, waiting: 0, blocked: 0, needs: 0 };
+const sealed = () => ({
+  nonce: 'EBESExQVFhcYGRob', box: 'xcagM-v3PAmvcbVcYS0boZ0Wb1aOa6l5n4dMK5vOfb_f0A',
+  sequence: idle.sequence, expiresAt: now() + 30,
+});
+test('existing relays and store builds do not opt in to project requests', async () => {
+  const { paid, post, call }=fixture();
+  const { user, device }=await paid();
+  assert.equal((await call('GET','config?store=apple')).projectRequests,undefined);
+  const { code }=await post('pair',{},user.token);
+  await post('bridge/link',{code,goalTag:tag,label:'test', allowResume:false},undefined,503);
+  await post('devices/'+device.id+'/goals',sealed(),user.token,503);
+});
+
+async function projectLink() {
+  const f = fixture({ ENABLE_PROJECT_REQUESTS:'true' });
+  const { user, device: old } = await f.paid();
+  const { code } = await f.post('pair', {}, user.token);
+  const device = await f.post('bridge/link', { code, label: '筆電', allowResume: false, goalTag: tag });
+  const path = 'devices/' + device.id + '/goals';
+  const sync = (params: object = {}) => f.post('bridge/sync', { status: idle, canReceive: true, ...params }, device.token);
+  const deviceView = async () => (await f.get(user.token)).devices.find((d: any) => d.id === device.id);
+  const stored = () => f.db.prepare('SELECT goal_box FROM devices WHERE id=?').bind(device.id).first('goal_box');
+  return { ...f, device, old, user, path, sync, deviceView, stored };
+}
+
+test('new requests need the owner, Pro, a distinct project pairing and a current idle heartbeat', async () => {
+  const { post, register, user, device, db, old, sync, path, deviceView } = await projectLink();
+  const other = await register();
+  const message = sealed();
+  await post(path, message, other.token, 403);
+  await post(path, message, device.token, 401);
+  const { code } = await post('pair', {}, other.token);
+  await post('bridge/link', { code, goalTag: tag, label: 'test', allowResume: false }, undefined, 409);
+  await db.prepare("INSERT INTO subscriptions VALUES ('other',?,'google','test','test',?,1,'active',?,?,0)")
+    .bind(other.account.id, now() + 3600, now(), now() + 1800).run();
+  await post(path, message, other.token, 409);
+  await post(path, message, user.token, 409);
+  await post('bridge/sync', { status: idle, canReceive: true }, old.token);
+  await post('devices/' + old.id + '/goals', message, user.token, 409);
+  await sync({ status });
+  assert.equal((await deviceView()).inbox.ready, false);
+  await post(path, message, user.token, 409);
+  await sync();
+  assert.deepEqual((await deviceView()).inbox, { tag, nonce: null, result: null, ready: true });
+  await post(path, { ...message, sequence: 1 }, user.token, 409);
+  await db.prepare('UPDATE devices SET last_seen=unixepoch()-40').run();
+  await post(path, message, user.token, 409);
+});
+
+test('only one sealed request crosses the relay and only its receipt clears it', async () => {
+  const { user, request, path, sync, deviceView, get, stored, post } = await projectLink();
+  const message = sealed();
+  await sync();
+  const pair = await Promise.all([request('POST', path, message, user.token), request('POST', path, message, user.token)]);
+  assert.deepEqual(pair.map(p => p.status).sort(), [200, 409]);
+  assert.equal(await stored(), message.box);
+  assert.deepEqual((await deviceView()).inbox, { tag, nonce: message.nonce, result: 'pending', ready: true });
+  assert.equal(JSON.stringify(await get(user.token)).includes(message.box), false);
+  assert.deepEqual((await sync()).goal, message);
+  assert.deepEqual((await sync({ goalAck: { nonce: 'a'.repeat(16), result: 'applied' } })).goal, message);
+  await post(path, { ...message, nonce: 'x'.repeat(16) }, user.token, 409);
+  assert.deepEqual(await sync({
+    status: { ...status, sequence: idle.sequence + 1 }, canReceive: false,
+    goalAck: { nonce: message.nonce, result: 'applied' },
+  }), { pro: true, command: null });
+  assert.equal(await stored(), null);
+  assert.equal((await deviceView()).inbox.result, 'applied');
+  assert.equal((await deviceView()).inbox.ready, false);
+});
+
+test('project requests cannot add paths, approvals, keys, a budget, or an unbounded lifetime', async () => {
+  const { post, user, path, sync, stored } = await projectLink();
+  await sync();
+  const message = sealed();
+  for (const extra of [{ text: 'private text' }, { action: 'accept' }, { workers: 100 }, { key: 'private' },
+    { project: '..' }, { budget: 5 }, { box: 'not a box' }, { box: 'A'.repeat(5484) }, { nonce: 'short' }]) {
+    await post(path, { ...message, ...extra }, user.token, 400);
+  }
+  for (const expiresAt of [now(), now() + 100]) {
+    await post(path, { ...message, expiresAt }, user.token, 409);
+  }
+  assert.equal(await stored(), null);
+  await post(path, { ...message, box: 'A'.repeat(5483) }, user.token);
+  assert.equal((await sync()).goal.box.length, 5483);
+});
+
+test('an expired, superseded or downgraded request never reaches the computer', async () => {
+  for (const reason of ['expired', 'denied', 'stale']) {
+    const { post, user, path, sync, stored, deviceView, db } = await projectLink();
+    await sync();
+    const message = sealed();
+    await post(path, message, user.token);
+    if (reason === 'expired') await db.prepare('UPDATE devices SET goal_deadline=unixepoch()').run();
+    if (reason === 'denied') await db.prepare('UPDATE subscriptions SET active=0').run();
+    const view = await deviceView();
+    if (reason === 'denied') assert.equal(view.inbox, undefined);
+    if (reason === 'expired') assert.equal(view.inbox.result, 'expired');
+    assert.equal((await sync(reason === 'stale' ? { canReceive: false } : {})).goal, undefined);
+    assert.equal(await stored(), null);
+    if (reason === 'denied') await db.prepare('UPDATE subscriptions SET active=1').run();
+    assert.equal((await deviceView()).inbox.result, reason);
+    await post(path, message, user.token, 409);
+  }
+});
+
+test('removing the account or pairing deletes the inbox and invalidates desktop access', async () => {
+  for (const account of [false, true]) {
+    const { call, user, path, post, sync, stored, device } = await projectLink();
+    await sync();
+    await post(path, sealed(), user.token);
+    if (account) await call('DELETE', 'account', { recovery: user.recovery }, user.token);
+    else await call('DELETE', 'devices/' + device.id, undefined, user.token);
+    assert.equal(await stored(), null);
+    await post('bridge/sync', { status: idle }, device.token, 401);
+  }
+});

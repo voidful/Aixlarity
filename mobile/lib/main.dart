@@ -4,13 +4,27 @@ import 'access.dart';
 import 'account.dart';
 import 'common.dart';
 import 'dashboard.dart';
-import 'demo.dart';
+import 'compose.dart';
+import 'request_draft.dart';
+import 'welcome.dart';
 import 'relay.dart';
 import 'session.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(Aixlarity(Session(Relay(), SecureVault())));
+  final vault = SecureVault();
+  final preferred = await vault.language();
+  runApp(
+    Aixlarity(
+      Session(Relay(), vault),
+      initialLocale: switch (preferred) {
+        'zh' => _AixlarityState.zh,
+        'en' => _AixlarityState.en,
+        _ => null,
+      },
+      saveLanguage: vault.setLanguage,
+    ),
+  );
 }
 
 ThemeData _theme(Brightness brightness) {
@@ -65,7 +79,8 @@ ThemeData _theme(Brightness brightness) {
 class Aixlarity extends StatefulWidget {
   final Session session;
   final Locale? initialLocale;
-  const Aixlarity(this.session, {super.key, this.initialLocale});
+  final ValueChanged<String>? saveLanguage;
+  const Aixlarity(this.session, {super.key, this.initialLocale, this.saveLanguage});
   @override
   State<Aixlarity> createState() => _AixlarityState();
 }
@@ -118,7 +133,10 @@ class _AixlarityState extends State<Aixlarity> with WidgetsBindingObserver {
           ),
       ],
     ),
-    home: _Home(widget.session, (locale) => setState(() => this.locale = locale)),
+    home: _Home(widget.session, (locale) {
+      setState(() => this.locale = locale);
+      widget.saveLanguage?.call(locale.languageCode);
+    }),
   );
 }
 
@@ -132,7 +150,104 @@ class _Home extends StatefulWidget {
 
 class _HomeState extends State<_Home> {
   int tab = 0;
-  final preview = Demo().devices.first;
+  late final RequestDraft draft;
+  late bool signedIn;
+
+  @override
+  void initState() {
+    super.initState();
+    draft = RequestDraft(widget.session);
+    signedIn = widget.session.signedIn;
+    widget.session.addListener(_sessionChanged);
+  }
+
+  void _sessionChanged() {
+    if (widget.session.signedIn == signedIn) return;
+    signedIn = widget.session.signedIn;
+    if (!signedIn) {
+      // Sheets and dialogs have their own routes. Rebuilding the welcome
+      // screen alone leaves a previous account's private preview visible.
+      tab = 0;
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.session.removeListener(_sessionChanged);
+    draft.dispose();
+    super.dispose();
+  }
+
+  void to(int index) {
+    draft.focus.unfocus();
+    setState(() => tab = index);
+  }
+
+  Widget _work(BuildContext c, Session s, bool signedIn) {
+    if (signedIn && tab == 2) return AccountPage(s);
+    if (signedIn && tab == 1) {
+      return Dashboard(
+        s,
+        key: const ValueKey(1),
+        links: true,
+        openLinks: () => to(1),
+        openPlans: () => to(2),
+      );
+    }
+    // Read above Scaffold. Its resized body already consumes the keyboard inset.
+    final editing = MediaQuery.viewInsetsOf(c).bottom > 0;
+    return LayoutBuilder(
+      builder: (c, box) {
+        return Column(
+          children: [
+            Expanded(
+              child: signedIn
+                  ? Dashboard(
+                      s,
+                      key: const ValueKey(0),
+                      links: false,
+                      openLinks: () => to(1),
+                      openPlans: () => to(2),
+                    )
+                  : ListenableBuilder(
+                      listenable: draft.focus,
+                      builder: (c, _) => Welcome(
+                        draft,
+                        editing: editing,
+                        login: () {
+                          to(0);
+                          Navigator.push(c, MaterialPageRoute(builder: (_) => AccessPage(s)));
+                        },
+                      ),
+                    ),
+            ),
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: box.maxHeight * (editing ? 1 : 0.55)),
+              child: SingleChildScrollView(
+                reverse: true,
+                primary: false,
+                child: SafeArea(
+                  top: false,
+                  bottom: !signedIn || editing,
+                  child: GoalComposer(
+                    draft,
+                    availableHeight: box.maxHeight,
+                    openLinks: () => to(1),
+                    demo: () {
+                      to(0);
+                      s.exercise();
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext c) => ListenableBuilder(
     listenable: widget.session,
@@ -142,6 +257,9 @@ class _HomeState extends State<_Home> {
       final showTabs = s.ready && s.signedIn;
       return Scaffold(
         appBar: AppBar(
+          toolbarHeight: MediaQuery.viewInsetsOf(c).bottom > 0 && MediaQuery.sizeOf(c).height < 500
+              ? 44
+              : null,
           title: Row(
             children: [
               ClipRRect(
@@ -158,6 +276,44 @@ class _HomeState extends State<_Home> {
             ],
           ),
           actions: [
+            if (MediaQuery.viewInsetsOf(c).bottom > 0 && (!showTabs || tab == 0))
+              IconButton(
+                tooltip: c.t('收起鍵盤', 'Hide keyboard'),
+                icon: const Icon(Icons.keyboard_hide_outlined),
+                onPressed: draft.focus.unfocus,
+              )
+            else if (!showTabs)
+              IconButton(
+                tooltip: c.t('隱私權與服務條款', 'Privacy and terms'),
+                icon: const Icon(Icons.shield_outlined),
+                onPressed: () => showModalBottomSheet<void>(
+                  context: c,
+                  showDragHandle: true,
+                  useSafeArea: true,
+                  isScrollControlled: true,
+                  builder: (c) => SafeArea(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(22, 0, 22, 22),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(c.t('你的需求留在哪裡？', 'Where does your request go?'), style: c.text.titleLarge),
+                          const SizedBox(height: 12),
+                          Text(
+                            c.t(
+                              '預覽只在這支手機上進行。使用 Pro 交辦時，需求會加密轉送到你授權的電腦，30 秒內有效。電腦的 AI 工具可能將內容傳給服務商。',
+                              'Previews stay on this phone. Pro requests travel encrypted to your authorized desktop and expire after 30 seconds. AI tools on the desktop may share content with their provider.',
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          const Policies(),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             if (showTabs && s.demo)
               TextButton(onPressed: () => s.end(), child: Text(c.t('結束示範', 'Exit demo'))),
             IconButton(
@@ -168,11 +324,11 @@ class _HomeState extends State<_Home> {
             const SizedBox(width: 8),
           ],
         ),
-        bottomNavigationBar: !showTabs
+        bottomNavigationBar: !showTabs || MediaQuery.viewInsetsOf(c).bottom > 0
             ? null
             : NavigationBar(
                 selectedIndex: tab,
-                onDestinationSelected: (value) => setState(() => tab = value),
+                onDestinationSelected: to,
                 destinations: [
                   NavigationDestination(
                     icon: const Icon(Icons.space_dashboard_outlined),
@@ -187,54 +343,7 @@ class _HomeState extends State<_Home> {
                   ),
                 ],
               ),
-        body: !s.ready
-            ? const Center(child: CircularProgressIndicator.adaptive())
-            : showTabs
-            ? tab == 2
-                  ? AccountPage(s)
-                  : Dashboard(
-                      s,
-                      key: ValueKey(tab),
-                      links: tab == 1,
-                      openLinks: () => setState(() => tab = 1),
-                      openPlans: () => setState(() => tab = 2),
-                    )
-            : PageBody(
-                children: [
-                  const SizedBox(height: 8),
-                  Text(c.t('隨時掌握代理進度', 'Keep your agents in view'), style: c.text.headlineMedium),
-                  const SizedBox(height: 8),
-                  Text(c.planSummary, style: c.text.bodyLarge),
-                  const SizedBox(height: 20),
-                  Text(
-                    c.t('離線示範 · 可試用 Pro 功能', 'Offline demo · Includes Pro features'),
-                    style: c.text.labelLarge?.copyWith(color: c.colors.primary),
-                  ),
-                  const SizedBox(height: 8),
-                  GoalCard(preview),
-                  const SizedBox(height: 22),
-                  if (s.error != null) Notice(c.message(s.error), urgent: true),
-                  FilledButton.icon(
-                    onPressed: () {
-                      setState(() => tab = 0);
-                      Navigator.push(c, MaterialPageRoute(builder: (_) => AccessPage(s)));
-                    },
-                    icon: const Icon(Icons.arrow_forward_rounded),
-                    label: Text(c.t('免費註冊或登入', 'Sign up free or sign in')),
-                  ),
-                  const SizedBox(height: 10),
-                  OutlinedButton.icon(
-                    onPressed: () {
-                      setState(() => tab = 0);
-                      s.exercise();
-                    },
-                    icon: const Icon(Icons.play_circle_outline),
-                    label: Text(c.t('離線試用，不用登入', 'Try demo without signing in')),
-                  ),
-                  const SizedBox(height: 10),
-                  const Policies(),
-                ],
-              ),
+        body: !s.ready ? const Center(child: CircularProgressIndicator.adaptive()) : _work(c, s, showTabs),
       );
     },
   );

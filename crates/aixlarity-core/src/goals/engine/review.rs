@@ -341,7 +341,8 @@ impl Engine {
             commit: commit.clone(),
             outcome,
             usd,
-            estimated: report.session_usd.is_none(),
+            estimated: report.session_usd.is_none()
+                || crate::goals::vendors::chat::estimated(&reviewer.executor),
         })
     }
 }

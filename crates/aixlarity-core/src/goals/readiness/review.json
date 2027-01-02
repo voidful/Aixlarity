@@ -1,0 +1,27 @@
+{
+  "modifiers": [
+    "列出", "列", "給我", "給", "讓我", "幫我", "擬定", "擬", "一份", "一個", "一版", "個", "一下",
+    "完整", "詳細", "實作", "開發", "修改", "需要", "要", "想", "請", "需", "做", "看完", "看", "過目",
+    "你的", "確認", "審閱", "提供", "提出", "寫", "出", "討論", "好", "準備", "擬出", "初步", "一套"
+  ],
+  "plans": ["計畫", "計劃", "規劃", "規畫", "方案", "提案", "步驟", "大綱"],
+  "zh": [
+    [["確認", "同意", "核准", "批准", "審閱", "審核", "點頭"], ["後才", "之後才", "後再", "之後再"]],
+    [["等我", "待我"], ["確認", "決定", "同意", "核准", "批准", "許可", "審核", "審閱", "點頭", "回覆", "回應", "看完", "看過", "指示", "說好", "說可以", "說ok", "說開始", "說繼續", "說執行", "說動手", "下指令", "下令"]],
+    [["我確認", "我同意", "我核准", "我批准", "我看完", "我看過"], ["再", "才", "前", "之前"]],
+    [["不要", "勿", "別", "不得", "不准", "不可以", "先不", "暫不", "暫時不", "先不用", "不用", "不需要", "不需"], ["直接", "執行", "開工", "開始", "實作", "修改", "改", "動", "寫", "變更", "套用", "跑指令", "跑程式", "跑命令", "進行任何變更", "做任何變更", "做任何修改", "更動", "編輯"]],
+    [["不要先", "不要真的", "先別急著", "別急著"], ["執行", "實作", "開工", "改", "修", "動", "寫", "套用"]],
+    [["計畫", "計劃", "規劃", "規畫", "方案", "提案", "修改建議", "分析", "審查"], ["就好", "就行", "即可"]],
+    [["只", "僅", "只要", "只需", "只需要"], ["分析", "審查", "評估", "檢視", "看不改", "規劃"]],
+    [["先讓我", "給我", "先由我"], ["確認", "審核", "審閱", "核准", "過目"]],
+    [["先問過我", "先問我", "先徵求我的同意", "先徵求我同意", "未經我同意", "未經我的同意", "先取得我的同意", "不改檔", "先不做任何", "先告訴我打算", "先說說你的打算"]]
+  ],
+  "en": [
+    [["plan only", "just a plan", "just the plan", "just plan", "plan first", "only plan", "only a plan", "only the plan", "planning only", "review only", "analysis only", "investigate only", "just review", "read only review", "only review", "only propose changes", "no edits", "no code changes", "no coding", "no implementation", "no execution", "no changes for now", "no changes yet", "no changes until", "ask me before", "check with me before", "let me review it before", "stop after planning", "stop before making changes", "wait for me", "until i approve", "until i confirm", "until i say go", "until i give the go ahead", "leave the code untouched"]],
+    [["only want", "only draft", "only prepare", "only give me", "only write", "only need", "only show me"], ["a plan", "the plan"]],
+    [["wait for", "wait for my", "wait for explicit", "wait for my explicit", "wait for user", "wait for human"], ["approval", "confirmation", "go ahead", "sign off", "permission"]],
+    [["without"], ["modifying files", "editing files", "writing files", "changing files", "making changes", "making any changes", "changing anything", "touching the code"]],
+    [["do not", "dont"], ["execute", "start", "implement", "edit", "change files", "change anything", "change the code", "touch", "modify", "run", "write", "apply", "code", "do anything", "make changes", "make any changes", "make any edits", "make edits", "make code changes", "make any code changes"]],
+    [["show", "show me", "review", "approve"], ["the plan before", "your plan before", "a plan before"]]
+  ]
+}

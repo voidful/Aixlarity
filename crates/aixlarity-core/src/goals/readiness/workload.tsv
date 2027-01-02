@@ -1,0 +1,15 @@
+1	檢查登入畫面
+2	新增問卷搜尋，依主題篩選，補上測試。
+3	更新手機介面、撰寫文件
+5	Fix the mobile app UI, API, tests, and docs
+1	Investigate document races and contest results
+1	Rapid improvement to bios
+2	Add front end layout and a database check
+3	移除多餘的說明，加入驗證和搜尋
+6	測試所有功能
+6	For each, add a lint rule
+3	改用清單\n  * 登入\n  2. 收件匣\n  3、進度
+2	更新畫面\n1. 登入\n2) 首頁
+1	調整顏色
+1	Refactor the API
+2	Filter search and document the tests

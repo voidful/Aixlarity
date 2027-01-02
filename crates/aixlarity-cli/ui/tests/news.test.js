@@ -94,3 +94,23 @@ test('while the user reads them, decisions keep their places', () => {
 	arrange(app, false);
 	assert.deepEqual(titles(), ['push: x', 'install: c', 'delete: d,b,a']);
 });
+
+test('an open ticket never pairs an updated stage with the previous evidence', () => {
+	const app = page();
+	for (const [previous, next, invalid] of [
+		[row('a'), row('a', 'working'), true],
+		[row('a', 'verified'), row('a', 'integrated'), true],
+		[row('a', 'waiting', { suggested: 'add' }), row('a'), true],
+		[row('a'), row('b'), true],
+		[row('a', 'working', { version: 1 }), row('a', 'working', { version: 2 }), true],
+		[row('a', 'working'), row('a', 'working', { elapsed: 1234 }), false],
+	]) {
+		take(app, news([[0, previous]], []));
+		app.selected = 0;
+		app.dossier = { index: 0, data: 'earlier snapshot' };
+		take(app, news([[0, next]], []));
+		assert.equal(app.selected, 0);
+		assert.equal(app.dossier === undefined, invalid);
+		assert.deepEqual(app.done.at(-1), ['read', undefined]);
+	}
+});

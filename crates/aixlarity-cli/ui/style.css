@@ -179,10 +179,10 @@ kbd {
 	border-bottom: 1px solid var(--line);
 }
 
-.head .back { display: inline-flex; align-items: center; gap: 10px; padding: 6px 10px 6px 0; border-color: transparent; font-weight: 600; }
-.back .wordmark { width: 27px; height: 26px; }
+.head .back { display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; min-height: 36px; color: var(--work); border-color: var(--line); font-weight: 600; }
+.head .back .glyph { width: 16px; height: 16px; }
 .goal-nav, .other-goals { display: flex; align-items: center; gap: 6px; }
-.other-goals { color: var(--work); border-color: var(--line); min-height: 36px; padding: 6px 9px; font-size: 13px; font-weight: 600; }
+.other-goals { color: var(--dim); border-color: transparent; min-height: 36px; padding: 6px 9px; font-size: 13px; font-weight: 600; }
 .other-goals .number { margin: 0; }
 .name h1 { font-size: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .name p { font-size: 13px; color: var(--dim); min-height: 20px; overflow-wrap: anywhere; }
@@ -581,7 +581,9 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .pictures img, .words img { display: block; max-width: 120px; height: 44px; border: 1px solid var(--line); border-radius: 3px; object-fit: cover; }
 .pictures .close { position: absolute; top: -8px; right: -8px; width: 20px; height: 20px; padding: 0; border-radius: 50%; background: var(--paper); line-height: 1; }
 .pictures label { cursor: pointer; text-decoration: underline; }
-.pictures .unseen { position: absolute; width: 1px; height: 1px; opacity: 0; }
+/* Safari can overflow the page with the intrinsic file name, even
+   inside a transparent, 1px field. Keep the native label and focus. */
+.pictures .unseen { position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; opacity: 0; }
 .pictures label:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 .busy { display: flex; flex: 1; align-items: center; gap: 14px; min-width: 0; }
@@ -819,6 +821,12 @@ main { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); min-w
 .result .file-body { overflow: auto; padding: 8px 20px 20px 0; }
 .result-file { padding: 4px 0 6px 14px; font: 600 13px/1.5 var(--mono); overflow-wrap: anywhere; }
 .authors { padding: 4px 0 8px 14px; }
+.authors .file-evidence:not(:first-child) { margin-inline-start: 12px; }
+.authors .file-evidence, .decision [data-weak-checks] .link, .report-later button.link {
+	color: var(--work); text-decoration: underline; text-underline-offset: 3px;
+}
+.decision [data-weak-checks] .link { color: inherit; }
+.authors .file-evidence { padding-block: 6px; }
 
 /* ---- before a goal is open ---- */
 
@@ -1556,6 +1564,9 @@ dialog.usage-settings {
 /* Keep the snapshot still while the live goal runs behind it. The list and
    evidence scroll separately, or share the same space on a narrow screen. */
 .team-heading .explain-open { margin-inline-end: auto; }
+@media (pointer: coarse) {
+	.team-heading .explain-open, .team-report .link, .team-report button { min-height: 44px; }
+}
 .explain-open { display: inline-flex; align-items: center; gap: 7px; color: var(--work); min-height: 36px; }
 .team-report[open] { display: flex; flex-direction: column; width: min(1000px, 95vw); }
 .team-report:has(.report-grid) { height: min(810px, 90dvh); }
@@ -1588,6 +1599,9 @@ dialog.usage-settings {
 .team-report .report-return { display: none; }
 .report-detail h3 { font-size: 21px; font-weight: 650; line-height: 1.35; margin: 0; }
 .report-detail h4 { font-size: 13px; font-weight: 600; margin: 0; color: var(--dim); }
+.report-later { margin-bottom: 14px; padding-inline-start: 12px; border-inline-start: 2px solid var(--work); }
+.report-later button { display: block; min-height: 32px; }
+.report-overview .missing-proof { color: var(--ask-text); font-weight: 600; }
 .report-brief { background: var(--sunk); border-radius: 8px; margin: 14px 0; padding: 10px 14px; }
 .report-brief.decision-needed { background: var(--attention); color: var(--ask-text); }
 .report-setback { display: block; margin-top: 4px; font-size: 13px; }
@@ -1609,7 +1623,7 @@ dialog.usage-settings {
 	.team-report header { padding-block: 10px; }
 	.team-report h2 { font-size: 18px; }
 	.team-report h2 span { font-size: 13px; }
-	.team-report button, .team-report .link, .explain-open { min-height: 42px; }
+	.team-report button, .team-report .link, .explain-open { min-height: 44px; }
 	.team-report .report-return { display: block; }
 	.report-overview { grid-template-columns: 1fr 1fr; }
 	.report-overview > div { padding-block: 6px; }

@@ -28,6 +28,7 @@ use crate::goals::help::Help;
 use crate::goals::journal::Cause;
 use crate::goals::launch::ApiKey;
 use crate::goals::repo::shorten;
+use crate::goals::spec::Funding;
 
 const WIND_UP: Duration = Duration::from_secs(10);
 const GREETING: Duration = Duration::from_secs(90);
@@ -157,23 +158,31 @@ pub struct AcpExecutor {
     /// Differs from the maker's only in tests.
     pub program: String,
     pub key: Option<ApiKey>,
+    pub funding: Option<Funding>,
 }
 
 impl AcpExecutor {
     fn local_antigravity(&self) -> bool {
-        cfg!(target_os = "macos") && self.maker.id == ANTIGRAVITY.id && self.key().is_none()
+        cfg!(target_os = "macos")
+            && self.maker.id == ANTIGRAVITY.id
+            && self.funding != Some(Funding::Api)
+            && self.key().is_none()
     }
 
-    pub fn new(maker: &'static Maker, key: Option<ApiKey>) -> Self {
+    pub fn new(maker: &'static Maker, key: Option<ApiKey>, funding: Option<Funding>) -> Self {
         Self {
             maker,
             program: maker.program.to_string(),
+            funding,
             key,
         }
     }
 
     /// What the user typed counts more than what lies around.
     fn key(&self) -> Option<String> {
+        if self.funding == Some(Funding::Client) && self.maker.id != COPILOT.id {
+            return None;
+        }
         let typed = self.key.as_ref().map(|key| key.reveal().to_string());
         typed.or_else(|| {
             let mut found = self
@@ -333,6 +342,11 @@ impl Executor for AcpExecutor {
     async fn ready(&self) -> Result<String, Obstacle> {
         let name = self.maker.name;
         let mut command = tokio::process::Command::from(crate::programs::command(&self.program));
+        if self.funding == Some(Funding::Client) {
+            command
+                .env_remove("GEMINI_API_KEY")
+                .env_remove("GOOGLE_API_KEY");
+        }
         command.arg("--version").kill_on_drop(true);
         let version = tokio::time::timeout(Duration::from_secs(60), command.output())
             .await
@@ -354,6 +368,9 @@ impl Executor for AcpExecutor {
             // Only the exit status belongs here. Leave account details, token
             // refresh and the browser-based login to the installed program.
             let mut login = tokio::process::Command::from(crate::programs::command(&self.program));
+            login
+                .env_remove("GEMINI_API_KEY")
+                .env_remove("GOOGLE_API_KEY");
             login.args(["login", "--status"]).kill_on_drop(true);
             let result = tokio::time::timeout(Duration::from_secs(10), login.output()).await;
             if !matches!(result, Ok(Ok(output)) if output.status.success()) {

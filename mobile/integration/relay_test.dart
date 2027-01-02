@@ -10,7 +10,9 @@ void main() {
   test(
     'Flutter and local Worker agree on pairing, plan limits and revocation',
     () async {
-      final relay = Relay(origin: 'http://127.0.0.1:8787');
+      final relay = Relay(
+        origin: const String.fromEnvironment('AIXLARITY_TEST_ORIGIN', defaultValue: 'http://127.0.0.1:8787'),
+      );
       final vault = MemoryVault();
       final phone = Session(relay, vault);
       addTearDown(phone.dispose);

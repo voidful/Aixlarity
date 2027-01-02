@@ -113,10 +113,15 @@ class AccountPage extends StatelessWidget {
                     if (await confirm(
                           c,
                           c.t('登出這支手機？', 'Sign out on this phone?'),
-                          c.t(
-                            '請先確認已保存復原碼，或可使用註冊信箱。',
-                            'Make sure you have your recovery code or access to your email.',
-                          ),
+                          s.hasProjectKeys
+                              ? c.t(
+                                  '登出會清除草稿和這支手機上的交辦金鑰。下次交辦前須重新配對。請先確認已儲存復原碼，或可使用註冊信箱。',
+                                  'Signing out clears your draft and project keys on this phone. Pair again before sending requests. Make sure you have your recovery code or access to your email.',
+                                )
+                              : c.t(
+                                  '登出會清除草稿。請先確認已儲存復原碼，或可使用註冊信箱。',
+                                  'Signing out clears your draft. Make sure you have your recovery code or access to your email.',
+                                ),
                           c.t('登出', 'Sign out'),
                         ) &&
                         c.mounted) {

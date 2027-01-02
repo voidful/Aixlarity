@@ -1,10 +1,13 @@
 // Which project: one that was open before, one from GitHub, or a folder here.
 
-import { icon } from './appearance.js';
+import { jumps } from './inspector.js';
+import { brief } from './brief.js';
+import { newWish } from './planning.js';
+import { icon, wordmark } from './appearance.js';
 import { call } from './api.js';
 import { h } from './dom.js';
 import { strip } from './header.js';
-import { masthead } from './help.js';
+import { preferences } from './help.js';
 import { fromProgram, language, t } from './i18n.js';
 import { overview } from './overview.js';
 import { launchOversight } from './oversight.js';
@@ -33,32 +36,35 @@ export function projects(app) {
 		return h('main.start', {}, strip(app), !app.problem && h('p.dim', {}, t`Reading…`));
 	}
 	const { projects: known } = hall.known;
+	app.wish ??= newWish();
+	app.pictures ??= {};
+	const [bare, button, listing] = fromHere(app);
+	const github = hall.section === 'github' || hall.news?.copying || hall.news?.code;
+	const tab = (id, glyph, label) => h('button.nav-row', {
+		type: 'button', 'aria-current': (github ? id === 'github' : id === 'local') ? 'page' : undefined,
+		onclick: () => { hall.section = id; app.schedule(); },
+	}, icon(glyph), label);
 	return h('main.start.welcome', {},
-		masthead(launchOversight(app), app), strip(app),
-		h('div.launch', {},
-			h('section.local', {},
-				h('p.kicker', {}, icon('folder'), t`From this computer`),
-				h('h1', {}, t`Which project?`),
-				h('p.intro', {}, t`Open a folder to plan work with your AI tools. Review the changes before applying them to the project.`),
-				fromHere(app)),
-			preview(app)),
-		overview(app),
-		known.length > 0 && h('section.recent', {},
-			h('h2', {}, icon('clock'), t`Recent projects`),
-			h('ul.goals', {}, known.map(project => entry(app, project)))),
-		h('section.remote', {},
-			h('h2', {}, icon('branch'), t`From GitHub`),
-			fromGitHub(app)));
-}
-
-// A decorative sample of the built-in recipe demo. No project or provider
-// is opened until the person explicitly chooses what to do.
-function preview(app) {
-	return h('section.preview', {},
-		h('div.preview-head', {}, h('h2', {}, t`Team timeline`), h('code', {}, 'recipe-search')),
-		h('div.sample', { 'aria-hidden': 'true' },
-			['api', 'web', 'tests'].map(part => h('div', {}, h('span', {}, 'demo/', h('b', {}, part)), h('i')))),
-		h('div.try', {}, h('p', {}, t`30 tickets, 10 simulated agents. No login or AI usage.`), demoLink(app)));
+		h('nav.rail', { 'aria-label': t`Project navigation` },
+			h('div.brand', {}, wordmark(true), h('b', {}, 'Aixlarity')),
+			tab('local', 'folder', t`From this computer`),
+			tab('github', 'branch', t`From GitHub`),
+			h('section.rail-history', {},
+				h('h2', {}, t`Recent projects`),
+				known.length ? h('ul.goals', {}, known.slice(0, SHOWN).map(project => entry(app, project))) :
+					h('p.dim', {}, t`Open a folder to get started.`)),
+			h('div.rail-foot', {}, launchOversight(app), preferences(app))),
+		h('section.workspace', {},
+			h('header.workspace-bar', {}, h('h1', {}, github ? t`From GitHub` : t`Projects`), !github && jumps(app, true)),
+			strip(app),
+			h('div.browser-pane', {},
+				github ? h('section.remote', {}, fromGitHub(app)) :
+					[h('section.local', {}, brief(app, undefined, { button, recent: known[0], other: [bare, listing] })),
+					overview(app),
+					known.length > 0 && h('section.recent', {},
+						h('h2', {}, icon('clock'), t`Recent projects`),
+						h('ul.goals', {}, known.map(project => entry(app, project))))],
+				h('div.practice', {}, demoLink(app), h('span.dim', {}, t`30 tickets, 10 simulated agents. No login or AI usage.`)))));
 }
 
 function demoLink(app) {

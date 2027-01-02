@@ -422,6 +422,13 @@ pub(super) fn describe(view: &GoalView) -> String {
             q.remaining_usd
         );
     }
+    if view.weak_checks {
+        text += &local_format!(
+            "  部分檢查無法驗證成果。套用前請先查看紀錄，執行 aixlarity goal explain {} --require-checks\n",
+            "  Some checks cannot verify the result. Before applying, run aixlarity goal explain {} --require-checks\n",
+            view.id
+        );
+    }
     let says_why = view.running || view.state == State::Draft;
     if let Some(bottleneck) = view.bottleneck.as_ref().filter(|_| says_why) {
         text += &format!("  {}\n", notice(bottleneck));

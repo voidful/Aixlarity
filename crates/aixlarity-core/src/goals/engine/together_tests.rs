@@ -44,7 +44,13 @@ fn relies<'a>(on: &'a [&'a str]) -> Plan<'a> {
 
 /// A goal has to begin with some ticket. This one is out of everybody's way.
 async fn together(options: Value, tickets: Vec<TicketSpec>) -> World {
-    let first = ("other", &[][..], "other", "write other/x 1", "true");
+    let first = (
+        "other",
+        &[][..],
+        "other",
+        "write other/x 1",
+        "grep -qx 1 other/x",
+    );
     let world = world(options, &[first]).await;
     let edit = Edit {
         add: tickets,

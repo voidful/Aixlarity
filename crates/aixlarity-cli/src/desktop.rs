@@ -7,6 +7,8 @@
 //! - `link` asks for a link that opens one window. The answer is `{"link": "…"}`.
 //! - `{"busy": true}` says that agents are at work here, so the window asks before it
 //!   ends them.
+//! - The local preview also exchanges phone pairing messages here. The
+//!   secret is never handled by a web view, a URL or an HTTP method.
 //! - The end of the input means that the window's program is gone, however it ended.
 //!
 //! Elsewhere it is a window of a Chromium browser without tabs and address bar, or a
@@ -85,27 +87,29 @@ pub async fn run(shell: bool) -> anyhow::Result<()> {
 async fn for_shell(site: &Site) {
     let mut lines = BufReader::new(tokio::io::stdin()).lines();
     let mut busy = false;
+    let mut phone = crate::mobile::desktop::Phone::new(site.scheduler());
     let terminated = crate::goal::terminated();
     tokio::pin!(terminated);
     loop {
         tokio::select! {
             line = lines.next_line() => match line {
                 Ok(Some(line)) if line == "link" => tell(json!({"link": format!("{}&desktop=yes", site.link(None))})),
-                Ok(Some(_)) => {}
-                _ => return,
+                Ok(Some(line)) => phone.message(line).await,
+                _ => break,
             },
             _ = sleep(LOOK) => {}
-            _ = &mut terminated => return,
+            _ = &mut terminated => break,
         }
         if site.is_busy() != busy {
             busy = !busy;
             tell(json!({"busy": busy}));
         }
     }
+    phone.close().await;
 }
 
 /// Not `println!`, which ends the program when nobody listens any more.
-fn tell(news: Value) {
+pub(crate) fn tell(news: Value) {
     let mut out = io::stdout().lock();
     let _ = writeln!(out, "{news}").and_then(|()| out.flush());
 }

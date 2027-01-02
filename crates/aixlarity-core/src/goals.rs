@@ -57,6 +57,7 @@ pub mod probe;
 pub mod process;
 mod prompts;
 mod publish;
+pub mod readiness;
 pub mod recap;
 pub mod remarks;
 pub mod repo;
@@ -135,6 +136,8 @@ pub struct Goals {
 /// What the user wants, in their own words, and what it may take.
 #[derive(Clone, Debug, serde::Deserialize)]
 pub struct Wish {
+    #[serde(default)]
+    pub funding: Option<spec::Funding>,
     #[serde(default)]
     pub quotas: spec::Quotas,
     pub text: String,
@@ -228,6 +231,7 @@ impl Goals {
             "tickets": [],
         }))?;
         let limits = &mut spec.limits;
+        limits.funding = wish.funding;
         limits.quotas = wish.quotas;
         if limits
             .quotas
@@ -240,6 +244,16 @@ impl Goals {
         limits.budget_usd = wish.budget_usd;
         if let Some(budget) = wish.budget_usd {
             limits.ticket_budget_usd = limits.ticket_budget_usd.min(budget);
+        }
+        if !wish.pictures.is_empty()
+            && spec
+                .executors()
+                .iter()
+                .any(|name| vendors::chat::source(name).is_some())
+        {
+            return Err(failed(
+                "This tool accepts text only. Remove the pictures or choose a different tool.",
+            ));
         }
         launch::executor(&spec.executor, Means::default()).map_err(failed)?;
         spec.validate_frame().map_err(failed)?;
@@ -524,13 +538,28 @@ impl Goals {
         command: &Command,
         pictures: &[Picture],
     ) -> io::Result<(bool, String)> {
+        self.tell_checked(store, command, pictures, |_| Ok(()))
+            .await
+    }
+
+    /// A client can require that the session it inspected is still current.
+    /// Use the same board that prepares the command. Run the gate before
+    /// writing attachments or touching the inbox, including on a retry.
+    pub async fn tell_checked(
+        &self,
+        store: &Store,
+        command: &Command,
+        pictures: &[Picture],
+        check: impl FnOnce(&GoalSpec) -> io::Result<()>,
+    ) -> io::Result<(bool, String)> {
+        let board = self.board(store)?;
+        check(&board.spec)?;
         let mut command = command.clone();
         if let Command::Request { text, .. } | Command::Say { text, .. } = &mut command {
             commands::checked(text).map_err(failed)?;
             *text = pictures::attach(&store.pictures(), text, pictures)?;
         }
         let command = &command;
-        let board = self.board(store)?;
         let receipt = {
             let (_, _guard) = command.clone().prepare(store, &board).map_err(failed)?;
             store.enqueue(command)?
@@ -574,9 +603,22 @@ impl Goals {
         show: &mut (dyn FnMut(&GoalView) + Send),
         close: impl Future<Output = ()>,
     ) -> io::Result<Outcome> {
+        self.work_with_plan(store, start, None, show, close).await
+    }
+
+    /// Only the request that was just submitted may continue automatically.
+    /// Normal resume, imported files and CLI planning always use `work`.
+    pub async fn work_with_plan(
+        &self,
+        store: &Store,
+        start: Start<'_>,
+        mut first: Option<u64>,
+        show: &mut (dyn FnMut(&GoalView) + Send),
+        close: impl Future<Output = ()>,
+    ) -> io::Result<Outcome> {
         tokio::pin!(close);
-        let launch = tokio::select! {
-            launch = self.prepare(store, start) => launch?,
+        let (mut launch, mut plan_only) = tokio::select! {
+            launch = self.prepare(store, &start) => launch?,
             _ = &mut close => return Ok(Outcome::Closed),
         };
         // Pretend agents are done before any computer falls asleep.
@@ -586,7 +628,7 @@ impl Goals {
             let mut engine = Engine::open(store.clone(), crew, sandbox).await?;
             let mut views = engine.views();
             let outcome = {
-                let run = engine.run();
+                let run = engine.run_stage(plan_only);
                 tokio::pin!(run);
                 loop {
                     tokio::select! {
@@ -613,6 +655,28 @@ impl Goals {
                     show(&view);
                 }
             }
+            // An automatic start is a one-shot decision at the end of the
+            // first pass. It uses the same journal and checks as manual Start.
+            if plan_only && outcome == Outcome::Paused {
+                let request = first.take();
+                let manual = engine.board().mode == journal::Mode::Running;
+                let automatic = request
+                    .map(|id| engine.can_start_planned(id))
+                    .transpose()?
+                    .unwrap_or(false);
+                if manual || automatic {
+                    // Hold the journal lock during the second preflight. Keep
+                    // the draft intact if a collaborator is no longer ready.
+                    let prepared = tokio::select! {
+                        launch = self.prepare(store, &start) => launch?,
+                        _ = &mut close => return Ok(Outcome::Closed),
+                    };
+                    if manual || engine.start_planned(request.expect("verified request"))? {
+                        (launch, plan_only) = prepared;
+                        continue;
+                    }
+                }
+            }
             drop(engine);
             // A command that came while it was ending found the goal running,
             // so nobody else will look at it.
@@ -630,10 +694,18 @@ impl Goals {
         }
     }
 
-    async fn prepare(&self, store: &Store, start: Start<'_>) -> io::Result<Launch> {
+    async fn prepare(&self, store: &Store, start: &Start<'_>) -> io::Result<(Launch, bool)> {
         self.check_trust()?;
-        let spec = self.board(store)?.spec;
-        launch::prepare(
+        let board = self.board(store)?;
+        let first = board.first_plan();
+        let mut spec = board.spec;
+        if first {
+            // Sandbox checks themselves can use quota. Only the planner is
+            // needed yet. Never change the authorized team stored in the goal.
+            spec.team.clear();
+            spec.reviewer = None;
+        }
+        let launch = launch::prepare(
             &spec,
             &start.kit,
             &self.config_home,
@@ -641,7 +713,8 @@ impl Goals {
             start.say,
         )
         .await
-        .map_err(failed)
+        .map_err(failed)?;
+        Ok((launch, first))
     }
 
     /// Put the result into the project, uncommitted. Returns the files changed.
@@ -1004,6 +1077,7 @@ mod tests {
     async fn words_are_enough_to_begin_with() {
         let (_sample, goals) = goals().await;
         let wish = |text: &str, executor: &str, budget_usd| Wish {
+            funding: None,
             quotas: Default::default(),
             text: text.into(),
             executor: executor.into(),
@@ -1082,6 +1156,7 @@ mod tests {
             data: data.to_vec(),
         };
         let wish = |pictures: Vec<Picture>| Wish {
+            funding: None,
             quotas: Default::default(),
             text: "The button is cut off".into(),
             executor: "fake".into(),
@@ -1126,6 +1201,7 @@ mod tests {
     async fn agents_can_get_a_part_of_a_large_project() {
         let (sample, goals) = goals().await;
         let wish = |folders: &[&str]| Wish {
+            funding: None,
             quotas: Default::default(),
             text: "Tidy up".into(),
             executor: "fake".into(),

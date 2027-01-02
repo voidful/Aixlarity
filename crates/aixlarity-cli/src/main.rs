@@ -146,7 +146,7 @@ enum Commands {
     #[command(subcommand)]
     Goal(goal::GoalCommands),
 
-    /// Share one goal's counters and limited controls with your phone until Ctrl-C
+    /// Share one goal or authorize phone requests for this project until Ctrl-C
     Mobile(mobile::Options),
 
     /// Open the screen for many agents in your browser

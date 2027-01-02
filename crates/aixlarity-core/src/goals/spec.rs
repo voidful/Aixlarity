@@ -112,9 +112,20 @@ impl std::fmt::Display for Reviewer {
     }
 }
 
+/// Pin the source, not a credential. Older files without a source still
+/// use the program's own configuration and retain the original manual flow.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Funding {
+    Client,
+    Api,
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Limits {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub funding: Option<Funding>,
     /// Empty retains explicit assignments and round-robin planning.
     #[serde(skip_serializing_if = "Quotas::is_empty")]
     pub quotas: Quotas,
@@ -154,6 +165,7 @@ pub struct Quota {
 impl Default for Limits {
     fn default() -> Self {
         Self {
+            funding: None,
             quotas: Quotas::new(),
             workers: 4,
             exactly: false,
@@ -384,6 +396,19 @@ impl GoalSpec {
                     independent(author, model, if reverse { &lead } else { peer }, true)?;
                 }
             }
+        }
+        if let Some(source) = self.limits.funding {
+            for name in self.executors() {
+                super::launch::supports(name, source)?;
+            }
+        }
+        if self.limits.funding.is_none()
+            && self
+                .executors()
+                .iter()
+                .any(|id| super::vendors::chat::source(id).is_some())
+        {
+            return Err("Choose the quota source before using a model service.".into());
         }
         self.validate_limits()?;
         if !self.limits.quotas.is_empty() {
@@ -639,7 +664,9 @@ fn same_model(a: Option<&str>, b: Option<&str>) -> bool {
 pub(super) fn service(executor: &str) -> &str {
     match executor {
         "claude" => "anthropic",
-        "codex" => "openai",
+        "codex" | "groq" | "openrouter" => "openai",
+        "grok" => "xai",
+        "ollama" | "lmstudio" | "vllm" | "llamacpp" => "local",
         "gemini" | "antigravity" => "google",
         _ => executor,
     }
@@ -665,6 +692,9 @@ fn independent(
         // the executor has no default maker, require an identifiable choice.
         let providers = |name: &str, model: Option<&str>| -> Result<_, String> {
             let family = model.and_then(crate::oversight::model_family);
+            if service(name) == "local" && family.is_none() {
+                return Err("Mutual supervision requires an identifiable local model.".into());
+            }
             if name == "copilot" && family.is_none() {
                 return Err(
                     "mutual supervision with Copilot needs an explicit model from a known provider"

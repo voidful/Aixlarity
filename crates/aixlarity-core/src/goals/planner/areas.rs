@@ -227,6 +227,7 @@ fn read(
     let tickets = named(area, answer.add.into_iter().map(new_ticket).collect());
     let home = scope(board, area).map_err(Trouble::Plan)?;
     for ticket in &tickets {
+        super::require_evidence(ticket)?;
         // What is wrong with a scope as such, `with` says below.
         let scope = board.spec.scope(ticket).map_err(Trouble::Plan)?;
         if !home.contains(&scope) {

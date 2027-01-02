@@ -39,10 +39,22 @@ export function share(app, rpc = call) {
 		problem && h('p.warn', { key: 'problem', role: 'alert' }, fromProgram(problem)),
 		!state ? !problem && h('p.dim', {}, t`Reading…`) : [
 			pairing(app, state),
+			projectPairing(app),
 			h('h3', {}, t`Share in a browser`),
 			state.address ? links(app, ask) : way(app, ask),
 			messages(app, ask)],
 	];
+}
+
+// Never paste a project path or a relay URL from the page into a shell.
+// The phone shows its own build's command. Only native prompts grant access, never the project page.
+export function projectPairing(app) {
+	if (app.guest || !app.project || !(app.workspace?.trusted || app.info?.trusted)) return;
+	return h('details.project-pair', { key: 'project-pair' },
+		h('summary', {}, t`Send goals from your phone · Pro preview`),
+		h('p', {}, t`In the local preview, choose Devices → Link desktop → Allow requests on your phone. In Aixlarity Local on Mac, click Link phone in the title bar. For the terminal, run the command shown on the phone from this project folder.`),
+		h('p', {}, h('code', {}, 'aixlarity mobile --allow-goals'), ' · ', t`Include the test relay address shown on the phone.`),
+		h('p.dim', {}, t`Check the account, project and tools before allowing requests. Each request expires after 30 seconds. Only client quota or local models are used. Apply results on your computer.`));
 }
 
 /** Only the foreground CLI can pair. Never interpolate a folder, a title or a URL fragment

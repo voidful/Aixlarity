@@ -9,7 +9,7 @@ import { dispatchText } from './dispatch.js';
 import { h } from './dom.js';
 import { t } from './i18n.js';
 import { linesAt } from './layout.js';
-import { agents, area, count, digits, doing, duration, missing, money, stageLabel, standing } from './words.js';
+import { agents, area, count, digits, doing, duration, missing, money, stageLabel, standing, workload } from './words.js';
 
 /** Height of a line, of the title above some of them, and of the names of the columns. */
 const LINE = 32;
@@ -148,7 +148,7 @@ function heads(app) {
 	const plain = (name, text) => h('span', { role: 'columnheader', class: name }, text);
 	return h('div.heads', { key: 'heads', role: 'row' },
 		h('span', {}), plain('what', t`Ticket`), plain('doing', t`Now`), plain('where', t`Where`),
-		sortable('time', t`Time`), sortable('cost', t`Cost`), sortable('tries', t`Failed`));
+		sortable('time', t`Time`), sortable('cost', app.goal.funding === 'client' ? t`Workload` : t`Cost`), sortable('tries', t`Failed`));
 }
 
 function title(app, name, indexes, isOpen) {
@@ -193,7 +193,7 @@ function line(app, index) {
 		cell('doing', now(app, row, index)),
 		cell('where', area(row.area)),
 		cell('figure time', time > 0 && duration(time)),
-		cell('figure cost', row.spent_usd > 0 && money(row.spent_usd)),
+		cell('figure cost', row.spent_usd > 0 && (app.goal.funding === 'client' ? workload(row.spent_usd, app.goal.budget_usd) : money(row.spent_usd))),
 		cell('figure tries', row.failures || ''));
 }
 
@@ -214,7 +214,7 @@ function now(app, row, index) {
 			const clip = app.clips[index];
 			const isKnown = app.forecast?.pace.basis > 0 && app.scene.runs && clip && !clip.beyond;
 			return doing(app, row) ?? (isKnown ? t`in about ${duration(clip.from - app.present())}`
-				: clip?.beyond && t`the spending limit does not reach this far`);
+				: clip?.beyond && (app.goal.funding === 'client' ? t`Workload limit reached` : t`the spending limit does not reach this far`));
 		}
 		case 'integrated':
 			return t`${duration(app.now() - row.since)} ago`;

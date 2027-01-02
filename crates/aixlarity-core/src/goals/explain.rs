@@ -6,6 +6,7 @@
 //! proposal matters: a previous review must never clear a replacement.
 
 use super::board::{Board, Phase, Stage};
+use super::checks::quality::{self, Gap};
 use super::journal::{
     Cause, CheckOutcome, CheckResult, Event, MergeOutcome, Record, ReviewOutcome, TurnOutcome,
 };
@@ -44,6 +45,8 @@ pub struct Totals {
     pub executed: usize,
     pub cached: usize,
     pub manual: usize,
+    /// Earlier integrations that share a changed path with a later one.
+    pub changed_again: usize,
     /// Handoffs withheld across all attempts, including recovered ones.
     pub withheld: u32,
 }
@@ -77,10 +80,43 @@ pub struct Ticket {
     pub merged: Option<Checks>,
     pub order: Option<usize>,
     pub files: Vec<String>,
+    /// The last subsequent integration per path. A path can be touched
+    /// again without invalidating its earlier tests or breaking behavior.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub changed_again: Vec<LaterEdit>,
     pub restored: usize,
     pub ignored: usize,
     pub manual: usize,
+    /// A recognized gap in a check, without exposing the command.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub check_gap: Option<Gap>,
     pub proven: bool,
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct LaterEdit {
+    pub file: String,
+    pub ticket: String,
+    pub order: usize,
+}
+
+// A filtered report must still notice a later edit outside the selection.
+// Ticket positions are stable, but are not ordered by completion. Store only
+// the last touch per path, not a quadratic list of every pair of tickets.
+fn last_edits(board: &Board) -> io::Result<BTreeMap<&str, (usize, usize)>> {
+    let mut last = BTreeMap::new();
+    for (i, ticket) in board.tickets.iter().enumerate() {
+        if let Phase::Integrated { commit } = &ticket.phase {
+            let order = board.integration_number(commit)?;
+            for path in &ticket.evidence.files {
+                let change = last.entry(path.as_str()).or_insert((order, i));
+                if change.0 < order {
+                    *change = (order, i);
+                }
+            }
+        }
+    }
+    Ok(last)
 }
 
 #[derive(Debug, PartialEq, Eq, Serialize)]
@@ -159,6 +195,7 @@ impl Checks {
             passed: commit.is_some()
                 && failed == 0
                 && !expected.is_empty()
+                && quality::gap(expected).is_none()
                 && expected.len() == actual.len()
                 && expected.iter().zip(actual).all(|(a, b)| a.name == b.name),
             commit: commit.cloned(),
@@ -348,6 +385,7 @@ impl Replay {
         board: &Board,
         i: usize,
         dispatch: Option<TicketDispatch>,
+        last: &BTreeMap<&str, (usize, usize)>,
     ) -> io::Result<Ticket> {
         let spec = board.ticket_spec(i);
         let ticket = &board.tickets[i];
@@ -385,8 +423,23 @@ impl Replay {
             }
         }
         let evidence = (checked && !ticket.context_blocked()).then_some(&ticket.evidence);
+        let files = evidence.map(|e| e.files.clone()).unwrap_or_default();
+        let changed_again = files
+            .iter()
+            .filter_map(|file| {
+                let &(newer, index) = last.get(file.as_str())?;
+                (newer > order?).then(|| LaterEdit {
+                    file: file.clone(),
+                    ticket: board.ticket_spec(index).id.clone(),
+                    order: newer,
+                })
+            })
+            .collect();
         let reviewer = board.spec.reviewer_for(spec);
+        let check_gap =
+            quality::gap(&spec.checks).or_else(|| quality::gap(&board.spec.integration_checks));
         let proven = order.is_some()
+            && check_gap.is_none()
             && trail.author.is_some()
             && trail.claim.is_some()
             && trail.alone.as_ref().is_some_and(|c| c.passed)
@@ -425,10 +478,12 @@ impl Replay {
             review: trail.review,
             merged: trail.merged,
             order,
-            files: evidence.map(|e| e.files.clone()).unwrap_or_default(),
+            files,
+            changed_again,
             restored: evidence.map_or(0, |e| e.restored.len()),
             ignored: evidence.map_or(0, |e| e.ignored.len()),
             manual: spec.look_at.len(),
+            check_gap,
             proven,
         })
     }
@@ -447,6 +502,7 @@ pub fn report(
         Board::replay_with(records, |b, r| replay.observe(b, r)).map_err(io::Error::other)?;
     let workers = throttle::room(&board, view::agents(&board)).agents;
     let decisions = scheduler::explain(&board, workers, now);
+    let last = last_edits(&board)?;
     let mut tickets = Vec::new();
     let mut totals = Totals::default();
     for (i, decision) in decisions.iter().enumerate() {
@@ -456,7 +512,8 @@ pub fn report(
         let dispatch = decision
             .as_ref()
             .map(|d| TicketDispatch::from_decision(&board, d));
-        let item = replay.ticket(&board, i, dispatch)?;
+        let item = replay.ticket(&board, i, dispatch, &last)?;
+        totals.changed_again += usize::from(!item.changed_again.is_empty());
         totals.tickets += 1;
         totals.integrated += usize::from(item.order.is_some());
         totals.missing += usize::from(item.order.is_some() && !item.proven);

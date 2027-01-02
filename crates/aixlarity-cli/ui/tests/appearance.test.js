@@ -6,13 +6,15 @@ const find = (node, match) => match(node) ? node : node.children?.map(child => f
 
 test('a local folder and the built-in demo are available before connecting GitHub', () => {
 	for (const history of [[], [{ name: 'Recipes', path: '/recipes', goals: 0 }]]) {
-		const app = { hall: { ...nothingChosen(), known: { projects: history, shelf: '/work' } } };
+		const app = { schedule() {}, hall: { ...nothingChosen(), known: { projects: history, shelf: '/work' } } };
 		const screen = projects(app);
-		const launch = find(screen, node => node.props?.class === 'launch');
+		const launch = find(screen, node => node.props?.class === 'browser-pane');
 		assert.ok(find(launch, node => node.text === 'Choose a folder…'));
 		assert.ok(find(launch, node => node.props?.['data-demo'] === ''));
 		assert.equal(Boolean(find(screen, node => node.props?.class === 'recent')), !!history.length);
-		assert.ok(find(screen, node => node.props?.class === 'copy'));
+		const github = find(screen, node => node.tag === 'button' && find(node, n => n.text === 'From GitHub'));
+		github.props.onclick();
+		assert.ok(find(projects(app), node => node.props?.class === 'copy'));
 	}
 });
 

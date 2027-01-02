@@ -406,7 +406,7 @@ pub fn model_family(model: &str) -> Option<&'static str> {
 
 /// serde_json::Value normally keeps only the last value of a repeated field.
 /// A strict check cannot accept two contradictory answers in the same object.
-fn unique_json(text: &str) -> Option<serde_json::Value> {
+pub(crate) fn unique_json(text: &str) -> Option<serde_json::Value> {
     struct Unique;
     impl<'de> serde::Deserialize<'de> for Unique {
         fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {

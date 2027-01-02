@@ -34,3 +34,27 @@
 "Minimize" = "縮到最小";
 "Zoom" = "縮放";
 "Bring All to Front" = "將全部移到最前面";
+
+"Link phone" = "連結手機";
+"Phone" = "手機";
+"Phone link reference" = "手機連結代號";
+"Disconnecting…" = "正在中斷連線⋯";
+"Pairing…" = "正在配對⋯";
+"Send goals from your phone" = "用手機交辦工作";
+"Disconnect this phone?" = "要中斷手機連線嗎？";
+"New requests will stop. Existing goals stay on this Mac." = "中斷連線後，這支手機就不能再交辦工作。現有目標會留在這台 Mac 上。";
+"Disconnect phone" = "中斷手機連線";
+"Open a trusted project before linking a phone." = "請先開啟已信任的專案，再連結手機。";
+"Link phone to this project" = "連結手機與這個專案";
+"Local preview only. In Devices, tap Link desktop and turn on Allow requests. Paste the complete code below. You will review the account before granting access." = "僅限本機預覽版。在手機的「裝置」點選「連結電腦」，開啟「允許交辦」，再將完整配對碼貼到下方。授權前會先顯示帳號供你核對。";
+"Complete pairing code" = "完整配對碼";
+"Check pairing" = "核對配對資料";
+"Check the complete code and try again." = "請確認配對碼完整，再試一次。";
+"Allow requests from this account?" = "允許這個帳號交辦工作嗎？";
+"Check that the account matches your phone. Requests are encrypted in transit. One listed client or local model receives each request and may send project content to its provider. No API billing. You approve sensitive operations and apply changes on this Mac." = "請核對手機帳號。需求加密轉送，電腦會從上列工具選一個處理。只用用戶端額度或本機模型，所選工具可能將需求與專案內容傳給服務商。高風險操作和套用變更都需要你在 Mac 上確認。";
+"Allow this project" = "授權這個專案";
+"Check project trust, available AI clients, the sandbox and free disk space." = "請確認你已信任專案、至少有一個可用的 AI 用戶端或本機模型，並檢查沙箱與磁碟空間。";
+"Confirmation expired. Get a new code on your phone." = "確認時間已過，請在手機取得新的配對碼。";
+"Remove this link on the phone. The Mac could not confirm disconnection." = "無法確認是否已中斷連線，請在手機移除這個連結。";
+"The phone link has ended." = "手機連線已中斷。";
+"Check that the local test relay is running and get a new code on your phone." = "請確認本機測試用的轉送服務正在執行，再到手機取得新的配對碼。";

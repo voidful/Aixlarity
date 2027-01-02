@@ -1,7 +1,7 @@
 // The keys, and what the user can set for this page: its language, and whether it
 // calls them.
 
-import { appearance, wordmark } from './appearance.js';
+import { appearance, icon, wordmark } from './appearance.js';
 import { feedbackUrl } from './api.js';
 import { h } from './dom.js';
 import { language, LANGUAGES, speakIn, t } from './i18n.js';
@@ -62,6 +62,12 @@ export function calling(app) {
 export function languages() {
 	return h('p.languages', { key: 'languages' }, Object.entries(LANGUAGES).map(([id, name]) =>
 		h('button.link', { key: id, type: 'button', lang: id, 'aria-pressed': String(id === language), disabled: id === language, onclick: () => speakIn(id) }, name)));
+}
+
+export function preferences(app) {
+	return h('details.preferences-menu', { key: 'preferences' },
+		h('summary', { title: t`Settings` }, icon('tune'), t`Settings`),
+		h('div.preferences', {}, appearance(), languages(), usageButton(app)));
 }
 
 export function masthead(action, app) {

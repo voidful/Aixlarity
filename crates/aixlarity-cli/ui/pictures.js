@@ -2,6 +2,7 @@
 // says in a second what is wrong. Large ones are made smaller here, because agents
 // see no more in them, and pay for every pixel.
 
+import { icon } from './appearance.js';
 import { h } from './dom.js';
 import { t } from './i18n.js';
 
@@ -20,7 +21,25 @@ export const waiting = (app, box) => app.pictures[box] ?? [];
 
 export const forServer = pictures => pictures.map(({ name, data }) => ({ name, data }));
 
+const loading = new WeakMap();
+export const preparingPictures = app => !!loading.get(app.pictures);
+
 async function add(app, box, files) {
+	if (box !== 'wish') return append(app, box, files);
+	if (app.wish?.submitting) return;
+	const pictures = app.pictures;
+	loading.set(pictures, (loading.get(pictures) ?? 0) + 1);
+	app.schedule();
+	try {
+		await append(app, box, files);
+	} finally {
+		loading.set(pictures, loading.get(pictures) - 1);
+		app.schedule();
+	}
+}
+
+async function append(app, box, files) {
+	const destination = app.pictures;
 	const pictures = [...files].filter(file => file.type.startsWith('image/'));
 	for (const file of pictures) {
 		try {
@@ -29,6 +48,10 @@ async function add(app, box, files) {
 			}
 			const blob = await lighter(file);
 			const url = await asUrl(blob);
+			// Async decoding may finish after the user changes projects, or
+			// after a different paste has already filled the last slot.
+			if (app.pictures !== destination || (box === 'wish' && app.wish?.submitting)) return;
+			if (waiting(app, box).length >= MOST) throw new Error(t`At most ${MOST} pictures at once.`);
 			app.pictures[box] = [...waiting(app, box), { name: file.name || 'picture', url, data: url.slice(url.indexOf(',') + 1) }];
 		} catch (error) {
 			app.report(error.message);
@@ -96,8 +119,8 @@ export function pictures(app, box) {
 			h('img', { src: picture.url, alt: picture.name, title: picture.name }),
 			h('button.close', { type: 'button', title: t`Take it out`, 'aria-label': t`Take out ${picture.name}`, onclick: without(picture) }, '×'))),
 		h('label.link', { key: 'choose', title: t`You can also paste a picture or drop it into the box` },
-			t`Add a picture`,
-			h('input.unseen', { type: 'file', accept: 'image/*', multiple: true, onchange: event => {
+			box === 'wish' && icon('attach'), t`Add a picture`,
+			h('input.unseen', { 'aria-label': t`Add a picture`, type: 'file', accept: 'image/*', multiple: true, onchange: event => {
 				add(app, box, event.target.files);
 				event.target.value = '';
 			} })));

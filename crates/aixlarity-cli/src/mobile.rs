@@ -1,10 +1,14 @@
 //! An outbound link for one foreground session. Never expose the UI's RPC surface
 //! to the relay. Neither the project nor the command can be chosen by the phone.
+mod bridge;
+pub(crate) mod desktop;
+mod envelope;
 mod relay;
+use bridge::Bridge;
+use envelope::Receipt;
 
 use std::collections::{BTreeMap, HashMap};
-use std::io::{self, BufRead, Read};
-use std::path::PathBuf;
+use std::io::{self, BufRead, IsTerminal, Read};
 use std::time::Duration;
 
 use aixlarity_core::goals::board::Board;
@@ -26,8 +30,11 @@ use relay::{Link, Relay, Sync};
 #[derive(Debug, clap::Args)]
 pub struct Options {
     /// Full ID from 'aixlarity goal list' in this project
-    #[arg(value_name = "FULL_GOAL_ID")]
-    goal: String,
+    #[arg(value_name = "FULL_GOAL_ID", required_unless_present = "allow_goals")]
+    goal: Option<String>,
+    /// Authorize encrypted Pro requests for this trusted project (local preview, requires --server on loopback)
+    #[arg(long, conflicts_with = "goal")]
+    allow_goals: bool,
     /// Alias visible to the paired account. Leave out names and secrets
     #[arg(long, default_value = "Aixlarity")]
     label: String,
@@ -183,7 +190,6 @@ fn safe_to_resume(board: &Board, view: &GoalView, now: u64) -> bool {
 }
 
 struct Target {
-    project: PathBuf,
     store: Store,
     service: GoalService,
     created_at: u64,
@@ -191,25 +197,13 @@ struct Target {
 }
 
 impl Target {
-    async fn open(app: &App, options: &Options) -> Result<Self> {
-        let goals = Goals::open(app).await?;
-        goals.check_trust()?;
-        let store = goals.find(Some(&options.goal))?;
-        ensure!(
-            store.id() == options.goal,
-            text(
-                "請輸入完整目標 ID，可透過 aixlarity goal list 查看",
-                "Use the full goal ID"
-            )
-        );
-        let service = GoalService::new();
+    fn attach(store: Store, service: GoalService, allow_resume: bool) -> Result<Self> {
         let created_at = service.look(&store)?.created_at;
         Ok(Self {
-            project: goals.project.root,
             store,
             service,
             created_at,
-            allow_resume: options.allow_resume,
+            allow_resume,
         })
     }
 
@@ -339,9 +333,13 @@ impl Target {
             tokio::time::sleep(Duration::from_millis(75)).await;
         }
     }
+}
 
-    async fn watch(&self, app: &App, relay: &Relay, link: &Link) -> Result<()> {
+impl Bridge {
+    async fn watch(&mut self, app: &App, relay: &Relay, link: &Link) -> Result<()> {
         let mut seen = HashMap::new();
+        let mut delivered = HashMap::new();
+        let mut receipt = None;
         let mut ack = None;
         let mut offline = false;
         loop {
@@ -358,7 +356,11 @@ impl Target {
                 );
                 return Ok(());
             }
-            match relay.sync(link, &status, ack.as_ref()).await? {
+            let can_receive = self.ready(&status);
+            match relay
+                .sync(link, &status, ack.as_ref(), can_receive, receipt.as_ref())
+                .await?
+            {
                 Sync::Revoked => {
                     eprintln!(
                         "{}",
@@ -389,6 +391,58 @@ impl Target {
                     // Only a successful reply consumes an ack. A lost reply
                     // must never repeat a command, even after a later pause.
                     ack = None;
+                    receipt = None;
+                    if let Some(envelope) = reply.goal {
+                        // Commands and requests are distinct lanes. Never combine
+                        // stopping a goal with starting a different one.
+                        ensure!(
+                            reply.command.is_none() && envelope.nonce.len() == 16,
+                            text("轉送服務回傳的資料格式有誤", "Invalid relay reply")
+                        );
+                        let result = if let Some(&prior) = delivered.get(&envelope.nonce) {
+                            prior
+                        } else {
+                            ensure!(
+                                delivered.len() < 8192,
+                                text(
+                                    "請重新配對，才能繼續接收需求",
+                                    "Start a new link to receive more requests"
+                                )
+                            );
+                            let result = if reply.pro && can_receive == Some(true) {
+                                self.submit(app, &link.id, &envelope, status.sequence)
+                                    .await
+                                    .unwrap_or(Outcome::Failed)
+                            } else {
+                                Outcome::Denied
+                            };
+                            delivered.insert(envelope.nonce.clone(), result);
+                            let message = match result {
+                                Outcome::Applied => text(
+                                    "已建立目標，請在電腦查看計畫與結果。",
+                                    "Goal created. Check the plan and results on this computer.",
+                                ),
+                                Outcome::Denied => {
+                                    text("未授權這項需求。", "Request not authorized.")
+                                }
+                                Outcome::Failed => text(
+                                    "無法建立目標，請在電腦檢查專案。",
+                                    "Could not create a goal. Check the project on this computer.",
+                                ),
+                                Outcome::Stale => text(
+                                    "需求已過期或狀態已變更。",
+                                    "Request expired or status changed.",
+                                ),
+                            };
+                            eprintln!("{message}");
+                            result
+                        };
+                        receipt = Some(Receipt {
+                            nonce: envelope.nonce,
+                            result,
+                        });
+                        continue;
+                    }
                     if let Some(request) = reply.command {
                         let id = uuid(&request.id)?;
                         if let Some(&result) = seen.get(&id) {
@@ -434,10 +488,14 @@ impl Target {
     }
 }
 
-async fn input() -> Result<String> {
+async fn input(hide: bool) -> Result<String> {
     // Tokio stdin may keep shutdown waiting for a newline after Ctrl-C.
     let (tx, rx) = tokio::sync::oneshot::channel();
     std::thread::spawn(move || {
+        if hide && io::stdin().is_terminal() {
+            let _ = tx.send(rpassword::read_password());
+            return;
+        }
         let mut line = String::new();
         let result = io::stdin().lock().take(128).read_line(&mut line);
         let _ = tx.send(result.map(|_| line));
@@ -464,10 +522,18 @@ fn pairing_code(line: &str) -> Result<String> {
     Ok(code)
 }
 
-async fn confirm(target: &Target, app: &App, relay: &Relay, link: &Link) -> Result<()> {
+async fn confirm(target: &mut Bridge, app: &App, relay: &Relay, link: &Link) -> Result<()> {
     link.validate()?;
     eprintln!("{}{}", text("帳號：", "Account: "), link.owner);
     eprintln!("{}", text("電腦會將目標狀態、各階段與等待原因的工單數、代理上限、支出和預算送到轉送服務。免費版可查看一個連線的上線狀態與整合進度。Pro 可看詳細資料、要求暫停或收尾。", "The relay receives status, ticket counts by stage and waiting reason, agent limit, spending and budget. Free shows connectivity and integration progress for one link. Pro adds details, pause and finish current work."));
+    target.show_scope();
+    if target.approved().is_some() {
+        eprintln!(
+            "{}{}",
+            text("手機連結代號　", "Phone link reference  "),
+            link.reference()
+        );
+    }
     if target.allow_resume {
         eprintln!(
             "{}",
@@ -484,7 +550,7 @@ async fn confirm(target: &Target, app: &App, relay: &Relay, link: &Link) -> Resu
             "Only continue if this is your account. Type yes to share:"
         )
     );
-    if input().await?.trim() != "yes" {
+    if input(false).await?.trim() != "yes" {
         eprintln!("{}", text("已取消配對。", "Pairing cancelled."));
         return Ok(());
     }
@@ -499,20 +565,20 @@ async fn confirm(target: &Target, app: &App, relay: &Relay, link: &Link) -> Resu
 }
 
 pub async fn run(app: &App, options: Options) -> Result<()> {
-    let relay = Relay::new(&options.server)?;
+    let relay = Relay::new(&options.server, options.allow_goals)?;
     let label = options.label.trim();
     ensure!(
         (1..=40).contains(&label.chars().count())
             && label
                 .chars()
                 .all(|c| c.is_alphanumeric() || " ._-".contains(c))
-            && !label.contains(&options.goal),
+            && options.goal.as_ref().is_none_or(|id| !label.contains(id)),
         text(
             "請使用 1 到 40 個字元的別名，避免包含目標 ID、路徑或機密資料",
             "Use a short alias without goal IDs, paths or secrets"
         )
     );
-    let target = Target::open(app, &options).await?;
+    let mut target = Bridge::open(app, &options, GoalService::new()).await?;
     eprintln!(
         "{}{}   {}{label}",
         text("轉送服務：", "Relay: "),
@@ -533,14 +599,16 @@ pub async fn run(app: &App, options: Options) -> Result<()> {
     let code = tokio::select! {
         biased;
         _ = &mut stop => return Ok(()),
-        line = input() => pairing_code(&line?)?,
+        line = input(options.allow_goals) => target.pair(line?)?,
     };
-    let link = relay.link(&code, label, options.allow_resume).await?;
+    let link = relay
+        .link(&code, label, options.allow_resume, target.tag())
+        .await?;
     drop(code);
     let result = tokio::select! {
         biased;
         _ = &mut stop => Ok(()),
-        result = confirm(&target, app, &relay, &link) => result,
+        result = confirm(&mut target, app, &relay, &link) => result,
     };
     let (unlinked, ()) = tokio::join!(relay.unlink(&link), target.service.close());
     if !unlinked {

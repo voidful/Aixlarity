@@ -30,6 +30,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            // The optional loopback APK must coexist with the Play build.
+            val local = System.getenv("AIXLARITY_LOCAL_PREVIEW") == "1"
+            if (local) applicationIdSuffix = ".localpreview"
+            manifestPlaceholders["debugLabel"] = if (local) "Aixlarity Local" else "Aixlarity"
+        }
         release {
             // An installable internal preview is opt-in. Never sign production
             // bundles with the development key by default.

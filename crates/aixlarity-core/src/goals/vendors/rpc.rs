@@ -66,6 +66,12 @@ pub struct Line {
 impl Line {
     /// `command` needs pipes for its input and output.
     pub fn open(command: std::process::Command, copy: &Path) -> io::Result<Self> {
+        let mut line = Self::quiet(command)?;
+        line.copy = File::create(copy).ok();
+        Ok(line)
+    }
+
+    pub fn quiet(command: std::process::Command) -> io::Result<Self> {
         let mut group = Group::spawn(command)?;
         let input = group.child.stdin.take();
         let output = group.child.stdout.take().expect("the output is a pipe");
@@ -74,7 +80,7 @@ impl Line {
             input,
             output: BufReader::new(output).lines(),
             asked: 0,
-            copy: File::create(copy).ok(),
+            copy: None,
         })
     }
 
@@ -140,6 +146,14 @@ impl Line {
             }
         };
         self.say(message).await;
+    }
+
+    /// Account replies may contain addresses. Do not trace either direction.
+    pub async fn private(&mut self, method: &str, params: Value) -> Result<Value, Fault> {
+        let copy = self.copy.take();
+        let result = self.settle(method, params).await;
+        self.copy = copy;
+        result
     }
 
     /// Ask, and wait for that answer. Only before there is work: whatever the agent

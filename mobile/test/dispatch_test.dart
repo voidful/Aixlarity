@@ -193,6 +193,7 @@ void main() {
       final toggle = zh ? '派工預覽' : 'Dispatch preview';
       final pause = zh ? '暫停' : 'Pause';
       expect(find.text(toggle), findsOneWidget);
+      expect(find.text('USD 2.00 / 5.00'), findsNWidgets(devices.length));
       member = {...member, 'expiresAt': now - 1};
       await s.refresh();
       await t.pumpAndSettle();

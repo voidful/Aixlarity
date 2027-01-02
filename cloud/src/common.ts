@@ -3,6 +3,7 @@ import { reviewAccount, type BillingEnv } from './billing.ts';
 export interface Env extends BillingEnv {
   DB: D1Database;
   ALLOW_RECOVERY?: string;
+  ENABLE_PROJECT_REQUESTS?: string;
   OTP_SECRET?: string;
   RECEIPT_KEY?: string;
   EMAIL_FROM?: string;

@@ -69,7 +69,7 @@ export function checkAttention(goal) {
 	return Boolean(goal.checks_unavailable || changes?.ready || changes?.no_ticket || changes?.held);
 }
 
-function classify(goal) {
+export function goalGroup(goal) {
 	if (goal.accepted || goal.error) return;
 	if (checkAttention(goal)) return 'attention';
 	if (goal.needs.some(n => n.kind !== 'accept' && n.kind !== 'suggestion')
@@ -90,7 +90,7 @@ export function activity(projects) {
 		for (const { title } of project.activity || []) titles.set(title, (titles.get(title) ?? 0) + 1);
 		unreadable += project.unreadable || 0;
 		for (const goal of project.activity || []) {
-			const group = classify(goal);
+			const group = goalGroup(goal);
 			if (!group) continue;
 			const reasons = new Set(goal.needs.map(reasonOf));
 			if (goal.corrections) reasons.add('corrections');
@@ -115,8 +115,11 @@ export async function refreshOverview(app, request = call) {
 	if (!id && !(project ? workspace : known)) return;
 	overview.pending = true;
 	try {
-		const data = id ? await request('projects/list', { current: project, skip: id })
-			: project ? await request('goals/list', { summary: true }, project)
+		// The entry link may name a symlink or a subfolder. Summary polls
+		// skip Git and look up journals by the exact root from the full list.
+		const root = workspace?.workspace ?? app.goal?.workspace ?? project;
+		const data = id ? await request('projects/list', { current: root, skip: id })
+			: project ? await request('goals/list', { summary: true }, root)
 				: await request('projects/list');
 		if (!current()) return;
 		if (id) {
@@ -127,7 +130,7 @@ export async function refreshOverview(app, request = call) {
 			}
 			// A goal ID is local to a project. A second copy of the same repo
 			// can have exactly the same ID and still need a separate decision.
-			overview.snapshot = activity(data.projects.map(p => p.path === project
+			overview.snapshot = activity(data.projects.map(p => p.path === (app.goal?.workspace ?? root)
 				? { ...p, activity: p.activity.filter(goal => goal.id !== id) } : p));
 		} else if (project) {
 			app.workspace = { ...workspace, goals: data.goals, at: data.at };
@@ -198,7 +201,7 @@ export function otherGoals(app) {
 function editing(app) {
 	return app.form || app.quotaEdit || app.remarks?.length || app.refusing && app.instead?.trim()
 		|| Object.values(app.words || {}).some(text => text.trim())
-		|| Object.values(app.pictures || {}).some(images => images.length);
+		|| Object.values(app.pictures || {}).some(images => images?.length);
 }
 
 export function switcher(app) {

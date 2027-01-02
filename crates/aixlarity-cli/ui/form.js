@@ -352,7 +352,7 @@ function checks(app) {
 /** Kinds of agents that can take a ticket of this goal. Pretended ones do no real work. */
 export function others(app) {
 	const isReal = app.goal.executor !== 'fake';
-	return (app.executors ?? []).map(({ id }) => id).filter(id => id !== app.goal.executor && isReal && id !== 'fake');
+	return (app.executors ?? []).filter(a => a.compatible !== false).map(({ id }) => id).filter(id => id !== app.goal.executor && isReal && id !== 'fake');
 }
 
 /** What the user has to know about agents of another maker before they get a ticket. */

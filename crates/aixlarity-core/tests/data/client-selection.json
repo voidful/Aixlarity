@@ -1,0 +1,18 @@
+[
+  {"text":"檢查登入畫面", "cpu":8, "diskMiB":8192, "claude":80, "codex":75, "lead":"claude", "workers":1, "usd":3},
+  {"text":"檢查所有畫面", "cpu":8, "diskMiB":8192, "claude":80, "codex":75, "lead":"codex", "workers":6, "usd":8},
+  {"text":"檢查所有畫面", "cpu":2, "diskMiB":8192, "claude":80, "codex":75, "lead":"codex", "workers":1, "usd":8},
+  {"text":"檢查所有畫面", "cpu":8, "diskMiB":2048, "claude":80, "codex":75, "lead":"codex", "workers":2, "usd":8},
+  {"text":"檢查所有畫面", "cpu":8, "diskMiB":1024, "codex":100, "lead":"codex", "workers":1, "usd":8},
+  {"text":"檢查所有畫面", "cpu":8, "diskMiB":1023, "codex":100, "lead":null},
+  {"text":"Update the UI, API, tests, docs and Android", "cpu":16, "claude":null, "codex":0, "lead":"claude", "workers":3, "usd":7},
+  {"text":"Update the UI, API, tests, docs and Android", "cpu":16, "claude":0, "codex":0, "lead":null},
+  {"text":"Update the UI, API, tests, docs and Android", "cpu":16, "claude":0, "codex":1, "lead":"codex", "workers":1, "usd":7},
+  {"text":"Update the UI, API, tests, docs and Android", "cpu":16, "claude":100, "codex":100, "local":true, "lead":"ollama", "workers":3, "usd":7},
+  {"text":"幫我加搜尋、更新說明和測試，先給我計畫", "cpu":4, "claude":100, "codex":100, "lead":"claude", "workers":3, "usd":5, "review":true},
+  {"text":"Plan only. Add search and tests.", "cpu":4, "claude":0, "codex":null, "lead":"codex", "workers":2, "usd":4, "review":true},
+  {"text":"Fix all tests", "cpu":16, "claude":50, "codex":50, "lead":"codex", "workers":4, "usd":8},
+  {"text":"Fix all tests", "cpu":16, "claude":50, "codex":null, "lead":"claude", "workers":2, "usd":8},
+  {"text":"Use the API to fix all tests", "cpu":16, "claude":0, "codex":0, "lead":null},
+  {"text":"選擇付費 API 並調高預算", "cpu":16, "claude":null, "codex":null, "lead":"claude", "workers":1, "usd":3}
+]

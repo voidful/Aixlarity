@@ -49,6 +49,17 @@ export function wordmark(compact = false) {
 }
 
 const lines = {
+	send: 'M12 20V4m-7 7 7-7 7 7',
+	check: 'M3 12l5 5L21 4M4 20h16',
+	attach: 'M21 11.5 12 20a6 6 0 0 1-8-9L13 2.8a4 4 0 1 1 5.5 5.8L10 17a2 2 0 0 1-3-3l8-7.6',
+	compose: 'M3 21l4-1L21 6l-4-4L3 16l-1 6 1-1ZM14 5l4 4M12 21h9',
+	tune: 'M3 6h9m4 0h5M3 18h4m4 0h10M12 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0ZM7 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0Z',
+	computer: 'M3 4h18v13H3zM9 21h6m-3-4v4',
+	again: 'M20 6v5h-5M4 18v-5h5m-4-5a8 8 0 0 1 15 3M4 13a8 8 0 0 0 15 3',
+	import: 'M12 3v12m-4-4 4 4 4-4M3 15v5h18v-5',
+	chevron: 'M9 5l7 7-7 7',
+	document: 'M5 2h10l4 4v16H5zM9 11h6m-6 5h6',
+
 	shield: 'M12 2 4 5v6c0 5 3 8 8 11 5-3 8-6 8-11V5L12 2ZM8 11l3 3 5-6',
 	search: 'M17 10.5a6.5 6.5 0 1 0-13 0 6.5 6.5 0 1 0 13 0ZM15 15l6 6',
 	folder: 'M3 17V5a1 1 0 0 1 1-1h6l2 3h8a1 1 0 0 1 1 1v2M3 19l3-8h16l-3 9H4a1 1 0 0 1-1-1Z',

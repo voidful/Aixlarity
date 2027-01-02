@@ -2,7 +2,7 @@
 // Whatever waits for the user is not here but in the column on the right.
 
 import { call, isAtGitHub, isAway, isGuest } from './api.js';
-import { wordmark } from './appearance.js';
+import { icon } from './appearance.js';
 import { choose } from './choice.js';
 import { activityButton } from './coordination.js';
 import { h } from './dom.js';
@@ -10,18 +10,19 @@ import { help } from './help.js';
 import { fromProgram, t } from './i18n.js';
 import { enoughAgents } from './layout.js';
 import { serverNow } from './news.js';
+import { goalBilling, refresh } from './offer.js';
 import { otherGoals } from './overview.js';
 import { searchRequests } from './requests.js';
 import { zoom } from './score.js';
 import { share } from './share.js';
-import { BRAKES, count, digits, duration, money, STATES } from './words.js';
+import { BRAKES, clientSource, count, digits, duration, money, STATES, workEstimate, workload } from './words.js';
 
 export function header(app) {
 	const { goal } = app;
 	const mine = !isGuest();
 	return h('header.head', {},
 		mine && h('div.goal-nav', {},
-			h('button.back', { type: 'button', onclick: app.close, title: t`All goals` }, wordmark(true), t`Goals`),
+			h('button.back', { type: 'button', onclick: app.close }, icon('back'), t`All goals`),
 			otherGoals(app)),
 		h('div.name', {},
 			h('h1', { title: goal.title }, goal.title),
@@ -199,8 +200,11 @@ export function moreAgents(app) {
 function spending(app) {
 	const { goal } = app;
 	const spent = `${goal.estimated ? '≈ ' : ''}${money(goal.spent_usd)}`;
-	return dial(app, 'money', spent, t`of ${money(goal.budget_usd)}`, () => [
-		h('h2', {}, t`Spending limit`),
+	const source = clientSource(goal);
+	return dial(app, 'money', source ?? spent, source ? t`Workload limit` : t`of ${money(goal.budget_usd)}`, () => [
+		h('h2', {}, source ? t`Workload limit` : t`Spending limit`),
+		source && h('p', {}, t`Workload used · ${workload(goal.spent_usd, goal.budget_usd)}`),
+		source && h('p', {}, workEstimate(goal)),
 		h('p', {}, t`No new ticket starts when it could exceed this.`),
 		limit(app),
 		goal.estimated && h('p.dim', {}, t`An agent was cut off before it reported its cost, so the sum is an estimate.`),
@@ -269,6 +273,11 @@ function steer(app) {
 		case 'interrupted':
 		case 'paused':
 		case 'stopped':
+			if (goal.funding === 'api') return dial(app, 'resume', t`Resume`, '', () => [
+				goalBilling(app),
+				h('button.primary', { type: 'button', disabled: !app.executors || !!app.checking || !!app.keying,
+					onclick: mode('running') }, t`Resume`),
+			]);
 			return h('button.primary', { type: 'button', onclick: mode('running') }, t`Resume`);
 		default:
 			return null;
@@ -365,6 +374,8 @@ export function strip(app) {
 		const watched = () => app.tell({ do: 'mode', mode: 'running' }, { accept_failed_probe: true });
 		return h('div.strip.bad', { role: 'alert' },
 			h('pre', {}, fromProgram(app.problem)),
+			!app.guest && app.problem.includes('API key changed') &&
+				h('button', { type: 'button', disabled: !!app.checking, onclick: () => refresh(app) }, t`Check again`),
 			app.problem.includes('--accept-failed-probe')
 				&& h('button', { type: 'button', onclick: watched }, t`Start anyway and watch`),
 			h('button', { type: 'button', onclick: dismiss }, t`Close`));

@@ -30,6 +30,7 @@ use super::activity::{self, Act};
 use super::board::{Board, Phase, Planning, Request, Ticket};
 use super::brought::remove_tree;
 use super::checks::needs::Need;
+use super::checks::quality::{self, Gap};
 use super::checks::CheckRunner;
 use super::engine::{run_in_time, share_of_time};
 use super::executor::{End, Executor, Input, Report, Turn};
@@ -141,12 +142,19 @@ impl Job {
         stop: &watch::Receiver<bool>,
         bill: &mut Bill,
     ) -> Result<(Edit, String), String> {
-        let seen = explore::look_around(self, stop, bill).await;
-        let mut turn = self.turn(
-            STEP,
-            prompt(&self.board, &self.request, &seen),
-            schema(true),
-        );
+        // One first request, one planning session. A large repository or a
+        // model asking for sub-planners must not expand that permission.
+        let single = self.board.first_plan();
+        let seen = if single {
+            String::new()
+        } else {
+            explore::look_around(self, stop, bill).await
+        };
+        let mut format = schema(true);
+        if single {
+            format["properties"]["areas"]["maxItems"] = json!(0);
+        }
+        let mut turn = self.turn(STEP, prompt(&self.board, &self.request, &seen), format);
         turn.session.clone_from(&self.session);
         turn.cap_usd = self.cap_usd - bill.usd;
         let files = self.hub.sizes(&self.board.head).await;
@@ -276,6 +284,7 @@ impl Job {
         let all = turn.cap_usd;
         let mut stop = stop.clone();
         let mut has_doubted = false;
+        let mut last_gap = None;
         let mut spent = 0.0;
         loop {
             let began = now_ms();
@@ -298,7 +307,8 @@ impl Job {
                     _ => None,
                 },
                 usd: (so_far - spent).max(0.0),
-                estimated: report.session_usd.is_none(),
+                estimated: report.session_usd.is_none()
+                    || super::vendors::chat::estimated(self.executor.id()),
             };
             spent = so_far;
             let left = all - spent;
@@ -327,6 +337,14 @@ impl Job {
                         return Ok(answer);
                     }
                     problems.join(". ")
+                }
+                Err(Trouble::Evidence(gap)) => {
+                    // A second identical diagnosis is a reason to stop, not
+                    // to spend the remainder of the user's planning budget.
+                    if last_gap.replace(gap) == Some(gap) {
+                        return Err(WEAK_CHECK.to_owned());
+                    }
+                    WEAK_CHECK.to_owned()
                 }
                 Err(Trouble::Plan(problem)) => problem,
                 Err(Trouble::End(why)) => return Err(why),
@@ -373,6 +391,7 @@ struct Review {
 enum Trouble {
     /// The agent can put it right.
     Plan(String),
+    Evidence(Gap),
     End(String),
 }
 
@@ -510,11 +529,25 @@ pub(super) fn schema(whole: bool) -> Value {
     })
 }
 
+// A repair stays in the same planning session and its existing limits.
+// Unlike a suggestion, bad evidence is rejected even on the final attempt.
+const WEAK_CHECK: &str = "A check always succeeds, only prints text or ignores failure. Check an observable result and fail when it is wrong.";
+
+fn require_evidence(ticket: &TicketSpec) -> Result<(), Trouble> {
+    if let Some(gap) = quality::gap(&ticket.checks) {
+        return Err(Trouble::Evidence(gap));
+    }
+    Ok(())
+}
+
 fn read(board: &Board, text: &str) -> Result<Cut, Trouble> {
     let plan = |problem: String| Trouble::Plan(problem);
     let answer: Answer =
         serde_json::from_str(text).map_err(|error| plan(format!("it is not readable: {error}")))?;
     let title = answer.title.trim();
+    if board.first_plan() && !answer.areas.is_empty() {
+        return Err(plan("Plan the tickets yourself. Leave areas empty.".into()));
+    }
     areas::check(board, &answer.areas).map_err(plan)?;
     let mut edit = Edit {
         // Only the first plan names the goal. After that the user knows it by its
@@ -531,6 +564,9 @@ fn read(board: &Board, text: &str) -> Result<Cut, Trouble> {
             .map_err(plan)?,
         remove: answer.remove,
     };
+    for ticket in edit.add.iter().chain(&edit.change) {
+        require_evidence(ticket)?;
+    }
     let nothing = edit.add.is_empty() && edit.change.is_empty() && edit.remove.is_empty();
     if nothing && answer.areas.is_empty() {
         return Err(Trouble::End(match answer.note.trim() {
@@ -843,7 +879,11 @@ fn prompt(board: &Board, request: &Request, seen: &str) -> String {
          \n\
          Write all of it in the language in which the user wrote the wish at the top, and in no \
          other one.\n",
-        areas = areas::explain(),
+        areas = if board.first_plan() {
+            "- `areas`: return an empty array. Plan all tickets yourself.\n".to_owned()
+        } else {
+            areas::explain().to_owned()
+        },
     ));
 
     let others = (0..board.tickets.len())
@@ -969,6 +1009,10 @@ fn conditions(board: &Board) -> String {
 /// of rule 8, forty independent modules got up to twenty-two of such looks.
 const HOW_TO_CUT: &str = "\n# How to cut the work\n\
          \n\
+         Start with the outcome the user should observe. For a bug, describe the failing path \
+         and how to reproduce it. Check the outcome and a relevant failure case. Never count \
+         a success message, a build alone or an ignored failure as proof of behavior. List \
+         subjective or unavailable checks in `look_at` with steps and the expected result.\n\
          1. If tickets have to agree on something, such as an interface, a data format or a file \
          layout, decide it now. Write it into the `promise` of the one ticket that makes it, exact \
          enough to write code against without seeing it. The others name that ticket in \

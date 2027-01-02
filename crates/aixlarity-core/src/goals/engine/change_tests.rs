@@ -987,3 +987,67 @@ async fn goal_mode_fans_out_after_confirmation_and_replays_the_planners_bill() {
     assert_eq!(replayed.tickets.len(), 12);
     assert!((replayed.spent_usd() - replayed.charges["fake"]).abs() < 1e-8);
 }
+
+#[tokio::test]
+async fn evidence_tracks_later_edits_even_for_a_single_ticket_report() {
+    use crate::goals::explain::report;
+    // Put the last change first in the list. The journal, not the order
+    // chosen by the planner, tells us which version the user will receive.
+    let rows = [
+        (
+            "last",
+            &["first"][..],
+            "a",
+            "write a/x next",
+            "grep next a/x",
+        ),
+        (
+            "first",
+            &[][..],
+            "a",
+            "write a/x initial",
+            "grep initial a/x",
+        ),
+        (
+            "separate",
+            &[][..],
+            "b",
+            "write b/new separate",
+            "test -s b/new",
+        ),
+    ];
+    let world = world(json!({}), &rows).await;
+    let (_, outcome) = world.start().await;
+    assert_eq!(outcome, Outcome::Done, "{}", world.story());
+    let records = world.events();
+    let all = report(&records, false, 0, None).unwrap();
+    assert!(all.complete);
+    assert_eq!(all.totals.changed_again, 1);
+    let first = report(&records, false, 0, Some("first")).unwrap();
+    let follow = &first.tickets[0].changed_again;
+    assert_eq!(follow.len(), 1);
+    assert_eq!(follow[0].file, "a/x");
+    assert_eq!(follow[0].ticket, "last");
+    let last = all.tickets.iter().find(|row| row.id == "last").unwrap();
+    assert_eq!(Some(follow[0].order), last.order);
+    assert!(last.changed_again.is_empty());
+}
+
+#[tokio::test]
+async fn an_imported_placeholder_cannot_prove_a_ticket() {
+    use crate::goals::checks::quality::Gap;
+    use crate::goals::explain::report;
+    let world = world(json!({}), &[("weak", &[], "a", "write a/x new", "true")]).await;
+    assert_eq!(world.start().await.1, Outcome::Done);
+    let status = report(&world.events(), false, 0, None).unwrap();
+    assert_eq!(status.totals.integrated, 1);
+    assert_eq!(status.totals.missing, 1);
+    assert_eq!(status.tickets[0].check_gap, Some(Gap::Constant));
+    let board = crate::goals::board::Board::replay(&world.events()).unwrap();
+    assert!(crate::goals::view::goal(&board, false, 0).weak_checks);
+    let checks = status.tickets[0].alone.as_ref().unwrap();
+    assert_eq!(checks.failed, 0, "the process still exited successfully");
+    assert!(!checks.passed, "exit status alone is not evidence");
+    assert!(!status.tickets[0].merged.as_ref().unwrap().passed);
+    assert!(!status.complete);
+}

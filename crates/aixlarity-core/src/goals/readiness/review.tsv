@@ -1,0 +1,124 @@
+plan	先幫我擬一份實作計畫
+plan	先規劃怎麼改，不要直接執行
+plan	只給我方案，等我確認後再改
+plan	請先提案，討論後再決定
+plan	僅列出計畫
+plan	先提出完整規劃
+plan	我想先看一下計畫再說
+plan	確認之後才開始
+plan	請先問過我，再動程式碼
+plan	先不要動程式碼
+plan	等我確認再改
+plan	先別改檔案
+plan	請勿實作
+plan	先 看 計畫
+plan	Wait for MY confirmation.
+plan	Plan only. Don’t edit files.
+plan	Plan first, then wait.
+plan	Please show me the plan before coding.
+plan	Only draft a plan
+plan	Don't   implement it yet.
+plan	Do not run anything.
+plan	No code changes yet
+plan	Just a plan please
+run	更新使用說明並補上測試
+run	新增計畫管理頁面
+run	先寫測試再修正這個問題
+run	請執行已確認的計畫
+run	Keep sign-in intact and refactor the editor
+run	Add a planning app and test it.
+run	Plan and implement a change.
+run	Our planet is blue.
+run	Update a plan quietly
+plan	先讓我看完計畫才開工。
+plan	請先讓我過目計畫再動手
+plan	先擬一份開發計劃
+plan	只分析，不要寫程式
+plan	先看一下你的方案
+plan	先等我點頭
+plan	未經我同意不得執行
+plan	只審查，不改檔
+plan	只需要列出修改計畫
+plan	Show a plan first and wait for me
+plan	I only want a plan.
+plan	Wait for me to approve.
+plan	Review only, no edits.
+plan	Don't touch any files.
+plan	Ask me before making changes.
+plan	Explain the bug without modifying files.
+plan	Stop after planning.
+plan	Read-only review of checkout
+run	根據剛才的規劃修正手機介面
+run	先建立單元測試，再重構
+run	請讓系統支援唯讀檔案
+run	Implement the review process, then write tests.
+run	Add support for an approval dialog.
+plan	讓食譜搜尋支援篩選，測試也一起補。請整理打算怎麼做，等我說可以再動手。
+plan	等我說好，才能繼續。
+plan	請等我說「開始」再做。
+plan	等我回覆再改，先講作法。
+plan	要等我看過後再實作
+plan	待我確認後再開工
+plan	先分析給我看，等我批准。
+plan	請先讓我審核，再開始。
+plan	請先徵求我的同意。
+plan	先列出實作步驟，我確認再做
+plan	先告訴我打算怎麼改，暫時不動程式碼。
+plan	我同意前不可以修改任何檔案
+plan	請不要先改檔，先說明原因。
+plan	先不執行，擬好再給我。
+plan	暫不修改原始碼
+plan	先不要真的執行，整理要做的事就好
+plan	先不用動手，只需要評估。
+plan	整理會改哪些地方給我確認
+plan	規劃就好，這次不用實作
+plan	只要分析根本原因
+plan	列出修改建議就好，不要進行任何變更。
+plan	請先給個大綱，不要跑指令。
+plan	不需寫程式，幫我找可能的原因。
+plan	先規畫，想好再跟我說。
+plan	給我一份實作計畫就好
+plan	Only prepare a plan for me.
+plan	Only propose changes. Wait for my go-ahead.
+plan	Make a plan and wait for me.
+plan	Please wait for me to confirm.
+plan	Wait until I say go before making changes.
+plan	Check with me before implementing it.
+plan	Don't make any changes yet.
+plan	Do not make edits.
+plan	Please don’t start coding.
+plan	Do NOT make any code changes until I confirm.
+plan	Don’t do anything yet.
+plan	No implementation yet, thanks.
+plan	No changes for now.
+plan	No coding yet.
+plan	Without making changes, explain the cause.
+plan	Investigate only. Leave the code untouched.
+plan	Analysis only, please.
+plan	Just review the files.
+plan	Stop before making changes.
+plan	Only give me a plan, please.
+plan	Don't apply anything yet.
+plan	Produce a plan, then wait for my sign-off.
+plan	Let me review it before you implement.
+run	讓使用者說可以再啟動背景同步
+run	按下確認再做同步，請實作
+run	新增同意按鈕與計畫預覽頁
+run	請在清單中顯示「待審核」
+run	把規劃頁的文字換成繁體中文
+run	修改規劃表單，先寫測試，再實作。
+run	先清理資料再匯入，保留既有註解。
+run	規劃並執行首頁改版
+run	不要刪掉舊功能，修正導覽
+run	請修好程式碼，不要付費 API
+run	Implement a check for the “no changes” state.
+run	Fix the error when there are no files.
+run	Implement an approval workflow for the release plan
+run	Enable the wait for input option.
+run	Check the code, write tests and wait for CI.
+run	Show the next plan in the subscription menu
+run	Do not make the panel wider. Update its colors instead.
+run	Review and implement the migration.
+run	Add a go-ahead button to the waiting room.
+run	Refactor the analysis screen with no changes to the tests.
+run	Run the plan and notify me after.

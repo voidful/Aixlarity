@@ -39,7 +39,7 @@ use super::process::{Group, Signal};
 use super::prompts;
 use super::repo::{beside, shorten};
 use super::sandbox::{credential_paths, is_secret_variable};
-use super::spec::{HighRisk, Mandate};
+use super::spec::{Funding, HighRisk, Mandate};
 use super::store::Running;
 
 /// Up to here one person can still follow what happens (section 8 of the
@@ -86,7 +86,22 @@ impl ClaudeExecutor {
                 }
             }
         }
-        if let Some(key) = &self.means.key {
+        // Claude Code print mode prefers environment credentials to OAuth.
+        // Never let a key configured for a different goal win that race.
+        if self.means.funding == Some(Funding::Client) {
+            for name in [
+                KEY,
+                "ANTHROPIC_AUTH_TOKEN",
+                "ANTHROPIC_BASE_URL",
+                "CLAUDE_CODE_USE_BEDROCK",
+                "CLAUDE_CODE_USE_VERTEX",
+                "CLAUDE_CODE_USE_FOUNDRY",
+                "ANTHROPIC_PROFILE",
+                "ANTHROPIC_FEDERATION_RULE_ID",
+            ] {
+                command.env_remove(name);
+            }
+        } else if let Some(key) = &self.means.key {
             // This one would come first, and the user has just said which to use.
             command.env_remove("ANTHROPIC_AUTH_TOKEN");
             command.env(KEY, key.reveal());
@@ -102,6 +117,9 @@ impl ClaudeExecutor {
 
     async fn ask(&self, args: &[&str]) -> io::Result<std::process::Output> {
         let mut command = tokio::process::Command::from(self.command(&[]));
+        if self.means.funding.is_some() && args.first() == Some(&"auth") {
+            command.args(["--setting-sources", "user"]);
+        }
         command.args(args).kill_on_drop(true);
         tokio::time::timeout(Duration::from_secs(60), command.output())
             .await
@@ -158,6 +176,11 @@ impl ClaudeExecutor {
         fs::write(&settings_file, serde_json::to_vec_pretty(&settings)?)?;
 
         let mut command = self.command(&turn.environment);
+        if self.means.funding.is_some() {
+            // Local project settings cannot change the chosen billing account.
+            // Managed rules and our explicit per-turn settings still apply.
+            command.args(["--setting-sources", "user"]);
+        }
         command
             .args(arguments(turn, &settings_file))
             .current_dir(&turn.dir)
@@ -274,6 +297,32 @@ impl Executor for ClaudeExecutor {
                 help: Help::sign_in(),
             });
         }
+        if let Some(source) = self.means.funding {
+            let method = status["authMethod"].as_str();
+            let matches = match source {
+                Funding::Client => {
+                    matches!(method, Some("claude.ai" | "oauth_token"))
+                        && status["apiKeySource"] != KEY
+                }
+                Funding::Api if self.means.key.is_some() => {
+                    method == Some("api_key") && status["apiKeySource"] == KEY
+                }
+                Funding::Api => {
+                    matches!(method, Some("api_key" | "api_key_helper" | "third_party"))
+                }
+            };
+            if !matches || status["loggedIn"] != true {
+                return Err(Obstacle {
+                    says: match source {
+                        Funding::Client => "Claude Code needs a client login for this goal. No API key will be used.",
+                        Funding::Api => "Claude Code needs an API credential for this goal.",
+                    }.into(),
+                    command: (source == Funding::Client).then_some("claude auth login"),
+                    page: Some(SETUP),
+                    help: (source == Funding::Client).then(Help::sign_in).flatten(),
+                });
+            }
+        }
         // It says so for any key, right or wrong.
         if status["apiKeySource"] == KEY && status["apiProvider"] == "firstParty" {
             let base = std::env::var("ANTHROPIC_BASE_URL").unwrap_or(ANTHROPIC.to_string());
@@ -325,13 +374,22 @@ impl Executor for ClaudeExecutor {
             schema: None,
         };
         let rules = Self::new(Means {
+            funding: None,
             gate: vec!["gate".to_string()],
             key: None,
         });
         let mut settings = rules.settings(&turn, Path::new(""));
         // Which tokens are in the environment differs from shell to shell.
         settings["sandbox"]["credentials"] = Value::Null;
-        Some(format!("{:?}\n{settings}", arguments(&turn, Path::new(""))))
+        let sources = if self.means.funding.is_some() {
+            "user"
+        } else {
+            ""
+        };
+        Some(format!(
+            "{:?}\n{settings}{sources}",
+            arguments(&turn, Path::new(""))
+        ))
     }
 
     /// Claude Code's own short names. They follow the newest version.

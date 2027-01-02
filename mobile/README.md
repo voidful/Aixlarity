@@ -2,11 +2,17 @@
 
 [English](#english)
 
-iOS 與 Android 共用的 Flutter 用戶端。免費版可連結一台電腦，查看連線狀態和一個目標的整合進度。訂閱 Pro 後可查看工單狀態、待處理要求、代理上限與預算，並使用遠端操作。手機連線指令不會傳送程式碼、檔案路徑或提示詞。需要授權、檢查修改或驗收成果時，請回到電腦。
+iOS 與 Android 共用的 Flutter 用戶端。免費版可連結一台電腦，查看連線狀態和一個目標的整合進度。訂閱 Pro 後可查看工單狀態、待處理要求、代理上限與預算，並使用遠端操作。第 7 版的單一目標連線不會傳送程式碼、檔案路徑或提示詞。需要授權、檢查修改或驗收成果時，請回到電腦。
 
 **1.0.0 第 7 版**　首頁和註冊頁都會說明免費版能查看的進度。第 6 版註冊頁誤寫可免費暫停，實際上所有遠端操作都需要 Pro。第 5 版無法顯示新版的免費進度摘要。Google Play 已將第 7 版發布到 Android Alpha 封閉測試管道，涵蓋 178 個國家與地區。請先[加入 Android 測試群組](https://aixlarity.com/android/)，再依[封閉測試指南](store/closed-test.md)用同一個 Google 帳號確認參加。測試不需購買訂閱。兩家商店均未確認正式開賣。
 
 [連線說明](https://mobile.aixlarity.com/) · [支援與隱私詢問](mailto:support@eric-lam.com) · [正式簽署](#signing) · [送審資料](store/README.md)
+
+## 從手機交辦新需求（限本機測試版）
+
+[建置、配對與實測](../experiments/mobile/README.md)使用獨立的 App 和本機測試帳號。首頁可先輸入需求、預覽分工。實際交辦須有 Pro 權限，且電腦先授權這個帳號、專案和可用工具。手機無法替電腦核准指令或套用成果。一般的配對碼仍只能連結既有目標。
+
+需求在手機加密，30 秒內送達才可啟動。只有持有配對金鑰的手機可以交辦。電腦解密後會把需求保存在專案的工作紀錄，選用的 AI 工具可能將內容交給服務商處理。未送出的草稿只留在這次開啟的 App，請勿輸入機密資訊。
 
 ## 先離線試用
 
@@ -40,6 +46,8 @@ aixlarity mobile FULL_GOAL_ID
 ## English
 
 The Flutter companion for iOS and Android shows connectivity and progress for one goal on one desktop for free. Pro adds ticket status, pending requests, agent limits, spending and remote controls. The app supports English and Traditional Chinese. Approvals and code review stay on the desktop.
+
+**Local preview** · [Setup, pairing and tests](../experiments/mobile/README.md#english) use a separate install and test account. Preview an unsent draft offline. A Pro project link requires the computer to approve the account, project and eligible tools. Only the phone holding the pairing key can send a new request. The phone encrypts the request for a 30-second delivery window. The desktop records the decrypted goal locally and its chosen client may share content with its provider. Drafts are held in memory. Keep secrets out of requests. Phone controls cannot grant tool permissions or apply changes.
 
 **1.0.0 build 7** The welcome and signup screens describe the same free plan. Build 6 mistakenly listed pause as free on the signup screen. All remote controls require Pro. Build 5 cannot display the new free progress summary. Android build 7 is available to Alpha testers in 178 countries and regions. Join the [Android test group](https://aixlarity.com/en/android/) and use the same Google account to [opt in on Play](store/closed-test.md#english). Testing requires no purchase. Public sales remain unconfirmed on both stores.
 

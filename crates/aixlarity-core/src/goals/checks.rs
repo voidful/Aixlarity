@@ -10,6 +10,7 @@
 //! same either way does not see the change at all.
 
 pub mod needs;
+pub mod quality;
 
 use std::collections::{HashMap, HashSet};
 use std::fs;

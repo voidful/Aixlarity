@@ -419,10 +419,55 @@ impl Engine {
 
     /// Work until everything is done or nothing can go on.
     pub async fn run(&mut self) -> io::Result<Outcome> {
+        self.run_stage(false).await
+    }
+
+    /// The request number is held in the launching process, never in a
+    /// project file. Closing a window, cancelling or replacing a request
+    /// cannot arm an unrelated draft (including one opened on a later day).
+    pub(super) fn can_start_planned(&self, request: u64) -> io::Result<bool> {
+        if self.board.mode != Mode::Draft
+            || !self.is_idle()
+            || self.board.spec.limits.funding.is_none()
+            || !self.store.commands()?.is_empty()
+            || !self
+                .board
+                .request
+                .as_ref()
+                .is_some_and(|r| r.id == request && matches!(r.state, Planning::Adopted { .. }))
+        {
+            return Ok(false);
+        }
+        Ok((Command::Mode {
+            mode: Mode::Running,
+        })
+        .fit(&self.board)
+        .is_ok())
+    }
+
+    pub(super) fn start_planned(&mut self, request: u64) -> io::Result<bool> {
+        if !self.can_start_planned(request)? {
+            return Ok(false);
+        }
+        self.record(Event::Mode {
+            mode: Mode::Running,
+            reason: Some("Automatic start after the first plan".into()),
+            command: None,
+        })?;
+        Ok(true)
+    }
+
+    pub(super) async fn run_stage(&mut self, plan_only: bool) -> io::Result<Outcome> {
         let mut poll = tokio::time::interval(POLL);
         poll.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         loop {
             self.read_inbox().await?;
+            // A second window may have manually started the just-finished
+            // plan. Prepare all of its executors before releasing a ticket.
+            if plan_only && self.board.mode != Mode::Draft && self.is_idle() {
+                self.publish();
+                return Ok(Outcome::Paused);
+            }
             // A cooldown that expires between dispatch and the idle check
             // must get another pass, even if no agent is left to wake us up.
             let now = now_ms();
@@ -1360,7 +1405,10 @@ impl Engine {
     fn cost(&self, index: usize, report: &Report, end: u64) -> (f64, bool) {
         let ticket = &self.board.tickets[index];
         match report.session_usd {
-            Some(usd) => (usd.max(ticket.session_usd), false),
+            Some(usd) => (
+                usd.max(ticket.session_usd),
+                super::vendors::chat::estimated(self.board.executor_of(index)),
+            ),
             None => {
                 let share = share_of_time(ticket.turn_started, ticket.deadline, end);
                 (ticket.session_usd + ticket.reserved_usd * share, true)

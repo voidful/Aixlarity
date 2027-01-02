@@ -56,7 +56,7 @@ export async function billingRuntime(
   t.after(() => mf.dispose());
   const db = await mf.getD1Database('DB');
   // D1 exec takes one SQL statement per line.
-  const sql = source('migrations/0001_mobile.sql').replace(/^--.*$/gm, '').replace(/\s+/g, ' ');
+  const sql = (source('migrations/0001_mobile.sql') + '\n' + source('migrations/0002_goal_inbox.sql')).replace(/^--.*$/gm, '').replace(/\s+/g, ' ');
   await db.exec(sql.replaceAll(';', ';\n').trim());
   return { mf, db, requests, replies };
 }

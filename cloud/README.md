@@ -47,11 +47,21 @@ flutter test integration/desktop_test.dart
 
 The second test launches a real CLI in an isolated home and Git project with a fake executor. Set `AIXLARITY_TEST_BINARY` to test a packaged CLI.
 
-若要一次測試兩種方案，請先停止本機 Worker，在專案根目錄執行 `cargo build -p aixlarity` 和 `(cd cloud && node tests/mobile.mjs)`。測試自行占用本機連接埠 8787，僅在暫存的 D1 資料庫設定 Pro 權益。會檢查同一輪工作中的暫停要求，以及電腦變更預算後失效的要求。無須商店帳號，也不會連線到付款服務。
+在專案根目錄執行 `cargo build -p aixlarity` 和 `(cd cloud && node tests/mobile.mjs)`，測試免費版及 Pro 的配對與操作。測試會選擇可用的本機連接埠，攔下 Worker 的對外連線，僅在暫存 D1 建立測試用訂閱。無須商店或模型金鑰。
 
-To test both plans, stop the development Worker, then run `cargo build -p aixlarity` and `(cd cloud && node tests/mobile.mjs)` from the repository root. The suite uses loopback port 8787, blocks outbound Worker requests and sets up Pro only in a disposable D1 database. It checks pauses within a run and invalidation after a desktop budget change. No store credentials are needed.
+Run `cargo build -p aixlarity` and `(cd cloud && node tests/mobile.mjs)` from the root. The suite binds a random loopback port, intercepts outbound Worker requests and grants a temporary entitlement only in the disposable D1 database. It exercises both plans without store or model credentials.
 
-## 連線與資料範圍 · What crosses the boundary
+## 專案交辦限本機測試 · Local project preview
+
+[本機測試步驟](../experiments/mobile/README.md)另用連接埠 61979。正式設定不開啟 `ENABLE_PROJECT_REQUESTS`。`0002_goal_inbox.sql` 為每個連線增加一個交辦欄位組。一般配對無法交辦。Pro 必須重新配對，並在電腦核對完整帳號、專案和工具。配對碼前 10 碼交給服務，句點後的金鑰只留在兩端。6 碼連結代號供辨識裝置，無法用來授權。
+
+手機用 AES-128-GCM 加密需求與「先看計畫」選項，綁定裝置、序號和期限。服務可讀取裝置、時間、密文長度與處理結果。手機端查詢連線時不會收到密文。期限為 30 秒，逾期即停止轉送。電腦回報、到期後再次同步或排程清理時會清除密文。中斷連線不會撤銷已送到電腦的工作。
+
+[Local preview setup](../experiments/mobile/README.md#english) uses port 61979. Keep `ENABLE_PROJECT_REQUESTS` off in the public deployment. `0002_goal_inbox.sql` adds space for one pending request per link. A single-goal link cannot submit requests. A new Pro pairing requires local approval of the account, folder and tools. Only the ten-character pairing prefix goes to the relay. The suffix is the shared secret. A six-character link hint helps distinguish desktops with identical names.
+
+AES-128-GCM protects the request and the review choice, binding the device, sequence and expiry. The relay sees metadata including device, timing, ciphertext size and status. Only the paired bridge receives the sealed payload. Delivery expires after 30 seconds. An acknowledgment, a subsequent sync after expiry or scheduled cleanup clears the stored payload. Unlinking leaves previously started desktop work in place.
+
+## 第 7 版的連線與資料範圍 · What crosses the boundary in build 7
 
 - 復原碼只顯示一次，任何拿到的人都能登入或刪除帳號，請存入密碼管理工具。登入期限為 30 天，配對碼為 10 碼、5 分鐘內限用一次。電腦端核對帳號並確認後才傳送進度。
 - 連線採 HTTPS，未提供端對端加密。服務看得到裝置別名、最近一次進度、依階段與派工原因統計的工單數、預算、支出及最近一次指令與結果。專案名稱、程式碼、路徑、提示詞和授權決定留在電腦上。別名請避開機密資料。

@@ -702,6 +702,7 @@ async fn plan_or_resume(goals: &Goals, command: PlanCommands, format: Format) ->
             let quotas = parse_quotas(quota)?;
             let agents = agents.or((!quotas.is_empty()).then_some(12));
             let wish = Wish {
+                funding: None,
                 quotas,
                 text,
                 executor,
@@ -2348,8 +2349,10 @@ mod tests {
 
     fn view() -> GoalView {
         GoalView {
+            funding: None,
             sequence: 1,
             result_revision: "sample".into(),
+            weak_checks: false,
             requested_workers: None,
             quotas: Vec::new(),
             id: "g-1".into(),

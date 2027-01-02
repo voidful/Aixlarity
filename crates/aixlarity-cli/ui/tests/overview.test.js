@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { activity, destination, otherGoals, overview, refreshOverview, switcher, watchOverview } from '../overview.js';
+import { activity, destination, goalGroup, otherGoals, overview, refreshOverview, switcher, watchOverview } from '../overview.js';
 
 const goal = (id, needs = [], more = {}) => ({
 	id, title: id, needs, running: true, state: 'running', updated_at: 4,
@@ -252,7 +252,7 @@ test('a project updates permissions and failures without replacing trust or open
 
 test('the switcher omits the current goal, never a matching ID in another project', async () => {
 	const app = page();
-	Object.assign(app, { project: '/project', id: 'current' });
+	Object.assign(app, { project: '/alias', goal: { workspace: '/project' }, id: 'current' });
 	const calls = [];
 	await refreshOverview(app, (...args) => {
 		calls.push(args);
@@ -306,7 +306,9 @@ test('a switcher can inspect other goals but cannot discard local edits', async 
 	const app = page();
 	Object.assign(app, { project: '/project', id: 'current' });
 	await refreshOverview(app, () => ({ projects: [project('/other', done('ready'))] }));
-	for (const edit of [{ words: { plan: 'keep' } }, { remarks: ['keep'] }, { pictures: { tell: ['keep'] } },
+	// A text-only project draft may leave a missing wish image list.
+	assert.equal(rows({ ...app, pictures: { wish: undefined } })[0].props.disabled, false);
+	for (const edit of [{ words: { plan: 'keep' } }, { remarks: ['keep'] }, { pictures: { wish: undefined, tell: ['keep'] } },
 		{ form: {} }, { refusing: 'command', instead: 'no' }]) {
 		const editing = { ...app, ...edit };
 		assert.match(text(switcher(editing)), /finish or discard/);
@@ -553,4 +555,23 @@ test('project, workspace and switcher waits use their own last successful snapsh
 		await read(since + 31000);
 		assert.match(text(rows(app)[0]), /Longest wait 31 s/);
 	}
+});
+
+test('the same goal is ready for review in the list and the decision panel', () => {
+	assert.equal(goalGroup(done('a')), 'review');
+	assert.equal(goalGroup(goal('a', [{ kind: 'suggestion' }])), 'review');
+	assert.equal(goalGroup(goal('a', [{ kind: 'accept' }, permission])), 'attention');
+	assert.equal(goalGroup({ ...done('a'), checks_unavailable: true }), 'attention');
+	assert.equal(goalGroup({ ...done('a'), accepted: true }), undefined);
+});
+
+test('a link through an alias polls the repository root used to create the goal', async () => {
+	const app = page();
+	app.project = '/alias/subfolder';
+	app.workspace = { workspace: '/project', goals: [done('review')] };
+	await refreshOverview(app, (method, params, project) => {
+		assert.equal(method, 'goals/list');
+		return { goals: project === '/project' ? [done('review')] : [] };
+	});
+	assert.equal(app.workspace.goals[0]?.id, 'review');
 });

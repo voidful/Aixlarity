@@ -111,6 +111,10 @@ const ASSETS: &[(&str, &str, &str, &str)] = assets![
     "/news.js", JS, "news.js";
     "/notify.js", JS, "notify.js";
     "/offer.js", JS, "offer.js";
+    "/planning.js", JS, "planning.js";
+    "/brief.js", JS, "brief.js";
+    "/inspector.js", JS, "inspector.js";
+    "/workspace.css", "text/css; charset=utf-8", "workspace.css";
     "/overview.js", JS, "overview.js";
     "/pictures.js", JS, "pictures.js";
     "/projects.js", JS, "projects.js";
@@ -283,6 +287,12 @@ impl Site {
             }
             tokio::time::sleep(door::LOOK).await;
         }
+    }
+
+    /// The native process can attach a phone to the same scheduler.
+    /// There is deliberately no HTTP method for this operation.
+    pub(crate) fn scheduler(&self) -> GoalService {
+        self.goals.clone()
     }
 
     /// Whether agents work in this process.

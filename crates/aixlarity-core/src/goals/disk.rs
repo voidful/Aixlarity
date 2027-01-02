@@ -14,7 +14,7 @@ use serde::Serialize;
 use super::repo::Hub;
 
 /// Left for everything else on this computer.
-const RESERVE: u64 = 1 << 30;
+pub const RESERVE: u64 = 1 << 30;
 
 /// What the user should know before many agents start.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
@@ -62,6 +62,14 @@ fn of_file(file: &fs::Metadata, seen: &mut HashSet<(u64, u64)>) -> u64 {
 #[cfg(not(unix))]
 fn of_file(file: &fs::Metadata, _: &mut HashSet<(u64, u64)>) -> u64 {
     file.len()
+}
+
+/// A workspace's copies live below HOME, not necessarily on the
+/// project's volume (for example when the repo is on an external disk).
+pub async fn workspace_free() -> Option<u64> {
+    let home = crate::config::home_dir()?;
+    let storage = home.join(".aixlarity").join("workspaces");
+    free(if storage.is_dir() { &storage } else { &home }).await
 }
 
 /// Bytes that are left where this folder is. None: nobody can say.

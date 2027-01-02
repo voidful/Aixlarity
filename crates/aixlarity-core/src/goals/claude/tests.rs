@@ -124,6 +124,7 @@ mod processes {
             let executor = ClaudeExecutor {
                 program: program.to_string_lossy().into_owned(),
                 means: Means {
+                    funding: None,
                     gate: vec!["gate-program".into(), "goal".into()],
                     key: None,
                 },

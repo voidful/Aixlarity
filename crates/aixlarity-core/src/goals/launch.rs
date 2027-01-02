@@ -16,8 +16,9 @@ use super::executor::{Executor, Obstacle};
 use super::fake::FakeExecutor;
 use super::probe::{self, Findings, Place};
 use super::sandbox::Sandbox;
-use super::spec::{GoalSpec, MAX_WORKERS};
+use super::spec::{Funding, GoalSpec, MAX_WORKERS};
 use super::vendors::acp::{AcpExecutor, ANTIGRAVITY, COPILOT, GEMINI};
+use super::vendors::chat;
 use super::vendors::codex::CodexExecutor;
 
 /// In the order in which people see them.
@@ -27,6 +28,16 @@ pub const EXECUTORS: &[&str] = &[
     "gemini",
     "antigravity",
     "copilot",
+    "ollama",
+    "lmstudio",
+    "vllm",
+    "llamacpp",
+    "openai",
+    "grok",
+    "deepseek",
+    "mistral",
+    "groq",
+    "openrouter",
     "fake",
 ];
 
@@ -42,6 +53,7 @@ pub struct Kit {
 impl Kit {
     pub fn means_for(&self, executor: &str) -> Means {
         Means {
+            funding: None,
             gate: self.gate.clone(),
             key: self.keys.get(executor).cloned(),
         }
@@ -51,6 +63,8 @@ impl Kit {
 /// What this program lends to the agents it starts.
 #[derive(Clone, Debug, Default)]
 pub struct Means {
+    /// Enforced on every launch, including later reviews and resumes.
+    pub funding: Option<Funding>,
     /// The command that makes this program act as the permission gate.
     pub gate: Vec<String>,
     /// From a user who has not signed in with the agent's own program, or who
@@ -145,14 +159,51 @@ impl<E: Executor + 'static> From<Arc<E>> for Crew {
     }
 }
 
-pub fn executor(name: &str, means: Means) -> Result<Arc<dyn Executor>, String> {
+/// Capabilities of the installed adapters, not a guess at a paid plan.
+/// Copilot's GitHub token authenticates the Copilot client. Gemini CLI
+/// currently uses its isolated API-key setup here.
+pub fn supports(name: &str, source: Funding) -> Result<(), String> {
+    match (name, source) {
+        _ if chat::source(name) == Some(source) => Ok(()),
+        ("claude" | "codex", _)
+        | ("copilot", Funding::Client)
+        | ("gemini" | "antigravity", Funding::Api) => Ok(()),
+        ("antigravity", Funding::Client) if cfg!(target_os = "macos") => Ok(()),
+        ("copilot", Funding::Api) => Err("Copilot CLI uses client quota here.".into()),
+        ("gemini" | "antigravity", Funding::Client) => {
+            Err("This tool needs API billing on this computer.".into())
+        }
+        _ => Err("Choose an available AI tool for this source.".into()),
+    }
+}
+
+pub fn executor(name: &str, mut means: Means) -> Result<Arc<dyn Executor>, String> {
+    if let Some(source) = means.funding {
+        supports(name, source)?;
+        if source == Funding::Client && name != "copilot" {
+            means.key = None;
+        }
+    }
     match name {
         "claude" => Ok(Arc::new(ClaudeExecutor::new(means))),
-        "codex" => Ok(Arc::new(CodexExecutor::new())),
-        "gemini" => Ok(Arc::new(AcpExecutor::new(&GEMINI, means.key))),
-        "antigravity" => Ok(Arc::new(AcpExecutor::new(&ANTIGRAVITY, means.key))),
-        "copilot" => Ok(Arc::new(AcpExecutor::new(&COPILOT, means.key))),
+        "codex" => Ok(Arc::new(CodexExecutor::new(means.funding))),
+        "gemini" => Ok(Arc::new(AcpExecutor::new(
+            &GEMINI,
+            means.key,
+            means.funding,
+        ))),
+        "antigravity" => Ok(Arc::new(AcpExecutor::new(
+            &ANTIGRAVITY,
+            means.key,
+            means.funding,
+        ))),
+        "copilot" => Ok(Arc::new(AcpExecutor::new(
+            &COPILOT,
+            means.key,
+            means.funding,
+        ))),
         "fake" => Ok(Arc::new(FakeExecutor)),
+        _ if chat::source(name).is_some() => Ok(Arc::new(chat::Chat::new(name, means).unwrap())),
         other => Err(format!(
             "'{other}' cannot work on goals; available: {}",
             EXECUTORS.join(", ")
@@ -189,7 +240,13 @@ pub fn destinations(spec: &GoalSpec) -> Vec<&'static str> {
 #[derive(Clone, Debug, Serialize)]
 pub struct Offer {
     pub id: &'static str,
-    pub models: &'static [&'static str],
+    /// Missing setup can be repaired, an incompatible source cannot.
+    pub compatible: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub window: Option<super::allocation::Window>,
+    pub models: Vec<String>,
+    pub local: bool,
+    pub text_only: bool,
     pub most_workers: usize,
     pub destination: Option<&'static str>,
     /// Whose API key these agents can use, if they can use one.
@@ -209,35 +266,70 @@ pub async fn obstacle(name: &str, means: Means) -> io::Result<Option<Obstacle>> 
 
 /// `key` finds what the user gave for one kind of agent.
 pub async fn offers(key: impl Fn(&str) -> Option<ApiKey>) -> Vec<Offer> {
+    offers_for(None, key).await
+}
+
+pub async fn offers_for(
+    funding: Option<Funding>,
+    key: impl Fn(&str) -> Option<ApiKey>,
+) -> Vec<Offer> {
     // All at once: each takes a moment to say its version.
     let asked: Vec<_> = EXECUTORS
         .iter()
         .filter_map(|name| {
+            let funding = funding.filter(|_| *name != "fake");
+            let incompatible = funding.and_then(|source| supports(name, source).err());
+            let compatible = incompatible.is_none();
+            let accepts_key =
+                compatible && (funding != Some(Funding::Client) || *name == "copilot");
             let means = Means {
-                key: key(name),
+                funding: funding.filter(|_| compatible),
+                key: accepts_key.then(|| key(name)).flatten(),
                 ..Means::default()
             };
             let has_key = means.key.is_some();
             let executor = executor(name, means).ok()?;
             let asking = executor.clone();
-            let ready = tokio::spawn(async move { asking.ready().await });
-            Some((executor, has_key, ready))
+            let ready = tokio::spawn(async move {
+                if let Some(why) = incompatible {
+                    return Err(why.into());
+                }
+                let version = asking.ready().await?;
+                let window = if funding == Some(Funding::Client) && asking.id() == "codex" {
+                    CodexExecutor::new(funding).allowance().await
+                } else {
+                    None
+                };
+                Ok((version, window))
+            });
+            Some((executor, compatible, accepts_key, has_key, ready))
         })
         .collect();
     let mut offers = Vec::new();
-    for (executor, has_key, ready) in asked {
+    for (executor, compatible, accepts_key, has_key, ready) in asked {
         let ready = ready
             .await
             .unwrap_or_else(|error| Err(error.to_string().into()));
         offers.push(Offer {
             id: executor.id(),
-            models: executor.models(),
+            models: if chat::source(executor.id()) == Some(Funding::Client) {
+                ready
+                    .as_ref()
+                    .map(|(model, _)| vec![model.clone()])
+                    .unwrap_or_default()
+            } else {
+                executor.models().iter().map(|m| (*m).to_string()).collect()
+            },
+            local: chat::source(executor.id()) == Some(Funding::Client),
+            text_only: chat::source(executor.id()).is_some(),
             most_workers: executor.max_workers(),
             destination: executor.destination(),
-            key_from: executor.key_from(),
+            compatible,
+            key_from: executor.key_from().filter(|_| accepts_key),
             has_key,
             problem: ready.as_ref().err().cloned(),
-            version: ready.ok(),
+            window: ready.as_ref().ok().and_then(|(_, window)| *window),
+            version: ready.ok().map(|(version, _)| version),
         });
     }
     offers
@@ -268,7 +360,9 @@ pub async fn prepare(
     };
     let mut crew = Vec::new();
     for name in spec.executors() {
-        crew.push(ready(name, kit, config_home, watched, say).await?);
+        let mut means = kit.means_for(name);
+        means.funding = spec.limits.funding;
+        crew.push(ready(name, means, config_home, watched, say).await?);
     }
     let usual = crew.remove(0);
     Ok(Launch {
@@ -283,12 +377,12 @@ pub async fn prepare(
 /// One kind of agent, once it is sure that it can work here and that its cage holds.
 async fn ready(
     name: &str,
-    kit: &Kit,
+    means: Means,
     config_home: &Path,
     watched: bool,
     say: &(dyn Fn(&str) + Sync),
 ) -> Result<Arc<dyn Executor>, String> {
-    let executor = executor(name, kit.means_for(name))?;
+    let executor = executor(name, means)?;
     let version = executor.ready().await.map_err(|why| why.to_string())?;
     if executor.restrictions().is_some() {
         let place = Place::standard(config_home).map_err(|error| error.to_string())?;
@@ -343,6 +437,7 @@ mod tests {
         let key = ApiKey::parse("  sk-ant-0123456789abcdef\n").unwrap();
         assert_eq!(key.reveal(), "sk-ant-0123456789abcdef");
         let means = Means {
+            funding: None,
             gate: Vec::new(),
             key: Some(key),
         };

@@ -29,11 +29,17 @@ use super::throttle::{room, Brake, Room};
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct GoalView {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub funding: Option<super::spec::Funding>,
     /// Inclusive upper bound for a recap of this exact view.
     pub sequence: u64,
     /// Changes only on integration. A progress update or a new budget
     /// must not invalidate a result someone is still reading.
     pub result_revision: String,
+    /// A quick signal for the acceptance card. The owner can inspect the
+    /// exact gaps in the report without putting commands in the live view.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub weak_checks: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub requested_workers: Option<usize>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -407,8 +413,10 @@ pub fn goal(board: &Board, running: bool, now: u64) -> GoalView {
         super::allocation::count_starts(board, &mut quotas, &starts);
     }
     GoalView {
+        funding: board.spec.limits.funding,
         sequence: board.sequence,
         result_revision: board.head.clone(),
+        weak_checks: board.accepted.is_none() && board.is_done() && weak_checks(board),
         requested_workers: (!quotas.is_empty()).then_some(board.workers),
         quotas,
         id: board.goal.clone(),
@@ -756,6 +764,15 @@ fn needs(
         });
     }
     needs
+}
+
+fn weak_checks(board: &Board) -> bool {
+    use super::checks::quality::gap;
+
+    gap(&board.spec.integration_checks).is_some()
+        || board.tickets.iter().enumerate().any(|(index, ticket)| {
+            ticket.is_integrated() && gap(&board.ticket_spec(index).checks).is_some()
+        })
 }
 
 /// What the user has to judge themselves before they take the result.

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'common.dart';
 import 'dispatch.dart';
 import 'model.dart';
@@ -20,7 +21,7 @@ Future<void> operate(BuildContext c, Session s, Device d, String action) async {
           ),
           _ => c.t('移除這台電腦的連結。電腦上的工作仍會繼續。', 'Remove this link. Work will continue on the desktop.'),
         };
-  if (!await confirm(c, d.label, explanation, c.action(action), destructive: action == 'unlink') ||
+  if (!await confirm(c, d.linkName, explanation, c.action(action), destructive: action == 'unlink') ||
       !c.mounted) {
     return;
   }
@@ -55,7 +56,10 @@ class Dashboard extends StatelessWidget {
     final pro = s.demo || s.account?.entitled == true;
     final devices = links ? s.devices : s.devices.take(limit).where((d) => d.included).toList();
     final online = devices.where((d) => d.online).length;
-    final requests = pro ? devices.fold(0, (total, d) => total + (d.goal?.needs ?? 0)) : 0;
+    final attention = devices.where((d) => pro && d.decisions > 0);
+    final requests = attention.fold(0, (total, d) => total + d.decisions);
+    final awaitingAcceptance = requests > 0 && attention.every((d) => d.goal!.state == 'finished');
+    final plans = attention.where((d) => d.awaitingPlanReview).length;
     return PageBody(
       refresh: s.refresh,
       children: [
@@ -106,8 +110,8 @@ class Dashboard extends StatelessWidget {
                     'Free shows the first linked desktop. You can unlink the others or restore Pro to see them again.',
                   )
                 : c.t(
-                    '已連結 $count 台，最多 $limit 台。每個連結只對應電腦上的一個目標。',
-                    'Linked $count of $limit. Each connection follows one goal on a desktop.',
+                    '已連結 $count 台，最多 $limit 台。每個連結一次只追蹤一個目標。',
+                    'Linked $count of $limit. Each link follows one goal at a time.',
                   ),
           ),
           const SizedBox(height: 18),
@@ -123,6 +127,12 @@ class Dashboard extends StatelessWidget {
               children: [
                 DeviceHeading(d, included: d.included && i < limit),
                 const SizedBox(height: 14),
+                if (pro && d.inbox != null)
+                  Text(
+                    s.hasKey(d)
+                        ? c.t('這支手機可交辦新需求。', 'This phone can send requests.')
+                        : c.message('project_pair'),
+                  ),
                 if (pro)
                   Text(
                     d.allowResume
@@ -189,7 +199,27 @@ class Dashboard extends StatelessWidget {
                 ),
             ],
           ),
-          if (requests > 0)
+          if (plans > 0 && plans == requests)
+            Notice(
+              c.t(
+                '請在電腦確認計畫，再開始執行。',
+                plans == 1
+                    ? 'Review the plan on your desktop to start work.'
+                    : 'Review the plans on your desktop to start work.',
+              ),
+              urgent: true,
+            )
+          else if (plans > 0)
+            Notice(
+              c.t('有 $requests 項工作等你處理，請到電腦查看。', 'Review $requests items on your desktop.'),
+              urgent: true,
+            )
+          else if (awaitingAcceptance)
+            Notice(
+              c.t('結果已備妥。請在電腦檢查變更，再決定是否套用。', 'Review the changes on your desktop before applying them.'),
+              urgent: true,
+            )
+          else if (requests > 0)
             Notice(
               c.t(
                 '有 $requests 項要求等你處理。請到電腦查看內容並決定是否允許。',
@@ -248,7 +278,7 @@ class DeviceHeading extends StatelessWidget {
       const SizedBox(width: 10),
       Expanded(
         child: Text(
-          device.label,
+          device.linkName,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: c.text.titleMedium?.copyWith(
@@ -283,8 +313,45 @@ class GoalCard extends StatelessWidget {
   Widget build(BuildContext c) {
     final d = device, s = session;
     final g = s == null || s.demo || s.account?.entitled == true ? d.goal : null;
+    // Only a project link guarantees client-only execution. Older single-goal
+    // links do not tell us the funding source, so keep their original units.
+    final project = d.inbox != null;
+    final limit = g?.budgetUsd;
+    final used = g != null && limit != null && limit > 0
+        ? (g.spentUsd / limit).clamp(0.0, 1.0).toDouble()
+        : null;
+    final share = used != null && used > 0 && used < 0.01 ? '<1%' : '${((used ?? 0) * 100).floor()}%';
+    if (g != null && project && g.state == 'draft' && g.total == 0 && g.workers == 0) {
+      return Panel(
+        children: [
+          DeviceHeading(d),
+          const SizedBox(height: 12),
+          Text(
+            !d.online
+                ? c.t('等待電腦上線', 'Waiting for desktop')
+                : d.inbox?.result == 'pending'
+                ? c.t('等待電腦接收', 'Waiting for receipt')
+                : !d.available
+                ? c.t('等待電腦確認', 'Awaiting confirmation')
+                : s?.hasKey(d) == true
+                ? c.t('可以交辦新需求', 'Ready for your request')
+                : c.message('project_pair'),
+            style: c.text.titleMedium,
+          ),
+          const SizedBox(height: 5),
+          Text(
+            c.t(
+              '專案由電腦指定。收到需求後會先檢查可用工具與額度。',
+              'The desktop chooses the project and checks available tools and quota first.',
+            ),
+          ),
+        ],
+      );
+    }
     final progress = g ?? d.progress;
-    final title = g != null
+    final title = g != null && d.awaitingPlanReview
+        ? c.t('計畫已備妥', 'Plan ready')
+        : g != null
         ? c.state(g.state)
         : progress == null
         ? c.t('等待電腦同步', 'Waiting for first update')
@@ -316,7 +383,22 @@ class GoalCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                DeviceHeading(d, dark: true),
+                // An offline example must never look like a live connection.
+                if (s == null)
+                  Row(
+                    children: [
+                      const Icon(Icons.desktop_windows_outlined, size: 20, color: mint),
+                      const SizedBox(width: 9),
+                      Expanded(
+                        child: Text(
+                          c.t('離線示範 · 含 Pro 功能', 'Offline demo · Includes Pro features'),
+                          style: c.text.labelLarge?.copyWith(color: mint),
+                        ),
+                      ),
+                    ],
+                  )
+                else
+                  DeviceHeading(d, dark: true),
                 const SizedBox(height: 20),
                 Row(
                   children: [
@@ -386,7 +468,7 @@ class GoalCard extends StatelessWidget {
                   const SizedBox(height: 20),
                   const Divider(color: Color(0x32ffffff), height: 1),
                   const SizedBox(height: 14),
-                  _StatusCounts(g),
+                  _StatusCounts(g, d.decisions),
                 ],
               ],
             ),
@@ -403,31 +485,46 @@ class GoalCard extends StatelessWidget {
                     runSpacing: 9,
                     children: [
                       Text(c.t('代理上限 ${g.workers} 個', 'Agent limit ${g.workers}'), style: c.text.labelLarge),
-                      Text(
-                        'USD ${g.spentUsd.toStringAsFixed(2)}${g.budgetUsd == null ? '' : ' / ${g.budgetUsd!.toStringAsFixed(2)}'}',
-                        style: c.text.labelLarge,
-                      ),
+                      if (!project)
+                        Text(
+                          'USD ${g.spentUsd.toStringAsFixed(2)}${g.budgetUsd == null ? '' : ' / ${g.budgetUsd!.toStringAsFixed(2)}'}',
+                          style: c.text.labelLarge,
+                        )
+                      else if (used != null)
+                        Text(c.t('工作量已用 $share', '$share of workload limit used'), style: c.text.labelLarge),
                     ],
                   ),
-                  if (g.budgetUsd != null && g.budgetUsd! > 0)
+                  if (used != null)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       child: LinearProgressIndicator(
-                        value: (g.spentUsd / g.budgetUsd!).clamp(0, 1),
-                        semanticsLabel: c.t('已用預算', 'Budget used'),
+                        value: used,
+                        semanticsLabel: project ? c.t('已用工作量', 'Workload used') : c.t('已用預算', 'Budget used'),
                         borderRadius: BorderRadius.circular(10),
                         minHeight: 6,
                       ),
                     ),
+                  if (project)
+                    Text(
+                      c.t(
+                        '只用用戶端額度或本機模型，不會改用付費 API。',
+                        'Uses client quota or a local model. No switch to API billing.',
+                      ),
+                      style: c.text.bodySmall?.copyWith(color: c.subtle),
+                    ),
                   if (g.dispatch.isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: DispatchPreview(deviceId: d.id, counts: g.dispatch),
+                      child: DispatchPreview(deviceId: d.id, counts: g.dispatch, project: project),
                     ),
                   if (!d.online)
                     Text(c.t('電腦離線，顯示上次收到的進度。', 'Desktop offline. Showing the last update.'))
                   else if (g.atBudget)
-                    Text(c.t('已達預算上限，請到電腦查看。', 'Budget reached. Review it on the desktop.'))
+                    Text(
+                      project
+                          ? c.t('已達工作量上限，請到電腦查看。', 'Workload limit reached. Review it on the desktop.')
+                          : c.t('已達預算上限，請到電腦查看。', 'Budget reached. Review it on the desktop.'),
+                    )
                   else if (g.state == 'paused' && (!d.allowResume || !s.account!.entitled))
                     Text(
                       !s.demo && !s.billingEnabled && !s.account!.entitled
@@ -473,7 +570,8 @@ class GoalCard extends StatelessWidget {
 
 class _StatusCounts extends StatelessWidget {
   final Goal goal;
-  const _StatusCounts(this.goal);
+  final int decisions;
+  const _StatusCounts(this.goal, this.decisions);
 
   @override
   Widget build(BuildContext c) {
@@ -481,7 +579,7 @@ class _StatusCounts extends StatelessWidget {
       (c.t('進行中', 'Working'), goal.working, false),
       (c.t('等候中', 'Waiting'), goal.waiting, false),
       (c.t('受阻', 'Blocked'), goal.blocked, false),
-      (c.t('等你處理', 'Needs you'), goal.needs, goal.needs > 0),
+      (c.t('等你處理', 'Needs you'), decisions, decisions > 0),
     ];
     final base = DefaultTextStyle.of(c).style;
     final digits = base.copyWith(fontWeight: FontWeight.w700, fontSize: 22);
@@ -552,6 +650,8 @@ class PairPage extends StatefulWidget {
 
 class _PairPageState extends State<PairPage> {
   Pairing? pairing;
+  bool requests = false;
+  bool get canRequest => widget.session.requestsEnabled && widget.session.account?.entitled == true;
   String? error;
   Timer? ticker;
   late final Set<String> existing;
@@ -559,7 +659,9 @@ class _PairPageState extends State<PairPage> {
   void initState() {
     super.initState();
     existing = widget.session.devices.map((d) => d.id).toSet();
-    _generate();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _generate();
+    });
     ticker = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) return;
       if (!widget.session.signedIn ||
@@ -584,19 +686,52 @@ class _PairPageState extends State<PairPage> {
       error = null;
     });
     try {
-      final result = await widget.session.pair();
+      final result = await widget.session.pair(requests: requests);
       if (mounted) setState(() => pairing = result);
     } catch (e) {
       if (mounted) setState(() => error = issue(e));
     }
   }
 
+  Widget _command(BuildContext c) => Panel(
+    children: [
+      SelectableText(
+        widget.session.relay.pairingCommand(requests: requests) ??
+            c.t('請確認轉送服務位址。', 'Check the relay address.'),
+        style: const TextStyle(fontFamily: 'monospace', fontSize: 16),
+      ),
+    ],
+  );
+
   @override
-  Widget build(BuildContext c) {
+  Widget build(BuildContext c) =>
+      ListenableBuilder(listenable: widget.session, builder: (c, _) => _content(c));
+
+  Widget _content(BuildContext c) {
+    // The project code includes a private key. If access changes while the
+    // page is open, stop offering that code and let the user return to Devices.
+    if (requests && !canRequest) {
+      return Scaffold(
+        appBar: AppBar(title: Text(c.t('連結電腦', 'Link desktop'))),
+        body: PageBody(
+          children: [
+            Notice(
+              widget.session.account?.entitled == true
+                  ? c.t('目前無法從手機交辦新需求。', 'Project requests are currently unavailable.')
+                  : c.message('pro_required'),
+              urgent: true,
+            ),
+            FilledButton(onPressed: () => Navigator.pop(c), child: Text(c.t('返回裝置', 'Back to Devices'))),
+          ],
+        ),
+      );
+    }
     final left = (pairing?.expiresAt ?? 0) - now;
     // The server reserves a device before the desktop asks its owner to
     // confirm. Keep the full account ID visible until the first heartbeat.
-    final awaitingDesktop = widget.session.devices.any((d) => !existing.contains(d.id));
+    final waiting = widget.session.devices.where((d) => !existing.contains(d.id));
+    final awaitingDesktop = waiting.isNotEmpty;
+    final reference = requests && waiting.length == 1 ? waiting.first.reference : null;
     return Scaffold(
       appBar: AppBar(title: Text(c.t('連結電腦', 'Link desktop'))),
       body: PageBody(
@@ -604,27 +739,75 @@ class _PairPageState extends State<PairPage> {
           if (widget.session.account case final a?) ...[
             Text(c.t("在電腦確認帳號", "Confirm this account on your desktop"), style: c.text.titleMedium),
             SelectableText(a.email ?? "#${a.id}"),
+            if (reference != null) Text(c.t('手機連結代號　$reference', 'Phone link reference · $reference')),
             const SizedBox(height: 18),
           ],
-          Text(c.t('在電腦上開啟終端機', 'Open a terminal on your desktop'), style: c.text.headlineSmall),
-          const SizedBox(height: 10),
-          Text(
-            c.t(
-              '進入專案資料夾，執行第一行取得完整目標 ID，再用它取代第二行的 FULL_GOAL_ID。',
-              'In your project folder, run the first line. Replace FULL_GOAL_ID on the second line with the full ID.',
+          if (canRequest)
+            SwitchListTile.adaptive(
+              contentPadding: EdgeInsets.zero,
+              title: Text(c.t('允許交辦', 'Allow requests')),
+              subtitle: Text(c.t('限這支手機，電腦只授權一個專案。', 'Only this phone and one desktop-approved project.')),
+              value: requests,
+              onChanged: awaitingDesktop || widget.session.busy
+                  ? null
+                  : (enabled) {
+                      requests = enabled;
+                      _generate();
+                    },
             ),
-          ),
-          const SizedBox(height: 16),
-          const Panel(
-            children: [
-              SelectableText(
-                'aixlarity goal list\naixlarity mobile FULL_GOAL_ID',
-                style: TextStyle(fontFamily: 'monospace', fontSize: 16),
+          const SizedBox(height: 10),
+          if (requests) ...[
+            Text(c.t('在 Mac 授權專案', 'Authorize a project on Mac'), style: c.text.titleLarge),
+            const SizedBox(height: 8),
+            Text(
+              c.t(
+                '用 Aixlarity Local 開啟專案，按視窗上方的「連結手機」，貼上完整配對碼。核對帳號、專案和工具，再按「授權這個專案」。',
+                'Open the project in Aixlarity Local. Click Link phone in the title bar and paste the complete code. Check the account, project and tools before clicking Allow this project.',
               ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          if (widget.session.billingEnabled || widget.session.account?.entitled == true)
+            ),
+            const SizedBox(height: 8),
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              title: Text(c.t('用終端機配對', 'Pair in a terminal')),
+              children: [
+                Text(
+                  c.t(
+                    '在要授權的專案資料夾執行以下指令。核對帳號、專案和工具，再輸入 yes。',
+                    'Run this in the project folder. Check the account, project and tools before typing yes.',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                _command(c),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              c.t(
+                '只用用戶端額度或本機模型，結果需在電腦套用。',
+                'Only client quota or local models are used. Apply results on the desktop.',
+              ),
+            ),
+          ] else ...[
+            Text(c.t('在電腦上開啟終端機', 'Open a terminal on your desktop'), style: c.text.headlineSmall),
+            const SizedBox(height: 10),
+            Text(
+              c.t(
+                '進入專案資料夾，執行第一行取得完整目標 ID，再用它取代第二行的 FULL_GOAL_ID。',
+                'In your project folder, run the first line. Replace FULL_GOAL_ID on the second line with the full ID.',
+              ),
+            ),
+            const SizedBox(height: 16),
+            _command(c),
+          ],
+          const SizedBox(height: 12),
+          if (requests)
+            Text(
+              c.t(
+                '需求加密轉送，30 秒內有效。電腦解密後，所選工具可能將需求和專案內容傳給服務商。',
+                'Encrypted requests expire after 30 seconds. After decryption on the desktop, the selected tool may send the request and project content to its provider.',
+              ),
+            ),
+          if (!requests && (widget.session.billingEnabled || widget.session.account?.entitled == true))
             Text(
               c.t(
                 '只有想讓手機遠端繼續時，才加上 --allow-resume。這項功能需要 Pro，可能耗用 AI 額度。',
@@ -636,27 +819,74 @@ class _PairPageState extends State<PairPage> {
           const SizedBox(height: 14),
           if (awaitingDesktop)
             Notice(
-              c.t(
-                '電腦已收到配對碼。請比對上方帳號，相同才輸入 yes。',
-                'Check the account shown above. Only type yes on the desktop if it matches.',
-              ),
+              requests
+                  ? c.t(
+                      '電腦已收到配對碼。先比對上方帳號，確認專案和工具後再授權。',
+                      'Code received. Check the account above, project and tools on the desktop before allowing requests.',
+                    )
+                  : c.t(
+                      '電腦已收到配對碼。請比對上方帳號，相同才輸入 yes。',
+                      'Check the account shown above. Only type yes on the desktop if it matches.',
+                    ),
             )
           else if (left > 0)
             Panel(
               children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
+                if (requests) ...[
+                  SelectableText(
                     pairing!.code,
                     style: TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 19,
                       fontFamily: 'monospace',
-                      letterSpacing: 3,
+                      fontWeight: FontWeight.w600,
                       color: c.colors.primary,
                     ),
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  Text(
+                    c.t(
+                      '配對碼含私人金鑰，不要傳給他人。剪貼簿可能會同步到其他裝置。',
+                      'This code contains your private key. Keep it secret. Your clipboard may sync with other devices.',
+                    ),
+                  ),
+                  TextButton.icon(
+                    icon: const Icon(Icons.copy_rounded, size: 18),
+                    label: Text(c.t('複製完整配對碼', 'Copy complete code')),
+                    onPressed: () async {
+                      final code = pairing;
+                      if (!canRequest || code == null || code.expiresAt <= now) return;
+                      try {
+                        await Clipboard.setData(ClipboardData(text: code.code));
+                        if (c.mounted) {
+                          notify(
+                            c,
+                            c.t(
+                              '已複製，請只貼到自己電腦的配對欄位。',
+                              'Copied. Paste only in the pairing prompt on your computer.',
+                            ),
+                          );
+                        }
+                      } catch (_) {
+                        if (c.mounted) {
+                          notify(c, c.t('無法複製，請手動輸入。', 'Could not copy. Enter the code manually.'));
+                        }
+                      }
+                    },
+                  ),
+                ] else
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      pairing!.code,
+                      style: TextStyle(
+                        fontSize: 32,
+                        fontWeight: FontWeight.w700,
+                        fontFamily: 'monospace',
+                        letterSpacing: 3,
+                        color: c.colors.primary,
+                      ),
+                    ),
+                  ),
                 const SizedBox(height: 8),
                 Text(c.t('剩餘 $left 秒', 'Expires in $left seconds'), textAlign: TextAlign.center),
               ],

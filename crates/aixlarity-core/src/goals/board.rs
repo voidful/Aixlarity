@@ -746,6 +746,12 @@ impl Board {
         })
     }
 
+    /// Only new, source-aware drafts have a one-agent first pass. A
+    /// follow-up on existing work keeps its original exploration policy.
+    pub(crate) fn first_plan(&self) -> bool {
+        self.mode == Mode::Draft && self.spec.limits.funding.is_some() && self.tickets.is_empty()
+    }
+
     pub fn position(&self, ticket: &str) -> Option<usize> {
         self.index.get(ticket).copied()
     }

@@ -244,9 +244,14 @@ fn recent() -> Recent {
 /// The project that a folder belongs to, if there is one. It is remembered.
 pub async fn around(folder: &Path) -> Option<PathBuf> {
     let project = Project::find(folder).await.ok()?;
-    // Not worth a complaint: it only means that the list is shorter.
-    let _ = recent().add(&project.root);
+    remember(&project.root);
     Some(project.root)
+}
+
+// Direct links can bypass projects/open. Record a new goal's actual root
+// on creation too, never on background polls or guest reads.
+pub(crate) fn remember(root: &Path) {
+    let _ = recent().add(root);
 }
 
 /// The page asks for this before anything else about a project.

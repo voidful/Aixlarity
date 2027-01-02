@@ -11,7 +11,7 @@ import { agents, CAUSES, digits, fold, reviewerName, STATES, STAGES } from './wo
 const PAGE = 24;
 const labels = {
 	all: t`All tickets`, unfinished: t`Not integrated`, missing: t`Missing evidence`,
-	manual: t`Manual checks`, withheld: t`Had blocked handoffs`, recovered: t`Recovered`,
+	manual: t`Manual checks`, changed: t`Edited again`, withheld: t`Had blocked handoffs`, recovered: t`Recovered`,
 };
 
 export function buildReport(data) {
@@ -32,6 +32,7 @@ export function buildReport(data) {
 		else if (!item.proven) groups.missing.push(item.id);
 		else if (item.last_failure) groups.recovered.push(item.id);
 		if (item.manual) groups.manual.push(item.id);
+		if (item.changed_again?.length) groups.changed.push(item.id);
 		if (item.history.withheld) groups.withheld.push(item.id);
 	}
 	// Decisions first, then incomplete proof, then live work. Preserve the
@@ -50,6 +51,14 @@ export function matching(report, query, filter, exactFile = false) {
 	const ids = report.groups[filter];
 	// Search is forgiving. A file link, however, attributes work. Keep case
 	// and directory boundaries, and never include a mention in a title.
+	if (exactFile === 'integrated') {
+		// A result can only have contributors that were actually integrated.
+		// A proposal touching the same path must not claim authorship.
+		return ids.filter(id => {
+			const item = report.byId.get(id);
+			return item.order && item.files.includes(query);
+		}).sort((a, b) => report.byId.get(a).order - report.byId.get(b).order);
+	}
 	if (exactFile) return ids.filter(id => report.byId.get(id).files.includes(query));
 	const term = fold(query).trim();
 	return term ? ids.filter(id => report.search.get(id).includes(term)) : ids;
@@ -71,7 +80,7 @@ export async function openExplanation(app, ticket, request = call, trigger, prev
 	const { project, id } = app;
 	const state = app.explanation = {
 		loading: true, filter: previous?.filter ?? 'all', query: previous?.query ?? '',
-		exactFile: previous?.exactFile, selected: ticket,
+		exactFile: previous?.exactFile, selected: ticket, preview: previous?.preview,
 		limit: PAGE, detail: previous?.detail ?? Boolean(ticket), trigger,
 	};
 	const here = () => app.explanation === state && app.id === id && app.project === project && !app.guest;
@@ -81,10 +90,19 @@ export async function openExplanation(app, ticket, request = call, trigger, prev
 		const data = await request('goals/explain', { goal: id }, project);
 		if (!here()) return;
 		if (data.goal !== id) throw new Error();
+		const { preview } = state;
+		if (preview && (app.preview !== preview || preview.comparing || preview.stale ||
+			app.goal.result_revision !== preview.revision || data.result_revision !== preview.revision)) {
+			// Keep a different result out of the dialog, even on a retry.
+			state.mismatch = true;
+			state.loading = false;
+			app.schedule();
+			return;
+		}
 		const report = state.report = buildReport(data);
 		if (!report.groups[state.filter].length) state.filter = 'all';
 		if (ticket && !report.byId.has(ticket)) state.removed = true;
-		if (state.removed || !ticket) state.detail = false;
+		if (state.removed || (!ticket && !preview)) state.detail = false;
 		const matches = matching(report, state.query, state.filter, state.exactFile);
 		state.selected = !state.removed && ticket && (state.detail || matches.includes(ticket)) ? ticket : matches[0];
 		state.limit = Math.max(PAGE, matches.indexOf(state.selected) + 1);
@@ -147,6 +165,8 @@ function directory(app, state) {
 		})),
 		ticketSearch({ label: exactFile ? t`Exact file path` : t`Find work`, placeholder: t`File, agent, title or ID`, value: query,
 			found: ids.length, total: report.groups[filter].length, change: value => set(value), target: 'li button' }),
+		!ids.length && exactFile === 'integrated' && h('p.dim', { role: 'status' },
+			t`No integrated ticket matches this exact path and filter.`),
 		h('ul', { key: filter + '/' + query }, ids.slice(0, limit).map(id => {
 			const row = report.byId.get(id);
 			return h('li', { key: id },
@@ -204,6 +224,7 @@ function review(item) {
 }
 
 function brief(item) {
+	if (item.order && item.check_gap) return t`This ticket was integrated without reliable check evidence.`;
 	if (item.order && !item.proven) return t`This ticket was integrated, but its check or review records are incomplete.`;
 	if (item.cause === 'context_blocked') return [t`Handoff blocked`, ' · ', t`The reply was withheld. Check the task before starting a new session.`];
 	if (item.cause) return CAUSES[item.cause];
@@ -221,6 +242,14 @@ function setback(item) {
 	}[problem.checkpoint];
 	return h('span.report-setback', {}, t`Earlier issue`, ' · ', checkpoint, ' #', String(problem.seq),
 		' · ', CAUSES[problem.cause]);
+}
+
+function gapMessage(gap) {
+	switch (gap) {
+		case 'constant': return t`A check always succeeds.`;
+		case 'output_only': return t`A check only prints text.`;
+		case 'masked_failure': return t`A check ignores failures.`;
+	}
 }
 
 function detail(app, state) {
@@ -253,6 +282,17 @@ function detail(app, state) {
 		h('h3', { tabindex: -1 }, item.title),
 		h('p.dim', {}, item.id, ' · ', phase(item)),
 		h('p.report-brief', { class: ['asking', 'parked'].includes(item.stage) && 'decision-needed' }, brief(item), setback(item)),
+		item.check_gap && h('p.warn', {}, gapMessage(item.check_gap), ' ',
+			t`Check the actual outcome before relying on this result.`),
+		item.changed_again?.length > 0 && h('section.report-later', {},
+			h('h4', {}, t`Edited again`),
+			h('p.dim', {}, t`Other tickets edited these files after integration. Check the last edit for each file.`),
+			item.changed_again.slice(0, fileLimit).map(({ file, ticket, order }) =>
+				h('button.link', { type: 'button', key: file, 'data-later': ticket,
+					onclick: () => jump(app, ticket, true) }, file, ' → ', ticket, ' · #', digits(order))),
+			item.changed_again.length > fileLimit && h('button.link', { type: 'button', onclick: () => {
+				state.fileLimit = fileLimit + PAGE; app.schedule();
+			} }, t`Show more`)),
 		h('div.report-links', {},
 			item.dispatch?.reason === 'overlap' && item.dispatch.other &&
 				links(t`Overlapping files`, [item.dispatch.other]),
@@ -299,7 +339,10 @@ function overview(report) {
 	const { data: { totals, accepted } } = report;
 	const metric = (label, value) => h('div', {}, h('dt', {}, label), h('dd', {}, value));
 	return h('dl.report-overview', {},
-		metric(accepted ? t`In your project` : t`Integrated`, `${digits(totals.integrated)} / ${digits(totals.tickets)}`),
+		metric(accepted ? t`In your project` : t`Integrated`, [
+			`${digits(totals.integrated)} / ${digits(totals.tickets)}`,
+			totals.missing > 0 && h('small.missing-proof', {}, t`Missing evidence`, ' ', digits(totals.missing)),
+		]),
 		metric(t`Peer approvals`, digits(totals.approved)),
 		metric(t`Owner confirmed`, digits(totals.confirmed)),
 		metric(t`Checks executed`, [digits(totals.executed),
@@ -326,6 +369,8 @@ export function explanation(app) {
 		h('button.close', { type: 'button', 'aria-label': t`Close`, onclick: dismiss }, '×')),
 	loading && h('p.report-info', { role: 'status' }, t`Reading…`),
 	error && h('p.report-info.bad', { role: 'alert' }, error),
+	state.mismatch && h('p.report-info.warn', { role: 'alert' },
+		t`The result changed. Refresh the result before checking this file.`),
 	state.removed && h('p.report-info', { role: 'status' }, t`This ticket is no longer on the list.`),
 	data && overview(report),
 	data && h('div.report-grid', {}, directory(app, state), detail(app, state)),

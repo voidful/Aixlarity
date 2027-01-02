@@ -27,6 +27,7 @@ use crate::goals::executor::{told_to_stop, End, Executor, Input, Obstacle, Repor
 use crate::goals::gate::Action;
 use crate::goals::journal::Cause;
 use crate::goals::repo::shorten;
+use crate::goals::spec::Funding;
 
 /// As many as of Claude Code, for the same reason. Sixteen were tried with a real
 /// model. The engine begins with fewer and slows down when OpenAI says so.
@@ -62,13 +63,15 @@ pub struct CodexExecutor {
     pub program: String,
     /// Where the user's own Codex keeps its login.
     pub user_home: Option<PathBuf>,
+    pub funding: Option<Funding>,
 }
 
 impl CodexExecutor {
-    pub fn new() -> Self {
+    pub fn new(funding: Option<Funding>) -> Self {
         let set = std::env::var_os("CODEX_HOME").map(PathBuf::from);
         Self {
             program: "codex".to_string(),
+            funding,
             user_home: set.or_else(|| Some(crate::config::home_dir()?.join(".codex"))),
         }
     }
@@ -80,10 +83,59 @@ impl CodexExecutor {
 
     async fn ask(&self, args: &[&str]) -> io::Result<std::process::Output> {
         let mut command = tokio::process::Command::from(crate::programs::command(&self.program));
+        if self.funding.is_some() {
+            command
+                .env_remove("OPENAI_API_KEY")
+                .env_remove("CODEX_API_KEY");
+        }
         command.args(args).kill_on_drop(true);
         tokio::time::timeout(GREETING, command.output())
             .await
             .map_err(|_| io::Error::other("no answer within a minute"))?
+    }
+
+    /// Only Codex exposes a supported, read-only quota request before
+    /// starting a thread. No user input, cwd, conversation or trace is sent.
+    pub(crate) async fn allowance(&self) -> Option<crate::goals::allocation::Window> {
+        use std::process::Stdio;
+        if self.funding != Some(Funding::Client) {
+            return None;
+        }
+        let mut command = crate::programs::command(&self.program);
+        command
+            .arg("app-server")
+            .current_dir(std::env::temp_dir())
+            .env_remove("OPENAI_API_KEY")
+            .env_remove("CODEX_API_KEY")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null());
+        let mut line = super::Line::quiet(command).ok()?;
+        let query = async {
+            initialize(&mut line).await.ok()?;
+            let account = line
+                .settle("account/read", json!({"refreshToken": false}))
+                .await
+                .ok()?;
+            if account["account"]["type"] != "chatgpt" {
+                return None;
+            }
+            let now = crate::goals::journal::now_ms();
+            let reply = line
+                .settle("account/rateLimits/read", json!({}))
+                .await
+                .ok()?;
+            let limits = reply["rateLimitsByLimitId"]
+                .get("codex")
+                .unwrap_or(&reply["rateLimits"]);
+            crate::goals::allocation::Window::codex(limits, now)
+        };
+        let result = tokio::time::timeout(Duration::from_secs(4), query)
+            .await
+            .ok()
+            .flatten();
+        let _ = tokio::time::timeout(Duration::from_millis(500), line.close()).await;
+        result
     }
 
     /// A folder of its own for every attempt, without the user's settings: those may
@@ -182,13 +234,29 @@ impl Executor for CodexExecutor {
             return Err(format!("Codex does not start: {}", output.trim()).into());
         }
         let signed_in = self.ask(&["login", "status"]).await;
-        if !signed_in.is_ok_and(|output| output.status.success()) {
+        if !signed_in
+            .as_ref()
+            .is_ok_and(|output| output.status.success())
+        {
             return Err(Obstacle {
                 says: "Codex is not signed in.".to_string(),
                 command: Some("codex login"),
                 page: Some(PAGE),
                 help: None,
             });
+        }
+        if let (Some(source), Ok(output)) = (self.funding, signed_in) {
+            // Only inspect the login kind. The rest may include account details.
+            let supports = |bytes: &[u8]| {
+                let text = String::from_utf8_lossy(bytes).to_ascii_lowercase();
+                text.contains(match source {
+                    Funding::Client => "logged in using chatgpt",
+                    Funding::Api => "logged in using an api key",
+                })
+            };
+            if !supports(&output.stderr) && !supports(&output.stdout) {
+                return Err(source_problem(source).to_string().into());
+            }
         }
         if self.login().is_none() {
             return Err(Obstacle {
@@ -248,7 +316,8 @@ impl Executor for CodexExecutor {
             }
         };
         let _note = turn.running.note(caged.line.group.id());
-        let greeting = tokio::time::timeout(GREETING, greet(&mut caged.line, &turn)).await;
+        let greeting =
+            tokio::time::timeout(GREETING, greet(&mut caged.line, &turn, self.funding)).await;
         let (thread, model) = match greeting {
             Ok(Ok(session)) => session,
             Ok(Err(end)) => {
@@ -289,15 +358,49 @@ impl Executor for CodexExecutor {
     }
 }
 
-/// The name of the session and of its model, once Codex has agreed to our terms.
-async fn greet(line: &mut super::Line, turn: &Turn) -> Result<(String, String), End> {
-    let not_ready = |fault: Fault| End::NotReady { detail: fault.text };
+async fn initialize(line: &mut super::Line) -> Result<(), Fault> {
     let us =
         json!({"name": "aixlarity", "title": "Aixlarity", "version": env!("CARGO_PKG_VERSION")});
-    line.settle("initialize", json!({"clientInfo": us}))
-        .await
-        .map_err(not_ready)?;
+    line.settle("initialize", json!({"clientInfo": us})).await?;
     line.tell("initialized", json!({})).await;
+    Ok(())
+}
+
+fn source_problem(source: Funding) -> &'static str {
+    match source {
+        Funding::Client => {
+            "Codex requires a ChatGPT login. Check codex login status or select another tool."
+        }
+        Funding::Api => {
+            "Codex requires an API key login. Check codex login status or select another tool."
+        }
+    }
+}
+
+/// The name of the session and of its model, once Codex has agreed to our terms.
+async fn greet(
+    line: &mut super::Line,
+    turn: &Turn,
+    funding: Option<Funding>,
+) -> Result<(String, String), End> {
+    let not_ready = |fault: Fault| End::NotReady { detail: fault.text };
+    initialize(line).await.map_err(not_ready)?;
+    if let Some(source) = funding {
+        // Recheck the actual app-server account before thread/start or resume.
+        // Unlike a login override, account/read does not change a saved login.
+        let kind = match source {
+            Funding::Client => "chatgpt",
+            Funding::Api => "apiKey",
+        };
+        let account = line
+            .private("account/read", json!({"refreshToken": false}))
+            .await;
+        if !account.is_ok_and(|reply| reply["account"]["type"] == kind) {
+            return Err(End::NotReady {
+                detail: source_problem(source).into(),
+            });
+        }
+    }
     let session = match &turn.input {
         Input::Start(_) => line
             .settle("thread/start", terms(turn))

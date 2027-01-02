@@ -5,6 +5,7 @@ import { instructionIssues } from './deliveries.js';
 import { h } from './dom.js';
 import { headline, lines, parse } from './diff.js';
 import { editor } from './editor.js';
+import { openExplanation } from './explain.js';
 import { t } from './i18n.js';
 import { count, digits } from './words.js';
 
@@ -144,17 +145,27 @@ export function result(app) {
 					class: i === current.file && 'on', onclick: show(i) }, headline(file)))),
 		h('div.file-body', { key: key + ' ' + current.file, 'data-file': file?.name }, file
 			? [h('p.result-file', { dir: 'auto' }, file.name),
-				byTicket(app, authors[file.name]), inspect(app, file, view, current)]
+				byTicket(app, authors[file.name], file, view), inspect(app, file, view, current)]
 			: h('p.dim', {}, view.comparing ? t`These tickets left the files unchanged.` : t`Nothing changed.`)));
 }
 
 /** Why a file is the way it is stands in the tickets that changed it. */
-function byTicket(app, authors) {
+function byTicket(app, authors, file, view) {
 	const tickets = Array.isArray(authors) ? authors.filter(index => app.rows[index]) : [];
-	return tickets.length > 0 && h('p.authors', {}, h('span.dim', {}, t`Changed by `),
+	const current = () => app.view === 'result' && app.preview === view && !app.form && view.revision &&
+		chosenRevision(app) === view.revision && view.full.files[view.full.file] === file;
+	return (tickets.length > 0 || current()) && h('p.authors', {},
+		tickets.length > 0 && h('span.dim', {}, t`Changed by `),
 		tickets.map((index, i) => [i > 0 && ', ', h('button.link', {
 			key: index, type: 'button', onclick: () => app.select(index),
-		}, app.rows[index].title)]));
+		}, app.rows[index].title)]),
+		current() && h('button.link.file-evidence', {
+			type: 'button', 'data-result': 'evidence', 'aria-haspopup': 'dialog',
+			onclick: event => {
+				if (current()) return openExplanation(app, undefined, undefined, event.currentTarget,
+					{ query: file.name, exactFile: 'integrated', detail: true, preview: view });
+			},
+		}, t`Checks for this file`));
 }
 
 function diffCommand(app, current) {
