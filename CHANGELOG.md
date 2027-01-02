@@ -6,6 +6,16 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.26.1] — 2027-01-02
+
+### 台灣繁體中文介面
+
+- 桌面版、網頁版與終端機統一使用「任務」，並以「項」計數。派工、進度與審查說明採用和官網一致的用詞。
+
+### Traditional Chinese (Taiwan)
+
+- Updated the Traditional Chinese (Taiwan) task, dispatch, progress and review wording in the desktop app, browser workspace and CLI to match the website.
+
 ## [0.26.0] — 2027-01-02
 
 ### 輸入需求，讓代理分工
