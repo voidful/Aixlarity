@@ -1,12 +1,12 @@
 <div class="chapter-header">
     <span class="chapter-number">做一個多代理 harness</span>
     <h1>代理如何交接工作？</h1>
-    <p class="chapter-desc">每個代理都在自己的目錄工作。系統會轉交相依工單的摘要、介面約定和你的指示，讓下一位代理接著做。</p>
+    <p class="chapter-desc">每個代理都在自己的目錄工作。系統會轉交相依任務的摘要、介面約定和你的指示，讓下一位代理接著做。</p>
 </div>
 
 <div class="content-body">
     <h2>為什麼透過系統交接？</h2>
-    <p>代理說「API 已經改好了」，其他代理該依哪個版本開發？對話可能過時，也要消耗額度。工單以通過檢查並完成整合的程式碼為準。</p>
+    <p>代理說「API 已經改好了」，其他代理該依哪個版本開發？對話可能過時，也要消耗額度。任務以通過檢查並完成整合的程式碼為準。</p>
     <p>每種交接資料都有明確的來源和傳遞時機。</p>
     <div class="comparison-table" data-plain>
         <table>
@@ -20,18 +20,18 @@
                     <td>開始工作時，直接在自己的目錄裡</td>
                 </tr>
                 <tr>
-                    <td><strong>相依工單的摘要</strong></td>
-                    <td>做完那張工單的代理，最多 300 字</td>
+                    <td><strong>相依任務的摘要</strong></td>
+                    <td>做完那項任務的代理，最多 300 字</td>
                     <td>開始工作時</td>
                 </tr>
                 <tr>
                     <td><strong>約定</strong></td>
-                    <td>規劃代理寫在工單裡，由做那張工單的代理負責</td>
+                    <td>規劃代理寫在任務裡，由做那項任務的代理負責</td>
                     <td>開始工作時；約定改變時會再通知一次</td>
                 </tr>
                 <tr>
                     <td><strong>別人的發現</strong></td>
-                    <td>做完工單的代理，每張最多三條，要指出檔案</td>
+                    <td>做完任務的代理，每項最多三條，要指出檔案</td>
                     <td>開始工作時</td>
                 </tr>
                 <tr>
@@ -48,7 +48,7 @@
         </table>
     </div>
 
-    <h2>接手工單時，代理會收到什麼？</h2>
+    <h2>接手任務時，代理會收到什麼？</h2>
     <p>每個代理都從零開始，沒看過計畫，也不知道別人在做什麼。這段文字由程式組成，格式每次都一樣：</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">開場的內容（節錄，以 receipt 為例）</span></div>
@@ -84,26 +84,26 @@ If the ticket cannot be done within these limits, change nothing and say why.
     <p>你可以在代理執行任務時補充指示。系統會先把指示存成檔案，等代理下次使用工具，再把指示和工具回傳的結果一起交給代理。指示的開頭會標示 <code>Message from the user</code>。</p>
     <ul>
         <li><strong>查看誰已讀取指示。</strong> 你可以收回指示。已讀取的代理會收到通知，得知這項指示不再適用。</li>
-        <li><strong>指定接收對象。</strong> 你可以只選幾張工單，也可以把指示傳給所有代理。選擇所有代理時，稍後才開始工作的代理也會收到。</li>
-        <li><strong>調整工作範圍時，請直接修改工單。</strong> 修改說明或檢查項目後，代理會先暫停，再讀取更新後的工單。</li>
+        <li><strong>指定接收對象。</strong> 你可以只選幾項任務，也可以把指示傳給所有代理。選擇所有代理時，稍後才開始工作的代理也會收到。</li>
+        <li><strong>調整工作範圍時，請直接修改任務。</strong> 修改說明或檢查項目後，代理會先暫停，再讀取更新後的任務。</li>
     </ul>
 
-    <h2>先約定介面，讓工單平行執行</h2>
-    <p>如果後續工單只需要知道函式名稱、參數和可能回傳的錯誤，就可以把這些資訊寫成<strong>約定</strong>。後續工單用 <code>relies_on</code> 指定提供約定的工單，即可先依照約定實作。</p>
+    <h2>先約定介面，讓任務平行執行</h2>
+    <p>如果後續任務只需要知道函式名稱、參數和可能回傳的錯誤，就可以把這些資訊寫成<strong>約定</strong>。後續任務用 <code>relies_on</code> 指定提供約定的任務，即可先依照約定實作。</p>
     <div class="code-window slim">
-        <div class="window-header"><span class="window-title">前置工單還沒完成時，代理會收到這段說明</span></div>
+        <div class="window-header"><span class="window-title">前置任務還沒完成時，代理會收到這段說明</span></div>
         <div class="window-body"><pre class="prose"><code># Being made right now by other agents
 
 Your ticket builds on this, and it is not in your files yet. Do not wait for it, do
 not write it yourself, and do not put anything in its place. Write your part as if
 it were there, exactly as promised: …</code></pre></div>
     </div>
-    <p>後續工單可以提早開始，但仍須等提供約定的工單整合後，才能一起驗收。</p>
-    <p><strong>約定改變時，受影響的代理會收到通知。</strong> 負責的代理發現做不到時，在摘要最後寫一行 <code>Promise:</code>，說明實際變成什麼。系統會通知所有依照舊約定執行的代理，已完成的相關工單也會重新開啟。</p>
-    <p>一項實驗在程式介面改變時主動通知受影響的代理，救回了 82% 原本會失敗的執行（<a href="https://arxiv.org/abs/2609.25396">2609.25396</a>）。只有用到這個介面的工單會收到通知，以免其他代理分心。</p>
+    <p>後續任務可以提早開始，但仍須等提供約定的任務整合後，才能一起驗收。</p>
+    <p><strong>約定改變時，受影響的代理會收到通知。</strong> 負責的代理發現做不到時，在摘要最後寫一行 <code>Promise:</code>，說明實際變成什麼。系統會通知所有依照舊約定執行的代理，已完成的相關任務也會重新開啟。</p>
+    <p>一項實驗在程式介面改變時主動通知受影響的代理，救回了 82% 原本會失敗的執行（<a href="https://arxiv.org/abs/2609.25396">2609.25396</a>）。只有用到這個介面的任務會收到通知，以免其他代理分心。</p>
 
     <h2>如何把發現轉告其他代理？</h2>
-    <p>代理做完時可以多寫幾行，每張工單最多三條：</p>
+    <p>代理做完時可以多寫幾行，每項任務最多三條：</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">代理寫在摘要最後的發現</span></div>
         <div class="window-body"><pre><code>Found [src/store.rs]: rows are sorted by key already
@@ -141,7 +141,7 @@ Tried [package.json]: fake timers, but the runner ignores them</code></pre></div
     <p>在畫面上方的 findings 可以看到全部的發現；終端機用 <code>aixlarity goal findings</code>。</p>
 
     <h2>工作交接時留下什麼</h2>
-    <p>代理會換人：次數用完、逾時、對話遺失，或發生文字衝突。新代理拿到的是工單和<strong>舊的差異</strong>，不是舊的對話。</p>
+    <p>代理會換人：次數用完、逾時、對話遺失，或發生文字衝突。新代理拿到的是任務和<strong>舊的差異</strong>，不是舊的對話。</p>
     <div class="comparison-table" data-plain>
         <table>
             <thead>
@@ -161,7 +161,7 @@ Tried [package.json]: fake timers, but the runner ignores them</code></pre></div
                 <tr>
                     <td>你選「重新開始」</td>
                     <td>最新的程式碼</td>
-                    <td>只有工單和你給的指示</td>
+                    <td>只有任務和你給的指示</td>
                 </tr>
             </tbody>
         </table>
@@ -169,7 +169,7 @@ Tried [package.json]: fake timers, but the runner ignores them</code></pre></div
     <p>不交接對話有兩個理由：舊對話裡有很多走錯的路，而且不同廠商的代理讀不懂彼此的對話。</p>
 
     <h2>如何避免同時修改同一個檔案？</h2>
-    <p>一項比較中，每個檔案只由一個代理寫，成功率是 92.1%；大家都能寫時是 44.3%（<a href="https://arxiv.org/abs/2603.21489">2603.21489</a>）。所以兩張工單的範圍重疊時，預設不會同時執行。</p>
+    <p>一項比較中，每個檔案只由一個代理寫，成功率是 92.1%；大家都能寫時是 44.3%（<a href="https://arxiv.org/abs/2603.21489">2603.21489</a>）。所以兩項任務的範圍重疊時，預設不會同時執行。</p>
     <p>確定沒問題時，可以在目標裡設 <code>allow_overlap</code>。衝突仍然會在整合時被抓到，只是要重做的機會變多。</p>
     <div class="callout callout-info">
         <div class="callout-title">對應的程式碼</div>

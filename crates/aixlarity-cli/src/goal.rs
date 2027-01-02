@@ -653,7 +653,7 @@ async fn plan_or_resume(goals: &Goals, command: PlanCommands, format: Format) ->
                 println!(
                     "{}",
                     local_format!(
-                        "另一個行程正在為 {} 規劃工單。請執行 aixlarity goal status {} 查看進度。",
+                        "另一個行程正在為 {} 規劃任務。請執行 aixlarity goal status {} 查看進度。",
                         "Another process works on {} and makes a plan. To see it: aixlarity goal \
                      status {}",
                         store.id(),
@@ -875,7 +875,7 @@ async fn manage_tickets(goals: &Goals, command: TicketCommands, format: Format) 
                 let (patch, binding) = goals.ticket_preview(&store, &ticket.id, limit).await?;
                 if binding != pending.map(|p| (p.review, p.commit.clone())) {
                     return Err(io::Error::other(tr(
-                        "審查狀態已變更，請重新查看工單。",
+                        "審查狀態已變更，請重新查看任務。",
                         "Review changed. Read the ticket again.",
                     )));
                 }
@@ -944,7 +944,7 @@ async fn manage_tickets(goals: &Goals, command: TicketCommands, format: Format) 
                 aixlarity_core::goals::journal::now_ms(),
                 source.as_deref(),
             ).ok_or_else(|| io::Error::other(local_format!(
-                "這張工單不在目前的等待來源清單中。請執行 aixlarity goal waits {} 查看最新清單。",
+                "這項任務不在目前的等待來源清單中。請執行 aixlarity goal waits {} 查看最新清單。",
                 "That ticket is not a current wait source. Run aixlarity goal waits {} for the latest list.",
                 board.goal,
             )))?;
@@ -1053,7 +1053,7 @@ async fn manage_tickets(goals: &Goals, command: TicketCommands, format: Format) 
             let report = store.deliveries(&board, note);
             let (diff, follow_up_diff) = if let Some(ticket) = &patch {
                 let change = report.work(ticket).ok_or_else(|| io::Error::other(tr(
-                    "這張工單沒有可供核對的整合成果。請確認指示編號和交付狀態。",
+                    "這項任務沒有可供核對的整合成果。請確認指示編號和交付狀態。",
                     "No integrated change to inspect for this ticket. Check the instruction number and delivery status.",
                 )))?;
                 let hub = aixlarity_core::goals::repo::Hub::open(store.hub());
@@ -1069,7 +1069,7 @@ async fn manage_tickets(goals: &Goals, command: TicketCommands, format: Format) 
                         print!("{diff}");
                     }
                     if let Some(correction) = follow_up_diff {
-                        println!("\n{}", tr("修正工單的變更", "Follow-up changes"));
+                        println!("\n{}", tr("修正任務的變更", "Follow-up changes"));
                         print!("{correction}");
                     }
                 }
@@ -1169,7 +1169,7 @@ async fn manage_tickets(goals: &Goals, command: TicketCommands, format: Format) 
                 println!(
                     "{}",
                     local_format!(
-                        "已送出新增修正工單 {id} 的請求。請查看工單清單確認結果。",
+                        "已送出新增修正任務 {id} 的請求。請查看任務清單確認結果。",
                         "Requested follow-up {id}. Check the ticket list for its status."
                     )
                 );
@@ -1177,7 +1177,7 @@ async fn manage_tickets(goals: &Goals, command: TicketCommands, format: Format) 
                 println!(
                     "{}",
                     local_format!(
-                        "已新增修正工單 {id}，目前暫緩。",
+                        "已新增修正任務 {id}，目前暫緩。",
                         "Follow-up {id} is on hold."
                     )
                 );
@@ -1414,10 +1414,10 @@ fn parse_quotas(items: Vec<String>) -> io::Result<Quotas> {
 fn taiwan_cost(price: Price) -> String {
     let (low, high) = (price.low_usd, price.high_usd);
     if price.own {
-        format!("這個專案過去 {} 張有費用紀錄的工單，費用的第 25 至第 75 百分位為 US${low:.2} 到 US${high:.2}。", price.tickets)
+        format!("這個專案過去 {} 項有費用紀錄的任務，費用的第 25 至第 75 百分位為 US${low:.2} 到 US${high:.2}。", price.tickets)
     } else {
         format!(
-            "根據我們的試跑結果，小型工單每張約 US${low:.2} 到 US${high:.2}，大型工單費用更高。"
+            "根據我們的試跑結果，小型任務每項約 US${low:.2} 到 US${high:.2}，大型任務費用更高。"
         )
     }
 }
@@ -1530,7 +1530,7 @@ async fn plan(goals: &Goals, store: &Store, flags: StartFlags, format: Format) -
         println!(
             "{}",
             tr(
-                "規劃代理正在讀取專案並建立工單。",
+                "規劃代理正在讀取專案並建立任務。",
                 "An agent reads the project and writes tickets."
             )
         );
@@ -1731,7 +1731,7 @@ fn describe_plan(board: &Board, view: &GoalView) -> String {
         let mut limits = local_format!("可修改 {}", "may change {}", spec.mandate.write.join(", "));
         if !spec.depends_on.is_empty() {
             limits += &local_format!(
-                "，等工單 {} 完成後開始",
+                "，等任務 {} 完成後開始",
                 "; after {}",
                 spec.depends_on.join(", ")
             );
@@ -1773,7 +1773,7 @@ fn describe_plan(board: &Board, view: &GoalView) -> String {
 fn introduce(board: &Board) -> String {
     let spec = &board.spec;
     let mut text = local_format!(
-        "{}（{}）\n  共 {} 張工單，最多 {} 個代理（{}{}）\n",
+        "{}（{}）\n  共 {} 項任務，最多 {} 個代理（{}{}）\n",
         "{} ({})\n  {} tickets, up to {} agents ({}{})\n",
         spec.title.bold(),
         board.goal,
@@ -1790,7 +1790,7 @@ fn introduce(board: &Board) -> String {
     );
     if !spec.team.is_empty() {
         text += &local_format!(
-            "  新工單也會分派給 {}。\n",
+            "  新任務也會分派給 {}。\n",
             "  New tickets shared with {}.\n",
             spec.team.join(", ")
         );
@@ -1801,7 +1801,7 @@ fn introduce(board: &Board) -> String {
     }
     if let Some(peer) = &spec.reviewer {
         text += &local_format!(
-            "  整合前由 {peer} 互審，費用計入原工單。\n",
+            "  整合前由 {peer} 互審，費用計入原任務。\n",
             "  Peer review with {peer} before integration, billed to the same tickets.\n"
         );
     }
@@ -2052,13 +2052,13 @@ fn filtered_list(goals: &Goals, format: Format, filter: ListFilter) {
             "{}",
             match filter {
                 ListFilter::Unread => tr(
-                    "目前進行中的目標都沒有未讀的工單動態。",
+                    "目前進行中的目標都沒有未讀的任務動態。",
                     "No unread ticket activity in active goals.",
                 ),
                 ListFilter::NeedsYou { .. } =>
                     tr("目前沒有目標等你處理。", "No goals need your attention."),
                 ListFilter::Quiet => tr(
-                    "目前沒有超過 3 分鐘沒新動態的執行或互審工單。",
+                    "目前沒有超過 3 分鐘沒新動態的執行或互審任務。",
                     "No active tickets have gone more than 3 minutes without an update."
                 ),
             }
@@ -2402,7 +2402,7 @@ mod tests {
         assert_eq!(
             numbers(&view()),
             tr(
-                "已整合 4/9 張工單，2 張執行中，3 張等你處理，已用約 US$1.23／預算 US$5.00",
+                "已整合 4/9 項任務，2 項執行中，3 項等你處理，已用約 US$1.23／預算 US$5.00",
                 "4/9 integrated, 2 working, 3 waiting for you, about $1.23 of $5.00"
             )
         );
@@ -2434,7 +2434,7 @@ mod tests {
         let text = describe_need(&need, "g-1");
         assert!(
             text.contains(tr(
-                "可能刪除或破壞資料（2 張工單）",
+                "可能刪除或破壞資料（2 項任務）",
                 "destructive operation (2 tickets)"
             )),
             "{text}"

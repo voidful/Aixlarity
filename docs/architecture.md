@@ -1,6 +1,6 @@
 # Aixlarity 多代理協作平台架構
 
-Aixlarity 讓多個 AI 代理在同一個專案分工。使用者提出目標、設定額度、修正分工，最後決定是否套用成果。Rust 核心負責派工、工具權限、隔離、驗收與整合。代理回報完成後，工單還要經過檢查。
+Aixlarity 讓多個 AI 代理在同一個專案分工。使用者提出目標、設定額度、修正分工，最後決定是否套用成果。Rust 核心負責派工、工具權限、隔離、驗收與整合。代理回報完成後，任務還要經過檢查。
 
 先執行 `aixlarity ui`，開啟範例專案，就能用模擬代理觀察整個流程。想對照程式碼，可以從[目標模式](../crates/aixlarity-core/src/goals.rs)和[協作畫面](../crates/aixlarity-cli/ui/)開始。
 
@@ -8,7 +8,7 @@ Aixlarity 讓多個 AI 代理在同一個專案分工。使用者提出目標、
 
 | 入口 | 如何連線 | 可操作的範圍 |
 | --- | --- | --- |
-| `aixlarity app` | 桌面視窗連到本機服務。macOS 套件使用 Swift 和系統 WebKit，透過管線向 `app --shell` 取得連結 | 專案、額度、工單、審查與驗收 |
+| `aixlarity app` | 桌面視窗連到本機服務。macOS 套件使用 Swift 和系統 WebKit，透過管線向 `app --shell` 取得連結 | 專案、額度、任務、審查與驗收 |
 | `aixlarity ui` | 瀏覽器開啟同一套畫面。服務只監聽 `127.0.0.1` | 由連結與工作階段決定權限。旁觀者只能查看指定目標 |
 | `aixlarity goal` | 命令列直接使用 Rust 核心 | 規劃、執行、調整、檢視與套用目標，可輸出 JSON |
 | [網頁版](../packaging/codespaces/) | 在使用者自己的 GitHub Codespace 執行，經由 GitHub 轉送 | 代理、工具與專案留在該 Codespace |
@@ -21,11 +21,11 @@ macOS 與 Linux 可在本機執行代理，Windows 透過 [WSL 2 安裝](../pack
 ## Goal Pipeline
 
 ```text
-目標與驗收條件 → 規劃工單 → 使用者確認計畫
+目標與驗收條件 → 規劃任務 → 使用者確認計畫
                                 ↓
                   依相依關係、修改範圍和額度派工
                      ↙          ↓          ↘
-                 工單 A       工單 B       工單 C
+                 任務 A       任務 B       任務 C
                 各自使用獨立的工作目錄和工具權限
                      ↘          ↓          ↙
                     交接防護 → 在乾淨的副本驗收
@@ -35,9 +35,9 @@ macOS 與 Linux 可在本機執行代理，Windows 透過 [WSL 2 安裝](../pack
                    逐張整合並重測 → 使用者決定是否套用
 ```
 
-### 1. 從目標拆出可以驗收的工單
+### 1. 從目標拆出可以驗收的任務
 
-[規劃代理](../crates/aixlarity-core/src/goals/planner.rs)在唯讀環境擬定計畫。工單列出可修改的檔案、相依關係、執行工具和驗收條件。也可以自行匯入計畫。開始工作前，使用者能確認複製範圍，包含尚未提交的變更。
+[規劃代理](../crates/aixlarity-core/src/goals/planner.rs)在唯讀環境擬定計畫。任務列出可修改的檔案、相依關係、執行工具和驗收條件。也可以自行匯入計畫。開始工作前，使用者能確認複製範圍，包含尚未提交的變更。
 
 ### 2. 依各家工具的額度派工
 
@@ -47,7 +47,7 @@ macOS 與 Linux 可在本機執行代理，Windows 透過 [WSL 2 安裝](../pack
 
 [執行介面](../crates/aixlarity-core/src/goals/executor.rs)讓每個代理在自己的工作目錄內執行。[Claude Code](../crates/aixlarity-core/src/goals/claude.rs)、[Codex 與 ACP 工具](../crates/aixlarity-core/src/goals/vendors.rs)各自處理通訊協定。對每個執行者分開驗證登入方式、可用工具與權限。通訊協定可以連線，不代表該工具已能安全接單。Muse Code 和 Grok Build 的驗證範圍見 [ACP 測試](../experiments/acp/README.md)。
 
-[工具權限](../crates/aixlarity-core/src/goals/gate.rs)與[沙箱](../crates/aixlarity-core/src/goals/sandbox.rs)各自執行限制。高影響操作每次都需核准。相同問題可以合併顯示，核准只涵蓋畫面列出的指令。需要服務的驗收可依 `.aixlarity/services.json` [分別啟動服務](../crates/aixlarity-core/src/goals/services.rs)，避免共用其他工單留下的資料。
+[工具權限](../crates/aixlarity-core/src/goals/gate.rs)與[沙箱](../crates/aixlarity-core/src/goals/sandbox.rs)各自執行限制。高影響操作每次都需核准。相同問題可以合併顯示，核准只涵蓋畫面列出的指令。需要服務的驗收可依 `.aixlarity/services.json` [分別啟動服務](../crates/aixlarity-core/src/goals/services.rs)，避免共用其他任務留下的資料。
 
 ### 4. 防止子代理或工具把不可信的內容帶進下一輪
 
@@ -67,9 +67,9 @@ macOS 與 Linux 可在本機執行代理，Windows 透過 [WSL 2 安裝](../pack
 
 ## 追蹤與復原
 
-[事件紀錄](../crates/aixlarity-core/src/goals/journal.rs)按順序寫入 `journal.jsonl`，[工單狀態](../crates/aixlarity-core/src/goals/board.rs)可從紀錄重建。中斷後能接續工作。畫面透過[增量更新](../crates/aixlarity-core/src/goals/follow.rs)取得變動，並以[進度摘要](../crates/aixlarity-core/src/goals/recap.rs)呈現使用者上次確認後發生的事。
+[事件紀錄](../crates/aixlarity-core/src/goals/journal.rs)按順序寫入 `journal.jsonl`，[任務狀態](../crates/aixlarity-core/src/goals/board.rs)可從紀錄重建。中斷後能接續工作。畫面透過[增量更新](../crates/aixlarity-core/src/goals/follow.rs)取得變動，並以[進度摘要](../crates/aixlarity-core/src/goals/recap.rs)呈現使用者上次確認後發生的事。
 
-[指示追蹤](../crates/aixlarity-core/src/goals/view/deliveries.rs)依每張工單的紀錄顯示交付情形。收到訊息仍需驗收成果，收回指示也不會撤銷已執行的操作。桌面與瀏覽器使用[同一個畫面](../crates/aixlarity-cli/ui/deliveries.js)，命令列可用 `aixlarity goal deliveries --json`。
+[指示追蹤](../crates/aixlarity-core/src/goals/view/deliveries.rs)依每項任務的紀錄顯示交付情形。收到訊息仍需驗收成果，收回指示也不會撤銷已執行的操作。桌面與瀏覽器使用[同一個畫面](../crates/aixlarity-cli/ui/deliveries.js)，命令列可用 `aixlarity goal deliveries --json`。
 
 ## 手機和自願回饋的資料範圍
 

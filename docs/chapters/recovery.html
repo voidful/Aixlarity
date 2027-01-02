@@ -1,7 +1,7 @@
 <div class="chapter-header">
     <span class="chapter-number">做一個多代理 harness</span>
     <h1>工作中斷後怎麼接續？</h1>
-    <p class="chapter-desc">電腦重新啟動時，哪些工單已經整合？哪些需要重試？系統會讀取每個目標的事件紀錄，還原最後的進度。</p>
+    <p class="chapter-desc">電腦重新啟動時，哪些任務已經整合？哪些需要重試？系統會讀取每個目標的事件紀錄，還原最後的進度。</p>
 </div>
 
 <div class="content-body">
@@ -68,7 +68,7 @@
         </table>
     </div>
     <p>第二項容易漏掉：主程式被 <code>kill -9</code> 時，它啟動的程式不會跟著結束。所以每個子行程都先留一張便條，重新啟動時照著便條清理，才不會有兩組檢查同時跑。</p>
-    <p>我們用 100 個模擬代理處理 1,000 張工單，整合到一半時強制結束，重新啟動後全部整合，沒有遺漏或重複。這項測試在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-cli/tests/goals.rs">goals.rs</a>，平常執行較小的版本。</p>
+    <p>我們用 100 個模擬代理處理 1,000 項任務，整合到一半時強制結束，重新啟動後全部整合，沒有遺漏或重複。這項測試在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-cli/tests/goals.rs">goals.rs</a>，平常執行較小的版本。</p>
 
     <h2>多個視窗如何共用一份紀錄？</h2>
     <p>桌面版和終端機可以同時開啟同一個目標。只有取得鎖定的程式能寫入紀錄，其他程式則把請求放進收件匣，交給它依序處理。每個請求都有編號，程式中斷後再啟動，也不會重複執行。</p>
@@ -83,7 +83,7 @@
             <tbody>
                 <tr>
                     <td><code>aixlarity goal drain</code></td>
-                    <td>完成目前工單後暫停</td>
+                    <td>完成目前任務後暫停</td>
                     <td>讓手上的工作先告一段落</td>
                 </tr>
                 <tr>
@@ -99,7 +99,7 @@
             </tbody>
         </table>
     </div>
-    <p>三種都能用 <code>aixlarity goal resume</code> 繼續。額度用完時系統也會自己暫停，時間到再接著做。這不算工單失敗，不會用掉重試的次數。</p>
+    <p>三種都能用 <code>aixlarity goal resume</code> 繼續。額度用完時系統也會自己暫停，時間到再接著做。這不算任務失敗，不會用掉重試的次數。</p>
 
     <h2>成果在套用前存放在哪裡？</h2>
     <p>代理在自己的小型複本裡工作，成果放在目標專屬的 Git 儲存庫。它借用你專案已有的內容，所以不必整份複製，也不會在你的專案裡留下分支。</p>

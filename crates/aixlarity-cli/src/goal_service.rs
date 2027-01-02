@@ -276,7 +276,7 @@ impl GoalService {
             .map(|view| {
                 let (counts, needs) = (&view.counts, view.needs.len());
                 let mut line = local_format!(
-                    "{}：已整合 {}/{} 張工單，{} 張執行中",
+                    "{}：已整合 {}/{} 項任務，{} 項執行中",
                     "{}: {} of {} tickets integrated, {} being worked on",
                     view.title,
                     counts.integrated,

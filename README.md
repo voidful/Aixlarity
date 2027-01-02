@@ -5,7 +5,7 @@
 <h1 align="center">Aixlarity</h1>
 
 <p align="center">
-  <strong>多個 AI 分工，彼此把關。</strong>
+  <strong>寫下需求，AI 自動分工。</strong>
 </p>
 
 <p align="center">
@@ -33,38 +33,38 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/aixlarity-ui-zh-timeline.webp" alt="時間軸顯示 30 張工單。左側依資料夾分區，中間的直線標示目前時間，右欄列出需要你決定的事。">
+  <img src="docs/assets/aixlarity-ui-zh-timeline.webp" alt="時間軸顯示 30 項任務。左側依資料夾分區，中間的直線標示目前時間，右欄列出需要你決定的事。">
 </p>
 
-Aixlarity 是開放原始碼的多代理協作平台。你可以讓 **Claude Code、Codex 和 Antigravity** 同時開發一個專案。每個代理在獨立的工作目錄中處理工單。開啟**模型互審**後，另一個模型會在測試通過後核對需求，發現問題就退回修改。最後由你決定是否套用到專案。
+Aixlarity 是開放原始碼的多代理協作平台。你可以讓 **Claude Code、Codex 和 Antigravity** 同時開發一個專案。每個代理在獨立的工作目錄中處理任務。開啟**模型互審**後，另一個模型會在測試通過後核對需求，發現問題就退回修改。最後由你決定是否套用到專案。
 
 它也是一份教材：[網站](https://aixlarity.com/harness/)用真實的輸出和原始碼，說明怎麼做一個多代理協作的 harness，以及怎麼管理代理的工具使用。
 
-在**協作**檢視中，展開一張工單就能追蹤它影響的後續工作，也可以依最新動態找出正在審查或需要你決定的工單。開啟**派工預覽**，可依等待原因篩選，或直接追到修改範圍重疊的工單。離開一陣子後，開啟**進度回顧**，就能看見上次已讀後哪些工單改由其他代理接手、哪些曾失敗、哪些已經整合。 [分享實際使用經驗](https://aixlarity.com/feedback/index.html?lang=zh-TW) · [參與試用，轉傳中英文邀請](https://aixlarity.com/participate/)
+在**協作**檢視中，展開一項任務就能追蹤它影響的後續工作，也可以依最新動態找出正在審查或需要你決定的任務。開啟**派工預覽**，可依等待原因篩選，或直接追到修改範圍重疊的任務。離開一陣子後，開啟**進度回顧**，就能看見上次已讀後哪些任務改由其他代理接手、哪些曾失敗、哪些已經整合。 [分享實際使用經驗](https://aixlarity.com/feedback/index.html?lang=zh-TW) · [參與試用，轉傳中英文邀請](https://aixlarity.com/participate/)
 
-按 **G** 或點 **其他目標** 開啟[跨專案進度總覽](https://aixlarity.com/many-agents/#overview)。選 **等你處理**，依原因篩選待辦，先看影響最多後續工單或等待最久的請求。點選目標就能查看對應的待辦，核准前可先確認實際指令。命令列用 `aixlarity goal list --needs-you --oldest-first` 查看目前專案。
+按 **G** 或點 **其他目標** 開啟[跨專案進度總覽](https://aixlarity.com/many-agents/#overview)。選 **等你處理**，依原因篩選待辦，先看影響最多後續任務或等待最久的請求。點選目標就能查看對應的待辦，核准前可先確認實際指令。命令列用 `aixlarity goal list --needs-you --oldest-first` 查看目前專案。
 
-想知道哪個代理最久沒回報？在[**協作**](https://aixlarity.com/many-agents/#activity)選**最久沒更新**。執行或互審超過 3 分鐘沒新動態時，畫面上方也會出現提示。先核對工單 ID 和這一回合的時限。編譯或互審可能還在進行。命令列可用 `aixlarity goal list --quiet-agents` 和 `aixlarity goal status GOAL_ID --activity`。
+想知道哪個代理最久沒回報？在[**協作**](https://aixlarity.com/many-agents/#activity)選**最久沒更新**。執行或互審超過 3 分鐘沒新動態時，畫面上方也會出現提示。先核對任務 ID 和這一回合的時限。編譯或互審可能還在進行。命令列可用 `aixlarity goal list --quiet-agents` 和 `aixlarity goal status GOAL_ID --activity`。
 
-離開一陣子後，選[**未讀進度**](https://aixlarity.com/many-agents/#unread)，把**工單動態**改成**失敗或中斷後已整合**，就能找出代理遇到問題後又完成的工單。執行 `aixlarity goal list --unread` 和 `aixlarity goal recap --goal GOAL_ID` 也能查看目前專案的動態。標示已讀不會核准指令或套用成果。
+離開一陣子後，選[**未讀進度**](https://aixlarity.com/many-agents/#unread)，把**任務動態**改成**失敗或中斷後已整合**，就能找出代理遇到問題後又完成的任務。執行 `aixlarity goal list --unread` 和 `aixlarity goal recap --goal GOAL_ID` 也能查看目前專案的動態。標示已讀不會核准指令或套用成果。
 
-選[**交接曾遭攔截**](https://aixlarity.com/many-agents/#recap-search)可查看哪些工單受影響，並分辨一般交接和互審交接。回顧超過 12 張工單時，可用名稱、ID 或目前負責的代理搜尋。按一次 Enter 移到結果，再按一次開啟工單。
+選[**交接曾遭攔截**](https://aixlarity.com/many-agents/#recap-search)可查看哪些任務受影響，並分辨一般交接和互審交接。回顧超過 12 項任務時，可用名稱、ID 或目前負責的代理搜尋。按一次 Enter 移到結果，再按一次開啟任務。
 
-先前要求修正的成果，哪些可以核對了？用**成果需要修正**[篩選各專案的待辦](https://aixlarity.com/many-agents/#corrections)，逐則核對同一張工單上的不同指示。命令列用 `aixlarity goal deliveries --issues --goal GOAL_ID` 查看。
+先前要求修正的成果，哪些可以核對了？用**成果需要修正**[篩選各專案的待辦](https://aixlarity.com/many-agents/#corrections)，逐則核對同一項任務上的不同指示。命令列用 `aixlarity goal deliveries --issues --goal GOAL_ID` 查看。
 
-已有工單檔案時，展開**貼上 JSON 格式的工單**，貼上內容後按**顯示計畫**。若格式有誤，可直接[選取出錯的那一行](https://aixlarity.com/many-agents/#import)修正。確認各張工單能改哪些檔案、會執行哪些驗收指令後，再開始執行。
+已有任務檔案時，展開**貼上 JSON 格式的任務**，貼上內容後按**顯示計畫**。若格式有誤，可直接[選取出錯的那一行](https://aixlarity.com/many-agents/#import)修正。確認各項任務能改哪些檔案、會執行哪些驗收指令後，再開始執行。
 
-多張工單都在等時，先開啟[等待總覽](https://aixlarity.com/many-agents/#wait-overview)，看看哪些在等同一張工單、哪些還有其他等待原因。可用工單名稱或 ID 搜尋。終端機執行 `aixlarity goal waits`，加上 `--source 工單ID` 查看受影響的工作。也可以直接試試[網路商店練習](https://aixlarity.com/try/#shop)。
+多項任務都在等時，先開啟[等待總覽](https://aixlarity.com/many-agents/#wait-overview)，看看哪些在等同一項任務、哪些還有其他等待原因。可用任務名稱或 ID 搜尋。終端機執行 `aixlarity goal waits`，加上 `--source 任務ID` 查看受影響的工作。也可以直接試試[網路商店練習](https://aixlarity.com/try/#shop)。
 
-工單遲遲沒有進展時，選[追查等待原因](https://aixlarity.com/many-agents/#trace)，就能沿著相依關係查出哪些工單還在等核准、等整合，或和其他工單修改了同一批檔案。終端機也能用 `aixlarity goal ticket` 查看。若要看台灣繁中說明，可執行 `AIXLARITY_LANG=zh-TW aixlarity goal --help`。
+任務遲遲沒有進展時，選[追查等待原因](https://aixlarity.com/many-agents/#trace)，就能沿著相依關係查出哪些任務還在等核准、等整合，或和其他任務修改了同一批檔案。終端機也能用 `aixlarity goal ticket` 查看。若要看台灣繁中說明，可執行 `AIXLARITY_LANG=zh-TW aixlarity goal --help`。
 
-其他代理還在工作時，可先[查看已整合的成果](https://aixlarity.com/many-agents/#result-review)。有新的工單完成整合後，按**查看新增變更**就能知道哪些檔案又改了、由哪張工單負責。套用或推送前會核對畫面上的版本。終端機可用 `aixlarity goal diff --json` 取得版本，再用 `--revision` 指定要套用或推送的版本。
+其他代理還在工作時，可先[查看已整合的成果](https://aixlarity.com/many-agents/#result-review)。有新的任務完成整合後，按**查看新增變更**就能知道哪些檔案又改了、由哪項任務負責。套用或推送前會核對畫面上的版本。終端機可用 `aixlarity goal diff --json` 取得版本，再用 `--revision` 指定要套用或推送的版本。
 
-想知道某個檔案是誰改的？在[**協作說明**](https://aixlarity.com/many-agents/#team-report)點檔名，沿著前後工單核對代理分工、曾經失敗的步驟、互審與整合結果。在終端機執行 `aixlarity goal explain GOAL_ID` 也能查看。加上 `--require-checks --json` 可核對交付紀錄。未整合或缺少必要紀錄時，結束碼為 3。另有[查核技能範例](.aixlarity/skills/explain-team/SKILL.md)。
+想知道某個檔案是誰改的？在[**協作說明**](https://aixlarity.com/many-agents/#team-report)點檔名，沿著前後任務核對代理分工、曾經失敗的步驟、互審與整合結果。在終端機執行 `aixlarity goal explain GOAL_ID` 也能查看。加上 `--require-checks --json` 可核對交付紀錄。未整合或缺少必要紀錄時，結束碼為 3。另有[查核技能範例](.aixlarity/skills/explain-team/SKILL.md)。
 
 想先試試看？打開[茶飲訂單](https://aixlarity.com/try/#shop)，展開「協作說明」。先重試小計，再從頭來一次，改成先處理授權。兩條路徑都能完成訂單，整合時重跑的檢查卻不同。練習使用模擬代理的實際執行紀錄，免安裝也不花模型額度。
 
-在[**找待辦**](https://aixlarity.com/many-agents/#requests)搜尋工單，核對並只勾選要處理的那一張。若有人在另一個視窗修改同一張工單，你的草稿會保留，可先比對衝突再儲存。
+在[**找待辦**](https://aixlarity.com/many-agents/#requests)搜尋任務，核對並只勾選要處理的那一項。若有人在另一個視窗修改同一項任務，你的草稿會保留，可先比對衝突再儲存。
 
 想告訴我們哪一步最難用？桌面版的[使用分析](https://aixlarity.com/faq/#desktop-analytics)預設關閉，開啟後可選「分享遇到的問題或需求」。按「確認送出」才會傳送答案。
 
@@ -74,7 +74,7 @@ Aixlarity 是開放原始碼的多代理協作平台。你可以讓 **Claude Cod
 
 在桌面版 0.24.1 以上開啟目標，選「分享」→「複製配對指令」。在專案資料夾的終端機執行指令，再依[手機配對說明](https://aixlarity.com/many-agents/#mobile)輸入配對碼並核對帳號。若改用瀏覽器，「完整操作連結」可核准指令，只限自己的裝置使用。讓同事查看目標及程式碼，請選「唯讀分享連結」。
 
-[iOS 與 Android 預覽版](mobile/README.md)可先離線試用。免費版可連結一台電腦，查看連線狀態和一個目標的簡要進度，包括已整合的工單數、總張數與百分比。若要查看工單狀態、待處理要求、派工原因與預算，或從手機要求暫停，請使用 Pro，並搭配電腦端 0.7.0 以上的 `aixlarity mobile`。電腦端與連線指令都更新到 0.9.0 以上後，其他工單先完成也不會讓同一輪的暫停要求失效。審查與授權仍在電腦上完成。
+[iOS 與 Android 預覽版](mobile/README.md)可先離線試用。免費版可連結一台電腦，查看連線狀態和一個目標的簡要進度，包括已整合的任務數、總數與百分比。若要查看任務狀態、待處理要求、派工原因與預算，或從手機要求暫停，請使用 Pro，並搭配電腦端 0.7.0 以上的 `aixlarity mobile`。電腦端與連線指令都更新到 0.9.0 以上後，其他任務先完成也不會讓同一輪的暫停要求失效。審查與授權仍在電腦上完成。
 
 支援訂閱的版本可在「帳號」查看 [Aixlarity Pro 方案](https://aixlarity.com/faq/#pro)。Pro 最多可連結五台電腦，讓代理做完手邊工作再停，或在電腦預先允許後繼續執行。月繳和年繳均自動續訂，價格與供應情形以商店顯示為準。AI 方案和模型費用另計。[商店送審與封測進度](mobile/store/README.md)
 
@@ -104,17 +104,17 @@ irm https://aixlarity.com/install.ps1 | iex
 aixlarity ui
 ```
 
-瀏覽器會開啟協作畫面，預設只有這台電腦能連線。想先試用，可以按 **開啟示範**，看看 10 個模擬代理如何分工處理 30 張工單。免登入，也不會使用模型額度。
+瀏覽器會開啟協作畫面，預設只有這台電腦能連線。想先試用，可以按 **開啟示範**，看看 10 個模擬代理如何分工處理 30 項任務。免登入，也不會使用模型額度。
 
 - **設定目標**　開啟信任的專案，寫下需求並按 **開始執行**。系統檢查工具、額度和電腦狀況，先選一位代理規劃，再自動分工。勾 **先看計畫** 或寫「等我說可以再動手」可在派工前暫停。成果由你套用。
 - **額度來源**　預設使用已登入的用戶端或指定的本機模型。選 **API 計費** 可切換到付費 API。需要自訂上限、主代理或審查工具時，可開啟 **進階設定**。
-- **模型互審**（選用）可指定另一個模型，在整合前對照需求和實際修改。偏離需求就附理由退回。審查也會讀取專案，並計入工單預算。
-- **[指示追蹤](https://aixlarity.com/many-agents/#deliveries)**　告訴多位代理「請保留原始資料」後，逐張查看工單是否收到指示。整合後可[核對成果](https://aixlarity.com/many-agents/#check-instruction)，開立[修正工單](https://aixlarity.com/many-agents/#follow-up)，再對照兩次變更。設計參考 [DeskFleet 的共用訊息佇列](https://github.com/yet-another-ai/deskfleet/blob/66f1273096b0497f27931e57eb2710ac537f9fb6/docs/content/guide/agents.md#share-a-session-with-your-team)。
+- **模型互審**（選用）可指定另一個模型，在整合前對照需求和實際修改。偏離需求就附理由退回。審查也會讀取專案，並計入任務預算。
+- **[指示追蹤](https://aixlarity.com/many-agents/#deliveries)**　告訴多位代理「請保留原始資料」後，逐項查看任務是否收到指示。整合後可[核對成果](https://aixlarity.com/many-agents/#check-instruction)，開立[修正任務](https://aixlarity.com/many-agents/#follow-up)，再對照兩次變更。設計參考 [DeskFleet 的共用訊息佇列](https://github.com/yet-another-ai/deskfleet/blob/66f1273096b0497f27931e57eb2710ac537f9fb6/docs/content/guide/agents.md#share-a-session-with-your-team)。
 - **[交接防護](https://aixlarity.com/supervision/#handoff)**　子代理或工具回覆夾帶指令時，讓工作先停下來。從「互相監督」選「交接防護」試用六種範例。內建規則可離線使用，也能選用本機模型檢查內容是否切題。
 - **[互相監督](https://aixlarity.com/supervision/)**　按「模擬一次異常」，找出消失的訂單和一定會通過的測試。離線示範不需要金鑰，也不會將專案送到外部服務。
-- **查看進度**　所有工單都在同一條時間軸上，也可以切換成清單。
-- **處理請求**　右欄會先列出影響最多後續工單的請求。
-- **調整分工**　隨時可以新增任務、修改工單、補充指示，也能調整優先順序、代理數和預算上限。
+- **查看進度**　所有任務都在同一條時間軸上，也可以切換成清單。
+- **處理請求**　右欄會先列出影響最多後續任務的請求。
+- **調整分工**　隨時可以新增任務、修改任務、補充指示，也能調整優先順序、代理數和預算上限。
 - **套用成果**　確認差異後，將成果套用到專案，或推送到 GitHub 的新分支。
 
 每一步怎麼做，見[使用說明](https://aixlarity.com/many-agents/)。想邊做邊學，見[練習](exercises/README.md)。
@@ -143,7 +143,7 @@ aixlarity ui
 | 改用 Anthropic API 金鑰 | 已實作，還沒有用真實的金鑰測過 |
 | 從 GitHub 取得專案並將成果推送到新分支 | 已實作，已推送到 GitHub 的新分支。選取專案只用模擬程式測過 |
 | 用 Codex 當代理 | 已實作，最多同時 20 個，用 OpenAI API 金鑰和 `gpt-6-luna` 實際跑過 16 個 |
-| macOS 並行協作 | 已實作，用已登入的 Claude Code、Codex 和 Antigravity 同時完成三張工單，再做相依的第四張。[實測與桌面模擬](experiments/desktop/README.md) |
+| macOS 並行協作 | 已實作，用已登入的 Claude Code、Codex 和 Antigravity 同時完成三項任務，再做相依的第四項。[實測與桌面模擬](experiments/desktop/README.md) |
 | Gemini CLI、Copilot CLI | 已實作，只用替身程式測過 |
 | 驗收時啟動資料庫或伺服器 | 已實作，用 PostgreSQL 測過 |
 | 比一個代理快多少 | [看工作](https://aixlarity.com/scale/)。40 個互不相干的小模組，16 個代理快 2.7 倍，費用約 2.5 倍。互相牽連的小修改，團隊比較慢。只用最便宜的模型量過 |
@@ -157,7 +157,7 @@ aixlarity ui
 ```text
 你說要什麼
    │
-規劃代理（只能讀）── 切成工單：說明、可以改的檔案、檢查
+規劃代理（只能讀）── 切成任務：說明、可以改的檔案、檢查
    │  你看過計畫，按下開始
 派工（程式）─────── 誰先做、誰和誰搶檔案、預算夠不夠
    │
@@ -167,16 +167,16 @@ aixlarity ui
    │
 互審（選用）─────── 另一個模型核對需求與差異。可要求修改或交由你判斷
    │
-整合（程式）─────── 一次一張，合併後再檢查一次
+整合（程式）─────── 一次一項，合併後再檢查一次
    │
 確認差異後，套用到專案或推送到 GitHub
 ```
 
-在 macOS 上登入 Claude Code、Codex 和 Antigravity（`agy login`），開啟專案，在 **進階設定** 的 **並行協作** 按 **一起使用 Claude、Codex 和 Antigravity**。勾 **先看計畫**，再按 **開始規劃**。在 **工單分配** 點代理名稱可一次選取它的工單。相依的工單會等前面的工作整合，單一工作不會硬拆成三份。終端機可用 `aixlarity goal plan "分別實作三個獨立模組和整合測試" --executor claude --with codex --with antigravity --budget 5`。
+在 macOS 上登入 Claude Code、Codex 和 Antigravity（`agy login`），開啟專案，在 **進階設定** 的 **並行協作** 按 **一起使用 Claude、Codex 和 Antigravity**。勾 **先看計畫**，再按 **開始規劃**。在 **任務分配** 點代理名稱可一次選取它的任務。相依的任務會等前面的工作整合，單一工作不會硬拆成三份。終端機可用 `aixlarity goal plan "分別實作三個獨立模組和整合測試" --executor claude --with codex --with antigravity --budget 5`。
 
-**目標模式** 會優先把可獨立驗收的工單分給可用額度較多的工具。依需求和電腦狀況估算，預設最多同時執行 12 個代理，可以依工具調整預算與人數。金額依 API 價格估算。若工具有回報方案用量，也會依剩餘比例分配。執行中可在側欄調整，預算設為 0 即可暫停派工。手動指定的代理、模型及互審規則會保留。
+**目標模式** 會優先把可獨立驗收的任務分給可用額度較多的工具。依需求和電腦狀況估算，預設最多同時執行 12 個代理，可以依工具調整預算與人數。金額依 API 價格估算。若工具有回報方案用量，也會依剩餘比例分配。執行中可在側欄調整，預算設為 0 即可暫停派工。手動指定的代理、模型及互審規則會保留。
 
-展開**調整各家額度**，輸入預算或名額，先看哪些工單會改派、開始或等候。開啟工單核對後，再按**套用額度**。若其他視窗先改了設定，可以保留自己改過的欄位，重新試算。[免安裝試算結帳範例](https://aixlarity.com/try/#allocation) · [操作說明](https://aixlarity.com/many-agents/#allocation)
+展開**調整各家額度**，輸入預算或名額，先看哪些任務會改派、開始或等候。開啟任務核對後，再按**套用額度**。若其他視窗先改了設定，可以保留自己改過的欄位，重新試算。[免安裝試算結帳範例](https://aixlarity.com/try/#allocation) · [操作說明](https://aixlarity.com/many-agents/#allocation)
 
 在終端機加上 `--preview` 只會試算。要取代原設定，請先確認各家額度，再移除 `--preview` 執行一次。
 
@@ -186,9 +186,9 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
 ```
 
 
-在建立目標時選 **模型互審**，或執行 `aixlarity goal plan "讓食譜也能用食材搜尋" --executor claude --reviewer codex --budget 5`。Claude 做的工單由 Codex 審查，改派給 Codex 的工單由 Claude 審查。同一個代理程式搭配兩個不同模型時，請同時指定 `--model` 和 `--reviewer-model`。
+在建立目標時選 **模型互審**，或執行 `aixlarity goal plan "讓食譜也能用食材搜尋" --executor claude --reviewer codex --budget 5`。Claude 做的任務由 Codex 審查，改派給 Codex 的任務由 Claude 審查。同一個代理程式搭配兩個不同模型時，請同時指定 `--model` 和 `--reviewer-model`。
 
-若要讓不同服務商互相監督，勾選 **跨服務商互相監督**，或在上述指令加上 `--supervise`。工具回報的模型和指定版本不符時會暫停工單。若本機檢查發現資料遭刪除、測試遭停用或規則異常，即使審查代理同意，也要先由你確認這次變更。補充指示或重新檢查後，原本的確認就會失效。
+若要讓不同服務商互相監督，勾選 **跨服務商互相監督**，或在上述指令加上 `--supervise`。工具回報的模型和指定版本不符時會暫停任務。若本機檢查發現資料遭刪除、測試遭停用或規則異常，即使審查代理同意，也要先由你確認這次變更。補充指示或重新檢查後，原本的確認就會失效。
 
 也能單獨執行 `aixlarity audit . --no-history` 檢查目前專案，或用 `aixlarity canary --profile demo` 體驗模型檢測。這兩個指令都不會連線至模型。請參閱[操作步驟、資料範圍與報告格式](https://aixlarity.com/supervision/)。
 
@@ -199,7 +199,7 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
 
 | 想知道 | 看哪一章 |
 |--------|----------|
-| 工單要寫什麼，怎麼切才不會互相等 | [切工單](https://aixlarity.com/tickets/) |
+| 任務要寫什麼，怎麼切才不會互相等 | [切任務](https://aixlarity.com/tickets/) |
 | 誰先做，同時開幾個，錢怎麼分 | [派工](https://aixlarity.com/scheduling/) |
 | 怎麼確定真的做好了，合在一起還對嗎 | [驗收與整合](https://aixlarity.com/judging/) |
 | 代理怎麼知道別人做了什麼、你說了什麼 | [代理怎麼合作](https://aixlarity.com/teamwork/) |
@@ -213,7 +213,7 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
 
 | 原則 | 做法 |
 |------|------|
-| **脈絡**（Context） | 點開工單，看得到它被告知什麼、做了什麼、改了哪些檔案 |
+| **脈絡**（Context） | 點開任務，看得到它被告知什麼、做了什麼、改了哪些檔案 |
 | **對照**（Contrast） | 代理的說法和系統的檢查結果分開，還沒證明的事排在最前面 |
 | **後果**（Consequence） | 要你核准的指令寫明為什麼危險，高風險的每次都問 |
 | **可反悔**（Reversibility） | 結果先放在專案外面，放進去之後也能拿出來 |
@@ -224,7 +224,7 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
 
 | 回答 | 例子 | 代理看到什麼 |
 |------|------|--------------|
-| **可以** | 改工單範圍內的檔案、跑測試 | 照常執行 |
+| **可以** | 改任務範圍內的檔案、跑測試 | 照常執行 |
 | **不行** | 改別人的檔案、讀密碼、`git push` | 原因，以及可以改做什麼 |
 | **問你** | `rm -rf`、`sudo` | 等你回答，其他代理照常工作 |
 
@@ -239,8 +239,8 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
 
 兩個練習都用照腳本走的模擬代理，不需要帳號，也不花錢：
 
-1. [指揮很多代理](exercises/01-many-agents/README.md)：10 個代理、30 張工單，處理三種一定會遇到的狀況。
-2. [自己寫一個目標](exercises/02-own-goal/README.md)：四張工單，看代理說謊、闖出範圍，再被系統抓到。
+1. [指揮很多代理](exercises/01-many-agents/README.md)：10 個代理、30 項任務，處理三種一定會遇到的狀況。
+2. [自己寫一個目標](exercises/02-own-goal/README.md)：四項任務，看代理說謊、闖出範圍，再被系統抓到。
 
 ## 原始碼在哪裡
 
@@ -248,8 +248,8 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
 crates/aixlarity-core/src/
 ├── goals.rs            # 從這裡開始讀：多代理的模組清單
 ├── goals/
-│   ├── spec.rs         # 目標與工單的格式
-│   ├── planner.rs      # 把你的話切成工單
+│   ├── spec.rs         # 目標與任務的格式
+│   ├── planner.rs      # 把你的話切成任務
 │   ├── scheduler.rs    # 誰先做
 │   ├── engine.rs       # 唯一會改變狀態的迴圈
 │   ├── journal.rs      # 發生過的每一件事
@@ -281,9 +281,9 @@ packaging/              # 安裝程式、macOS 應用程式、Linux 安裝套件
 
 Lauren Tan 的 [Loops You Can Trust](https://x.com/poteto/status/2069824386283319343) 提醒我們，每個階段都要有辦法核對成果、在出錯時停下來。例如需求說「等我確認」，要查實作代理有沒有動工。可從[八篇長文與設計取捨](experiments/verification/methods.md)找到原文，再用[操作對照表](experiments/verification/README.md)重測，或查看[實際畫面與測試限制](sims/report-2027-01-02.md)。
 
-協作說明參考 [How](https://github.com/poteto/how) 從成果往回追查的方式。前置工單與整合順序參考 [Noodle 的排程設計](https://github.com/poteto/noodle/blob/main/docs/concepts/scheduling.md)。查核時區分代理回報與實際證據，參考 [pstack](https://github.com/backnotprop/pstack/tree/main/skills/show-me-your-work) 和 [Superpowers](https://github.com/obra/superpowers/tree/main/skills/verification-before-completion)。查詢由本機的[協作紀錄](crates/aixlarity-core/src/goals/explain.rs)產生，不需安裝這些工具。
+協作說明參考 [How](https://github.com/poteto/how) 從成果往回追查的方式。前置任務與整合順序參考 [Noodle 的排程設計](https://github.com/poteto/noodle/blob/main/docs/concepts/scheduling.md)。查核時區分代理回報與實際證據，參考 [pstack](https://github.com/backnotprop/pstack/tree/main/skills/show-me-your-work) 和 [Superpowers](https://github.com/obra/superpowers/tree/main/skills/verification-before-completion)。查詢由本機的[協作紀錄](crates/aixlarity-core/src/goals/explain.rs)產生，不需安裝這些工具。
 
-工單、授權和派工分開的概念來自 [DeepSeek 的 dsh-superagent](https://github.com/deepseek-ai/dsh-superagent-prototype)；使用工具前先問的 hook 來自 [Claude Code](https://code.claude.com/docs/en/hooks)；沙箱與核准分開來自 [OpenAI Codex](https://github.com/openai/codex)；技能的格式來自 [Hermes Agent](https://github.com/NousResearch/hermes-agent)；依角色限制可用工具，來自 [agent-skills](https://github.com/addyosmani/agent-skills)。研究論文和其他來源列在[參考來源](https://aixlarity.com/refs/)。
+任務、授權和派工分開的概念來自 [DeepSeek 的 dsh-superagent](https://github.com/deepseek-ai/dsh-superagent-prototype)；使用工具前先問的 hook 來自 [Claude Code](https://code.claude.com/docs/en/hooks)；沙箱與核准分開來自 [OpenAI Codex](https://github.com/openai/codex)；技能的格式來自 [Hermes Agent](https://github.com/NousResearch/hermes-agent)；依角色限制可用工具，來自 [agent-skills](https://github.com/addyosmani/agent-skills)。研究論文和其他來源列在[參考來源](https://aixlarity.com/refs/)。
 
 ## 授權
 

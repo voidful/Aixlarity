@@ -12,7 +12,7 @@ Future<void> operate(BuildContext c, Session s, Device d, String action) async {
       : switch (action) {
           'pause' => c.t('暫停這個目標，稍後可在電腦上繼續。', 'Pause this goal. You can resume it on your desktop.'),
           'drain' => c.t(
-            '讓代理完成手邊的工作，期間仍可能耗用模型額度。暫時不接新工單。',
+            '讓代理完成手邊的工作，期間仍可能耗用模型額度。暫時不接新任務。',
             'Let agents finish current work without starting new tickets. They may continue to use your AI quota.',
           ),
           'resume' => c.t(
@@ -171,11 +171,11 @@ class Dashboard extends StatelessWidget {
               Text(
                 pro
                     ? c.t(
-                        '連結電腦上的一個目標，就能查看工單、代理狀態與用量。',
+                        '連結電腦上的一個目標，就能查看任務、代理狀態與用量。',
                         'Link a desktop goal to see tickets, agent activity and spending.',
                       )
                     : c.t(
-                        '免費連結一台電腦，查看是否已連線，以及已整合幾張工單。',
+                        '免費連結一台電腦，查看是否已連線，以及已整合幾項任務。',
                         'Link one desktop for free to see connectivity and how many tickets are integrated.',
                       ),
               ),
@@ -417,7 +417,7 @@ class GoalCard extends StatelessWidget {
                             const SizedBox(height: 7),
                             Text(
                               c.t(
-                                '已整合 ${progress.integrated} / ${progress.total} 張工單',
+                                '已整合 ${progress.integrated} / ${progress.total} 項任務',
                                 '${progress.integrated} / ${progress.total} tickets integrated',
                               ),
                               style: const TextStyle(color: Color(0xffc0d6e0), height: 1.4),

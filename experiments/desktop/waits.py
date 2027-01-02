@@ -89,7 +89,7 @@ def exercise(browser, binary, goal, locale, width, screenshots):
                 expect(dialog.locator("h2")).to_have_text("等待總覽" if zh else "Wait overview")
                 expect(dialog.locator(".wait-cause")).to_have_count(2)
                 expect(dialog.locator(".wait-target")).to_contain_text(
-                    "其中 1 張同時在等多個來源" if zh else "Waiting on multiple sources · 1")
+                    "其中 1 項同時在等多個來源" if zh else "Waiting on multiple sources · 1")
                 if screenshots:
                     screenshots.mkdir(exist_ok=True, parents=True)
                     p.screenshot(path=screenshots / f"overview-{locale}-{width}.png")
@@ -192,7 +192,7 @@ def exercise(browser, binary, goal, locale, width, screenshots):
                     other.advance("deny", 5)
                     expect(all_waits.locator(".wait-cause")).to_have_count(0)
                     expect(all_waits.locator(".wait-target")).to_contain_text(
-                        "目前沒有工單在等其他工單" if zh else "No tickets are waiting")
+                        "目前沒有任務在等其他任務" if zh else "No tickets are waiting")
                     watch.page.keyboard.press("Escape")
                     expect(watch.page.locator(".wait-overview")).to_have_count(0)
                     expect(watch.page.locator(".team-heading button").first).to_be_focused()
@@ -200,7 +200,7 @@ def exercise(browser, binary, goal, locale, width, screenshots):
                     expect(dialog.locator(".wait-cause")).to_have_count(0)
                     check_terminal(0)
                     expect(dialog.locator(".wait-target")).to_contain_text(
-                        "不必等待其他工單" if zh else "no longer waiting")
+                        "不必等待其他任務" if zh else "no longer waiting")
                     p.keyboard.press("Escape")
                     expect(p.locator(".drawer h2")).to_have_text(goal["tickets"][4]["title"])
                     expect(p.locator(".decision.accept")).to_be_visible()

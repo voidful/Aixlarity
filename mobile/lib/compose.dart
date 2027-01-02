@@ -136,7 +136,7 @@ class GoalComposer extends StatelessWidget {
                   review ? c.t('先給你看計畫', 'Review first') : c.t('自動分工', 'Assign work'),
                   review
                       ? c.t('等你在電腦確認後才開始。', 'Work waits for your approval on the desktop.')
-                      : c.t('一位代理規劃，各自獨立的工單可同時執行。', 'One agent plans. Independent tickets can run together.'),
+                      : c.t('一位代理規劃，各自獨立的任務可同時執行。', 'One agent plans. Independent tickets can run together.'),
                 ),
                 (
                   Icons.verified_outlined,

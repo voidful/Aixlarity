@@ -171,7 +171,7 @@
     {
       "id": "progress",
       "description": {
-        "zh-Hant": "最近一次目標狀態、序號、工單與等候原因筆數、代理上限。",
+        "zh-Hant": "最近一次目標狀態、序號、各階段的任務數與等候原因統計、代理上限。",
         "en-US": "Latest goal state, sequence, counts by stage and dispatch reason, and worker limit. These aggregates come from the desktop."
       },
       "route": "Linked desktop → relay → phone",

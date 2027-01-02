@@ -5,8 +5,8 @@ import 'model.dart';
 extension on DispatchReason {
   String label(BuildContext c) => switch (this) {
     DispatchReason.ready => c.t('下一批可派工', 'Ready for the next batch'),
-    DispatchReason.prerequisite => c.t('等前置工單整合', 'Waiting for prerequisites'),
-    DispatchReason.checkDependency => c.t('等其他工單完成才能驗收', 'Checks need another ticket’s work'),
+    DispatchReason.prerequisite => c.t('等前置任務整合', 'Waiting for prerequisites'),
+    DispatchReason.checkDependency => c.t('等其他任務完成才能驗收', 'Checks need another ticket’s work'),
     DispatchReason.overlap => c.t('檔案範圍重疊', 'Overlapping files'),
     DispatchReason.workers => c.t('代理名額已滿', 'No free agents'),
     DispatchReason.providerCapacity => c.t('服務名額已滿', 'Service at capacity'),
@@ -15,7 +15,7 @@ extension on DispatchReason {
     DispatchReason.budget => c.t('目標剩餘預算不足', 'Low goal budget'),
     DispatchReason.held => c.t('已暫緩', 'On hold'),
     DispatchReason.planning => c.t('等候新計畫', 'Waiting for the new plan'),
-    DispatchReason.draining => c.t('收尾中，暫不派新工單', 'Finishing current work'),
+    DispatchReason.draining => c.t('收尾中，暫不派新任務', 'Finishing current work'),
   };
 }
 
@@ -47,7 +47,7 @@ class _DispatchPreviewState extends State<DispatchPreview> {
     final ready = counts[DispatchReason.ready] ?? 0;
     final waiting = counts.values.fold(0, (sum, n) => sum + n) - ready;
     final title = c.t('派工預覽', 'Dispatch preview');
-    final summary = c.t('可派工 $ready 張 · 等候 $waiting 張', '$ready ready · $waiting waiting');
+    final summary = c.t('可派工 $ready 項 · 等候 $waiting 項', '$ready ready · $waiting waiting');
     final tint = Color.alphaBlend(c.colors.primary.withValues(alpha: .07), c.colors.surface);
     return Material(
       borderRadius: BorderRadius.circular(14),
@@ -113,7 +113,7 @@ class _DispatchPreviewState extends State<DispatchPreview> {
                 container: true,
                 child: Text(
                   c.t(
-                    '預覽只顯示工單數量，實際派工時間由電腦決定。',
+                    '預覽只顯示任務數量，實際派工時間由電腦決定。',
                     'This preview shows ticket counts only. Your desktop decides when work starts.',
                   ),
                   style: c.text.bodySmall?.copyWith(color: c.subtle, height: 1.5),
@@ -134,7 +134,7 @@ class _DispatchPreviewState extends State<DispatchPreview> {
     return Semantics(
       container: true,
       excludeSemantics: true,
-      label: c.t('$label，$count 張工單', '$label, $count ${count == 1 ? 'ticket' : 'tickets'}'),
+      label: c.t('$label，$count 項任務', '$label, $count ${count == 1 ? 'ticket' : 'tickets'}'),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 5),
         child: Row(

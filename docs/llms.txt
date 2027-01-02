@@ -44,15 +44,15 @@ Facts, as of the date in the sitemap:
 
 ## 產品
 
-- [Aixlarity｜開放原始碼的多代理協作平台，讓 AI 分工與互審](https://aixlarity.com/): 在同一個專案中使用 Claude Code、Codex 和 Antigravity 平行開發。Aixlarity 會分配工單、執行測試，還能讓模型互相審查。支援 macOS、Linux 和 Windows 的 WSL 2。
-- [免安裝體驗｜親手處理多代理工單的相依、授權與驗收](https://aixlarity.com/try/): 從網路商店到訪談字幕校對，挑一個情境，追查哪些工單在等你決定。練習回覆授權、修正錯誤，再把同一組工單下載到桌面版重跑。免登入，不用模型額度。
+- [Aixlarity｜寫下需求，AI 自動分工](https://aixlarity.com/): 讓 Claude Code、Codex 和 Antigravity 在同一個專案中分工。Aixlarity 會指派任務並執行測試，你也可以讓另一個 AI 審查變更。支援 macOS、Linux 和 Windows 的 WSL 2。
+- [免安裝體驗｜體驗多代理如何分工、取得授權與驗收成果](https://aixlarity.com/try/): 從網路商店到訪談字幕校對，挑一個情境，追查哪些任務在等你決定。練習回覆授權、修正錯誤，再把同一組任務下載到桌面版重跑。免登入，不用模型額度。
 
 ## 使用說明
 
 - [使用說明｜設定 Claude、Codex 和 Antigravity 並行協作](https://aixlarity.com/many-agents/): 先用茶飲訂單練習核准與重試，免安裝、免登入。再用四個步驟開始自己的專案，查閱額度分配、模型互審和手機配對說明。
-- [互相監督｜在整合前找出漏掉的資料、測試和規則](https://aixlarity.com/supervision/): 在 Aixlarity 指定另一家服務商的代理審查工單。用離線範例試試交接防護，找出夾帶的指令、資料遺漏和失效的測試，匯出 Markdown 或 JSON 報告。
+- [互相監督｜在整合前找出漏掉的資料、測試和規則](https://aixlarity.com/supervision/): 在 Aixlarity 指定另一家服務商的代理審查任務。用離線範例試試交接防護，找出夾帶的指令、資料遺漏和失效的測試，匯出 Markdown 或 JSON 報告。
 - [網頁版｜在 GitHub Codespaces 使用多個 AI 代理](https://aixlarity.com/web-version/): 在 GitHub Codespaces 開啟專案儲存庫，透過瀏覽器安裝 Aixlarity，並使用自己的 API 金鑰執行任務。
-- [多代理開發工具比較｜Aixlarity、Conductor、Paradev 等](https://aixlarity.com/compare/): Conductor、Paradev、Paseo、Emdash、Claude Squad、Claude Code agent teams 和 Aixlarity 差在哪裡：工作由誰拆、成果由誰驗收、你看的是對話還是工單。
+- [多代理開發工具比較｜Aixlarity、Conductor、Paradev 等](https://aixlarity.com/compare/): Conductor、Paradev、Paseo、Emdash、Claude Squad、Claude Code agent teams 和 Aixlarity 差在哪裡：工作由誰拆、成果由誰驗收、你看的是對話還是任務。
 - [常見問題：費用、隱私、支援的系統和代理](https://aixlarity.com/faq/): 查詢桌面版和手機版費用、Pro 訂閱、支援的作業系統與 AI 工具，了解程式碼、金鑰和試用回饋如何處理。
 - [開發計畫：已經做到哪裡，接下來做什麼](https://aixlarity.com/roadmap/): Aixlarity 的五個開發階段、各階段的驗收結果，以及尚未驗證或暫不安排的功能。
 - [多代理協作試用招募｜分享你的實際開發經驗](https://aixlarity.com/participate/): 邀請全球 500 位開發者，分享多個 AI 代理在同一個專案協作的實際經驗。可私下回覆、比較開發工具，也有中英文邀請可轉傳。
@@ -62,16 +62,16 @@ Facts, as of the date in the sitemap:
 
 - [教學｜打造多代理協作系統](https://aixlarity.com/learn/): 模型外面的程式叫做 harness。這門課用真實的輸出和原始碼，說明如何讓多個 AI 代理共同開發一個專案，以及怎麼管理工具使用。
 - [多代理 harness 是什麼？從一個代理到很多個](https://aixlarity.com/harness/): 包在模型外面的程式叫做 harness。代理變多以後，它還要分工、驗收、整合，並且記得每件事做到哪裡。看一個目標從頭跑到完。
-- [怎麼拆分工單，讓多個 AI 代理平行開發？](https://aixlarity.com/tickets/): 用價目表和折扣範例，看看如何約定格式、限制檔案範圍、設計驗收條件，再判斷哪些工單適合平行執行。
-- [多代理排程如何決定派工順序和預算？](https://aixlarity.com/scheduling/): 工單要滿足哪些條件才能開始？看看系統如何安排相依工單、預留費用、處理逾時，再依執行結果調整代理數量。
+- [怎麼拆分任務，讓多個 AI 代理平行開發？](https://aixlarity.com/tickets/): 用價目表和折扣範例，看看如何約定格式、限制檔案範圍、設計驗收條件，再判斷哪些任務適合平行執行。
+- [多代理排程如何決定派工順序和預算？](https://aixlarity.com/scheduling/): 任務要滿足哪些條件才能開始？看看系統如何安排相依任務、預留費用、處理逾時，再依執行結果調整代理數量。
 - [AI 代理回報完成後，如何驗收與整合？](https://aixlarity.com/judging/): 從代理回報到套用成果，逐步檢查修改範圍、驗收指令與整合結果。了解哪一步可以退回修改，哪一步會變更原專案。
 - [多個 AI 代理如何交接工作？](https://aixlarity.com/teamwork/): 看代理如何約定介面、共用已整合的檔案、接收補充指示，以及如何避免同時修改同一個檔案。
-- [多代理工作中斷後，怎麼接續？](https://aixlarity.com/recovery/): 用一張驗收失敗的工單，了解系統怎麼寫入事件紀錄、還原進度，以及如何在暫停、收尾和停止之間做選擇。
-- [一個人如何掌握多個 AI 代理的協作進度？](https://aixlarity.com/steering/): 從工單、權限請求和驗收結果判斷何時需要介入，了解如何在規劃、執行與套用前調整方向。
+- [多代理工作中斷後，怎麼接續？](https://aixlarity.com/recovery/): 用一項驗收失敗的任務，了解系統怎麼寫入事件紀錄、還原進度，以及如何在暫停、收尾和停止之間做選擇。
+- [一個人如何掌握多個 AI 代理的協作進度？](https://aixlarity.com/steering/): 從任務、權限請求和驗收結果判斷何時需要介入，了解如何在規劃、執行與套用前調整方向。
 - [多個 AI 代理會比一個快嗎？](https://aixlarity.com/scale/): 以 40 個獨立模組和一個記帳程式為例，比較單一代理和團隊的時間、費用與正確率，並說明測試限制。
-- [AI 代理使用工具前，系統如何檢查權限？](https://aixlarity.com/tools/): 從四種工具的實際範例，看權限閘門如何核對工單範圍與指令風險，決定放行、拒絕或請你核准。
+- [AI 代理使用工具前，系統如何檢查權限？](https://aixlarity.com/tools/): 從四種工具的實際範例，看權限閘門如何核對任務範圍與指令風險，決定放行、拒絕或請你核准。
 - [AI 代理的沙箱能限制哪些操作？](https://aixlarity.com/sandbox/): 從測試指令的例子認識權限閘門與沙箱的分工，了解檔案與網路存取限制、如何檢查設定，以及仍需留意的風險。
-- [如何讓 Claude Code 擔任工單執行者？](https://aixlarity.com/executors/): 以 Claude Code 為例，了解如何連接外部代理、核對工具權限和驗收修改，並區分實機測試與替身程式的測試範圍。
+- [如何讓 Claude Code 擔任任務執行者？](https://aixlarity.com/executors/): 以 Claude Code 為例，了解如何連接外部代理、核對工具權限和驗收修改，並區分實機測試與替身程式的測試範圍。
 - [子代理如何分工與使用工具？](https://aixlarity.com/subagents/): 比較目標模式和子代理的分工方式，了解如何使用 spawn_agent、依角色限制可用工具，以及加入自訂規則。
 - [多代理協作的研究、產品與原始碼](https://aixlarity.com/refs/): 從規劃、派工到整合，依序找到 Aixlarity 的原始碼。各節也列出協作、驗收、工具權限和介面設計的參考來源。
 

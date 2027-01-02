@@ -107,7 +107,7 @@ fn describe(ticket: &Ticket, lines: &mut Vec<String>) {
     }
     if let Some(source) = &ticket.follow_up_of {
         add(local_format!(
-            "修正工單 · 原工單 {source}",
+            "修正任務 · 原任務 {source}",
             "Follow-up to {source}"
         ));
     }
@@ -156,7 +156,7 @@ fn describe(ticket: &Ticket, lines: &mut Vec<String>) {
     }
     if let Some(order) = ticket.order {
         add(local_format!(
-            "第 {order} 張整合",
+            "第 {order} 項整合",
             "Integration order · {order}"
         ));
         if !ticket.proven {
@@ -180,7 +180,7 @@ fn describe(ticket: &Ticket, lines: &mut Vec<String>) {
     }
     for changed in &ticket.changed_again {
         add(local_format!(
-            "檢查後又有變更 · {} · 最後由 {} 修改（第 {} 張整合）",
+            "檢查後又有變更 · {} · 最後由 {} 修改（第 {} 項整合）",
             "Edited after this check · {} · last changed by {} (integration {})",
             line(&changed.file),
             line(&changed.ticket),
@@ -277,7 +277,7 @@ pub(in crate::goal) fn explain(report: &Report) -> String {
             report.sequence
         ),
         local_format!(
-            "已整合 {} / {} 張工單 · 互審通過 {} 張 · 使用者確認 {} 張",
+            "已整合 {} / {} 項任務 · 互審通過 {} 項 · 使用者確認 {} 項",
             "{} / {} tickets integrated · {} approved by peers · {} confirmed by owner",
             totals.integrated,
             totals.tickets,
@@ -285,7 +285,7 @@ pub(in crate::goal) fn explain(report: &Report) -> String {
             totals.confirmed
         ),
         local_format!(
-            "執行 {} 項檢查 · 沿用 {} 項 · 整合後缺少驗證資料 {} 張 · 人工檢視項目 {} 項",
+            "執行 {} 項檢查 · 沿用 {} 項 · 整合後缺少驗證資料 {} 項 · 人工檢視項目 {} 項",
             "Checks executed {} · Cached {} · Integrations missing evidence {} · Manual items {}",
             totals.executed,
             totals.cached,
@@ -318,7 +318,7 @@ pub(in crate::goal) fn explain(report: &Report) -> String {
         )
     } else {
         tr(
-            "\n仍有工單尚未整合或缺少驗證資料。",
+            "\n仍有任務尚未整合或缺少驗證資料。",
             "\nSome tickets are unfinished or lack evidence.",
         )
     }));

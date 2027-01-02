@@ -967,7 +967,7 @@ fn unread_activity_is_shared_with_the_cli_but_cannot_answer_requests() {
         json!({"updated":1,"problems":0,"reviews":0,"recovered":0,"integrated":0})
     );
     assert_eq!(unseen(), json!([first]));
-    assert!(read(&["list", "--unread"], "zh-TW").contains("1 張工單有動態"));
+    assert!(read(&["list", "--unread"], "zh-TW").contains("1 項任務有動態"));
     assert!(read(&["recap", "--goal", id], "zh-TW").contains("請求授權 ×1"));
     assert!(read(&["recap", "--goal", id], "en").contains(&format!("--through {end} --mark-read")));
     assert_eq!(
@@ -1397,7 +1397,7 @@ fn attention_lists_real_requests_by_impact_or_age_without_exposing_commands() {
     let text = read(&[], "zh-TW");
     assert!(
         text.contains("等你核准")
-            && text.contains("影響後續 2 張工單")
+            && text.contains("影響後續 2 項任務")
             && text.contains("最久已等候")
     );
     let text = read(&["--oldest-first"], "en");

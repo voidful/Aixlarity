@@ -161,7 +161,7 @@ def run(root, binary, browser, locale, width, screenshots):
             require(delivery()[1]["follow_up"]["state"] == "held", "Missing link to held ticket")
             p.locator("#deliveries-open").click()
             view = p.locator("#deliveries [data-follow-up=refund]")
-            expect(view).to_contain_text("查看修正工單" if zh else "View follow-up")
+            expect(view).to_contain_text("查看修正任務" if zh else "View follow-up")
             view.click()
             owner.release = correction
             primary = p.locator(".decision.held button.primary")

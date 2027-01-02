@@ -86,15 +86,15 @@ test('puts values where the other language wants them', () => {
 
 test('reads sentences of the program, and leaves alone what it does not know', () => {
 	const read = reader(program);
-	assert.equal(read('All 8 agents are busy; 12 more tickets are ready'), '8 個代理都在忙，還有 12 張工單可以開始');
-	assert.equal(read('$0.10 of $5.00 is left. That is too little for the next ticket'), '總預算 $5.00，剩下 $0.10，不足以執行下一張工單');
+	assert.equal(read('All 8 agents are busy; 12 more tickets are ready'), '8 個代理都在忙，還有 12 項任務可以開始');
+	assert.equal(read('$0.10 of $5.00 is left. That is too little for the next ticket'), '總預算 $5.00，剩下 $0.10，不足以執行下一項任務');
 	assert.equal(read('destructive operation, network or dependency side effect'), '可能刪除或破壞資料，可能連上網路或安裝套件');
 	assert.equal(read('No plan: ran out of time'), '尚未產生計畫：超過時間上限');
-	assert.equal(read('Add 3 tickets, remove 1'), '增加 3 張工單，移除 1 張');
+	assert.equal(read('Add 3 tickets, remove 1'), '增加 3 項任務，移除 1 項');
 	assert.equal(read('workspace-scoped provider switching is blocked for untrusted workspaces'), '尚未信任這個工作區，無法在這裡切換服務商。');
 	assert.equal(read('error[E0277]: something'), 'error[E0277]: something');
-	assert.equal(read("there is no ticket 'ran out of time'"), '找不到工單「ran out of time」');
-	assert.equal(read("there is no ticket '$&{0}'"), '找不到工單「$&{0}」');
+	assert.equal(read("there is no ticket 'ran out of time'"), '找不到任務「ran out of time」');
+	assert.equal(read("there is no ticket '$&{0}'"), '找不到任務「$&{0}」');
 	assert.equal(read(undefined), undefined);
 	assert.equal(reader()('ran out of time'), 'ran out of time');
 });
@@ -111,7 +111,7 @@ test('JSON diagnostics translate at the boundary without treating IDs or byte co
 	assert.equal(read('unknown field `action`, expected `executor` or `model` at line 3 column 15'),
 		'JSON 第 3 行（第 15 個位元組）：找不到欄位「action」。請使用「executor」或「model」。');
 	assert.equal(read("ticket 'ran out of time': mandate.write must list what it may change"),
-		'工單「ran out of time」：請在 mandate.write 列出允許修改的檔案或資料夾。');
+		'任務「ran out of time」：請在 mandate.write 列出允許修改的檔案或資料夾。');
 	for (const text of ['a sequence', 'expected value', 'expected value at line ? column 2', 'service down at line 8 column 3']) {
 		assert.equal(read(text), text);
 	}

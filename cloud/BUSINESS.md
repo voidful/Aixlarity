@@ -16,7 +16,7 @@ The free plan remains available. Pro can be enabled independently per store and 
 | Pro 月繳 · Monthly | NT$150 | US$4.99 |
 | Pro 年繳 · Yearly | NT$1,290 | US$39.99 |
 
-免費版可連結一台電腦，查看連線狀態和一個目標的簡要進度，包括已整合的工單數、總張數與百分比。Pro 到期後，免費版會顯示最早連結的一台電腦。其他連線仍可解除，恢復訂閱後就能再次查看。Pro 最多可同時連結五台，每個連線對應一個目標。Pro 可查看工單狀態、派工原因與預算，要求「暫停」或「做完手邊工作再停」。若電腦配對時已開放 `--allow-resume`，也能讓手動暫停且通過安全檢查的目標「繼續執行」。所有審查和授權都在電腦上進行。
+免費版可連結一台電腦，查看連線狀態和一個目標的簡要進度，包括已整合的任務數、任務總數與百分比。Pro 到期後，免費版會顯示最早連結的一台電腦。其他連線仍可解除，恢復訂閱後就能再次查看。Pro 最多可同時連結五台，每個連線對應一個目標。Pro 可查看任務狀態、派工原因與預算，要求「暫停」或「做完手邊工作再停」。若電腦配對時已開放 `--allow-resume`，也能讓手動暫停且通過安全檢查的目標「繼續執行」。所有審查和授權都在電腦上進行。
 
 Free covers one desktop link for one goal. See connectivity and basic progress, including integrated tickets, total tickets and the percentage complete. After Pro expires, Free shows the first linked desktop. You can still unlink other computers or restore Pro to see them again. Pro supports up to five links at once, ticket status, dispatch and budgets. Pro lets you pause immediately or let agents finish their current work before stopping. Resuming a manually paused goal requires prior desktop permission with `--allow-resume` and local safety checks. Reviews and approvals stay on the desktop.
 

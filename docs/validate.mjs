@@ -53,6 +53,12 @@ for (const [name, text] of built) {
 
 const sources = fs.readdirSync(chaptersDir, { recursive: true }).filter((name) => name.endsWith('.html')).map((name) => `chapters/${name}`);
 
+for (const file of [...sources, 'chapters/manifest.json', 'try.js']) {
+  if (/彼此把關|互相檢查成果|工單/u.test(read(`docs/${file}`))) {
+    fail(`docs/${file} should use the current site terms for peer checks and tasks`);
+  }
+}
+
 for (const file of sources) {
   // Nothing leads to a file outside the manifest, so nobody notices when it goes out of
   // date: thirty of them once did.

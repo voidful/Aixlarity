@@ -22,7 +22,7 @@
 
     const labels = {
         integrated: say('已整合', 'Integrated'),
-        waiting: say('等前置工單', 'Waiting'),
+        waiting: say('等前置任務', 'Waiting'),
         asking: say('等你核准', 'Your approval'),
         parked: say('驗收失敗', 'Check failed'),
     };
@@ -101,7 +101,7 @@
                 'Once both are ready, proceed to “' + task('finish') + '”.'),
             say('驗收時請確認「' + item('finish').checks[0].name + '」。',
                 'Verify the outcome against “' + item('finish').checks[0].name + '”.'),
-            say('請先確認專案結構。若兩邊需改同一份檔案，請排出先後順序。每張工單列出可改的檔案和驗收方式。',
+            say('請先確認專案結構。若兩邊需改同一份檔案，請排出先後順序。每項任務列出可改的檔案和驗收方式。',
                 'Check the project structure first. Order tasks that need to edit the same files. List the allowed files and checks on each ticket.'),
         ].join('\n');
     }
@@ -197,7 +197,7 @@
         const done = Object.values(state).filter(stage => stage === 'integrated').length;
         const total = tickets.size;
         const completion = $('.completion b');
-        shortcut.textContent = done === total ? say('查看結果', 'See result') : say('查看工單', 'View ticket');
+        shortcut.textContent = done === total ? say('查看結果', 'See result') : say('查看任務', 'View ticket');
         completion.textContent = say('已整合 ' + done + ' / ' + total, done + ' of ' + total + ' integrated');
         if (done === total) completion.dataset.complete = '';
         else delete completion.dataset.complete;
@@ -211,7 +211,7 @@
         back.disabled = !actions.length;
         const trail = $('.trail p');
         if (actions.length === 0) {
-            trail.textContent = say('有兩張工單等你處理，先選哪張都可以。', 'Two tickets need you. Start with either one.');
+            trail.textContent = say('有兩項任務等你處理，先選哪項都可以。', 'Two tickets need you. Start with either one.');
         } else {
             const before = current.steps[actions.slice(0, -1).join(',')];
             const moved = [...tickets.keys()].filter(id => before[id] !== state[id]).map(id => item(id).title);
@@ -238,7 +238,7 @@
         const rows = [...order, ...pending].map((id, index) => {
             const row = el('li');
             const merged = index < order.length;
-            const number = merged ? say('第 ' + (index + 1) + ' 張整合', 'Integrated #' + (index + 1)) : labels[state[id]];
+            const number = merged ? say('第 ' + (index + 1) + ' 項整合', 'Integrated #' + (index + 1)) : labels[state[id]];
             const link = button('reportTicket', id, item(id).title, () => inspect(id, true));
             link.setAttribute('aria-controls', 'ticket-detail');
             row.append(el('strong', number), link);
@@ -261,7 +261,7 @@
     // Each recorded exercise adds exactly one file per integrated ticket.
     // verify.py checks the content of every comparison against goal diff.
     const resultButton = action => resultLab.querySelector('[data-result="' + action + '"]');
-    const ticketCount = n => say(n + ' 張工單', n === 1 ? '1 ticket' : n + ' tickets');
+    const ticketCount = n => say(n + ' 項任務', n === 1 ? '1 ticket' : n + ' tickets');
     const finishedAt = step => {
         const state = current.steps[actions.slice(0, step).join(',')];
         return current.goal.tickets.filter(t => state[t.id] === 'integrated');
@@ -300,15 +300,15 @@
         const more = latest.length - full.length;
         const status = resultLab.querySelector('p');
         const note = more
-            ? say('你開啟成果後，又有 ' + more + ' 張工單完成整合。下方仍是先前的版本。',
+            ? say('你開啟成果後，又有 ' + more + ' 項任務完成整合。下方仍是先前的版本。',
                 ticketCount(more) + ' integrated since this preview. The files below are from the earlier version.')
             : recent
                 ? say('只列出這次新增的檔案。切換到「全部變更」可查看完整成果。',
                     'Only new files are shown. Choose All changes to see the complete result.')
                 : now < 2
-                    ? say('先保留這份成果。處理上方的工單後，回來比較新增的變更。',
+                    ? say('先保留這份成果。處理上方的任務後，回來比較新增的變更。',
                         'Leave this open. Handle a ticket above, then come back to compare the changes.')
-                    : say('這是全部工單整合後的成果。練習不會修改你的專案。',
+                    : say('這是全部任務整合後的成果。練習不會修改你的專案。',
                         'All tickets are integrated. This exercise leaves your project untouched.');
         if (status.textContent !== note) status.textContent = note;
         resultLab.querySelector('.result-update').hidden = !more;
@@ -344,24 +344,24 @@
         const counts = $('.wait-lab [data-wait-count]');
         counts.dataset.waitCount = seen.size;
         counts.textContent = shared
-            ? say('2 張工單在等，其中 1 張同時等兩個來源。', 'Two tickets are waiting. One depends on both sources.')
+            ? say('2 項任務在等，其中 1 項同時等兩個來源。', 'Two tickets are waiting. One depends on both sources.')
             : seen.size === 2
-                ? say('還有 2 張工單在等同一個來源。', 'Two tickets still depend on the same source.')
-                : say('剩 1 張工單在等。', 'One ticket is still waiting.');
+                ? say('還有 2 項任務在等同一個來源。', 'Two tickets still depend on the same source.')
+                : say('剩 1 項任務在等。', 'One ticket is still waiting.');
         const hint = $('.wait-lab p');
         hint.textContent = shared
-            ? say('箭頭指向要等的工單。「' + item('finish').title + '」出現兩次，總數只算一次。',
+            ? say('箭頭指向要等的任務。「' + item('finish').title + '」出現兩次，總數只算一次。',
                 'Follow each arrow to the ticket it needs. “' + item('finish').title + '” appears twice and counts once.')
             : seen.size === 2
-                ? say('檢查已通過。「' + item('join').title + '」的前置工單仍在等你回覆。',
+                ? say('檢查已通過。「' + item('join').title + '」的前置任務仍在等你回覆。',
                     'The check passed. “' + item('join').title + '” still needs your decision on the preceding ticket.')
-                : say('你已回覆權限請求，還有一張工單要通過檢查。', 'You answered the request. One check still needs to pass.');
+                : say('你已回覆權限請求，還有一項任務要通過檢查。', 'You answered the request. One check still needs to pass.');
         const cards = groups.map(([source, via]) => {
             const card = el('div');
             card.dataset.waitSource = source;
             const jump = button('inspectSource', source, item(source).title + ' →', () => inspect(source, true));
             const n = Object.keys(via).length;
-            card.append(jump, el('span', say(n + ' 張在等', n === 1 ? '1 ticket waiting' : n + ' tickets waiting')));
+            card.append(jump, el('span', say(n + ' 項在等', n === 1 ? '1 ticket waiting' : n + ' tickets waiting')));
             const rows = el('ul');
             for (const child of Object.keys(via)) {
                 const path = [child];
@@ -388,7 +388,7 @@
         details.dataset.stage = stage;
         const n = Object.keys(paths[selected] ?? {}).length;
         const impact = n && pending(stage)
-            ? say(' · 影響 ' + n + ' 張後續工單', ' · ' + n + ' downstream') : '';
+            ? say(' · 影響 ' + n + ' 項後續任務', ' · ' + n + ' downstream') : '';
         details.replaceChildren(el('b', labels[stage] + impact, 'kind'), title);
         const controls = el('div', '', 'respond');
         const respond = action => button('action', action, decisions[action], () => act(action));
@@ -408,14 +408,14 @@
             const names = waiting.map(id => item(id).title);
             details.append(el('p', say('等待「' + names.join('」和「') + '」整合。',
                 'Waiting for “' + names.join('” and “') + '” to be integrated.')),
-                el('small', say('前往需要你決定的工單', 'Go to a ticket that needs you')));
+                el('small', say('前往需要你決定的任務', 'Go to a ticket that needs you')));
             for (const [id, via] of Object.entries(paths)) {
                 if (Object.hasOwn(via, selected)) controls.append(jump(id));
             }
         } else {
             details.append(el('p', ticket.checks[0].name, 'result-line'), el('code', ticket.mandate.write[0]));
             if (firstPending()) {
-                details.append(el('small', say('下一張需要你處理的工單', 'Next decision')));
+                details.append(el('small', say('下一項需要你處理的任務', 'Next decision')));
                 controls.append(jump(firstPending()));
             } else if (selected === 'finish') {
                 details.append(el('small', say('全部驗收通過。到「協作說明」查看重試結果。',
@@ -456,16 +456,16 @@
     // here independent of the six simulated projects and any private draft.
     const options = [
         [say('原訂額度', 'Original limits'),
-            say('Codex 負責收據，Claude 同時更新價目表和優惠規則。這三張工單完成後就能驗收結帳金額。',
+            say('Codex 負責收據，Claude 同時更新價目表和優惠規則。這三項任務完成後就能驗收結帳金額。',
                 'Codex handles receipts. Claude updates prices and discounts. Once those three tickets land, checkout can be verified.')],
         [say('暫停派給 Codex', 'Pause Codex'),
-            say('「更新說明」補上空出的名額，首批仍有三張。但收據指定由 Codex 處理，必須等它恢復派工，才能完成結帳驗收。',
+            say('「更新說明」補上空出的名額，首批仍可開始三項任務。但收據指定由 Codex 處理，必須等它恢復派工，才能完成結帳驗收。',
                 'The guide fills the open slot. Three tickets can start, but only Codex can handle receipts, so checkout has to wait.')],
         [say('暫停派給 Claude', 'Pause Claude'),
-            say('價目表改由 Codex 處理。兩個名額都用完了，優惠規則和說明得等下一批。每張工單可預留的金額也減少了。',
+            say('價目表改由 Codex 處理。兩個名額都用完了，優惠規則和說明得等下一批。每項任務可預留的金額也減少了。',
                 'Prices move to Codex. Both slots are taken, so discounts and the guide wait. Each new ticket gets a smaller reservation.')],
         [say('多分給 Codex', 'Favor Codex'),
-            say('價目表改由 Codex 處理，Claude 接下優惠規則。三張必要工單仍可同時開始，更新說明留到下一批。',
+            say('價目表改由 Codex 處理，Claude 接下優惠規則。三項必要任務仍可同時開始，更新說明留到下一批。',
                 'Prices move to Codex and Claude handles discounts. All three checkout tickets can start together. The guide waits.')],
     ];
     const names = {
@@ -475,7 +475,7 @@
     };
     const waits = {
         quota: say('額度不足', 'Low quota'), workers: say('代理名額已滿', 'No free slots'),
-        provider_capacity: say('服務名額已滿', 'Service full'), prerequisite: say('等前置工單', 'Waiting on work'),
+        provider_capacity: say('服務名額已滿', 'Service full'), prerequisite: say('等前置任務', 'Waiting on work'),
     };
     const result = row => row.why === 'ready' ? (row.executor === 'claude' ? 'Claude' : 'Codex') : waits[row.why];
     const presets = batches.map((batch, i) => {
@@ -491,7 +491,7 @@
         const batch = batches[index];
         presets.forEach((node, i) => node.setAttribute('aria-pressed', String(index === i)));
         $('[data-batch-metrics]').textContent = say(
-            '首批 ' + batch.starts + ' 張工單 · 最多預留 ' + batch.reserve + ' 美元',
+            '首批 ' + batch.starts + ' 項任務 · 最多預留 ' + batch.reserve + ' 美元',
             batch.starts + ' tickets · up to US$' + batch.reserve + ' reserved');
         $('[data-batch-reason]').textContent = options[index][1];
         const rows = batch.rows.map((item, i) => {
@@ -589,7 +589,7 @@
             if (!selected) {
                 panel.append(el('h3', say('這裡沒有未讀進度', 'No unread progress here')),
                     el('p', say('選「等你處理」，就能查看還沒解決的問題。', 'Choose “Needs you” to see open decisions.')));
-                status.textContent = ack + say('已讀標記不會變更工單狀態。', 'Read markers leave ticket states unchanged.');
+                status.textContent = ack + say('已讀標記不會變更任務狀態。', 'Read markers leave ticket states unchanged.');
                 return;
             }
             const c = selected;
@@ -605,11 +605,11 @@
             };
             const list = el('ul');
             list.append(row('check', check, !recovered), row('permission', permission, asking));
-            const count = say('這次更新了 ' + updated + ' 張工單', updated + ' tickets updated');
+            const count = say('這次更新了 ' + updated + ' 項任務', updated + ' tickets updated');
             panel.append(el('p', c.label + ' · ' + count), el('h3', c.goal.title), list);
-            const result = asking ? say('重試成功的工單已整合，另一張仍在等你核准。', 'The retry succeeded. A different ticket still needs approval.')
-                : !recovered ? say('驗收失敗的工單還沒重試。', 'The failed check still needs a retry.')
-                    : say('所有工單都已整合，成果尚未套用。', 'All tickets are integrated. The result has yet to be applied.');
+            const result = asking ? say('重試成功的任務已整合，另一項仍在等你核准。', 'The retry succeeded. A different ticket still needs approval.')
+                : !recovered ? say('驗收失敗的任務還沒重試。', 'The failed check still needs a retry.')
+                    : say('所有任務都已整合，成果尚未套用。', 'All tickets are integrated. The result has yet to be applied.');
             status.textContent = ack + result;
             if (unread(c)) {
                 panel.append(button('recapRead', c.id, say('標示為已讀', 'Mark as read'), () => {
@@ -619,7 +619,7 @@
                     showDetail();
                 }));
             } else {
-                panel.append(el('p', say('已讀 · 工單狀態不變', 'Read · ticket states unchanged')));
+                panel.append(el('p', say('已讀 · 任務狀態不變', 'Read · ticket states unchanged')));
             }
         }
         $('[data-recap-reset]').onclick = () => {

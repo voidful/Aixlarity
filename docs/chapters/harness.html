@@ -1,12 +1,12 @@
 <div class="chapter-header">
     <span class="chapter-number">做一個多代理 harness</span>
     <h1><span>從一個代理，</span><span>到很多個</span></h1>
-    <p class="chapter-desc">負責協調模型的程式稱為 harness。只有一個代理時，它管理工具與權限。多個代理協作時，還要分工、驗收、整合，並記住每張工單的進度。</p>
+    <p class="chapter-desc">負責協調模型的程式稱為 harness。只有一個代理時，它管理工具與權限。多個代理協作時，還要分工、驗收、整合，並記住每項任務的進度。</p>
 </div>
 
 <div class="content-body">
     <h2>先看一個目標怎麼跑完</h2>
-    <p>目標是幫一家店寫價目表和折扣，切成四張工單：先說好價格怎麼寫，再同時寫兩份清單，最後用兩份清單印出收據。執行的是照腳本走的模擬代理，其中兩個故意出錯。</p>
+    <p>目標是幫一家店寫價目表和折扣，切成四項任務：先說好價格怎麼寫，再同時寫兩份清單，最後用兩份清單印出收據。執行的是照腳本走的模擬代理，其中兩個故意出錯。</p>
     <div class="code-window slim">
         <div class="window-header"><span class="window-title">真實的執行紀錄（時間四捨五入）</span></div>
         <div class="window-body"><pre><code> 0.4 秒  money-format         代理開始工作
@@ -19,7 +19,7 @@
  6.0 秒  prices               退回：少了 bread 的價格
  6.5 秒  discounts            第二次通過，整合
  7.6 秒  prices               第二次通過，整合
- 7.7 秒  receipt              最後一張開始
+ 7.7 秒  receipt              最後一項任務開始
 10.8 秒  receipt              整合，全部完成</code></pre></div>
     </div>
     <p>這 11 秒裡，你的專案沒有任何檔案改變。結果放在另一個地方，等你看過才寫進去。<a href="https://github.com/voidful/Aixlarity/tree/main/exercises/02-own-goal">練習 02</a> 用的就是這個目標，不需要帳號，你可以自己跑一次。後面幾章也會一直用它當例子。</p>
@@ -35,12 +35,12 @@
                     <td><strong>規劃</strong></td>
                     <td>說要什麼，看過計畫再同意</td>
                     <td>檢查計畫有沒有互相等待的循環、有沒有寫明範圍和檢查</td>
-                    <td>一個只能讀的代理，把話切成工單</td>
+                    <td>一個只能讀的代理，把話切成任務</td>
                 </tr>
                 <tr>
                     <td><strong>派工</strong></td>
                     <td>決定同時幾個代理、最多花多少錢</td>
-                    <td>選下一張工單，準備獨立的目錄</td>
+                    <td>選下一項任務，準備獨立的目錄</td>
                     <td>不參與</td>
                 </tr>
                 <tr>
@@ -58,7 +58,7 @@
                 <tr>
                     <td><strong>整合</strong></td>
                     <td>查看成果，決定是否套用到專案</td>
-                    <td>一次合併一張，合併後再檢查一次</td>
+                    <td>每次整合一項任務，合併後再檢查一次</td>
                     <td>有衝突時，由新的代理重做</td>
                 </tr>
             </tbody>
@@ -78,9 +78,9 @@
             </thead>
             <tbody>
                 <tr>
-                    <td><strong>工單</strong></td>
+                    <td><strong>任務</strong></td>
                     <td>每個代理該做什麼、能改哪些檔案、怎樣算完成</td>
-                    <td><a href="/tickets/">拆分工單</a></td>
+                    <td><a href="/tickets/">拆分任務</a></td>
                 </tr>
                 <tr>
                     <td><strong>排程</strong></td>
@@ -119,7 +119,7 @@
                 </tr>
                 <tr>
                     <td><strong>執行者</strong></td>
-                    <td>如何把工單交給 Claude Code 等外部代理</td>
+                    <td>如何把任務交給 Claude Code 等外部代理</td>
                     <td><a href="/executors/">接上外部代理</a></td>
                 </tr>
             </tbody>
@@ -130,10 +130,10 @@
     <p>我們建議的順序，和多數人的直覺相反：最後才增加代理。</p>
     <ol>
         <li><strong>先寫一個模擬代理。</strong> 它照腳本改檔案、說謊、闖出範圍、中途當掉。之後每個零件都用它測，不花錢，也不必等模型。</li>
-        <li><strong>讓一張工單走完。</strong> 一個目錄、一個代理、一個檢查。檢查由你的程式執行，不採用代理自己跑的結果。</li>
+        <li><strong>讓一項任務走完。</strong> 一個目錄、一個代理、一個檢查。檢查由你的程式執行，不採用代理自己跑的結果。</li>
         <li><strong>加上紀錄。</strong> 在任何一步強制結束，再啟動都能接續。代理變多之後才補這一項會很痛苦。</li>
-        <li><strong>開第二個代理。</strong> 給它獨立的目錄，並規定兩張工單不能同時改同一個檔案。</li>
-        <li><strong>加上整合。</strong> 一次合併一張，合併後再跑一次檢查。</li>
+        <li><strong>開第二個代理。</strong> 給它獨立的目錄，並規定兩項任務不能同時改同一個檔案。</li>
+        <li><strong>加上整合。</strong> 每次整合一項任務，合併後再跑一次檢查。</li>
         <li><strong>最後才增加數量。</strong> 先看塞住的是代理、測試，還是等你回答的問題。</li>
     </ol>
     <div class="callout callout-info">

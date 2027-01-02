@@ -525,7 +525,7 @@ fn pairing_code(line: &str) -> Result<String> {
 async fn confirm(target: &mut Bridge, app: &App, relay: &Relay, link: &Link) -> Result<()> {
     link.validate()?;
     eprintln!("{}{}", text("帳號：", "Account: "), link.owner);
-    eprintln!("{}", text("電腦會將目標狀態、各階段與等待原因的工單數、代理上限、支出和預算送到轉送服務。免費版可查看一個連線的上線狀態與整合進度。Pro 可看詳細資料、要求暫停或收尾。", "The relay receives status, ticket counts by stage and waiting reason, agent limit, spending and budget. Free shows connectivity and integration progress for one link. Pro adds details, pause and finish current work."));
+    eprintln!("{}", text("電腦會將目標狀態、各階段與等待原因的任務數、代理上限、支出和預算送到轉送服務。免費版可查看一個連線的上線狀態與整合進度。Pro 可看詳細資料、要求暫停或收尾。", "The relay receives status, ticket counts by stage and waiting reason, agent limit, spending and budget. Free shows connectivity and integration progress for one link. Pro adds details, pause and finish current work."));
     target.show_scope();
     if target.approved().is_some() {
         eprintln!(

@@ -90,7 +90,7 @@ def exercise(root, binary, browser, locale, width, screenshots):
         expect(cards).to_have_count(2)
         expect(box).not_to_contain_text(SAMPLE)
         expect(box).not_to_contain_text("report.csv")
-        expect(box.locator("#recap-scope")).to_contain_text("顯示 2 張，共 15 張" if zh else "Showing 2 of 15")
+        expect(box.locator("#recap-scope")).to_contain_text("顯示 2 項，共 15 項" if zh else "Showing 2 of 15")
         expected = "交接遭攔截 1 次" if zh else "Handoffs blocked ×1"
         for key in BLOCKS:
             expect(box.locator(f"[data-recap-ticket={key}]")).to_contain_text(expected)

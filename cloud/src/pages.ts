@@ -4,9 +4,9 @@ import { check, randomToken } from './common.ts';
 // The app always obtains the current offer and checkout price from the store.
 const plans = `<section class="plans" id="plans">
     <h2>免費版與 Aixlarity Pro<small lang="en">Free and Aixlarity Pro</small></h2>
-    <p><strong>免費版</strong>可連結一台電腦，查看連線狀態和一個目標的簡要進度，包括已整合的工單數、總張數與百分比。也能用離線示範體驗 Pro 功能。</p>
+    <p><strong>免費版</strong>可連結一台電腦，查看連線狀態和一個目標的簡要進度，包括已整合的任務數、總數與百分比。也能用離線示範體驗 Pro 功能。</p>
     <p lang="en"><strong>Free</strong> covers one desktop link for one goal. See connectivity and basic progress, including integrated tickets, total tickets and the percentage complete. No subscription is required to try Pro features in the offline demo.</p>
-    <p><strong>Pro</strong> 最多可同時連結五台電腦，每個連線對應一個目標。詳細狀態與遠端操作需要 Pro。你可以查看工單狀態、等待原因、代理上限和預算，要求「暫停」或「做完手邊工作再停」。電腦事先授權並通過安全檢查後，也能讓手動暫停的目標「繼續執行」。</p>
+    <p><strong>Pro</strong> 最多可同時連結五台電腦，每個連線對應一個目標。詳細狀態與遠端操作需要 Pro。你可以查看任務狀態、等待原因、代理上限和預算，要求「暫停」或「做完手邊工作再停」。電腦事先授權並通過安全檢查後，也能讓手動暫停的目標「繼續執行」。</p>
     <p lang="en"><strong>Pro</strong> supports up to five desktop links at once, one goal per link. Detailed status and remote controls require Pro. See ticket status, reasons for waiting, agent limits and budgets. Choose Pause or Finish current work. Resume requires a manual pause, prior desktop permission and local safety checks.</p>
     <p>Pro 到期後，免費版會顯示最早連結的一台電腦。你仍可解除任一連結、管理帳號或回復購買項目。解除連結不會停止電腦上的工作。若使用較舊的手機版看不到簡要進度，請更新至 1.0.0 第 6 版或更新版本。</p>
     <p lang="en">After Pro expires, Free shows the first linked computer. You can still unlink any computer, manage your account or restore purchases. Unlinking leaves desktop work running. If an older app cannot show basic progress, update to 1.0.0 build 6 or later.</p>
@@ -35,7 +35,7 @@ const pages: Record<string, [string, string, string]> = {
   '/': [
     '手機遠端控制',
     'Mobile companion',
-    `<p>用手機免費查看一個目標的整合進度。想知道工單卡在哪裡，或需要遠端暫停時，請使用 Pro。</p>
+    `<p>用手機免費查看一個目標的整合進度。想知道任務卡在哪裡，或需要遠端暫停時，請使用 Pro。</p>
     <p lang="en">Track integration progress for one goal for free. With Pro, see why tickets are waiting and request a pause from your phone.</p>
     <h2>開始配對 · Pair your computer</h2>
     <ol><li>在手機 App 建立帳號，將復原碼存入密碼管理工具，點選配對。<br>Create an account in the app, keep the recovery code in your password manager and start pairing.</li>
@@ -54,7 +54,7 @@ const pages: Record<string, [string, string, string]> = {
     '隱私權說明',
     'Privacy',
     `<p>手機連線為選用功能。Cloudflare 代為處理請求，Aixlarity 可讀取傳送的資料。連線使用 HTTPS，未提供端對端加密。</p>
-    <p>我們儲存隨機帳號、復原碼與登入憑證的雜湊值，以及裝置別名、連線時間、最近一次進度、依派工原因統計的工單數與額度、遠端指令及執行結果。請勿在別名中加入機密。電腦端不會傳送程式碼、檔案路徑、工作名稱或提示詞。用來限制請求頻率的網路位址雜湊值會定期清除。</p>
+    <p>我們儲存隨機帳號、復原碼與登入憑證的雜湊值，以及裝置別名、連線時間、最近一次進度、依派工原因統計的任務數與額度、遠端指令及執行結果。請勿在別名中加入機密。電腦端不會傳送程式碼、檔案路徑、工作名稱或提示詞。用來限制請求頻率的網路位址雜湊值會定期清除。</p>
     <p>登入效期為 30 天。配對碼 5 分鐘後失效，已連線的裝置離線滿一天後會自動清除。使用電子郵件登入時，我們會保存信箱地址，驗證碼效期為 10 分鐘。可在手機<a href="/unlink">解除配對</a>，或<a href="/delete">刪除帳號</a>及其關聯資料。</p>
     <div lang="en"><p>Optional pairing uses Cloudflare and HTTPS. Aixlarity can read relay data. There is no end-to-end encryption. We store an account ID, hashed credentials, device alias, connection times, latest counts by stage and scheduling reason, budget, and the latest action and result. Avoid secrets in aliases. The bridge omits code, paths, task names and prompts. Temporary rate limits use hashed IP buckets.</p>
     <p>Sessions last 30 days. Pairing codes expire in 5 minutes. Device records are cleaned up after a day offline. If you use email sign-in, we store your email address. Verification codes expire in 10 minutes. <a href="/unlink">Unpair in the app</a> or <a href="/delete">delete your account</a> and associated records.</p></div>

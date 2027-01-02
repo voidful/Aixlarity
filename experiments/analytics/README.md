@@ -53,7 +53,7 @@ node experiments/analytics/export.mjs "$GA4_PROPERTY_ID" > dist/analytics/week.j
 
 報表會逐項核對桌面版的紀錄。第一次就成功的次數加上重試成功的次數，應與成功總次數相同。若有出入，該項暫不顯示比率。請確認匯出時有保留成功事件，並留意重試是否跨過報表日期。若 Google 提示可能隱藏未達門檻的資料，整份報表都只顯示次數。
 
-同類操作可能發生在不同專案。以「查看變更」為例，兩次開啟的可能是不同工單。這些數字無法確認同一個問題是否解決，也無法判斷代理是否完成任務。分析不記錄自動更新、核准或拒絕指令的決定。請參閱[操作分類](../../crates/aixlarity-cli/ui/usage.js)和[固定代號](../../crates/aixlarity-cli/ui/usage-codes.js)。
+同類操作可能發生在不同專案。以「查看變更」為例，兩次開啟的可能是不同任務。這些數字無法確認同一個問題是否解決，也無法判斷代理是否完成任務。分析不記錄自動更新、核准或拒絕指令的決定。請參閱[操作分類](../../crates/aixlarity-cli/ui/usage.js)和[固定代號](../../crates/aixlarity-cli/ui/usage-codes.js)。
 
 ## 如何判讀官網事件
 

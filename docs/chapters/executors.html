@@ -1,11 +1,11 @@
 <div class="chapter-header">
     <span class="chapter-number">工具使用</span>
     <h1>如何接上外部代理？</h1>
-    <p class="chapter-desc">Claude Code 自己管理工具和沙箱。Aixlarity 把一張工單交給它執行，限定工作目錄和權限，再驗收它交回的成果。</p>
+    <p class="chapter-desc">Claude Code 自己管理工具和沙箱。Aixlarity 把一項任務交給它執行，限定工作目錄和權限，再驗收它交回的成果。</p>
 </div>
 
 <div class="content-body">
-    <h2>串接模型和委派工單有什麼差別？</h2>
+    <h2>串接模型和委派任務有什麼差別？</h2>
     <div class="comparison-table" data-plain>
         <table>
             <thead>
@@ -15,7 +15,7 @@
                 <tr>
                     <td><strong>給它什麼</strong></td>
                     <td>一段對話</td>
-                    <td>一張工單、一個目錄、一份授權</td>
+                    <td>一項任務、一個目錄、一份授權</td>
                 </tr>
                 <tr>
                     <td><strong>誰執行工具</strong></td>
@@ -55,7 +55,7 @@
     async fn run_turn(&amp;self, turn: Turn, stop: watch::Receiver&lt;bool&gt;) -&gt; Report;
 }</code></pre></div>
     </div>
-    <p>負責實作的代理結束一輪工作時，<code>run_turn</code> 會回報原因。系統據此決定工單的下一步。</p>
+    <p>負責實作的代理結束一輪工作時，<code>run_turn</code> 會回報原因。系統據此決定任務的下一步。</p>
     <div class="comparison-table" data-plain>
         <table>
             <thead>
@@ -68,7 +68,7 @@
                 </tr>
                 <tr>
                     <td><code>Asked</code> 請你核准</td>
-                    <td>等待答覆，將名額讓給其他工單</td>
+                    <td>等待答覆，將名額讓給其他任務</td>
                 </tr>
                 <tr>
                     <td><code>Failed</code> 執行失敗</td>
@@ -84,7 +84,7 @@
                 </tr>
                 <tr>
                     <td><code>RateLimited</code> 暫時達到用量上限</td>
-                    <td>暫停向這個工具派工。其他可用的工具仍可執行符合條件的工單</td>
+                    <td>暫停向這個工具派工。其他可用的工具仍可執行符合條件的任務</td>
                 </tr>
                 <tr>
                     <td><code>NotReady</code> 尚未安裝或登入</td>
@@ -93,7 +93,7 @@
             </tbody>
         </table>
     </div>
-    <p>例如，指定使用 Claude Code 的工單遇到用量上限時，可在<a href="/many-agents/#allocation">「目標模式」的額度卡片</a>查看預計恢復時間。若反覆遇到限制並達到嘗試上限，系統就會停止自動重試。</p>
+    <p>例如，指定使用 Claude Code 的任務遇到用量上限時，可在<a href="/many-agents/#allocation">「目標模式」的額度卡片</a>查看預計恢復時間。若反覆遇到限制並達到嘗試上限，系統就會停止自動重試。</p>
 
     <h2>如何連接 Claude Code？</h2>
     <div class="code-window slim">
@@ -139,9 +139,9 @@
     </div>
 
     <h2>先用模擬代理測試</h2>
-    <p>模擬執行工具照著工單裡的腳本做事，不需要模型。它讓系統可以在幾秒內測試一千張工單，也可以準時犯錯：</p>
+    <p>模擬執行工具照著任務裡的腳本做事，不需要模型。它讓系統可以在幾秒內測試一千項任務，也可以準時犯錯：</p>
     <div class="code-window slim">
-        <div class="window-header"><span class="window-title">工單的 instructions 就是腳本</span></div>
+        <div class="window-header"><span class="window-title">任務的 instructions 就是腳本</span></div>
         <div class="window-body"><pre><code>read shop/money.txt
 sleep 2000
 write shop/prices.txt tea 350
@@ -163,10 +163,10 @@ claim All prices are in the list.
     </ul>
     <p>同一個目標可以混用多種工具。Codex 使用 app-server，Gemini CLI、Antigravity 和 Copilot CLI 則透過 ACP（Agent Client Protocol）連接。</p>
     <ul>
-        <li><strong>實際登入測試。</strong> 在 macOS 上用 Claude Code、Codex 和 Antigravity 同時執行工單。</li>
+        <li><strong>實際登入測試。</strong> 在 macOS 上用 Claude Code、Codex 和 Antigravity 同時執行任務。</li>
         <li><strong>替身程式測試。</strong> Gemini CLI 和 Copilot CLI 尚未用實際帳號測試。</li>
     </ul>
-    <p>Antigravity 在空目錄執行登入程式，工單工具則在各自的沙箱裡執行，避免把鑰匙圈權限交給工單指令。各家條款的整理見<a href="https://github.com/voidful/Aixlarity/blob/main/docs/project-definition.md">專案定義</a>。</p>
+    <p>Antigravity 在空目錄執行登入程式，任務工具則在各自的沙箱裡執行，避免把鑰匙圈權限交給任務指令。各家條款的整理見<a href="https://github.com/voidful/Aixlarity/blob/main/docs/project-definition.md">專案定義</a>。</p>
 
     <h2>實際執行才發現的問題</h2>
     <p>Codex 先用替身程式接好，測試全部通過。第一次換成真正的 Codex 和 OpenAI 的模型，就找到這些問題：</p>

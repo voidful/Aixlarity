@@ -37,7 +37,7 @@ pub(super) fn quiet(row: &crate::overview::Summary) -> String {
     let (working, reviewing) = (summary.working, summary.reviewing);
     let gap = elapsed(summary.longest_ms);
     let detail = local_format!(
-        "超過 3 分鐘沒新動態 · 執行中 {working} 張 · 互審中 {reviewing} 張 · 最久 {gap}",
+        "超過 3 分鐘沒新動態 · 執行中 {working} 項 · 互審中 {reviewing} 項 · 最久 {gap}",
         "No update for over 3 min · Working {working} · Reviewing {reviewing} · Longest gap {gap}"
     );
     format!("{id}  {title}\\n  {detail}\\n  aixlarity goal status {id} --activity")
@@ -46,7 +46,7 @@ pub(super) fn quiet(row: &crate::overview::Summary) -> String {
 pub(super) fn activity(slots: &[Slot<'_>], now: u64) -> String {
     if slots.is_empty() {
         return tr(
-            "目前沒有執行中或互審中的工單。",
+            "目前沒有執行中或互審中的任務。",
             "No tickets are running or under review.",
         )
         .into();
@@ -117,7 +117,7 @@ pub(super) fn attention(row: &crate::overview::Summary, now: u64) -> String {
             NeedKind::Budget => tr("確認預算", "Check the budget"),
             NeedKind::Quotas => tr("調整各家額度", "Adjust allocation"),
             NeedKind::NoPlan => tr("規劃已中止", "Planning stopped"),
-            NeedKind::Held => tr("有工單暫緩", "Work on hold"),
+            NeedKind::Held => tr("有任務暫緩", "Work on hold"),
             NeedKind::Paused => tr("確認暫停原因", "Check the pause"),
             NeedKind::Accept | NeedKind::Suggestion => continue,
         };
@@ -131,9 +131,9 @@ pub(super) fn attention(row: &crate::overview::Summary, now: u64) -> String {
     let mut parts = vec![labels.join(" · ")];
     let n = row.impact();
     if n == 1 {
-        parts.push(tr("影響後續 1 張工單", "Holds up 1 ticket").into());
+        parts.push(tr("影響後續 1 項任務", "Holds up 1 ticket").into());
     } else if n > 1 {
-        parts.push(local_format!("影響後續 {n} 張工單", "Holds up {n} tickets"));
+        parts.push(local_format!("影響後續 {n} 項任務", "Holds up {n} tickets"));
     }
     if let Some(since) = row.oldest_since().filter(|at| *at <= now) {
         let wait = elapsed(now - since);
@@ -168,36 +168,36 @@ fn unread_counts(counts: Unread) -> String {
         integrated,
     } = counts;
     let mut items = vec![local_format!(
-        "{updated} 張工單有動態",
+        "{updated} 項任務有動態",
         "Updated tickets {updated}"
     )];
     if problems > 0 {
         items.push(local_format!(
-            "曾失敗或中斷 {problems} 張",
+            "曾失敗或中斷 {problems} 項",
             "Had setbacks {problems}"
         ));
     }
     if recovered > 0 {
         items.push(local_format!(
-            "其中 {recovered} 張後來已整合",
+            "其中 {recovered} 項後來已整合",
             "Later integrated {recovered}"
         ));
     }
     if withheld > 0 {
         items.push(local_format!(
-            "交接曾遭攔截 {withheld} 張",
+            "交接曾遭攔截 {withheld} 項",
             "Tickets with blocked handoffs {withheld}"
         ));
     }
     if reviews > 0 {
         items.push(local_format!(
-            "有互審紀錄 {reviews} 張",
+            "有互審紀錄 {reviews} 項",
             "Peer reviews {reviews}"
         ));
     }
     if integrated > 0 {
         items.push(local_format!(
-            "已整合 {integrated} 張",
+            "已整合 {integrated} 項",
             "Integrated {integrated}"
         ));
     }
@@ -228,7 +228,7 @@ pub(super) fn recap(goal: &str, recap: &Recap) -> String {
     if recap.tickets.is_empty() {
         lines.push(
             tr(
-                "這段期間沒有新的工單動態。",
+                "這段期間沒有新的任務動態。",
                 "No new ticket activity in this period.",
             )
             .into(),
@@ -296,7 +296,7 @@ fn progress(group: Corrections) -> String {
         pending,
     } = group;
     local_format!(
-        "待核對 {ready}、未開修正工單 {no_ticket}、暫緩中 {held}、尚未整合 {pending}",
+        "待核對 {ready}、未開修正任務 {no_ticket}、暫緩中 {held}、尚未整合 {pending}",
         "Ready to verify {ready}, no follow-up {no_ticket}, on hold {held}, pending integration {pending}"
     )
 }
@@ -330,16 +330,16 @@ pub(super) fn corrections(
 pub(super) fn numbers(view: &GoalView) -> String {
     let counts = &view.counts;
     let mut parts = vec![match counts.total {
-        0 => tr("還沒有工單", "no tickets yet").to_string(),
+        0 => tr("還沒有任務", "no tickets yet").to_string(),
         total => local_format!(
-            "已整合 {}/{total} 張工單",
+            "已整合 {}/{total} 項任務",
             "{}/{total} integrated",
             counts.integrated
         ),
     }];
     if counts.late > 0 {
         parts.push(local_format!(
-            "開始後新增 {} 張",
+            "開始後新增 {} 項",
             "{} added since the start",
             counts.late
         ));
@@ -353,7 +353,7 @@ pub(super) fn numbers(view: &GoalView) -> String {
         (counts.blocked, tr("等你處理", "waiting for you")),
     ] {
         if count > 0 {
-            parts.push(local_format!("{count} 張{text}", "{count} {text}"));
+            parts.push(local_format!("{count} 項{text}", "{count} {text}"));
         }
     }
     let about = if view.estimated {
@@ -492,7 +492,7 @@ pub(super) fn describe(view: &GoalView) -> String {
         let when = if sent.newest {
             ""
         } else {
-            tr("，未包含最新的工單", ", without the newest tickets")
+            tr("，未包含最新的任務", ", without the newest tickets")
         };
         text += &local_format!(
             "  已推送到分支 {}{when}。\n",
@@ -512,7 +512,7 @@ pub(super) fn describe(view: &GoalView) -> String {
 pub(super) fn describe_need(need: &Need, goal: &str) -> String {
     let is_done = need.kind == NeedKind::Accept;
     let count = match need.items.len() {
-        2.. if !is_done => local_format!("（{} 張工單）", " ({} tickets)", need.items.len()),
+        2.. if !is_done => local_format!("（{} 項任務）", " ({} tickets)", need.items.len()),
         _ => String::new(),
     };
     let mut text = format!(
@@ -522,7 +522,7 @@ pub(super) fn describe_need(need: &Need, goal: &str) -> String {
     );
     if need.holds_up > 0 {
         text += &local_format!(
-            "  有 {} 張後續工單在等候這項決定。\n",
+            "  有 {} 項後續任務在等候這項決定。\n",
             "  {} downstream tickets are waiting on this decision.\n",
             need.holds_up
         );
@@ -551,7 +551,7 @@ pub(super) fn describe_need(need: &Need, goal: &str) -> String {
     }
     if need.items.len() > LONGEST_LIST {
         text += &local_format!(
-            "    還有 {} 張工單\n",
+            "    還有 {} 項任務\n",
             "    and {} more\n",
             need.items.len() - LONGEST_LIST
         );
@@ -642,14 +642,14 @@ pub(super) fn describe_findings(findings: &[FindingView]) -> String {
                 "; not passed on since {ticket} changed that"
             ),
             None if !finding.holds => tr(
-                "，工單整合後才會分享",
+                "，任務整合後才會分享",
                 "; passed on once its ticket is integrated",
             )
             .to_string(),
             None => String::new(),
         };
         let from = local_format!(
-            "來自工單 {}，請參閱 {}{state}",
+            "來自任務 {}，請參閱 {}{state}",
             "from {}, see {}{state}",
             finding.ticket,
             finding.files.join(", ")
@@ -687,14 +687,14 @@ fn ticket_state(state: &str) -> &str {
 fn dispatch_reason(why: Reason) -> &'static str {
     match why {
         Reason::Ready => tr("可排入下一批", "eligible for the next batch"),
-        Reason::Prerequisite => tr("等候前置工單完成", "waiting for a prerequisite"),
+        Reason::Prerequisite => tr("等候前置任務完成", "waiting for a prerequisite"),
         Reason::CheckDependency => tr(
-            "等候其他工單交付約定成果後再驗收",
+            "等候其他任務交付約定成果後再驗收",
             "waiting for promised work before verification",
         ),
         Reason::Held => tr("暫緩", "on hold"),
         Reason::Draining => tr(
-            "正在收尾，暫不接新工單",
+            "正在收尾，暫不接新任務",
             "no new work while finishing current tickets",
         ),
         Reason::Planning => tr("等候規劃完成", "waiting for the planner"),
@@ -732,13 +732,13 @@ pub(super) fn describe_allocation(preview: &aixlarity_core::goals::allocation::P
     use aixlarity_core::goals::view::TicketDispatch;
     let (before, after) = (&preview.before, &preview.after);
     let mut text = local_format!(
-        "試算下一批派工，未變更額度或啟動代理。\n  可派工 {} → {} 張，這一批預留上限 US${} → US${}。\n",
+        "試算下一批派工，未變更額度或啟動代理。\n  可派工 {} → {} 項，這一批預留上限 US${} → US${}。\n",
         "Next batch preview. No limits changed or agents started.\n  {} → {} tickets, up to ${} → ${} reserved for this batch.\n",
         before.starts, after.starts, preview_usd(before.reserve_usd), preview_usd(after.reserve_usd)
     );
     for (a, b) in before.providers.iter().zip(&after.providers) {
         text += &local_format!(
-            "  {}  可派工 {} → {} 張，執行中 {} 個代理，已預留 US${}。\n",
+            "  {}  可派工 {} → {} 項，執行中 {} 個代理，已預留 US${}。\n",
             "  {}  {} → {} tickets, {} active, ${} already reserved.\n",
             b.executor,
             a.next.unwrap_or_default(),
@@ -786,14 +786,14 @@ pub(super) fn describe_allocation(preview: &aixlarity_core::goals::allocation::P
     let more = preview.changes.len().saturating_sub(LONGEST_LIST);
     if more > 0 {
         text += &local_format!(
-            "  另有 {} 張工單，加入 --json 可查看全部。\n",
+            "  另有 {} 項任務，加入 --json 可查看全部。\n",
             "  {} more tickets. Add --json to see them all.\n",
             more
         );
     }
     if !before.waiting.is_empty() || !after.waiting.is_empty() {
         text.push_str(tr(
-            "等候原因與工單數（目前 → 調整後）\n",
+            "等候原因與任務數（目前 → 調整後）\n",
             "Waiting tickets by reason (current → proposed)\n",
         ));
         let reasons: std::collections::BTreeSet<_> =
@@ -816,41 +816,41 @@ pub(super) fn describe_waits(report: &WaitReport) -> String {
     );
     if report.counts.waiting > 0 && !matches!(report.state, State::Running | State::Finishing) {
         text += tr(
-            "派工預覽，目標目前沒有執行工單。\n",
+            "派工預覽，目標目前沒有執行任務。\n",
             "Dispatch preview. The goal is not running tickets.\n",
         );
     }
     let counts = &report.counts;
     if counts.waiting == 0 {
         text += tr(
-            "目前沒有工單在等其他工單。\n",
+            "目前沒有任務在等其他任務。\n",
             "No tickets are waiting on other tickets.\n",
         );
         return text;
     }
     text += &local_format!(
-        "共 {} 張工單在等其他工單，找到 {} 個來源。\n",
+        "共 {} 項任務在等其他任務，找到 {} 個來源。\n",
         "Waiting tickets · {}   Sources · {}\n",
         counts.waiting,
         report.source_count
     );
     if counts.shared > 0 {
         text += &local_format!(
-            "其中 {} 張同時在等多個來源，總數只算一次。\n",
+            "其中 {} 項同時在等多個來源，總數只算一次。\n",
             "Waiting on multiple sources · {} (counted once in the total)\n",
             counts.shared
         );
     }
     if counts.unresolved > 0 {
         text += &local_format!(
-            "有 {} 張工單互相等待或缺少資料，無法追查所有來源。\n",
+            "有 {} 項任務互相等待或缺少資料，無法追查所有來源。\n",
             "Incomplete paths · {} tickets affected by a cycle or missing link.\n",
             counts.unresolved
         );
     }
     if counts.overlaps > 0 {
         text += tr(
-            "檔案範圍重疊時，每張工單只列出一個衝突對象。\n",
+            "檔案範圍重疊時，每項任務只列出一個衝突對象。\n",
             "Only one conflicting ticket is shown per overlapping write scope.\n",
         );
     }
@@ -872,14 +872,14 @@ pub(super) fn describe_waits(report: &WaitReport) -> String {
             }
         );
         text += &local_format!(
-            "  共 {} 張在等，其中 {} 張直接等這張工單。",
+            "  共 {} 項在等，其中 {} 項直接等這項任務。",
             "  Waiting · {}   Direct · {}",
             item.waiting,
             item.direct
         );
         if item.shared > 0 {
             text += &local_format!(
-                "有 {} 張也在等其他來源。",
+                "有 {} 項也在等其他來源。",
                 "   Also waiting on other sources · {}",
                 item.shared
             );
@@ -912,12 +912,12 @@ pub(super) fn describe_waits(report: &WaitReport) -> String {
     if let Some(first) = report.sources.first() {
         if first.affected.is_some() {
             text += tr(
-                "\n箭頭指向下一張要等的工單，每張只列出一條最短路徑的第一步。\n",
+                "\n箭頭指向下一項要等的任務，每項只列出一條最短路徑的第一步。\n",
                 "\nEach arrow shows the first step on one shortest path to this source.\n",
             );
         } else {
             text += &local_format!(
-                "\n查看哪些工單在等 {}，請執行 aixlarity goal waits {} --source {}\n",
+                "\n查看哪些任務在等 {}，請執行 aixlarity goal waits {} --source {}\n",
                 "\nSee what is waiting on {} with aixlarity goal waits {} --source {}\n",
                 first.source.ticket,
                 report.goal,
@@ -930,7 +930,7 @@ pub(super) fn describe_waits(report: &WaitReport) -> String {
 
 fn show_trace(trace: &WaitTrace) -> String {
     let mut text = tr(
-        "  追查等待原因（箭頭指向要等的工單）\n",
+        "  追查等待原因（箭頭指向要等的任務）\n",
         "  Wait paths (each arrow points to the ticket being waited on)\n",
     )
     .to_owned();
@@ -947,7 +947,7 @@ fn show_trace(trace: &WaitTrace) -> String {
         let route = if path.len() > 7 {
             let middle = path.len() - 6;
             local_format!(
-                "{} → …略過 {middle} 張… → {}",
+                "{} → …略過 {middle} 項… → {}",
                 "{} → …{middle} more… → {}",
                 path[..3].join(" → "),
                 path[path.len() - 3..].join(" → ")
@@ -969,7 +969,7 @@ fn show_trace(trace: &WaitTrace) -> String {
     }
     if trace.incomplete {
         text += tr(
-            "    部分關聯無法確認，請查看最新的工單狀態。\n",
+            "    部分關聯無法確認，請查看最新的任務狀態。\n",
             "    Some links are unavailable. Check the latest ticket status.\n",
         );
     }
@@ -996,7 +996,7 @@ pub(super) fn describe_ticket(ticket: &TicketView) -> String {
             text += &format!(" · {name}");
         }
         if let Some(other) = &dispatch.other {
-            text += &local_format!(" · 請查看工單 {other}", " · see ticket {other}");
+            text += &local_format!(" · 請查看任務 {other}", " · see ticket {other}");
         }
         if let Some(until) = dispatch.until {
             let left = until.saturating_sub(aixlarity_core::goals::journal::now_ms());
@@ -1016,16 +1016,16 @@ pub(super) fn describe_ticket(ticket: &TicketView) -> String {
             text += &format!("  {title}\n{}", bullets(items));
         }
     };
-    list(tr("前置工單", "Begins after:"), &ticket.depends_on);
+    list(tr("前置任務", "Begins after:"), &ticket.depends_on);
     list(
         tr(
-            "依據下列工單約定的成果先行開發，待工單完成後驗收",
+            "依據下列任務約定的成果先行開發，待任務完成後驗收",
             "Goes by what these promise, and is judged after them:",
         ),
         &ticket.relies_on,
     );
     let promise: Vec<String> = ticket.promise.iter().cloned().collect();
-    list(tr("對其他工單的交付約定", "Promises to others:"), &promise);
+    list(tr("對其他任務的交付約定", "Promises to others:"), &promise);
     list(tr("已修改的檔案", "Changed files:"), &ticket.evidence.files);
     list(
         tr(
@@ -1073,7 +1073,7 @@ pub(super) fn describe_ticket(ticket: &TicketView) -> String {
             };
             let state = if m.mismatch {
                 tr(
-                    "（名稱不符或無法核對，工單已暫停）",
+                    "（名稱不符或無法核對，任務已暫停）",
                     " (unexpected or invalid model, ticket stopped)",
                 )
             } else {
@@ -1163,11 +1163,11 @@ pub(super) fn describe_ticket(ticket: &TicketView) -> String {
                 "  You took back ({state}):\n    {said}\n"
             ),
             About::Change => local_format!(
-                "  你已修改這張工單（{state}）。\n",
+                "  你已修改這項任務（{state}）。\n",
                 "  You changed the ticket ({state}).\n"
             ),
             About::News => local_format!(
-                "  其他工單的進度通知（{state}）\n    {said}\n",
+                "  其他任務的進度通知（{state}）\n    {said}\n",
                 "  Told about others' work ({state}):\n    {said}\n"
             ),
         };
@@ -1197,7 +1197,7 @@ pub(super) fn describe_deliveries(report: &aixlarity_core::goals::view::Deliveri
         let scope = if m.everyone {
             tr("所有代理", "Everyone")
         } else {
-            tr("選取的工單", "Selected tickets")
+            tr("選取的任務", "Selected tickets")
         };
         let mark = if report.selected == Some(m.id) {
             ">"
@@ -1247,7 +1247,7 @@ pub(super) fn describe_deliveries(report: &aixlarity_core::goals::view::Deliveri
                 "    {} {} · {} {}/{} · {} {}",
                 tr("整合版本", "Integrated commit"),
                 safe(work.commit),
-                tr("工單檢查通過", "Ticket checks passed"),
+                tr("任務檢查通過", "Ticket checks passed"),
                 work.passed,
                 work.checks,
                 tr("沿用先前結果", "Reused"),
@@ -1275,7 +1275,7 @@ pub(super) fn describe_deliveries(report: &aixlarity_core::goals::view::Deliveri
                     let _ = writeln!(
                         text,
                         "    {} {} · {state}",
-                        tr("修正工單 ID", "Follow-up ID"),
+                        tr("修正任務 ID", "Follow-up ID"),
                         safe(&fix.id)
                     );
                     if let Some(commit) = fix.commit {
@@ -1284,7 +1284,7 @@ pub(super) fn describe_deliveries(report: &aixlarity_core::goals::view::Deliveri
                             "    {} {} · {} {}/{} · {} {}",
                             tr("修正版本", "Follow-up commit"),
                             safe(commit),
-                            tr("工單檢查通過", "Ticket checks passed"),
+                            tr("任務檢查通過", "Ticket checks passed"),
                             fix.passed,
                             fix.checks,
                             tr("沿用先前結果", "Reused"),

@@ -35,12 +35,12 @@
             </tbody>
         </table>
     </div>
-    <p>試試<a href="/try/#shop">茶飲訂單</a>。先重試驗收失敗的工單，再回覆核准請求。打開「協作說明」，查看哪些檢查需要重跑。</p>
+    <p>試試<a href="/try/#shop">茶飲訂單</a>。先重試驗收失敗的任務，再回覆核准請求。開啟「協作說明」，查看哪些檢查需要重跑。</p>
 
     <h2>驗收的步驟</h2>
     <ol>
         <li><strong>收集差異。</strong> 從代理的目錄取得所有修改，包括還沒提交的部分。</li>
-        <li><strong>檢查範圍。</strong> 改到工單以外的檔案，整份退回。</li>
+        <li><strong>檢查範圍。</strong> 改到任務以外的檔案，整份退回。</li>
         <li><strong>還原受保護的檔案。</strong> 換回原版，再繼續。</li>
         <li><strong>套用到乾淨的複本。</strong> 這個目錄代理從來沒進去過。</li>
         <li><strong>在沙箱裡執行每一條檢查。</strong> 每一條都從乾淨的檔案開始，用結束狀態碼判斷。</li>
@@ -74,7 +74,7 @@
         </table>
     </div>
     <p>有些設定會自動生效。系統預設保護 <code>AGENTS.md</code>、<code>CLAUDE.md</code>、<code>.claude/</code>、CI 設定、Git hooks 和編輯器的工作設定。</p>
-    <p>你也可以在目標中保護其他檔案，例如 <code>tests/**</code>。工單需要修改受保護的檔案時，請在 <code>unlock</code> 列出範圍。</p>
+    <p>你也可以在目標中保護其他檔案，例如 <code>tests/**</code>。任務需要修改受保護的檔案時，請在 <code>unlock</code> 列出範圍。</p>
 
     <h2>退回時代理看到什麼</h2>
     <div class="code-window slim">
@@ -100,16 +100,16 @@ Your files are as you left them. Fix the cause and finish again.</code></pre></d
 
     <h2>檢查通過，還可能做錯事</h2>
     <p>檔案存在，內容卻可能不符合要求。開啟模型互審後，修改通過檢查才會交給另一個模型審查。審查模型會另開對話，在獨立的目錄中核對修改。它沒有寫入權限，系統也只會採用審查結果。即使互審通過，仍須執行整合檢查。</p>
-    <p>啟用互審時，只有審查通過的版本能排隊整合。審查期間若有新要求，原代理要先讀過再交件。其他工單會在整合後才收到新發現和約定。</p>
-    <p><a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/engine/review.rs"><code>engine/review.rs</code></a> 列出審查者收到的資料。<a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/board.rs"><code>board.rs</code></a> 負責核對工單、執行回合和 Git 提交紀錄。</p>
+    <p>啟用互審時，只有審查通過的版本能排隊整合。審查期間若有新要求，原代理要先讀過再交件。其他任務會在整合後才收到新發現和約定。</p>
+    <p><a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/engine/review.rs"><code>engine/review.rs</code></a> 列出審查者收到的資料。<a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/board.rs"><code>board.rs</code></a> 負責核對任務、執行回合和 Git 提交紀錄。</p>
 
-    <h2>整合一次一張</h2>
+    <h2>逐項整合任務</h2>
     <p>通過驗收的修改還不能直接用，因為驗收之後，別人的修改可能已經進來了。</p>
     <ul>
         <li><strong>修改的檔案沒有重疊，也可能衝突。</strong> 分析真實的 PR 後發現，47.3% 的文字衝突發生在檔案沒有重疊的 PR 之間，因為起點不同（<a href="https://arxiv.org/abs/2610.04779">2610.04779</a>）。所以每一份都實際試合併，不靠檔名判斷。</li>
         <li><strong>文字合併成功，功能也可能壞掉。</strong> 例如一個代理改了函式的參數，另一個還在用舊的。所以合併後再執行一次檢查。</li>
     </ul>
-    <p>一次一張比較慢，但壞掉時馬上知道是哪一張造成的。同一組檔案、同一條指令已經通過的話，不會重跑。</p>
+    <p>逐項整合花的時間較長，測試失敗時可以立即追查是哪項任務引起的。同一組檔案、同一條指令已經通過的話，不會重跑。</p>
 
     <h2>沒通過的，交給誰</h2>
     <div class="comparison-table" data-plain>
@@ -151,16 +151,16 @@ Your files are as you left them. Fix the cause and finish again.</code></pre></d
                 <tr>
                     <td>次數或預算用完</td>
                     <td><strong>你</strong></td>
-                    <td>決定要重試、改工單，還是放棄</td>
+                    <td>決定要重試、改任務，還是放棄</td>
                 </tr>
             </tbody>
         </table>
     </div>
 
     <h2>檢查本身也會壞</h2>
-    <p>我們第一次用真實代理試跑時，四張工單全部失敗，白付了 8 次。原因是檢查指令在那台電腦上永遠不會通過，和程式寫得對不對無關。檢查出錯時，每多試一次都是白花錢，所以系統做三件事：</p>
+    <p>我們第一次用真實代理試跑時，四項任務全部失敗，白付了 8 次。原因是檢查指令在那台電腦上永遠不會通過，和程式寫得對不對無關。檢查出錯時，每多試一次都是白花錢，所以系統做三件事：</p>
     <ol>
-        <li><strong>開始前先看程式在不在。</strong> 檢查寫 <code>npm test</code>，就先問這台電腦有沒有 <code>npm</code>。沒有就退回給規劃代理，請它換一個；你自己寫的工單則不啟動代理，直接告訴你。執行工單時才會建立的檔案（例如 <code>./run-tests</code>）不算。</li>
+        <li><strong>開始前先看程式在不在。</strong> 檢查寫 <code>npm test</code>，就先問這台電腦有沒有 <code>npm</code>。沒有就退回給規劃代理，請它換一個；你自己寫的任務則不啟動代理，直接告訴你。執行任務時才會建立的檔案（例如 <code>./run-tests</code>）不算。</li>
         <li><strong>失敗時，拿沒有修改的版本再跑一次。</strong> 兩次說的話一模一樣，代表檢查看不到這份修改。代理會知道這件事，並先找原因；第二次還是一樣，就停下來問你。只有「失敗」而沒有任何文字的檢查不列入，因為比不出差別。</li>
         <li><strong>修好之後只重新檢查。</strong> 啟動驗收需要的伺服器後，按 <strong>重新檢查</strong>，系統就用同一份修改再驗收一次。不必請原代理重做。如果啟用互審，仍要再付一次審查費用。</li>
     </ol>

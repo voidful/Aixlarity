@@ -206,7 +206,7 @@ def visit(binary, env, root, projects, rows, browser, navigate):
                     if case["kind"] == "handoff":
                         expect(result).to_contain_text("已攔下交接內容" if tab.zh else "Handoff blocked")
                     if case["impact"]:
-                        expect(result).to_contain_text(f"最多影響 {case['impact']} 張" if tab.zh
+                        expect(result).to_contain_text(f"最多影響 {case['impact']} 項" if tab.zh
                                                        else f"{case['impact']} ticket")
                     searches.append(elapsed(start))
                     tab.fits(panel)

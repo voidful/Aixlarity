@@ -61,7 +61,7 @@ class AccountPage extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     c.t(
-                      '免費版可連結一台電腦，查看連線狀態和整合進度。Pro 最多可連結五台，查看工單狀態、派工預覽與預算，並可遠端暫停、收尾，或在電腦授權後繼續執行。',
+                      '免費版可連結一台電腦，查看連線狀態和整合進度。Pro 最多可連結五台，查看任務狀態、派工預覽與預算，並可遠端暫停、收尾，或在電腦授權後繼續執行。',
                       'Free shows connectivity and progress on one desktop. Pro supports up to five, adds ticket status, dispatch and budgets, and lets you pause, finish current work or resume with desktop permission.',
                     ),
                   ),

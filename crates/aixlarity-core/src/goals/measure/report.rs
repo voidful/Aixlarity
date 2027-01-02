@@ -275,7 +275,7 @@ fn render(experiment: &Experiment, lines: &[Line], lang: Language) -> String {
                 let time = lang.duration(plan.ms);
                 let cost = lang.cost(plan.usd);
                 match lang {
-                    Taiwan => text.push_str(&format!("- {id} 第 {round} 回合的規劃結果共 {count} 張工單，耗時 {time}，費用 {cost}")),
+                    Taiwan => text.push_str(&format!("- {id} 第 {round} 回合的規劃結果共 {count} 項任務，耗時 {time}，費用 {cost}")),
                     English => text.push_str(&format!("- Plan for {id} in round {round}: {count} tickets, {time}, {cost}")),
                 }
                 if let Some(why) = &plan.failed {

@@ -148,11 +148,11 @@ mod tests {
         }
         assert_eq!(
             translate("there is no ticket 'ran out of time'", 0),
-            "找不到工單「ran out of time」"
+            "找不到任務「ran out of time」"
         );
         assert_eq!(
             translate("there is no ticket '$&{0}'", 0),
-            "找不到工單「$&{0}」"
+            "找不到任務「$&{0}」"
         );
         assert_eq!(
             translate("No plan: ran out of time", 0),
@@ -170,7 +170,7 @@ mod tests {
                 "$0.10 of $5.00 is left. That is too little for the next ticket",
                 0
             ),
-            "總預算 $5.00，剩下 $0.10，不足以執行下一張工單"
+            "總預算 $5.00，剩下 $0.10，不足以執行下一項任務"
         );
         assert_eq!(translate("unknown\nmessage {0}", 0), "unknown\nmessage {0}");
     }
@@ -203,7 +203,7 @@ mod tests {
                 "ticket 'ran out of time': mandate.write must list what it may change",
                 0
             ),
-            "工單「ran out of time」：請在 mandate.write 列出允許修改的檔案或資料夾。"
+            "任務「ran out of time」：請在 mandate.write 列出允許修改的檔案或資料夾。"
         );
         for other in [
             "a sequence",

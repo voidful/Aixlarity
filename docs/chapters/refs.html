@@ -1,15 +1,15 @@
 <div class="chapter-header">
     <span class="chapter-number">專案</span>
     <h1>參考來源與原始碼</h1>
-    <p class="chapter-desc">想追查一張工單怎麼從規劃走到驗收，可以從下方的檔案開始。想了解設計依據，請依主題查看研究與產品文件。</p>
+    <p class="chapter-desc">想追查一項任務怎麼從規劃走到驗收，可以從下方的檔案開始。想了解設計依據，請依主題查看研究與產品文件。</p>
 </div>
 
 <div class="content-body">
-    <h2>從一張工單讀懂原始碼</h2>
+    <h2>從一項任務讀懂原始碼</h2>
     <p>依照下列順序閱讀。每個檔案開頭都有用途說明。</p>
     <ol>
         <li><a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals.rs"><code>goals.rs</code></a>：模組清單，以及一個目標從頭到尾的樣子。</li>
-        <li><a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/spec.rs"><code>goals/spec.rs</code></a>：目標和工單的格式。</li>
+        <li><a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/spec.rs"><code>goals/spec.rs</code></a>：目標和任務的格式。</li>
         <li><a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/journal.rs"><code>goals/journal.rs</code></a> 和 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/board.rs"><code>goals/board.rs</code></a>：發生過什麼，以及由此算出的狀態。</li>
         <li><a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/scheduler.rs"><code>goals/scheduler.rs</code></a>：派工規則。測試就是規則的例子。</li>
         <li><a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/engine.rs"><code>goals/engine.rs</code></a>：把上面全部串起來的迴圈。</li>
@@ -35,11 +35,11 @@
                 </tr>
                 <tr>
                     <td><a href="https://github.com/deepseek-ai/dsh-superagent-prototype">DeepSeek：dsh-superagent</a></td>
-                    <td>工單、授權和派工分開；授權不可變</td>
+                    <td>任務、授權和派工分開；授權不可變</td>
                 </tr>
                 <tr>
                     <td><a href="https://arxiv.org/abs/2612.30721">2612.30721</a></td>
-                    <td>先定約定，讓後面的工單提早開始執行</td>
+                    <td>先定約定，讓後面的任務提早開始執行</td>
                 </tr>
                 <tr>
                     <td><a href="https://arxiv.org/abs/2610.17471">2610.17471</a></td>

@@ -113,7 +113,7 @@ def run(root, binary, browser, locale, width, screenshots):
             tab.rows(box, [title])
             row = box.locator(".activity-row")
             expect(row).to_contain_text("待核對 1 項" if zh else "Ready to verify · 1")
-            expect(row).to_contain_text("未開修正工單 1 項" if zh else "No follow-up yet · 1")
+            expect(row).to_contain_text("未開修正任務 1 項" if zh else "No follow-up yet · 1")
             require(not any(word in row.inner_text() for word in private), "Private text in row")
             return box, row
 
@@ -159,7 +159,7 @@ def run(root, binary, browser, locale, width, screenshots):
         counts(no_ticket=1)
         expect(p.locator(".instruction-issues")).to_contain_text("1", timeout=POLL_TIMEOUT)
         expect(stale).not_to_contain_text("待核對" if zh else "Ready to verify", timeout=POLL_TIMEOUT)
-        expect(stale).to_contain_text("未開修正工單 1 項" if zh else "No follow-up yet · 1")
+        expect(stale).to_contain_text("未開修正任務 1 項" if zh else "No follow-up yet · 1")
         # Keep the stale row on screen through a simulated poll failure.
         second.disconnect = True
         expect(other_panel.locator("p.bad[role=status]")).to_be_visible(timeout=POLL_TIMEOUT)

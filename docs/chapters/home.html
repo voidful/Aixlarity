@@ -2,8 +2,8 @@
     <div class="wrap intro">
         <div class="hero-copy">
             <a class="release-link" href="https://github.com/voidful/Aixlarity/releases/tag/app-v0.26.0"><b>v0.26.0</b>輸入需求，自動分工<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
-            <h1>多個 AI 分工， <span>彼此把關。</span></h1>
-            <p class="hero-pitch">寫下需求，由 AI 代理規劃、分工和驗證。最後由你決定套用哪些變更。</p>
+            <h1>寫下需求，<span>AI 自動分工。</span></h1>
+            <p class="hero-pitch">Aixlarity 會規劃步驟並指派任務。你可以讓另一個 AI 審查變更，再決定要套用哪些成果。</p>
             <section class="goal-preview" aria-label="自動分工預覽" hidden>
                 <div class="preview-input">
                     <label for="preview-text">這次想完成什麼？</label>
@@ -90,8 +90,8 @@
         </article>
         <article>
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2a18 18 0 0 0 9 4v5q0 7-9 11-9-4-9-11V6a18 18 0 0 0 9-4Z"/><path d="m8 12 3 3 5-6"/></svg>
-            <h2>驗收成果</h2>
-            <p>讓另一個模型複查。結果不如預期時，開一張<a href="/many-agents/#follow-up">修正工單</a>，改好再套用。</p>
+            <h2>確認成果</h2>
+            <p>你可以查看測試結果，需要修改時就<a href="/many-agents/#follow-up">新增修正任務</a>，確認後再套用。</p>
         </article>
 </section>
 
@@ -100,7 +100,7 @@
         <div class="showcase-head">
             <div>
                 <p class="eyebrow">桌面版介面</p>
-                <h2 id="preview-title">一個畫面，掌握所有工單</h2>
+                <h2 id="preview-title">一眼看見每項任務的進度</h2>
             </div>
             <div class="view-picker" role="group" aria-label="切換畫面" hidden>
                 <button type="button" aria-controls="shot-trace" aria-pressed="true">等待原因</button>
@@ -111,7 +111,7 @@
                 <button type="button" aria-controls="shot-recap" aria-pressed="false">進度回顧</button>
                 <button type="button" aria-controls="shot-goal" aria-pressed="false">目標模式</button>
                 <button type="button" aria-controls="shot-timeline" aria-pressed="false">時間軸</button>
-                <button type="button" aria-controls="shot-list" aria-pressed="false">工單清單</button>
+                <button type="button" aria-controls="shot-list" aria-pressed="false">任務清單</button>
                 <button type="button" aria-controls="shot-team" aria-pressed="false">三方協作</button>
             </div>
         </div>
@@ -122,76 +122,77 @@
                     <img src="/assets/aixlarity-ui-zh-trace.png" alt="「產生收據」有兩項工作還沒完成。小計檢查失敗，折抵金額則要等你核准「整理優惠說明」的指令。" width="1280" height="820" loading="lazy" decoding="async">
                 </picture>
             </a>
-            <figcaption>收據還沒產生。模擬工單中，一張沒通過檢查，另一張在等你核准。 <a href="/many-agents/#trace">追查單張工單</a> · <a href="/many-agents/#wait-overview">查看等待總覽</a></figcaption>
+            <figcaption>收據還沒產生。模擬任務中，一項沒通過檢查，另一項在等你核准。 <a href="/many-agents/#trace">追查單項任務</a> · <a href="/many-agents/#wait-overview">查看等待總覽</a></figcaption>
         </figure>
         <figure id="shot-report">
             <a href="/assets/aixlarity-ui-zh-report.png">
                 <picture>
                     <source media="(max-width: 620px)" srcset="/assets/aixlarity-ui-zh-report-compact.png" width="390" height="820">
-                    <img src="/assets/aixlarity-ui-zh-report.png" alt="小計工單先前未通過單獨檢查，第二輪通過，成為第 2 張整合的工單。" width="1280" height="820" loading="lazy" decoding="async">
+                    <img src="/assets/aixlarity-ui-zh-report.png" alt="小計任務先前未通過單獨檢查，第二輪通過，成為第 2 項整合的任務。" width="1280" height="820" loading="lazy" decoding="async">
                 </picture>
             </a>
-            <figcaption>模擬代理修正小計後，五張工單都已整合。點開工單就能核對檢查結果。 <a href="/many-agents/#team-report">查看協作說明</a> · <a href="/many-agents/#requests">找待辦</a></figcaption>
+            <figcaption>模擬代理修正小計後，五項任務都已整合。點開任務就能核對檢查結果。 <a href="/many-agents/#team-report">查看協作說明</a> · <a href="/many-agents/#requests">找待辦</a></figcaption>
         </figure>
         <figure id="shot-overview">
             <a href="/assets/aixlarity-ui-zh-overview.png">
                 <picture>
                     <source media="(max-width: 620px)" srcset="/assets/aixlarity-ui-zh-overview-compact.png" width="372" height="556">
-                    <img src="/assets/aixlarity-ui-zh-overview.png" alt="近期專案進度依等待時間排序。離線筆記的檢查未通過，排在影響兩張後續工單的公車提醒之前。" width="1280" height="820" loading="lazy" decoding="async">
+                    <img src="/assets/aixlarity-ui-zh-overview.png" alt="近期專案進度依等待時間排序。離線筆記的檢查未通過，排在影響兩項後續任務的公車提醒之前。" width="1280" height="820" loading="lazy" decoding="async">
                 </picture>
             </a>
             <figcaption>模擬情境中，按 G，選「等你處理」，依「等待最久」排序就能找到離線筆記。 <a href="/many-agents/#overview">查看操作步驟</a></figcaption>
         </figure>
         <figure id="shot-dispatch">
             <a href="/assets/aixlarity-ui-zh-dispatch.png">
-                <img src="/assets/aixlarity-ui-zh-dispatch.png" alt="兩個代理名額，哪些工單能先做？這份範例可以同時更新價目表和編排收據。優惠條件和價目表的修改範圍重疊，會分批執行。" width="1280" height="820" loading="lazy" decoding="async">
+                <img src="/assets/aixlarity-ui-zh-dispatch.png" alt="兩個代理名額，哪些任務能先做？這份範例可以同時更新價目表和編排收據。優惠條件和價目表的修改範圍重疊，會分批執行。" width="1280" height="820" loading="lazy" decoding="async">
             </a>
             <figcaption>範例有兩個名額。價目表和收據可同時進行，會改到相同檔案的優惠規則則要等候。</figcaption>
         </figure>
         <figure id="shot-coordination">
             <a href="/assets/aixlarity-ui-zh-coordination.png">
-                <img src="/assets/aixlarity-ui-zh-coordination.png" alt="規劃範例。展開「建立食材索引」，就能看見哪些工單直接使用索引，哪些工作要等搜尋結果測完才能開始。" width="1440" height="960" loading="lazy" decoding="async">
+                <img src="/assets/aixlarity-ui-zh-coordination.png" alt="規劃範例。展開「建立食材索引」，就能看見哪些任務直接使用索引，哪些工作要等搜尋結果測完才能開始。" width="1440" height="960" loading="lazy" decoding="async">
             </a>
             <figcaption>展開「建立食材索引」，看哪些工作要等索引完成。</figcaption>
         </figure>
         <figure id="shot-recap">
             <a href="/assets/aixlarity-ui-zh-recap.png">
-                <img src="/assets/aixlarity-ui-zh-recap.png" alt="模擬代理練習。計算小計的工單沒通過檢查，整理優惠說明的代理正在等授權。從「進度回顧」可看出兩件事各影響幾張後續工單。" width="1440" height="960" loading="lazy" decoding="async">
+                <img src="/assets/aixlarity-ui-zh-recap.png" alt="模擬代理練習。計算小計的任務沒通過檢查，整理優惠說明的代理正在等授權。從「進度回顧」可看出兩件事各影響幾項後續任務。" width="1440" height="960" loading="lazy" decoding="async">
             </a>
-            <figcaption>這次模擬有一張工單驗收失敗、一張等待核准。「進度回顧」會列出受影響的工單。</figcaption>
+            <figcaption>這次模擬有一項任務驗收失敗、一項等待核准。「進度回顧」會列出受影響的任務。</figcaption>
         </figure>
         <figure id="shot-goal">
             <a href="/assets/aixlarity-ui-zh-goal.png" aria-label="開啟大圖 · 目標模式">
-                <img src="/assets/aixlarity-ui-zh-goal.png" alt="目標模式範例。12 張獨立工單分給 Claude、Codex 和 Antigravity。右側列出各家預算、預留額度和首批啟動人數。" width="1440" height="960" loading="lazy" decoding="async">
+                <img src="/assets/aixlarity-ui-zh-goal.png" alt="目標模式範例。12 項獨立任務分給 Claude、Codex 和 Antigravity。右側列出各家預算、預留額度和首批啟動人數。" width="1440" height="960" loading="lazy" decoding="async">
             </a>
-            <figcaption>目標模式範例把 12 張工單分給三家工具。右欄可查看預算、預留額度和第一批人數。</figcaption>
+            <figcaption>目標模式範例把 12 項任務分給三家工具。右欄可查看預算、預留額度和第一批人數。</figcaption>
         </figure>
         <figure id="shot-timeline">
             <a href="/assets/aixlarity-ui-zh-timeline.webp" aria-label="開啟大圖 · 時間軸">
                 <picture>
                     <source media="(max-width: 620px)" srcset="/assets/aixlarity-ui-zh-timeline-phone.webp" width="1520" height="1590">
                     <source srcset="/assets/aixlarity-ui-zh-timeline-960.webp 960w, /assets/aixlarity-ui-zh-timeline-1440.webp 1440w, /assets/aixlarity-ui-zh-timeline.webp 2880w" sizes="(max-width: 1250px) 90vw, 1152px">
-                    <img src="/assets/aixlarity-ui-zh-timeline.webp" alt="內建示範有 30 張工單。左側依資料夾分組，中間顯示各項進度，右側列出等你處理的事項。" width="2880" height="1800" loading="lazy" decoding="async">
+                    <img src="/assets/aixlarity-ui-zh-timeline.webp" alt="內建示範有 30 項任務。左側依資料夾分組，中間顯示各項進度，右側列出等你處理的事項。" width="2880" height="1800" loading="lazy" decoding="async">
                 </picture>
             </a>
-            <figcaption>示範含 30 張工單。左側依資料夾分組，中間顯示進度，右側列出待辦。</figcaption>
+            <figcaption>示範含 30 項任務。左側依資料夾分組，中間顯示進度，右側列出待辦。</figcaption>
         </figure>
         <figure id="shot-list">
-            <a href="/assets/aixlarity-ui-zh-list.webp" aria-label="開啟大圖 · 工單清單">
+            <a href="/assets/aixlarity-ui-zh-list.webp" aria-label="開啟大圖 · 任務清單">
                 <picture>
                     <source srcset="/assets/aixlarity-ui-zh-list-960.webp 960w, /assets/aixlarity-ui-zh-list-1440.webp 1440w, /assets/aixlarity-ui-zh-list.webp 2880w" sizes="(max-width: 1250px) 90vw, 1152px">
-                    <img src="/assets/aixlarity-ui-zh-list.webp" alt="快速找出卡住的工單，查看負責的代理、目前進度、執行時間與失敗次數。" width="2880" height="1800" loading="lazy" decoding="async">
+                    <img src="/assets/aixlarity-ui-zh-list.webp" alt="快速找出卡住的任務，查看負責的代理、目前進度、執行時間與失敗次數。" width="2880" height="1800" loading="lazy" decoding="async">
                 </picture>
             </a>
-            <figcaption>找出卡住的工單，查看負責的代理、執行時間與失敗次數。</figcaption>
+            <figcaption>找出卡住的任務，查看負責的代理、執行時間與失敗次數。</figcaption>
         </figure>
         <figure id="shot-team">
             <a href="/assets/aixlarity-ui-zh-team.png" aria-label="開啟大圖 · 三方協作">
-                <img src="/assets/aixlarity-ui-zh-team.png" alt="macOS 實測畫面。Claude、Codex 和 Antigravity 各完成一張工單，通過模型互審後整合。" width="2560" height="1640" loading="lazy" decoding="async">
+                <img src="/assets/aixlarity-ui-zh-team.png" alt="macOS 實測畫面。Claude、Codex 和 Antigravity 各完成一項任務，通過模型互審後整合。" width="2560" height="1640" loading="lazy" decoding="async">
             </a>
-            <figcaption>macOS 實測。Claude、Codex 和 Antigravity 各完成一張工單，通過互審後整合。</figcaption>
+            <figcaption>較早版本的 macOS 實測。Claude、Codex 和 Antigravity 各完成一項任務，由其他模型審查後再整合。</figcaption>
         </figure>
         <p class="after-shots"><a href="/try/#catch-up">試看跨專案進度<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a><a href="/many-agents/">四步驟上手<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a><a href="/many-agents/#deliveries">追蹤指示<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a><a href="/compare/">比較其他開發工具<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a></p>
+        <p class="demo-note">部分截圖取自較早版本，操作時請以使用說明的名稱為準。</p>
     </div>
 </section>
 
@@ -224,7 +225,7 @@
 
 <section class="review wrap band" aria-labelledby="review-title">
     <div>
-        <p class="eyebrow">模型互審實測</p>
+        <p class="eyebrow">用不同 AI 審查變更</p>
         <h2 id="review-title">測試都過了，<br>負數卻算錯了。</h2>
         <p>我們刻意放入錯誤，原有測試只檢查正數。Antigravity 發現 −4 的兩倍被算成 8，退回修正後才通過互審。</p>
         <p>這是一次實測，模型仍可能漏掉其他問題。</p>
@@ -252,7 +253,7 @@
                 <a class="btn" href="/many-agents/#mobile">查看配對步驟</a>
             </div>
         </div>
-        <img loading="lazy" src="/assets/mobile-demo-tw.png" width="1080" height="2400" alt="Android 離線示範，16 張工單已整合 8 張，下一批可派工 1 張，另有 2 張等候中">
+        <img loading="lazy" src="/assets/mobile-demo-tw.png" width="1080" height="2400" alt="Android 離線示範，16 項任務已整合 8 項，下一批可派工 1 項，另有 2 項等候中">
     </div>
 </section>
 
@@ -261,15 +262,15 @@
         <p class="eyebrow">驗證紀錄</p>
         <h2 id="tested">我們實際測了什麼？</h2>
         <dl class="numbers">
-            <div><dt>跨模型協作</dt><dd><b>3</b> 款開發工具</dd><dd>三套工具用 Mac 上已登入的帳號各寫一個模組，再由 Codex 組合。四張工單都已整合。</dd></div>
-            <div><dt>中斷復原測試</dt><dd><b>1,000</b> 張工單</dd><dd>100 個模擬代理執行到一半時強制關閉。重新啟動後，每張工單都完成一次。</dd></div>
+            <div><dt>跨模型協作</dt><dd><b>3</b> 款開發工具</dd><dd>三套工具用 Mac 上已登入的帳號各寫一個模組，再由 Codex 組合。四項任務都已整合。</dd></div>
+            <div><dt>中斷復原測試</dt><dd><b>1,000</b> 項任務</dd><dd>100 個模擬代理執行到一半時強制關閉。重新啟動後，每項任務都完成一次。</dd></div>
             <div><dt>桌面操作模擬</dt><dd><b>500</b> 個情境</dd><dd>25 個範例各測 20 種操作。這些是自動測試，未計入真人評分。<a href="https://github.com/voidful/Aixlarity/blob/main/experiments/desktop/collaboration-500.md">查看測試紀錄</a></dd></div>
         </dl>
         <p class="task-feedback">招募全球 500 位開發者分享實際經驗。中途卡住也歡迎，內容可先預覽。 <a href="/participate/">參與試用或轉傳邀請 →</a> · <a href="/feedback/index.html?lang=zh-TW">分享實際使用經驗 ↗</a></p>
         <details>
             <summary>其他實測結果與限制</summary>
             <ul>
-                <li>Claude 實測最多同時執行 5 個代理，8 張工單共花 0.42 美元。Codex 以 16 個代理處理 40 個獨立模組，耗時中位數從 6.2 分鐘降至 2.3 分鐘，費用約為原本的 2.5 倍。相依性高的工作可能更慢。<a href="/scale/">看效能比較</a></li>
+                <li>Claude 實測最多同時執行 5 個代理，8 項任務共花 0.42 美元。Codex 以 16 個代理處理 40 個獨立模組，耗時中位數從 6.2 分鐘降至 2.3 分鐘，費用約為原本的 2.5 倍。相依性高的工作可能更慢。<a href="/scale/">看效能比較</a></li>
                 <li>已在 macOS 測試 App、VoiceOver、Chrome、Firefox 和 WebKit。Linux、Windows 的 WSL 2 與 GitHub Codespaces 使用模擬代理測試。另已測試 SSH、GitHub、GitLab、Forgejo 分支與 PostgreSQL 驗收環境。</li>
                 <li>Gemini CLI、Copilot CLI、網頁輸入 Claude API 金鑰與通知服務只測過模擬環境。手機 App 已在 iOS 和 Android 模擬器上測試，尚未驗證實體手機或商店交易。</li>
             </ul>

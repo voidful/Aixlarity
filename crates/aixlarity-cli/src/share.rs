@@ -150,11 +150,11 @@ impl Settings {
         let is_chinese = self.language.as_deref() == Some("zh-Hant");
         match (reason, is_chinese) {
             (Reason::Finished, false) => "All tickets are integrated. The result waits for you.",
-            (Reason::Finished, true) => "所有工單已整合，請確認成果。",
+            (Reason::Finished, true) => "所有任務已整合，請確認成果。",
             (Reason::Needed, false) => "Something waits for your answer.",
             (Reason::Needed, true) => "有待處理的請求。",
             (Reason::Planned, false) => "The plan is ready.",
-            (Reason::Planned, true) => "規劃完成，請確認工單。",
+            (Reason::Planned, true) => "規劃完成，請確認任務。",
             (Reason::Try, false) => "This is how it looks when an agent needs you.",
             (Reason::Try, true) => "這是測試通知。代理需要你處理時會傳送類似訊息。",
         }

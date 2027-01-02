@@ -49,10 +49,11 @@ python3 -m http.server 8000 --directory docs
 
 ## 台灣繁體中文用詞
 
-中文介面、說明文件和版本說明都採用台灣用語。編修時可參考 [Michelin](https://github.com/voidful/michelin) 的台灣繁體中文文案指南。先看讀者要做什麼，再決定怎麼寫。錯誤訊息要交代哪一步失敗、哪些變更已生效，以及接下來可以怎麼做。
+中文介面、說明文件和版本說明都採用台灣用語。按鈕用「建立任務」、「查看進度」這樣的短句。說明功能時，要寫清楚誰會做什麼，例如「另一個 AI 會審查變更」。錯誤訊息要交代哪一步失敗、哪些變更已生效，以及接下來可以怎麼做。用詞與句型可參考 [localization-tw](https://github.com/voidful/localization-tw)、[Michelin](https://github.com/voidful/michelin) 和 [Apple 台灣的 Pages 介紹](https://www.apple.com/tw/pages/)。
 
 | 情境 | 建議用詞 |
 | --- | --- |
+| 分工 | 一個目標可以拆成多項任務，再指派給代理。以「項」計數，例如「下一批可以開始 3 項任務」。 |
 | 工作進度 | 代理回報完成 → 單獨檢查通過 → 已整合 → 已套用到專案。最後一步才會修改原專案。 |
 | 審查與權限 | 代理審查程式碼，使用者核准或拒絕指令。別把核准寫成檢查通過。 |
 | 服務與費用 | 用「已連線」表示狀態。「用量暫時受限」和「達到預算上限」要分開說明。 |
@@ -111,7 +112,7 @@ metadata:
 
 ### 更新社群分享預覽圖
 
-預覽圖使用中英文首頁的標誌、標題與協作時間軸。先安裝 Python Playwright、Chromium 和支援台灣繁體中文的字型，例如 Noto Sans CJK TC。執行下列指令後，請逐張檢視 `docs/assets/aixlarity-card.png` 與 `docs/assets/aixlarity-card-en.png`，確認字型、換行和工單內容。第二次建置會依圖片內容更新各頁的分享網址。
+預覽圖使用中英文首頁的標誌、標題與協作時間軸。先安裝 Python Playwright、Chromium 和支援台灣繁體中文的字型，例如 Noto Sans CJK TC。執行下列指令後，請分別檢視 `docs/assets/aixlarity-card.png` 與 `docs/assets/aixlarity-card-en.png`，確認字型、換行和任務內容。第二次建置會依圖片內容更新各頁的分享網址。
 
 ```bash
 node docs/build.mjs

@@ -98,7 +98,7 @@ def android_test(page, base, language, prefix, other):
     steps = page.locator(".test-steps a")
     demo = page.locator("#try + p + ol")
     for text in (["Pause · Applied", "8", "Finish current work", "11", "Working 0"] if language == "en"
-                 else ["暫停 · 已執行", "8 張", "做完手邊工作再停", "11 張", "進行中 0"]):
+                 else ["暫停 · 已執行", "8 項", "做完手邊工作再停", "11 項", "進行中 0"]):
         expect(demo).to_contain_text(text)
     expected = [
         "https://groups.google.com/g/aixlarity-android-test/about?hl=" + language,

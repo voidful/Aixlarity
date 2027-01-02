@@ -234,7 +234,7 @@ def run(browser, binary, locale, width, screenshots=None, touch=False):
                 check("model")
                 tab(0)
                 expect(page.locator(".recent-runs li")).to_have_count(2)
-                click("設定工單互審", "Set up ticket review")
+                click("設定任務互審", "Set up ticket review")
                 peer = page.locator("[data-reviewer]")
                 expect(peer).to_be_focused()
                 peer.select_option("codex")

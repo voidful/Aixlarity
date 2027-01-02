@@ -96,7 +96,7 @@ def check(page, binary, size, root, locale, baseline=False, record=None):
             query.fill(name)
             expect(rows).to_have_count(2)
             expect(rows.locator(".recap-id")).to_have_text([f"part{size - 1}", target])
-            expect(box.locator("#recap-scope")).to_contain_text("顯示 2 張" if zh else "Showing 2 of")
+            expect(box.locator("#recap-scope")).to_contain_text("顯示 2 項" if zh else "Showing 2 of")
             require(box.evaluate("""el => [el, el.querySelector('.recap-body'), ...el.querySelectorAll('li button')]
                 .every(b => b.scrollWidth <= b.clientWidth + 1)"""), "Search or ticket label overflows")
             require(box.locator(".recap-filters b").evaluate_all("""numbers => numbers.every(number => {

@@ -6,7 +6,7 @@ The public support and privacy contact is [support@eric-lam.com](mailto:support@
 
 ## 1.0.0 第 8 版 · Build 8
 
-首頁可先輸入需求，按「預覽」查看規劃、分工與驗收方式。進度總覽會標示需要回電腦確認的目標。手機商店版透過單一目標連線查看狀態，離線示範使用範例工單。
+首頁可先輸入需求，按「預覽」查看規劃、分工與驗收方式。進度總覽會標示需要回電腦確認的目標。手機商店版透過單一目標連線查看狀態，離線示範使用範例任務。
 
 Draft a request on the home screen and tap **Preview** to see how planning, delegation and review work. Overview highlights goals that need attention on the desktop. Store builds pair to one goal per link. The offline demo uses sample tickets.
 
@@ -16,7 +16,7 @@ Build 8 listing text, review steps and Play release notes are in [metadata.json]
 
 ## 1.0.0 第 7 版 · Build 7
 
-免費版可連結一台電腦，查看連線狀態和一個目標的簡要進度，包括已整合的工單數、總張數與百分比。詳細狀態、預算、派工預覽與所有遠端操作需要 Pro。離線示範可體驗 Pro。Pro 到期後，免費版會顯示最早連結的一台電腦。其他連線仍可解除，恢復訂閱後就能再次查看。
+免費版可連結一台電腦，查看連線狀態和一個目標的簡要進度，包括已整合的任務數、任務總數與百分比。詳細狀態、預算、派工預覽與所有遠端操作需要 Pro。離線示範可體驗 Pro。Pro 到期後，免費版會顯示最早連結的一台電腦。其他連線仍可解除，恢復訂閱後就能再次查看。
 
 Free covers one desktop link for one goal. See connectivity and basic progress, including integrated tickets, total tickets and the percentage complete. Detailed status, budgets, dispatch and all remote actions require Pro. The offline demo includes Pro features. After Pro expires, Free shows the first linked desktop. You can still unlink other computers or restore Pro to see them again.
 

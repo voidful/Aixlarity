@@ -1,7 +1,7 @@
 <div class="wrap practice">
     <div class="practice-intro">
         <p class="practice-kicker">免安裝體驗 · 模擬代理</p>
-        <h1>哪張工單在等你？</h1>
+        <h1>哪項任務需要你處理？</h1>
         <p>先選「允許這次」或「拒絕」，接著按<span>「再試一次」</span>。練習不會執行指令。</p>
         <section class="goal-preview" aria-label="自動分工預覽" hidden>
             <div class="preview-input">
@@ -25,7 +25,7 @@
             </div>
         </section>
         <div class="practice-links">
-            <button type="button" data-next-ticket hidden>查看工單</button>
+            <button type="button" data-next-ticket hidden>查看任務</button>
             <a class="try-recap" href="#catch-up">跨專案進度 ↓</a>
             <a class="try-allocation" href="#allocation">試算額度 ↓</a>
         </div>
@@ -39,7 +39,7 @@
                 <div class="completion" role="status"><b></b><div class="ticks" aria-hidden="true"></div></div>
             </div>
             <div class="workspace">
-                <div class="flow" role="group" aria-label="工單相依圖"></div>
+                <div class="flow" role="group" aria-label="任務相依圖"></div>
                 <div class="decision" role="region" tabindex="-1" aria-labelledby="ticket-title"></div>
             </div>
             <details class="wait-lab" hidden>
@@ -50,9 +50,9 @@
             </details>
             <details class="report-lab">
                 <summary><b>協作說明</b> <span data-check-count></span></summary>
-                <p>這五張工單都由模擬代理處理，未開啟互審。點工單名稱查看細節，或試著先重試再回覆授權，比較整合順序。</p>
-                <ul aria-label="工單檢查與整合順序"></ul>
-                <p>只有專案檔案和檢查指令都相同時，才能沿用通過的結果。期間若整合了別張工單，檔案內容改變，就得重跑檢查。</p>
+                <p>這五項任務都由模擬代理處理，未開啟互審。點任務名稱查看細節，或試著先重試再回覆授權，比較整合順序。</p>
+                <ul aria-label="任務檢查與整合順序"></ul>
+                <p>只有專案檔案和檢查指令都相同時，才能沿用通過的結果。如果整合其他任務時又改了這些檔案，就要重跑檢查。</p>
                 <a href="/many-agents/#team-report">在桌面版追查代理和檔案 →</a>
             </details>
             <details class="result-lab">
@@ -92,7 +92,7 @@
             <button type="button" data-copy-draft class="btn btn-primary">複製目標文字</button>
             <span role="status"></span>
         </div>
-        <p>在桌面版開啟你的專案，把文字貼到「這次想完成什麼？」。開啟「目標模式」，選擇工具並確認額度。按「開始規劃」後，選用的服務會收到專案內容並使用額度。規劃完成後，確認工單範圍與相依關係再開始執行。</p>
+        <p>在桌面版開啟你的專案，把文字貼到「這次想完成什麼？」。開啟「目標模式」，選擇工具並確認額度。按「開始規劃」後，選用的服務會收到專案內容並使用額度。規劃完成後，確認任務範圍與相依關係再開始執行。</p>
         <aside class="field-trial" aria-labelledby="trial-title">
             <h3 id="trial-title">想用同一項任務比較兩款工具嗎？</h3>
             <p>先在離線紀錄表寫下驗收條件、時間和費用上限。用自己的專案實際試過後，無論完成或卡住，都歡迎自願分享經驗。這次練習不列入試用統計，草稿會留在這個分頁。</p>
@@ -104,27 +104,27 @@
     </details>
     <div class="takeaway">
         <div>
-            <h2>在桌面版重跑這份工單</h2>
+            <h2>在桌面版重跑這份任務</h2>
             <ol>
                 <li>複製範例，另外建立一個空白資料夾。在桌面版按「選擇資料夾…」，開啟這個資料夾。選「建立 Git 儲存庫」，確認路徑後再按「我信任這個專案」。</li>
-                <li>展開「貼上 JSON 格式的工單」，貼上後按「顯示計畫」。確認檔案範圍和驗收指令後，再啟動模擬代理。若出現錯誤，請參考<a href="/many-agents/#import">修正工單的方法</a>。</li>
-                <li>切到「協作」，查看「等待總覽」，回覆權限請求，並對驗收失敗的工單按「再試一次」。這兩件事可以交換順序。</li>
+                <li>展開「貼上 JSON 格式的任務」，貼上後按「顯示計畫」。確認檔案範圍和驗收指令後，再啟動模擬代理。若出現錯誤，請參考<a href="/many-agents/#import">修正任務的方法</a>。</li>
+                <li>切到「協作」，查看「等待總覽」，回覆權限請求，並對驗收失敗的任務按「再試一次」。這兩件事可以交換順序。</li>
             </ol>
             <p>模擬代理會在獨立複本中寫入文字檔並執行驗收。練習刻意詢問能否統計行數，兩種答案都會留下紀錄，皆不執行該指令。</p>
             <p><a href="/#install">下載桌面版</a> · <a href="/many-agents/">設定自己的目標</a></p>
         </div>
         <div class="take-files" hidden>
-            <button type="button" class="btn btn-primary" data-copy>複製工單 JSON</button>
+            <button type="button" class="btn btn-primary" data-copy>複製任務 JSON</button>
             <a class="btn" data-download download>下載範例</a>
             <span role="status"></span>
-            <textarea data-fallback hidden readonly rows="5" spellcheck="false" aria-label="手動複製工單 JSON"></textarea>
+            <textarea data-fallback hidden readonly rows="5" spellcheck="false" aria-label="手動複製任務 JSON"></textarea>
         </div>
     </div>
 
     <section id="catch-up" aria-labelledby="recap-title">
         <p class="practice-kicker">跨專案回顧</p>
         <h2 id="recap-title">哪個專案重試成功，卻還在等你核准？</h2>
-        <p>先找出「失敗或中斷後已整合」的工單，再看看同一個專案裡，還有哪些事等你處理。</p>
+        <p>先找出「失敗或中斷後已整合」的任務，再看看同一個專案裡，還有哪些事等你處理。</p>
         <div class="recap-lab" hidden>
             <div class="recap-filters" role="group" aria-label="篩選目標"></div>
             <div class="recap-board">
@@ -141,8 +141,8 @@
     </section>
     <section id="allocation" aria-labelledby="allocation-title">
         <p class="practice-kicker">試算下一批派工</p>
-        <h2 id="allocation-title">同樣派出三張工單，為什麼結帳驗收得等？</h2>
-        <p>驗收結帳金額前，要先更新價目表、編排收據並設定優惠規則。收據指定由 Codex 處理，其他工單可自動分派。總預算為 8 美元，最多同時執行 3 個代理。Claude 有 3 個名額，Codex 有 2 個。</p>
+        <h2 id="allocation-title">同樣能派出三項任務，為什麼結帳驗收還得等？</h2>
+        <p>驗收結帳金額前，要先更新價目表、編排收據並設定優惠規則。收據指定由 Codex 處理，其他任務可自動分派。總預算為 8 美元，最多同時執行 3 個代理。Claude 有 3 個名額，Codex 有 2 個。</p>
         <div class="budget-lab" hidden>
             <div class="budget-options" role="group" aria-label="選擇兩家工具的預算上限（美元）"></div>
             <div class="batch-report" role="status" aria-atomic="true">
@@ -150,12 +150,12 @@
                 <p data-batch-reason></p>
             </div>
             <table class="batch-table">
-                <caption>各張工單在下一批的安排</caption>
-                <thead><tr><th scope="col">工單</th><th scope="col">原訂安排</th><th scope="col">試算結果</th></tr></thead>
+                <caption>各項任務在下一批的安排</caption>
+                <thead><tr><th scope="col">任務</th><th scope="col">原訂安排</th><th scope="col">試算結果</th></tr></thead>
                 <tbody></tbody>
             </table>
         </div>
-        <noscript><p>把 Codex 的預算從 2 美元改成 0 美元，Claude 就會先更新說明。首批仍可派出三張工單，但收據還在等 Codex 的額度，結帳驗收也得等。</p></noscript>
+        <noscript><p>把 Codex 的預算從 2 美元改成 0 美元，Claude 就會先更新說明。首批仍可派出三項任務，但收據還在等 Codex 的額度，結帳驗收也得等。</p></noscript>
         <p class="allocation-note">切換選項會顯示排程器事先算好的結果。預留金額是這一批的支出上限。練習不會連線到模型服務或扣款。 <a href="/many-agents/#allocation">在桌面版試算自己的目標 →</a></p>
     </section>
 </div>

@@ -166,7 +166,7 @@ class Visit:
         # to the pending question, never grant permission or rerun a check.
         shortcut = self.page.locator("[data-next-ticket]")
         expect(shortcut).to_be_in_viewport(ratio=1)
-        expect(shortcut).to_have_text("查看工單" if self.zh else "View ticket")
+        expect(shortcut).to_have_text("查看任務" if self.zh else "View ticket")
         for ticket, decision in (("permission", "deny"), ("check", "retry"), ("finish", None)):
             self.activate("[data-next-ticket]")
             self.visible_panel(ticket)
@@ -177,7 +177,7 @@ class Visit:
         expect(shortcut).to_have_text("查看結果" if self.zh else "See result")
         self.activate("[data-reset]")
         self.board()
-        expect(shortcut).to_have_text("查看工單" if self.zh else "View ticket")
+        expect(shortcut).to_have_text("查看任務" if self.zh else "View ticket")
 
     def selected(self, product):
         expect(self.lab.locator('[data-case][aria-pressed="true"]')).to_have_attribute("data-case", product)
@@ -198,7 +198,7 @@ class Visit:
         count = sum(stage == "integrated" for stage in expected.values())
         text = f"已整合 {count} / 5" if self.zh else f"{count} of 5 integrated"
         expect(self.lab.locator(".completion b")).to_have_text(text)
-        label = f"{count} 張工單" if self.zh else "1 ticket" if count == 1 else f"{count} tickets"
+        label = f"{count} 項任務" if self.zh else "1 ticket" if count == 1 else f"{count} tickets"
         expect(self.lab.locator("[data-result-count]")).to_have_text(label)
         summary = self.lab.locator(".wait-lab")
         assert summary.is_visible() == (not done)
@@ -366,7 +366,7 @@ class Visit:
         for i, (key, title, label, result, fits) in enumerate(rows, 1):
             assert fits, (self.width, title, label, result)
             if key in merged:
-                assert label == (f"第 {i} 張整合" if self.zh else f"Integrated #{i}")
+                assert label == (f"第 {i} 項整合" if self.zh else f"Integrated #{i}")
                 if key == "check":
                     assert ("重試後通過" if self.zh else "Passed on retry") in result
                 if key in repeated:

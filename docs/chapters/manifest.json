@@ -15,15 +15,15 @@
                   "id": "home",
                   "icon": "",
                   "label": "產品",
-                  "title": "Aixlarity｜開放原始碼的多代理協作平台，讓 AI 分工與互審",
-                  "description": "在同一個專案中使用 Claude Code、Codex 和 Antigravity 平行開發。Aixlarity 會分配工單、執行測試，還能讓模型互相審查。支援 macOS、Linux 和 Windows 的 WSL 2。"
+                  "title": "Aixlarity｜寫下需求，AI 自動分工",
+                  "description": "讓 Claude Code、Codex 和 Antigravity 在同一個專案中分工。Aixlarity 會指派任務並執行測試，你也可以讓另一個 AI 審查變更。支援 macOS、Linux 和 Windows 的 WSL 2。"
                 },
                 {
                   "id": "try",
                   "icon": "",
                   "label": "免安裝體驗",
-                  "title": "免安裝體驗｜親手處理多代理工單的相依、授權與驗收",
-                  "description": "從網路商店到訪談字幕校對，挑一個情境，追查哪些工單在等你決定。練習回覆授權、修正錯誤，再把同一組工單下載到桌面版重跑。免登入，不用模型額度。"
+                  "title": "免安裝體驗｜體驗多代理如何分工、取得授權與驗收成果",
+                  "description": "從網路商店到訪談字幕校對，挑一個情境，追查哪些任務在等你決定。練習回覆授權、修正錯誤，再把同一組任務下載到桌面版重跑。免登入，不用模型額度。"
                 }
               ]
             }
@@ -48,7 +48,7 @@
                   "icon": "02",
                   "label": "互相監督",
                   "title": "互相監督｜在整合前找出漏掉的資料、測試和規則",
-                  "description": "在 Aixlarity 指定另一家服務商的代理審查工單。用離線範例試試交接防護，找出夾帶的指令、資料遺漏和失效的測試，匯出 Markdown 或 JSON 報告。"
+                  "description": "在 Aixlarity 指定另一家服務商的代理審查任務。用離線範例試試交接防護，找出夾帶的指令、資料遺漏和失效的測試，匯出 Markdown 或 JSON 報告。"
                 },
                 {
                   "id": "web-version",
@@ -62,7 +62,7 @@
                   "icon": "04",
                   "label": "開發工具比較",
                   "title": "多代理開發工具比較｜Aixlarity、Conductor、Paradev 等",
-                  "description": "Conductor、Paradev、Paseo、Emdash、Claude Squad、Claude Code agent teams 和 Aixlarity 差在哪裡：工作由誰拆、成果由誰驗收、你看的是對話還是工單。"
+                  "description": "Conductor、Paradev、Paseo、Emdash、Claude Squad、Claude Code agent teams 和 Aixlarity 差在哪裡：工作由誰拆、成果由誰驗收、你看的是對話還是任務。"
                 },
                 {
                   "id": "faq",
@@ -125,16 +125,16 @@
                 {
                   "id": "tickets",
                   "icon": "H2",
-                  "label": "拆分工單",
-                  "title": "怎麼拆分工單，讓多個 AI 代理平行開發？",
-                  "description": "用價目表和折扣範例，看看如何約定格式、限制檔案範圍、設計驗收條件，再判斷哪些工單適合平行執行。"
+                  "label": "拆分任務",
+                  "title": "怎麼拆分任務，讓多個 AI 代理平行開發？",
+                  "description": "用價目表和折扣範例，看看如何約定格式、限制檔案範圍、設計驗收條件，再判斷哪些任務適合平行執行。"
                 },
                 {
                   "id": "scheduling",
                   "icon": "H3",
                   "label": "派工",
                   "title": "多代理排程如何決定派工順序和預算？",
-                  "description": "工單要滿足哪些條件才能開始？看看系統如何安排相依工單、預留費用、處理逾時，再依執行結果調整代理數量。"
+                  "description": "任務要滿足哪些條件才能開始？看看系統如何安排相依任務、預留費用、處理逾時，再依執行結果調整代理數量。"
                 },
                 {
                   "id": "judging",
@@ -155,14 +155,14 @@
                   "icon": "H6",
                   "label": "中斷與接續",
                   "title": "多代理工作中斷後，怎麼接續？",
-                  "description": "用一張驗收失敗的工單，了解系統怎麼寫入事件紀錄、還原進度，以及如何在暫停、收尾和停止之間做選擇。"
+                  "description": "用一項驗收失敗的任務，了解系統怎麼寫入事件紀錄、還原進度，以及如何在暫停、收尾和停止之間做選擇。"
                 },
                 {
                   "id": "steering",
                   "icon": "H7",
                   "label": "掌握協作進度",
                   "title": "一個人如何掌握多個 AI 代理的協作進度？",
-                  "description": "從工單、權限請求和驗收結果判斷何時需要介入，了解如何在規劃、執行與套用前調整方向。"
+                  "description": "從任務、權限請求和驗收結果判斷何時需要介入，了解如何在規劃、執行與套用前調整方向。"
                 },
                 {
                   "id": "scale",
@@ -181,7 +181,7 @@
                   "icon": "T1",
                   "label": "工具與權限",
                   "title": "AI 代理使用工具前，系統如何檢查權限？",
-                  "description": "從四種工具的實際範例，看權限閘門如何核對工單範圍與指令風險，決定放行、拒絕或請你核准。"
+                  "description": "從四種工具的實際範例，看權限閘門如何核對任務範圍與指令風險，決定放行、拒絕或請你核准。"
                 },
                 {
                   "id": "sandbox",
@@ -194,7 +194,7 @@
                   "id": "executors",
                   "icon": "T3",
                   "label": "接上外部代理",
-                  "title": "如何讓 Claude Code 擔任工單執行者？",
+                  "title": "如何讓 Claude Code 擔任任務執行者？",
                   "description": "以 Claude Code 為例，了解如何連接外部代理、核對工具權限和驗收修改，並區分實機測試與替身程式的測試範圍。"
                 },
                 {

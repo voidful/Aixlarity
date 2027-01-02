@@ -87,7 +87,7 @@ def run(root, binary, browser, locale, width, screenshots):
             panel.locator("[data-changed]").select_option("recovered")
             tab.rows(panel, [title, other_title])
             picked = panel.locator(".activity-row").filter(has_text=title)
-            expect(picked).to_contain_text("其中 1 張後來已整合" if zh else "Later integrated · 1")
+            expect(picked).to_contain_text("其中 1 項後來已整合" if zh else "Later integrated · 1")
             require("private-request" not in panel.inner_text(), "Command leaked into a summary")
             return panel, picked
 

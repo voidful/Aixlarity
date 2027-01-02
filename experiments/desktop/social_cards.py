@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 
 DOCS = Path(__file__).resolve().parents[2] / "docs"
 CARDS = [
-    ("", "aixlarity-card.png", "開放原始碼的多代理協作平台\n依額度派工，由你決定是否套用。", "其他工單會繼續進行。"),
+    ("", "aixlarity-card.png", "按額度指派任務，接著執行測試。\n你可以查看進度，確認後再套用。", "其他任務會繼續進行。"),
     ("en/", "aixlarity-card-en.png", "An open-source multi-agent platform.\nYou choose what to apply.", "Other tickets keep moving."),
 ]
 
@@ -24,6 +24,7 @@ STYLE = """
     .intro { width: 1080px; height: 100%; padding: 0; grid-template-columns: 466px 574px; gap: 40px; }
     .hero .big-wordmark { margin: 0; width: 202px; }
     .hero h1 { font-size: 70px; margin: 48px 0 24px; line-height: 1.23; }
+    :lang(zh) .hero h1 { font-size: 62px; }
     :lang(en) .hero h1 { line-height: 1.07; }
     .hero-pitch { font-size: 22px; line-height: 1.6; white-space: pre; letter-spacing: -.02em; }
     .question code { font-family: var(--sans); }
@@ -55,7 +56,7 @@ def capture(browser, language, name, pitch, detail):
     }""", [pitch, detail])
     hero = page.locator(".hero")
     text = hero.inner_text()
-    required = ["Claude", "Codex", "Antigravity", "multi-agent" if language else "多代理協作平台"]
+    required = ["Claude", "Codex", "Antigravity", "multi-agent" if language else "AI 自動分工"]
     if re.search(r"\bIDE\b", text, re.I) or not all(word in text for word in required):
         raise ValueError(text)
     clipped = hero.locator("h1, .hero-pitch, .ticket, .question, .intro").evaluate_all(

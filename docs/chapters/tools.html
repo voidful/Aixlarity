@@ -1,11 +1,11 @@
 <div class="chapter-header">
     <span class="chapter-number">工具使用</span>
     <h1>工具權限怎麼判斷？</h1>
-    <p class="chapter-desc">代理想讀檔、改檔或執行指令時，系統會先核對工單範圍和風險。負責判斷要放行、拒絕或請你核准的程式，叫做權限閘門。</p>
+    <p class="chapter-desc">代理想讀檔、改檔或執行指令時，系統會先核對任務範圍和風險。負責判斷要放行、拒絕或請你核准的程式，叫做權限閘門。</p>
 </div>
 
 <div class="content-body">
-    <h2>Claude Code 執行工單時能用哪些工具？</h2>
+    <h2>Claude Code 執行任務時能用哪些工具？</h2>
     <div class="comparison-table" data-plain>
         <table>
             <thead>
@@ -25,7 +25,7 @@
                 <tr>
                     <td><code>Write</code></td>
                     <td>建立新檔案</td>
-                    <td>只能在工單允許的範圍內寫入</td>
+                    <td>只能在任務允許的範圍內寫入</td>
                 </tr>
                 <tr>
                     <td><code>Bash</code></td>
@@ -36,20 +36,20 @@
         </table>
     </div>
     <p>規劃時只開放 <code>Read</code> 和 <code>Bash</code>，不允許寫檔。其他執行工具的權限請看<a href="/executors/">執行者的運作方式</a>。</p>
-    <p>Aixlarity 在啟動 Claude Code 時就限定工具清單。代理無法自行呼叫子代理、使用網頁擷取工具，或透過 MCP 存取其他帳號。指令能連到哪些網站，則由工單和沙箱限制。</p>
+    <p>Aixlarity 在啟動 Claude Code 時就限定工具清單。代理無法自行呼叫子代理、使用網頁擷取工具，或透過 MCP 存取其他帳號。指令能連到哪些網站，則由任務和沙箱限制。</p>
 
     <h2>系統如何判斷工具請求？</h2>
     <ol>
         <li><strong>提出請求。</strong>例如代理想用 <code>Edit</code> 修改 <code>src/cart/total.js</code>。</li>
-        <li><strong>核對權限。</strong>閘門比對工單規則，決定放行、拒絕或請你核准。</li>
+        <li><strong>核對權限。</strong>閘門比對任務規則，決定放行、拒絕或請你核准。</li>
         <li><strong>記錄結果。</strong>如果無法寫入紀錄，系統會擋下這次操作。</li>
         <li><strong>補充進度。</strong>代理會一併收到新指示，接近時限時也會收到提醒。</li>
         <li><strong>執行已放行的操作。</strong><a href="/sandbox/">沙箱</a>限制指令能存取的檔案和網路。</li>
     </ol>
     <p>Claude Code 每次使用工具前，都會透過 <code>PreToolUse</code> 啟動獨立程式來核對權限。程式意外中止或讀不到規則時，這次操作就會停止。</p>
 
-    <h2>同一張工單的權限判斷範例</h2>
-    <p>這張工單只能改 <code>src/cart/**</code>，不能改受保護的 <code>tests/**</code>，也不能連上網路。下表保留閘門回覆的原文。</p>
+    <h2>同一項任務的權限判斷範例</h2>
+    <p>這項任務只能改 <code>src/cart/**</code>，不能改受保護的 <code>tests/**</code>，也不能連上網路。下表保留閘門回覆的原文。</p>
     <div class="comparison-table" data-plain>
         <table>
             <thead>
@@ -114,12 +114,12 @@
             </tbody>
         </table>
     </div>
-    <p>例如，代理想改登入表單時，閘門會指出工單只允許修改購物車。如果非改登入表單不可，代理應停下來說明原因，讓你決定是否調整分工。</p>
+    <p>例如，代理想改登入表單時，閘門會指出任務只允許修改購物車。如果非改登入表單不可，代理應停下來說明原因，讓你決定是否調整分工。</p>
 
     <h2>哪些操作需要你核准？</h2>
     <ul>
-        <li><strong>不行。</strong>工單不得推送、發佈、讀取登入憑證或修改範圍外的檔案。</li>
-        <li><strong>問你。</strong>遇到刪除資料夾等高風險操作時，先確認路徑和用途。若工單禁止高風險操作，系統會直接拒絕。</li>
+        <li><strong>不行。</strong>任務不得推送、發佈、讀取登入憑證或修改範圍外的檔案。</li>
+        <li><strong>問你。</strong>遇到刪除資料夾等高風險操作時，先確認路徑和用途。若任務禁止高風險操作，系統會直接拒絕。</li>
         <li><strong>可以。</strong>代理能在工作複本中修改授權範圍內的檔案。你仍可在套用前查看差異和驗收結果。</li>
     </ul>
     <p>為什麼要減少不必要的詢問？<a href="https://claude.com/resources/articles/auto-mode-default-in-claude-code">Anthropic 的 Claude Code 實驗</a>在每次測試中插入一則危險指令的核准請求。1,053 名測試者中，只有 143 人（13.6%）擋下這則請求。實驗沒有真的執行危險指令。</p>
@@ -141,7 +141,7 @@
                 </tr>
                 <tr>
                     <td>影響遠端服務</td>
-                    <td>推送、發佈、部署，工單一律禁止</td>
+                    <td>推送、發佈、部署，任務一律禁止</td>
                 </tr>
                 <tr>
                     <td>下載或安裝</td>
@@ -150,16 +150,16 @@
             </tbody>
         </table>
     </div>
-    <p>工單沒有網路權限時，閘門會拒絕下載或安裝。若已指定可連線的主機，沙箱只開放清單上的主機。指令若還涉及其他風險，仍須另外判斷。</p>
+    <p>任務沒有網路權限時，閘門會拒絕下載或安裝。若已指定可連線的主機，沙箱只開放清單上的主機。指令若還涉及其他風險，仍須另外判斷。</p>
     <p>文字比對可能漏判，也可能把檔名誤認為指令。請核對完整指令和執行位置，套用成果前再看一次差異。</p>
 
     <h2>等待核准時如何釋出名額？</h2>
-    <p>Claude Code 需要你核准時，系統會停止該代理的行程，將名額讓給其他工單。你回答後，代理再接續原本的對話。</p>
+    <p>Claude Code 需要你核准時，系統會停止該代理的行程，將名額讓給其他任務。你回答後，代理再接續原本的對話。</p>
     <ul>
         <li>同意只對<strong>那一次</strong>有效。同樣的指令再出現一次，會再問一次。</li>
         <li>拒絕可以附上一句話，代理會連同結果讀到。</li>
     </ul>
-    <p>依賴這張工單的後續工作也會等候。其他已備妥的工單可以繼續執行。</p>
+    <p>依賴這項任務的後續工作也會等候。其他已備妥的任務可以繼續執行。</p>
     <div class="callout callout-info">
         <div class="callout-title">對應的程式碼</div>
         <p>判斷規則在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/gate.rs"><code>goals/gate.rs</code></a>，高風險指令的分類在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/agent/permissions.rs"><code>agent/permissions.rs</code></a>，和 Claude Code 的 hook 對接在 <a href="https://github.com/voidful/Aixlarity/blob/main/crates/aixlarity-core/src/goals/claude.rs"><code>goals/claude.rs</code></a> 的 <code>answer_hook</code>。</p>
