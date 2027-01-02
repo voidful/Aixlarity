@@ -46,7 +46,7 @@ Facts, as of the date in the sitemap:
 
 Source: https://aixlarity.com/
 
-v0.25.0桌面版新增回饋選項
+v0.26.0輸入需求，自動分工
 
 ## 多個 AI 分工， 彼此把關。
 
@@ -431,7 +431,7 @@ Source: https://aixlarity.com/many-agents/
 
 ### 用自己的專案
 
-以下是本機測試版的流程。[下載版 v0.25.0](https://aixlarity.com/#install) 仍要先輸入預算、按「開始規劃」，確認計畫後再按「開始」。也可以先在[瀏覽器預覽分工](https://aixlarity.com/try/)，需求只在這個分頁試算。
+以下步驟適用於 [桌面版 v0.26.0](https://aixlarity.com/#install)。可先在[瀏覽器預覽分工](https://aixlarity.com/try/)，需求只在這個分頁試算。
 - **寫下需求**例如「新增食譜搜尋，按食材篩選，補上測試」。還沒開專案也能先寫，接著選最近的專案或按「選擇資料夾…」。
 - **確認專案與額度**只信任來源可靠的專案。系統會檢查這台電腦、已登入的工具及能取得的額度。看不到剩餘額度時，會標示「額度未知」。
 - **開始執行**看過規劃代理和可讀取專案的工具後，按「開始執行」或 ⌘ Enter（Windows、Linux 用 Ctrl Enter）。一位代理先規劃，再分派能獨立進行的工作。想先確認分工就勾「先看計畫」，或直接寫「等我說可以再動手」。送出前請確認畫面顯示「先看計畫」。
@@ -533,9 +533,9 @@ Aixlarity 啟動的是你自己安裝的原廠程式。帳號是你的，費用�
 
 預設使用「用戶端或本機」。想用金鑰才切換至「API 計費」。先向服務商確認扣款帳戶，Aixlarity 無法查詢帳戶歸屬或實際帳單。
 
-本機測試版會在送出按鈕下方列出「金鑰來源」。可在「進階設定」按「使用 API 金鑰」，或點金鑰來源更換金鑰。你可以在「金鑰用途（選填）」標記工作用或個人用。標記只供辨識，和金鑰一起暫存在記憶體。若其他視窗更換了金鑰，請按「重新檢查」，核對來源後再送出。
+送出按鈕下方會列出「金鑰來源」。可在「進階設定」按「使用 API 金鑰」，或點金鑰來源更換金鑰。你可以在「金鑰用途（選填）」標記工作用或個人用。標記只供辨識，和金鑰一起暫存在記憶體。若其他視窗更換了金鑰，請按「重新檢查」，核對來源後再送出。
 
-#### 本機測試版可用的其他平台
+#### 其他可用平台
 
 啟動前把已下載的模型名稱填入對應的環境變數，系統會在這台電腦的 `127.0.0.1` 查詢模型清單。未指定模型時不會連線。請先確認本機伺服器的轉送設定。
 - Ollama 用 `AIXLARITY_OLLAMA_MODEL`，LM Studio 用 `AIXLARITY_LM_STUDIO_MODEL`。
@@ -568,7 +568,7 @@ aixlarity goal plan "製作三個獨立模組和整合測試" --executor claude 
 
 #### 目標模式與各家額度
 
-本機測試版預設開啟「目標模式」。展開「怎麼估算的？」即可查看需求、處理器、可用磁碟空間與工具各自能支援的代理數。系統取最小值。查不到近期額度時，每個工具最多先估 3 個代理。看到「額度資料已過期」可按「重新檢查」。
+預設開啟「目標模式」。展開「怎麼估算的？」即可查看需求、處理器、可用磁碟空間與工具各自能支援的代理數。系統取最小值。查不到近期額度時，每個工具最多先估 3 個代理。看到「額度資料已過期」可按「重新檢查」。
 
 要調整時，點分工預覽中的代理名稱、數量或審查方式，就能跳到對應設定。「進階設定」中的「預算上限（美元）」只適用於 API 計費。用戶端的美元估值只用來控制工作量。按 ⌘ K 或 Ctrl K 再按 B 可調工作量或預算，按 N 可調代理數。也可以[用結帳範例試算](https://aixlarity.com/try/#allocation)。
 
@@ -586,7 +586,7 @@ aixlarity goal plan "製作三個獨立模組和整合測試" --executor claude 
 
 ##### 為什麼第一批沒有 12 個代理？
 
-本機測試版會依需求和這台電腦的狀況自動分配，最多同時執行 12 個代理。手動設定可選 1 到 100。若各家名額加總較少，畫面會列出合計名額。調整上限會保留原來的自動調節設定。
+桌面版會依需求和這台電腦的狀況自動分配，最多同時執行 12 個代理。手動設定可選 1 到 100。若各家名額加總較少，畫面會列出合計名額。調整上限會保留原來的自動調節設定。
 
 有前置工作、修改範圍重疊或額度不足的工單要等候。側欄會列出已用和預留的額度。選「用戶端或本機」時，百分比表示這個目標分給各工具的工作量。若已用 0%、預留 100%，代表執行中的工作已預留全部可用額度。點「工作量上限」可查看估算方式。選「API 計費」時，側欄會顯示美元金額。
 
@@ -684,7 +684,7 @@ aixlarity goal try 'npm test'
 
 #### 同時跑好幾個專案，先看哪一個？
 
-開啟桌面版，在 **近期專案進度** 查看各專案的目標。進入專案後，**目標進度總覽** 只列出這個專案的動態。在本機測試版，點**所有目標**可回到目前專案的清單，按 `Enter` 就能重開剛才的目標。在目標內按 `G` 或點 **其他目標**，就能查看同一台電腦上近期專案的其他工作。橘色數字表示有幾個其他目標等你處理。驚嘆號表示部分狀態無法讀取。
+開啟桌面版，在 **近期專案進度** 查看各專案的目標。進入專案後，**目標進度總覽** 只列出這個專案的動態。點**所有目標**可回到目前專案的清單，按 `Enter` 就能重開剛才的目標。在目標內按 `G` 或點 **其他目標**，就能查看同一台電腦上近期專案的其他工作。橘色數字表示有幾個其他目標等你處理。驚嘆號表示部分狀態無法讀取。
 
 選 **等你處理** 找出授權、驗收失敗或額度不足等問題。如果有多種**待辦原因**，可以只看**等你核准**、**已攔下交接內容**或**互審需要你確認**等項目。選 **進行中** 查看其餘執行中的目標，選 **待確認** 檢視計畫或成果。再按一次可取消篩選。
 
@@ -891,7 +891,7 @@ aixlarity goal check-instruction check resolved --goal GOAL_ID --note 15 --commi
 
 切到**協作**，按**協作說明**。如果已經開啟一張工單，可以直接從工單查看。以[茶飲訂單](https://aixlarity.com/try/#shop)為例，收據上的金額有疑問時，先搜尋「小計」，再沿著**後續工單**查看「產生收據」。點檔名可找出改過同一路徑的工單。
 
-**本機測試版** 在完整的成果預覽中，選取檔案並按「查看檔案驗證紀錄」。若標示「後續有修改」，點檔名旁的工單編號查看最後一次修改。先前的檢查只適用於當時的版本。若成果已變更，請先重新整理。
+在完整的成果預覽中，選取檔案並按「查看檔案驗證紀錄」。若標示「後續有修改」，點檔名旁的工單編號查看最後一次修改。先前的檢查只適用於當時的版本。若成果已變更，請先重新整理。
 
 新計畫若用 `true`、單純印出文字或 `|| true` 掩蓋失敗，規劃代理會收到修正要求。相同問題再出現就停止派工。匯入的計畫仍能執行，這類檢查會標為「驗證資料不足」。系統只能辨識部分寫法，仍需核對驗收條件是否符合需求。
 
@@ -3155,7 +3155,7 @@ Source: https://aixlarity.com/refs/
 
 Source: https://aixlarity.com/en/
 
-v0.25.0Optional desktop feedback
+v0.26.0From one request to a team plan
 
 ## One project. One AI team.
 
@@ -3534,7 +3534,7 @@ Simulated agents. No installation, sign-in or AI credits needed.
 
 ### Use your own project
 
-These steps cover the local preview. In the [v0.25.0 download](https://aixlarity.com/en/#install), enter a budget, select “Plan it”, review the plan and select “Start”. You can also [preview an assignment in your browser](https://aixlarity.com/en/try/) without sending your text.
+These steps cover [desktop v0.26.0](https://aixlarity.com/en/#install). You can [preview a team assignment in the browser](https://aixlarity.com/en/try/) before installing.
 - **Describe the work**Try “Add ingredient search to recipes and cover it with tests.” You can type before picking a recent project or selecting “Choose a folder…”.
 - **Check the project and quota**Trust only projects from a known source. The app checks your computer, signed-in tools and available quota. Missing readings are marked “Quota unknown”.
 - **Run the goal**Check who can read your project. Select “Run goal” or press Command Enter (Ctrl Enter on Windows and Linux). One agent plans, then independent tickets can run together. To review first, select “Plan first” or write “Wait until I say go.” Check that “Plan first” is selected before sending.
@@ -3629,9 +3629,9 @@ Aixlarity starts the makers' own programs, which you install. The accounts are y
 
 “Client or local” is the default. Choose “API billing” to pay with a key. Check the billing account with your provider first. Aixlarity cannot verify ownership or the actual bill.
 
-In the local preview, look for “Key source” below the send button. For supported tools, select “Use an API key” in “Advanced settings” or select the source to replace the key. “Key label (optional)” lets you mark it as Work or Personal. The label is a reminder kept in memory with the key. If another window changes a key, select “Check again” and review the source before sending.
+Look for “Key source” below the send button. For supported tools, select “Use an API key” in “Advanced settings” or select the source to replace the key. “Key label (optional)” lets you mark it as Work or Personal. The label is a reminder kept in memory with the key. If another window changes a key, select “Check again” and review the source before sending.
 
-#### Additional platforms in the local preview
+#### Additional platforms
 
 Before launching, set the relevant environment variable to the name of an installed model. The app checks the model list at `127.0.0.1` only for configured servers. Check the server’s forwarding settings.
 - Set `AIXLARITY_OLLAMA_MODEL` for Ollama or `AIXLARITY_LM_STUDIO_MODEL` for LM Studio.
@@ -3664,7 +3664,7 @@ aixlarity goal plan "Build three independent modules and an integration test" --
 
 #### Goal mode and provider limits
 
-The local preview enables “Goal mode” by default. Open “How was this estimated?” to see how many agents the request, CPU, disk space and tools each support. The lowest limit wins. A tool without a recent quota reading counts for up to three agents. Select “Check again” if you see “Reading expired”.
+“Goal mode” is on by default. Open “How was this estimated?” to see how many agents the request, CPU, disk space and tools each support. The lowest limit wins. A tool without a recent quota reading counts for up to three agents. Select “Check again” if you see “Reading expired”.
 
 Select the planner, agent count or review step in the workflow to jump to that setting. “At most US$” in “Advanced settings” applies to API billing. For client quota, a dollar estimate limits workload only. Press Command K or Ctrl K, then B for the workload or budget, or N for concurrency. You can also [try the checkout example](https://aixlarity.com/en/try/#allocation).
 
@@ -3682,7 +3682,7 @@ Planning and reviews also use the budget. These estimates use API prices. Subscr
 
 ##### Why did fewer than 12 agents start?
 
-In the local preview, automatic allocation considers the request and the computer’s capacity, up to 12 agents at once. You can set a limit from 1 to 100 manually. If the tools allow fewer agents, you’ll see their combined limit. Editing the limit preserves your choice of fixed or adaptive concurrency.
+Automatic allocation considers the request and the computer’s capacity, up to 12 agents at once. You can set a limit from 1 to 100 manually. If the tools allow fewer agents, you’ll see their combined limit. Editing the limit preserves your choice of fixed or adaptive concurrency.
 
 Dependencies, overlapping files and limited budgets can delay tickets. With “Client or local”, the sidebar shows each tool’s share of its own workload limit for this goal. If it shows 0% used and 100% reserved, running tickets have reserved the entire allowance. Open “Workload limit” to see how the estimate works. “API billing” shows dollar amounts.
 
@@ -3781,7 +3781,7 @@ Tests that start a server themselves need no `services.json`. Tick **They start 
 
 #### Which project needs me first?
 
-Start in **Across recent projects** on the desktop. Open a project to narrow **Goal activity** to that project. In the local preview, choose **All goals** to return to this project’s list. Press `Enter` to reopen the selected goal. Inside a goal, press `G` or choose **Other goals** to see work across recent projects on the same computer. The orange count excludes the goal on screen. An exclamation mark means some statuses are unavailable.
+Start in **Across recent projects** on the desktop. Open a project to narrow **Goal activity** to that project. Choose **All goals** to return to this project’s list. Press `Enter` to reopen the selected goal. Inside a goal, press `G` or choose **Other goals** to see work across recent projects on the same computer. The orange count excludes the goal on screen. An exclamation mark means some statuses are unavailable.
 
 Choose **Needs you** for requests, failed checks and allocation issues. When several causes appear, use **Reason** to narrow the list to **Permission needed**, **Handoff blocked** or **Review needs your attention**, for example. Use **Running** for other ongoing work and **Ready to review** for plans and results. Choose a filter again to clear it.
 

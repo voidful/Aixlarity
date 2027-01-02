@@ -13,7 +13,7 @@
     </div>
 
     <h2 id="first-goal">Use your own project</h2>
-    <p>These steps cover the local preview. In the <a href="/en/#install">v0.25.0 download</a>, enter a budget, select “Plan it”, review the plan and select “Start”. You can also <a href="/en/try/">preview an assignment in your browser</a> without sending your text.</p>
+    <p>These steps cover <a href="/en/#install">desktop v0.26.0</a>. You can <a href="/en/try/">preview a team assignment in the browser</a> before installing.</p>
     <ol class="first-steps">
         <li><strong>Describe the work</strong>Try “Add ingredient search to recipes and cover it with tests.” You can type before picking a recent project or selecting “Choose a folder…”.</li>
         <li><strong>Check the project and quota</strong>Trust only projects from a known source. The app checks your computer, signed-in tools and available quota. Missing readings are marked “Quota unknown”.</li>
@@ -153,8 +153,8 @@
         </table>
     </div>
     <p>“Client or local” is the default. Choose “API billing” to pay with a key. Check the billing account with your provider first. Aixlarity cannot verify ownership or the actual bill.</p>
-    <p>In the local preview, look for “Key source” below the send button. For supported tools, select “Use an API key” in “Advanced settings” or select the source to replace the key. “Key label (optional)” lets you mark it as Work or Personal. The label is a reminder kept in memory with the key. If another window changes a key, select “Check again” and review the source before sending.</p>
-    <h3 id="local-platforms">Additional platforms in the local preview</h3>
+    <p>Look for “Key source” below the send button. For supported tools, select “Use an API key” in “Advanced settings” or select the source to replace the key. “Key label (optional)” lets you mark it as Work or Personal. The label is a reminder kept in memory with the key. If another window changes a key, select “Check again” and review the source before sending.</p>
+    <h3 id="local-platforms">Additional platforms</h3>
     <p>Before launching, set the relevant environment variable to the name of an installed model. The app checks the model list at <code>127.0.0.1</code> only for configured servers. Check the server’s forwarding settings.</p>
     <ul>
         <li>Set <code>AIXLARITY_OLLAMA_MODEL</code> for Ollama or <code>AIXLARITY_LM_STUDIO_MODEL</code> for LM Studio.</li>
@@ -183,7 +183,7 @@
     </div>
 
     <h3 id="allocation">Goal mode and provider limits</h3>
-    <p>The local preview enables “Goal mode” by default. Open “How was this estimated?” to see how many agents the request, CPU, disk space and tools each support. The lowest limit wins. A tool without a recent quota reading counts for up to three agents. Select “Check again” if you see “Reading expired”.</p>
+    <p>“Goal mode” is on by default. Open “How was this estimated?” to see how many agents the request, CPU, disk space and tools each support. The lowest limit wins. A tool without a recent quota reading counts for up to three agents. Select “Check again” if you see “Reading expired”.</p>
     <p>Select the planner, agent count or review step in the workflow to jump to that setting. “At most US$” in “Advanced settings” applies to API billing. For client quota, a dollar estimate limits workload only. Press Command K or Ctrl K, then B for the workload or budget, or N for concurrency. You can also <a href="/en/try/#allocation">try the checkout example</a>.</p>
     <p><strong>Keyboard navigation.</strong> Press <kbd>Shift</kbd> + <kbd>Tab</kbd> in an empty project request to focus “API billing”. On a touch device with a hardware keyboard you can also use this as your first keystroke when the project opens. The source stays the same until you press <kbd>Enter</kbd>. Once you type a request and see an estimate, the same shortcut takes you to the budget instead.</p>
     <table class="quota-example">
@@ -197,7 +197,7 @@
     </table>
     <p>Planning and reviews also use the budget. These estimates use API prices. Subscription limits are separate. Blank fields inherit the overall limits at creation.</p>
     <h4>Why did fewer than 12 agents start?</h4>
-    <p>In the local preview, automatic allocation considers the request and the computer’s capacity, up to 12 agents at once. You can set a limit from 1 to 100 manually. If the tools allow fewer agents, you’ll see their combined limit. Editing the limit preserves your choice of fixed or adaptive concurrency.</p>
+    <p>Automatic allocation considers the request and the computer’s capacity, up to 12 agents at once. You can set a limit from 1 to 100 manually. If the tools allow fewer agents, you’ll see their combined limit. Editing the limit preserves your choice of fixed or adaptive concurrency.</p>
     <p>Dependencies, overlapping files and limited budgets can delay tickets. With “Client or local”, the sidebar shows each tool’s share of its own workload limit for this goal. If it shows 0% used and 100% reserved, running tickets have reserved the entire allowance. Open “Workload limit” to see how the estimate works. “API billing” shows dollar amounts.</p>
     <p>When a tool reports usage, the scheduler also considers the remaining share. A rate limit pauses dispatch to that tool. The sidebar flags unknown usage.</p>
     <h4>How do I save Codex usage for another project?</h4>
@@ -282,7 +282,7 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
     <h2 id="section-11">Progress across projects</h2>
 
     <h3 id="overview">Which project needs me first?</h3>
-    <p>Start in <strong>Across recent projects</strong> on the desktop. Open a project to narrow <strong>Goal activity</strong> to that project. In the local preview, choose <strong>All goals</strong> to return to this project’s list. Press <kbd>Enter</kbd> to reopen the selected goal. Inside a goal, press <kbd>G</kbd> or choose <strong>Other goals</strong> to see work across recent projects on the same computer. The orange count excludes the goal on screen. An exclamation mark means some statuses are unavailable.</p>
+    <p>Start in <strong>Across recent projects</strong> on the desktop. Open a project to narrow <strong>Goal activity</strong> to that project. Choose <strong>All goals</strong> to return to this project’s list. Press <kbd>Enter</kbd> to reopen the selected goal. Inside a goal, press <kbd>G</kbd> or choose <strong>Other goals</strong> to see work across recent projects on the same computer. The orange count excludes the goal on screen. An exclamation mark means some statuses are unavailable.</p>
     <p>Choose <strong>Needs you</strong> for requests, failed checks and allocation issues. When several causes appear, use <strong>Reason</strong> to narrow the list to <strong>Permission needed</strong>, <strong>Handoff blocked</strong> or <strong>Review needs your attention</strong>, for example. Use <strong>Running</strong> for other ongoing work and <strong>Ready to review</strong> for plans and results. Choose a filter again to clear it.</p>
     <p>Use <strong>Sort by</strong> when two or more goals have requests waiting for you. For example, two tickets depend on a bus alert permission. Only one ticket depends on a failed notes check, but that check has waited longer.</p>
     <ul>

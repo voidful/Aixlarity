@@ -6,6 +6,22 @@ All notable changes to Aixlarity are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.26.0] — 2027-01-02
+
+### 輸入需求，讓代理分工
+
+- 桌面與網頁版會先檢查已登入的 AI 工具、剩餘額度、處理器與磁碟空間，再選一位代理規劃。預設用用戶端額度或設定好的本機模型。需要用 API 時，可切換計費來源並調整各家上限。
+- 勾選「先看計畫」，或在需求裡寫明「等我確認」。計畫完成後會停下來，等你確認才派工。成果先整合到副本，由你決定是否套用到原專案。
+- 派工前會檢查常見的無效驗收指令，例如一律回傳成功。驗收時可從變更內容查閱檔案的驗證紀錄，沿工單確認最後一次修改。
+- 官網可用範例預覽分工。桌面與手機的本機測試環境提供 [專案交辦預覽](experiments/mobile/README.md)。
+
+### Describe a goal and let the agents divide the work
+
+- The desktop and browser workspace checks signed-in tools, quota, CPU and free disk space before choosing a planner. It starts with client quota or a configured local model. Select API billing to use an API and adjust provider limits.
+- Select **Plan first** or ask Aixlarity to wait for your confirmation. Review the plan before dispatch and decide whether to apply the integrated results to your project.
+- The planner checks for common validation mistakes such as commands that always exit successfully. Open a file’s verification history from its diff to see which ticket edited it last and what was checked.
+- Try automatic allocation using an example on the website. The desktop and mobile local test environment includes a [project request preview](experiments/mobile/README.md).
+
 ## [0.25.0] — 2026-12-29
 
 ### 在桌面版分享遇到的問題

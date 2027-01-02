@@ -20,7 +20,7 @@ python3 -B experiments/verification/verify.py --audit target/local-preview/verif
 
 `--audit` 需要完整的測試輸出，不能只靠複製出來的 `receipt.json`。它核對已登錄的檔案與各操作應產生的結果，不會重跑測試。整個目錄的來源、歷次編輯和發行狀態不在這項核對範圍內。
 
-[檢查摘要](checks.json)分開記錄建置版本、測試項目和重跑結果。從專案根目錄執行 `shasum -a 256 -c sims/continuation/revision.sha256`，可核對[這份清單](revision.sha256)列出的檔案。範圍包括從 `83394d191014` 開始累積的本機修改和新增檔案，包含前幾輪資料。沒有列入清單本身、未修改的檔案、已刪除的檔案與 Git 忽略的產物。清單只能比對內容，無法驗證作者或發行狀態。
+[檢查摘要](checks.json)分開記錄建置版本、測試項目和重跑結果。從專案根目錄執行 `shasum -a 256 -c sims/continuation/revision.sha256`，可核對[這份清單](revision.sha256)列出的檔案。這份清單鎖定送交發布前的測試快照 `136bf65c`，從 `83394d191014` 開始累積的修改和新增檔案都在這個快照。請切到該提交的獨立工作目錄再核對。沒有列入清單本身、未修改的檔案、已刪除的檔案與 Git 忽略的產物。清單只能比對內容，無法驗證作者或發行狀態。
 
 ## 比較新的 200 個情境
 
