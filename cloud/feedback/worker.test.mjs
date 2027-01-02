@@ -62,7 +62,7 @@ for (const surface of ['desktop', 'ios', 'android']) {
             ? { ...answer, build: 'app-v0.25.0' }
             : { ...answer, surface, build: 'mobile-1.0.0-7', connection: 'linked' };
         assert.equal((await call({ ...packet, answer: previous })).status, 201);
-        const build = surface === 'desktop' ? 'app-v0.26.0' : 'mobile-1.0.0-8';
+        const build = surface === 'desktop' ? 'app-v0.26.2' : 'mobile-1.0.0-9';
         const next = { ...previous, id: 'a5'.repeat(16), build };
         const nextKey = 'ax1-' + '59'.repeat(16);
         const nextProof = createHash('sha256').update(nextKey).digest('hex');

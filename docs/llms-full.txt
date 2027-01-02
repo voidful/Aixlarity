@@ -46,7 +46,7 @@ Facts, as of the date in the sitemap:
 
 Source: https://aixlarity.com/
 
-v0.26.0輸入需求，自動分工
+v0.26.2台灣繁體中文介面
 
 ## 寫下需求，AI 自動分工。
 
@@ -433,7 +433,7 @@ Source: https://aixlarity.com/many-agents/
 
 ### 用自己的專案
 
-以下步驟適用於 [桌面版 v0.26.0](https://aixlarity.com/#install)。可先在[瀏覽器預覽分工](https://aixlarity.com/try/)，需求只在這個分頁試算。
+以下步驟適用於 [桌面版 v0.26.2](https://aixlarity.com/#install)。可先在[瀏覽器預覽分工](https://aixlarity.com/try/)，需求只在這個分頁試算。
 - **寫下需求**例如「新增食譜搜尋，按食材篩選，補上測試」。還沒開專案也能先寫，接著選最近的專案或按「選擇資料夾…」。
 - **確認專案與額度**只信任來源可靠的專案。系統會檢查這台電腦、已登入的工具及能取得的額度。看不到剩餘額度時，會標示「額度未知」。
 - **開始執行**看過規劃代理和可讀取專案的工具後，按「開始執行」或 ⌘ Enter（Windows、Linux 用 Ctrl Enter）。一位代理先規劃，再分派能獨立進行的工作。想先確認分工就勾「先看計畫」，或直接寫「等我說可以再動手」。送出前請確認畫面顯示「先看計畫」。
@@ -1011,7 +1011,7 @@ aixlarity mobile FULL_GOAL_ID
 
 看到「等待確認」時，工作可能還在進行。請核對回報和目標狀態。
 
-即使配對失敗，也歡迎分享實際操作經驗。請選擇 [iOS](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=ios&build=mobile-1.0.0-8) 或 [Android](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=android&build=mobile-1.0.0-8)，再確認表單預填的版本是否與你使用的版本相同。請勿填入帳號、配對碼、復原碼或收據。
+即使配對失敗，也歡迎分享實際操作經驗。請選擇 [iOS](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=ios&build=mobile-1.0.0-9) 或 [Android](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=android&build=mobile-1.0.0-9)，再確認表單預填的版本是否與你使用的版本相同。請勿填入帳號、配對碼、復原碼或收據。
 
 #### 透過瀏覽器操作，或讓同事查看
 
@@ -1789,7 +1789,7 @@ Android 封閉測試 · 1.0.0
 
 加入或安裝遇到問題，請來信 [support@eric-lam.com](mailto:support@eric-lam.com)。請勿附上帳號、復原碼、配對碼或專案內容。
 
-歡迎[分享 Android 使用經驗](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=android&build=mobile-1.0.0-8)。只試過示範請選「示範或教學練習」，回覆留在本機。參加封測不會自動加入[實際專案試用研究](https://aixlarity.com/participate/)。
+歡迎[分享 Android 使用經驗](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=android&build=mobile-1.0.0-9)。只試過示範請選「示範或教學練習」，回覆留在本機。參加封測不會自動加入[實際專案試用研究](https://aixlarity.com/participate/)。
 
 [隱私權政策](https://mobile.aixlarity.com/privacy) · [解除連結](https://mobile.aixlarity.com/unlink) · [刪除手機帳號](https://mobile.aixlarity.com/delete) · [Google Play 測試規定](https://support.google.com/googleplay/android-developer/answer/14151465?hl=zh-Hant)
 
@@ -3157,7 +3157,7 @@ Source: https://aixlarity.com/refs/
 
 Source: https://aixlarity.com/en/
 
-v0.26.0From one request to a team plan
+v0.26.2Traditional Chinese wording update
 
 ## One project. One AI team.
 
@@ -3536,7 +3536,7 @@ Simulated agents. No installation, sign-in or AI credits needed.
 
 ### Use your own project
 
-These steps cover [desktop v0.26.0](https://aixlarity.com/en/#install). You can [preview a team assignment in the browser](https://aixlarity.com/en/try/) before installing.
+These steps cover [desktop v0.26.2](https://aixlarity.com/en/#install). You can [preview a team assignment in the browser](https://aixlarity.com/en/try/) before installing.
 - **Describe the work**Try “Add ingredient search to recipes and cover it with tests.” You can type before picking a recent project or selecting “Choose a folder…”.
 - **Check the project and quota**Trust only projects from a known source. The app checks your computer, signed-in tools and available quota. Missing readings are marked “Quota unknown”.
 - **Run the goal**Check who can read your project. Select “Run goal” or press Command Enter (Ctrl Enter on Windows and Linux). One agent plans, then independent tickets can run together. To review first, select “Plan first” or write “Wait until I say go.” Check that “Plan first” is selected before sending.
@@ -4088,7 +4088,7 @@ Use 0.9.0 or later for both the runner and mobile command. A pause or finish req
 
 Work may continue while a request is pending. Check both the receipt and the current state.
 
-Even if pairing failed, you can share feedback for [iOS](https://aixlarity.com/feedback/index.html?lang=en#surface=ios&build=mobile-1.0.0-8) or [Android](https://aixlarity.com/feedback/index.html?lang=en#surface=android&build=mobile-1.0.0-8). Check that the suggested build matches the one you used. Leave out account details, pairing codes, recovery codes and receipts.
+Even if pairing failed, you can share feedback for [iOS](https://aixlarity.com/feedback/index.html?lang=en#surface=ios&build=mobile-1.0.0-9) or [Android](https://aixlarity.com/feedback/index.html?lang=en#surface=android&build=mobile-1.0.0-9). Check that the suggested build matches the one you used. Leave out account details, pairing codes, recovery codes and receipts.
 
 #### Control the desktop in a browser or share a read-only view
 
@@ -4636,7 +4636,7 @@ If possible, stay opted in on Google Play for at least 14 consecutive days and t
 
 For help joining or installing, email [support@eric-lam.com](mailto:support@eric-lam.com). Omit account IDs, recovery codes, pairing codes and project details.
 
-You can also [share Android feedback](https://aixlarity.com/feedback/index.html?lang=en#surface=android&build=mobile-1.0.0-8). If you only tried the demo, select the demo or tutorial option to keep your answers local. Joining this test does not enroll you in our [real project study](https://aixlarity.com/en/participate/).
+You can also [share Android feedback](https://aixlarity.com/feedback/index.html?lang=en#surface=android&build=mobile-1.0.0-9). If you only tried the demo, select the demo or tutorial option to keep your answers local. Joining this test does not enroll you in our [real project study](https://aixlarity.com/en/participate/).
 
 [Privacy](https://mobile.aixlarity.com/privacy) · [Unlink a device](https://mobile.aixlarity.com/unlink) · [Delete a mobile account](https://mobile.aixlarity.com/delete) · [Play testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)
 

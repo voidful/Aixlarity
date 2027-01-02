@@ -10,6 +10,10 @@ The public support and privacy contact is [support@eric-lam.com](mailto:support@
 
 Traditional Chinese (Taiwan) wording for task counts and progress matches the desktop app and website in Overview, Dispatch preview, the offline demo and the store listings.
 
+2027 年 1 月 2 日，Apple 已收到第 9 版，以及 Aixlarity Pro 的訂閱群組、月繳和年繳方案。這四項等候審查。
+
+On January 2, 2027, Apple received build 9, the Pro subscription group and both the monthly and annual subscriptions. All four items are awaiting review.
+
 ## 1.0.0 第 8 版 · Build 8
 
 首頁可先輸入需求，按「預覽」查看規劃、分工與驗收方式。進度總覽會標示需要回電腦確認的目標。手機商店版透過單一目標連線查看狀態，離線示範使用範例任務。
