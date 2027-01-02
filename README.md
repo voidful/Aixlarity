@@ -70,6 +70,8 @@ Aixlarity 是開放原始碼的多代理協作平台。你可以讓 **Claude Cod
 
 ## 用手機查看工作進度
 
+**本機測試版**　[用手機交辦新需求](experiments/mobile/README.md)。iOS 模擬器和 Android 模擬器可先離線預覽。有測試用 Pro 權限時，在手機開啟「允許交辦」，再從 Mac 的「連結手機」授權一個專案。需求加密後限時轉送，只用已登入的用戶端或指定的本機模型。驗收與套用都留給你。商店第 7 版仍沿用下列的配對方式。
+
 在桌面版 0.24.1 以上開啟目標，選「分享」→「複製配對指令」。在專案資料夾的終端機執行指令，再依[手機配對說明](https://aixlarity.com/many-agents/#mobile)輸入配對碼並核對帳號。若改用瀏覽器，「完整操作連結」可核准指令，只限自己的裝置使用。讓同事查看目標及程式碼，請選「唯讀分享連結」。
 
 [iOS 與 Android 預覽版](mobile/README.md)可先離線試用。免費版可連結一台電腦，查看連線狀態和一個目標的簡要進度，包括已整合的工單數、總張數與百分比。若要查看工單狀態、待處理要求、派工原因與預算，或從手機要求暫停，請使用 Pro，並搭配電腦端 0.7.0 以上的 `aixlarity mobile`。電腦端與連線指令都更新到 0.9.0 以上後，其他工單先完成也不會讓同一輪的暫停要求失效。審查與授權仍在電腦上完成。
@@ -104,7 +106,8 @@ aixlarity ui
 
 瀏覽器會開啟協作畫面，預設只有這台電腦能連線。想先試用，可以按 **開啟示範**，看看 10 個模擬代理如何分工處理 30 張工單。免登入，也不會使用模型額度。
 
-- **設定目標**　寫下任務和預算上限，規劃代理會讀取專案並提出工單。
+- **設定目標**　本機測試版只要寫需求、開啟信任的專案，按 **開始執行**。系統檢查工具、額度和電腦狀況，先選一位代理規劃，再自動分工。勾 **先看計畫** 或寫「等我說可以再動手」可在派工前暫停。成果由你套用。
+- **額度來源**　預設使用已登入的用戶端或指定的本機模型。只有選 **API 計費** 才會使用付費 API。需要自訂上限、主代理或審查工具才開啟 **進階設定**。目前提供下載的 v0.25.0 仍須輸入預算並確認計畫。
 - **模型互審**（選用）可指定另一個模型，在整合前對照需求和實際修改。偏離需求就附理由退回。審查也會讀取專案，並計入工單預算。
 - **[指示追蹤](https://aixlarity.com/many-agents/#deliveries)**　告訴多位代理「請保留原始資料」後，逐張查看工單是否收到指示。整合後可[核對成果](https://aixlarity.com/many-agents/#check-instruction)，開立[修正工單](https://aixlarity.com/many-agents/#follow-up)，再對照兩次變更。設計參考 [DeskFleet 的共用訊息佇列](https://github.com/yet-another-ai/deskfleet/blob/66f1273096b0497f27931e57eb2710ac537f9fb6/docs/content/guide/agents.md#share-a-session-with-your-team)。
 - **[交接防護](https://aixlarity.com/supervision/#handoff)**　子代理或工具回覆夾帶指令時，讓工作先停下來。從「互相監督」選「交接防護」試用六種範例。內建規則可離線使用，也能選用本機模型檢查內容是否切題。
@@ -169,9 +172,9 @@ aixlarity ui
 確認差異後，套用到專案或推送到 GitHub
 ```
 
-在 macOS 上登入 Claude Code、Codex 和 Antigravity（`agy login`），開啟專案，在 **並行協作** 按 **一起使用 Claude、Codex 和 Antigravity**。確認預算後按 **開始規劃**。在 **工單分配** 點代理名稱可一次選取它的工單。相依的工單會等前面的工作整合，單一工作不會硬拆成三份。終端機可用 `aixlarity goal plan "分別實作三個獨立模組和整合測試" --executor claude --with codex --with antigravity --budget 5`。
+在 macOS 上登入 Claude Code、Codex 和 Antigravity（`agy login`），開啟專案，在 **進階設定** 的 **並行協作** 按 **一起使用 Claude、Codex 和 Antigravity**。勾 **先看計畫**，再按 **開始規劃**。在 **工單分配** 點代理名稱可一次選取它的工單。相依的工單會等前面的工作整合，單一工作不會硬拆成三份。終端機可用 `aixlarity goal plan "分別實作三個獨立模組和整合測試" --executor claude --with codex --with antigravity --budget 5`。
 
-**目標模式** 會優先把可獨立驗收的工單分給可用額度較多的工具。預設最多同時啟動 12 個代理，可以依工具調整預算與人數。金額依 API 價格估算。若工具有回報方案用量，也會依剩餘比例分配。執行中可在側欄調整，預算設為 0 即可暫停派工。手動指定的代理、模型及互審規則會保留。
+**目標模式** 會優先把可獨立驗收的工單分給可用額度較多的工具。依需求和電腦狀況估算，預設最多同時執行 12 個代理，可以依工具調整預算與人數。金額依 API 價格估算。若工具有回報方案用量，也會依剩餘比例分配。執行中可在側欄調整，預算設為 0 即可暫停派工。手動指定的代理、模型及互審規則會保留。
 
 展開**調整各家額度**，輸入預算或名額，先看哪些工單會改派、開始或等候。開啟工單核對後，再按**套用額度**。若其他視窗先改了設定，可以保留自己改過的欄位，重新試算。[免安裝試算結帳範例](https://aixlarity.com/try/#allocation) · [操作說明](https://aixlarity.com/many-agents/#allocation)
 
@@ -275,6 +278,8 @@ packaging/              # 安裝程式、macOS 應用程式、Linux 安裝套件
 - [手機版](mobile/README.md)可查看已配對目標的進度，並在電腦允許的範圍內操作。
 
 ## 設計從哪裡來
+
+Lauren Tan 的 [Loops You Can Trust](https://x.com/poteto/status/2069824386283319343) 提醒我們，每個階段都要有辦法核對成果、在出錯時停下來。例如需求說「等我確認」，要查實作代理有沒有動工。可從[八篇長文與設計取捨](experiments/verification/methods.md)找到原文，再用[操作對照表](experiments/verification/README.md)重測，或查看[實際畫面與測試限制](sims/report-2027-01-02.md)。
 
 協作說明參考 [How](https://github.com/poteto/how) 從成果往回追查的方式。前置工單與整合順序參考 [Noodle 的排程設計](https://github.com/poteto/noodle/blob/main/docs/concepts/scheduling.md)。查核時區分代理回報與實際證據，參考 [pstack](https://github.com/backnotprop/pstack/tree/main/skills/show-me-your-work) 和 [Superpowers](https://github.com/obra/superpowers/tree/main/skills/verification-before-completion)。查詢由本機的[協作紀錄](crates/aixlarity-core/src/goals/explain.rs)產生，不需安裝這些工具。
 

@@ -122,6 +122,8 @@ node docs/validate.mjs
 
 ## 驗證多代理協作
 
+從[操作路徑與測試對照表](experiments/verification/README.md)查詢改動會影響的流程。例如 `python3 -B experiments/verification/verify.py --path crates/aixlarity-cli/ui/planning.js` 會列出先看計畫、額度估算與官網預覽。加上 `--run` 才會執行測試。
+
 先用範例專案或模擬代理檢查分工、用量上限、交接與復原。下列測試不用登入模型服務。
 
 ```bash

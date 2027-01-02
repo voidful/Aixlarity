@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 
 from panel import (
-    AGENTS, NAMES, ROLES, Visit, address, expect, local_service, project, require,
+    AGENTS, NAMES, ROLES, Visit, address, advanced, expect, local_service, project, require,
     sync_playwright,
 )
 
@@ -23,7 +23,7 @@ def run(page, folder, link, number, case):
     lead, peer = visit.lead, visit.peer
     third = next(name for name in AGENTS if name not in (lead, peer))
     page.goto(link)
-    page.wait_for_selector(".members", timeout=10000)
+    advanced(page)
     page.fill("textarea[name=text]", f"{visit.label} · {CASES[case]}")
     fields = page.locator(".wish .fields select")
     fields.first.select_option(lead)
@@ -34,6 +34,8 @@ def run(page, folder, link, number, case):
     if case == 1:
         visit.use(f'.member input[value="{peer}"]', "press", "Space")
     elif case == 2:
+        if not page.locator(f'.member input[value="{peer}"]').is_visible():
+            page.click(".local-team details > summary")
         expect(page.locator(f'.member input[value="{peer}"]')).not_to_be_checked()
         page.check(f'.member input[value="{peer}"]')
         expect(page.locator(".obstacle")).to_contain_text("Sign-in unavailable")

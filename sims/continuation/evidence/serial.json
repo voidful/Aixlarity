@@ -1,0 +1,52 @@
+{
+  "mismatch": {
+    "product": "devices",
+    "role": "Release manager",
+    "goal": "Ship desktop updates",
+    "case": 9,
+    "task": "withdraw a team instruction",
+    "locale": "en-US",
+    "width": 1600,
+    "theme": "dark",
+    "motion": "reduce",
+    "team_view": true,
+    "passed": false,
+    "reason": "assertion failed at collaboration_500.py:648 at collaboration_500.py:235",
+    "page_errors": 0
+  },
+  "awaited": "goal heading",
+  "elapsed_since_submit_ms": {
+    "product": 22,
+    "case": 9,
+    "request": 511,
+    "response": 5278,
+    "displayed": null
+  },
+  "isolated_retry_elapsed_ms": {
+    "product": 22,
+    "case": 9,
+    "request": 37,
+    "response": 344,
+    "displayed": 855
+  },
+  "isolated_retry": {
+    "product": "devices",
+    "role": "Release manager",
+    "goal": "Ship desktop updates",
+    "case": 9,
+    "task": "withdraw a team instruction",
+    "locale": "en-US",
+    "width": 1600,
+    "theme": "dark",
+    "motion": "reduce",
+    "team_view": true,
+    "recap": "draft",
+    "passed": true
+  },
+  "product_22_retry": {
+    "passed": 20,
+    "n": 20,
+    "matches_reference_rows": true
+  },
+  "full_serial_sha256": "af359117ad4b30765c2037cd016506c6591fb0e59dd77f3fafd7346d4496d016"
+}

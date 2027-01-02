@@ -1,0 +1,3 @@
+Test model calls: ['plan', 'work', 'plan']
+One run, one review draft, unchanged original repository.
+PASS · closed the isolated runtime and removed this simulator.

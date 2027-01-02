@@ -118,6 +118,7 @@ def verify(program, working, env, text, expected, both):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--binary", required=True, type=Path)
+    parser.add_argument("--out", type=Path)
     args = parser.parse_args()
     program = args.binary.resolve(strict=True)
     failures = []
@@ -135,6 +136,10 @@ def main():
         if list(working.iterdir()) or Path(temp, ".aixlarity", "oversight").exists():
             raise RuntimeError("A read-only check wrote into the project or report history")
     print("Cases", sum(totals.values()), dict(totals), "failures", len(failures))
+    if args.out:
+        args.out.mkdir(exist_ok=True, parents=True)
+        summary = dict(cases=totals, failures=len(failures))
+        (args.out / "oversight.json").write_text(json.dumps(summary, indent=2) + "\n")
     if failures:
         for example, name in failures:
             print(example, name)

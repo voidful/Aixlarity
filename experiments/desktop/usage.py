@@ -80,7 +80,18 @@ def run(browser, service, locale, width, output, scenario="owner"):
         ctx.close()
         assert not errors and not seen
         return
-    expect(page.locator(CHOICE)).to_be_visible()
+    def open_settings():
+        # The desktop workspace groups appearance, language and opt-in
+        # under Settings. Older builds display the analytics button directly.
+        page.locator(CHOICE).wait_for(state="attached")
+        if not page.locator(CHOICE).is_visible():
+            menu = page.locator("details.preferences-menu > summary")
+            if not menu.is_visible() and page.locator(".nav-more").is_visible():
+                page.locator(".nav-more").click()
+            menu.click()
+        expect(page.locator(CHOICE)).to_be_visible()
+
+    open_settings()
     zh = locale == "zh-TW"
     page.locator(CHOICE).click()
     dialog = page.locator(BOX)
@@ -136,6 +147,7 @@ def run(browser, service, locale, width, output, scenario="owner"):
                 with page.expect_response("**/api/enter"):
                     page.goto(link(service))
             expect(dialog).to_have_count(0)
+            open_settings()
             page.locator(CHOICE).click()
         expect(dialog.locator(".usage-status")).to_have_attribute("data-active", "false")
         # Some engines skip pagehide requests during teardown. The next
@@ -185,6 +197,7 @@ def run(browser, service, locale, width, output, scenario="owner"):
     assert seen[-1]["kind"] == "stop"
     assert page.evaluate(action) == CANARY
     page.reload()
+    open_settings()
     page.locator(CHOICE).click()
     expect(dialog.locator(".usage-status")).to_have_attribute("data-active", "false")
     assert len(seen) == 6

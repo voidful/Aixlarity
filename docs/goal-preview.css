@@ -1,0 +1,69 @@
+/* Same composer on the front page and the self-contained exercise.
+   A visitor never needs to type or to enable scripts to keep reading. */
+.goal-preview {
+    --ring: #006d68;
+    --edge: #b8cfce;
+    --quiet: #506172;
+    display: grid;
+    text-align: start;
+    max-width: 34rem;
+    margin-block: 1.35rem .75rem;
+    border: 1px solid var(--edge);
+    border-radius: 1.1rem;
+    background: white;
+    box-shadow: 0 6px 18px #192e3f09;
+    color: #132636;
+    font-size: 1rem;
+    font-weight: 450;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+.goal-preview [hidden], .goal-preview[hidden] { display: none; }
+.goal-preview:focus-within { border-color: var(--ring); box-shadow: 0 0 0 3px #00767021; }
+.preview-input { min-width: 0; padding: .85rem 1rem .72rem; }
+.preview-input label { display: block; font-weight: 650; cursor: text; }
+.preview-input textarea {
+    width: 100%; min-height: 3.4rem; max-height: 14rem; display: block;
+    border: 0; margin: .3rem 0 .65rem; padding: 0;
+    background: none; color: inherit; font: inherit;
+    line-height: 1.6; resize: vertical; outline: none; border-radius: 0;
+    caret-color: var(--ring);
+}
+.preview-input textarea::placeholder { color: #627184; opacity: 1; }
+.preview-action, .preview-options { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
+.preview-action span { color: var(--quiet); font-size: .82rem; }
+.goal-preview button {
+    min-height: 40px; padding: .38rem .8rem;
+    font: inherit; font-size: .91rem; font-weight: 650; cursor: pointer;
+    border-radius: .66rem; border: 1px solid transparent;
+}
+.preview-action button { background: var(--ring); color: #fff; margin-inline-start: auto; }
+.preview-action button:hover { background: #035550; }
+.goal-preview button:focus-visible { outline: 2px solid #14344c; outline-offset: 3px; }
+.preview-result {
+    padding: .8rem 1rem .95rem;
+    background: #f3fafa;
+    border-radius: 0 0 1.1rem 1.1rem; border-top: 1px solid var(--edge);
+}
+.preview-options { margin-bottom: .5rem; }
+.preview-options button { font-size: .85rem; color: var(--quiet); background: transparent; }
+.preview-options button[aria-pressed=true] { color: var(--ring); border-color: var(--edge); background: white; }
+.preview-result p { color: #2d4254; font-size: .95rem; margin: .1rem 0; }
+.preview-result small { color: var(--quiet); display: block; line-height: 1.55; }
+.hero .goal-preview:not([hidden]) + .hero-actions { margin-top: 1.2rem; }
+.hero:has(.goal-preview:not([hidden])) .intro { padding-block: clamp(2rem, 5vw, 4.2rem); }
+.practice .goal-preview { max-width: 42rem; }
+@media (max-width: 900px) {
+    .hero .goal-preview { margin-inline: auto; }
+    .goal-preview button { min-height: 44px; }
+}
+@media (max-width: 480px) {
+    .preview-input, .preview-result { padding-inline: .8rem; }
+    .preview-action span { font-size: .77rem; flex: 1 1 9rem; }
+    .preview-action button { padding-inline: .68rem; }
+    .goal-preview { margin-block-start: 1.1rem; }
+}
+@media (forced-colors: active) {
+    .preview-input textarea:focus-visible { outline: 2px solid Highlight; }
+    .preview-options button[aria-pressed=true] { border-color: Highlight; }
+}

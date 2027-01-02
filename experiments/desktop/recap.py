@@ -21,7 +21,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from panel import address, expect, local_service, project, require, sync_playwright
+from panel import address, expect, local_service, project, require, sync_playwright, workspace_panel
 
 # Reuse the exercises' restrictive command and path checks before allowing a run.
 TRY = Path(__file__).resolve().parents[1] / "try"
@@ -138,7 +138,7 @@ class DesktopTab:
 
     def start(self):
         p = self.page
-        p.locator("details:has(textarea[name=json]) > summary").click()
+        workspace_panel(p, "import")
         p.fill("textarea[name=json]", json.dumps(self.goal, ensure_ascii=False))
         p.click("form:has(textarea[name=json]) button")
         expect(p.locator(".head h1")).to_have_text(self.goal["title"])

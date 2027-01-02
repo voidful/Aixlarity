@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 from urllib.parse import quote
 
-from playwright.sync_api import Error, expect, sync_playwright
+from playwright.sync_api import Error, TimeoutError as PlaywrightTimeout, expect, sync_playwright
 
 ROLES = [
     ("First project", "welcome"),
@@ -63,9 +63,58 @@ MAX_INTERACTION_MS = 2500
 MAX_JOURNEY_MS = 15000
 
 
+def failure_location(error):
+    """Keep the failing local check, never Playwright's URL, DOM text or call log."""
+    if isinstance(error, PlaywrightTimeout):
+        kind = "browser timeout"
+    elif isinstance(error, AssertionError):
+        kind = "assertion failed"
+    elif isinstance(error, OSError):
+        kind = "system error"
+    else:
+        kind = "browser or helper error"
+    # Even the first line may contain the one-time desktop link. Only report
+    # locations in known test files, including the caller of require().
+    frame = error.__traceback__
+    locations = []
+    while frame:
+        code = frame.tb_frame.f_code
+        name = Path(code.co_filename).name
+        if name in ("panel.py", "collaboration_500.py") and code.co_name != "require":
+            locations.append(f"{name}:{frame.tb_lineno}")
+        frame = frame.tb_next
+    return " at ".join([kind, *locations[-2:]])
+
+
 def require(condition, reason):
     if not condition:
         raise AssertionError(reason)
+
+
+def workspace_panel(page, section):
+    """Use the navigation that a person sees. Older releases have one page."""
+    page.locator("main.setup, .start .wish, .start .paste, .setup .overview").first.wait_for(state="attached")
+    bar = page.locator(".setup .rail")
+    if bar.count():
+        row = bar.locator("button.nav-row").nth(("compose", "history", "import").index(section))
+        if row.get_attribute("aria-current") != "page":
+            if not row.is_visible():
+                bar.locator(".nav-more").click()
+            row.click()
+        expect(row).to_have_attribute("aria-current", "page")
+    if section == "import":
+        if not page.locator(".paste textarea").is_visible():
+            page.locator(".paste > summary").click()
+        expect(page.locator(".paste textarea")).to_be_visible()
+
+
+def advanced(page):
+    """Reveal manual overrides only in tests that explicitly specify them."""
+    workspace_panel(page, "compose")
+    page.wait_for_selector(".members", state="attached", timeout=10000)
+    details = page.locator(".wish .advanced")
+    if details.count() and not details.evaluate("e => e.open"):
+        details.locator("summary").first.click()
 
 
 def project(root, label, binary, env):
@@ -269,6 +318,15 @@ class Visit:
         start = time.monotonic()
         expect(loc).to_be_visible(timeout=3500)
         if action == "press":
+            # Reuse the visible-on-focus jumps instead of tabbing through
+            # every example and every provider. Both paths still require
+            # native Tab and Enter. Never call focus() on the destination.
+            if loc.evaluate("el=>!!el.closest('.member')") and self.page.locator(".skip-setting.choose-team").count():
+                if self.page.locator(".draft textarea").evaluate("e=>e===document.activeElement"):
+                    self.use(".skip-setting.choose-team", "press", "Enter")
+            if loc.evaluate("el=>el.matches('.wish button[type=submit]')") and self.page.locator(".back-to-request").is_visible():
+                if self.page.evaluate("()=>!!document.activeElement.closest('.inspector')"):
+                    self.use(".back-to-request", "press", "Enter")
             # Use the real focus order. Direct focus() hides keyboard traps.
             for _ in range(18):
                 if loc.evaluate("el => el === document.activeElement"):
@@ -299,7 +357,7 @@ class Visit:
 
     def plan(self):
         j, use, page = self.journey, self.use, self.page
-        page.wait_for_selector(".members")
+        page.wait_for_selector(".members", state="attached")
         submit = page.locator("form.wish button.primary[type=submit]")
         if j == 0:
             expect(submit).to_be_disabled()
@@ -322,6 +380,7 @@ class Visit:
         use("textarea[name=text]", "fill", title)
         after, _ = controls()
         self.shift = round(abs(after - before))
+        advanced(page)
         fields = page.locator("form.wish .fields select")
         if self.lead != "claude":
             use(fields.nth(0), "select_option", self.lead)
@@ -330,6 +389,8 @@ class Visit:
             use(member, "press", "Space")
             use(fields.nth(3), "select_option", self.peer)
         elif j == 2:
+            if not page.locator(member).is_visible():
+                use(".local-team details > summary")
             use(member)
             expect(submit).to_be_disabled()
             expect(page.locator(".obstacle")).to_contain_text("Sign-in unavailable")
@@ -346,7 +407,7 @@ class Visit:
         else:
             use(".team-summary button")
         budget = self.role + 2
-        use(".wish input[type=number]", "fill", str(budget))
+        use(".wish .fields input[type=number]", "fill", str(budget))
         expect(submit).to_be_enabled()
         self.layout()
         use(submit, "press", "Enter") if j == 1 else use(submit)
@@ -502,7 +563,7 @@ def cohort(browser, args, number, report):
                         "slow journey",
                     )
                 except (AssertionError, Error, OSError, RuntimeError) as e:
-                    failure = str(e).split("Call log:")[0][:180]
+                    failure = failure_location(e)
                     print(f"{number:02}/{j} {failure}", flush=True)
                     if args.diagnostics:
                         args.diagnostics.mkdir(exist_ok=True, parents=True)

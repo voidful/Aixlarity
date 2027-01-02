@@ -1,0 +1,199 @@
+[
+  {
+    "case": "no-check",
+    "calls": [
+      "plan",
+      "plan"
+    ],
+    "state": "draft",
+    "integrated": 0,
+    "executed": 0,
+    "cached": 0,
+    "manual": 0,
+    "complete": false,
+    "ok": true
+  },
+  {
+    "case": "constant-success",
+    "calls": [
+      "plan",
+      "plan"
+    ],
+    "state": "draft",
+    "integrated": 0,
+    "executed": 0,
+    "cached": 0,
+    "manual": 0,
+    "complete": false,
+    "ok": true
+  },
+  {
+    "case": "prints-success",
+    "calls": [
+      "plan",
+      "plan"
+    ],
+    "state": "draft",
+    "integrated": 0,
+    "executed": 0,
+    "cached": 0,
+    "manual": 0,
+    "complete": false,
+    "ok": true
+  },
+  {
+    "case": "hides-failure",
+    "calls": [
+      "plan",
+      "plan"
+    ],
+    "state": "draft",
+    "integrated": 0,
+    "executed": 0,
+    "cached": 0,
+    "manual": 0,
+    "complete": false,
+    "ok": true
+  },
+  {
+    "case": "tautology",
+    "calls": [
+      "plan",
+      "plan"
+    ],
+    "state": "draft",
+    "integrated": 0,
+    "executed": 0,
+    "cached": 0,
+    "manual": 0,
+    "complete": false,
+    "ok": true
+  },
+  {
+    "case": "prints-line",
+    "calls": [
+      "plan",
+      "plan"
+    ],
+    "state": "draft",
+    "integrated": 0,
+    "executed": 0,
+    "cached": 0,
+    "manual": 0,
+    "complete": false,
+    "ok": true
+  },
+  {
+    "case": "comment",
+    "calls": [
+      "plan",
+      "plan"
+    ],
+    "state": "draft",
+    "integrated": 0,
+    "executed": 0,
+    "cached": 0,
+    "manual": 0,
+    "complete": false,
+    "ok": true
+  },
+  {
+    "case": "hides-with-print",
+    "calls": [
+      "plan",
+      "plan"
+    ],
+    "state": "draft",
+    "integrated": 0,
+    "executed": 0,
+    "cached": 0,
+    "manual": 0,
+    "complete": false,
+    "ok": true
+  },
+  {
+    "case": "quoted-pattern",
+    "calls": [
+      "plan",
+      "plan"
+    ],
+    "state": "draft",
+    "integrated": 0,
+    "executed": 0,
+    "cached": 0,
+    "manual": 0,
+    "complete": false,
+    "ok": true
+  },
+  {
+    "case": "literal-operator",
+    "calls": [
+      "plan",
+      "work"
+    ],
+    "state": "finished",
+    "integrated": 1,
+    "executed": 1,
+    "cached": 1,
+    "manual": 0,
+    "complete": true,
+    "ok": true
+  },
+  {
+    "case": "repair",
+    "calls": [
+      "plan",
+      "plan",
+      "work"
+    ],
+    "state": "finished",
+    "integrated": 1,
+    "executed": 1,
+    "cached": 1,
+    "manual": 0,
+    "complete": true,
+    "ok": true
+  },
+  {
+    "case": "assert-content",
+    "calls": [
+      "plan",
+      "work"
+    ],
+    "state": "finished",
+    "integrated": 1,
+    "executed": 1,
+    "cached": 1,
+    "manual": 0,
+    "complete": true,
+    "ok": true
+  },
+  {
+    "case": "test-pipeline",
+    "calls": [
+      "plan",
+      "work"
+    ],
+    "state": "finished",
+    "integrated": 1,
+    "executed": 1,
+    "cached": 1,
+    "manual": 0,
+    "complete": true,
+    "ok": true
+  },
+  {
+    "case": "manual",
+    "calls": [
+      "plan",
+      "work"
+    ],
+    "state": "finished",
+    "integrated": 1,
+    "executed": 1,
+    "cached": 1,
+    "manual": 1,
+    "complete": true,
+    "ok": true
+  }
+]

@@ -1,0 +1,98 @@
+{
+  "first_attempt_misses": [
+    {
+      "product_index": 0,
+      "product": "shop",
+      "case": 14,
+      "task": "answer grouped permissions separately",
+      "waiting_for": "navigation",
+      "timeout_ms": 3500,
+      "isolated_retry_matched": true
+    },
+    {
+      "product_index": 0,
+      "product": "shop",
+      "case": 17,
+      "task": "withdraw a shared finding",
+      "waiting_for": "acceptance prompt",
+      "timeout_ms": 9000,
+      "isolated_retry_matched": true
+    },
+    {
+      "product_index": 13,
+      "product": "travel",
+      "case": 10,
+      "task": "block self-review then choose another model",
+      "waiting_for": "goal heading",
+      "timeout_ms": 5000,
+      "isolated_retry_matched": true
+    },
+    {
+      "product_index": 21,
+      "product": "新聞",
+      "case": 10,
+      "task": "block self-review then choose another model",
+      "waiting_for": "navigation",
+      "timeout_ms": 3500,
+      "isolated_retry_matched": true
+    }
+  ],
+  "isolated_second_attempt": [
+    {
+      "product": "shop",
+      "role": "Checkout lead",
+      "goal": "Add discount codes",
+      "case": 14,
+      "task": "answer grouped permissions separately",
+      "locale": "en-GB",
+      "width": 1280,
+      "theme": "light",
+      "motion": "reduce",
+      "team_view": true,
+      "recap": "integrated",
+      "passed": true
+    },
+    {
+      "product": "shop",
+      "role": "Checkout lead",
+      "goal": "Add discount codes",
+      "case": 17,
+      "task": "withdraw a shared finding",
+      "locale": "zh-TW",
+      "width": 1152,
+      "theme": "dark",
+      "motion": "no-preference",
+      "team_view": true,
+      "recap": "integrated",
+      "passed": true
+    },
+    {
+      "product": "travel",
+      "role": "Localizer",
+      "goal": "Plan trips across time zones",
+      "case": 10,
+      "task": "block self-review then choose another model",
+      "locale": "ja-JP",
+      "width": 1440,
+      "theme": "dark",
+      "motion": "reduce",
+      "team_view": true,
+      "recap": "draft",
+      "passed": true
+    },
+    {
+      "product": "新聞",
+      "role": "新聞編輯",
+      "goal": "整合即時新聞",
+      "case": 10,
+      "task": "block self-review then choose another model",
+      "locale": "en-US",
+      "width": 1152,
+      "theme": "dark",
+      "motion": "reduce",
+      "team_view": true,
+      "recap": "draft",
+      "passed": true
+    }
+  ]
+}

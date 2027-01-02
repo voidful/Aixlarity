@@ -1,0 +1,206 @@
+{
+  "date_taipei": "2027-01-02",
+  "base": "83394d191014bbe147e6419af62945a11fd5ef5b",
+  "local_only": true,
+  "limits": "腳本、模擬模型、暫存專案與模擬器。不得解讀為真人滿意度、實際服務商帳務或商店上架證明。",
+  "release_sha256": "ec131d282aa734ab5323f1b8058da3e180d21b7447ed2e6b2f95dccc89df30bf",
+  "packaged_helper_sha256": "7a0416cc3207d5b86c4f697d39de954537d2d2aafdf3e729aabc870c0d0f7059",
+  "preview_archives": {
+    "啟動本機測試.command": "5448f1ca301fbcf1cc303738e657cdbc415f24f7d53a286f8147bed72715bb5f",
+    "README.md": "d9e4326a45e88d7533f0643056b3e174ffa3a34d6173bd2987d268ad79a797ba",
+    "Aixlarity-Local-macOS.zip": "f94a4dab0e78043fb7f4debef94e48eee0802ee8b4e3d911c394e5ec524187ba",
+    "Aixlarity-Local-iOS-Simulator.zip": "69f49e617ff91b621819eb1da325434528a1b3fe63164f72a6282a46d02ef8cc",
+    "Aixlarity-Local-Android.apk": "3f7a4dc35e86d9886d2abf9e6902748635933b7dc9ea23d09ceb3d3add9f12a5"
+  },
+  "test_counts": {
+    "rust": 656,
+    "included_explicitly_run_ignored_tests": 3,
+    "interrupt_and_resume": {
+      "tickets": 1000,
+      "simulated_workers": 100
+    },
+    "ui_node": 243,
+    "cloud": 64,
+    "locale_node": 6,
+    "flutter": 82,
+    "flutter_composer_scripted": 200
+  },
+  "sims": {
+    "scripted_replay": {
+      "sims": {
+        "done": 200,
+        "top_rule": 200,
+        "results": "sims/results.jsonl",
+        "identical_to_retained_rows": true
+      },
+      "lap": {
+        "done": 200,
+        "top_rule": 200,
+        "results": "sims/lap/results.jsonl",
+        "identical_to_retained_rows": true
+      },
+      "lap2": {
+        "done": 200,
+        "top_rule": 200,
+        "results": "sims/lap2/results.jsonl",
+        "identical_to_retained_rows": true
+      },
+      "holdout": {
+        "done": 200,
+        "top_rule": 200,
+        "results": "sims/holdout/results.jsonl",
+        "identical_to_retained_rows": true
+      },
+      "confirm": {
+        "done": 200,
+        "top_rule": 199,
+        "results": "sims/confirm/results.jsonl",
+        "identical_to_retained_rows": true
+      },
+      "confirm/reverse-entry": {
+        "done": 200,
+        "top_rule": 200,
+        "results": "sims/confirm/reverse-entry/results.jsonl",
+        "identical_to_retained_rows": true
+      }
+    },
+    "v025_primary_done": 104,
+    "resilience": {
+      "touch-keys": 3,
+      "steppers": 3,
+      "reprice": 3,
+      "replace": 3,
+      "type-limit": 3,
+      "skip": 3,
+      "project": 3,
+      "expired": 3,
+      "shortcuts": 3,
+      "ime": 3,
+      "reload": 3,
+      "back": 3,
+      "offline": 3,
+      "double-100": 3,
+      "double-1000": 3,
+      "large": 3
+    },
+    "site": 36,
+    "early_shortcut": 6,
+    "idle_seconds": 600,
+    "fresh": {
+      "seed": 20270102,
+      "pairs": 200,
+      "finished_before": 200,
+      "finished_after": 200,
+      "identical_pairs": 200,
+      "top_rule_before": 199,
+      "top_rule_after": 199,
+      "reverse_entry_top_rule": 200,
+      "changed_steps": {
+        "U016": [
+          5,
+          4
+        ]
+      },
+      "evidence": "fresh/results.jsonl"
+    }
+  },
+  "desktop": {
+    "explanation": {
+      "n": 500,
+      "artifact": "evidence/explanations.json"
+    },
+    "allocation": {
+      "n": 200,
+      "matches_reference_rows": true,
+      "reference": "experiments/desktop/goal-mode-200.json"
+    },
+    "double_window_comparison_and_large": 24,
+    "two_windows_edit": 12,
+    "usage_with_delivery_intercepted": 60,
+    "confirmation_browser_locales": 6,
+    "initial_review_check_mistook_evidence_link_for_ticket": [
+      "chromium",
+      "firefox"
+    ],
+    "delayed_import": {
+      "n": 6,
+      "held_ms": 6000,
+      "artifact": "evidence/delayed.json"
+    }
+  },
+  "signed_collaboration": {
+    "reference": "experiments/desktop/collaboration-500-recap.json",
+    "reference_sha256": "728707b3bb1f7aeb13bb94e696a1cd23cc9e26681cc041b18f6e77ac1870e86f",
+    "initial": {
+      "partitions": [
+        [
+          0,
+          12
+        ],
+        [
+          13,
+          24
+        ]
+      ],
+      "passed": 496,
+      "n": 500,
+      "timeouts": 4
+    },
+    "isolated_retry": {
+      "passed": 4,
+      "n": 4,
+      "details": "evidence/retried.json"
+    },
+    "serial_rerun": {
+      "passed": 499,
+      "n": 500,
+      "matches_reference_rows": false,
+      "matching_rows": 499,
+      "details": "evidence/serial.json"
+    }
+  },
+  "mobile": {
+    "iOS": {
+      "device": "iPhone 18 Pro Simulator",
+      "os": "27.0",
+      "light": 2,
+      "dark_with_high_contrast_and_xxxl": 2,
+      "paired": "evidence/ios.txt"
+    },
+    "Android": {
+      "device": "Pixel 7 emulator",
+      "api": 35,
+      "paired": "evidence/android.txt"
+    },
+    "store": "synthetic",
+    "production_requests": false,
+    "appkit": [
+      "cancellation",
+      "project switch",
+      "expiry",
+      "explicit approval",
+      "return not assigned to approve",
+      "close"
+    ]
+  },
+  "verification": {
+    "receipt": "evidence/receipt.json",
+    "paths": [
+      "start",
+      "consent",
+      "quota",
+      "keys",
+      "proof",
+      "history",
+      "compare",
+      "handoff",
+      "oversight",
+      "apply",
+      "site",
+      "phone"
+    ],
+    "registered_sources": 78,
+    "artifacts": 104,
+    "sha256": "6c6715ecb57b8378a7f50fb288c7bf780ac21b66c85ee2bd86ee5dbb0d82023a"
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "cli": {
+    "history_in_journal": false,
+    "history_in_single_ticket": false,
+    "weak_check_flag": false,
+    "weak_check_not_passed": false,
+    "acceptance_warning": false,
+    "require_checks_exit_3": false
+  },
+  "chromium-1180": {
+    "warning_visible": false,
+    "missing_only": false,
+    "file_link": false,
+    "exact_path": false,
+    "later_edit": false,
+    "restore_focus": false
+  },
+  "chromium-320": {
+    "warning_visible": false,
+    "missing_only": false,
+    "file_link": false,
+    "exact_path": false,
+    "later_edit": false,
+    "restore_focus": false
+  },
+  "webkit-1180": {
+    "warning_visible": false,
+    "missing_only": false,
+    "file_link": false,
+    "exact_path": false,
+    "later_edit": false,
+    "restore_focus": false
+  },
+  "webkit-320": {
+    "warning_visible": false,
+    "missing_only": false,
+    "file_link": false,
+    "exact_path": false,
+    "later_edit": false,
+    "restore_focus": false
+  },
+  "firefox-1180": {
+    "warning_visible": false,
+    "missing_only": false,
+    "file_link": false,
+    "exact_path": false,
+    "later_edit": false,
+    "restore_focus": false
+  },
+  "firefox-320": {
+    "warning_visible": false,
+    "missing_only": false,
+    "file_link": false,
+    "exact_path": false,
+    "later_edit": false,
+    "restore_focus": false
+  },
+  "controls": {
+    "journal_unchanged": true,
+    "original_project_unchanged": true
+  }
+}

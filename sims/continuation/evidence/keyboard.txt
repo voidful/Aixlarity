@@ -1,0 +1,6 @@
+1 U016 api ok 5 []
+{'容易開始': 0.5, '結果正確': 1, '畫面可讀': 1, '處理順暢': 1} ['Tab', 'Shift+Tab', 'Enter', 'type', 'Control+Enter']
+Counter({'ok': 1})
+1 U016 api ok 4 []
+{'容易開始': 1, '結果正確': 1, '畫面可讀': 1, '處理順暢': 1} ['Shift+Tab', 'Enter', 'type', 'Control+Enter']
+Counter({'ok': 1})

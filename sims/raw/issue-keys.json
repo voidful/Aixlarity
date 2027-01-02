@@ -1,0 +1,17 @@
+{
+  "S-01": "review-hidden",
+  "S-02": "zoom-wrap",
+  "S-03": "limit-details",
+  "S-04": "account-unknown",
+  "S-05": "too-many-tabs",
+  "S-06": "one-time-roles-unclear",
+  "S-07": "stale-planner",
+  "S-08": "focus-lost",
+  "S-09": "options-below-fold",
+  "S-10": "automatic-cap-change",
+  "S-11": "spent-shown-ready",
+  "S-12": "seats-vs-tools",
+  "S-13": "budget-stepper",
+  "S-14": "return-focus",
+  "S-15": "recovered-project"
+}

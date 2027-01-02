@@ -50,7 +50,17 @@ v0.25.0桌面版新增回饋選項
 
 ## 多個 AI 分工， 彼此把關。
 
-寫下目標，讓 Claude、Codex 和 Antigravity 一起寫程式。你分配預算，核對成果後再決定是否套用。
+寫下需求，由 AI 代理規劃、分工和驗證。最後由你決定套用哪些變更。
+
+這次想完成什麼？
+
+瀏覽器模擬，不送出需求
+
+用範例試排
+
+用戶端額度
+
+API 計費
 
 免安裝體驗
 
@@ -301,6 +311,16 @@ Source: https://aixlarity.com/try/
 
 先選「允許這次」或「拒絕」，接著按「再試一次」。練習不會執行指令。
 
+這次想完成什麼？
+
+瀏覽器模擬，不送出需求
+
+用範例試排
+
+用戶端額度
+
+API 計費
+
 查看工單
 
 跨專案進度 ↓
@@ -411,10 +431,10 @@ Source: https://aixlarity.com/many-agents/
 
 ### 用自己的專案
 
-先[安裝桌面版](https://aixlarity.com/#install)，再[登入一項 AI 工具](#section-4)。規劃與執行會把專案內容傳給選用的服務，並使用你的 AI 額度。
-- **開啟專案**按「選擇資料夾…」。驗收時會執行專案程式碼，確認來源可靠再按「我信任這個專案」。
-- **寫下目標和驗收條件**例如「在食譜頁加上食材搜尋。找不到時，顯示『沒有符合的食譜』。」
-- **確認分工再開始**填好「預算上限（美元）」，按「開始規劃」。核對每張工單的修改範圍和驗收條件，選好代理數量再按「開始」。
+以下是本機測試版的流程。[下載版 v0.25.0](https://aixlarity.com/#install) 仍要先輸入預算、按「開始規劃」，確認計畫後再按「開始」。也可以先在[瀏覽器預覽分工](https://aixlarity.com/try/)，需求只在這個分頁試算。
+- **寫下需求**例如「新增食譜搜尋，按食材篩選，補上測試」。還沒開專案也能先寫，接著選最近的專案或按「選擇資料夾…」。
+- **確認專案與額度**只信任來源可靠的專案。系統會檢查這台電腦、已登入的工具及能取得的額度。看不到剩餘額度時，會標示「額度未知」。
+- **開始執行**看過規劃代理和可讀取專案的工具後，按「開始執行」或 ⌘ Enter（Windows、Linux 用 Ctrl Enter）。一位代理先規劃，再分派能獨立進行的工作。想先確認分工就勾「先看計畫」，或直接寫「等我說可以再動手」。送出前請確認畫面顯示「先看計畫」。
 - **核對成果**工作完成後，按「查看成果」比對修改。確認符合需求，再按「套用到專案」。
 
 分配額度
@@ -493,7 +513,7 @@ aixlarity ui --stop
 
 #### 切換語言與外觀
 
-在專案頁面右上角可以切換繁體中文和英文，外觀可選 **跟隨系統**、**淺色** 或 **深色**。進入工單畫面後，按右上角的 **?** 就能調整。macOS 原生選單會跟隨系統為 App 設定的語言。
+在專案側欄的「設定」切換繁體中文和英文，或選擇「跟隨系統」、「淺色」、「深色」。窄螢幕先按「•••」。工單畫面請按右上角的 **?**。macOS 原生選單會跟隨系統為 App 設定的語言。
 
 終端機會依序讀取 `AIXLARITY_LANG`、`LC_ALL`、`LC_MESSAGES` 和 `LANG`，採用第一個有值的設定。在 macOS 或 Linux 上執行 `AIXLARITY_LANG=zh-TW aixlarity goal --help` 就能查看繁中說明。要看英文，請將 `zh-TW` 改成 `en`。
 
@@ -511,7 +531,17 @@ Aixlarity 啟動的是你自己安裝的原廠程式。帳號是你的，費用�
 | **Antigravity** | macOS 可用 `agy login` 登入。未提供 Gemini API 金鑰時使用本機登入 | macOS 上和 Claude、Codex 同時做過工單，也審查過其他代理的修改 |
 | **Copilot CLI** | 有 Copilot 權限的 GitHub token | 只用替身程式測過，還沒用真正的帳號跑過 |
 
-缺什麼，畫面會直接給下一步。需要金鑰時按 **使用 API 金鑰** 貼上。
+預設使用「用戶端或本機」。想用金鑰才切換至「API 計費」。先向服務商確認扣款帳戶，Aixlarity 無法查詢帳戶歸屬或實際帳單。
+
+本機測試版會在送出按鈕下方列出「金鑰來源」。可在「進階設定」按「使用 API 金鑰」，或點金鑰來源更換金鑰。你可以在「金鑰用途（選填）」標記工作用或個人用。標記只供辨識，和金鑰一起暫存在記憶體。若其他視窗更換了金鑰，請按「重新檢查」，核對來源後再送出。
+
+#### 本機測試版可用的其他平台
+
+啟動前把已下載的模型名稱填入對應的環境變數，系統會在這台電腦的 `127.0.0.1` 查詢模型清單。未指定模型時不會連線。請先確認本機伺服器的轉送設定。
+- Ollama 用 `AIXLARITY_OLLAMA_MODEL`，LM Studio 用 `AIXLARITY_LM_STUDIO_MODEL`。
+- vLLM 用 `AIXLARITY_VLLM_MODEL`，llama.cpp 用 `AIXLARITY_LLAMA_CPP_MODEL`。要改連接埠，把變數結尾的 `_MODEL` 換成 `_PORT` 另行設定。
+
+「API 計費」另提供 OpenAI、Grok、DeepSeek、Mistral AI、Groq 和 OpenRouter 測試介面，需自行提供金鑰。這些介面與上述本機模型都只接收文字，可提出計畫、檔案變更或審查意見。驗證由電腦在副本執行。新增介面只用模擬服務驗證，還沒逐家實測付費請求。
 
 第一次使用 Google 的代理？[Google 正將 Gemini CLI 移轉到 Antigravity](https://geminicli.com/)。若要在 Mac 上沿用本機登入，可選 Antigravity。這兩個工具在 Aixlarity 裡各自設定。
 
@@ -522,8 +552,8 @@ Aixlarity 啟動的是你自己安裝的原廠程式。帳號是你的，費用�
 金鑰只留在記憶體裡，不寫進檔案，只送到發出它的那一家，Aixlarity 結束後就要重新輸入。代理會將讀到的程式碼傳給該服務商。使用未啟用計費的 Google 金鑰時，內容可能被拿去改進產品，也可能有人看到，所以不要用在私人專案。
 
 #### 設定並行協作
-- 在「並行協作」勾選成員，或按「一起使用 Claude、Codex 和 Antigravity」。尚未就緒的工具請先登入，或取消勾選。
-- 在「主代理」選負責規劃的工具。選取的服務會收到專案內容，共用目標預算。本機登入也會使用各家的雲端服務和額度。
+- 要指定成員才展開「進階設定」。在「並行協作」勾選工具，或按「一起使用 Claude、Codex 和 Antigravity」。每個勾選的工具都能讀取專案。
+- 在「主代理」改選規劃工具。「恢復自動分配」可清除這次的手動分工，上限也會重新估算。
 - 一般模式會輪流分配可獨立開始的工單。相依或修改同一個檔案的工作可能要等候。
 
 **改派工單。**按「工單分配」下的名稱，選取該代理的工單。按「代理」改派，或用「編輯」逐張修改。
@@ -538,7 +568,11 @@ aixlarity goal plan "製作三個獨立模組和整合測試" --executor claude 
 
 #### 目標模式與各家額度
 
-選好工具，開啟「目標模式」，寫下目標和驗收條件。確認分工後才會開始執行。想先練習，可以[用結帳範例試算](https://aixlarity.com/try/#allocation)，不會花費額度。
+本機測試版預設開啟「目標模式」。展開「怎麼估算的？」即可查看需求、處理器、可用磁碟空間與工具各自能支援的代理數。系統取最小值。查不到近期額度時，每個工具最多先估 3 個代理。看到「額度資料已過期」可按「重新檢查」。
+
+要調整時，點分工預覽中的代理名稱、數量或審查方式，就能跳到對應設定。「進階設定」中的「預算上限（美元）」只適用於 API 計費。用戶端的美元估值只用來控制工作量。按 ⌘ K 或 Ctrl K 再按 B 可調工作量或預算，按 N 可調代理數。也可以[用結帳範例試算](https://aixlarity.com/try/#allocation)。
+
+**鍵盤操作** 在專案的空白輸入框按 `Shift`＋`Tab`，即可移到「API 計費」。觸控裝置接外接鍵盤時，也可以把這組快速鍵當作開啟專案後的第一步。移動焦點不會切換計費方式。按 `Enter` 才會切換。輸入需求並看到估算後，同一組快速鍵會改為調整預算。
 
 範例 總預算 24 美元，最多 12 個代理
 
@@ -552,9 +586,9 @@ aixlarity goal plan "製作三個獨立模組和整合測試" --executor claude 
 
 ##### 為什麼第一批沒有 12 個代理？
 
-預設上限為 12，可設為 1 到 100。若各家名額加總較少，畫面會列出合計名額。調整上限會保留原來的自動調節設定。
+本機測試版會依需求和這台電腦的狀況自動分配，最多同時執行 12 個代理。手動設定可選 1 到 100。若各家名額加總較少，畫面會列出合計名額。調整上限會保留原來的自動調節設定。
 
-有前置工作、修改範圍重疊或預算不足的工單要等候。側欄會列出已用和預留金額，排程器優先派工給可用預算較多的工具。
+有前置工作、修改範圍重疊或額度不足的工單要等候。側欄會列出已用和預留的額度。選「用戶端或本機」時，百分比表示這個目標分給各工具的工作量。若已用 0%、預留 100%，代表執行中的工作已預留全部可用額度。點「工作量上限」可查看估算方式。選「API 計費」時，側欄會顯示美元金額。
 
 工具有回報用量時，系統會依本期剩餘比例調整。達到上限就暫停派工給該工具，缺少用量資料時會註明。
 
@@ -599,10 +633,10 @@ aixlarity goal plan "讓食譜也能用食材搜尋" --executor claude --reviewe
 - **選專案。**在 **從 GitHub 下載** 輸入 `owner/name`，或按 **選擇資料夾…**。
 - **確認你信任它。**代理會載入專案的設定，驗收會執行專案的程式碼。知道來源才按 **我信任這個專案**。
 - **寫下工作目標。**可以按「補上測試」、「處理 TODO」或「撰寫文件」將範例附加到草稿。請說明驗收條件，例如「在食譜頁加上搜尋，要能找食材，沒有 JavaScript 也能用」。專案來自 GitHub 的話，可以直接挑一則 issue；也可以貼上 GitHub 或 GitLab 的 issue 網址。都要先讀過再送出。設計稿或截圖可以直接貼上，或拖進輸入框。
-- **填寫「預算上限（美元）」。**這是整個目標的費用上限，快超過時不會再開始新的工單。只選一個代理且未開啟互審時，欄位下方會依你在這個專案的紀錄，估計大約夠做幾張。接著按 **開始規劃**。
+- **決定何時開始。**只想先規劃，勾選「先看計畫」再按「開始規劃」。需求寫了「先看計畫」等明確指示時，也會停在規劃階段。系統只能辨識部分說法，務必核對按鈕。若按「開始執行」，通過檢查後就會派工。
 - **看計畫。**實線的工單可以馬上開始，虛線的在等別人。點開一張，可以看到它能改哪些檔案、怎樣算通過。
 - **不滿意就寫意見。**點選工單、寫一句話、按 **加入意見**。累積幾則後按 **重新規劃**，一次改好。
-- **選代理數。**右欄會比較開幾個要多久。選好後按 **開始**。
+- **確認後執行。**如果先看計畫，確認後按「開始」。代理在副本工作，高風險操作仍須逐次核准，完成後由你套用到專案。
 
 #### 貼上工單後，要怎麼修正錯誤？
 
@@ -650,7 +684,7 @@ aixlarity goal try 'npm test'
 
 #### 同時跑好幾個專案，先看哪一個？
 
-開啟桌面版，在 **近期專案進度** 查看各專案的目標。進入專案後，**目標進度總覽** 只列出這個專案的動態。已經在看某個目標時，按 `G` 或點 **其他目標**，就能查看同一台電腦上近期專案的其他工作。橘色數字表示有幾個其他目標等你處理。驚嘆號表示部分狀態無法讀取。
+開啟桌面版，在 **近期專案進度** 查看各專案的目標。進入專案後，**目標進度總覽** 只列出這個專案的動態。在本機測試版，點**所有目標**可回到目前專案的清單，按 `Enter` 就能重開剛才的目標。在目標內按 `G` 或點 **其他目標**，就能查看同一台電腦上近期專案的其他工作。橘色數字表示有幾個其他目標等你處理。驚嘆號表示部分狀態無法讀取。
 
 選 **等你處理** 找出授權、驗收失敗或額度不足等問題。如果有多種**待辦原因**，可以只看**等你核准**、**已攔下交接內容**或**互審需要你確認**等項目。選 **進行中** 查看其餘執行中的目標，選 **待確認** 檢視計畫或成果。再按一次可取消篩選。
 
@@ -857,6 +891,10 @@ aixlarity goal check-instruction check resolved --goal GOAL_ID --note 15 --commi
 
 切到**協作**，按**協作說明**。如果已經開啟一張工單，可以直接從工單查看。以[茶飲訂單](https://aixlarity.com/try/#shop)為例，收據上的金額有疑問時，先搜尋「小計」，再沿著**後續工單**查看「產生收據」。點檔名可找出改過同一路徑的工單。
 
+**本機測試版** 在完整的成果預覽中，選取檔案並按「查看檔案驗證紀錄」。若標示「後續有修改」，點檔名旁的工單編號查看最後一次修改。先前的檢查只適用於當時的版本。若成果已變更，請先重新整理。
+
+新計畫若用 `true`、單純印出文字或 `|| true` 掩蓋失敗，規劃代理會收到修正要求。相同問題再出現就停止派工。匯入的計畫仍能執行，這類檢查會標為「驗證資料不足」。系統只能辨識部分寫法，仍需核對驗收條件是否符合需求。
+
 (小計工單先前未通過單獨檢查，第二輪通過，成為第 2 張整合的工單。)
 
 這次由模擬代理處理 5 張工單。選「曾失敗，已整合」可找出小計工單。單獨檢查通過後，整合檢查沿用同一份結果。原專案仍未變更。
@@ -935,6 +973,12 @@ aixlarity goal explain GOAL_ID --require-checks --json
 ### 配對手機與分享進度
 
 #### 配對 iOS 或 Android 手機版
+
+**本機測試版才可從手機交辦。**在手機輸入需求可先離線預覽。Pro 使用者開啟「允許交辦」後，需在 Mac 選「連結手機」，核對帳號、專案與工具，再按「授權這個專案」。
+
+需求加密後限時 30 秒轉送。電腦檢查可用工具和額度，只用已登入的用戶端或指定的本機模型。所選工具可能把內容傳給服務商。勾選「先看計畫」即可在派工前暫停。成果由你在電腦上套用。
+
+##### 第 7 版可連結現有目標
 
 使用 Android 請先[加入 Google Play 封閉測試](https://aixlarity.com/android/)。離線示範免配對，也不用訂閱。
 - **手機取得配對碼。**在[手機 App](https://github.com/voidful/Aixlarity/tree/main/mobile) 註冊並保存復原碼。到「裝置」選「連結電腦」。
@@ -3115,7 +3159,17 @@ v0.25.0Optional desktop feedback
 
 ## One project. One AI team.
 
-Describe a feature and let Claude, Codex and Antigravity build it together. Set limits, follow progress and decide what to apply.
+Describe the work. Agents plan, split tasks and check each other’s changes. You decide what to apply.
+
+What should the agents do?
+
+Local demo. Nothing is sent.
+
+Try example
+
+Client quota
+
+API billing
 
 Try in browser
 
@@ -3360,6 +3414,16 @@ Browser demo · Simulated agents
 
 Choose “Allow once” or “Deny”, then “Try again” to rerun the failed check. No commands run in this demo.
 
+What should the agents do?
+
+Local demo. Nothing is sent.
+
+Try example
+
+Client quota
+
+API billing
+
 View ticket
 
 Catch up ↓
@@ -3470,10 +3534,10 @@ Simulated agents. No installation, sign-in or AI credits needed.
 
 ### Use your own project
 
-[Install the desktop app](https://aixlarity.com/en/#install) and [sign in to one AI tool](#section-4). Planning and running work send project content to your provider and use your AI allowance.
-- **Open a project**Select “Choose a folder…”. Checks run project code. Select “I trust this project” only if you trust its source.
-- **Describe the goal and how to check it**For example, “Let readers search recipes by ingredient. If there are no results, show ‘No matching recipes’.”
-- **Review the plan**Set “At most US$” and select “Plan it”. Check each ticket’s files and tests. Choose how many agents to run, then select “Start”.
+These steps cover the local preview. In the [v0.25.0 download](https://aixlarity.com/en/#install), enter a budget, select “Plan it”, review the plan and select “Start”. You can also [preview an assignment in your browser](https://aixlarity.com/en/try/) without sending your text.
+- **Describe the work**Try “Add ingredient search to recipes and cover it with tests.” You can type before picking a recent project or selecting “Choose a folder…”.
+- **Check the project and quota**Trust only projects from a known source. The app checks your computer, signed-in tools and available quota. Missing readings are marked “Quota unknown”.
+- **Run the goal**Check who can read your project. Select “Run goal” or press Command Enter (Ctrl Enter on Windows and Linux). One agent plans, then independent tickets can run together. To review first, select “Plan first” or write “Wait until I say go.” Check that “Plan first” is selected before sending.
 - **Check the result**When work finishes, select “Look at the result” to compare changes. Select “Put into my project” when you’re satisfied.
 
 Set limits
@@ -3545,7 +3609,7 @@ Send work at the bottom, see the progress in the middle, decide on the right.
 
 #### Language and appearance
 
-Use the controls at the top right of the project page to switch languages or choose **System theme**, **Light** or **Dark**. In the ticket view, find them under **?**. Native macOS menus follow the language macOS sets for the app.
+Open “Settings” in the project sidebar to switch languages or choose **System theme**, **Light** or **Dark**. On narrow screens, select “•••” first. In the ticket view, find them under **?**. Native macOS menus follow the language macOS sets for the app.
 
 The terminal uses the first nonempty value of `AIXLARITY_LANG`, `LC_ALL`, `LC_MESSAGES` and `LANG`. On macOS or Linux, run `AIXLARITY_LANG=zh-TW aixlarity goal --help` to see help in Traditional Chinese for Taiwan. Replace `zh-TW` with `en` for English.
 
@@ -3563,7 +3627,17 @@ Aixlarity starts the makers' own programs, which you install. The accounts are y
 | **Antigravity** | On macOS run `agy login`. The local login is used when no Gemini API key is supplied | Ran alongside Claude and Codex on macOS and reviewed their changes |
 | **Copilot CLI** | A GitHub token that may use Copilot | Only with a stand-in, not yet with a real account |
 
-If something is missing, the page gives you the next step. For keys, press **Use an API key**.
+“Client or local” is the default. Choose “API billing” to pay with a key. Check the billing account with your provider first. Aixlarity cannot verify ownership or the actual bill.
+
+In the local preview, look for “Key source” below the send button. For supported tools, select “Use an API key” in “Advanced settings” or select the source to replace the key. “Key label (optional)” lets you mark it as Work or Personal. The label is a reminder kept in memory with the key. If another window changes a key, select “Check again” and review the source before sending.
+
+#### Additional platforms in the local preview
+
+Before launching, set the relevant environment variable to the name of an installed model. The app checks the model list at `127.0.0.1` only for configured servers. Check the server’s forwarding settings.
+- Set `AIXLARITY_OLLAMA_MODEL` for Ollama or `AIXLARITY_LM_STUDIO_MODEL` for LM Studio.
+- Set `AIXLARITY_VLLM_MODEL` for vLLM or `AIXLARITY_LLAMA_CPP_MODEL` for llama.cpp. For a custom port, set a separate variable ending in `_PORT` in place of `_MODEL`.
+
+“API billing” also offers experimental adapters for OpenAI, Grok, DeepSeek, Mistral AI, Groq and OpenRouter. Supply a key to use one. Like the four local servers, these text-only adapters can propose plans, file changes and reviews. The desktop checks results in a copy. Tests use mock endpoints. We have yet to exercise a paid request with each service.
 
 New to Google’s agents? [Google is replacing Gemini CLI with Antigravity](https://geminicli.com/). On a Mac, select Antigravity to use its local sign-in. Aixlarity configures the two tools separately.
 
@@ -3574,8 +3648,8 @@ Where your key and your code go
 A key stays in memory, is written to no file, and is sent only to the company that issued it. The code that agents read is sent to the maker of that agent, or to the cloud service that your Claude Code is set up for. With a Google key without billing, Google may use it to improve its products, and people may read it, so keep private projects away from it.
 
 #### Choose a parallel team
-- Choose members under “Parallel team” or press “Use Claude, Codex and Antigravity”. Sign in to unavailable tools or clear their checkboxes.
-- Under “Who does it”, choose the planner. All selected providers see the project and share the budget. A local login still uses the provider’s cloud quota.
+- To choose the tools yourself, open “Advanced settings”. Under “Parallel team”, choose members or press “Use Claude, Codex and Antigravity”. All selected tools can read the project.
+- Choose the planner under “Who does it”. “Restore automatic settings” clears manual assignments and recalculates limits for this goal.
 - In standard mode, agents take independent tickets in rotation. Dependencies and overlapping files can make tickets wait.
 
 **Reassign tickets.** Select a name under “Ticket assignments” to select that agent’s tickets. Choose “Agent” to reassign them or “Edit” to change one ticket.
@@ -3590,7 +3664,11 @@ aixlarity goal plan "Build three independent modules and an integration test" --
 
 #### Goal mode and provider limits
 
-Select your tools, turn on “Goal mode” and describe the outcome and how to check it. Review the plan before starting. [Try the checkout example](https://aixlarity.com/en/try/#allocation) without using AI credits.
+The local preview enables “Goal mode” by default. Open “How was this estimated?” to see how many agents the request, CPU, disk space and tools each support. The lowest limit wins. A tool without a recent quota reading counts for up to three agents. Select “Check again” if you see “Reading expired”.
+
+Select the planner, agent count or review step in the workflow to jump to that setting. “At most US$” in “Advanced settings” applies to API billing. For client quota, a dollar estimate limits workload only. Press Command K or Ctrl K, then B for the workload or budget, or N for concurrency. You can also [try the checkout example](https://aixlarity.com/en/try/#allocation).
+
+**Keyboard navigation.** Press `Shift` + `Tab` in an empty project request to focus “API billing”. On a touch device with a hardware keyboard you can also use this as your first keystroke when the project opens. The source stays the same until you press `Enter`. Once you type a request and see an estimate, the same shortcut takes you to the budget instead.
 
 Example with US$24 and up to 12 agents
 
@@ -3604,9 +3682,9 @@ Planning and reviews also use the budget. These estimates use API prices. Subscr
 
 ##### Why did fewer than 12 agents start?
 
-The default limit is 12 agents. Choose 1 to 100. If the tools allow fewer agents, you’ll see their combined limit. Editing the limit preserves your choice of fixed or adaptive concurrency.
+In the local preview, automatic allocation considers the request and the computer’s capacity, up to 12 agents at once. You can set a limit from 1 to 100 manually. If the tools allow fewer agents, you’ll see their combined limit. Editing the limit preserves your choice of fixed or adaptive concurrency.
 
-Dependencies, overlapping files and limited budgets can delay tickets. The sidebar shows spending and reservations. The scheduler favors tools with more available budget.
+Dependencies, overlapping files and limited budgets can delay tickets. With “Client or local”, the sidebar shows each tool’s share of its own workload limit for this goal. If it shows 0% used and 100% reserved, running tickets have reserved the entire allowance. Open “Workload limit” to see how the estimate works. “API billing” shows dollar amounts.
 
 When a tool reports usage, the scheduler also considers the remaining share. A rate limit pauses dispatch to that tool. The sidebar flags unknown usage.
 
@@ -3653,9 +3731,9 @@ For an additional check, choose **Mutual supervision across providers**. A separ
 - **Choose a project** from GitHub or from this computer.
 - **Say that you trust it.** Agents load its settings, and the checks run its code.
 - **Describe the work** and how to verify it. The **Add tests**, **Resolve TODOs** and **Write docs** buttons append examples to your draft. For example: “Add a search to the recipe pages. It should find ingredients too, and work without JavaScript.” You can also begin with an issue: choose one of your project, or paste its address on GitHub or GitLab, and read it before you send it. Paste pictures, or drop them into the box.
-- **Set “At most US$”.** It covers the whole goal. No new ticket starts when the limit is near. With one agent and peer review off, the page estimates how many tickets that might cover based on earlier tickets here. Then choose **Plan it**.
+- **Decide when to start.** Check “Plan first” and select “Plan it” to review before running. The app also pauses for explicit phrases such as “plan only”. It recognizes some phrasings, so check the button before sending. “Run goal” proceeds automatically after checks.
 - **Read the plan.** Click a ticket to see which files it may change and how it will be checked. Leave remarks, and press **Plan again**.
-- **Start.** The right side compares how long it takes with more or fewer agents.
+- **Start after review.** If you asked to review the plan, press “Start” when ready. Work runs in copies. You approve high-impact operations individually and decide which changes to apply.
 
 #### How do I fix a pasted plan?
 
@@ -3703,7 +3781,7 @@ Tests that start a server themselves need no `services.json`. Tick **They start 
 
 #### Which project needs me first?
 
-Start in **Across recent projects** on the desktop. Open a project to narrow **Goal activity** to that project. Inside a goal, press `G` or choose **Other goals** to see work across recent projects on the same computer. The orange count excludes the goal on screen. An exclamation mark means some statuses are unavailable.
+Start in **Across recent projects** on the desktop. Open a project to narrow **Goal activity** to that project. In the local preview, choose **All goals** to return to this project’s list. Press `Enter` to reopen the selected goal. Inside a goal, press `G` or choose **Other goals** to see work across recent projects on the same computer. The orange count excludes the goal on screen. An exclamation mark means some statuses are unavailable.
 
 Choose **Needs you** for requests, failed checks and allocation issues. When several causes appear, use **Reason** to narrow the list to **Permission needed**, **Handoff blocked** or **Review needs your attention**, for example. Use **Running** for other ongoing work and **Ready to review** for plans and results. Choose a filter again to clear it.
 
@@ -3913,6 +3991,10 @@ aixlarity goal check-instruction check resolved --goal GOAL_ID --note 15 --commi
 
 Open **Team** and choose **Team report**. The same button on a ticket takes you straight to its record. In the [tea order](https://aixlarity.com/en/try/#shop), look up “subtotal” and follow **Next tickets** to the receipt. Choose a file to see which tickets changed that exact path.
 
+**Local preview** · From the full result, select a file and choose “Checks for this file”. Under “Edited again”, follow the ticket ID to the latest edit. Earlier checks cover the version at that time. Refresh the result if the version changed.
+
+When a planner proposes an unconditional success such as `true`, printing text alone or hiding failure with `|| true`, it gets a chance to repair the plan. Repeating the same problem stops dispatch. Imported plans can still run. These checks appear under “Missing evidence”. Only some forms are detected. Compare the acceptance criteria with your actual request.
+
 (The subtotal failed an isolated check, passed on the second turn and was the second ticket integrated.)
 
 Scripted agents worked on five tickets. Choose Recovered to find the subtotal. The integration check reused the successful isolated check. The original project is still unchanged.
@@ -3968,6 +4050,12 @@ Run `aixlarity goal diff --json` and keep the full `goal` and `revision` values.
 ### Phone pairing and sharing
 
 #### Pair the iOS or Android app
+
+**New requests are in local testing only.** Type a draft on the phone to preview the workflow offline. With Pro, turn on “Allow requests”, choose “Link phone” on your Mac, check the account, project and tools, then choose “Allow this project”.
+
+Encrypted requests have a 30-second delivery window. The desktop checks tools and quota, then uses only signed-in clients or a configured local model. The chosen tool may share content with its provider. Choose “Plan first” to stop before dispatch. You apply results on the desktop.
+
+##### Link an existing goal in build 7
 
 On Android, [join the Google Play closed test](https://aixlarity.com/en/android/) first. Try the offline demo without pairing or subscribing.
 - **Get a code on your phone.** Register in the [mobile app](https://github.com/voidful/Aixlarity/tree/main/mobile) and save your recovery code. Go to Devices → Link desktop.

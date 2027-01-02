@@ -1,0 +1,44 @@
+{
+  "sample": "Flutter widget profiles with MockClient, no physical devices or human ratings",
+  "profiles": 200,
+  "journey": {
+    "draft": 20,
+    "preview": 20,
+    "review": 20,
+    "send": 20,
+    "offline": 20,
+    "reconnect": 20,
+    "free": 20,
+    "rejected": 20,
+    "long": 20,
+    "multitask": 20
+  },
+  "platform": {
+    "iOS": 100,
+    "android": 100
+  },
+  "size": {
+    "320x568": 40,
+    "360x760": 40,
+    "402x874": 40,
+    "844x390": 40,
+    "768x1024": 40
+  },
+  "locale": {
+    "en-US": 80,
+    "zh-TW": 120
+  },
+  "appearance": {
+    "dark": 100,
+    "light": 100
+  },
+  "scale": {
+    "1.0": 174,
+    "1.65": 26
+  },
+  "access": {
+    "standard": 124,
+    "large-type": 26,
+    "keyboard": 50
+  }
+}

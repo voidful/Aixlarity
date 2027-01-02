@@ -1,0 +1,27 @@
+{
+  "product": "Aixlarity 目標輸入與派工",
+  "size": 200,
+  "seed": 20261229,
+  "axes": {
+    "device": {"320x540": 1, "393x852": 2, "768x820": 1, "960x600": 2, "1280x800": 4, "1512x920": 2},
+    "engine": {"webkit": 4, "chromium": 5, "firefox": 1},
+    "market": {"zh-TW": 6, "en-US": 4},
+    "appearance": {"light": 1, "dark": 1},
+    "access": {"standard": 5, "keyboard": 2, "large-type": 1},
+    "brief": {"single": 3, "multiline": 3, "long": 2, "literal": 1},
+    "familiarity": {"new": 2, "daily": 5, "returning": 3}
+  },
+  "device_groups": {"compact": ["320x540", "393x852", "768x820"], "desktop": ["960x600", "1280x800", "1512x920"]},
+  "goals": [
+    {"id":"start","say":"輸入需求後立即執行，不另外付 API 費。","done_when":"送出的唯一要求使用用戶端額度，有效的自動上限，且規劃後繼續執行。","budget":3,"weight":5},
+    {"id":"review","say":"先讓我看完計畫才開工。","done_when":"送出的要求只規劃，沒有自動開工。","budget":5,"weight":2},
+    {"id":"budget","say":"最多花 1.25 美元，同時最多開 2 個代理。","done_when":"任務總額 1.25，同時執行數 2，未超過任一工具的限制。","budget":7,"weight":2},
+    {"id":"api","say":"想用 API 計費，自動分配預算並執行。","done_when":"切到 API 後有明顯預估上限，使用 API 工具啟動，無額外輸入。","budget":4,"weight":2},
+    {"id":"recover","say":"現在沒辦法用，恢復後用剛才的文字繼續。","done_when":"工具都無法使用時不送出，再檢查後保留原文且只送出一次。","budget":5,"weight":2},
+    {"id":"exhausted","say":"有個工具的額度沒了，幫我用還能用的工具處理。","done_when":"不派給已用完或資料來源不相容的工具。","budget":3,"weight":2},
+    {"id":"team","say":"讓 Claude 和 Codex 一起做，Codex 也幫我把關。","done_when":"保留指定分工和審查者，總上限有限。","budget":8,"weight":2},
+    {"id":"draft","say":"先把需求寫好再開專案，確認沒有漏字。","done_when":"選擇目標資料夾後仍有完整草稿，未發送給模型。","budget":4,"weight":2}
+  ],
+  "needs": {"保留草稿":1, "不誤扣費":10, "容易開始":36, "畫面可讀":6, "結果正確":18, "處理順暢":13},
+  "needs_per_person": 4
+}

@@ -46,6 +46,7 @@ Aixlarity/
 │   │   │   ├── oversight/        # Model checks, integrity audits, and handoff guard in context.rs
 │   │   │   ├── goals.rs           # Many agents on one project; its header lists the modules
 │   │   │   ├── goals/             # Planner, scheduler, gate, checks and their services, integration, timeline layout, measuring
+│   │   │   │   ├── readiness.rs  # No-generation preflight and phone requests using client quota
 │   │   │   │   ├── allocation.rs # Per-program budgets, usage windows and dispatch
 │   │   │   │   ├── view/deliveries.rs # User instructions across tickets
 │   │   │   │   ├── engine/        # Handoff and peer review before integration
@@ -59,6 +60,7 @@ Aixlarity/
 │       ├── src/ui.rs       # `aixlarity ui`: local server for the page in ui/
 │       ├── src/oversight.rs # audit, canary, handoff, and the supervision panel
 │       ├── src/mobile.rs   # Link one goal to a phone with limited controls
+│       ├── src/mobile/     # Local project preview, desktop approval, envelopes and relay
 │       ├── src/desktop.rs  # `aixlarity app`: the same page in a window of its own
 │       ├── src/door.rs     # One program behind all pages; a second start asks the first for a link
 │       ├── src/share.rs    # The page on another device, and links that only show a goal
@@ -91,6 +93,8 @@ Aixlarity/
 - `app` and `ui` use `ui.rs` and their goal and project services. The `goal` CLI reaches the same Rust domain layer. Read `goals.rs` before changing scheduling or acceptance.
 - `exec` and the REPL use `app.rs`, `prompt.rs` and `agent.rs`. Built-in delegation lives in `tools/coordinator.rs`.
 - Check untrusted returns in `oversight/context.rs` before reuse. A refusal stops the handoff. Keep the local semantic check opt-in. Distinguish queued instructions, delivery and actual compliance.
+- Desktop, web and the offline site exercise share `ui/planning.js`. A new request uses client quota or a configured local endpoint. Paid API use is explicit. Preserve one planner, execution in a copy, tool approvals and manual acceptance. Unknown quota stays unknown. See the shared fixtures in `goals/readiness/` before changing either language's plan-only rules.
+- Keep project requests in the isolated mobile preview (`experiments/mobile/README.md`). The public pairing for one goal cannot authorize a project. The native helper asks on the computer, never through a page. Test with a loopback relay and synthetic store access.
 - Opening a result in an installed editor through `editors.rs` is optional. Packaging, tests and normal collaboration must work without an editor.
 
 ## Coding Conventions
@@ -146,6 +150,8 @@ python3 -B experiments/desktop/supervision_checks.py --binary target/debug/aixla
 python3 -B experiments/desktop/handoff_checks.py --binary target/debug/aixlarity --suite controls
 (cd mobile && flutter analyze && flutter test)
 (cd cloud && npm run check && npm test)
+(cd cloud && node tests/mobile.mjs)  # After cargo build and mobile/flutter pub get
+python3 -B experiments/desktop/automatic.py --binary target/debug/aixlarity
 node docs/build.mjs           # Makes the website after a change in docs/chapters
 node docs/validate.mjs        # Website; also compares it with its sources and with packaging/codespaces
 node experiments/scenarios/count.mjs --open         # What still stands in the way of 200 scenarios

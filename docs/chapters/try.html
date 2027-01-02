@@ -3,6 +3,27 @@
         <p class="practice-kicker">免安裝體驗 · 模擬代理</p>
         <h1>哪張工單在等你？</h1>
         <p>先選「允許這次」或「拒絕」，接著按<span>「再試一次」</span>。練習不會執行指令。</p>
+        <section class="goal-preview" aria-label="自動分工預覽" hidden>
+            <div class="preview-input">
+                <label for="preview-text">這次想完成什麼？</label>
+                <textarea id="preview-text" rows="2" maxlength="4095" autocomplete="off" spellcheck="false" placeholder="新增食譜搜尋，補上測試和說明。"></textarea>
+                <div class="preview-action">
+                    <span>瀏覽器模擬，不送出需求</span>
+                    <button type="button" data-preview-run>用範例試排</button>
+                </div>
+            </div>
+            <div class="preview-result" hidden>
+                <div class="preview-options" role="group" aria-label="模擬額度來源">
+                    <button type="button" data-preview-source="client" aria-pressed="true">用戶端額度</button>
+                    <button type="button" data-preview-source="api" aria-pressed="false">API 計費</button>
+                </div>
+                <div role="status" aria-live="polite" aria-atomic="true">
+                    <strong data-preview-lead></strong>
+                    <p data-preview-work></p>
+                    <small data-preview-note></small>
+                </div>
+            </div>
+        </section>
         <div class="practice-links">
             <button type="button" data-next-ticket hidden>查看工單</button>
             <a class="try-recap" href="#catch-up">跨專案進度 ↓</a>

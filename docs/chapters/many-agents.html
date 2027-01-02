@@ -13,11 +13,11 @@
     </div>
 
     <h2 id="first-goal">用自己的專案</h2>
-    <p>先<a href="/#install">安裝桌面版</a>，再<a href="#section-4">登入一項 AI 工具</a>。規劃與執行會把專案內容傳給選用的服務，並使用你的 AI 額度。</p>
+    <p>以下是本機測試版的流程。<a href="/#install">下載版 v0.25.0</a> 仍要先輸入預算、按「開始規劃」，確認計畫後再按「開始」。也可以先在<a href="/try/">瀏覽器預覽分工</a>，需求只在這個分頁試算。</p>
     <ol class="first-steps">
-        <li><strong>開啟專案</strong>按「選擇資料夾…」。驗收時會執行專案程式碼，確認來源可靠再按「我信任這個專案」。</li>
-        <li><strong>寫下目標和驗收條件</strong>例如「在食譜頁加上食材搜尋。找不到時，顯示『沒有符合的食譜』。」</li>
-        <li><strong>確認分工再開始</strong>填好「預算上限（美元）」，按「開始規劃」。核對每張工單的修改範圍和驗收條件，選好代理數量再按「開始」。</li>
+        <li><strong>寫下需求</strong>例如「新增食譜搜尋，按食材篩選，補上測試」。還沒開專案也能先寫，接著選最近的專案或按「選擇資料夾…」。</li>
+        <li><strong>確認專案與額度</strong>只信任來源可靠的專案。系統會檢查這台電腦、已登入的工具及能取得的額度。看不到剩餘額度時，會標示「額度未知」。</li>
+        <li><strong>開始執行</strong>看過規劃代理和可讀取專案的工具後，按「開始執行」或 ⌘ Enter（Windows、Linux 用 Ctrl Enter）。一位代理先規劃，再分派能獨立進行的工作。想先確認分工就勾「先看計畫」，或直接寫「等我說可以再動手」。送出前請確認畫面顯示「先看計畫」。</li>
         <li><strong>核對成果</strong>工作完成後，按「查看成果」比對修改。確認符合需求，再按「套用到專案」。</li>
     </ol>
 
@@ -120,7 +120,7 @@
 
     <h3 id="language">切換語言與外觀</h3>
 
-    <p>在專案頁面右上角可以切換繁體中文和英文，外觀可選 <strong>跟隨系統</strong>、<strong>淺色</strong> 或 <strong>深色</strong>。進入工單畫面後，按右上角的 <strong>?</strong> 就能調整。macOS 原生選單會跟隨系統為 App 設定的語言。</p>
+    <p>在專案側欄的「設定」切換繁體中文和英文，或選擇「跟隨系統」、「淺色」、「深色」。窄螢幕先按「•••」。工單畫面請按右上角的 <strong>?</strong>。macOS 原生選單會跟隨系統為 App 設定的語言。</p>
 
     <p>終端機會依序讀取 <code>AIXLARITY_LANG</code>、<code>LC_ALL</code>、<code>LC_MESSAGES</code> 和 <code>LANG</code>，採用第一個有值的設定。在 macOS 或 Linux 上執行 <code>AIXLARITY_LANG=zh-TW aixlarity goal --help</code> 就能查看繁中說明。要看英文，請將 <code>zh-TW</code> 改成 <code>en</code>。</p>
     <p>切換語言不會翻譯你的任務、程式碼或指令。自動化流程仍可讀取原有的 <code>--json</code> 和 <code>--jsonl</code> 輸出。</p>
@@ -161,7 +161,15 @@
             </tbody>
         </table>
     </div>
-    <p>缺什麼，畫面會直接給下一步。需要金鑰時按 <strong>使用 API 金鑰</strong> 貼上。</p>
+    <p>預設使用「用戶端或本機」。想用金鑰才切換至「API 計費」。先向服務商確認扣款帳戶，Aixlarity 無法查詢帳戶歸屬或實際帳單。</p>
+    <p>本機測試版會在送出按鈕下方列出「金鑰來源」。可在「進階設定」按「使用 API 金鑰」，或點金鑰來源更換金鑰。你可以在「金鑰用途（選填）」標記工作用或個人用。標記只供辨識，和金鑰一起暫存在記憶體。若其他視窗更換了金鑰，請按「重新檢查」，核對來源後再送出。</p>
+    <h3 id="local-platforms">本機測試版可用的其他平台</h3>
+    <p>啟動前把已下載的模型名稱填入對應的環境變數，系統會在這台電腦的 <code>127.0.0.1</code> 查詢模型清單。未指定模型時不會連線。請先確認本機伺服器的轉送設定。</p>
+    <ul>
+        <li>Ollama 用 <code>AIXLARITY_OLLAMA_MODEL</code>，LM Studio 用 <code>AIXLARITY_LM_STUDIO_MODEL</code>。</li>
+        <li>vLLM 用 <code>AIXLARITY_VLLM_MODEL</code>，llama.cpp 用 <code>AIXLARITY_LLAMA_CPP_MODEL</code>。要改連接埠，把變數結尾的 <code>_MODEL</code> 換成 <code>_PORT</code> 另行設定。</li>
+    </ul>
+    <p>「API 計費」另提供 OpenAI、Grok、DeepSeek、Mistral AI、Groq 和 OpenRouter 測試介面，需自行提供金鑰。這些介面與上述本機模型都只接收文字，可提出計畫、檔案變更或審查意見。驗證由電腦在副本執行。新增介面只用模擬服務驗證，還沒逐家實測付費請求。</p>
     <p>第一次使用 Google 的代理？<a href="https://geminicli.com/">Google 正將 Gemini CLI 移轉到 Antigravity</a>。若要在 Mac 上沿用本機登入，可選 Antigravity。這兩個工具在 Aixlarity 裡各自設定。</p>
     <p><a href="/compare/#muse-grok">Muse Code 和 Grok Build</a> 正在評估中，暫時無法指派工單、互審或分配額度。Muse Code 1.5.5 和 Grok Build 2.0.25 在 Apple 晶片 Mac 上都通過了<a href="https://github.com/voidful/Aixlarity/tree/main/experiments/acp">離線 ACP 連線檢查</a>。這項檢查只確認程式能回應初始化要求，尚未測試登入或實際執行工單。</p>
     <div class="callout callout-info">
@@ -171,8 +179,8 @@
 
     <h3 id="section-5">設定並行協作</h3>
     <ol>
-        <li>在「並行協作」勾選成員，或按「一起使用 Claude、Codex 和 Antigravity」。尚未就緒的工具請先登入，或取消勾選。</li>
-        <li>在「主代理」選負責規劃的工具。選取的服務會收到專案內容，共用目標預算。本機登入也會使用各家的雲端服務和額度。</li>
+        <li>要指定成員才展開「進階設定」。在「並行協作」勾選工具，或按「一起使用 Claude、Codex 和 Antigravity」。每個勾選的工具都能讀取專案。</li>
+        <li>在「主代理」改選規劃工具。「恢復自動分配」可清除這次的手動分工，上限也會重新估算。</li>
         <li>一般模式會輪流分配可獨立開始的工單。相依或修改同一個檔案的工作可能要等候。</li>
     </ol>
     <p><strong>改派工單。</strong>按「工單分配」下的名稱，選取該代理的工單。按「代理」改派，或用「編輯」逐張修改。</p>
@@ -184,7 +192,9 @@
     </div>
 
     <h3 id="allocation">目標模式與各家額度</h3>
-    <p>選好工具，開啟「目標模式」，寫下目標和驗收條件。確認分工後才會開始執行。想先練習，可以<a href="/try/#allocation">用結帳範例試算</a>，不會花費額度。</p>
+    <p>本機測試版預設開啟「目標模式」。展開「怎麼估算的？」即可查看需求、處理器、可用磁碟空間與工具各自能支援的代理數。系統取最小值。查不到近期額度時，每個工具最多先估 3 個代理。看到「額度資料已過期」可按「重新檢查」。</p>
+    <p>要調整時，點分工預覽中的代理名稱、數量或審查方式，就能跳到對應設定。「進階設定」中的「預算上限（美元）」只適用於 API 計費。用戶端的美元估值只用來控制工作量。按 ⌘ K 或 Ctrl K 再按 B 可調工作量或預算，按 N 可調代理數。也可以<a href="/try/#allocation">用結帳範例試算</a>。</p>
+    <p><strong>鍵盤操作</strong>　在專案的空白輸入框按 <kbd>Shift</kbd>＋<kbd>Tab</kbd>，即可移到「API 計費」。觸控裝置接外接鍵盤時，也可以把這組快速鍵當作開啟專案後的第一步。移動焦點不會切換計費方式。按 <kbd>Enter</kbd> 才會切換。輸入需求並看到估算後，同一組快速鍵會改為調整預算。</p>
     <table class="quota-example">
         <caption>範例　總預算 24 美元，最多 12 個代理</caption>
         <thead><tr><th scope="col">工具</th><th scope="col">預算</th><th scope="col">代理上限</th></tr></thead>
@@ -196,8 +206,8 @@
     </table>
     <p>規劃和審查也會使用額度。金額依 API 價格估算，訂閱方案另有用量限制。各家欄位留空時，建立目標會沿用整體上限。</p>
     <h4>為什麼第一批沒有 12 個代理？</h4>
-    <p>預設上限為 12，可設為 1 到 100。若各家名額加總較少，畫面會列出合計名額。調整上限會保留原來的自動調節設定。</p>
-    <p>有前置工作、修改範圍重疊或預算不足的工單要等候。側欄會列出已用和預留金額，排程器優先派工給可用預算較多的工具。</p>
+    <p>本機測試版會依需求和這台電腦的狀況自動分配，最多同時執行 12 個代理。手動設定可選 1 到 100。若各家名額加總較少，畫面會列出合計名額。調整上限會保留原來的自動調節設定。</p>
+    <p>有前置工作、修改範圍重疊或額度不足的工單要等候。側欄會列出已用和預留的額度。選「用戶端或本機」時，百分比表示這個目標分給各工具的工作量。若已用 0%、預留 100%，代表執行中的工作已預留全部可用額度。點「工作量上限」可查看估算方式。選「API 計費」時，側欄會顯示美元金額。</p>
     <p>工具有回報用量時，系統會依本期剩餘比例調整。達到上限就暫停派工給該工具，缺少用量資料時會註明。</p>
     <h4>怎麼把 Codex 額度留給別的專案？</h4>
     <ol>
@@ -236,10 +246,10 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
         <li><strong>選專案。</strong>在 <strong>從 GitHub 下載</strong> 輸入 <code>owner/name</code>，或按 <strong>選擇資料夾…</strong>。</li>
         <li><strong>確認你信任它。</strong>代理會載入專案的設定，驗收會執行專案的程式碼。知道來源才按 <strong>我信任這個專案</strong>。</li>
         <li><strong>寫下工作目標。</strong>可以按「補上測試」、「處理 TODO」或「撰寫文件」將範例附加到草稿。請說明驗收條件，例如「在食譜頁加上搜尋，要能找食材，沒有 JavaScript 也能用」。專案來自 GitHub 的話，可以直接挑一則 issue；也可以貼上 GitHub 或 GitLab 的 issue 網址。都要先讀過再送出。設計稿或截圖可以直接貼上，或拖進輸入框。</li>
-        <li><strong>填寫「預算上限（美元）」。</strong>這是整個目標的費用上限，快超過時不會再開始新的工單。只選一個代理且未開啟互審時，欄位下方會依你在這個專案的紀錄，估計大約夠做幾張。接著按 <strong>開始規劃</strong>。</li>
+        <li><strong>決定何時開始。</strong>只想先規劃，勾選「先看計畫」再按「開始規劃」。需求寫了「先看計畫」等明確指示時，也會停在規劃階段。系統只能辨識部分說法，務必核對按鈕。若按「開始執行」，通過檢查後就會派工。</li>
         <li><strong>看計畫。</strong>實線的工單可以馬上開始，虛線的在等別人。點開一張，可以看到它能改哪些檔案、怎樣算通過。</li>
         <li><strong>不滿意就寫意見。</strong>點選工單、寫一句話、按 <strong>加入意見</strong>。累積幾則後按 <strong>重新規劃</strong>，一次改好。</li>
-        <li><strong>選代理數。</strong>右欄會比較開幾個要多久。選好後按 <strong>開始</strong>。</li>
+        <li><strong>確認後執行。</strong>如果先看計畫，確認後按「開始」。代理在副本工作，高風險操作仍須逐次核准，完成後由你套用到專案。</li>
     </ol>
 
     <h3 id="import">貼上工單後，要怎麼修正錯誤？</h3>
@@ -281,7 +291,7 @@ aixlarity goal quotas --preview --goal GOAL_ID --quota claude=10,4 --quota codex
     <h2 id="section-11">追蹤多個專案的進度</h2>
 
     <h3 id="overview">同時跑好幾個專案，先看哪一個？</h3>
-    <p>開啟桌面版，在 <strong>近期專案進度</strong> 查看各專案的目標。進入專案後，<strong>目標進度總覽</strong> 只列出這個專案的動態。已經在看某個目標時，按 <kbd>G</kbd> 或點 <strong>其他目標</strong>，就能查看同一台電腦上近期專案的其他工作。橘色數字表示有幾個其他目標等你處理。驚嘆號表示部分狀態無法讀取。</p>
+    <p>開啟桌面版，在 <strong>近期專案進度</strong> 查看各專案的目標。進入專案後，<strong>目標進度總覽</strong> 只列出這個專案的動態。在本機測試版，點<strong>所有目標</strong>可回到目前專案的清單，按 <kbd>Enter</kbd> 就能重開剛才的目標。在目標內按 <kbd>G</kbd> 或點 <strong>其他目標</strong>，就能查看同一台電腦上近期專案的其他工作。橘色數字表示有幾個其他目標等你處理。驚嘆號表示部分狀態無法讀取。</p>
     <p>選 <strong>等你處理</strong> 找出授權、驗收失敗或額度不足等問題。如果有多種<strong>待辦原因</strong>，可以只看<strong>等你核准</strong>、<strong>已攔下交接內容</strong>或<strong>互審需要你確認</strong>等項目。選 <strong>進行中</strong> 查看其餘執行中的目標，選 <strong>待確認</strong> 檢視計畫或成果。再按一次可取消篩選。</p>
     <p>兩個以上的目標有請求等你回覆時，可以變更<strong>排序方式</strong>。例如公車提醒的授權請求牽涉兩張後續工單，離線筆記的檢查只影響一張，但已經等得更久。</p>
     <ul>
@@ -495,6 +505,8 @@ aixlarity goal check-instruction check resolved --goal GOAL_ID --note 15 --commi
 
     <h3 id="team-report">哪位代理改了檔案？最後有通過檢查嗎？</h3>
     <p>切到<strong>協作</strong>，按<strong>協作說明</strong>。如果已經開啟一張工單，可以直接從工單查看。以<a href="/try/#shop">茶飲訂單</a>為例，收據上的金額有疑問時，先搜尋「小計」，再沿著<strong>後續工單</strong>查看「產生收據」。點檔名可找出改過同一路徑的工單。</p>
+    <p><strong>本機測試版</strong>　在完整的成果預覽中，選取檔案並按「查看檔案驗證紀錄」。若標示「後續有修改」，點檔名旁的工單編號查看最後一次修改。先前的檢查只適用於當時的版本。若成果已變更，請先重新整理。</p>
+    <p>新計畫若用 <code>true</code>、單純印出文字或 <code>|| true</code> 掩蓋失敗，規劃代理會收到修正要求。相同問題再出現就停止派工。匯入的計畫仍能執行，這類檢查會標為「驗證資料不足」。系統只能辨識部分寫法，仍需核對驗收條件是否符合需求。</p>
     <figure class="screen-picture wait-picture">
         <a href="/assets/aixlarity-ui-zh-report.png">
             <picture>
@@ -612,6 +624,9 @@ aixlarity goal explain GOAL_ID --require-checks --json</code></pre></div>
     <h2 id="connect">配對手機與分享進度</h2>
 
     <h3 id="mobile">配對 iOS 或 Android 手機版</h3>
+    <p><strong>本機測試版才可從手機交辦。</strong>在手機輸入需求可先離線預覽。Pro 使用者開啟「允許交辦」後，需在 Mac 選「連結手機」，核對帳號、專案與工具，再按「授權這個專案」。</p>
+    <p>需求加密後限時 30 秒轉送。電腦檢查可用工具和額度，只用已登入的用戶端或指定的本機模型。所選工具可能把內容傳給服務商。勾選「先看計畫」即可在派工前暫停。成果由你在電腦上套用。</p>
+    <h4>第 7 版可連結現有目標</h4>
     <p>使用 Android 請先<a href="/android/">加入 Google Play 封閉測試</a>。離線示範免配對，也不用訂閱。</p>
     <ol>
         <li><strong>手機取得配對碼。</strong>在<a href="https://github.com/voidful/Aixlarity/tree/main/mobile">手機 App</a> 註冊並保存復原碼。到「裝置」選「連結電腦」。</li>

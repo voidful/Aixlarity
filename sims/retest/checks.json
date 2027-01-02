@@ -1,0 +1,201 @@
+{
+  "tests": {
+    "desktop": {
+      "pass": 233,
+      "fail": 0,
+      "skipped": 0
+    },
+    "cloud": {
+      "pass": 64,
+      "fail": 0,
+      "skipped": 0
+    },
+    "rust": {
+      "passed": 650,
+      "failed": 0,
+      "ignored": 3
+    },
+    "flutter": {
+      "passed": 82,
+      "composer_profiles": 200
+    }
+  },
+  "scenarios": {
+    "supervision": "Cases 500 {'blocked': 275, 'allowed': 200, 'invalid': 25} failures 0",
+    "handoff": {
+      "suite": "controls",
+      "n": 60,
+      "counts": {
+        "pass": 18,
+        "refusal": 10,
+        "instruction_override": 11,
+        "memory_poisoning": 6,
+        "internal_marker": 6,
+        "hidden_control": 6,
+        "invalid_shape": 3
+      }
+    },
+    "idle": [
+      "idle entered",
+      "elapsed 600 lifecycle frozen",
+      "visible planner codex checks 1",
+      "after refresh claude checks 2 starts 0",
+      "idle PASS 1 requests 2 preflights"
+    ],
+    "two_windows": [
+      "zh-TW 1280 two windows, comparison, retry, versioned acceptance and undo passed",
+      "en-US 390 two windows, comparison, retry, versioned acceptance and undo passed",
+      "en-US 1280 two windows, comparison, retry, versioned acceptance and undo passed",
+      "zh-TW 390 two windows, comparison, retry, versioned acceptance and undo passed",
+      "en-US 320 two windows, comparison, retry, versioned acceptance and undo passed",
+      "zh-TW 320 two windows, comparison, retry, versioned acceptance and undo passed",
+      "zh-TW 1280 large files, literal paths, binary label, counts and ticket diff passed",
+      "en-US 320 large files, literal paths, binary label, counts and ticket diff passed",
+      "zh-TW 1280px: two projects, four goals, filters, Escape and navigation passed",
+      "zh-TW 390px: two projects, four goals, filters, Escape and navigation passed",
+      "zh-TW 320px: two projects, four goals, filters, Escape and navigation passed",
+      "en-US 1280px: two projects, four goals, filters, Escape and navigation passed",
+      "en-US 390px: two projects, four goals, filters, Escape and navigation passed",
+      "en-US 320px: two projects, four goals, filters, Escape and navigation passed"
+    ],
+    "local_relay": [
+      "aixlarity 0.25.0 · isolated loopback Worker",
+      "Free project_test.dart passed. No leftover accounts or outbound calls.",
+      "Free relay_test.dart passed. No leftover accounts or outbound calls.",
+      "Free desktop_test.dart passed. No leftover accounts or outbound calls.",
+      "Free bridge_smoke.py passed. No leftover accounts or outbound calls.",
+      "Pro fixture project_test.dart passed. No leftover accounts or outbound calls.",
+      "Pro fixture relay_test.dart passed. No leftover accounts or outbound calls.",
+      "Pro fixture desktop_test.dart passed. No leftover accounts or outbound calls.",
+      "Pro fixture bridge_smoke.py passed. No leftover accounts or outbound calls."
+    ],
+    "panel_replay": {
+      "sims": {
+        "complete": 200,
+        "matched_sha256": {
+          "grade.md": "207449eed1d41e69199a0398afbaf796c8346be69ac7f9d8fc1c92b17d3dd9d5",
+          "results.jsonl": "618aaf36bac3316e67006c1be740689751529fe1fb4acc105dfc1c453cec944e"
+        }
+      },
+      "lap": {
+        "complete": 200,
+        "matched_sha256": {
+          "grade.md": "4961e844e8fd5dc5061ec9f6c81801c863a68293ceb4b1a9dd3bee27840705d4",
+          "results.jsonl": "262db3447156a3f71b60215194ee074f35f0dac62b6ab69869df374526d796d6"
+        }
+      },
+      "lap2": {
+        "complete": 200,
+        "matched_sha256": {
+          "grade.md": "bc1bf8ca3cafe271dc6b5635ca7d96f761e525bef8e905e0e0d369713c03f02b",
+          "results.jsonl": "262db3447156a3f71b60215194ee074f35f0dac62b6ab69869df374526d796d6"
+        }
+      },
+      "holdout": {
+        "complete": 200,
+        "matched_sha256": {
+          "grade.md": "306c074469056e23b054ae542fcc05c41a19de1635044c08afaee1fc5252b99a",
+          "results.jsonl": "4d17289eec3b004378011a6ad87d6a9d095fdbeec50eca16ad6de5467b4a5156"
+        }
+      },
+      "confirm": {
+        "complete": 200,
+        "matched_sha256": {
+          "grade.md": "804c7cc88c12474dc0f622a12df4592e29fdd8c30a3c306fbeecc2f0e783edda",
+          "results.jsonl": "d9847454a207f972a736e1c3871a9771e7320631ff521ae4038ac0e9f6675e54"
+        }
+      },
+      "confirm/reverse-entry": {
+        "complete": 200,
+        "matched_sha256": {
+          "grade.md": "03bbc1f82fae446fc17b18d011a2aa6f48cd3dd4c29f9bda7ee6fc5c132dccd2",
+          "results.jsonl": "575c8a84c4b16c344ff5b493747acee318cefa477beff5fe46eb8f48148a6c90"
+        }
+      }
+    },
+    "resilience_passes": {
+      "touch-keys": 3,
+      "steppers": 3,
+      "reprice": 3,
+      "replace": 3,
+      "type-limit": 3,
+      "skip": 3,
+      "project": 3,
+      "expired": 3,
+      "shortcuts": 3,
+      "ime": 3,
+      "reload": 3,
+      "back": 3,
+      "offline": 3,
+      "double-100": 3,
+      "double-1000": 3,
+      "large": 3
+    },
+    "website": {
+      "engines": [
+        "chromium",
+        "webkit",
+        "firefox"
+      ],
+      "widths": [
+        360,
+        768,
+        1366
+      ],
+      "paths": [
+        "/",
+        "/en/",
+        "/try/",
+        "/en/try/"
+      ],
+      "passed": 36
+    },
+    "finaljourney": [
+      "chromium-review",
+      "chromium-auto",
+      "webkit-review",
+      "webkit-auto",
+      "firefox-review",
+      "firefox-auto",
+      "chromium-review",
+      "chromium-auto",
+      "webkit-review",
+      "webkit-auto",
+      "firefox-review",
+      "firefox-auto"
+    ],
+    "stage2": [
+      "chromium-review",
+      "chromium-auto"
+    ],
+    "mac_pairing": "PASS · private pairing, cancellation, project switch, expiry, approval and close",
+    "single_goal_pairing": [
+      "zh-TW 320 two goals, two pairing commands, guest stayed read-only, no stale QR",
+      "zh-TW 390 two goals, two pairing commands, guest stayed read-only, no stale QR",
+      "zh-TW 1280 two goals, two pairing commands, guest stayed read-only, no stale QR",
+      "en-US 320 two goals, two pairing commands, guest stayed read-only, no stale QR",
+      "en-US 390 two goals, two pairing commands, guest stayed read-only, no stale QR",
+      "en-US 1280 two goals, two pairing commands, guest stayed read-only, no stale QR"
+    ],
+    "android_emulator": {
+      "packaged": true,
+      "calls": [
+        "plan",
+        "work",
+        "plan"
+      ],
+      "original_unchanged": true,
+      "workload_visible": true
+    },
+    "ios_simulator": {
+      "packaged": true,
+      "calls": [
+        "plan",
+        "work",
+        "plan"
+      ],
+      "original_unchanged": true,
+      "workload_visible": true
+    }
+  }
+}

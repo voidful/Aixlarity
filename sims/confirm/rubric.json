@@ -1,0 +1,11 @@
+{
+  "needs_share": 0.6,
+  "top_need_weight": 2,
+  "process_floor": 0.4,
+  "extra_step_cost": 0.05,
+  "flag_cost": {"small_target": 0.1, "hidden_control": 0.1, "unclear_text": 0.1, "no_feedback": 0.1, "dead_end": 0.2, "error": 0.2, "slow": 0.1, "other": 0.1},
+  "very_satisfied": 90,
+  "satisfied": 75,
+  "neutral": 50,
+  "tie": 1
+}

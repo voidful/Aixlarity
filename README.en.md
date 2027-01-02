@@ -68,6 +68,8 @@ Where did you get stuck? [Desktop analytics](https://aixlarity.com/en/faq/#deskt
 
 ## Follow a goal on your phone
 
+**Local preview** · [Send a new request from a phone](experiments/mobile/README.md#english). Try the offline draft on an iOS simulator or Android emulator. With test Pro access, turn on **Allow requests** and use **Link phone** on your Mac to authorize one project. Encrypted requests expire in transit and can use only signed-in clients or a configured local model. Acceptance and applying changes stay on the computer. Store build 7 uses the existing single-goal link below.
+
 Open a goal on desktop 0.24.1 or later and choose **Share → Copy pairing command**. Run the command in a terminal in the project folder. Follow the [mobile pairing guide](https://aixlarity.com/en/many-agents/#mobile) to enter the code and compare the account IDs. In a browser, use a **Full control link** only on your own device because it can approve commands. Use a **Read-only link** to let a colleague see the goal and its code.
 
 Try the [iOS and Android preview](mobile/README.md) offline. Free covers one desktop link for one goal. See connectivity and basic progress, including integrated tickets, total tickets and the percentage complete. With Pro and `aixlarity mobile` in CLI 0.7.0 or later, check ticket counts by scheduling reason, spending and pending requests, or ask agents to pause. Use 0.9.0 or later for both the runner and the mobile link so that a ticket finishing in the same run does not invalidate a pause. Reviews and approvals stay on the computer.
@@ -102,7 +104,8 @@ aixlarity ui
 
 A page opens in your browser that only this computer can reach. To look around first, press **Open the demo**: 30 tickets and 10 pretend agents, no account, no cost.
 
-- **Send work**: write what should be done and a spending limit. A planning agent reads the project and cuts the work into tickets.
+- **Send work** with the local preview. Write the goal, open a trusted project and select **Run goal**. The app checks tools, quota and hardware, selects one planner, then dispatches independent tickets. Choose **Plan first** or write “Wait until I say go” to pause before dispatch. You apply the result.
+- **Client or local** uses a signed-in client or a configured local model. Select **API billing** to use a paid API. Open **Advanced settings** only to override limits, team members or reviewers. The v0.25.0 download still requires a budget and a plan review.
 - **Peer review** is optional. A second model compares the changes with the request before integration and can send them back with a reason. Both agents see the project and share the ticket budget.
 - **[Track instructions](https://aixlarity.com/en/many-agents/#deliveries)** shows which tickets received an instruction and which are still waiting. Search or withdraw a message. After integration, [check the work](https://aixlarity.com/en/many-agents/#check-instruction), [open a follow-up](https://aixlarity.com/en/many-agents/#follow-up) and compare both changes. Inspired by [DeskFleet’s shared backlog](https://github.com/yet-another-ai/deskfleet/blob/66f1273096b0497f27931e57eb2710ac537f9fb6/docs/content/guide/agents.md#share-a-session-with-your-team).
 - **[Handoff guard](https://aixlarity.com/en/supervision/#handoff)** checks replies before another agent receives them. Try six examples under **Mutual supervision**. The rules work offline. You can add a local model for relevance checks.
@@ -167,7 +170,7 @@ Integration (code) ──── one ticket at a time, checked again after the me
 You read the changes, then put them into your project or send them to GitHub
 ```
 
-On macOS, sign in to Claude Code, Codex and Antigravity (`agy login`). Open the project, choose **Use Claude, Codex and Antigravity** under **Parallel team**, set the budget and press **Plan it**. Under **Ticket assignments**, click an agent to select its tickets. Dependent tickets wait for their prerequisites. A small change can stay with one agent. The terminal equivalent is `aixlarity goal plan "Build three separate modules and an integration test" --executor claude --with codex --with antigravity --budget 5`.
+On macOS, sign in to Claude Code, Codex and Antigravity (`agy login`). Open the project and choose **Use Claude, Codex and Antigravity** under **Advanced settings → Parallel team**. Check **Plan first** and select **Plan it**. Under **Ticket assignments**, click an agent to select its tickets. Dependent tickets wait for their prerequisites. A small change can stay with one agent. The terminal equivalent is `aixlarity goal plan "Build three separate modules and an integration test" --executor claude --with codex --with antigravity --budget 5`.
 
 **Goal mode** prioritizes programs with more budget remaining. It starts up to 12 agents in parallel by default. Set individual budgets and concurrency limits per program. Costs are estimated at API prices. The scheduler also takes remaining subscription usage into account when the tool reports it. Adjust limits in the sidebar while work runs. A budget of zero pauses new assignments. Explicit owners, models and peer review rules remain in effect.
 
@@ -273,6 +276,8 @@ packaging/              # Installers, macOS app, Linux package, Windows, GitHub 
 - The [mobile companion](mobile/README.md) shows progress on a paired goal and allows limited remote actions.
 
 ## Where the Design Comes From
+
+Lauren Tan’s [Loops You Can Trust](https://x.com/poteto/status/2069824386283319343) inspired checks that can stop work at each stage. For example, if a request says “wait for my approval,” we check whether a worker actually started. See [the eight articles and our design choices](experiments/verification/methods.md), the [local verification guide](experiments/verification/README.md) and [screenshots and test limits](sims/report-2027-01-02.md) in Traditional Chinese.
 
 [How](https://github.com/poteto/how) inspired the route from an outcome to the files behind it. [Noodle’s scheduler](https://github.com/poteto/noodle/blob/main/docs/concepts/scheduling.md) informed how we explain dependencies and integration order. [pstack](https://github.com/backnotprop/pstack/tree/main/skills/show-me-your-work) and [Superpowers](https://github.com/obra/superpowers/tree/main/skills/verification-before-completion) informed the distinction between an agent’s claim and the evidence. Our [local journal reader](crates/aixlarity-core/src/goals/explain.rs) works independently of these tools.
 

@@ -31,6 +31,7 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="manifest" href="/site.webmanifest">
     <link rel="stylesheet" href="/style.css?v=e8b306f3c533">
+    <link rel="stylesheet" href="/goal-preview.css?v=bf864a12eed7">
     <script>
         // Old README links used /#tools. The chapter on human oversight moved
         // to /steering/. Keep in-page links such as #install on the homepage.
@@ -146,7 +147,28 @@
         <div class="hero-copy">
             <a class="release-link" href="https://github.com/voidful/Aixlarity/releases/tag/app-v0.25.0"><b>v0.25.0</b>桌面版新增回饋選項<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
             <h1>多個 AI 分工， <span>彼此把關。</span></h1>
-            <p class="hero-pitch">寫下目標，讓 Claude、Codex 和 Antigravity 一起寫程式。你分配預算，核對成果後再決定是否套用。</p>
+            <p class="hero-pitch">寫下需求，由 AI 代理規劃、分工和驗證。最後由你決定套用哪些變更。</p>
+            <section class="goal-preview" aria-label="自動分工預覽" hidden>
+                <div class="preview-input">
+                    <label for="preview-text">這次想完成什麼？</label>
+                    <textarea id="preview-text" rows="2" maxlength="4095" autocomplete="off" spellcheck="false" placeholder="新增食譜搜尋，補上測試和說明。"></textarea>
+                    <div class="preview-action">
+                        <span>瀏覽器模擬，不送出需求</span>
+                        <button type="button" data-preview-run>用範例試排</button>
+                    </div>
+                </div>
+                <div class="preview-result" hidden>
+                    <div class="preview-options" role="group" aria-label="模擬額度來源">
+                        <button type="button" data-preview-source="client" aria-pressed="true">用戶端額度</button>
+                        <button type="button" data-preview-source="api" aria-pressed="false">API 計費</button>
+                    </div>
+                    <div role="status" aria-live="polite" aria-atomic="true">
+                        <strong data-preview-lead></strong>
+                        <p data-preview-work></p>
+                        <small data-preview-note></small>
+                    </div>
+                </div>
+            </section>
             <div class="hero-actions">
                 <a class="btn btn-primary" href="/try/">免安裝體驗<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
                 <a class="btn" href="#install"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>下載桌面版</a>
@@ -490,6 +512,7 @@
     </main>
     <script defer src="/score.js?v=568a49061969"></script>
     <script defer src="/script.js?v=d1619408bd9f"></script>
+    <script type="module" src="/goal-preview.mjs?v=ee2db46acbba"></script>
     <script type="module" src="/usage-site.mjs?v=f01c63e0f7f2"></script>
 </body>
 </html>

@@ -19,7 +19,10 @@ from panel import (
     Error,
     Visit,
     address,
+    advanced,
+    workspace_panel,
     expect,
+    failure_location,
     local_service,
     project,
     require,
@@ -225,12 +228,7 @@ class Replay(Visit):
         p = self.page
         p.goto(link)
         expect(p.locator("html")).to_have_attribute("lang", "zh-Hant" if locale == "zh-TW" else "en")
-        # The sizes of previous goals arrive separately and insert a line
-        # above the import control. Start the fixture once that list is ready.
-        expect(p.locator(".members")).to_be_visible()
-        if p.locator(".start .goals").count():
-            expect(p.locator(".start .goals + p.dim")).to_be_visible(timeout=10000)
-        p.locator("details:has(textarea[name=json]) > summary").click()
+        workspace_panel(p, "import")
         p.fill("textarea[name=json]", json.dumps(self.spec, ensure_ascii=False))
         self.import_start = perf_counter()
         p.click("form:has(textarea[name=json]) button[type=submit]")
@@ -426,6 +424,7 @@ class Replay(Visit):
             require([c["do"] for c in self.commands] == ["say", "unsay"], "guidance lifecycle")
         elif case == 10:
             p.click(".head button.back")
+            advanced(p)
             p.fill(".wish textarea[name=text]", self.title)
             fields = p.locator(".wish .fields select")
             fields.nth(0).select_option(self.lead)
@@ -656,8 +655,9 @@ def cohort(browser, binary, number, cases, baseline, recap=False, timings=False)
                     require(not r.errors, str(r.errors))
                     result["passed"] = True
                 except (AssertionError, Error, OSError) as e:
-                    result.update(passed=False, reason=str(e)[:220], errors=r.errors)
-                    print(f"{number}.{j} failed: {str(e)[:1500]} {r.errors}", flush=True)
+                    reason = failure_location(e)
+                    result.update(passed=False, reason=reason, page_errors=len(r.errors))
+                    print(f"{number}.{j} failed: {reason}, {len(r.errors)} page errors", flush=True)
 
                 finally:
                     if timings or not result.get("passed"):

@@ -1,0 +1,22 @@
+{
+  "projects": 25,
+  "goals": 500,
+  "tickets": 1350,
+  "integrated": 250,
+  "blocked": 100,
+  "complete": 100,
+  "recovered": 50,
+  "locales": {
+    "zh-TW": 250,
+    "en-US": 250
+  },
+  "open_ms": {
+    "n": 500,
+    "median": 96.0,
+    "p95": 112,
+    "maximum": 128
+  },
+  "browser": "webkit 27.2",
+  "version": "aixlarity 0.25.0",
+  "sha256": "e57e4da1bbf6c6f730d26c65170a02c0a64bc35a66fb7a03fd59fc5926e0a7e1"
+}

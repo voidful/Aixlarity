@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Aixlarity · 從需求到驗收</title>
+<style>
+:root{color-scheme:light dark;--paper:#f6f8fb;--card:white;--ink:#122338;--mute:#455d72;--edge:#d7e0e8;--mark:#00665f;--soft:#dcf3ec;--dark:#102438;--mint:#62ebd2}
+@media(prefers-color-scheme:dark){:root{--paper:#0e1824;--card:#152538;--ink:#f3f6fa;--mute:#b5c6d6;--edge:#354a60;--mark:#70e1cc;--soft:#103c40;--dark:#112d40}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.78 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;overflow-wrap:anywhere}
+main,header>div{width:min(1080px,92vw);margin:auto}
+a{color:var(--mark);text-underline-offset:.2em;text-decoration-thickness:1px}
+button,summary{font:inherit;cursor:pointer;color:inherit}
+:focus-visible{outline:3px solid var(--mark);outline-offset:3px}
+header{background:var(--dark);color:white;margin-bottom:1.75rem}
+header>div{padding:1.35rem 0 2rem}
+.brand,.intro,nav,.chooser{display:flex;align-items:center;gap:12px}
+.brand{font-weight:750;font-size:20px;letter-spacing:-.02em}
+.brand small{margin-left:auto;font-size:13px;font-weight:500;color:#c5d6e5;letter-spacing:.02em}
+.intro{margin-top:1.6rem;justify-content:space-between;align-items:flex-start;gap:4%}
+h1,h2,h3{margin:0;line-height:1.4;letter-spacing:-.018em;text-wrap:balance}
+h1{font-size:clamp(28px,4vw,48px);font-weight:700}
+h1 em{font-style:normal;color:var(--mint)}
+h2{font-size:clamp(22px,2.4vw,30px)}
+h3{font-size:20px}
+header p{max-width:41em;margin:.8rem 0;color:#dfedf7}
+.path{width:31%;min-width:234px;border:1px solid #466579;padding:.8rem 1.15rem;border-radius:14px;align-self:center}
+.path>span{font-size:13px;color:#c4d8e7}
+.path>b{display:block;font-size:20px;color:var(--mint)}
+.path strong{font-size:14px;color:#ffcd8c}
+nav{flex-wrap:wrap;margin-top:1rem;gap:.8rem 1.5rem}
+nav a{font-size:15px;color:var(--mint);text-decoration:none;font-weight:600}
+nav a:hover{text-decoration:underline}
+nav a:focus-visible{outline-color:var(--mint)}
+section,details.major{background:var(--card);border:1px solid var(--edge);border-radius:16px;margin:0 0 22px;padding:clamp(14px,2.8vw,29px);scroll-margin-top:16px}
+small,.intro-note,figcaption,footer{color:var(--mute);font-size:14px}
+.intro-note{margin:.45em 0 1.25em}
+.chooser{flex-wrap:wrap;gap:7px;margin:0 0 15px}
+.chooser button,.close{font-size:15px;font-weight:600;background:none;border:1px solid var(--edge);padding:8px 13px;border-radius:9px}
+.chooser button[aria-pressed=true],.chooser button:hover,.close:hover{background:var(--soft);border-color:var(--mark);color:var(--mark)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.pair[hidden]{display:none}
+figure{min-width:0;margin:0;display:grid;grid-template-rows:auto 1fr;gap:10px}
+figcaption{min-height:3.7em}
+figcaption b{margin-right:.6rem;font-size:15px;color:var(--ink)}
+figure+figure figcaption b{color:var(--mark)}
+.zoom{display:grid;place-items:center;width:100%;min-width:0;border:1px solid var(--edge);border-radius:10px;background:var(--paper);padding:5px;cursor:zoom-in}
+.zoom:hover{border-color:var(--mark)}
+.zoom img{display:block;max-width:100%;max-height:440px;height:auto;border-radius:6px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:12px;border-bottom:1px solid var(--edge)}
+th{font-weight:650}
+thead th{background:var(--paper);color:var(--mute);white-space:nowrap}
+tbody tr:last-child :is(th,td){border-bottom:0}
+.nums th small{display:block;font-weight:400;font-size:13px}
+.nums td,.nums th:not(:first-child){text-align:right;vertical-align:middle;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nums td strong{color:var(--mark)}
+.phone{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,41%);align-items:center;gap:26px}
+.devices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.devices figcaption{min-height:0;text-align:center}
+@media(max-width:430px){.devices{grid-template-columns:1fr;gap:20px}}
+.phone .zoom img{max-height:375px}
+.phone p{max-width:38em}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--mute)}
+.flow span{background:var(--soft);color:var(--mark);border-radius:6px;padding:3px 12px}
+details.major>summary{font-size:20px;font-weight:680}
+details.major[open]>summary{margin-bottom:20px}
+details.major h2{font-size:22px;margin:1.8rem 0 .8rem}
+details.major h3{margin-top:1.4rem}
+li+li{margin-top:.45em}
+p,li{max-width:55em}
+blockquote{margin:1rem 0;color:var(--mute);border-left:3px solid var(--mark);padding-left:1em}
+.scroll,pre{overflow-x:auto;max-width:100%;margin:1em 0}
+.scroll table{min-width:680px}
+.scroll tr>*:first-child{min-width:9em}
+pre,code{font: .91em/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;background:var(--paper);border-radius:5px}
+pre{padding:14px}
+code{padding:.1em .24em}
+pre code{font-size:inherit;padding:0}
+dialog{border:1px solid var(--edge);border-radius:15px;color:var(--ink);background:var(--card);width:max-content;max-width:96vw;max-height:95vh;padding:12px}
+dialog::backdrop{background:#031321ce}
+dialog img{display:block;max-width:100%;max-height:calc(95vh - 90px);object-fit:contain;margin:0 auto}
+dialog form{text-align:right;margin:0 0 8px}
+.close{min-height:44px;padding:6px 22px}
+footer{text-align:center;margin:1.5em 0 3em}
+/* Show each article with its own decision and evidence at a reading width.
+   When scripts are unavailable the original scrollable tables still work. */
+.cell-label{display:none}
+@media screen and (max-width:900px){
+ .readable table,.readable tbody,.readable tr,.readable td{display:block;min-width:0;width:100%}
+ .scroll.readable tr>*:first-child{min-width:0;font-size:17px;font-weight:650;padding-top:0}
+ .readable thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .readable tbody tr{border-top:1px solid var(--edge);padding:16px 0}
+ .readable td{padding:6px 0;border:0}
+ .readable .cell-label{display:block;color:var(--mute);font-size:13px;line-height:1.5;font-weight:600;margin:0 0 .18em}
+}
+@media(max-width:730px){
+ .intro{display:block}.path{width:100%;margin:1rem 0;min-width:0}.path>b{font-size:17px}
+ .path>span{margin-right:.6rem}.path strong{display:block}.brand small{font-size:12px}
+ .pair,.phone{grid-template-columns:1fr;gap:18px}figcaption{min-height:0}
+ .nums td,.nums th{padding:10px 4px;font-size:14px}
+ .nums th small{font-size:12px}.chooser button{font-size:14px;padding:8px 10px;min-height:44px}
+ .nums th:nth-child(2),.nums th:nth-child(3){width:24%}
+ nav{gap:10px 16px}.intro-note{margin-bottom:1em}details.major>summary{font-size:17px}
+}
+@media print{body,main{width:100%;font-size:11pt}nav,.chooser,dialog{display:none}.pair[hidden]{display:grid}section,details.major{break-inside:auto}.pair,tr{break-inside:avoid}header{background:none}header *{color:#111!important}.scroll,pre{overflow:visible}.scroll table{min-width:0;font-size:9pt}pre{white-space:pre-wrap}}
+</style>
+<header><div>
+<div class="brand"><img alt="" width="32" height="32" src="data:image/svg+xml;base64,<!--LOGO-->">Aixlarity <small>本機測試　2027.01.02</small></div>
+<div class="intro">
+<div><h1>說了「等我確認」，<br><em>代理會停在哪裡？</em></h1>
+<p>即使用戶端誤傳直接執行，電腦也會辨識這次測試的等待指示。你可以先核對計畫，接著在副本執行，最後自行決定是否套用完整成果。</p></div>
+<div class="path"><span>模擬器冷啟動後的第二次交辦</span><b>規劃 1 次 · 實作 0 次</b><strong>等待使用者在電腦確認</strong></div>
+</div>
+<nav aria-label="報告目錄">
+<a href="#compare">畫面比較</a><a href="#numbers">前後數字</a><a href="#phone">手機交辦</a>
+<a href="#report">重測紀錄</a><a href="#methods">8 篇長文</a>
+</nav></div></header>
+<main>
+<section id="compare"><h2>相同的操作，修改前後有什麼差別？</h2>
+<p class="intro-note">選擇情境，按圖片可放大。畫面取自隔離的測試專案，使用模擬額度與金鑰。</p>
+<div class="chooser" role="group" aria-label="畫面情境"><!--CHOICES--></div>
+<div aria-live="polite"><!--EXAMPLES--></div></section>
+<section id="numbers"><h2>每個數字代表通過的檢查項目</h2>
+<p class="intro-note">各列的測試單位不同。新增的操作在舊版無法完成也會記為未通過。</p>
+<table class="nums"><thead><tr><th scope="col">檢查內容</th><th scope="col">修改前</th><th scope="col">修改後</th></tr></thead>
+<tbody><!--ROWS--></tbody></table>
+<p class="intro-note">當次通過 <b><!--ROUTES--> 條本機操作路徑</b>。上表列出其中 5 組有修改前後紀錄的項目。要看另一批新情境和第一次逾時的紀錄，請展開<a href="#report">重測紀錄與限制</a>。</p>
+</section>
+<section class="phone" id="phone">
+<div><h2>交辦之後，回到電腦確認</h2>
+<p>iOS 和 Android 分別連到獨立測試專案。先交辦一次，再關閉 App 重新開啟，輸入「Wait until I say go」。</p>
+<div class="flow"><span>第一次交辦</span>規劃 → 副本實作</div>
+<div class="flow"><span>第二次交辦</span>規劃 → 等待確認</div>
+<p>檢查模型呼叫紀錄和 Git 工作目錄，兩次交辦都沒有自動套用。iOS 畫面是離線預覽，Android 畫面是交辦後的狀態。六碼代號只供辨識測試連線。</p>
+<small>測試使用本機中繼服務和模擬 Pro 資格。未連接真人帳號，未進行商店扣款或真機測試。</small></div>
+<div class="devices">
+<figure><figcaption>iOS · 離線預覽</figcaption>
+<button class="zoom" type="button" aria-label="放大 iOS 離線預覽"><!--IOS--></button></figure>
+<figure><figcaption>Android · 等待確認</figcaption>
+<button class="zoom" type="button" aria-label="放大 Android 交辦結果"><!--PHONE--></button></figure>
+</div></section>
+<details class="major" id="report"><summary>查看重測紀錄與限制</summary><!--REPORT--></details>
+<details class="major" id="methods"><summary>8 篇長文與 24 項工程原則如何影響設計</summary><!--METHODS--></details>
+<footer>本機報告包含模擬與腳本測試。實際使用者的滿意度仍需另外驗證。</footer>
+</main>
+<dialog aria-label="放大畫面"><form method="dialog"><button type="submit" class="close">關閉</button></form><img alt=""></dialog>
+<script>
+document.querySelectorAll('details.major table').forEach(table=>{
+  const header=table.tHead?.rows[0];
+  if(!header)return;
+  for(const th of header.cells)th.scope='col';
+  for(const row of table.tBodies[0].rows){
+    for(const cell of row.cells){
+      if(!cell.cellIndex)continue;
+      const label=document.createElement('span');
+      label.className='cell-label';
+      label.setAttribute('aria-hidden','true');
+      label.textContent=header.cells[cell.cellIndex].textContent;
+      cell.prepend(label);
+    }
+  }
+  const wrapper=table.parentElement;
+  wrapper.classList.add('readable');
+  wrapper.removeAttribute('tabindex');
+  wrapper.removeAttribute('role');
+  wrapper.removeAttribute('aria-label');
+});
+const entries = [...document.querySelectorAll('.chooser button')];
+function show(entry) {
+  entries.forEach(b => {
+    b.setAttribute('aria-pressed', b === entry);
+    document.getElementById(b.getAttribute('aria-controls')).hidden = b !== entry;
+  });
+}
+entries.forEach(b=>b.addEventListener('click',()=>show(b)));
+show(entries[0]);
+const dialog = document.querySelector('dialog');
+document.querySelectorAll('button.zoom').forEach(b=>b.addEventListener('click',()=>{
+  const source = b.querySelector('img');
+  const image = dialog.querySelector('img');
+  image.src = source.src;
+  image.alt = source.alt;
+  dialog.showModal();
+}));
+dialog.addEventListener('click',event=>{ if(event.target===dialog)dialog.close(); });
+function reveal(){
+  const section=document.getElementById(location.hash.slice(1));
+  if(section && section.matches('details.major')) section.open=true;
+}
+document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',()=>{
+  const el=document.getElementById(a.hash.slice(1));
+  if(el?.matches('details.major')) el.open=true;
+}));
+window.addEventListener('hashchange',reveal);
+reveal();
+</script>
+</html>

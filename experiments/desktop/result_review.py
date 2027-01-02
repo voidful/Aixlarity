@@ -104,11 +104,17 @@ def exercise(browser, binary, root, locale, width, shots):
             review.progress(2)
             first = review.call("goals/diff", "[data-result=preview]")
             require(first["revision"] == initial["result_revision"], "Wrong preview")
+            # A link to file checks shares the author row. Count real ticket
+            # names and verify the link's revision boundary independently.
+            authors = p.locator(".result .authors button:not([data-result])")
+            history = p.locator(".result [data-result=evidence]")
             selected = p.locator(".result nav button").filter(has_text="invoice/rules.txt")
             p.locator(".result nav input").fill("rules")
             selected.click()
             expect(selected).to_have_attribute("aria-current", "true")
             expect(p.locator(".result-file")).to_have_text("invoice/rules.txt")
+            expect(authors).to_have_text([goal["tickets"][0]["title"]])
+            expect(history).to_be_visible()
             full_file = p.locator(".source-tabs button").last
             if width == 1280:
                 p.locator(".source-tabs button").first.focus()
@@ -133,6 +139,7 @@ def exercise(browser, binary, root, locale, width, shots):
             expect(p.locator(".source")).not_to_contain_text("Tax")
             expect(p.locator(".source .at button")).to_have_count(0)
             expect(p.locator("[data-result=compare]")).to_be_visible()
+            expect(history).to_have_count(0)
             checked("changed")
             latest = review.call("goals/diff", "[data-result=compare]", keyboard=width == 1280)
             if width == 1280:
@@ -151,14 +158,16 @@ def exercise(browser, binary, root, locale, width, shots):
             p.locator(".source-tabs button").last.click()
             expect(p.locator(".source")).to_contain_text("Local sample")
             selected.click()
-            expect(p.locator(".result .authors button")).to_have_count(1)
+            expect(authors).to_have_text([goal["tickets"][2]["title"]])
+            expect(history).to_have_count(0)
             expect(p.locator(".result .diff")).to_contain_text("Tax")
             checked("recent")
             p.locator("[data-result=all]").click()
             expect(p.locator(".result nav")).not_to_contain_text("README.md")
             expect(p.locator(".result nav")).to_contain_text("customer.txt")
             selected.click()
-            expect(p.locator(".result .authors button")).to_have_count(2)
+            expect(authors).to_have_text([goal["tickets"][i]["title"] for i in (0, 2)])
+            expect(history).to_be_visible()
             expect(apply).to_be_enabled()
             expect(send).to_be_enabled()
             checked("all")
@@ -170,8 +179,10 @@ def exercise(browser, binary, root, locale, width, shots):
             expect(apply).to_be_disabled()
             expect(send).to_be_disabled()
             expect(p.locator(".result .diff")).to_contain_text("Tax")
+            expect(history).to_have_count(0)
             p.locator(".result-update button").click()
             expect(apply).to_be_enabled()
+            expect(history).to_be_visible()
             checked("retry")
             apply.click()
             expect(p.locator(".decision.accept")).to_have_count(0)
@@ -238,7 +249,8 @@ def large_result(browser, binary, root, locale, width, shots):
             if shots:
                 shots.mkdir(exist_ok=True, parents=True)
                 p.screenshot(path=shots / f"{locale}-{width}-large.png")
-            p.locator(".file-body .authors button").click()
+            expect(p.locator(".file-body [data-result=evidence]")).to_be_visible()
+            p.locator(".file-body .authors button:not([data-result])").click()
             expect(p.locator(".drawer .changed details")).to_have_count(4)
             expect(p.locator(".drawer .preview-note").first).to_contain_text("aixlarity goal ticket invoice")
             require(not run("git", "status", "--porcelain") and not review.effects, "Review changed project")
@@ -251,23 +263,31 @@ def large_result(browser, binary, root, locale, width, shots):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", type=Path, required=True)
-    parser.add_argument("--browser", choices=["chromium", "firefox", "webkit"], default="chromium")
+    engines = ("chromium", "firefox", "webkit")
+    parser.add_argument("--browser", choices=(*engines, "all"), default="chromium")
     parser.add_argument("--screenshots", type=Path)
     parser.add_argument("--all-sizes", action="store_true")
     parser.add_argument("--large", action="store_true", help="Also check previews over two megabytes")
     args = parser.parse_args()
     chrome = Path("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
     exe = chrome if chrome.is_file() else shutil.which("chromium") or shutil.which("google-chrome")
-    opts = {"executable_path": exe} if exe and args.browser == "chromium" else {}
-    with sync_playwright() as pw, getattr(pw, args.browser).launch(**opts) as browser:
-        sizes = [("zh-TW", 1280), ("en-US", 390)]
-        if args.all_sizes:
-            sizes.extend([("en-US", 1280), ("zh-TW", 390), ("en-US", 320), ("zh-TW", 320)])
-        for language, width in sizes:
-            with tempfile.TemporaryDirectory(prefix="aix-review-") as directory:
-                exercise(browser, args.binary.resolve(strict=True), Path(directory).resolve(), language, width, args.screenshots)
-        if args.large:
-            for language, width in [("zh-TW", 1280), ("en-US", 320)]:
-                with tempfile.TemporaryDirectory(prefix="aix-large-") as directory:
-                    large_result(browser, args.binary.resolve(strict=True), Path(directory).resolve(),
-                                 language, width, args.screenshots)
+    binary = args.binary.resolve(strict=True)
+    sizes = [("zh-TW", 1280), ("en-US", 390)]
+    if args.all_sizes:
+        sizes.extend([("en-US", 1280), ("zh-TW", 390), ("en-US", 320), ("zh-TW", 320)])
+    checks = [("compare", exercise, sizes)]
+    if args.large:
+        checks.append(("large", large_result, [("zh-TW", 1280), ("en-US", 320)]))
+    with sync_playwright() as pw:
+        for engine in engines if args.browser == "all" else (args.browser,):
+            opts = {"executable_path": exe} if exe and engine == "chromium" else {}
+            shots = args.screenshots
+            if shots and args.browser == "all":
+                shots = shots / engine
+            with getattr(pw, engine).launch(**opts) as browser:
+                for case, check, dimensions in checks:
+                    for language, width in dimensions:
+                        with tempfile.TemporaryDirectory(prefix=f"aix-{case}-") as directory:
+                            check(browser, binary, Path(directory).resolve(), language, width, shots)
+                        # Only this fixed line is kept in the local verification record.
+                        print(engine, language, width, case, "PASS", flush=True)

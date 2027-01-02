@@ -14,7 +14,7 @@ from copy import deepcopy
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from panel import address, expect, project, require, sync_playwright
+from panel import address, expect, project, require, sync_playwright, workspace_panel
 from recap import DesktopTab, desktop, environment, fixtures
 
 
@@ -125,10 +125,10 @@ def exercise(browser, binary, goal, locale, width, shots):
             page.set_default_timeout(6000)
             page.goto(link)
             expect(page.locator("html")).to_have_attribute("lang", "zh-Hant" if tw else "en")
+            workspace_panel(page, "import")
             listed = page.locator(".goals button").filter(has_text="shop-goal.json")
             expect(listed).to_be_disabled()
             expect(listed.locator(".dim")).to_have_text(saved_error)
-            page.click(".paste > summary")
             field = page.locator(".paste textarea")
             submit = page.locator(".paste button[type=submit]")
             location = page.locator(".import-problem button")
@@ -259,7 +259,7 @@ def same_title(browser, binary, goal, count=8):
                     tabs.append(tab)
                     page = tab.page
                     page.route("**/api/call", hold)
-                    page.click(".paste > summary")
+                    workspace_panel(page, "import")
                     page.fill(".paste textarea", json.dumps(spec, ensure_ascii=False))
                     page.click(".paste button[type=submit]")
                     expect(page.locator(".paste [role=status]")).to_be_visible()

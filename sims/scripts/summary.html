@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Aixlarity · 本機測試結果</title>
+<style>
+:root{color-scheme:light dark;--fg:#152338;--paper:#fff;--soft:#f2f6f9;--border:#d6e0e7;--muted:#4c6072;--accent:#007264;--faint:#e2f5ef;--old:#667e97}
+@media(prefers-color-scheme:dark){:root{--fg:#eef5fb;--paper:#101d2b;--soft:#16283b;--border:#31465c;--muted:#b3c5d5;--accent:#5ce3d3;--faint:#123e40;--old:#92a9c1}}
+*{box-sizing:border-box}body{font:16px/1.7 -apple-system,BlinkMacSystemFont,"PingFang TC",system-ui,sans-serif;background:var(--paper);color:var(--fg);margin:0}
+main,header{width:min(1100px,92%);margin:auto}header,nav,.filters,.hero,.links,.legend{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header{justify-content:space-between;padding:18px 0;border-bottom:1px solid var(--border)}nav a{font-size:14px;color:var(--muted);text-decoration:none}
+.brand{display:flex;align-items:center;font-weight:730;letter-spacing:-.6px;font-size:20px;gap:10px}
+.mark{width:19px;height:19px;border:3px solid var(--accent);border-radius:50%;position:relative;margin:0 6px}
+.mark:after{content:"";position:absolute;top:6px;left:-9px;width:31px;height:2px;background:var(--accent)}
+a{color:var(--accent);text-underline-offset:.25em}a:hover{text-decoration:underline}a,code,p,li{overflow-wrap:anywhere}
+.hero{justify-content:space-between;margin:36px 0 24px}.stamp,small,.note,.legend,label{font-size:14px;color:var(--muted)}
+h1{font-size:clamp(27px,4vw,40px);line-height:1.28;letter-spacing:-.04em;margin:8px 0}h2{font-size:23px;line-height:1.42;margin:42px 0 16px;letter-spacing:-.025em}
+.links a,button,select{font:inherit;font-size:15px;min-height:42px;display:inline-flex;align-items:center;padding:6px 12px;border:1px solid var(--border);border-radius:9px;background:var(--paper);color:var(--fg);cursor:pointer;text-decoration:none}
+.links a:first-child{background:var(--accent);color:var(--paper);border-color:transparent;font-weight:650}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.filters{gap:14px;align-items:end;margin-top:16px}select{display:block;width:100%;margin-top:4px;height:44px;appearance:none;padding-right:28px;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 15px) 52%,calc(100% - 10px) 52%;background-size:5px 5px;background-repeat:no-repeat}label{flex:1 1 128px}
+.cards{display:grid;gap:12px;grid-template-columns:repeat(3,1fr);margin:18px 0}
+.cards>div{padding:18px 20px;background:var(--soft);border-radius:12px}.cards>div:first-child{background:var(--faint)}
+.cards b{display:block;font-size:clamp(22px,3.6vw,34px);font-weight:650;letter-spacing:-.04em;font-variant-numeric:tabular-nums;line-height:1.5}.cards>div:first-child b{color:var(--accent)}
+.legend{justify-content:flex-end;margin:12px 0}.legend i{display:inline-block;width:14px;height:7px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.new{background:var(--accent)}.old{background:var(--old)}
+.row{display:grid;grid-template-columns: minmax(12em,1fr) 3fr 148px;align-items:center;padding:10px 0;border-top:1px solid var(--border);gap:15px;font-size:15px}
+.row strong{font-weight:570}.row output{font-variant-numeric:tabular-nums;text-align:right}.row output b{color:var(--accent);font-weight:650;margin-right:14px}.row small{font-size:.89em;margin-left:8px;white-space:nowrap}.bar{display:block;background:var(--soft);height:7px;margin:4px 0;border-radius:2px;overflow:hidden}.bar i{height:100%;display:block}
+blockquote{border-inline-start:3px solid var(--accent);padding-left:18px;margin-inline:0;color:var(--muted)}
+.scroll{max-width:100%;overflow:auto}table{width:100%;min-width:740px;font-size:15px;border-collapse:collapse}th,td{padding:12px;vertical-align:top;text-align:left;border-bottom:1px solid var(--border)}th{background:var(--soft)}td:first-child{font-weight:600}li{padding-bottom:.65em}
+article{margin:30px 0}section{scroll-margin-top:24px}details{padding:14px 16px;background:var(--soft);border-radius:12px;margin:22px auto 42px}summary{cursor:pointer;font-weight:650}
+footer{border-top:1px solid var(--border);padding:20px 0 40px;font-size:14px}
+@media(max-width:680px){header,nav,.links,.hero{gap:12px}.hero{margin:20px 0}.cards{grid-template-columns:1fr 1fr;gap:7px}.cards>div{padding:12px}.cards>div:last-child{grid-column:1/-1}.row{grid-template-columns:1fr auto;gap:4px;font-size:14px}.row .bars{grid-row:2;grid-column:1/-1}.filters{gap:10px}button{width:100%;justify-content:center}nav{width:100%;justify-content:space-between}.legend{justify-content:flex-start}}
+</style>
+<header id="top"><span class="brand"><span class="mark"></span>Aixlarity</span><nav><a href="#matrix">操作比較</a><a href="#evidence">測試紀錄</a><a href="#install">試用步驟</a></nav></header>
+<main>
+<section class="hero"><div><div class="stamp">本機測試版　／　2026 年 12 月 30 日</div><h1>從輸入需求到交辦工作</h1><small>固定腳本操作，使用模擬額度。尚未取得真人評價。</small></div>
+<div class="links"><a href="畫面比較.html">查看 19 張畫面 ↗</a><a href="#install">手機連結 Mac</a></div></section>
+<section id="matrix" aria-label="篩選第一組測試">
+<form class="filters" aria-label="第一組的測試條件">
+<label>操作方式<select name="access"><option value="">全部操作</option><option value="standard">一般操作</option><option value="keyboard">只用鍵盤</option><option value="large-type">放大文字</option></select></label>
+<label>瀏覽器引擎<select name="engine"><option value="">全部引擎</option><option value="chromium">Chromium</option><option value="webkit">WebKit</option><option value="firefox">Firefox</option></select></label>
+<label>介面語言<select name="market"><option value="">全部語言</option><option value="zh-TW">繁體中文</option><option value="en-US">英文</option></select></label>
+<button type="reset">清除篩選</button>
+</form>
+<div id="numbers" role="status" class="cards"></div>
+<p class="note" id="context"></p>
+<div class="legend"><span><i class="new"></i>本機測試版</span><span><i class="old"></i>舊版 v0.25.0</span></div>
+<div id="bars"></div>
+<small>長條顯示各任務的完成比例。第一組有 94 個情境需要舊版沒有的功能。篩選僅套用在上方的第一組 200 個情境，下方保留完整紀錄。</small>
+</section>
+<section id="evidence"><h2>結果與限制</h2><!--INTRO--></section>
+<details id="install"><summary>如何用手機連結 Mac，試用加密交辦</summary><!--GUIDE--></details>
+<article><!--REPORT--></article>
+<footer><a href="#top">回到最上方 ↑</a></footer>
+</main>
+<script>
+const trials=<!--DATA-->;
+const labels={start:'直接交辦',review:'先看計畫',budget:'調整預算與代理上限',api:'選擇 API 計費',recover:'恢復連線並保留草稿',exhausted:'改用有額度的工具',team:'分工與互審',draft:'先寫需求再選專案'};
+const form=document.querySelector('form');
+const node=(name,content,cls)=>{const a=document.createElement(name);if(content!=null)a.textContent=content;if(cls)a.className=cls;return a};
+const count=(rows,k)=>rows.filter(r=>r[k]!==null).length;
+function median(rows,key){
+	const values=rows.map(r=>r[key]).sort((a,b)=>a-b);
+	const mid=Math.floor(values.length/2);
+	return values.length%2? values[mid]:(values[mid-1]+values[mid])/2;
+}
+function draw(){
+	const filters=[...new FormData(form)];
+	const list=trials.filter(r=>filters.every(([k,v])=>!v||r[k]===v));
+	const paired=list.filter(r=>r.old!==null&&r.now!==null);
+	const ratio=key=>list.length?count(list,key)+' / '+list.length:'—';
+	const numbers=document.querySelector('#numbers');
+	numbers.replaceChildren();
+	for(const [name,value] of [['本機版完成',ratio('now')],['舊版完成',ratio('old')],['操作步數中位數',paired.length?median(paired,'old')+' → '+median(paired,'now'):'—']]){
+		const card=node('div');
+		card.append(node('small',name),node('b',value));numbers.append(card);
+	}
+	document.querySelector('#context').textContent=list.length?'步數只比較兩版都能完成的 '+paired.length+' 個情境。輸入整段文字算 1 步。':'沒有符合條件的情境，請放寬篩選條件。';
+	const target=document.querySelector('#bars');target.replaceChildren();
+	for(const [key,title] of Object.entries(labels)){
+		const group=list.filter(r=>r.goal===key);
+		if(!group.length)continue;
+		const row=node('div',null,'row'), bars=node('div',null,'bars'), a=count(group,'now'), b=count(group,'old');
+		for(const [cls,n] of [['new',a],['old',b]]){
+			const bg=node('span',null,'bar'), bar=node('i',null,cls);
+			bar.style.width=(100*n/group.length)+'%'; bg.append(bar);bars.append(bg);
+		}
+		const amount=node('output');
+		amount.append(node('b','本機 '+a),node('span','舊版 '+b));
+		const heading=node('strong',title);
+		heading.append(node('small',group.length+' 個'));
+		amount.setAttribute('aria-label','本機版完成 '+a+' 個，舊版完成 '+b+' 個，共 '+group.length+' 個');
+		row.append(heading,bars,amount);target.append(row);
+	}
+}
+const reveal=()=>{if(location.hash==='#install')document.querySelector('#install').open=true};
+window.addEventListener('hashchange',reveal);document.querySelectorAll('a[href="#install"]').forEach(a=>a.addEventListener('click',()=>document.querySelector('#install').open=true));
+form.addEventListener('change',draw);form.addEventListener('reset',()=>requestAnimationFrame(draw));reveal();draw();
+</script>
+</html>

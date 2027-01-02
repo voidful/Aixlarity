@@ -1,0 +1,369 @@
+{
+  "started": "2027-01-02T02:47:33.851052+00:00",
+  "state": "passed",
+  "sources": {
+    "cloud/src/relay.ts": "1f2e650826ce2c022597412576ed372d0b27e9b5d96c84b2f6908c3e30af627a",
+    "cloud/tests/bridge_smoke.py": "be12bcc43eed7a85300d7a2061cd0627439344b00eb27ac30d972fb44f5816a1",
+    "cloud/tests/mobile.mjs": "9d3d32951398885e86d00b86ff3ca3eabc8c85c5f601a0d19e9b9c08b10405bd",
+    "crates/aixlarity-cli/src/goal/terminal/explanation.rs": "0661fae0073d485b34a5e21b202d95d75cbed795d96f38573438bd1da3520f46",
+    "crates/aixlarity-cli/src/goal_service.rs": "7584e246ea1b3883b26ca6a65d9aeafeda07025dbf07f09861e5785013aa1979",
+    "crates/aixlarity-cli/src/mobile/bridge.rs": "9132691f0054785c9c93dacf71a61e68d5234bd05771a8c5a771895854d755ef",
+    "crates/aixlarity-cli/src/mobile/envelope.rs": "ed450b528c820415da210cf6d648ab4b94167b2e14f7fed50e23f1a14d80b4f2",
+    "crates/aixlarity-cli/src/oversight.rs": "78518016edb3acc62700b396a6e881b32f96b05675d8707ad7ccfacfdb86a24c",
+    "crates/aixlarity-cli/ui/allocation.js": "a14c783963f08de57936b53d46639305b8f2b54ab176863106d2bccfc0d66e45",
+    "crates/aixlarity-cli/ui/app.js": "641c6864efe2a9b0a623fec9fe6070084bfecadf74a21d91af3f53f58abed53a",
+    "crates/aixlarity-cli/ui/brief.js": "3d29eb7a15576642c73fc22fa02b6b6703ac42f4605276ead5a3511a813e9730",
+    "crates/aixlarity-cli/ui/explain.js": "28515280aa5edb04db7b4f7cca713723f6d4186f2ccb28f59f8c3ccc3fb0990f",
+    "crates/aixlarity-cli/ui/header.js": "fc85a05f95afb23c0c54f334d06831846944a041dc2ee42a82ee53c865e3d973",
+    "crates/aixlarity-cli/ui/inspector.js": "16109020c74ed4ace84731fdbd4936dce3b381990c312ead3572408fec0bc893",
+    "crates/aixlarity-cli/ui/needs.js": "b4badf8d5aa3d9b4f4990d6438da3f419b9d9e3cfa05c23c4c12fc72967e377a",
+    "crates/aixlarity-cli/ui/offer.js": "3bf1b7d352eac6c63439c047dc14174accc7b72169f56d8bec2fdafd46d1c43b",
+    "crates/aixlarity-cli/ui/planning.js": "a9faeea2e5a7c84b6dc6bae224941aea7e0dfd94c70ca457f9cd2476d17b10f4",
+    "crates/aixlarity-cli/ui/projects.js": "bff348e758f784b6a1a40febe7843d771434a3f7067bba6ea40e3955825e96c3",
+    "crates/aixlarity-cli/ui/result.js": "de1d20086a3443e9fab1aa4c7787e94847cc9a5ae0b35e74023e7b225da8428f",
+    "crates/aixlarity-cli/ui/start.js": "2fc50dccedb900b4cc65e468d7d2eb25a21c81859582a000993d08e8ab967770",
+    "crates/aixlarity-cli/ui/style.css": "52ed55b7e0332c08b8181f3c3b1aba3d3114d14d72065a28eec099cdd12047c0",
+    "crates/aixlarity-cli/ui/team.js": "301220edddfdd5cd9a6877c3ce75c09d5d2f50334aee82fec7e2c6cdefc7b238",
+    "crates/aixlarity-cli/ui/workspace.css": "9c83966dfc27dc20a40f84a83d00fea2cc5cc17f8b398b24e27c3ce5e2083547",
+    "crates/aixlarity-cli/ui/zh.js": "e84d6dfef8a15d2494a3d6320f122c2ba6aae6e73feb324435c66cb21f3ade0b",
+    "crates/aixlarity-core/src/goals.rs": "8f2310ab49bcaca1ff0d56e8d8f8d671919abf18763357087bb4cce6c5722a67",
+    "crates/aixlarity-core/src/goals/accept.rs": "abdccb0a62ba1de951f61d5fcfc2c348b061b671ef18516b2b10ff71b27ed0f7",
+    "crates/aixlarity-core/src/goals/checks/quality.rs": "d6aa970a55df94a79aabec393cc0ed8bfdad9be9ff09dc3bc0c00ff30eb190a6",
+    "crates/aixlarity-core/src/goals/engine/handoff.rs": "ccf13fa3bb1bcb1d85721e130ad9fd7f5448f8d36f235ca47558525740a45aae",
+    "crates/aixlarity-core/src/goals/explain.rs": "e2a2cbe253c9d8191c04aa40adef42e93c61552c36dbf21d3734a7f8e4b26a81",
+    "crates/aixlarity-core/src/goals/gate.rs": "80630465339ca6073c89db034b5c8e2658ab9fbcdd5f191a0f0535dd30b60974",
+    "crates/aixlarity-core/src/goals/planner.rs": "19f8e83fcc64d48cd87c9560b16a9aae27e623898daf362f480fd1348df2230d",
+    "crates/aixlarity-core/src/goals/planner/areas.rs": "173f5424b2b80bd17e9747e19238af575c2f7d274bd0920f63985695683fd723",
+    "crates/aixlarity-core/src/goals/readiness.rs": "3f62aea71cf8ab05a1d659751812fcaa8e79b49a918378f725d75d4ee137a06d",
+    "crates/aixlarity-core/src/goals/readiness/intent.rs": "0698b5e530bc659814a4cf57625c155a2347a152f738105447192397aeaba797",
+    "crates/aixlarity-core/src/goals/readiness/review.json": "1e35c47c74d4276b2ccb267ed0d7e9a71ed65b7f44b827ae6c89427544732fca",
+    "crates/aixlarity-core/src/goals/readiness/review.tsv": "b9801d48b9f3f018ad0ae7359956f0c2c7c8bb123e9cf0ce5ccd80487f51d0b1",
+    "crates/aixlarity-core/src/goals/spec.rs": "9327877ad586c7468016fe3cb0dec29a0f58f7816f606d52f51e167c7c764413",
+    "crates/aixlarity-core/src/goals/view.rs": "47997a6517ddf752029352fd516e8d655abd0e77435d91a6d30759cc219c0c31",
+    "crates/aixlarity-core/src/oversight/audit.rs": "cd77250abeee64d8317d9b7baf4e7cc1bfcbfb508068d385cf1006bf2a9ab8dc",
+    "crates/aixlarity-core/src/oversight/context.rs": "ae4e565146d9621fc9867015460773ea0354921c0f2838c3f44ec9007ce5d143",
+    "crates/aixlarity-core/src/oversight/project.rs": "2a385aef2aa6498b7778aaae36543ead0c103b827ab6e29d5373744f62c77da3",
+    "crates/aixlarity-core/src/tools/coordinator.rs": "4bba594c3c075208699839e1521f45ea31bcb04aa248b4b8e7e07b3c29b70f69",
+    "docs/build.mjs": "131128b0565037a9d5126cb03d3e4342aac463f0ed290df557a9ad9249d1e2ed",
+    "docs/chapters/en/home.html": "9b638fee7ec16b1efebc646253d8a83b1d2ad341353e9d1f865bbccfe3fb40f0",
+    "docs/chapters/en/try.html": "612847f27f549b459b662cb97db35f2b300d1d5c74cac465c98dd7d20a6313fe",
+    "docs/chapters/home.html": "2903cd6b9012fc9d86fda0d9d8ee524ec72f24b332e9879d8ed012c74ca224e0",
+    "docs/chapters/preview.mjs": "25708c91994d17409dddfe23bc24d698592ba6cafcc53e16acfabc0539b76765",
+    "docs/chapters/try.html": "b0edd11fd6e8c93789584d7b30f1d10ef3b774494a398dd7299d16c25491ee5a",
+    "docs/en/index.html": "d115f0a6a1e85ebc0b68e4100d3c8e179fb3f4a01acf1adb7a19d39be433e629",
+    "docs/en/try/index.html": "fbb8ca424091d6b25633114cba624a75d6eea925e64aea644cf89117a7d18982",
+    "docs/goal-preview.css": "bf864a12eed78c7309a901baabf3d74c66c201f0b6484a5cc1b237035cce025a",
+    "docs/goal-preview.mjs": "ee2db46acbba42d42d0d08cf3ab191537ee0b0f014a872da903d1415ebe7b07d",
+    "docs/index.html": "36f3d52a46aa9bac9fc26b7f8719effe69988c0e176e7a5be2201e8288bc4260",
+    "docs/try/index.html": "4f3c44c06365b9e96968e38c542cb05321cffc7dba3c3a8b95062b3825362930",
+    "experiments/desktop/automatic.py": "34bc902cb7ec9b754a7afb4f899eb226134c667857345736e390f3442f917ca3",
+    "experiments/desktop/handoff_checks.py": "b7f6421dfaef01d670aa236b8e93b54b97eed120eda45b1d6d6dc9f43f089d2b",
+    "experiments/desktop/panel.py": "d5da2b7307a0b5618942a5caa64443705634f77f46ab8bc59b92aaa154f9e307",
+    "experiments/desktop/recap.py": "7ae2ec6339a6009c2d7464ef3ed48715f81a237842157b48939e628029deabbf",
+    "experiments/desktop/result_review.py": "3981c7787ea8611d0a1928e8f955672e5bffb2535511402e03785bb4172a3ffb",
+    "experiments/desktop/review_rules.mjs": "6fbb4f36ab239af5b631c0e87e64a3b1d7f8aa24a2ca270e55b32b6fada503d3",
+    "experiments/desktop/supervision_checks.py": "dadbfe47a00b70363c160420e644a906d65f0ce4a86555bd4cac7ded364136af",
+    "experiments/desktop/verification.py": "68ef7089a331013696aebaa17ab77989e55bd90b3eaa1a06878b3a959ff17b33",
+    "experiments/verification/evidence.py": "afef6766d855a14a1b927f12b5adabe9081c9eac0c29d0a43f365dcf14e5ce5f",
+    "experiments/verification/flows.py": "99469897750aa496acfca07f4f8dbc290a827f955a79f5c734047d7c6beb7115",
+    "experiments/verification/verify.py": "1197f06d9dd5f51273e5f3acaa656108d06d864f8db709df53626ea98cd8269f",
+    "mobile/integration/desktop_test.dart": "6a195d9b3ba81b9e0a6408fe6e357c5af65b95c9781af5670ff114bb0a114e5a",
+    "mobile/integration/project_test.dart": "d9ae3da4d11bbcbe2c6fd5fbf199afd5becc0e44c68032d42e70cbb725fe5779",
+    "mobile/integration/relay_test.dart": "5c7d16fa1490200a2ac8461ef9984d656b9b94c7ca093abdc9dfdd7b3140d5ed",
+    "mobile/lib/compose.dart": "f61eba721e4e89c4931b0008f617b47cdf949cb3e3cac2e0378572b9ca1222dc",
+    "mobile/lib/relay.dart": "5403dbcf2aab158b52a73420ff132a1f11219b71fd1fc94a79e5cadf2a68ebab",
+    "mobile/lib/request_draft.dart": "7466cdea08246c1b30cd7f002a7e28e6d0070dad689b37eaa6bec1a056166dad",
+    "sims/scripts/dispatch_consent.py": "3c8be37be2ff2420d7c5390a473289dfb7b6ed752e6bf5ea683f65167be3685a",
+    "sims/scripts/file_history.py": "e0ed5bcc85da2a8d57807d3a6e4e0515b645d6eec492882e573e7d56f6d448e3",
+    "sims/scripts/journey.py": "5febc3c67b0d2f8082486f911f187824af6621abd4b3a5d6c19a86cba0fdec71",
+    "sims/scripts/lab.py": "cdabd2c68ee483ecbb9f258609864a2a4d3863d7c0fe449a54bf6ec742ba0dce",
+    "sims/scripts/routing.py": "efe9848e9b0627fcd75b60ad7ac7bef7bf95767584d51768e9085c6497c54b1d",
+    "sims/scripts/session_billing.py": "16870e38b306a6d16501d0960d2f6780fcbb9c7e27865d68d5982abc254468f2",
+    "sims/scripts/site.py": "324d07b4ee97599334ee4598af130e704741acce402a601cf3c50e2a59848e6e"
+  },
+  "flows": {
+    "start": {
+      "state": "passed",
+      "command": [
+        "python3",
+        "-B",
+        "experiments/desktop/automatic.py",
+        "--binary",
+        "{binary}",
+        "--out",
+        "{out}"
+      ],
+      "exit": 0,
+      "artifacts": {
+        "runs.json": "7784c32321d1f1095b4441b7f4067aeade0a9d2f7f9905c9e58ee7bc2abc68d2"
+      }
+    },
+    "consent": {
+      "state": "passed",
+      "command": [
+        "python3",
+        "-B",
+        "sims/scripts/dispatch_consent.py",
+        "--binary",
+        "{binary}",
+        "--out",
+        "{out}"
+      ],
+      "exit": 0,
+      "artifacts": {
+        "consent.json": "084f3a26e78c66c71cfe417d5503ba133612b5a8f9ad76f9779d8efc56431aa5",
+        "intent.png": "6ba02e2d8136aa7b5f7b335902b58ebebf96e9926d1a55328df75014ffba3a56"
+      }
+    },
+    "quota": {
+      "state": "passed",
+      "command": [
+        "python3",
+        "-B",
+        "sims/scripts/routing.py",
+        "--out",
+        "{out}"
+      ],
+      "exit": 0,
+      "artifacts": {
+        "billing.png": "fdc022de677fcc3b32659aecda1cf2f2b51a36e89ccb884abcce9b976730f2ab",
+        "expiry.png": "13c66a6fa0e51168245c419c9de91c036ce98f8457a7c27d7d11e7140b587f96",
+        "focus.png": "adcd2fbdb84443d6f59fa660299bd27fbe3cea8441f6d790d16e1c3911239b67",
+        "routing.json": "7f94e39583933dc90e78316848b67d84e25e6b8b7fdc6b428b923e5c419b9fb7",
+        "touch.png": "4db173f63658684715764a49335cdd8349021cae114aea92826cdf9aeae88a59",
+        "why.png": "e255901879c622a355bff4c33610f87d958559a26927a3bc946fb56bf18b274d",
+        "work-key.png": "6f0b8bf03525862747abf28c9d18084b6019dff553d146a1783eb8471d1684df",
+        "workload.png": "50d4e441e5bb2f5fd524f8e560b681b62f9e17e9dbdbefcb1e27a4fe9fb3ffb1"
+      }
+    },
+    "keys": {
+      "state": "passed",
+      "command": [
+        "python3",
+        "-B",
+        "sims/scripts/session_billing.py",
+        "--binary",
+        "{binary}",
+        "--out",
+        "{out}"
+      ],
+      "exit": 0,
+      "artifacts": {
+        "billing.json": "d2f96a5b2abeee8d9be3b429f055dd4892e035ca4743b233a0b6d5c738d8b06d"
+      }
+    },
+    "proof": {
+      "state": "passed",
+      "command": [
+        "python3",
+        "-B",
+        "experiments/desktop/verification.py",
+        "--binary",
+        "{binary}",
+        "--out",
+        "{out}"
+      ],
+      "exit": 0,
+      "artifacts": {
+        "verification.json": "f93f73d2508e3f9e82754091f4f3b9960751f8ebb79415cf1d170233ae0c5f46"
+      }
+    },
+    "history": {
+      "state": "passed",
+      "command": [
+        "python3",
+        "-B",
+        "sims/scripts/file_history.py",
+        "--binary",
+        "{binary}",
+        "--out",
+        "{out}"
+      ],
+      "exit": 0,
+      "artifacts": {
+        "history.json": "558f9ebe165c7c02eb181bd51b9737d2b14d206eb409f63a18e05f213705f47c",
+        "report-1180.png": "2ea5cc1624d8c959bddc8214577c03d4bb0686b624286f4925398868b6116206",
+        "report-320.png": "c10654f6324ea781db4c0af287e59b9afcb6c8005ccd277922b3e390d38009e8",
+        "result-1180.png": "f49cbb84d7196eaa50b6ee39c190584a5a65a96dbfc3bf4d603fe8388c373e06",
+        "result-320.png": "e95988f0ee8ec8bf544acefd24a423481c1adad69f9756913ec5536b5dba6d8c"
+      }
+    },
+    "compare": {
+      "state": "passed",
+      "command": [
+        "python3",
+        "-B",
+        "experiments/desktop/result_review.py",
+        "--binary",
+        "{binary}",
+        "--browser",
+        "all",
+        "--all-sizes",
+        "--large"
+      ],
+      "exit": 0,
+      "artifacts": {
+        "summary.txt": "b48b2ef2c5521d3f62ed1a1f5985de5faa848c0e60f9ec27967cd6ac2e4e8aee"
+      }
+    },
+    "handoff": {
+      "state": "passed",
+      "command": [
+        "python3",
+        "-B",
+        "experiments/desktop/handoff_checks.py",
+        "--binary",
+        "{binary}",
+        "--suite",
+        "controls"
+      ],
+      "exit": 0,
+      "artifacts": {
+        "summary.txt": "9a6fdde56a5f2a86174f3f3e06ef048d2c6772b5a0894e688843b6bf8dad9eeb"
+      }
+    },
+    "oversight": {
+      "state": "passed",
+      "command": [
+        "python3",
+        "-B",
+        "experiments/desktop/supervision_checks.py",
+        "--binary",
+        "{binary}",
+        "--out",
+        "{out}"
+      ],
+      "exit": 0,
+      "artifacts": {
+        "oversight.json": "f8d3c90ffe1bd476ed4f26a03ca3db14e7645dcee0a5e817a40a97c11719d38e"
+      }
+    },
+    "apply": {
+      "state": "passed",
+      "command": [
+        "python3",
+        "-B",
+        "sims/scripts/journey.py",
+        "--binary",
+        "{binary}",
+        "--out",
+        "{out}",
+        "--early"
+      ],
+      "exit": 0,
+      "artifacts": {
+        "chromium-auto/checked.png": "2245f081bb160886a618369dc05018443a7099e8124d97abf41c83129d18080a",
+        "chromium-auto/checking.png": "79814539ae374a0e365298cf1103cc688268f5a6aba8affa27341d843c385dcd",
+        "chromium-auto/diff.png": "db1cf41e064d8e0fd6cfa81513bc1937f036cf561d325e420471191e2db47789",
+        "chromium-auto/early.json": "0399a5cf52b7fb0ebaad1ffd17491594daaf20f2a97f75ce4723bb11321d473e",
+        "chromium-auto/observed.json": "0de07c43e73d5805d3b1ea86cda720f7ba63c9387025465207e3cb5059b98d1b",
+        "chromium-auto/ready.png": "7f886ff560000d91c87a520908a67b4cbd841b196ef9ac9a54214b3e04ff88c5",
+        "chromium-auto/reopen.png": "7f886ff560000d91c87a520908a67b4cbd841b196ef9ac9a54214b3e04ff88c5",
+        "chromium-auto/return.png": "25d5075cb35627600c9ae8501bd270a70a29a1404f86a26d193d43522309b619",
+        "chromium-review/checked.png": "9aa2e2ca35d9afcce5bafb1f96ea462ad1389688c645cfc2c705746dbbcdaa13",
+        "chromium-review/checking.png": "7f8552557d6f5bb56f56fab97f34436373cd24ba9f3ffdd77705a13381e24dde",
+        "chromium-review/compose.png": "9aa2e2ca35d9afcce5bafb1f96ea462ad1389688c645cfc2c705746dbbcdaa13",
+        "chromium-review/diff.png": "6356f6d670843f3dde0ee34a3ff2a59aa4993f9b779e578b52ef0f2aa3a9820d",
+        "chromium-review/early.json": "0399a5cf52b7fb0ebaad1ffd17491594daaf20f2a97f75ce4723bb11321d473e",
+        "chromium-review/observed.json": "0de07c43e73d5805d3b1ea86cda720f7ba63c9387025465207e3cb5059b98d1b",
+        "chromium-review/plan.png": "388b2c30390525d8d12800c8cf894c24a554dc0ba6f5b2d89cee820b4d4fb946",
+        "chromium-review/ready.png": "140f83e469c35d0e019fb3a8b980ab517c7baae430955a0bb2e22400a14e2a5d",
+        "chromium-review/reopen.png": "98bf43b41a20b2c03adb18806ad0fd326c30d46a5d48c639f3ccb960fea4d1e9",
+        "chromium-review/return.png": "c927f2a208a74da544591d548266bdb1e1a411eea1c0131c5d7197e093b1de1e",
+        "chromium-review/verified.png": "d9cef50c91e41985a703dd37a13cb1e84b8820c42ff4931999327ddf7d6ad0ea",
+        "firefox-auto/checked.png": "1c184b37ab50e9387c66b861fc361688b36ec2be450af38742a348f874bd293f",
+        "firefox-auto/checking.png": "2ce8fa5c0296714230ce504f5c104c576e68b7c8e544001aa98a8c81cb437319",
+        "firefox-auto/diff.png": "7de9b58a4be1cb711b82c245be3c303ebb5fdedc9cdd6b4478cd5d9bb6315cd9",
+        "firefox-auto/early.json": "0399a5cf52b7fb0ebaad1ffd17491594daaf20f2a97f75ce4723bb11321d473e",
+        "firefox-auto/observed.json": "0de07c43e73d5805d3b1ea86cda720f7ba63c9387025465207e3cb5059b98d1b",
+        "firefox-auto/ready.png": "27a4baf50449e6ec29ef65f5f2bc387a5c4fe1044816718ca6115dd624f5a764",
+        "firefox-auto/reopen.png": "27a4baf50449e6ec29ef65f5f2bc387a5c4fe1044816718ca6115dd624f5a764",
+        "firefox-auto/return.png": "3a0cf1f9a0a82d92ea10c2a071a13e5ee057f92dfd876851d6fa8126a240333c",
+        "firefox-review/checked.png": "dad6c532d5a358a72220101badc60b8112e5e257ddda938ac5ec0b5cdecf46ad",
+        "firefox-review/checking.png": "d83c28d47b6f628fa318cfbaa515c6e3411ef86c58f2267ec5323166bf228382",
+        "firefox-review/compose.png": "dad6c532d5a358a72220101badc60b8112e5e257ddda938ac5ec0b5cdecf46ad",
+        "firefox-review/diff.png": "040ce131c4b3a9b4e785ea9fd0412d12019e4c2461094478090c973b506d9c8c",
+        "firefox-review/early.json": "0399a5cf52b7fb0ebaad1ffd17491594daaf20f2a97f75ce4723bb11321d473e",
+        "firefox-review/observed.json": "0de07c43e73d5805d3b1ea86cda720f7ba63c9387025465207e3cb5059b98d1b",
+        "firefox-review/plan.png": "a7f8dfc2765293ec828f3bf09406e783f5d03ca20ce132207daafcba362b7c3e",
+        "firefox-review/ready.png": "e36b80557e08295887ac8101bd45bef0da52b2da5a3ed5f429be3ffe1e74fa9d",
+        "firefox-review/reopen.png": "9f5726095d50b25f6cb60bf474ea110c8d735927428743559fdfacd42d28bdfa",
+        "firefox-review/return.png": "09933999a287ce7863a10b7323393e4eeb8bb2689b6bbb3397d40b74177928be",
+        "firefox-review/verified.png": "da05684b460fdc3c36e6256a8550cbd6e0059e78e96c0d2e8233c316a2ebd132",
+        "webkit-auto/checked.png": "633417c8417d144c281bef740ab642a4c36790e7be50b7f25e5a90beb18a56de",
+        "webkit-auto/checking.png": "168fd0edd8a37c3ab63e4f1dc649a03c69ebe742e96b2ff07fd651fdfc66f797",
+        "webkit-auto/diff.png": "feb08f2899457e5fd9177626cae0997e3804bdcba5b1867442858206bca882c3",
+        "webkit-auto/early.json": "0399a5cf52b7fb0ebaad1ffd17491594daaf20f2a97f75ce4723bb11321d473e",
+        "webkit-auto/observed.json": "0de07c43e73d5805d3b1ea86cda720f7ba63c9387025465207e3cb5059b98d1b",
+        "webkit-auto/ready.png": "ec9e67e78319d3a0ab1d91693680cf0290a8eb5e1619d391442b3ce5f9d56974",
+        "webkit-auto/reopen.png": "ec9e67e78319d3a0ab1d91693680cf0290a8eb5e1619d391442b3ce5f9d56974",
+        "webkit-auto/return.png": "ec648b7cd8051e3830b48119e76cc10449a9c058bbb96b9ff47e9640f8775e7e",
+        "webkit-review/checked.png": "e38cd4b77f318597ca095d0590db6f64bd21ea8b18120fcece5c3487a5e66dd1",
+        "webkit-review/checking.png": "6919c6197e4be1874bb834f0a986df52649246e0be9ff4f7c0a400763c7c174c",
+        "webkit-review/compose.png": "e38cd4b77f318597ca095d0590db6f64bd21ea8b18120fcece5c3487a5e66dd1",
+        "webkit-review/diff.png": "04311af074e587e75192ec504b5330b2df867e880ac4faf9b67d8c93f56010dc",
+        "webkit-review/early.json": "0399a5cf52b7fb0ebaad1ffd17491594daaf20f2a97f75ce4723bb11321d473e",
+        "webkit-review/observed.json": "0de07c43e73d5805d3b1ea86cda720f7ba63c9387025465207e3cb5059b98d1b",
+        "webkit-review/plan.png": "4fe540c42f75d585798f07f13008636e1940eab6627e7a86df14dfd2fed8f475",
+        "webkit-review/ready.png": "3a9d953d4a66ce283cf73975c405bc32f97e2389b193390945cdb5c273c03591",
+        "webkit-review/reopen.png": "5290687008cb0f50a98c3718d3c518d645477ab31a8c1996594a734636414a73",
+        "webkit-review/return.png": "425126149fd57daee1e54fa21bea2a37033d48cf31df24de2ee606862d435058",
+        "webkit-review/verified.png": "08833841e4e9e079ff3444b405f5e095591a877a80d9f0529a61dd5e4125bf47"
+      }
+    },
+    "site": {
+      "state": "passed",
+      "command": [
+        "python3",
+        "-B",
+        "sims/scripts/site.py",
+        "--shots",
+        "{out}"
+      ],
+      "exit": 0,
+      "artifacts": {
+        "home-1366.png": "75a172386dc29927d571c1e9ae6964783d09ca036fc5ab237882aa536ccb5caa",
+        "home-360.png": "3547845e37044a00d8a88074ee911df7822924d99675b8b4038e273d74084e03",
+        "home-768.png": "f28ec19873a6abd5ca89cf3a4569edb200ffcc4ca243da5a72a11c715749c231",
+        "home-en-1366.png": "def300d0230445f3b6acce6fa121a413c4e4d49f8e640c7d8ac14a345faac79c",
+        "home-en-360.png": "8ac4b1a481c96f909f7a61868bb9ab3aa6f3a6fc25464f19c57c4780afc40cef",
+        "home-en-768.png": "1f1d992080d0b15fbb4aee4b4134179673144171d1f4f09446552bced770479b",
+        "home-en-try-1366.png": "4d73d6dbbfae29f5d8f66dfcdf40726caca200af8cf31332fe85717500626598",
+        "home-en-try-360.png": "33b016595a930a766b35a49d149b04b781e06aa01fa78dff84d2e3478e2d6b36",
+        "home-en-try-768.png": "63dae45ab7f72fcb2f04552188570c8feea257e45276569c9c5f2cfb0f4902e1",
+        "home-try-1366.png": "305c5d803c376efb0f5adb49073cf94585e6105a08f33c6af6c55f2dd194c87a",
+        "home-try-360.png": "0e0a2d301439f961fb79bbe644c2a33a2d57381ab58aeddc6b5e704ee870695a",
+        "home-try-768.png": "49bde6ae21741c18d00ed7535d721dbc3c3af78b5bcb13f161a25102d383eddc",
+        "site-1366.png": "660d45b888e027ea60503cfd82fb6a1f298010ce83328c6b61ac654481c3ca6a",
+        "site-360.png": "289086c8ca05e13d7bfeba803267bf9d2c33db873887c1e9a990576cc7b92f68",
+        "site-768.png": "bd8fd1872c4f41d7373f009ab6397fbbd768b3a4c606e542546d74db934a355c",
+        "site-en-1366.png": "e83b9107bf5d62f3a25a2667af7e3e9e5bd7df03e7266d8d19dbcd2e33be084e",
+        "site-en-360.png": "7e7299072ccc8ababb3e15edbac92b06ee74201f66ff9f4fb980c0b2ed262b24",
+        "site-en-768.png": "98101cb0d11f710ed6e65692882b86c81984391f44d72b078afc71df04337af7",
+        "site-en-try-1366.png": "b5227e81e07244a45a454026dc81fcc59f38048ab3088b52bc178874f2b29a1c",
+        "site-en-try-360.png": "798ef6b577a1161362d29204952e2dd3ec4bf2ec505613f0960767ea532ce7e6",
+        "site-en-try-768.png": "ca819f1ee693808e2992b34bed4315c24c38e5e5129b4bea12c8d69d43628143",
+        "site-try-1366.png": "27cbe7c9695a3294af3b06240e004bb1f51dc94472e96638904fd2a6d7b6c266",
+        "site-try-360.png": "0eb9f0eb130cb9aa6118539f9db2ecfb6b85c053931765153778cd6d08c64445",
+        "site-try-768.png": "c1885b092eb5720279482e606ab2589dd57f3378fe7f1ebff6c3bd9762a70bb6",
+        "summary.txt": "99dcd71a9dd8bdfa04de9ba49b55d619df0ddb25c57ee13a03e4de80aeea5200"
+      }
+    },
+    "phone": {
+      "state": "passed",
+      "command": [
+        "node",
+        "tests/mobile.mjs"
+      ],
+      "exit": 0,
+      "artifacts": {
+        "summary.txt": "962a63f5d25ecf651525e07582e319df4f2f0a1d000629f6ccdebfcc4dbcf0d7"
+      }
+    }
+  },
+  "binary": {
+    "profile": "release",
+    "sha256": "ec131d282aa734ab5323f1b8058da3e180d21b7447ed2e6b2f95dccc89df30bf"
+  },
+  "finished": "2027-01-02T02:57:06.488404+00:00"
+}

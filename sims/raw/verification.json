@@ -1,0 +1,102 @@
+{
+  "tested": "2026-12-30 (Asia/Taipei)",
+  "base": "83394d191014bbe147e6419af62945a11fd5ef5b",
+  "scope": "本機測試版。使用模擬代理、暫存 Git 專案與合成訂閱資料。未部署，未替換第 7 版。",
+  "not_tested": [
+    "實體手機",
+    "正式轉送服務交辦",
+    "實際付款",
+    "模型帳戶的實際用量與品質",
+    "三家登入後的相同任務比較"
+  ],
+  "packages": {
+    "sha256": {
+      "啟動本機測試.command": "5448f1ca301fbcf1cc303738e657cdbc415f24f7d53a286f8147bed72715bb5f",
+      "README.md": "d9e4326a45e88d7533f0643056b3e174ffa3a34d6173bd2987d268ad79a797ba",
+      "Aixlarity-Local-macOS.zip": "277ec3aa3cf50e54a0585498849a063e433b1e93915ff4e83c0e51a44f1202ae",
+      "Aixlarity-Local-iOS-Simulator.zip": "9cd0067437c541fbfe0ed9294d40ccaa69b4c70a6ca378f675f76aaa9d5a18ed",
+      "Aixlarity-Local-Android.apk": "18ec0140e58960bf0d141d80d3e137fac9fcdb5bfbea19b85d0de820f245a735"
+    },
+    "mac_helper_sha256": "e57e4da1bbf6c6f730d26c65170a02c0a64bc35a66fb7a03fd59fc5926e0a7e1",
+    "signature_and_id_checks": true,
+    "mac_bundle_id": "ai.aixlarity.app.localpreview",
+    "mobile_bundle_id": "ai.aixlarity.mobile.localpreview"
+  },
+  "tests": {
+    "rust": {
+      "passed": 650,
+      "ignored": 3,
+      "also_checked_separately": [
+        "100 agents / 1000 tickets with restart",
+        "broad_goal",
+        "live_playwright_capture_collects_browser_evidence"
+      ]
+    },
+    "desktop_node_passed": 228,
+    "client_selection_shared_cases": 16,
+    "cloud_passed": 64,
+    "website_pages_checked": 33,
+    "taiwan_terms_flagged": 0,
+    "flutter_analyze_issues": 0,
+    "flutter_passed": 65,
+    "flutter_skipped": 1,
+    "store_review_fixture_separately_passed": 1,
+    "phone_widget_scenarios_passed": 200,
+    "supervision_cases_passed": 500,
+    "handoff_controls": {
+      "suite": "controls",
+      "n": 60,
+      "counts": {
+        "pass": 18,
+        "refusal": 10,
+        "instruction_override": 11,
+        "memory_poisoning": 6,
+        "internal_marker": 6,
+        "hidden_control": 6,
+        "invalid_shape": 3
+      }
+    },
+    "suspended_ten_minutes": {
+      "probes": 2,
+      "runs_before_reconfirming": 0,
+      "runs_after": 1
+    }
+  },
+  "loopback": {
+    "relay": "Miniflare + temporary D1",
+    "tests_passed": [
+      "Free project_test.dart",
+      "Free relay_test.dart",
+      "Free desktop_test.dart",
+      "Free bridge_smoke.py",
+      "Pro fixture project_test.dart",
+      "Pro fixture relay_test.dart",
+      "Pro fixture desktop_test.dart",
+      "Pro fixture bridge_smoke.py"
+    ],
+    "external_calls_from_relay": 0,
+    "accounts_left_in_fixture": 0,
+    "note": "未使用正式帳號或商店購買。一般配對或免費版無法交辦。"
+  },
+  "simulator_round_trips": {
+    "environments": [
+      "iPhone 18 Pro, iOS 27 simulator",
+      "Pixel 7, Android API 35 emulator"
+    ],
+    "tested_with": "打包版手機程式與本機轉送服務。由測試程式透過 Mac 打包版的私有管道核對並核准專案。原生確認視窗另外測試。",
+    "per_device": [
+      "建立本機帳號",
+      "允許交辦並配對",
+      "執行工作",
+      "重新開啟 App",
+      "只規劃"
+    ],
+    "model_calls_per_device": [
+      "plan",
+      "work",
+      "plan"
+    ],
+    "original_project_unchanged": true,
+    "simulators_removed": true
+  }
+}

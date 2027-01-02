@@ -1,0 +1,53 @@
+{
+  "chromium-client": {
+    "jump_parallel": true,
+    "jump_reviewer": true,
+    "jump_executor": true,
+    "adjacent_explanation": true,
+    "trace_allocation": true,
+    "expired_distinct": true,
+    "preserve_client": true
+  },
+  "chromium-billing": {
+    "personal_visible": true,
+    "cancel_safe": true,
+    "blocked_during_edit": true,
+    "label_changed": true,
+    "no_persistence": true,
+    "only_explicit_key": true
+  },
+  "webkit-client": {
+    "jump_parallel": true,
+    "jump_reviewer": true,
+    "jump_executor": true,
+    "adjacent_explanation": true,
+    "trace_allocation": true,
+    "expired_distinct": true,
+    "preserve_client": true
+  },
+  "webkit-billing": {
+    "personal_visible": true,
+    "cancel_safe": true,
+    "blocked_during_edit": true,
+    "label_changed": true,
+    "no_persistence": true,
+    "only_explicit_key": true
+  },
+  "firefox-client": {
+    "jump_parallel": true,
+    "jump_reviewer": true,
+    "jump_executor": true,
+    "adjacent_explanation": true,
+    "trace_allocation": true,
+    "expired_distinct": true,
+    "preserve_client": true
+  },
+  "firefox-billing": {
+    "personal_visible": true,
+    "cancel_safe": true,
+    "blocked_during_edit": true,
+    "label_changed": true,
+    "no_persistence": true,
+    "only_explicit_key": true
+  }
+}

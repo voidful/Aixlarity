@@ -15,7 +15,7 @@ from functools import partial
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from panel import AGENTS, NAMES, address, expect, project, require, sync_playwright
+from panel import AGENTS, NAMES, address, expect, project, require, sync_playwright, workspace_panel
 from recap import DesktopTab, desktop, environment
 
 TEAM = '.views button[data-view="team"]'
@@ -113,8 +113,7 @@ class Dispatch(DesktopTab):
 
     def create(self):
         p = self.page
-        expect(p.locator(".members")).to_be_visible()
-        p.locator("details:has(textarea[name=json]) > summary").click()
+        workspace_panel(p, "import")
         p.fill("textarea[name=json]", json.dumps(self.goal, ensure_ascii=False))
         p.click("form:has(textarea[name=json]) button")
         expect(p.locator(".head h1")).to_have_text(self.goal["title"])

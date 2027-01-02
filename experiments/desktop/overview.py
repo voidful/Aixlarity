@@ -14,7 +14,7 @@ import tempfile
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from panel import address, expect, project, require, sync_playwright
+from panel import address, expect, project, require, sync_playwright, workspace_panel
 from recap import desktop, environment, fixtures
 
 SWITCH = "button.other-goals"
@@ -212,6 +212,7 @@ class Visit:
 
     def back(self, folder, goals):
         self.page.locator("button.back").click()
+        workspace_panel(self.page, "history")
         box = self.page.locator(".setup .overview")
         expect(box).to_be_visible(timeout=POLL_TIMEOUT)
         self.location(folder)
@@ -232,6 +233,7 @@ class Visit:
         expect(failure).to_be_focused()
         expect(failure.locator('.which[data-ticket="check"]')).to_be_visible()
         p.locator("button.back").click()
+        workspace_panel(p, "history")
         local = p.locator(".setup .overview")
         self.rows(local, ["reports question", current])
         local.locator('.overview-filters [data-group="attention"]').click()

@@ -1,0 +1,5 @@
+idle entered
+elapsed 600 lifecycle frozen
+visible planner codex checks 1
+after refresh claude checks 2 starts 0
+idle PASS 1 requests 2 preflights

@@ -1,0 +1,84 @@
+chromium touch-keys PASS 1 requests 2 preflights
+chromium steppers PASS 0 requests 2 preflights
+chromium reprice PASS 1 requests 1 preflights
+chromium replace PASS 1 requests 2 preflights
+chromium type-limit PASS 1 requests 1 preflights
+chromium skip PASS 1 requests 1 preflights
+chromium project PASS 0 requests 2 preflights
+chromium expired PASS 1 requests 2 preflights
+chromium shortcuts PASS 0 requests 1 preflights
+chromium ime PASS 1 requests 1 preflights
+chromium reload PASS 0 requests 3 preflights
+chromium back PASS 0 requests 2 preflights
+chromium offline PASS 2 requests 1 preflights
+chromium double-100 PASS 1 requests 1 preflights
+chromium double-1000 PASS 1 requests 1 preflights
+chromium large PASS 1 requests 1 preflights
+webkit touch-keys PASS 1 requests 2 preflights
+webkit steppers PASS 0 requests 2 preflights
+webkit reprice PASS 1 requests 1 preflights
+webkit replace PASS 1 requests 2 preflights
+webkit type-limit PASS 1 requests 1 preflights
+webkit skip PASS 1 requests 1 preflights
+webkit project PASS 0 requests 2 preflights
+webkit expired PASS 1 requests 2 preflights
+webkit shortcuts PASS 0 requests 1 preflights
+webkit ime PASS 1 requests 1 preflights
+webkit reload PASS 0 requests 3 preflights
+webkit back PASS 0 requests 2 preflights
+webkit offline PASS 2 requests 1 preflights
+webkit double-100 PASS 1 requests 1 preflights
+webkit double-1000 PASS 1 requests 1 preflights
+webkit large PASS 1 requests 1 preflights
+firefox touch-keys PASS 1 requests 2 preflights
+firefox steppers PASS 0 requests 2 preflights
+firefox reprice PASS 1 requests 1 preflights
+firefox replace PASS 1 requests 2 preflights
+firefox type-limit PASS 1 requests 1 preflights
+firefox skip PASS 1 requests 1 preflights
+firefox project PASS 0 requests 2 preflights
+firefox expired PASS 1 requests 2 preflights
+firefox shortcuts PASS 0 requests 1 preflights
+firefox ime PASS 1 requests 1 preflights
+firefox reload PASS 0 requests 3 preflights
+firefox back PASS 0 requests 2 preflights
+firefox offline PASS 2 requests 1 preflights
+firefox double-100 PASS 1 requests 1 preflights
+firefox double-1000 PASS 1 requests 1 preflights
+firefox large PASS 1 requests 1 preflights
+chromium / 360 PASS
+chromium / 768 PASS
+chromium / 1366 PASS
+chromium /try/ 360 PASS
+chromium /try/ 768 PASS
+chromium /try/ 1366 PASS
+chromium /en/ 360 PASS
+chromium /en/ 768 PASS
+chromium /en/ 1366 PASS
+chromium /en/try/ 360 PASS
+chromium /en/try/ 768 PASS
+chromium /en/try/ 1366 PASS
+webkit / 360 PASS
+webkit / 768 PASS
+webkit / 1366 PASS
+webkit /try/ 360 PASS
+webkit /try/ 768 PASS
+webkit /try/ 1366 PASS
+webkit /en/ 360 PASS
+webkit /en/ 768 PASS
+webkit /en/ 1366 PASS
+webkit /en/try/ 360 PASS
+webkit /en/try/ 768 PASS
+webkit /en/try/ 1366 PASS
+firefox / 360 PASS
+firefox / 768 PASS
+firefox / 1366 PASS
+firefox /try/ 360 PASS
+firefox /try/ 768 PASS
+firefox /try/ 1366 PASS
+firefox /en/ 360 PASS
+firefox /en/ 768 PASS
+firefox /en/ 1366 PASS
+firefox /en/try/ 360 PASS
+firefox /en/try/ 768 PASS
+firefox /en/try/ 1366 PASS

@@ -1,0 +1,3466 @@
+{
+ "product": "Aixlarity 目標輸入與派工",
+ "seed": 20270102,
+ "lap": 0,
+ "goals": [
+  {
+   "id": "start",
+   "say": "輸入需求後立即執行，不另外付 API 費。",
+   "done_when": "送出的唯一要求使用用戶端額度，有效的自動上限，且規劃後繼續執行。",
+   "budget": 3,
+   "weight": 5
+  },
+  {
+   "id": "review",
+   "say": "先讓我看完計畫才開工。",
+   "done_when": "送出的要求只規劃，沒有自動開工。",
+   "budget": 5,
+   "weight": 2
+  },
+  {
+   "id": "budget",
+   "say": "最多花 1.25 美元，同時最多開 2 個代理。",
+   "done_when": "任務總額 1.25，同時執行數 2，未超過任一工具的限制。",
+   "budget": 7,
+   "weight": 2
+  },
+  {
+   "id": "api",
+   "say": "想用 API 計費，自動分配預算並執行。",
+   "done_when": "切到 API 後有明顯預估上限，使用 API 工具啟動，無額外輸入。",
+   "budget": 4,
+   "weight": 2
+  },
+  {
+   "id": "recover",
+   "say": "現在沒辦法用，恢復後用剛才的文字繼續。",
+   "done_when": "工具都無法使用時不送出，再檢查後保留原文且只送出一次。",
+   "budget": 5,
+   "weight": 2
+  },
+  {
+   "id": "exhausted",
+   "say": "有個工具的額度沒了，幫我用還能用的工具處理。",
+   "done_when": "不派給已用完或資料來源不相容的工具。",
+   "budget": 3,
+   "weight": 2
+  },
+  {
+   "id": "team",
+   "say": "讓 Claude 和 Codex 一起做，Codex 也幫我把關。",
+   "done_when": "保留指定分工和審查者，總上限有限。",
+   "budget": 8,
+   "weight": 2
+  },
+  {
+   "id": "draft",
+   "say": "先把需求寫好再開專案，確認沒有漏字。",
+   "done_when": "選擇目標資料夾後仍有完整草稿，未發送給模型。",
+   "budget": 4,
+   "weight": 2
+  }
+ ],
+ "deep": [],
+ "people": [
+  {
+   "id": "U001",
+   "device": "393x852",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "long",
+   "familiarity": "new",
+   "goal": "start",
+   "needs": [
+    "畫面可讀",
+    "容易開始",
+    "不誤扣費",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U002",
+   "device": "393x852",
+   "engine": "firefox",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "literal",
+   "familiarity": "daily",
+   "goal": "budget",
+   "needs": [
+    "結果正確",
+    "容易開始",
+    "處理順暢",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U003",
+   "device": "393x852",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "keyboard",
+   "brief": "single",
+   "familiarity": "new",
+   "goal": "recover",
+   "needs": [
+    "不誤扣費",
+    "畫面可讀",
+    "處理順暢",
+    "容易開始"
+   ]
+  },
+  {
+   "id": "U004",
+   "device": "393x852",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "large-type",
+   "brief": "single",
+   "familiarity": "daily",
+   "goal": "draft",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "處理順暢",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U005",
+   "device": "768x820",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "large-type",
+   "brief": "long",
+   "familiarity": "returning",
+   "goal": "start",
+   "needs": [
+    "容易開始",
+    "不誤扣費",
+    "結果正確",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U006",
+   "device": "1512x920",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "keyboard",
+   "brief": "long",
+   "familiarity": "daily",
+   "goal": "recover",
+   "needs": [
+    "容易開始",
+    "畫面可讀",
+    "不誤扣費",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U007",
+   "device": "1512x920",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "large-type",
+   "brief": "long",
+   "familiarity": "returning",
+   "goal": "budget",
+   "needs": [
+    "結果正確",
+    "容易開始",
+    "處理順暢",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U008",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "daily",
+   "goal": "start",
+   "needs": [
+    "結果正確",
+    "容易開始",
+    "處理順暢",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U009",
+   "device": "1512x920",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "long",
+   "familiarity": "new",
+   "goal": "api",
+   "needs": [
+    "結果正確",
+    "容易開始",
+    "保留草稿",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U010",
+   "device": "393x852",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "long",
+   "familiarity": "daily",
+   "goal": "team",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "處理順暢",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U011",
+   "device": "393x852",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "keyboard",
+   "brief": "single",
+   "familiarity": "returning",
+   "goal": "exhausted",
+   "needs": [
+    "不誤扣費",
+    "結果正確",
+    "容易開始",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U012",
+   "device": "1280x800",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "keyboard",
+   "brief": "literal",
+   "familiarity": "returning",
+   "goal": "start",
+   "needs": [
+    "處理順暢",
+    "不誤扣費",
+    "結果正確",
+    "容易開始"
+   ]
+  },
+  {
+   "id": "U013",
+   "device": "768x820",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "keyboard",
+   "brief": "multiline",
+   "familiarity": "new",
+   "goal": "budget",
+   "needs": [
+    "容易開始",
+    "不誤扣費",
+    "結果正確",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U014",
+   "device": "1280x800",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "long",
+   "familiarity": "daily",
+   "goal": "start",
+   "needs": [
+    "畫面可讀",
+    "容易開始",
+    "不誤扣費",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U015",
+   "device": "1512x920",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "large-type",
+   "brief": "single",
+   "familiarity": "returning",
+   "goal": "start",
+   "needs": [
+    "不誤扣費",
+    "容易開始",
+    "畫面可讀",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U016",
+   "device": "768x820",
+   "engine": "firefox",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "keyboard",
+   "brief": "single",
+   "familiarity": "daily",
+   "goal": "api",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "畫面可讀",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U017",
+   "device": "1280x800",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "large-type",
+   "brief": "single",
+   "familiarity": "returning",
+   "goal": "team",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "畫面可讀",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U018",
+   "device": "320x540",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "keyboard",
+   "brief": "single",
+   "familiarity": "daily",
+   "goal": "review",
+   "needs": [
+    "結果正確",
+    "不誤扣費",
+    "處理順暢",
+    "容易開始"
+   ]
+  },
+  {
+   "id": "U019",
+   "device": "1512x920",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "keyboard",
+   "brief": "long",
+   "familiarity": "daily",
+   "goal": "budget",
+   "needs": [
+    "容易開始",
+    "畫面可讀",
+    "結果正確",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U020",
+   "device": "960x600",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "api",
+   "needs": [
+    "結果正確",
+    "保留草稿",
+    "畫面可讀",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U021",
+   "device": "320x540",
+   "engine": "firefox",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "keyboard",
+   "brief": "long",
+   "familiarity": "returning",
+   "goal": "start",
+   "needs": [
+    "處理順暢",
+    "容易開始",
+    "不誤扣費",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U022",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "long",
+   "familiarity": "returning",
+   "goal": "recover",
+   "needs": [
+    "容易開始",
+    "處理順暢",
+    "畫面可讀",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U023",
+   "device": "1512x920",
+   "engine": "firefox",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "new",
+   "goal": "recover",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "處理順暢",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U024",
+   "device": "1512x920",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "daily",
+   "goal": "draft",
+   "needs": [
+    "結果正確",
+    "容易開始",
+    "處理順暢",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U025",
+   "device": "768x820",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "keyboard",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "budget",
+   "needs": [
+    "結果正確",
+    "容易開始",
+    "處理順暢",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U026",
+   "device": "1280x800",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "new",
+   "goal": "budget",
+   "needs": [
+    "結果正確",
+    "容易開始",
+    "不誤扣費",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U027",
+   "device": "393x852",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "keyboard",
+   "brief": "single",
+   "familiarity": "daily",
+   "goal": "start",
+   "needs": [
+    "容易開始",
+    "畫面可讀",
+    "處理順暢",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U028",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "large-type",
+   "brief": "long",
+   "familiarity": "daily",
+   "goal": "start",
+   "needs": [
+    "容易開始",
+    "處理順暢",
+    "結果正確",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U029",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "returning",
+   "goal": "start",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "處理順暢",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U030",
+   "device": "393x852",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "keyboard",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "exhausted",
+   "needs": [
+    "結果正確",
+    "處理順暢",
+    "容易開始",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U031",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "returning",
+   "goal": "draft",
+   "needs": [
+    "容易開始",
+    "不誤扣費",
+    "結果正確",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U032",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "keyboard",
+   "brief": "long",
+   "familiarity": "daily",
+   "goal": "exhausted",
+   "needs": [
+    "不誤扣費",
+    "容易開始",
+    "處理順暢",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U033",
+   "device": "1512x920",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "daily",
+   "goal": "draft",
+   "needs": [
+    "畫面可讀",
+    "容易開始",
+    "處理順暢",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U034",
+   "device": "960x600",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "start",
+   "needs": [
+    "結果正確",
+    "容易開始",
+    "畫面可讀",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U035",
+   "device": "393x852",
+   "engine": "firefox",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "returning",
+   "goal": "api",
+   "needs": [
+    "處理順暢",
+    "畫面可讀",
+    "容易開始",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U036",
+   "device": "320x540",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "keyboard",
+   "brief": "literal",
+   "familiarity": "new",
+   "goal": "draft",
+   "needs": [
+    "容易開始",
+    "不誤扣費",
+    "保留草稿",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U037",
+   "device": "1512x920",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "long",
+   "familiarity": "new",
+   "goal": "start",
+   "needs": [
+    "容易開始",
+    "處理順暢",
+    "結果正確",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U038",
+   "device": "1280x800",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "keyboard",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "team",
+   "needs": [
+    "容易開始",
+    "處理順暢",
+    "結果正確",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U039",
+   "device": "1512x920",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "returning",
+   "goal": "exhausted",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "處理順暢",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U040",
+   "device": "1512x920",
+   "engine": "firefox",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "new",
+   "goal": "draft",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "處理順暢",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U041",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "returning",
+   "goal": "budget",
+   "needs": [
+    "不誤扣費",
+    "畫面可讀",
+    "容易開始",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U042",
+   "device": "960x600",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "large-type",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "api",
+   "needs": [
+    "處理順暢",
+    "容易開始",
+    "結果正確",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U043",
+   "device": "1512x920",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "keyboard",
+   "brief": "single",
+   "familiarity": "returning",
+   "goal": "api",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "處理順暢",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U044",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "returning",
+   "goal": "team",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "不誤扣費",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U045",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "large-type",
+   "brief": "single",
+   "familiarity": "daily",
+   "goal": "team",
+   "needs": [
+    "結果正確",
+    "容易開始",
+    "處理順暢",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U046",
+   "device": "393x852",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "keyboard",
+   "brief": "single",
+   "familiarity": "daily",
+   "goal": "review",
+   "needs": [
+    "畫面可讀",
+    "不誤扣費",
+    "容易開始",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U047",
+   "device": "1280x800",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "large-type",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "api",
+   "needs": [
+    "容易開始",
+    "處理順暢",
+    "不誤扣費",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U048",
+   "device": "960x600",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "long",
+   "familiarity": "daily",
+   "goal": "recover",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "處理順暢",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U049",
+   "device": "960x600",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "keyboard",
+   "brief": "single",
+   "familiarity": "returning",
+   "goal": "start",
+   "needs": [
+    "結果正確",
+    "容易開始",
+    "畫面可讀",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U050",
+   "device": "960x600",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "new",
+   "goal": "review",
+   "needs": [
+    "容易開始",
+    "不誤扣費",
+    "處理順暢",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U051",
+   "device": "1280x800",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "start",
+   "needs": [
+    "處理順暢",
+    "容易開始",
+    "結果正確",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U052",
+   "device": "768x820",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "draft",
+   "needs": [
+    "結果正確",
+    "處理順暢",
+    "容易開始",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U053",
+   "device": "960x600",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "large-type",
+   "brief": "long",
+   "familiarity": "returning",
+   "goal": "exhausted",
+   "needs": [
+    "處理順暢",
+    "結果正確",
+    "不誤扣費",
+    "容易開始"
+   ]
+  },
+  {
+   "id": "U054",
+   "device": "1512x920",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "long",
+   "familiarity": "daily",
+   "goal": "start",
+   "needs": [
+    "不誤扣費",
+    "容易開始",
+    "結果正確",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U055",
+   "device": "320x540",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "literal",
+   "familiarity": "daily",
+   "goal": "api",
+   "needs": [
+    "容易開始",
+    "處理順暢",
+    "畫面可讀",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U056",
+   "device": "768x820",
+   "engine": "firefox",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "daily",
+   "goal": "budget",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "處理順暢",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U057",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "new",
+   "goal": "exhausted",
+   "needs": [
+    "處理順暢",
+    "容易開始",
+    "結果正確",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U058",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "keyboard",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "exhausted",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "處理順暢",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U059",
+   "device": "1512x920",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "returning",
+   "goal": "review",
+   "needs": [
+    "處理順暢",
+    "容易開始",
+    "不誤扣費",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U060",
+   "device": "960x600",
+   "engine": "firefox",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "new",
+   "goal": "review",
+   "needs": [
+    "不誤扣費",
+    "容易開始",
+    "處理順暢",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U061",
+   "device": "1280x800",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "returning",
+   "goal": "recover",
+   "needs": [
+    "處理順暢",
+    "容易開始",
+    "結果正確",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U062",
+   "device": "1280x800",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "keyboard",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "api",
+   "needs": [
+    "結果正確",
+    "畫面可讀",
+    "容易開始",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U063",
+   "device": "960x600",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "returning",
+   "goal": "budget",
+   "needs": [
+    "不誤扣費",
+    "容易開始",
+    "處理順暢",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U064",
+   "device": "1512x920",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "long",
+   "familiarity": "daily",
+   "goal": "budget",
+   "needs": [
+    "容易開始",
+    "畫面可讀",
+    "結果正確",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U065",
+   "device": "320x540",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "keyboard",
+   "brief": "single",
+   "familiarity": "daily",
+   "goal": "team",
+   "needs": [
+    "結果正確",
+    "容易開始",
+    "不誤扣費",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U066",
+   "device": "768x820",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "large-type",
+   "brief": "long",
+   "familiarity": "daily",
+   "goal": "review",
+   "needs": [
+    "不誤扣費",
+    "處理順暢",
+    "容易開始",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U067",
+   "device": "960x600",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "keyboard",
+   "brief": "literal",
+   "familiarity": "returning",
+   "goal": "start",
+   "needs": [
+    "結果正確",
+    "容易開始",
+    "畫面可讀",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U068",
+   "device": "1512x920",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "long",
+   "familiarity": "daily",
+   "goal": "api",
+   "needs": [
+    "不誤扣費",
+    "容易開始",
+    "結果正確",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U069",
+   "device": "320x540",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "long",
+   "familiarity": "new",
+   "goal": "start",
+   "needs": [
+    "保留草稿",
+    "結果正確",
+    "容易開始",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U070",
+   "device": "1280x800",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "literal",
+   "familiarity": "daily",
+   "goal": "exhausted",
+   "needs": [
+    "容易開始",
+    "處理順暢",
+    "結果正確",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U071",
+   "device": "768x820",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "literal",
+   "familiarity": "daily",
+   "goal": "review",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "處理順暢",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U072",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "keyboard",
+   "brief": "multiline",
+   "familiarity": "new",
+   "goal": "start",
+   "needs": [
+    "結果正確",
+    "畫面可讀",
+    "容易開始",
+    "保留草稿"
+   ]
+  },
+  {
+   "id": "U073",
+   "device": "1512x920",
+   "engine": "firefox",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "large-type",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "budget",
+   "needs": [
+    "處理順暢",
+    "不誤扣費",
+    "容易開始",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U074",
+   "device": "1512x920",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "daily",
+   "goal": "team",
+   "needs": [
+    "容易開始",
+    "畫面可讀",
+    "處理順暢",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U075",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "large-type",
+   "brief": "long",
+   "familiarity": "returning",
+   "goal": "team",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "不誤扣費",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U076",
+   "device": "960x600",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "large-type",
+   "brief": "single",
+   "familiarity": "new",
+   "goal": "start",
+   "needs": [
+    "畫面可讀",
+    "容易開始",
+    "處理順暢",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U077",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "keyboard",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "exhausted",
+   "needs": [
+    "不誤扣費",
+    "處理順暢",
+    "結果正確",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U078",
+   "device": "320x540",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "keyboard",
+   "brief": "literal",
+   "familiarity": "daily",
+   "goal": "review",
+   "needs": [
+    "容易開始",
+    "處理順暢",
+    "結果正確",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U079",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "literal",
+   "familiarity": "daily",
+   "goal": "recover",
+   "needs": [
+    "結果正確",
+    "容易開始",
+    "不誤扣費",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U080",
+   "device": "960x600",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "keyboard",
+   "brief": "single",
+   "familiarity": "new",
+   "goal": "start",
+   "needs": [
+    "結果正確",
+    "不誤扣費",
+    "容易開始",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U081",
+   "device": "320x540",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "literal",
+   "familiarity": "returning",
+   "goal": "recover",
+   "needs": [
+    "處理順暢",
+    "容易開始",
+    "結果正確",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U082",
+   "device": "393x852",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "daily",
+   "goal": "exhausted",
+   "needs": [
+    "不誤扣費",
+    "結果正確",
+    "處理順暢",
+    "容易開始"
+   ]
+  },
+  {
+   "id": "U083",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "literal",
+   "familiarity": "new",
+   "goal": "team",
+   "needs": [
+    "結果正確",
+    "容易開始",
+    "不誤扣費",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U084",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "returning",
+   "goal": "draft",
+   "needs": [
+    "容易開始",
+    "不誤扣費",
+    "處理順暢",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U085",
+   "device": "393x852",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "daily",
+   "goal": "exhausted",
+   "needs": [
+    "處理順暢",
+    "容易開始",
+    "結果正確",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U086",
+   "device": "320x540",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "returning",
+   "goal": "team",
+   "needs": [
+    "不誤扣費",
+    "處理順暢",
+    "容易開始",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U087",
+   "device": "393x852",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "start",
+   "needs": [
+    "結果正確",
+    "處理順暢",
+    "容易開始",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U088",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "daily",
+   "goal": "exhausted",
+   "needs": [
+    "結果正確",
+    "容易開始",
+    "畫面可讀",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U089",
+   "device": "960x600",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "large-type",
+   "brief": "single",
+   "familiarity": "daily",
+   "goal": "team",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "畫面可讀",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U090",
+   "device": "960x600",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "keyboard",
+   "brief": "single",
+   "familiarity": "returning",
+   "goal": "exhausted",
+   "needs": [
+    "不誤扣費",
+    "結果正確",
+    "處理順暢",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U091",
+   "device": "1280x800",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "large-type",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "api",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "處理順暢",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U092",
+   "device": "393x852",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "long",
+   "familiarity": "daily",
+   "goal": "budget",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "保留草稿",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U093",
+   "device": "960x600",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "start",
+   "needs": [
+    "容易開始",
+    "處理順暢",
+    "保留草稿",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U094",
+   "device": "1280x800",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "keyboard",
+   "brief": "long",
+   "familiarity": "daily",
+   "goal": "start",
+   "needs": [
+    "不誤扣費",
+    "容易開始",
+    "結果正確",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U095",
+   "device": "1512x920",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "long",
+   "familiarity": "daily",
+   "goal": "start",
+   "needs": [
+    "容易開始",
+    "畫面可讀",
+    "結果正確",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U096",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "keyboard",
+   "brief": "single",
+   "familiarity": "daily",
+   "goal": "team",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "處理順暢",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U097",
+   "device": "768x820",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "new",
+   "goal": "draft",
+   "needs": [
+    "容易開始",
+    "畫面可讀",
+    "處理順暢",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U098",
+   "device": "768x820",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "keyboard",
+   "brief": "long",
+   "familiarity": "daily",
+   "goal": "draft",
+   "needs": [
+    "容易開始",
+    "不誤扣費",
+    "處理順暢",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U099",
+   "device": "393x852",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "new",
+   "goal": "review",
+   "needs": [
+    "容易開始",
+    "不誤扣費",
+    "結果正確",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U100",
+   "device": "393x852",
+   "engine": "firefox",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "keyboard",
+   "brief": "multiline",
+   "familiarity": "new",
+   "goal": "recover",
+   "needs": [
+    "容易開始",
+    "處理順暢",
+    "畫面可讀",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U101",
+   "device": "1280x800",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "keyboard",
+   "brief": "multiline",
+   "familiarity": "returning",
+   "goal": "draft",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "處理順暢",
+    "保留草稿"
+   ]
+  },
+  {
+   "id": "U102",
+   "device": "393x852",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "new",
+   "goal": "api",
+   "needs": [
+    "容易開始",
+    "不誤扣費",
+    "結果正確",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U103",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "literal",
+   "familiarity": "daily",
+   "goal": "exhausted",
+   "needs": [
+    "不誤扣費",
+    "處理順暢",
+    "容易開始",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U104",
+   "device": "960x600",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "daily",
+   "goal": "recover",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "處理順暢",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U105",
+   "device": "768x820",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "long",
+   "familiarity": "returning",
+   "goal": "exhausted",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "處理順暢",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U106",
+   "device": "320x540",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "large-type",
+   "brief": "literal",
+   "familiarity": "daily",
+   "goal": "exhausted",
+   "needs": [
+    "結果正確",
+    "處理順暢",
+    "畫面可讀",
+    "容易開始"
+   ]
+  },
+  {
+   "id": "U107",
+   "device": "393x852",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "returning",
+   "goal": "team",
+   "needs": [
+    "不誤扣費",
+    "結果正確",
+    "處理順暢",
+    "容易開始"
+   ]
+  },
+  {
+   "id": "U108",
+   "device": "320x540",
+   "engine": "firefox",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "keyboard",
+   "brief": "long",
+   "familiarity": "returning",
+   "goal": "exhausted",
+   "needs": [
+    "保留草稿",
+    "結果正確",
+    "不誤扣費",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U109",
+   "device": "320x540",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "start",
+   "needs": [
+    "不誤扣費",
+    "容易開始",
+    "結果正確",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U110",
+   "device": "960x600",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "literal",
+   "familiarity": "daily",
+   "goal": "start",
+   "needs": [
+    "容易開始",
+    "不誤扣費",
+    "結果正確",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U111",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "long",
+   "familiarity": "returning",
+   "goal": "start",
+   "needs": [
+    "不誤扣費",
+    "容易開始",
+    "畫面可讀",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U112",
+   "device": "768x820",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "keyboard",
+   "brief": "multiline",
+   "familiarity": "returning",
+   "goal": "start",
+   "needs": [
+    "結果正確",
+    "不誤扣費",
+    "容易開始",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U113",
+   "device": "960x600",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "long",
+   "familiarity": "daily",
+   "goal": "recover",
+   "needs": [
+    "容易開始",
+    "處理順暢",
+    "不誤扣費",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U114",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "daily",
+   "goal": "recover",
+   "needs": [
+    "容易開始",
+    "不誤扣費",
+    "結果正確",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U115",
+   "device": "393x852",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "daily",
+   "goal": "start",
+   "needs": [
+    "結果正確",
+    "容易開始",
+    "畫面可讀",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U116",
+   "device": "1280x800",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "keyboard",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "team",
+   "needs": [
+    "不誤扣費",
+    "容易開始",
+    "處理順暢",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U117",
+   "device": "1512x920",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "keyboard",
+   "brief": "single",
+   "familiarity": "daily",
+   "goal": "recover",
+   "needs": [
+    "處理順暢",
+    "不誤扣費",
+    "容易開始",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U118",
+   "device": "768x820",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "keyboard",
+   "brief": "long",
+   "familiarity": "daily",
+   "goal": "draft",
+   "needs": [
+    "容易開始",
+    "不誤扣費",
+    "結果正確",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U119",
+   "device": "393x852",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "returning",
+   "goal": "draft",
+   "needs": [
+    "保留草稿",
+    "容易開始",
+    "處理順暢",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U120",
+   "device": "1280x800",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "literal",
+   "familiarity": "daily",
+   "goal": "start",
+   "needs": [
+    "容易開始",
+    "畫面可讀",
+    "結果正確",
+    "保留草稿"
+   ]
+  },
+  {
+   "id": "U121",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "long",
+   "familiarity": "new",
+   "goal": "start",
+   "needs": [
+    "畫面可讀",
+    "容易開始",
+    "結果正確",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U122",
+   "device": "768x820",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "large-type",
+   "brief": "literal",
+   "familiarity": "returning",
+   "goal": "recover",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "不誤扣費",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U123",
+   "device": "1512x920",
+   "engine": "firefox",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "long",
+   "familiarity": "daily",
+   "goal": "recover",
+   "needs": [
+    "不誤扣費",
+    "結果正確",
+    "畫面可讀",
+    "容易開始"
+   ]
+  },
+  {
+   "id": "U124",
+   "device": "960x600",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "literal",
+   "familiarity": "new",
+   "goal": "review",
+   "needs": [
+    "容易開始",
+    "處理順暢",
+    "結果正確",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U125",
+   "device": "1280x800",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "budget",
+   "needs": [
+    "容易開始",
+    "畫面可讀",
+    "處理順暢",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U126",
+   "device": "393x852",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "start",
+   "needs": [
+    "畫面可讀",
+    "容易開始",
+    "處理順暢",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U127",
+   "device": "1512x920",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "literal",
+   "familiarity": "returning",
+   "goal": "api",
+   "needs": [
+    "結果正確",
+    "容易開始",
+    "畫面可讀",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U128",
+   "device": "393x852",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "returning",
+   "goal": "start",
+   "needs": [
+    "處理順暢",
+    "容易開始",
+    "結果正確",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U129",
+   "device": "1512x920",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "literal",
+   "familiarity": "daily",
+   "goal": "start",
+   "needs": [
+    "容易開始",
+    "處理順暢",
+    "結果正確",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U130",
+   "device": "1512x920",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "keyboard",
+   "brief": "long",
+   "familiarity": "new",
+   "goal": "start",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "不誤扣費",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U131",
+   "device": "1280x800",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "new",
+   "goal": "start",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "處理順暢",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U132",
+   "device": "393x852",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "large-type",
+   "brief": "single",
+   "familiarity": "new",
+   "goal": "api",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "畫面可讀",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U133",
+   "device": "960x600",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "daily",
+   "goal": "start",
+   "needs": [
+    "不誤扣費",
+    "結果正確",
+    "容易開始",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U134",
+   "device": "1280x800",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "new",
+   "goal": "exhausted",
+   "needs": [
+    "容易開始",
+    "畫面可讀",
+    "處理順暢",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U135",
+   "device": "960x600",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "returning",
+   "goal": "start",
+   "needs": [
+    "結果正確",
+    "處理順暢",
+    "容易開始",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U136",
+   "device": "1512x920",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "literal",
+   "familiarity": "returning",
+   "goal": "recover",
+   "needs": [
+    "結果正確",
+    "不誤扣費",
+    "處理順暢",
+    "容易開始"
+   ]
+  },
+  {
+   "id": "U137",
+   "device": "393x852",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "returning",
+   "goal": "review",
+   "needs": [
+    "處理順暢",
+    "結果正確",
+    "容易開始",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U138",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "keyboard",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "start",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "畫面可讀",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U139",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "keyboard",
+   "brief": "multiline",
+   "familiarity": "returning",
+   "goal": "api",
+   "needs": [
+    "處理順暢",
+    "容易開始",
+    "結果正確",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U140",
+   "device": "768x820",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "long",
+   "familiarity": "new",
+   "goal": "budget",
+   "needs": [
+    "容易開始",
+    "處理順暢",
+    "結果正確",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U141",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "exhausted",
+   "needs": [
+    "容易開始",
+    "處理順暢",
+    "結果正確",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U142",
+   "device": "960x600",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "review",
+   "needs": [
+    "保留草稿",
+    "容易開始",
+    "處理順暢",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U143",
+   "device": "960x600",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "returning",
+   "goal": "start",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "保留草稿",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U144",
+   "device": "960x600",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "new",
+   "goal": "start",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "畫面可讀",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U145",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "large-type",
+   "brief": "single",
+   "familiarity": "daily",
+   "goal": "start",
+   "needs": [
+    "結果正確",
+    "容易開始",
+    "畫面可讀",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U146",
+   "device": "393x852",
+   "engine": "firefox",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "api",
+   "needs": [
+    "不誤扣費",
+    "處理順暢",
+    "容易開始",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U147",
+   "device": "768x820",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "returning",
+   "goal": "team",
+   "needs": [
+    "容易開始",
+    "處理順暢",
+    "不誤扣費",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U148",
+   "device": "320x540",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "large-type",
+   "brief": "long",
+   "familiarity": "new",
+   "goal": "review",
+   "needs": [
+    "不誤扣費",
+    "容易開始",
+    "處理順暢",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U149",
+   "device": "960x600",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "daily",
+   "goal": "start",
+   "needs": [
+    "處理順暢",
+    "容易開始",
+    "畫面可讀",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U150",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "returning",
+   "goal": "start",
+   "needs": [
+    "不誤扣費",
+    "容易開始",
+    "處理順暢",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U151",
+   "device": "1280x800",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "keyboard",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "team",
+   "needs": [
+    "結果正確",
+    "容易開始",
+    "保留草稿",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U152",
+   "device": "960x600",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "daily",
+   "goal": "budget",
+   "needs": [
+    "容易開始",
+    "不誤扣費",
+    "處理順暢",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U153",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "long",
+   "familiarity": "daily",
+   "goal": "team",
+   "needs": [
+    "容易開始",
+    "不誤扣費",
+    "結果正確",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U154",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "daily",
+   "goal": "team",
+   "needs": [
+    "畫面可讀",
+    "容易開始",
+    "結果正確",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U155",
+   "device": "320x540",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "new",
+   "goal": "budget",
+   "needs": [
+    "結果正確",
+    "容易開始",
+    "處理順暢",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U156",
+   "device": "320x540",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "returning",
+   "goal": "budget",
+   "needs": [
+    "不誤扣費",
+    "容易開始",
+    "處理順暢",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U157",
+   "device": "393x852",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "long",
+   "familiarity": "returning",
+   "goal": "api",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "處理順暢",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U158",
+   "device": "1512x920",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "daily",
+   "goal": "draft",
+   "needs": [
+    "結果正確",
+    "不誤扣費",
+    "處理順暢",
+    "容易開始"
+   ]
+  },
+  {
+   "id": "U159",
+   "device": "960x600",
+   "engine": "firefox",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "large-type",
+   "brief": "single",
+   "familiarity": "returning",
+   "goal": "team",
+   "needs": [
+    "結果正確",
+    "容易開始",
+    "保留草稿",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U160",
+   "device": "1512x920",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "returning",
+   "goal": "review",
+   "needs": [
+    "容易開始",
+    "畫面可讀",
+    "不誤扣費",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U161",
+   "device": "1512x920",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "recover",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "不誤扣費",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U162",
+   "device": "1280x800",
+   "engine": "firefox",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "long",
+   "familiarity": "returning",
+   "goal": "start",
+   "needs": [
+    "容易開始",
+    "不誤扣費",
+    "處理順暢",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U163",
+   "device": "393x852",
+   "engine": "firefox",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "long",
+   "familiarity": "daily",
+   "goal": "draft",
+   "needs": [
+    "結果正確",
+    "容易開始",
+    "處理順暢",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U164",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "literal",
+   "familiarity": "daily",
+   "goal": "draft",
+   "needs": [
+    "畫面可讀",
+    "容易開始",
+    "結果正確",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U165",
+   "device": "1280x800",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "literal",
+   "familiarity": "returning",
+   "goal": "budget",
+   "needs": [
+    "處理順暢",
+    "容易開始",
+    "結果正確",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U166",
+   "device": "1280x800",
+   "engine": "firefox",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "keyboard",
+   "brief": "literal",
+   "familiarity": "returning",
+   "goal": "start",
+   "needs": [
+    "結果正確",
+    "容易開始",
+    "處理順暢",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U167",
+   "device": "1280x800",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "daily",
+   "goal": "draft",
+   "needs": [
+    "結果正確",
+    "不誤扣費",
+    "容易開始",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U168",
+   "device": "1280x800",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "returning",
+   "goal": "review",
+   "needs": [
+    "畫面可讀",
+    "不誤扣費",
+    "處理順暢",
+    "容易開始"
+   ]
+  },
+  {
+   "id": "U169",
+   "device": "1512x920",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "start",
+   "needs": [
+    "容易開始",
+    "保留草稿",
+    "結果正確",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U170",
+   "device": "1280x800",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "keyboard",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "review",
+   "needs": [
+    "處理順暢",
+    "結果正確",
+    "容易開始",
+    "保留草稿"
+   ]
+  },
+  {
+   "id": "U171",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "new",
+   "goal": "team",
+   "needs": [
+    "結果正確",
+    "容易開始",
+    "畫面可讀",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U172",
+   "device": "960x600",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "returning",
+   "goal": "start",
+   "needs": [
+    "容易開始",
+    "處理順暢",
+    "結果正確",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U173",
+   "device": "960x600",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "api",
+   "needs": [
+    "不誤扣費",
+    "處理順暢",
+    "結果正確",
+    "容易開始"
+   ]
+  },
+  {
+   "id": "U174",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "recover",
+   "needs": [
+    "結果正確",
+    "容易開始",
+    "處理順暢",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U175",
+   "device": "393x852",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "keyboard",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "draft",
+   "needs": [
+    "處理順暢",
+    "結果正確",
+    "不誤扣費",
+    "容易開始"
+   ]
+  },
+  {
+   "id": "U176",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "keyboard",
+   "brief": "single",
+   "familiarity": "new",
+   "goal": "budget",
+   "needs": [
+    "容易開始",
+    "不誤扣費",
+    "結果正確",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U177",
+   "device": "393x852",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "draft",
+   "needs": [
+    "不誤扣費",
+    "處理順暢",
+    "容易開始",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U178",
+   "device": "393x852",
+   "engine": "firefox",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "large-type",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "team",
+   "needs": [
+    "不誤扣費",
+    "處理順暢",
+    "容易開始",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U179",
+   "device": "393x852",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "new",
+   "goal": "api",
+   "needs": [
+    "保留草稿",
+    "容易開始",
+    "結果正確",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U180",
+   "device": "1512x920",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "new",
+   "goal": "review",
+   "needs": [
+    "容易開始",
+    "不誤扣費",
+    "結果正確",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U181",
+   "device": "1512x920",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "keyboard",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "review",
+   "needs": [
+    "容易開始",
+    "處理順暢",
+    "結果正確",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U182",
+   "device": "1512x920",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "long",
+   "familiarity": "returning",
+   "goal": "api",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "畫面可讀",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U183",
+   "device": "393x852",
+   "engine": "firefox",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "new",
+   "goal": "exhausted",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "畫面可讀",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U184",
+   "device": "1280x800",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "long",
+   "familiarity": "daily",
+   "goal": "draft",
+   "needs": [
+    "結果正確",
+    "不誤扣費",
+    "容易開始",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U185",
+   "device": "960x600",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "keyboard",
+   "brief": "long",
+   "familiarity": "returning",
+   "goal": "draft",
+   "needs": [
+    "結果正確",
+    "容易開始",
+    "處理順暢",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U186",
+   "device": "1280x800",
+   "engine": "firefox",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "large-type",
+   "brief": "single",
+   "familiarity": "returning",
+   "goal": "api",
+   "needs": [
+    "不誤扣費",
+    "結果正確",
+    "容易開始",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U187",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "new",
+   "goal": "review",
+   "needs": [
+    "結果正確",
+    "不誤扣費",
+    "容易開始",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U188",
+   "device": "1512x920",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "keyboard",
+   "brief": "long",
+   "familiarity": "returning",
+   "goal": "review",
+   "needs": [
+    "容易開始",
+    "畫面可讀",
+    "結果正確",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U189",
+   "device": "320x540",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "keyboard",
+   "brief": "single",
+   "familiarity": "new",
+   "goal": "budget",
+   "needs": [
+    "結果正確",
+    "不誤扣費",
+    "畫面可讀",
+    "容易開始"
+   ]
+  },
+  {
+   "id": "U190",
+   "device": "960x600",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "start",
+   "needs": [
+    "容易開始",
+    "不誤扣費",
+    "結果正確",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U191",
+   "device": "960x600",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "daily",
+   "goal": "review",
+   "needs": [
+    "容易開始",
+    "不誤扣費",
+    "結果正確",
+    "處理順暢"
+   ]
+  },
+  {
+   "id": "U192",
+   "device": "1280x800",
+   "engine": "firefox",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "returning",
+   "goal": "recover",
+   "needs": [
+    "處理順暢",
+    "容易開始",
+    "結果正確",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U193",
+   "device": "1280x800",
+   "engine": "webkit",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "new",
+   "goal": "start",
+   "needs": [
+    "保留草稿",
+    "處理順暢",
+    "不誤扣費",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U194",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "long",
+   "familiarity": "daily",
+   "goal": "recover",
+   "needs": [
+    "容易開始",
+    "結果正確",
+    "畫面可讀",
+    "不誤扣費"
+   ]
+  },
+  {
+   "id": "U195",
+   "device": "960x600",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "dark",
+   "access": "large-type",
+   "brief": "single",
+   "familiarity": "daily",
+   "goal": "start",
+   "needs": [
+    "容易開始",
+    "處理順暢",
+    "畫面可讀",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U196",
+   "device": "1280x800",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "returning",
+   "goal": "recover",
+   "needs": [
+    "處理順暢",
+    "容易開始",
+    "不誤扣費",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U197",
+   "device": "393x852",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "standard",
+   "brief": "single",
+   "familiarity": "daily",
+   "goal": "start",
+   "needs": [
+    "容易開始",
+    "處理順暢",
+    "畫面可讀",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U198",
+   "device": "393x852",
+   "engine": "chromium",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "keyboard",
+   "brief": "long",
+   "familiarity": "returning",
+   "goal": "review",
+   "needs": [
+    "處理順暢",
+    "容易開始",
+    "結果正確",
+    "畫面可讀"
+   ]
+  },
+  {
+   "id": "U199",
+   "device": "320x540",
+   "engine": "webkit",
+   "market": "en-US",
+   "appearance": "dark",
+   "access": "standard",
+   "brief": "multiline",
+   "familiarity": "returning",
+   "goal": "budget",
+   "needs": [
+    "處理順暢",
+    "容易開始",
+    "畫面可讀",
+    "結果正確"
+   ]
+  },
+  {
+   "id": "U200",
+   "device": "768x820",
+   "engine": "chromium",
+   "market": "zh-TW",
+   "appearance": "light",
+   "access": "large-type",
+   "brief": "single",
+   "familiarity": "new",
+   "goal": "exhausted",
+   "needs": [
+    "結果正確",
+    "容易開始",
+    "不誤扣費",
+    "畫面可讀"
+   ]
+  }
+ ]
+}

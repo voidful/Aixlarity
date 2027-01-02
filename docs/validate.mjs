@@ -246,6 +246,8 @@ const resultControls = [
 ];
 const guideControls = [
   ...resultControls, 'Partial preview',
+  'Key source', 'Key label (optional)', 'How was this estimated?', 'Reading expired',
+  'Checks for this file', 'Edited again', 'Missing evidence',
   'Other goals', 'Across recent projects', 'Goal activity', 'Ready to review', 'Dispatch preview',
   'Reason', 'Sort by', 'Most tickets held up', 'Longest wait', 'Permission needed',
   'Handoff blocked', 'Review needs your attention',

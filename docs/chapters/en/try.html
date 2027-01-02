@@ -3,6 +3,27 @@
         <p class="practice-kicker">Browser demo · Simulated agents</p>
         <h1>Which ticket needs you?</h1>
         <p>Choose “Allow once” or “Deny”, then “Try again” to rerun the failed check. No commands run in this demo.</p>
+        <section class="goal-preview" aria-label="Automatic assignment preview" hidden>
+            <div class="preview-input">
+                <label for="preview-text">What should the agents do?</label>
+                <textarea id="preview-text" rows="2" maxlength="4095" autocomplete="off" spellcheck="false" placeholder="Add recipe search, tests and documentation."></textarea>
+                <div class="preview-action">
+                    <span>Local demo. Nothing is sent.</span>
+                    <button type="button" data-preview-run>Try example</button>
+                </div>
+            </div>
+            <div class="preview-result" hidden>
+                <div class="preview-options" role="group" aria-label="Simulated quota source">
+                    <button type="button" data-preview-source="client" aria-pressed="true">Client quota</button>
+                    <button type="button" data-preview-source="api" aria-pressed="false">API billing</button>
+                </div>
+                <div role="status" aria-live="polite" aria-atomic="true">
+                    <strong data-preview-lead></strong>
+                    <p data-preview-work></p>
+                    <small data-preview-note></small>
+                </div>
+            </div>
+        </section>
         <div class="practice-links">
             <button type="button" data-next-ticket hidden>View ticket</button>
             <a class="try-recap" href="#catch-up">Catch up ↓</a>

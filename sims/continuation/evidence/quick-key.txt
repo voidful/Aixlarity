@@ -1,0 +1,12 @@
+firefox-review early 0 requests 1 notices
+firefox-review {"mixed": false, "dollars": false, "focus_on_preview": true, "poll_count": 1, "history_rows": 1, "focus_on_goal": true, "recent": true, "persisted": 1}
+firefox-auto early 0 requests 1 notices
+firefox-auto {"mixed": false, "dollars": false, "focus_on_preview": true, "poll_count": 1, "history_rows": 1, "focus_on_goal": true, "recent": true, "persisted": 1}
+chromium-review early 0 requests 1 notices
+chromium-review {"mixed": false, "dollars": false, "focus_on_preview": true, "poll_count": 1, "history_rows": 1, "focus_on_goal": true, "recent": true, "persisted": 1}
+chromium-auto early 0 requests 1 notices
+chromium-auto {"mixed": false, "dollars": false, "focus_on_preview": true, "poll_count": 1, "history_rows": 1, "focus_on_goal": true, "recent": true, "persisted": 1}
+webkit-review early 0 requests 1 notices
+webkit-review {"mixed": false, "dollars": false, "focus_on_preview": true, "poll_count": 1, "history_rows": 1, "focus_on_goal": true, "recent": true, "persisted": 1}
+webkit-auto early 0 requests 1 notices
+webkit-auto {"mixed": false, "dollars": false, "focus_on_preview": true, "poll_count": 1, "history_rows": 1, "focus_on_goal": true, "recent": true, "persisted": 1}

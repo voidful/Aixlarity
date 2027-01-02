@@ -1,0 +1,13 @@
+{
+  "work_marked": true,
+  "client_private": true,
+  "stale_budget": true,
+  "unchanged_cap": true,
+  "stale_replace": true,
+  "stale_forget": true,
+  "key_unchanged": true,
+  "replacement": true,
+  "current_cap": true,
+  "no_journal_metadata": true,
+  "forgotten": true
+}
