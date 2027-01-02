@@ -106,7 +106,7 @@ const releases = ['0.26.0', '0.25.0', '0.24.1', '0.24.0', '0.23.0', '0.22.1', '0
     .map(version => ['app-v' + version, 'Release ' + version, '發行版 ' + version]);
 // The stores can receive different builds. Keep the newest first for the
 // guide links, and retain older builds so reviewed responses stay valid.
-const previews = { ios: [7, 6, 5, 4, 3, 2, 1], android: [7, 6, 5, 3, 2, 1] };
+const previews = { ios: [8, 7, 6, 5, 4, 3, 2, 1], android: [8, 7, 6, 5, 3, 2, 1] };
 function previewOption(build) {
     return [`mobile-1.0.0-${build}`, `Preview 1.0.0 (${build})`, `預覽版 1.0.0（${build}）`];
 }

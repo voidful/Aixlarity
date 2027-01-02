@@ -68,7 +68,7 @@ Where did you get stuck? [Desktop analytics](https://aixlarity.com/en/faq/#deskt
 
 ## Follow a goal on your phone
 
-**Local preview** · [Send a new request from a phone](experiments/mobile/README.md#english). Try the offline draft on an iOS simulator or Android emulator. With test Pro access, turn on **Allow requests** and use **Link phone** on your Mac to authorize one project. Encrypted requests expire in transit and can use only signed-in clients or a configured local model. Acceptance and applying changes stay on the computer. Store build 7 uses the existing single-goal link below.
+**Local preview** · [Send a new request from a phone](experiments/mobile/README.md#english). Try the offline draft on an iOS simulator or Android emulator. With test Pro access, turn on **Allow requests** and use **Link phone** on your Mac to authorize one project. Encrypted requests expire in transit and can use only signed-in clients or a configured local model. Acceptance and applying changes stay on the computer. Pair the store build to a goal using the steps below.
 
 Open a goal on desktop 0.24.1 or later and choose **Share → Copy pairing command**. Run the command in a terminal in the project folder. Follow the [mobile pairing guide](https://aixlarity.com/en/many-agents/#mobile) to enter the code and compare the account IDs. In a browser, use a **Full control link** only on your own device because it can approve commands. Use a **Read-only link** to let a colleague see the goal and its code.
 

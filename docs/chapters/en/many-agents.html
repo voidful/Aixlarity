@@ -548,7 +548,7 @@ aixlarity goal explain GOAL_ID --require-checks --json</code></pre></div>
     <h3 id="mobile">Pair the iOS or Android app</h3>
     <p><strong>New requests are in local testing only.</strong> Type a draft on the phone to preview the workflow offline. With Pro, turn on “Allow requests”, choose “Link phone” on your Mac, check the account, project and tools, then choose “Allow this project”.</p>
     <p>Encrypted requests have a 30-second delivery window. The desktop checks tools and quota, then uses only signed-in clients or a configured local model. The chosen tool may share content with its provider. Choose “Plan first” to stop before dispatch. You apply results on the desktop.</p>
-    <h4>Link an existing goal in build 7</h4>
+    <h4>Link an existing goal on your phone</h4>
     <p>On Android, <a href="/en/android/">join the Google Play closed test</a> first. Try the offline demo without pairing or subscribing.</p>
     <ol>
         <li><strong>Get a code on your phone.</strong> Register in the <a href="https://github.com/voidful/Aixlarity/tree/main/mobile">mobile app</a> and save your recovery code. Go to Devices → Link desktop.</li>
@@ -573,7 +573,7 @@ aixlarity mobile FULL_GOAL_ID</code></pre></div>
     <p>Remote resume starts off. To allow it with Pro, append <code>--allow-resume</code> before running the pairing command. Only manually paused goals that still match the paused revision and pass local checks can resume. This may use AI credits.</p>
     <p>Use 0.9.0 or later for both the runner and mobile command. A pause or finish request can reach the same run if another ticket finishes first. Restarting work or changing its budget invalidates pending requests.</p>
     <p>Work may continue while a request is pending. Check both the receipt and the current state.</p>
-    <p>Even if pairing failed, you can share feedback for <a href="/feedback/index.html?lang=en#surface=ios&amp;build=mobile-1.0.0-7">iOS</a> or <a href="/feedback/index.html?lang=en#surface=android&amp;build=mobile-1.0.0-7">Android</a>. Check that the suggested build matches the one you used. Leave out account details, pairing codes, recovery codes and receipts.</p>
+    <p>Even if pairing failed, you can share feedback for <a href="/feedback/index.html?lang=en#surface=ios&amp;build=mobile-1.0.0-8">iOS</a> or <a href="/feedback/index.html?lang=en#surface=android&amp;build=mobile-1.0.0-8">Android</a>. Check that the suggested build matches the one you used. Leave out account details, pairing codes, recovery codes and receipts.</p>
 
     <h3 id="section-14">Control the desktop in a browser or share a read-only view</h3>
     <p>Only this computer can reach the page. To see it from elsewhere, you need an encrypted way here that only your own people can use, for example <a href="https://tailscale.com/docs/features/tailscale-serve">Tailscale</a>:</p>

@@ -978,7 +978,7 @@ aixlarity goal explain GOAL_ID --require-checks --json
 
 需求加密後限時 30 秒轉送。電腦檢查可用工具和額度，只用已登入的用戶端或指定的本機模型。所選工具可能把內容傳給服務商。勾選「先看計畫」即可在派工前暫停。成果由你在電腦上套用。
 
-##### 第 7 版可連結現有目標
+##### 在手機連結現有目標
 
 使用 Android 請先[加入 Google Play 封閉測試](https://aixlarity.com/android/)。離線示範免配對，也不用訂閱。
 - **手機取得配對碼。**在[手機 App](https://github.com/voidful/Aixlarity/tree/main/mobile) 註冊並保存復原碼。到「裝置」選「連結電腦」。
@@ -1009,7 +1009,7 @@ aixlarity mobile FULL_GOAL_ID
 
 看到「等待確認」時，工作可能還在進行。請核對回報和目標狀態。
 
-即使配對失敗，也歡迎分享實際操作經驗。請選擇 [iOS](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=ios&build=mobile-1.0.0-7) 或 [Android](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=android&build=mobile-1.0.0-7)，再確認表單預填的版本是否與你使用的版本相同。請勿填入帳號、配對碼、復原碼或收據。
+即使配對失敗，也歡迎分享實際操作經驗。請選擇 [iOS](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=ios&build=mobile-1.0.0-8) 或 [Android](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=android&build=mobile-1.0.0-8)，再確認表單預填的版本是否與你使用的版本相同。請勿填入帳號、配對碼、復原碼或收據。
 
 #### 透過瀏覽器操作，或讓同事查看
 
@@ -1772,7 +1772,7 @@ Android 封閉測試 · 1.0.0
 
 ### 暫停和收尾差在哪裡？
 
-第 7 版選「離線試用，不用登入」。在 **Studio Mac** 的 16 張工單中，8 張已整合、3 張進行中、3 張等候中，另有 2 張受阻。
+在首頁選「離線試用，不用登入」。在 **Studio Mac** 的 16 張工單中，8 張已整合、3 張進行中、3 張等候中，另有 2 張受阻。
 - 展開「**派工預覽**」。等候的 3 張工單中，一張可派工，一張在等前置工單，一張會改到同一個檔案。
 - 點「**暫停**」，核對裝置再確認。看到「暫停 · 已執行」時，已整合的工單維持 **8 張**，可派工的 4 張仍在等候。
 - 點「**重設**」，再選「**做完手邊工作再停**」並確認。手上的 3 張做完後，已整合的工單增為 **11 張**。兩次最後都會顯示「進行中 0」。
@@ -1787,7 +1787,7 @@ Android 封閉測試 · 1.0.0
 
 加入或安裝遇到問題，請來信 [support@eric-lam.com](mailto:support@eric-lam.com)。請勿附上帳號、復原碼、配對碼或專案內容。
 
-歡迎[分享 Android 使用經驗](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=android&build=mobile-1.0.0-7)。只試過示範請選「示範或教學練習」，回覆留在本機。參加封測不會自動加入[實際專案試用研究](https://aixlarity.com/participate/)。
+歡迎[分享 Android 使用經驗](https://aixlarity.com/feedback/index.html?lang=zh-TW#surface=android&build=mobile-1.0.0-8)。只試過示範請選「示範或教學練習」，回覆留在本機。參加封測不會自動加入[實際專案試用研究](https://aixlarity.com/participate/)。
 
 [隱私權政策](https://mobile.aixlarity.com/privacy) · [解除連結](https://mobile.aixlarity.com/unlink) · [刪除手機帳號](https://mobile.aixlarity.com/delete) · [Google Play 測試規定](https://support.google.com/googleplay/android-developer/answer/14151465?hl=zh-Hant)
 
@@ -4055,7 +4055,7 @@ Run `aixlarity goal diff --json` and keep the full `goal` and `revision` values.
 
 Encrypted requests have a 30-second delivery window. The desktop checks tools and quota, then uses only signed-in clients or a configured local model. The chosen tool may share content with its provider. Choose “Plan first” to stop before dispatch. You apply results on the desktop.
 
-##### Link an existing goal in build 7
+##### Link an existing goal on your phone
 
 On Android, [join the Google Play closed test](https://aixlarity.com/en/android/) first. Try the offline demo without pairing or subscribing.
 - **Get a code on your phone.** Register in the [mobile app](https://github.com/voidful/Aixlarity/tree/main/mobile) and save your recovery code. Go to Devices → Link desktop.
@@ -4086,7 +4086,7 @@ Use 0.9.0 or later for both the runner and mobile command. A pause or finish req
 
 Work may continue while a request is pending. Check both the receipt and the current state.
 
-Even if pairing failed, you can share feedback for [iOS](https://aixlarity.com/feedback/index.html?lang=en#surface=ios&build=mobile-1.0.0-7) or [Android](https://aixlarity.com/feedback/index.html?lang=en#surface=android&build=mobile-1.0.0-7). Check that the suggested build matches the one you used. Leave out account details, pairing codes, recovery codes and receipts.
+Even if pairing failed, you can share feedback for [iOS](https://aixlarity.com/feedback/index.html?lang=en#surface=ios&build=mobile-1.0.0-8) or [Android](https://aixlarity.com/feedback/index.html?lang=en#surface=android&build=mobile-1.0.0-8). Check that the suggested build matches the one you used. Leave out account details, pairing codes, recovery codes and receipts.
 
 #### Control the desktop in a browser or share a read-only view
 
@@ -4619,7 +4619,7 @@ Access to group conversations is restricted. You can still sign in on the About 
 
 ### Compare Pause with Finish current work offline
 
-In build 7, tap “Try demo without signing in”. **Studio Mac** has 16 tickets. Eight are integrated, three active, three waiting and two blocked.
+On the home screen, tap “Try demo without signing in”. **Studio Mac** has 16 tickets. Eight are integrated, three active, three waiting and two blocked.
 - Expand **Dispatch preview**. One waiting ticket is ready, one needs earlier work and one would edit a file already in use.
 - Tap **Pause**, check the device and confirm. At “Pause · Applied”, the integrated count stays at **8**. Four ready tickets stay queued.
 - Tap **Reset**, choose **Finish current work** and confirm. Finishing the three active tickets brings the count to **11**. Both actions end with “Working 0”.
@@ -4634,7 +4634,7 @@ If possible, stay opted in on Google Play for at least 14 consecutive days and t
 
 For help joining or installing, email [support@eric-lam.com](mailto:support@eric-lam.com). Omit account IDs, recovery codes, pairing codes and project details.
 
-You can also [share Android feedback](https://aixlarity.com/feedback/index.html?lang=en#surface=android&build=mobile-1.0.0-7). If you only tried the demo, select the demo or tutorial option to keep your answers local. Joining this test does not enroll you in our [real project study](https://aixlarity.com/en/participate/).
+You can also [share Android feedback](https://aixlarity.com/feedback/index.html?lang=en#surface=android&build=mobile-1.0.0-8). If you only tried the demo, select the demo or tutorial option to keep your answers local. Joining this test does not enroll you in our [real project study](https://aixlarity.com/en/participate/).
 
 [Privacy](https://mobile.aixlarity.com/privacy) · [Unlink a device](https://mobile.aixlarity.com/unlink) · [Delete a mobile account](https://mobile.aixlarity.com/delete) · [Play testing requirements](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)
 
